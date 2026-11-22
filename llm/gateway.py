@@ -73,7 +73,7 @@ def failed_try(e: BaseException, limit) -> tuple[str, str]:
 FALLBACKS: list[str] = []          # every task that gave up and left its caller to written lines, in order (the live check reads this)
 OUTCOMES: list[tuple[str, bool, int]] = []      # (task, succeeded, attempts used), the most recent few hundred, for anyone measuring
 TALLY: dict[str, dict[str, int]] = {}           # task -> {calls, failed, attempts} for the whole session (engine/turnlog.py writes it out)
-CHECKED: dict[str, int] = {"told": 0, "phantom": 0, "spoken": 0, "stiff": 0}   # (f719) passages and spoken replies checked, and those sent back once
+CHECKED: dict[str, int] = {"told": 0, "phantom": 0, "spoken": 0, "stiff": 0, "purse": 0}   # (f719) passages and spoken replies checked, and those sent back once
 _TASK = threading.local()                       # (f468) the task the calling thread is making a call for (the recorder files it with the call)
 _SEEN = {"input": None, "count": {}}             # (f585) this input's calls so far, by task: each call's place among its task's
 _SEEN_LOCK = threading.Lock()
@@ -250,6 +250,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
     plan = sampling.resolve(task, temperature)                  # (f515) the task's sampling, its ceiling and its shifts, once
     said = []                                   # (f447) the complaints so far: the same one twice running ends the tries
     phantom_sent = False                        # (f701) a passage sent back once already for a creature not here
+    purse_sent = False                          # (f797) ...or for coin the purse does not show moving
     stiff_sent = False                          # (f714) speech sent back once already for reading stiff
     counted: set = set()                        # (f719) what this call has added to CHECKED
     transport = False                           # (f449) whether the call itself failed (a timeout, the server), as against every answer refused
@@ -379,6 +380,12 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                             refusals.note("guarded", task, f"{cat}: {hit}")
                         except Exception:
                             pass
+            if not reason and not purse_sent and attempt < retries:              # (f797) coin told moving that the purse did not
+                from engine import hygiene, purse
+                miss = purse.found(task, " ".join(hygiene.prose_of(result)))
+                if miss:
+                    reason, purse_sent = miss, True
+                    _count("purse", counted)
             speaks = getattr(result, "REPLY", False) or getattr(result, "SPEAKS", False)        # (f714) a person's speech, never the world's prose
             relaxed = bool((getattr(_tag, "fields", None) or {}).get("relaxed"))              # ...and never again on the looser last pass
             if not reason and not stiff_sent and not relaxed and attempt < retries and speaks:   # stiff speech: sent back once,

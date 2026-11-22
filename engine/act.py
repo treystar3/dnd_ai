@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core import yamlio
+from engine import purse                                    # (f797) a ruling moves no coin, so its words claim none
 
 A = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "act.yaml").read_text(encoding="utf-8"))
 _STOP = set(A.get("filler") or ())
@@ -803,7 +804,7 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
                         considered=tuple(t.ref for t in T.rows if t.kind == "situation")))
     if worked and not rolled:                                                  # (f703) a plain yes: the player reads what it came to
         from engine import told as told_
-        comes_to = (r.works or "").strip().rstrip(" .!?")                      # the ruling's own words (f609), never the line's claim
+        comes_to = purse.without(r.works or "").strip().rstrip(" .!?")        # the ruling's own words (f609), never the line's claim; (f797) no coin
         what_done = comes_to[:1].lower() + comes_to[1:] if comes_to else world_improv.what_of(own or words or text)
         console.note(told_.say("act_done", ws.store.meta.turn, what=what_done))
     seq = int((ws.store.load_world_state() or {}).get("seq") or 0)
@@ -812,7 +813,7 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     lasting = (" WHAT IS DIFFERENT NOW (real from now on; show it): " + " ".join(told + [x + "." for x in landed])) if told or landed else ""
     nots = (" WHAT DID NOT HAPPEN (the game refused it; never show it happening): " + "; ".join(_said(T, ch) for ch, _ in refused) + ".") \
         if refused and worked else ""
-    comes = (r.works or "").strip().rstrip(" .!?")
+    comes = purse.without(r.works or "").strip().rstrip(" .!?")           # (f797) a ruling moves no coin: its words claim none
     lack = ""
     if v.without:                                    # (f618) how it is done by one who lacks the power it would take
         W = ruling.C[v.without]

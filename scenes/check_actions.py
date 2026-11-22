@@ -223,8 +223,10 @@ class CheckActions:
             for n in audience[:4]:
                 regard.step(n, self.acting, 1, cause="a check", minute=self.minutes)   # (f480)
                 self.store.save_npc(n)
-        reaction = {"strong success": "The audience is delighted - applause, a few coins, warm looks.",
-                    "success": "It goes over well - a few smiles and a coin or two.",
+        reaction = {"strong success": "The audience is delighted - applause and warm looks.",
+                    "success": "It goes over well - a few smiles.",
                     "partial": "A mixed reception - some listen, most go back to what they were doing.",
                     "failure": "It falls flat - awkward silence, a few winces."}[degree]
-        return f"The player performs for the people here. {reaction}"
+        paid = tips if tips and self.place.danger is None else 0         # (f797) coin told only as the engine paid it
+        coin = f" They are given {money.words(paid)} in tips." if paid else " No coin comes of it."
+        return f"The player performs for the people here. {reaction}{coin}"

@@ -141,6 +141,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.wildlife_at = None                # (f700) the minute it was seen
         from engine import phantoms
         phantoms.use(self.creatures_here)      # (f701) what a passage may show of the place's creatures
+        from engine import purse
+        purse.use(self.purse_moved)             # (f797) how far the purse moved this line, against coin the prose tells
+        self._purse_at = None
         self.sneaking, self.queued_buffs, self.fight_text = False, [], ""     # a fight the player starts this turn (f248)
         self.recently_fled = False
         self.rng = streams.get("scene")  # (f439) reseeded at every input
@@ -190,6 +193,20 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     @player.setter
     def player(self, record) -> None:
         actor.actor_of(self).player = record
+
+    def opening_trust(self, npc) -> int:
+        """(f480) What a first meeting adds to a person's trust in the acting character: their name here, their deeds, their heat and
+        their standing. (f797) One sum for talk and for a gift decided before the talk."""
+        from engine import pulse
+        rep = self.player_of(self.acting).reputation.get(pulse.town_of(self.world, npc.location), 0)
+        return (round(rep * pulse.P["reputation"]["trust_per_point"]) + self.first_meeting_trust(npc) + self.heat_trust()
+                + self.standing_trust(npc))
+
+    def purse_moved(self) -> int | None:
+        """(f797) How far the acting character's purse has moved in the input under way (copper, + gained); None outside one."""
+        if self._purse_at is None:
+            return None
+        return self.player_of(self.acting).character.coins - self._purse_at
 
     def player_of(self, actor_id: str):
         """(f630) The record of a character in this scene, by id: where they stand, their sheet, their party. Code handed an id asks
@@ -1204,6 +1221,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from contextlib import nullcontext
         typed, ended = kind != "opening", False
         self.begin_line()
+        self._purse_at = self.player_of(self.acting).character.coins if typed else None   # (f797) the purse as the input found it
         try:
             with (console.scope(text) if kind == "command" else nullcontext()), questions.fence():
                 if typed:
@@ -1213,6 +1231,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 ended = True
         finally:
             self.collecting = False
+            self._purse_at = None
             self.store.arm(False)
             if typed:
                 if not self.line_ops:
@@ -3924,9 +3943,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         back = "" if first_time or self.convo else recognition.line(npc, self.minutes, self.acting)       # (f382) they know the player again
         self._back = npc.id if back else None
         if first_time:                                       # (f480) seeded from this character's standing: their name, their deeds
-            rep = self.player.reputation.get(pulse.town_of(self.world, npc.location), 0)
-            regard.step(npc, self.acting, round(rep * pulse.P["reputation"]["trust_per_point"]) + self.first_meeting_trust(npc)
-                        + self.heat_trust() + self.standing_trust(npc), cause="first meeting", minute=self.minutes)
+            regard.step(npc, self.acting, self.opening_trust(npc), cause="first meeting", minute=self.minutes)
         else:
             self.easy_company(npc)
         if first_time and self.has("oathbound") and set(self.world.roles[npc.role].knowledge_groups) & {"guards", "temple"}:

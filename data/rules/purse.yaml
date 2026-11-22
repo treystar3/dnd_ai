@@ -1,0 +1,34 @@
+# (f797) Money the prose claims and the engine never moved (docs/design/37_prose_the_engine_backs.md, A; the owner on 2026-11-22,
+# "I approve the recommended answers"). engine/purse.py reads a narrator's passage, when no coin moved in the line at all, for coin
+# coming to the player or leaving them, said to them ("you", "your"): such a passage is sent back once (the phantom check's rule,
+# llm/gateway.py), then the next answer stands, logged. A line in which coin moved either way is not read: coin in and out (a
+# purchase with change, a sale) is the engine's to tell (engine/ledger.py). A ruling's own words (engine/act.py `works`) lose the
+# clause that claims coin: a ruling moves none.
+#
+#   coin          what counts as coin: {amount} is filled from amounts; a metal is coin only with an amount before it and no thing
+#                 after it ("three silver", "a silver and", "three silver clatter", never "silver moonlight" or "the copper pot"), as
+#                 the game's own coin words (scenes/inventory_actions.py COIN). Coin where it already is ("the coins in your purse")
+#                 is no coin moving: only into or onto the player's hand, or landing in it, counts
+#   gain, spend   patterns (searched case blind, within one clause) of coin coming to the player, and of coin leaving them; {coin} is
+#                 the pattern above
+#   reasons       what the narrator is told when a passage is sent back
+#   gift          coin handed to someone for nothing is refused, before any coin moves, when the person's trust in the player (the
+#                 trust a first meeting would give a stranger) plus the weights of their traits (checks.yaml bribe traits, the one
+#                 table of what a character makes of coin) is below refuse_below
+amounts: '\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|a few|a couple of|some|several|a handful of'
+coin: '(?:\b(?:coins?|crowns?|pennies)\b|\b(?:{amount})\s+(?:silver|copper|gold)(?:\s+(?:coins?|pieces?|crowns?|bits?))?(?=\s*(?:[.,;:!?]|$)|\s+(?:and|to|into|in|onto|on|for|from|across|back|each|apiece|as|with|at|over|clink\w*|clatter\w*|fall\w*|fell|land\w*|drop\w*|ring\w*|spill\w*|tumble\w*|glint\w*|jingl\w*)\b))'
+gain:
+  - '{coin}[^.!?;]{0,40}(?<!back )(?<!again )\b(?:into|onto) your (?:hand|hands|palm|hat|purse|pouch|cup|lap|pocket|coffer|bowl)\b'
+  - '{coin}[^.!?;]{0,30}\b(?:land|lands|landed|drop|drops|dropped|fall|falls|fell|tumble|tumbles|clatter|clatters|spill|spills) in your (?:hand|hands|palm|hat|purse|pouch|cup|lap|pocket|coffer|bowl)\b'
+  - '\b(?:hands?|gives?|pays?|passes?|presses?|tosses?|slides?|counts? out) you\b(?![^.!?;]{0,12}\bfor\b)[^.!?;]{0,30}{coin}'
+  - '\byou (?:pocket|earn|receive|collect|win|gain|scoop up|gather up)\w*\b[^.!?;]{0,30}{coin}'
+  - '\byour (?:coin ?purse|purse)\b[^.!?;]{0,20}\b(?:heavier|fuller|swells?|bulges?)\b'
+spend:
+  - '\byou (?:pay|paid|hand over|count out|part with|spend|press|slide|toss|drop|set down)\w*\b[^.!?;]{0,30}{coin}'
+  - '{coin}[^.!?;]{0,20}\bleaves? your\b'
+  - '\byour (?:coin ?purse|purse)\b[^.!?;]{0,20}\b(?:lighter|thinner|emptier)\b'
+reasons:
+  gain: "no coin moved for the player this turn; the purse is as it was. Tell it without coin coming to them"
+  spend: "no coin moved for the player this turn. Tell it without the player paying or handing over coin"
+gift:
+  refuse_below: 25

@@ -215,6 +215,7 @@ OPENING: dict[str, Opening] = {
              "the line's own: set and spent inside the line that sets it"),
     **_opens(FORGOTTEN, "last_plan surrender_took last_hits camp_events", "nothing in the game reads it after the line that wrote it"),
     **_opens(FORGOTTEN, "_coin_ceiling", "(f796) the coin handed over for one purchase: set and cleared around it"),
+    **_opens(FORGOTTEN, "_purse_at", "(f797) the purse as a line found it: every line sets it afresh", lambda: None),
     # ---- forgotten: what only spaces out chatter inside one sitting, or what this visit has been shown
     **_opens(FORGOTTEN, "_banter_due _banter_last _banter_loc _chimed _party_said _quirk_loc _habits_at _habits_due _remembered "
                         "_last_claims _last_topic", "the party's chatter, spaced out inside one sitting"),

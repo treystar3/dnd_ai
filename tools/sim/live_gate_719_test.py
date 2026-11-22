@@ -34,7 +34,7 @@ class Said(BaseModel):
         return [("", self.reply)]
 
 
-check("the gateway keeps the four counts", set(getattr(gateway, "CHECKED", {})) == {"told", "phantom", "spoken", "stiff"}, getattr(gateway, "CHECKED", None))
+check("the gateway keeps the four counts", set(getattr(gateway, "CHECKED", {})) == {"told", "phantom", "spoken", "stiff", "purse"}, getattr(gateway, "CHECKED", None))
 from engine import hygiene
 stiff = next(iter(hygiene.H["speech"]["uncontracted"]))
 answers = iter([json.dumps({"reply": f"Well, {stiff} what you asked of me, and {stiff} all there is to say on it, friend."}),
@@ -55,7 +55,7 @@ try:
 finally:
     held_stub()
 moved = {k: gateway.CHECKED[k] - before[k] for k in before}
-check("two spoken replies answered are two counted, and the one sent back as stiff is one", moved == {"told": 0, "phantom": 0, "spoken": 2, "stiff": 1}, moved)
+check("two spoken replies answered are two counted, and the one sent back as stiff is one", moved == {"told": 0, "phantom": 0, "spoken": 2, "stiff": 1, "purse": 0}, moved)
 check("...the stiff one came back easy", "It's done" in first.reply and second.reply == "Aye, I'll come.", (first.reply, second.reply))
 class Passage(BaseModel):
     text: str
@@ -75,7 +75,7 @@ finally:
     held_stub()
     phantoms.use(lambda: [])
 moved = {k: gateway.CHECKED[k] - before[k] for k in before}
-check("two passages answered are two counted, and the one sent back for a creature not there is one", moved == {"told": 2, "phantom": 1, "spoken": 0, "stiff": 0}, moved)
+check("two passages answered are two counted, and the one sent back for a creature not there is one", moved == {"told": 2, "phantom": 1, "spoken": 0, "stiff": 0, "purse": 0}, moved)
 from engine import owned
 answers = iter([json.dumps({"reply": f"Well, {stiff} what you asked of me, and {stiff} all there is to say on it, friend."})] + ["not an answer at all"] * 12)
 held_stub = simlib.stand_in(chat=lambda **k: Resp(next(answers)), embed=None, name="gate_719")
@@ -89,7 +89,7 @@ except Exception:
 finally:
     held_stub()
 moved = {k: gateway.CHECKED[k] - before[k] for k in before}
-check("a reply sent back as stiff whose call then fails is still counted, once", lost and moved == {"told": 0, "phantom": 0, "spoken": 1, "stiff": 1}, (lost, moved))
+check("a reply sent back as stiff whose call then fails is still counted, once", lost and moved == {"told": 0, "phantom": 0, "spoken": 1, "stiff": 1, "purse": 0}, (lost, moved))
 from engine import owned
 check("the counts are declared the process's, with the other tallies", "llm.gateway.CHECKED" in owned.STATE)
 

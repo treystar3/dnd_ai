@@ -1042,6 +1042,8 @@ def check() -> list[str]:
     need(isinstance(ek, int) and not isinstance(ek, bool) and ek > 0, "combat.yaml effects_keep: needs a whole number above 0")
     bad += improv_problems()                                           # (f567) the fight's improvisations, held to the resolver
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
+    from engine import purse as _purse
+    bad += _purse.problems()                                           # (f797) the coin the prose may claim
     bad += ground_word_problems()                                      # (f571) what the narrator is told of each zone's ground
     bad += data_words_problems()                                       # (f621) no dash in any word of data/ that is told as true
     from engine import voice_rules as _vr
