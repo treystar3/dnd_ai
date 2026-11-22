@@ -2,7 +2,7 @@
 
 import random
 
-from engine import combat, dungeons, items, loot, money
+from engine import combat, dungeons, items, loot, money, purse
 from engine import field as _field
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -153,7 +153,7 @@ class DungeonActions:
             picked = bool(chamber.get("picked"))
             coins = round(self.rng.randint(lo, hi) * floor["level"] * (1 + (self.has("cache_hunter") or 0) / 100)
                           * (1 + (_field.F["picklock"]["coin_bonus"] if picked else 0)))
-            self.player.character.coins += coins
+            purse.move(self.player_of(self.acting).character, coins, "find", say="")   # (f803) the cache's passage below tells the coin
             found = [money.words(coins)]
             if self.rng.random() < D["cache"]["item_chance"] + (self.has("grave_robber") or 0) / 100 \
                     + (_field.F["picklock"]["item_bonus"] if picked else 0):
@@ -263,7 +263,8 @@ class DungeonActions:
             degree = "success"
         if degree in ("strong success", "success"):
             coins = self.rng.randint(1, 4) * max(1, d["floors"][self.player.delve["floor"]]["level"])
-            self.player.character.coins += coins
+            purse.move(self.player_of(self.acting).character, coins, "find",       # (f803) one purse: the passage names no amount
+                       say=f"The player has found {money.words(coins)} in the chamber; it is settled.")
             self.store.save_player(self.player)
             console.ledger(f"Found: {money.words(coins)}.")
             self.narrate(f"The player searches the chamber carefully and turns up coin that others missed.", text)

@@ -6,7 +6,7 @@ import re
 
 from core.models import KeyItem
 from engine import regard                                   # (f480)
-from engine import clock, combat, inventory as inv, leveling, money, quests
+from engine import clock, combat, inventory as inv, leveling, money, purse, quests
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
@@ -613,7 +613,7 @@ class GuildActions:
             if q["kind"] in ("hunt", "bounty", "dungeon_boss") and self.has("blood_price"):
                 coins = round(coins * (1 + self.has("blood_price") / 100))
             coins = round(coins * self.contract_multiplier(q))
-            c.coins += coins
+            purse.move(c, coins, "reward", say="", by=payer.id)       # (f803) the payer's reply is told it as handed in and paid (handed)
             levels = leveling.gain_xp(c, xp)
             self.player.quests.remove(q)
             from engine import obligations                                  # (f481) kept: fulfilled at the hand-in

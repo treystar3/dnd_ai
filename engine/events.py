@@ -746,7 +746,7 @@ def _pick_kind(th: dict, rng, exclude: set[str] | None = None) -> str:
 
 def grand_reward(ws, state, th: dict) -> list[str]:
     """Pay what the survivors owe. Gold always; a keepsake of one kind (two for a cataclysm); a title; reputation."""
-    from engine import money, quests
+    from engine import money, purse, quests
     tier = th["tier"]
     cfg = E["grand"][tier]
     c = ws.player.character
@@ -755,7 +755,7 @@ def grand_reward(ws, state, th: dict) -> list[str]:
     letter = quests.letter_for_level(c.level)
     coins, xp = quests.reward(letter, True)
     gold = coins * cfg["gold_levels"]
-    c.coins += gold
+    purse.move(c, gold, "reward", say="")                 # (f803) the passage below tells the gold among the gifts
     lines.append(f"{money.fmt(gold)}")
     from engine import leveling
     leveling.gain_xp(c, xp * cfg["gold_levels"] // 2)

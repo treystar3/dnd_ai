@@ -8,7 +8,7 @@ import yaml
 from core import yamlio
 
 from engine import regard                                   # (f480)
-from engine import clock, crafting, inventory as inv, items, loot, money, pools
+from engine import clock, crafting, inventory as inv, items, loot, money, pools, purse
 from llm.contracts import WorkOffer
 from scenes import plan_repairs
 from llm.gateway import LLMError, generate
@@ -138,7 +138,9 @@ class WorkActions:
             spend = 0 if tending else pools.maximum(c, "stamina") * W["stamina_per_hour"] / 100 * job["minutes"] / 60
             c.stamina = max(0, pools.current(c, "stamina") - spend)
             job["pay"] = round(job["pay"] * (1 + (pools.mechanic(c, "good_employer") or 0) / 100))
-            c.coins += job["pay"]
+            purse.move(c, job["pay"], "wage", by=npc.id,               # (f803) one purse: the work's passage names no amount
+                       say=f"{cap_first(npc.label(self.acting))} has paid the player {money.words(job['pay'])} for the work ({job['task']}); "
+                           "it is settled.")
             regard.step(npc, self.acting, W["trust_on_finish"], cause="work done", minute=self.minutes)   # (f480)
             from engine import obligations
             obligations.close(self.store, obligations.current(self.store, "work", npc.id, self.acting), "taken", "done", self.minutes, npc=npc)   # (f481)

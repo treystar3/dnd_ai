@@ -6,7 +6,7 @@ the story ends. The model voices people and describes scenes. It can never add a
 import random
 import re
 
-from engine import arcs, checks, clock, field, leveling, money, pulse, quests, worldstate
+from engine import arcs, checks, clock, field, leveling, money, pulse, purse, quests, worldstate
 from engine import regard                                   # (f480)
 from engine.arcs import A
 from engine.arc_prompts import SYSTEM, user
@@ -597,7 +597,9 @@ class ArcActions:
             self.advance_quiet(A["partial_cost_days"] * 1440)      # a half-answer costs days of legwork, not a deadline
         coins, xp = arcs.node_pay(self.rank or "F")
         c = self.player.character
-        c.coins += coins
+        if coins:                                                  # (f803) one purse: told, nothing else tells it
+            purse.move(c, coins, "reward", say=f"The player has earned {money.words(coins)} on the contract for this step of the trail; "
+                                                "it is settled.")
         levels = leveling.gain_xp(c, xp)
         line = clue + (f" Lead: {self.pname(nxt['place'])}." if nxt else "")
         self.log_arc(arc, line)
@@ -664,7 +666,9 @@ class ArcActions:
                 n["status"] = "done"
         coins, xp = arcs.reward(arc, next((q["letter"] for q in self.player.quests if q.get("arc") == arc["id"]), "F"))
         c = self.player.character
-        c.coins += coins
+        if coins:                                                  # (f803) one purse: told, the ending's passage names no coin
+            purse.move(c, coins, "reward", say=f"The player has earned {money.words(coins)} for ending "
+                                                f"'{s['title'] if arc['revealed'] else s['hook_title']}'; it is settled.")
         levels = leveling.gain_xp(c, xp)
         for q in self.player.quests:
             if q.get("arc") == arc["id"]:
@@ -805,7 +809,8 @@ class ArcActions:
                        and q["progress"] < q["count"]), None) if pr.get("creature") else None
         if bounty:
             bounty["progress"] += 1
-        self.player.character.coins += coins
+        purse.move(self.player_of(self.acting).character, coins, "reward", by=guard.id,      # (f803) one purse: the handover's passage names no coin
+                   say=f"{cap_first(guard.label(self.acting))} has paid the player {money.words(coins)} for the captive; it is settled.")
         node_pending = pr.get("node")
         self.end_conversation()
         self.drop_prisoner(npc, "handed over to the watch", partial_node=bool(node_pending), state="handed_over")

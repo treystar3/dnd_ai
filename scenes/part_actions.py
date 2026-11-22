@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import random
 
-from engine import features, ledger
+from engine import features, ledger, purse
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
@@ -170,11 +170,10 @@ class PartActions:
             e.data["found"] = True
             self.store.save_entity(e)
             coins = random.Random(f"{e.ref}:cache").randint(5, 20) * max(1, self.player.character.level)
-            self.player.character.coins += coins
+            purse.move(self.player_of(self.acting).character, coins, "find", ref=e.ref, what="cache",      # (f803) one purse: the cache's one row
+                       say=f"At {e.name} the player finds {e.data.get('sign', 'a cache')} holding old coin.")
             self.advance(15)
             console.ledger(f"Found at {e.name}: {money.fmt(coins)}")
-            ledger.add("found", ref=e.ref, what="cache", coins=coins, say=f"At {e.name} the player finds {e.data.get('sign', 'a cache')} "
-                                                                             f"holding old coin.")
             self.narrate(f"The player searches {e.name} and finds {e.data.get('sign', 'a cache')}, with old coin "
                          "inside. Describe the find; nothing else is in it.", text)
             return True

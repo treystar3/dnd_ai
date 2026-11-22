@@ -3,7 +3,7 @@
 import random
 
 from engine import regard                                   # (f480)
-from engine import checks, clock, money
+from engine import checks, clock, money, purse
 from npc.life import promote
 from ui import console
 
@@ -217,7 +217,7 @@ class CheckActions:
             self.reputation_change("performed")
         self.troubadour(degree)
         if tips and self.place.danger is None:
-            self.player.character.coins += tips
+            purse.move(self.player_of(self.acting).character, tips, "tips", say="")   # (f803) the check's own words below tell them
             console.ledger(f"Tips: {money.fmt(tips)}")
         if degree == "strong success":
             for n in audience[:4]:

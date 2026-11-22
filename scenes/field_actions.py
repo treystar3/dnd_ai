@@ -7,7 +7,7 @@ import random
 import re
 
 from engine import regard                                   # (f480)
-from engine import clock, dungeons, encounters, field, forge, inventory as inv, items, money, pools, pulse, questions
+from engine import clock, dungeons, encounters, field, forge, inventory as inv, items, money, pools, pulse, purse, questions
 from engine.field import F, tier_value
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -475,7 +475,7 @@ class FieldFunctions:
         if degree in ("strong success", "success", "partial"):
             share = P["strong_share"] if degree == "strong success" else 1.0 if degree == "success" else P["partial_share"]
             coins = max(1, round(self.rng.randint(*P["coins_per_level"]) * max(1, c.level) * share))
-            c.coins += coins
+            purse.move(c, coins, "theft", say="", taken_from=npc.id)   # (f803) the passage below tells the coin; the one robbed is never told
             if degree == "partial":
                 regard.step(npc, self.acting, -(P["trust_loss"]["partial"]), cause="pressed", minute=self.minutes)   # (f480)
                 self.store.save_npc(npc)

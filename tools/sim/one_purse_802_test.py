@@ -84,7 +84,7 @@ from game_files import game_files                               # noqa: E402
 import pathlib                                                  # noqa: E402
 ROOT = pathlib.Path(".").resolve()
 EXEMPT = {"character/kit.py": "a character made before any turn: its starting coin, before there is a turn to tell"}
-LEFT = 35                                                       # the sites still to move; a count that only falls (f803 to f805)
+LEFT = 21                                                       # the sites still to move; a count that only falls (f804, f805)
 
 
 def sites():

@@ -7,7 +7,7 @@ there until they pick it up, a hazard waits for how they mean to get past it, an
 
 import re
 
-from engine import checks, clock, encounters, inventory as inv, loot, money, pools, pulse, roads, weather
+from engine import checks, clock, encounters, inventory as inv, loot, money, pools, pulse, purse, roads, weather
 from engine import effects, entities, worldstate
 from engine.road_prompts import SYSTEM, user
 from engine.roads import R
@@ -717,7 +717,9 @@ class RoadActions:
         wilds = roads.nearby_wilds(self.world, a, b)              # (f426) the land's level, as the find's prize reckons it (road_prize)
         level = min(max(1, round(sum(self.world.places[wilds[0]].danger) / 2)) if wilds else max(1, c.level // 2), max(1, c.level))
         pay = self.rng.randint(lo, hi) * max(1, level // 4)
-        c.coins += pay
+        if pay:                                                    # (f803) one purse: told, the help's passage names no coin
+            purse.move(c, pay, "reward", say=f"The one the player helped on the road has pressed {money.words(pay)} on them for their "
+                                             "trouble; it is settled.")
         town = pulse.town_of(self.world, near)
         if not self.world.places[town].danger:
             self.player.reputation[town] = max(-100, min(100, self.player.reputation.get(town, 0) + R["aid"]["reputation"][tier]))
@@ -743,7 +745,7 @@ class RoadActions:
         B = R["bandits"]
         rng, c = self.rng, self.player.character
         coins = rng.randint(*B["camp_coins_per_level"]) * level
-        c.coins += coins
+        purse.move(c, coins, "loot", say="")                       # (f803) the camp's own row below tells the coin with the find
         best = max((loot.roll_rarity(rng) for _ in range(B["camp_rarity_rolls"])), key=RARITY.index)
         item = loot.make_drop(level, max(best, "uncommon", key=RARITY.index), rng, loot.keeps_companions(c))
         left = inv.add(self.pack, item, self.pack_slots())

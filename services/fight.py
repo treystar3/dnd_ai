@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from core.models import Item
-from engine import accessories, bosses, clock, combat, death, entities, inventory, items, leveling, loot, needs, pools, spells, streams, summons, taming
+from engine import accessories, bosses, clock, combat, death, entities, inventory, items, leveling, loot, needs, pools, purse, spells, streams, summons, taming
 from engine import asked, battlefield, combat_improv, combat_perks, parley
 from engine import effects
 from engine import field as field_rules
@@ -938,7 +938,7 @@ class FightService:
     def award(self, xp: int, coins: int) -> int:
         """The coin the player gets and the experience earned, once the finds are stowed. Returns the levels gained."""
         c = self.player.character
-        c.coins += coins
+        purse.move(c, coins, "loot", say="")                         # (f803) told under the aftermath's own heads, and its stand-in's facts
         return leveling.gain_xp(c, xp)
 
     def captives(self, fight: combat.Combat, yielded: list, place: str, leader: str | None = None) -> list:

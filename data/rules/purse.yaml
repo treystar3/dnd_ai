@@ -35,7 +35,8 @@ gift:
 
 # (f802) One purse (docs/design/38_one_purse.md): every coin a character gains or spends moves through engine/purse.py move, which
 # writes the turn's row (engine/ledger.py) of the kind its reason names, coin out or coin in. A reason not listed here is refused.
-#   whys    reason: {out: the row's kind when coin leaves, in: when it comes} (a reason that only moves one way names one)
+#   whys    reason: {out: the row's kind when coin leaves, in: when it comes} (a reason that only moves one way names one);
+#           (f803) theft: a purse lifted from someone, which is no wage, loot, reward, tip or find
 #   say     what the narrator and a person answering are told of a coin move whose caller gives no words of its own, by direction;
 #           {amount} in words, {why} the reason, {who} the other party in brackets when there is one
 whys:
@@ -53,6 +54,7 @@ whys:
   reward: {in: received}
   tips: {in: received}
   find: {in: received}
+  theft: {in: received}
   wager: {in: received, out: paid}
 say:
   in: "The player has received {amount}{who}: {why}. It is settled."
