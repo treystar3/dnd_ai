@@ -84,7 +84,7 @@ from game_files import game_files                               # noqa: E402
 import pathlib                                                  # noqa: E402
 ROOT = pathlib.Path(".").resolve()
 EXEMPT = {"character/kit.py": "a character made before any turn: its starting coin, before there is a turn to tell"}
-LEFT = 2                                                        # the sites still to move; a count that only falls (f805)
+LEFT = 0                                                        # (f805) none left: a new site fails here
 
 
 def sites():
@@ -110,9 +110,7 @@ check("...and where one has gone, the count here is lowered", len(found) >= LEFT
 per_file = {}
 for site in found:
     per_file[site.split(":")[0]] = per_file.get(site.split(":")[0], 0) + 1
-check("...none left in the shop or the inventory's (f804), and the two left are the death's loss and the wager (f805)",
-      "scenes/shop_actions.py" not in per_file and "scenes/inventory_actions.py" not in per_file
-      and per_file == {"engine/death.py": 1, "scenes/pastime_actions.py": 1}, per_file)
+check("...none left anywhere (f805): the death's loss and the wager were the last", per_file == {}, per_file)
 
 # ---- the moved sites: one row each, the purse as before
 ws.enter("tilted_plough")

@@ -311,7 +311,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         fallen.delve = None              # waking at the Threshold, never inside a dungeon
         ws.party_disband(None, "you fell")
         ws.enter(self.waking_place(actor_id))
-        ws.narrate(f"{days} days have passed in the world. The player wakes here, alive again, a lighter purse and nothing else lost. "
+        ws.narrate(f"{days} days have passed in the world. The player wakes here, alive again, "
+                   + ("a lighter purse and nothing else lost. " if summary["coins_raw"] else "nothing lost. ") +   # (f805) only what was lost
                    "They are thrown back by the goddess's failing light and wake with a sharp breath. Describe waking, stark: the first "
                    "breath, said only once in the whole passage, then what they see.")
         ws.show_exits()

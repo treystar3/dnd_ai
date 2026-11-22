@@ -14,7 +14,7 @@ import yaml
 from core import yamlio
 
 from engine import regard                                   # (f480)
-from engine import checks, clock, money
+from engine import checks, clock, money, purse
 from ui import console
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,7 +67,12 @@ class PastimeActions:
         degree, rolled = checks.roll(max(checks.RULES["min"], min(checks.RULES["max"], odds)), self.rng, c=c)
         console.debug(f"gamble: {odds:.0f}% - rolled {rolled}: {degree}; stake {stake}")
         won = round(stake * G["payout"][degree])
-        c.coins = max(0, c.coins + won)
+        won = max(won, -c.coins)                                         # (f805) the clamp first, so the words, the deed and the line agree
+        if won:                                                          # (f805) one purse: the play's passage names no amount
+            name = who.label(self.acting)
+            purse.move(c, won, "wager", **({"by": who.id} if won > 0 else {"to": who.id}),
+                       say=(f"The player has won {money.words(won)} at a game with {name}" if won > 0 else
+                            f"The player has lost {money.words(-won)} at a game with {name}") + "; it is settled.")
         self.advance(G["minutes"])
         self.notice(Gambled(minute=self.minutes, place=self.player.location, witnesses=(who.id,), npc=who.id, name=who.label(self.acting), amount=stake, won=won), who)
         self.store.save_player(self.player)

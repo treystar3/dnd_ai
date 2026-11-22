@@ -7,7 +7,7 @@ Held here, one site or more of each reason: the purse falls by what it did befor
 as it did), exactly one row of kind paid (given, for a gift) holds it with that reason, the amount and whose purse it was, and its
 words are told to the narrator once; a site that wrote a row for the coin already (coin handed to a companion) writes one row, the
 move's, with the same words. Each site's purse line reads as it did. And no statement in the game takes coin from a character but the
-function (the death's loss waits for f805).
+function (the death's loss too, since f805).
 Run: python tools/sim/coin_out_804_test.py"""
 import ast
 import pathlib
@@ -305,8 +305,7 @@ for rel in game_files(ROOT):
         if isinstance(node, ast.AugAssign) and isinstance(node.op, ast.Sub) and isinstance(node.target, ast.Attribute) \
                 and node.target.attr == "coins":
             takes.append(f"{path}:{node.lineno}")
-check("no statement of the game takes coin from a character but purse.move (the death's loss waits for f805)",
-      [t.split(":")[0] for t in takes] == ["engine/death.py"], takes)
+check("no statement of the game takes coin from a character but purse.move (the death's loss too, since f805)", takes == [], takes)
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

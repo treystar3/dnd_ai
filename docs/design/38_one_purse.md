@@ -62,6 +62,10 @@ outside engine/purse.py, against a count that may only fall. Two places are exem
 (character/kit.py, before any turn) and a save's migration. It reaches zero exempt-free sites at the last slice, and no new code
 can move coin any other way.
 
+**As built (f805):** the guard is at zero; character/kit.py is the one exemption (no save migration changes coins). Every coin move
+writes its row; three of them (a braggart's round paid after the turn's passages, an errand's coin at an intercept, the enchanter's
+fee at a # answer) are on paths with no passage, so no narrator reads them yet (f804).
+
 ## The order: each slice a feature, the suite green at every step
 
 | | What | Sites |
