@@ -187,7 +187,7 @@ Respond only with JSON matching the schema."""            # (f725) the reading b
 
 def decide_request(npc, place, convo: list[tuple[str, str]], player_text: str, stance: str, move: str, could: list, most: int,
                    given: list[str] = (), *, who: str, work: dict | None = None, pronoun: str = "", promised: bool = False,
-                   forced: list[str] = (), sells: list[str] = (), memories: str = "", note: str = "") -> str:
+                   forced: list[str] = (), sells: list[str] = (), memories: str = "", note: str = "", now: int | None = None) -> str:
     """(f725) The request for the reading: who they are in three lines, how they are with the one in front of them, the stance and
     the move in plain words, the game's lines that bear on what they do, what they could tell (one line an id; `forced`: the ids
     the game has decided they tell; with a move that tells nothing, none is shown), the talk's last lines, and what was said.
@@ -206,7 +206,7 @@ def decide_request(npc, place, convo: list[tuple[str, str]], player_text: str, s
     return (
         _who(npc, place)
         + f"PERSONALITY: {npc.personality}\nON YOUR MIND: {npc.concern}\n"
-        + _them(npc, who, pronoun) + "\n"
+        + _them(npc, who, pronoun, now) + "\n"
         + (f"YOUR MEMORIES OF THEM:\n{memories}\n" if memories else "")
         + (f"RIGHT NOW YOU ARE: {stance}\n" if stance else "")
         + f"WHAT YOU DO WITH WHAT THEY SAY: {move}\n"
@@ -307,7 +307,7 @@ def speak_prompt(npc, place, trait_lines: list[str], convo: list[tuple[str, str]
     from engine import memory as _memory
     from engine import reply as _reply
     days = memories(npc, now, int(_reply.R["speak"]["lived"]), keep=_memory.lived)
-    p.fact(_them(npc, who, pronoun) + "\nYOUR MEMORIES OF THEM:\n" + memories(npc, now, keep=lambda m: _memory.of(m, who))
+    p.fact(_them(npc, who, pronoun, now) + "\nYOUR MEMORIES OF THEM:\n" + memories(npc, now, keep=lambda m: _memory.of(m, who))
            + (f"\nYOUR OWN DAYS LATELY:\n{days}" if days.strip() != "(none)" else ""))
     if stance:
         p.instruction(stance, "RIGHT NOW YOU ARE")
@@ -379,17 +379,28 @@ def _who(npc, place) -> str:
     return f"YOU ARE: {npc.name}, a {npc.people.replace('_', '-')} {npc.role.replace('_', ' ')} at {place.name}.\n"
 
 
-def _them(npc, char_id: str, pronoun: str = "") -> str:
-    """How they know the one in front of them and how far they trust them (engine/regard.py: this character's view), in a line."""
-    from engine import regard
+def _them(npc, char_id: str, pronoun: str = "", now: int | None = None) -> str:
+    """How they know the one in front of them and how far they trust them (engine/regard.py: this character's view), in a line.
+    (f799) Someone they remember they have met; and, with the time now, when they last saw them on an earlier day."""
+    from engine import clock, regard
+    from engine import memory as _memory
     seen = regard.of(npc, char_id)                                  # (f480) their view of the one in front of them
-    if not seen.met:
+    mine = [m for m in npc.memories if _memory.of(m, char_id)]
+    at = lambda m: m.minute if m.minute >= 0 else (m.day - 1) * clock.MINUTES_PER_DAY - clock.WAKE_HOUR * 60     # as clock.ago_day reads a day
+    dealt = [m for m in mine if m.kind == "experienced" or m.source == char_id]       # (f799) dealt with them, or heard it from them
+    saw = [m for m in mine if m.kind in _memory.FIRST_HAND or m.source == char_id]   # ...or saw them: never hearsay
+    if not (seen.met or dealt):
         who = "A stranger you have never met."
     elif seen.knows_as:
         who = f"Someone you have met before. They told you their name is {seen.knows_as}."
     else:
         who = "Someone you have met before, though you don't know their name."
-    return (f"THE PERSON IN FRONT OF YOU: {who} {trust_words(seen.trust).capitalize()}."
+    last = max([seen.last_talk_at, seen.first_met if seen.met else -1] + [at(m) for m in saw])
+    since = ""
+    if now is not None and last >= 0 and clock.day(now) > clock.day(last):   # (f799) an earlier day: how long since they saw them
+        heard_since = any(at(m) > last for m in mine)
+        since = f" You last saw them {clock.ago(last, now, npc.id)}" + ("." if heard_since else ", and you do not know where they have been since.")
+    return (f"THE PERSON IN FRONT OF YOU: {who}{since} {trust_words(seen.trust).capitalize()}."
             + (f" Speak of them as {pronoun}." if pronoun else ""))        # (f486) their pronoun, by id
 
 
@@ -410,7 +421,7 @@ def _identity(npc, place, trait_lines, time_label, nearby, here_with, people_kno
 def _knowledge(npc, facts, convo, wares, extra, now: int | None, char_id: str, work: dict | None = None, pronoun: str = "") -> str:
     known = "\n".join(f"  [{f.id}] {' '.join(f.text.split())}" for f in facts) or "  (nothing in particular)"
     return (
-        _them(npc, char_id, pronoun) + "\n\n"
+        _them(npc, char_id, pronoun, now) + "\n\n"
         f"WHAT YOU KNOW:\n{known}\n\n"
         + (("WHAT YOU SELL (fixed prices - quote them exactly; the player pays through the game when they agree, so "
             "never pretend coins have already changed hands):\n" + "\n".join(f"  - {w}" for w in wares) + "\n\n")

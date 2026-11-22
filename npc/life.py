@@ -529,6 +529,7 @@ def decide(npc: NPC, store: CampaignStore, world: World, convo: list[tuple[str, 
                                     could, most, list(decision.given), who=who, work=_offered(store, npc, who), pronoun=pronoun,
                                     promised=promised, forced=forced, sells=list(sells),
                                     memories=prompts.memories(npc, store.meta.minutes, int(G["memories"]), keep=lambda m: _memory.of(m, who)),
+                                    now=store.meta.minutes,
                                     note=decision.note)
     try:
         got = generate("npc_decide", prompts.DECIDE_SYSTEM, prompt, contracts.decision_contract(free, most, promised, bool(decision.note)),
