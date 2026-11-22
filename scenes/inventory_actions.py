@@ -10,6 +10,7 @@ from typing import NamedTuple
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
 from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
+from engine import purse
 from npc.models import Memory
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -600,7 +601,8 @@ class InventoryActions:
         if c.coins < amount:
             self.refuse(f"You only have {money.words(c.coins)}.")
             return True
-        c.coins -= amount
+        purse.move(c, -amount, "gift",                               # (f804) one purse: the box's passage names no amount
+                   say=f"The player has left {money.words(amount)} in the tithe box at {self.place.name}; it is settled.")
         from engine.domain_events import Tithe
         self.notice(Tithe(minute=self.minutes, place=self.player.location, name=self.place.name, amount=amount, weight=standing.tithe_weight(amount)))
         self.store.save_player(self.player)
@@ -614,7 +616,8 @@ class InventoryActions:
         to one who is hurt, is used at once."""
         from engine import party as rules
         c, first, day = self.player.character, m["name"].split()[0], clock.day(self.minutes)
-        if self.coin_word(intent.item or "") and not inv.find(self.pack, intent.item or ""):
+        coin = bool(self.coin_word(intent.item or "") and not inv.find(self.pack, intent.item or ""))
+        if coin:
             amount = self.coin_amount(intent.item or "") or self.coin_amount(text)
             if not amount:
                 self.refuse("How much? Say an amount.")
@@ -622,7 +625,7 @@ class InventoryActions:
             if c.coins < amount:
                 self.refuse(f"You only have {money.words(c.coins)}.")
                 return
-            c.coins -= amount
+            purse.move(c, -amount, "gift", to=m["id"], say=f"The player has handed {first} {money.words(amount)}; it is theirs now.")   # (f804) the amount told
             console.ledger(f"Gave {first} {money.fmt(amount)}. Purse: {money.fmt(c.coins)}")
             rules.remember(m, day, f"The player gave me {money.words(amount)}.", 2)
             what, used = "some coin", False
@@ -643,7 +646,8 @@ class InventoryActions:
             what = inv.label(item)
         m["bond"] = m.get("bond", 0) + 1
         self.store.save_player(self.player)
-        ledger.add("given", to=m["id"], say=f"The player has handed {first} {what}" + (", and they use it at once." if used else "; it is theirs now."))
+        if not coin:                                                     # (f804) coin's row is the move's, written where it moved
+            ledger.add("given", to=m["id"], say=f"The player has handed {first} {what}" + (", and they use it at once." if used else "; it is theirs now."))
         self.narrate(f"The player hands {first} {what}." + (f" {first} uses it at once." if used else ""), text)
 
     def on_give(self, intent, text: str) -> None:
@@ -948,7 +952,9 @@ class InventoryActions:
         if fee and c.coins < fee:
             self.refuse(f"Using the {station.replace('_', ' ')} costs {money.words(fee)}, and you have {money.words(c.coins)}.")
             return
-        c.coins -= fee
+        if fee:                                                          # (f804) one purse: the making's passage names no fee
+            purse.move(c, -fee, "fee", to=owner.id if owner else "",
+                       say=f"The player has paid {money.words(fee)} to use the {station.replace('_', ' ')}; it is settled.")
         saved = sum(1 for _ in range(need) if self.rng.random() < crafting.mechanic(c, "thrifty") / 100)
         crafting.use_material(self.pack, material, need - min(saved, need - 1))
         boost = getattr(self, "craft_boost", 0)
@@ -1001,7 +1007,8 @@ class InventoryActions:
             self.refuse(f"{crafter.label(self.acting)} would want {money.words(price)} for {base.name} in "
                          f"{items.MATERIALS[material].name}; you have {money.words(c.coins)}.")
             return
-        c.coins -= price
+        purse.move(c, -price, "price", to=crafter.id,                  # (f804) one purse: the order's passage names no amount
+                   say=f"The player has paid {crafter.label(self.acting)} {money.words(price)} to make {base.name}; it is settled.")
         if use_own:
             crafting.use_material(self.pack, material, need)
         ready = self.minutes + round(crafting.RULES["commission_days"] * 1440

@@ -8,7 +8,7 @@ import re
 from core.models import KeyItem
 from engine import regard                                   # (f480)
 from engine import voice_rules
-from engine import checks, clock, inventory as inv, items, law, locks, money, pools, pulse, questions, standing
+from engine import checks, clock, inventory as inv, items, law, locks, money, pools, pulse, purse, questions, standing
 from engine.domain_events import BreakIn, Bribe, FinePaid, Jailed, PersonHarmed, RanFromWatch, TalkedOut, Theft
 from engine.combat import RULES as COMBAT_RULES
 from llm.contracts import ObjectVerdict
@@ -517,7 +517,8 @@ class LawActions:
         seen = (guard.id,)
         if pick == "pay":
             if c.coins >= fine:
-                c.coins -= fine
+                purse.move(c, -fine, "fine", to=guard.id,              # (f804) one purse: the passage names no amount
+                           say=f"The player has paid {guard.label(self.acting)} the watch's fine, {money.words(fine)}; it is settled.")
                 law.set_heat(self.player, town, H["after_paid"], day)
                 self.notice(FinePaid(minute=self.minutes, place=self.player.location, witnesses=seen, npc=guard.id, name=guard.label(self.acting), amount=fine), guard)
                 console.note(f"You pay {money.fmt(fine)}. Purse: {money.fmt(c.coins)}")
@@ -559,7 +560,9 @@ class LawActions:
         bonus = max(B["floor"], min(B["cap"], B["per_percent"] * (pct - B["break_even"])))
         degree = self.resolve("persuasion", guard, talking=True, extra=[(f"offer is {pct:.0f}% of their wealth", bonus)])
         if degree in ("strong success", "success"):
-            c.coins -= fine
+            purse.move(c, -fine, "bribe", to=guard.id,                 # (f804) one purse: "some coin" in the passage
+                       say=f"The player has paid {guard.label(self.acting)} {money.words(fine)} to forget what they knew, and they took it; "
+                           "it is settled.")
             law.set_heat(self.player, town, law.current_heat(self.player, town, day) - H["bribe_relief"], day)
             guard.looks_away_until = self.minutes + law.N["look_away_minutes"]
             self.notice(Bribe(minute=self.minutes, place=self.player.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), amount=fine,
@@ -578,7 +581,9 @@ class LawActions:
         if self.owns("above_the_law"):
             return self.pay_in_standing(guard, town, fine)
         price = min(c.coins, round(fine * H["jail_fine_share"]))
-        c.coins -= price
+        if price:                                                        # (f804) one purse: the stay's passage tells no coin
+            purse.move(c, -price, "bail", to=guard.id,
+                       say=f"The player has paid {money.words(price)} to the watch on their release from the cells; it is settled.")
         self.advance(H["jail_days"] * 1440)
         law.set_heat(self.player, town, H["after_paid"], clock.day(self.minutes))
         self.notice(Jailed(minute=self.minutes, place=self.player.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), days=H["jail_days"]), guard)
@@ -591,7 +596,11 @@ class LawActions:
         from engine import pulse, world_perks
         c, day = self.player.character, clock.day(self.minutes)
         paid = min(c.coins, fine)
-        c.coins -= paid
+        if paid:                                                         # (f804) one purse: "what coin they have", no amount
+            purse.move(c, -paid, "fine", to=guard.id,
+                       say=f"The player has paid {guard.label(self.acting)} {money.words(paid)} toward the watch's fine of "
+                           f"{money.words(fine)}" + ("; that much is settled, and the rest goes unpaid and comes off their name here."
+                                                     if paid < fine else "; it is settled."))
         owed = fine - paid
         lost = round(owed / 10000 * world_perks.P["above_the_law"]["standing_per_gold"]) if owed else 0
         if lost:

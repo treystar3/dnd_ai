@@ -2,7 +2,7 @@
 
 import re
 
-from engine import clock, inventory as inv, money, pools, property as prop
+from engine import clock, inventory as inv, money, pools, property as prop, purse
 from engine.property import P
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -72,7 +72,8 @@ class PropertyActions:
                 if c.coins < cost:
                     console.note(f"Rebuilding costs {money.words(cost)}; you have {money.words(c.coins)}.")
                 else:
-                    c.coins -= cost
+                    purse.move(c, -cost, "price",                       # (f804) one purse: the passage names no amount
+                               say=f"The player has paid builders {money.words(cost)} to raise their ruined house again; it is settled.")
                     self.home_here()["ruined"] = False
                     self.ensure_homes()
                     self.store.save_player(self.player)
@@ -97,7 +98,8 @@ class PropertyActions:
             elif c.coins < u["price"]:
                 console.note(f"A {u['name']} costs {money.words(u['price'])}; you have {money.words(c.coins)}.")
             else:
-                c.coins -= u["price"]
+                purse.move(c, -u["price"], "price",                     # (f804) one purse: the passage names no amount
+                           say=f"The player has paid builders {money.words(u['price'])} for a {u['name']}; it is settled.")
                 h["upgrades"].append(uid)
                 self.ensure_homes()
                 self.store.save_player(self.player)
@@ -127,7 +129,8 @@ class PropertyActions:
         if c.coins < h["price"]:
             self.refuse(f"{cap_first(h['name'])} costs {money.words(h['price'])}; you have {money.words(c.coins)}.")
             return True
-        c.coins -= h["price"]
+        purse.move(c, -h["price"], "price", to=agent.id,               # (f804) one purse: the passage names no amount
+                   say=f"The player has paid {agent.label(self.acting)} {money.words(h['price'])} for {h['name']}; it is settled.")
         self.player.homes[town] = {"day": clock.day(self.minutes), "upgrades": [], "last_garden": -1, "last_hearth": -1}
         self.ensure_homes()
         self.store.save_player(self.player)

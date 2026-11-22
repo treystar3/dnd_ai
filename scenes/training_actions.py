@@ -6,7 +6,7 @@ import yaml
 from core import yamlio
 
 from core.models import Passive
-from engine import clock, leveling, money
+from engine import clock, leveling, money, purse
 from engine import lessons
 from llm.gateway import LLMError
 from scenes import lesson_ask
@@ -31,12 +31,14 @@ class TrainingActions:
     def fee(self, amount: float) -> int:
         return round(amount * (1 if self.player.guild_rank else T["outsider_multiplier"]))
 
-    def pay_for_training(self, fee: int, what: str) -> bool:
+    def pay_for_training(self, fee: int, what: str, about: str = "") -> bool:
+        """The fee taken, or the refusal said (in `what`'s words). (f804) `about` is what the narrator is told it paid for, when `what` is
+        too bare for that."""
         c = self.player.character
         if c.coins < fee:
             self.refuse(f"{what.capitalize()} costs {money.words(fee)}; you have {money.words(c.coins)}.")
             return False
-        c.coins -= fee
+        purse.move(c, -fee, "fee", say=f"The player has paid {money.words(fee)} for {about or what}; it is settled.")   # (f804) no passage names it
         return True
 
     def ability_slots(self) -> int:

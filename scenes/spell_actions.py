@@ -160,9 +160,12 @@ class SpellActions:
         if line is None:
             self.refuse("Which one? Say its number or name.")
             return True
-        r = spells.next_rank(self.player.character, line)
+        c = self.player_of(self.acting).character
+        r = spells.next_rank(c, line)
         fee = self.fee(spells.teacher_fee(r))
-        if not self.pay_for_training(fee, f"rank {spells.numeral(r)}"):
+        top = spells.top(c, line)
+        if not self.pay_for_training(fee, f"rank {spells.numeral(r)}", about=f"a lesson from {teacher.label(self.acting)} in rank "
+                                     f"{spells.numeral(r)} of {top.name if top else 'a spell'}"):
             return True
         self.rank_options = None
         new = self.learn_rank(line, f"learning from {teacher.label(self.acting)}", text, spells.S["teach"]["hours"])

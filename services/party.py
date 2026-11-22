@@ -13,7 +13,7 @@ from __future__ import annotations
 import random
 from typing import Callable
 
-from engine import party as rules
+from engine import money, party as rules, purse
 from engine.domain_events import (MemberCarried, MemberDied, MemberJoined, MemberLeft, MemberPromoted, PartyModeChanged, current)
 from engine.party import P
 
@@ -67,7 +67,8 @@ class PartyService:
         c = self.player.character
         if c.coins < offer["fee"]:
             raise CannotAfford(offer["name"], offer["fee"])
-        c.coins -= offer["fee"]
+        purse.move(c, -offer["fee"], "fee", to=offer["id"],             # (f804) one purse: the hiring's passage names no fee
+                   say=f"The player has paid {offer['name']} {money.words(offer['fee'])} to sign on; it is settled.")
         minute = self.now()
         member = rules.new_hire(offer, player_level, minute // 1440)
         from engine import quirks
@@ -148,11 +149,11 @@ class PartyService:
         c = self.player.character
         if c.coins < fee:
             raise CannotAfford(member["name"], fee)
-        c.coins -= fee
+        purse.move(c, -fee, "fee",                                        # (f804) one purse: the promotion's passage names no fee
+                   say=f"The player has paid {money.words(fee)} to have {member['name']} raised a rank at the guild; it is settled.")
         old = member.get("rank") or rules.rank_of(member["level"])
         minute = self.now()
         rules.promote(member, player_level)
-        from engine import money
         rules.remember(member, minute // 1440, f"They paid {money.words(fee)} to have me raised to {member['rank']}-rank.", 3)
         rules.set_mood(member, "pleased, standing a little taller, since their promotion", minute)
         member["impression"] = "Thinks the player backs their people with coin, not only words."

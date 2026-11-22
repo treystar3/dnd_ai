@@ -350,7 +350,8 @@ class GuildActions:
         if c.coins < G["joining_fee"]:
             self.refuse(f"The joining fee is {money.words(G['joining_fee'])}. You have {money.words(c.coins)}.")
             return
-        c.coins -= G["joining_fee"]
+        purse.move(c, -G["joining_fee"], "fee", to=clerk.id,           # (f804) one purse: the signing's passage names no amount
+                   say=f"The player has paid {clerk.label(self.acting)} the guild's joining fee, {money.words(G['joining_fee'])}; it is settled.")
         self.player.guild_rank = "F"
         self.give_badge("F")
         from engine.domain_events import JoinedGuild

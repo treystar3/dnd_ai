@@ -7,7 +7,7 @@ import random
 import re
 
 import config
-from engine import clock, money, quirks
+from engine import clock, money, purse, quirks
 from engine import party as rules
 from llm.contracts import CompanionReply
 from llm.gateway import generate, LLMError
@@ -333,7 +333,10 @@ class QuirkActions:
             m["bragged_day"] = day
             c = self.player.character
             cost = min(F["cost"], c.coins)
-            c.coins -= cost
+            if cost:                                                     # (f804) one purse: a row of the record; paid after the turn's passages, no narrator reads it yet
+                purse.move(c, -cost, "upkeep",
+                           say=f"The player has paid {money.words(cost)} for a round to settle a quarrel {m['name'].split()[0]} started; "
+                               "it is settled.")
             console.narrate(F["line"].format(name=m["name"].split()[0], cost=money.fmt(cost) if cost else "nothing, since you have nothing", **quirks.pronouns(m)))
             rules.remember(m, day, "I got into it with someone in a room and they paid to settle it.", 2, key="brag")
             self.store.save_player(self.player)
@@ -423,7 +426,8 @@ class QuirkActions:
                     rules.remember(m, day, quirks.errand_text(m, "memory_no", **extra), 2)
                     self.store.save_player(self.player)
                     return True
-                c.coins -= E["cost"]
+                purse.move(c, -E["cost"], "upkeep", to=m.get("id", ""),  # (f804) one purse: an intercept has no passage, so no narrator reads it yet
+                           say=f"The player has paid {m['name'].split()[0]} the {money.words(E['cost'])} they asked of them; it is settled.")
             if E.get("minutes"):
                 self.advance_quiet(E["minutes"])
             console.narrate(quirks.errand_text(m, "yes_line", **extra))

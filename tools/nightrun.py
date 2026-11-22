@@ -443,6 +443,8 @@ def hire_party(ws, n: int) -> list[dict]:
     with ws.store.transaction():
         for m in picks:
             svc.hire(m, c.level)
+    from engine import ledger
+    ledger.begin()                                   # (f804) the fees are the past, before any turn: their rows are told to nobody
     ws.store.save_player(ws.player)
     return [{"name": m["name"], "role": m["role"], "level": m["level"], "people": m.get("people", "")} for m in ws.player.party]
 

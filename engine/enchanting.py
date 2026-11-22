@@ -140,7 +140,9 @@ def enchant(c: Character, item: Item, option: Option, rng: random.Random) -> tup
         return False, problem
     cost = fee(item, option)
     chance = success_chance(item)
-    c.coins -= cost
+    from engine import money, purse                                  # (f804) one purse: the answer has no passage, so no narrator reads it yet
+    purse.move(c, -cost, "fee", say=f"The player has paid the enchanter's fee, {money.words(cost)}, to try binding {option.name} into "
+                                    f"{items.display_name(item)}; it is settled, whether the binding takes or not.")
     if option.reagent:
         from engine import crafting
         crafting.use_material(c.inventory, option.reagent, 1)          # (f740) one off the stack, as the question says, not the whole Item
