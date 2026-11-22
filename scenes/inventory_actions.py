@@ -422,6 +422,15 @@ class InventoryActions:
                 total += n * money.to_smallest(**{coin: 1})
         return total or None
 
+    @staticmethod
+    def count_paid(count: int, amount: int) -> int:
+        """(f796) How many a coin paid for a ware buys: the reading's count, unless that count is the coin's own number (the
+        reading of "fifteen copper" counts the copper, 15 of it), then one. Worked from the amount, never by reading the line again."""
+        n = max(1, int(count or 1))
+        own = {amount // money.to_smallest(**{coin: 1}) for coin in ("gold", "silver", "copper")
+               if amount and amount % money.to_smallest(**{coin: 1}) == 0}
+        return 1 if n > 1 and n in own else n
+
     def pay_with_coins(self, intent, text: str, npc) -> None:
         """Handing over money: pays for what's being discussed, or is a gift of that amount."""
         c = self.player.character
@@ -431,7 +440,13 @@ class InventoryActions:
         ware = self.ware_paid_for(npc, wares, amount, f"{intent.item or ''} {text}".lower(), recent, intent)
         if ware:
             intent.target, intent.ware = npc.id, ware.id
-            self.on_buy(intent, text)
+            if amount:                                        # (f796) never the coin's own number as the count
+                intent.count = self.count_paid(intent.count, amount)
+            self._coin_ceiling = amount or None               # (f796) the purchase's total is held to the coin (buy_ware)
+            try:
+                self.on_buy(intent, text)
+            finally:
+                self._coin_ceiling = None
             return
         fee = self.fee_asked(npc, amount, f"{intent.item or ''} {text}".lower(), recent, intent)
         if fee:                                               # (f660) coin for a deed with a price pays for it, or is refused: never a gift

@@ -168,6 +168,11 @@ class ShopActions:
                 self.refuse(f"{cap_first(self.ware_several(ware, n))} come to {money.words(total)}, and you have {money.words(c.coins)}.")
                 return False
             ware = ware.model_copy(update={"price": total, "name": self.ware_several(ware, n)})
+        offered = getattr(self, "_coin_ceiling", None)
+        if offered is not None and ware.price > offered:     # (f796) coin handed over must cover what is charged, held stock's rest too
+            self.refuse(f"That isn't enough: {ware.name} {'come' if n > 1 else 'comes'} to {money.words(ware.price)}, "
+                        "and your coin stays in your purse.")
+            return False
         if c.coins < ware.price:
             if quiet:
                 console.note(f"You can't afford {ware.name} ({money.fmt(ware.price)}). Purse: {money.fmt(c.coins)}")
