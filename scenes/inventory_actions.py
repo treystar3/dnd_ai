@@ -476,12 +476,12 @@ class InventoryActions:
             self.on_talk(intent, text)
             return
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They hand you {sum_}, asking nothing for it.]"
-        c.coins -= amount                                     # coin for nothing is a gift: taken, remembered, and the companions have a view
+        purse.move(c, -amount, "gift", to=npc.id,             # coin for nothing is a gift: taken, remembered, and the companions have a view
+                   say=f"The player has given {who} {sum_} as a gift, and they took it; it is settled.")             # (f802) one purse
         from engine.domain_events import Gift
         self.notice(Gift(minute=self.minutes, place=self.player.location, witnesses=(npc.id,), npc=npc.id, name=who, coin=amount), npc)
         self.store.save_player(self.player)
         console.ledger(f"Gave {money.fmt(amount)} to {who}. Purse: {money.fmt(c.coins)}")
-        ledger.add("given", to=npc.id, amount=amount, say=f"The player has given {who} {sum_} as a gift, and they took it; it is settled.")
         self.pending_check = f"[THE GAME HAS DECIDED: they hand you {sum_} as a gift, and you take it. Act on this.]"
         self.on_talk(intent, text)
 
@@ -554,15 +554,15 @@ class InventoryActions:
         regard.step(npc, self.acting, B["trust"][degree], cause="bribed", minute=self.minutes)   # (f480)
         sum_ = money.words(amount)
         if paid:
-            c.coins -= amount
+            from engine import purse                           # (f802) one purse
+            purse.move(c, -amount, "bribe", to=npc.id,
+                       say=f"The player has paid {npc.label(self.acting)} {sum_} to {favor}, and they took it; it is settled.")
             from engine import law
             npc.looks_away_until = self.minutes + law.N["look_away_minutes"]
             from engine import obligations                     # (f481) what they were paid for, kept once the time bought has passed
             obligations.open_(self.store, "bribe", npc.id, self.acting, favor, self.minutes,
                               terms={"until": npc.looks_away_until, "amount": amount})
             console.ledger(f"Gave {money.fmt(amount)} to {npc.label(self.acting)}. Purse: {money.fmt(c.coins)}")
-            ledger.add("paid", to=npc.id, amount=amount,                 # (f797) every purse change is in the turn's record
-                       say=f"The player has paid {npc.label(self.acting)} {sum_} to {favor}, and they took it; it is settled.")
             effect = f"You are persuaded and take the {sum_}. You will do what they ask in the story, quietly."
         elif degree == "partial":
             effect = f"You are tempted by the {sum_} but it is not enough; you do NOT take it yet, and you want more or something else."

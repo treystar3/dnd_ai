@@ -49,6 +49,12 @@ purse.move(character, amount, why, *, who="", what="", line=None, say=True) -> b
   direction, not only lines where no coin moved.
 - **Multiplayer:** it takes the character, and the row goes to that character's registers (engine/actor.py), never `self.player`.
 
+**As built (f802):** `purse.move(character, amount, why, *, say=None, who="", facts=None, upto=False, **fields) -> int` returns the
+amount moved. `say` left out takes purse.yaml's words for the direction, filled with `who`; `''` tells nobody (for coin an event
+already tells). A deal settled at no coin (0, with words) is still a row. A refusal is written to the fault log. The row is written
+before the coin moves, names whose purse it was (`of`), and a caller's field may not be one of the row's own keys. There is no `line`
+parameter: each site prints its own purse line, as before.
+
 ## The guard
 
 A test in tools/sim reads the game's code, as actor_632 and line_patterns_648 do. It finds every statement that changes `.coins`

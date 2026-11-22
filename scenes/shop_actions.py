@@ -181,7 +181,6 @@ class ShopActions:
                              f"but they only have {money.words(c.coins)}. Show the awkward moment.", text)
                 self.halted = True
             return False
-        c.coins -= ware.price
         self.use_barter()                                    # (f418) the price it bought was the bargained one
         effect = ""
         if ware.kind == "room":
@@ -216,10 +215,10 @@ class ShopActions:
         from engine.domain_events import Traded
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(seller.id,), npc=seller.id, name=seller.label(self.acting),
                            item=ware.name, coins=ware.price, bought=True), seller)
-        self.store.save_player(self.player)
-        from engine import ledger                       # (f417) settled: what the seller says after it, and the passage, read it
-        ledger.add("paid", to=seller.id, amount=ware.price, say=f"The player has paid {seller.label(self.acting)} for {ware.name}; it is settled.",
+        from engine import purse                        # (f417) settled: what the seller says after it, and the passage, read it; (f802) one purse
+        purse.move(c, -ware.price, "price", to=seller.id, say=f"The player has paid {seller.label(self.acting)} for {ware.name}; it is settled.",
                    facts={"who": seller.label(self.acting), "amount": money.fmt(ware.price), "what": ware.name})          # (f464) for the stand-in line
+        self.store.save_player(self.player)
         console.ledger(f"Paid {money.fmt(ware.price)} for {ware.name}. Purse: {money.fmt(c.coins)}")
         if quiet:
             if ware.kind == "room":
@@ -242,7 +241,6 @@ class ShopActions:
                              f"only have {money.words(c.coins)}. Show the moment.", text)
                 self.halted = True
             return False
-        c.coins -= price
         self.use_barter()
         if item.uid.startswith("relic_"):
             self.player.relics_bought.append(item.uid[len("relic_"):])
@@ -252,10 +250,10 @@ class ShopActions:
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(self.acting),
                            item=item.name, coins=price, bought=True), npc)
         st = self.to_pack(item)
-        self.store.save_player(self.player)
-        from engine import ledger
-        ledger.add("paid", to=npc.id, amount=price, say=f"The player has bought {item.name} from {npc.label(self.acting)}; it is settled.",   # (f417)
+        from engine import purse                                                                        # (f802) one purse
+        purse.move(c, -price, "price", to=npc.id, say=f"The player has bought {item.name} from {npc.label(self.acting)}; it is settled.",   # (f417)
                    facts={"who": npc.label(self.acting), "amount": money.fmt(price), "what": item.name})                    # (f464) for the stand-in line
+        self.store.save_player(self.player)
         console.note(f"Bought {quality_name(item)} (lv {item.item_level}) for {money.fmt(price)}. "
                      f"Purse: {money.fmt(c.coins)}")
         if item.uid.startswith("relic_"):
@@ -270,15 +268,14 @@ class ShopActions:
         paid = self.sell_total(sold, buyer)
         self.salvage(sold)
         self.known_work_sold(sold)
-        self.player.character.coins += paid
         self.use_barter()
         from engine.domain_events import Traded
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(buyer.id,), npc=buyer.id, name=buyer.label(self.acting),
                            item=inv.label(sold), coins=paid, bought=False), buyer)
-        self.store.save_player(self.player)
-        from engine import ledger
-        ledger.add("received", by=buyer.id, amount=paid,                                                  # (f417)
+        from engine import purse                                                                          # (f802) one purse
+        purse.move(self.player_of(self.acting).character, paid, "sale", by=buyer.id,                       # (f417)
                    say=f"{buyer.label(self.acting)} has bought {inv.label(sold)} from the player and paid for it; it is settled.")
+        self.store.save_player(self.player)
         console.note(f"Sold {inv.label(sold)} to {buyer.label(self.acting)} for {money.fmt(paid)}. Purse: {money.fmt(self.player.character.coins)}")
         if not quiet:
             self.narrate(f"The player sells {inv.label(sold)} to {buyer.label(self.acting)}, who pays for it.", text)

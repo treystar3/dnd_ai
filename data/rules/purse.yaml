@@ -32,3 +32,28 @@ reasons:
   spend: "no coin moved for the player this turn. Tell it without the player paying or handing over coin"
 gift:
   refuse_below: 25
+
+# (f802) One purse (docs/design/38_one_purse.md): every coin a character gains or spends moves through engine/purse.py move, which
+# writes the turn's row (engine/ledger.py) of the kind its reason names, coin out or coin in. A reason not listed here is refused.
+#   whys    reason: {out: the row's kind when coin leaves, in: when it comes} (a reason that only moves one way names one)
+#   say     what the narrator and a person answering are told of a coin move whose caller gives no words of its own, by direction;
+#           {amount} in words, {why} the reason, {who} the other party in brackets when there is one
+whys:
+  price: {out: paid}
+  sale: {in: received}
+  gift: {out: given}
+  bribe: {out: paid}
+  fee: {out: paid}
+  fine: {out: paid}
+  bail: {out: paid}
+  upkeep: {out: paid}
+  loss: {out: paid}
+  wage: {in: received}
+  loot: {in: received}
+  reward: {in: received}
+  tips: {in: received}
+  find: {in: received}
+  wager: {in: received, out: paid}
+say:
+  in: "The player has received {amount}{who}: {why}. It is settled."
+  out: "The player has paid {amount}{who}: {why}. It is settled."

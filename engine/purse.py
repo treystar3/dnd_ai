@@ -4,7 +4,8 @@ claimed() reads a passage for coin coming to the player ('gain') or leaving them
 send a narrator's passage back when it claims coin moving in a line in which no coin moved at all (the scene reports how far the purse
 moved: use(), as phantoms.use; a line in which coin moved either way is the engine's to tell, and not read). without() drops the
 clauses of a ruling's own words that claim coin, since a ruling moves none. gift_taken() says whether someone takes coin handed to
-them for nothing, before any of it moves. Pure apart from the scene's function: nothing here writes."""
+them for nothing, before any of it moves. (f802) move() is the one way coin moves, and writes the turn's row for it; the rest here
+writes nothing."""
 from __future__ import annotations
 
 import re
@@ -86,6 +87,49 @@ def gift_taken(trust: float, traits) -> bool:
     return trust + sum(weights.get(t, 0) for t in (traits or ())) >= float((P.get("gift") or {}).get("refuse_below", 0))
 
 
+RESERVED = {"kind", "amount", "why", "say", "facts", "op", "told", "of"}     # the row's own keys: never a caller's field
+
+
+def move(character, amount: int, why: str, *, say: str | None = None, who: str = "", facts: dict | None = None, upto: bool = False,
+         **fields) -> int:
+    """(f802) The one way coin moves: `amount` copper into the character's purse (less than 0: out of it), for a reason of purse.yaml's
+    whys, and one row of the turn's record of the kind that reason names, saying whose purse it was, with `say` (what the narrator and
+    a person answering are told: by default purse.yaml's words for the direction, filled with `who`, the other party; '' tells nobody,
+    for coin an event already tells) and the caller's own fields. A deal settled at no coin (0, with words) is still a row. Never below
+    zero: refused, nothing moved and the refusal written to the fault log (a cost is checked before it is moved), unless `upto`, which
+    takes what there is. Returns the amount moved."""
+    from engine import ledger
+    kinds = (P.get("whys") or {}).get(why)
+    if not kinds:
+        raise ValueError(f"no such reason for coin to move: {why}")
+    clash = set(fields) & RESERVED
+    if clash:
+        raise ValueError(f"a coin's row keeps these itself: {sorted(clash)}")
+    amount = int(amount)
+    if amount < 0 and character.coins + amount < 0:
+        if not upto:
+            from engine import crashlog
+            crashlog.record(ValueError(f"{-amount} copper asked of a purse of {character.coins} for {why}"), "purse.move refused")
+            return 0
+        amount = -character.coins
+    way = "in" if amount > 0 else "out" if amount < 0 else ("out" if "out" in kinds else "in")
+    kind = kinds.get(way)
+    if not kind:
+        raise ValueError(f"coin does not move {way} for {why}")
+    if say is None:
+        words = (P.get("say") or {}).get(way, "")
+        from engine import money
+        say = words.format(amount=money.words(abs(amount)), why=why, who=f" ({who})" if who else "") if words else ""
+    if amount == 0 and not say:
+        return 0
+    row = {k: v for k, v in fields.items() if v not in (None, "")}
+    if say:
+        row["say"] = say
+    ledger.add(kind, facts, amount=abs(amount), why=why, of=getattr(character, "id", ""), **row)   # the row first: a refused one moves nothing
+    character.coins += amount
+    return amount
+
+
 def problems(D: dict | None = None) -> list[str]:
     """(engine/data_check.py) purse.yaml: every pattern compiles with the coin filled in, both kinds have a reason, and the gift rule is
     whole."""
@@ -104,4 +148,22 @@ def problems(D: dict | None = None) -> list[str]:
             out.append(f"purse.yaml reasons: none for {kind}")
     if not isinstance((D.get("gift") or {}).get("refuse_below"), (int, float)):
         out.append("purse.yaml gift: needs refuse_below (a number)")
+    from engine import ledger
+    for why, kinds in (D.get("whys") or {}).items():         # (f802) each reason moves coin one way or both, into a row of a known kind
+        if not isinstance(kinds, dict) or not kinds or set(kinds) - {"in", "out"}:
+            out.append(f"purse.yaml whys.{why}: needs in, out or both")
+            continue
+        for way, kind in kinds.items():
+            if kind not in ledger.KINDS:
+                out.append(f"purse.yaml whys.{why}.{way}: '{kind}' is no kind of the turn's record")
+    if not D.get("whys"):
+        out.append("purse.yaml: no whys")
+    for way in ("in", "out"):
+        words = (D.get("say") or {}).get(way)
+        try:
+            str(words).format(amount="", why="", who="")
+        except (KeyError, IndexError, ValueError):
+            out.append(f"purse.yaml say.{way}: only {{amount}}, {{why}} and {{who}} may be filled")
+        if not words:
+            out.append(f"purse.yaml say: none for {way}")
     return out
