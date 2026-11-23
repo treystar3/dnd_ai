@@ -421,12 +421,14 @@ def converse(
     decision=None,
     story=None,
     fair=None,
+    noted: bool = False,
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
     names the scene allows (f315) - the gateway sends back a reply that names anyone or anywhere else. stance (f347) is how they are for
     this conversation (scenes/world.py rolls it when the talk begins); rng draws this reply's lines on how they talk. wares (f418): what they
-    sell at what the game will charge (scenes/inventory_actions.py wares_said); without it, the list's own prices."""
+    sell at what the game will charge (scenes/inventory_actions.py wares_said); without it, the list's own prices. noted (f808): a
+    journal note is due (scenes/world.py note_due)."""
     from engine import brief
     promised = brief.promised(player_text)                  # (f493) the promise field only when the line may make one
     if decision is not None:                                # (f726) decide, then speak: the words are asked for with the decision made
@@ -434,11 +436,12 @@ def converse(
                      given_also, exemplars, decision, story, fair, promised)
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
                                      promised, exemplars)
-    from engine import voices
-    from llm.contracts import NPCReplyPromised
+    from engine import reply as _reply, voices
+    from llm.contracts import reply_contract
+    when_due = _reply.note_when_due()                       # (f808) the note's place only when one is due (reply.yaml note_when_due)
     reply = generate(
-        "npc_conversation", prompts.CONVERSATION_SYSTEM, prompt,
-        NPCReplyPromised if promised else NPCReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
+        "npc_conversation", prompts.CONVERSATION_SYSTEM_UNNOTED if when_due else prompts.CONVERSATION_SYSTEM, prompt,
+        reply_contract(promised, noted or not when_due), temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
         validation_context={"known": known, "recent": recent, "last": npc.said[-1] if npc.said else "",      # (f349) last: no opener twice running
                             "given_also": list(given_also),        # (f486) the town's list, for the checks, given or not
                             "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn),      # (f350) their kit; how everyone here talks; the worn words

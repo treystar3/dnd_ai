@@ -430,6 +430,17 @@ def promise_field():
     return model_validator(mode="before")(classmethod(clean))
 
 
+def note_field():
+    """(f808) A before-validator for journal_note: a contract that does not ask for it (reply_contract, no note due) keeps none, as
+    promise_field keeps no promise it did not ask for; the reply stands."""
+    def clean(cls, data):
+        if isinstance(data, dict) and "journal_note" in data and not getattr(cls, "ASKS_NOTE", True):
+            data = dict(data)
+            data["journal_note"] = ""
+        return data
+    return model_validator(mode="before")(classmethod(clean))
+
+
 _PROMISE_CHARS = int(((__import__("engine.brief", fromlist=["rules"]).rules().get("promise") or {}).get("max_chars")) or 120)   # (f493) brief.yaml
 
 
@@ -1114,6 +1125,7 @@ class NPCReply(BaseModel):
 
     _blank = blank_placeholders("gesture", "remember", "learned_player_name", "journal_note", "they_promised")
     _promise = promise_field()
+    _note = note_field()
 
     def spoken(self):
         return [("", self.speech)]
@@ -2237,6 +2249,17 @@ class NPCReplyPromised(NPCReply):
     model_config = ConfigDict(title="NPCReply")
     ASKS_PROMISE: ClassVar[bool] = True
     they_promised: str = Field("", json_schema_extra={"maxLength": _PROMISE_CHARS})
+
+
+def reply_contract(promised: bool = False, noted: bool = True):
+    """(f808) The contract for one townsperson's reply, made for the call as decision_contract is (f726): today's reply, or the
+    promised one; with no note due (noted False) the same under the same name and title, journal_note skipped from its schema and
+    grammar and any that comes back dropped (note_field)."""
+    from pydantic import create_model
+    base = NPCReplyPromised if promised else NPCReply
+    if noted:
+        return base
+    return create_model(base.__name__, __base__=base, journal_note=(SkipJsonSchema[str], ""), ASKS_NOTE=(ClassVar[bool], False))
 
 
 class NPCReplyManyBase(BaseModel):

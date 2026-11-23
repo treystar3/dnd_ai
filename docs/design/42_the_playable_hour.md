@@ -600,7 +600,7 @@ decision, which is how decide then speak came to sit switched off for weeks.
 
 | Change | Its key's positions | Control | Measured by | Decided in |
 |---|---|---|---|---|
-| 1b, the note asked only when due | off, on | key off | replies' time and tokens; notes written when due and only then | session 1 |
+| 1b, the note asked only when due | reply.yaml `note_when_due`: false (off), true (on) | key off | replies' time and tokens; notes written when due and only then | session 1 |
 | 2c, a zone offered to the fight's reading | off, on | key off | the fight's reading on the corpus's fight lines, live (3b) | session 1 |
 | 4d, each protected check | off, count, on | count | caught, caught wrongly, how each ended, the 3060 share | session 2 |
 | 4e, terrain | off, count, on | count | the same columns | session 2 |
@@ -666,8 +666,8 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | | Feature | Who | Card | Status |
 |---|---|---|---|---|
 | 1a | A checked draft is never lost to a failed rewrite (GATE-2) | `builder` (scenes/voice.py alone; `complex-builder` if the quiet path in llm/gateway.py must change) | no | built, f807 |
-| 1b | A reply's journal note asked only when due (first part of CONTRACTS-1), behind its key | `complex-builder` (re-records stub_party, stub_short) | its pair, session 1 | planned |
-| 1c | The decide path removed (A6), once 1b is kept | `complex-builder` (the speech contracts and their requests) | no | planned |
+| 1b | A reply's journal note asked only when due (first part of CONTRACTS-1), behind its key | `complex-builder` (the recordings' data hash only, while the key is off) | its pair, session 1 | built, f808 (key off) |
+| 1c | The decide path removed (A6), once 1b is kept; NPCDecision's skipped note and decision_contract's noted branch go with it | `complex-builder` (the speech contracts and their requests) | no | planned |
 | 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | planned |
 | 2b | The rounds fought, counted by the engine and carried by the pane | `builder` | no | planned |
 | 2c | One rule for a move and one for a wind-up's miss, drawn out with no outcome changed; then a move names its zone, behind its key | `complex-builder` (the fight's resolution and reading; stub_fight's requests) | its pair, session 1 | planned |

@@ -4034,7 +4034,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    exemplars=drawn if decision is not None else
                                    self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",
                                                                              view.lines("news") if "news" in view.facets() else [])),
-                                   decision=decision, story=self.story_object, fair=fair_offer)
+                                   decision=decision, story=self.story_object, fair=fair_offer, noted=note_due)   # (f808)
         if decision is not None:
             self.decision = decision
             self.moves = (self.moves + [decision.move])[-int(reply_rules.R["moves"]["running"]):]

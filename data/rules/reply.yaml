@@ -7,6 +7,11 @@
 # so (f728: no leaks in the gate's talk lines, talk time within a fifth of before, the owner's blind reading).
 decide_then_speak: false
 
+# (f808) The journal note asked only when one is due (docs/design/42_the_playable_hour.md 1b). false: every reply's answer has a
+# place for the note and the system prompt says when to fill it, as before. true: the place is there only when the scene says a
+# note is due (scenes/world.py note_due), and the request's JOURNAL NOTE DUE line is the whole ask. Off until its pair is measured.
+note_when_due: false
+
 # THE MOVE: what they do with what was asked, one a reply, on the reply's own die. weight: how often, all else being equal.
 # needs: what must be true of them for the move to be theirs at all (concern: something weighs on them). by_stance, by_trust and
 # by_kit multiply a move's weight (a move not named is times 1; 0 takes it away): the stance of this talk, their trust in this

@@ -115,6 +115,8 @@ Your reply:
     pay in copper at honest village rates (about 20 copper an hour). If you already offered work, don't offer it again.
 """ + __import__("engine.quirks", fromlist=["style_block"]).style_block() + "\n" + __import__("llm.prompts", fromlist=["WORLD_RULES"]).WORLD_RULES + """
 Respond only with JSON matching the schema."""            # (f307) townsfolk talk like people too: the shared style rules; (f583) the voice shown at the end of each request; and they know their world
+_NOTE_RULE = "  journal_note: empty unless JOURNAL NOTE DUE appears in your context; it says what to write.\n"
+CONVERSATION_SYSTEM_UNNOTED = CONVERSATION_SYSTEM.replace(_NOTE_RULE, "")     # (f808) reply.yaml note_when_due: the request's own line asks
 
 
 SPEAK_SYSTEM = """You play one ordinary person in the fantasy world of Meravia, and you write what they say. The request gives who

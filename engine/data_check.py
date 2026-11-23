@@ -412,7 +412,9 @@ def grammar_problems() -> list[str]:
     classes = [o for o in vars(contracts).values() if isinstance(o, type) and issubclass(o, BaseModel) and o is not BaseModel
                and o.__module__ == contracts.__name__]
     items = [(c.__name__, c) for c in classes] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
-                                                  ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True))]
+                                                  ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True)),
+                                                  ("NPCReply(no note)", contracts.reply_contract(False, noted=False)),      # (f808)
+                                                  ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False))]
     for name, cls in items:
         try:
             gbnf.grammar(cls.model_json_schema())

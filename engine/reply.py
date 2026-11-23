@@ -21,6 +21,11 @@ def on() -> bool:
     return bool(R.get("decide_then_speak"))
 
 
+def note_when_due() -> bool:
+    """(f808) The key (reply.yaml note_when_due): on, a reply's answer has a place for the journal note only when one is due."""
+    return bool(R.get("note_when_due"))
+
+
 @dataclass(frozen=True)
 class Candidate:
     """One thing they could say in this reply, and whether they would say it to this character."""
@@ -294,6 +299,8 @@ def problems(rules: dict | None = None) -> list[str]:
     bad = []
     if not isinstance(D.get("decide_then_speak"), bool):
         bad.append("reply.yaml decide_then_speak: true or false")
+    if not isinstance(D.get("note_when_due"), bool):
+        bad.append("reply.yaml note_when_due: true or false")
     M = D.get("moves") or {}
     kinds = M.get("kinds") or {}
     if not isinstance(M.get("running"), int) or isinstance(M.get("running"), bool) or M["running"] < 1:
