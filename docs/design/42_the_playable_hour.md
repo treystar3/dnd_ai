@@ -679,7 +679,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 3c | The counts, in the tools: caught by reason and ending, the judge's sheet, turns over 60 seconds beside every percentile | `builder` (tools) | no | planned |
 | 3e | The first result shown, stamped by release() | `complex-builder` (the turn) | no | planned |
 | 3 | **The session:** reading baseline, the hour's script with switches off, 1b and 2c off against on, the owner's own hour | the owner's card | yes | planned |
-| 3d | Paper, while the session waits: the combat plan (doc 28 Part B as doc 39's fights group), for the owner's approval | the main session | no | planned |
+| 3d | Paper, while the session waits: the combat plan (doc 28 Part B as doc 39's fights group), for the owner's approval | the main session | no | written: docs/design/43_combat_on_the_ruling.md, not yet read by the owner |
 | 4i | One function settles a sale, and the person named is the buyer or it is refused | `builder` (`complex-builder` if the sale's operation has to change) | no | planned |
 | 4a | `targets_for` gains a creature the scene holds and the mount; held in step with `truth.scene_of` by a test; an attack on a creature it holds starts the fight | `complex-builder` | no | planned |
 | 4b | One fact pass, with what stands after the send-back set per check | `complex-builder` (the gateway) | no | planned |
