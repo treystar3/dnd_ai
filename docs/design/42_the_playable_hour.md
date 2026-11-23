@@ -665,7 +665,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 
 | | Feature | Who | Card | Status |
 |---|---|---|---|---|
-| 1a | A checked draft is never lost to a failed rewrite (GATE-2) | `builder` (scenes/voice.py alone; `complex-builder` if the quiet path in llm/gateway.py must change) | no | planned |
+| 1a | A checked draft is never lost to a failed rewrite (GATE-2) | `builder` (scenes/voice.py alone; `complex-builder` if the quiet path in llm/gateway.py must change) | no | built, f807 |
 | 1b | A reply's journal note asked only when due (first part of CONTRACTS-1), behind its key | `complex-builder` (re-records stub_party, stub_short) | its pair, session 1 | planned |
 | 1c | The decide path removed (A6), once 1b is kept | `complex-builder` (the speech contracts and their requests) | no | planned |
 | 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | planned |

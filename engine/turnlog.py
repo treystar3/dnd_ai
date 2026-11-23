@@ -165,11 +165,11 @@ def shown_count() -> int:
     return actor.registers().shown
 
 
-def rewrite(task: str, why: list[str], kept: str) -> None:
+def rewrite(task: str, why: list[str], kept: str, cause: str = "") -> None:
     """(f385) A passage was written twice: why, and which one the player read ('draft' or 'rewrite')."""
     playing = actor.registers().open_turn
     if playing is not None:
-        playing["rewrites"].append({"task": task, "why": why, "shown": kept})
+        playing["rewrites"].append({"task": task, "why": why, "shown": kept, **({"cause": cause} if cause else {})})   # (f807) 'failed': the call failed
 
 
 def tap() -> None:

@@ -29,6 +29,7 @@ This workstream stops the game asking the model twice for an answer that needed 
 - Needs: nothing
 - Touches: budget_flow, task_failure
 - Owner decides: nothing
+- Status: covered by f807 (doc 42, row 1a; test tools/sim/rewrite_fails_807_test.py): the rewrite call is asked on the quiet path and its LLMError leaves the draft.
 
 ### GATE-3. What a reply leaves behind, the line to remember and the journal note, is checked, bounded and kept in one place
 - Fixes: llm1-8, llm-checks-11

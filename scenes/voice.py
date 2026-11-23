@@ -5,7 +5,7 @@ Narration should feel like a live DM at the table: specific, responsive, varied,
 
 import re
 
-from llm.gateway import generate
+from llm.gateway import LLMError, generate
 from llm.prompts import WORLD_RULES
 
 DM_VOICE = """You are the game master, running this world live for one player at the table. Speak to them the way a
@@ -124,8 +124,13 @@ def fresh(task: str, system: str, request: str, schema, recent: list[str], field
     why = [p.split(" (")[0].split(".")[0].split(":")[0].lower() for p in parts]
     from engine import turnlog
     from llm import gateway
-    with gateway.tagged(rewrite_of_draft=why):              # (f385) the log says this call replaces the one before it, and why
-        redo = generate(task, system, request + nudge, schema, temperature=min(1.1, temperature + 0.1), max_tokens=max_tokens, validation_context=context)
+    try:
+        with gateway.tagged(rewrite_of_draft=why):          # (f385) the log says this call replaces the one before it, and why
+            redo = generate(task, system, request + nudge, schema, temperature=min(1.1, temperature + 0.1), max_tokens=max_tokens,
+                            validation_context=context, _quiet=True)     # (f807) a failed rewrite is no written fallback: the draft stands
+    except LLMError:                                        # (f807) a rewrite is optional; the budget's refusals are LLMErrors too
+        turnlog.rewrite(task, why, "draft", "failed")
+        return result
     now = " ".join(getattr(redo, f, "") or "" for f in fields)
     (rn, rs), (dn, ds) = _marked(now), _marked(text)
     if rn < dn or rs < ds:                                  # (f384) the draft kept every blow in its own sentence: it stands
