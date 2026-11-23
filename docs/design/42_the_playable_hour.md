@@ -58,8 +58,10 @@ The mechanics and the order of work are approved, with these answers to the ques
 - **Phase 0 is done when the commit that records this lands.**
 
 **Still open, and none of it holds phase 1.**
-- Question 5 (flanking): unanswered. 2d shows what exists, as recommended; a positional rule would be new scope and so a
-  gate's.
+- Question 5 (flanking): **Ground is in the plan and is a section of the fight pane (the owner, at the start of phase 1,
+  2026-11-23).** It shows what exists, as recommended; only a positional rule would be new scope and so a gate's.
+- **Multiplayer is a way off, and what is built now keeps it in mind (the owner, the same day):** every feature of this plan
+  takes a character id and never assumes the one player; Ground, the recap, a quote and a counter are each some character's.
 - Question 7's last line: whether 5p is built whatever becomes of step 5. Asked again when phase 4 opens.
 - The selling table's numbers (4h), and the share named for question 2: each the owner's, each at its gate.
 - The keep bars under "Measured changes" are proposed, not yet the owner's: confirmed or amended at the gate before each
@@ -658,7 +660,8 @@ claiming spent numbers). `builder` and `complex-builder` are CLAUDE.md's. A feat
 golden made again goes to `complex-builder`. Every build is reviewed by `goals-reviewer` before commit.
 
 **Status** is one of: planned, building, built with its commit. It is updated in the same commit that changes it, at every commit of
-this plan's work, so the table is never behind the branch.
+this plan's work, so the table is never behind the branch. A commit cannot hold its own hash, so "built" names the feature
+number, which begins the commit's subject (`git log --grep fNNN`).
 
 | | Feature | Who | Card | Status |
 |---|---|---|---|---|
