@@ -44,7 +44,8 @@ session's own logs and in the code:
 - **An answer that ends with a question of its own counts as an answer.**
 - **What a person has been told is held in state,** and their next ask says it was answered. This is the tutorial's own rule (data/world/mentor.yaml), not a prompt line.
 
-**F. One outcome told once.**
+**F. One outcome told once.** Its first part is built by docs/design/40 step 3 (the owner, 2026-11-22); barring fitted to the ways
+stays a small fix of its own.
 - **One outcome row per step:** not the ruling's text, the place's mark and a note together.
 - **A change the engine dropped is not told to the narrator as a thing that did not happen** unless the player could see it.
 - **Barring a way fits the place's ways out:** a room's own door is not the way out of the place.

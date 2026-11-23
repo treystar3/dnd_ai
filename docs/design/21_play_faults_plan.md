@@ -499,7 +499,7 @@ The findings' mechanism 1, and the largest piece. A passage is bare text. Nothin
 what was found, who received what, or what the clock says. The one check that exists (`voice_rules.contradicts_nothing`) is three
 word lists, run only on a turn where nothing happened.
 
-**This needs a design of its own before any code** (doc 22), because it touches every narration site, the minute on the minimum
+**Designed in docs/design/40_what_the_turn_did.md** (approved 2026-11-22), every part below. **This needs a design of its own before any code** (doc 22), because it touches every narration site, the minute on the minimum
 card, and phase 4's prose work. What the design has to settle:
 
 - **The facts of a turn, as one typed thing.** Who is here, who has fallen, who acted, what changed hands and to whom, what was
