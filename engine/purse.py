@@ -1,10 +1,10 @@
 """(f797) Money the prose claims and the engine never moved (data/rules/purse.yaml; docs/design/37_prose_the_engine_backs.md, A).
 
 claimed() reads a passage for coin coming to the player ('gain') or leaving them ('spend'), said to them. found() gives the reason to
-send a narrator's passage back when it claims coin moving in a line in which no coin moved at all (the scene reports how far the purse
-moved: use(), as phantoms.use; a line in which coin moved either way is the engine's to tell, and not read). without() drops the
-clauses of a ruling's own words that claim coin, since a ruling moves none. gift_taken() says whether someone takes coin handed to
-them for nothing, before any of it moves. (f802) move() is the one way coin moves, and writes the turn's row for it; the rest here
+send a narrator's passage back when it claims coin moving in a line in which no coin moved at all (the scene reports what came and
+what left, from the input's rows of the record since f806: use(), as phantoms.use; a line in which coin moved either way is the
+engine's to tell, and not read). without() drops the clauses of a ruling's own words that claim coin, since a ruling moves none.
+gift_taken() says whether someone takes coin handed to them for nothing, before any of it moves. (f802) move() is the one way coin moves, and writes the turn's row for it; the rest here
 writes nothing."""
 from __future__ import annotations
 
@@ -20,13 +20,40 @@ _GAIN = [re.compile(p.replace("{coin}", _COIN), re.I) for p in P.get("gain") or 
 _SPEND = [re.compile(p.replace("{coin}", _COIN), re.I) for p in P.get("spend") or ()]
 _CLAUSE = re.compile(r"(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<=[.!?;])\s+|,\s+(?:and\s+)?|\s+and\s+")   # a sentence's parts
 
-_moved: Callable[[], int | None] | None = None
+_moved: Callable[[], tuple[int, int] | None] | None = None
+_held: tuple[int, tuple[int, int] | None] | None = None    # (f806) (thread, reading) of a call asked outside its operation, while made
 
 
-def use(moved: Callable[[], int | None] | None) -> None:
-    """The scene's function: how far the acting character's purse moved in the input under way (copper, + gained), None outside one."""
+def use(moved: Callable[[], tuple[int, int] | None] | None) -> None:
+    """The scene's function: what came to the acting character's purse and what left it in the input under way (copper), None
+    outside one."""
     global _moved
     _moved = moved
+
+
+def reading() -> tuple[int, int] | None:
+    """(f806) What came and what left so far in the input under way, None outside one: taken where a call is reached, so a call asked
+    outside its operation (engine/asked.py) is read against the coin its operation moved, not the rows its stand-down took back."""
+    import threading
+    if _held is not None and _held[0] == threading.get_ident():   # the thread that set it: another thread's call reads its own
+        return _held[1]
+    if _moved is None:
+        return None
+    from engine import crashlog
+    with crashlog.carried("the purse check, reading what came and went this line"):
+        return _moved()
+    return None
+
+
+def held(seen: tuple[int, int] | None, fn):
+    """(f806) fn() made with the purse read as `seen` (reading() where its call was reached), and put back as it returns."""
+    global _held
+    import threading
+    before, _held = _held, (threading.get_ident(), seen)
+    try:
+        return fn()
+    finally:
+        _held = before
 
 
 def _claim(part: str) -> str:
@@ -35,6 +62,18 @@ def _claim(part: str) -> str:
     if any(p.search(part) for p in _SPEND):
         return "spend"
     return ""
+
+
+def flows(rows) -> tuple[int, int]:
+    """(f806) What came and what left by the rows of the turn's record, in copper, each by its row's kind for its reason: a row with
+    no reason of purse.yaml's or no amount is no coin."""
+    came = went = 0
+    for r in rows:
+        kinds = (P.get("whys") or {}).get(r.get("why")) or {}
+        amount = int(r.get("amount") or 0)
+        came += amount if amount and r.get("kind") == kinds.get("in") else 0
+        went += amount if amount and r.get("kind") == kinds.get("out") else 0
+    return came, went
 
 
 def claimed(text: str) -> str:
@@ -49,13 +88,10 @@ def claimed(text: str) -> str:
 def found(task: str, text: str) -> str:
     """The reason a narrator's passage is sent back for coin told moving in a line in which none moved, or ''."""
     from engine import hygiene
-    if task not in hygiene.NARRATOR or _moved is None:
+    if task not in hygiene.NARRATOR:
         return ""
-    moved = None
-    from engine import crashlog
-    with crashlog.carried("the purse check, reading how far the purse moved this line"):
-        moved = _moved()
-    if moved is None or moved != 0:
+    moved = reading()
+    if moved is None or any(moved):                # (f806) coin that moved either way, read from the rows: the engine's to tell
         return ""
     kind = claimed(text)
     return P["reasons"][kind] if kind else ""

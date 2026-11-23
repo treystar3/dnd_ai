@@ -142,7 +142,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import phantoms
         phantoms.use(self.creatures_here)      # (f701) what a passage may show of the place's creatures
         from engine import purse
-        purse.use(self.purse_moved)             # (f797) how far the purse moved this line, against coin the prose tells
+        purse.use(self.purse_moved)             # (f797, f806) what came to the purse and what left this input, against coin the prose tells
         self._purse_at = None
         self.sneaking, self.queued_buffs, self.fight_text = False, [], ""     # a fight the player starts this turn (f248)
         self.recently_fled = False
@@ -202,11 +202,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return (round(rep * pulse.P["reputation"]["trust_per_point"]) + self.first_meeting_trust(npc) + self.heat_trust()
                 + self.standing_trust(npc))
 
-    def purse_moved(self) -> int | None:
-        """(f797) How far the acting character's purse has moved in the input under way (copper, + gained); None outside one."""
+    def purse_moved(self) -> tuple[int, int] | None:
+        """(f806) What came to the acting character's purse and what left it in the input under way, from the rows it wrote (copper);
+        None outside one. The input's rows are those after the count it found (a number, so a rollback's copy of it is the same)."""
         if self._purse_at is None:
             return None
-        return self.player_of(self.acting).character.coins - self._purse_at
+        from engine import purse
+        of, rows = self.player_of(self.acting).character.id, ledger.this_turn()
+        start = self._purse_at if self._purse_at <= len(rows) else 0        # a whole rollback cleared the rows the count was of
+        return purse.flows([r for r in rows[start:] if r.get("of") == of])
 
     def player_of(self, actor_id: str):
         """(f630) The record of a character in this scene, by id: where they stand, their sheet, their party. Code handed an id asks
@@ -1222,7 +1226,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from contextlib import nullcontext
         typed, ended = kind != "opening", False
         self.begin_line()
-        self._purse_at = self.player_of(self.acting).character.coins if typed else None   # (f797) the purse as the input found it
+        self._purse_at = len(ledger.this_turn()) if typed else None   # (f806) how many rows the input found: the rest are its own
         try:
             with (console.scope(text) if kind == "command" else nullcontext()), questions.fence():
                 if typed:
@@ -2040,6 +2044,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         shown = turnlog.shown_count()
         with self.input(text, "line"):                 # (f721) the line's fields, the fence, its dice and its budget
             ledger.begin()                             # (f394) the turn's record
+            self._purse_at = 0                         # (f806) ...which begins empty: every row of it is the line's
             self.ran = []
             plan = None
             self.own_steps = True                      # (f715) a passage asked for now is the line's own

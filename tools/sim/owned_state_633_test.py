@@ -278,6 +278,8 @@ THREAD_SITES = {
     "llm.worker:_Call.__init__": "the thread a waiting call belongs to: the Thread itself, since an id is used again once its thread ends",
     "llm.worker:Worker.__init__": "whether this thread's foreground call is being sent (a thread-local of the worker)",
     "llm.worker:Worker.background": "the calling thread's place among the background calls waiting for the card",
+    "engine.purse:held": "(f806) the thread whose call asked outside its operation is read as that operation found the purse",
+    "engine.purse:reading": "(f806) ...and only that thread reads it so: another thread's call reads its own",
 }
 THREADY = {"get_ident", "current_thread", "local", "ContextVar"}
 

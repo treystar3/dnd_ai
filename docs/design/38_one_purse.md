@@ -46,7 +46,9 @@ purse.move(character, amount, why, *, who="", what="", line=None, say=True) -> b
 - **The player's purse line stays each site's own,** passed as `line`. No line a player reads changes in this work. Unifying them
   is a later step, once the owner has read the proposed lines.
 - **The input's gross in and out** are kept beside `_purse_at` (scenes/world.py), so the purse check of f797 can read each
-  direction, not only lines where no coin moved.
+  direction, not only lines where no coin moved. **As built (f806):** `_purse_at` is the count of rows the input found, and what came
+  and what left are read from the input's own rows (purse.flows); the direction in the prose is not read (the owner, 2026-11-22: "Yes
+  keep the facts half"; docs/design/40).
 - **Multiplayer:** it takes the character, and the row goes to that character's registers (engine/actor.py), never `self.player`.
 
 **As built (f802):** `purse.move(character, amount, why, *, say=None, who="", facts=None, upto=False, **fields) -> int` returns the
@@ -74,7 +76,7 @@ fee at a # answer) are on paths with no passage, so no narrator reads them yet (
 | f803 | Coin in: wages, loot, rewards, tips, sales, finds | 15 |
 | f804 | Coin out: prices, fees, fines, bail, upkeep | 17 |
 | f805 | The wager, the death's loss, the creation exemption; the guard at zero | 3 |
-| f806 | The purse check reads each direction from the gross in and out (f797's `moved == 0` lifted) | |
+| f806 | The purse check reads what came and what left from the input's rows (the owner on 2026-11-22: "Yes keep the facts half"; reading each direction in the prose is set aside, docs/design/40 step 1) | |
 
 f798 to f801 (the rest of docs/design/37) can go before, after or between these. They touch other code.
 

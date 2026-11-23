@@ -81,7 +81,7 @@ purse.use(lambda: MOVED["by"])
 def told(answers, moved, task="narrate"):
     SEEN.clear()
     ANSWERS[:] = list(answers)
-    MOVED["by"] = moved
+    MOVED["by"] = (max(moved, 0), max(-moved, 0))                  # (f806) what came and what left
     return gateway.generate(task, "You narrate.", "GAME EVENT: the player plays a song.", Narration, retries=2).text
 
 

@@ -142,6 +142,7 @@ STATE: dict[str, Row] = {
     "engine.phantoms._names": Row(PROCESS, "nothing: the bestiary's names, read once (f701)"),
     "engine.phantoms._source": rebound("engine.phantoms._source", CAMPAIGN, None),     # (f701) the scene's place's creatures
     "engine.purse._moved": rebound("engine.purse._moved", CAMPAIGN, None),             # (f797) how far the scene's purse moved this line
+    "engine.purse._held": Row(CALL, "the same purse.held(): a call asked outside its operation, read as it was reached, and put back"),   # (f806)
     "llm.audit._count": Row(PROCESS, "nothing: the audit file's entry numbers"),
     "llm.audit._turn_written": Row(PROCESS, "nothing: the last heading the audit file was given"),
     "llm.audit._system_seen": Row(PROCESS, "nothing: where the audit file last wrote each task's system prompt in full"),

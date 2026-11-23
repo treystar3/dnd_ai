@@ -72,7 +72,10 @@ time, a register), it is a field added to the same entries and no call site is t
   The checks that send back today join it, so a passage never meets several send-backs.
 - **`contradicts_nothing` and its fixed line are retired** when the coin and item checks stand.
 - **The checks, each a function of a sentence and the facts where it can be:**
-  - coin claimed in each direction against the turn's gross in and out (f806, already approved; built now and joined to the pass);
+  - coin claimed in each direction against what came and what left: **only if a blind play shows it happening.** f806 built the
+    facts (what came and what left, from the input's rows) and keeps f797's reading; reading the direction in the prose was set aside
+    (the owner, 2026-11-22: "Yes keep the facts half"), since its word patterns sent ordinary trade back and 238 passages of two blind
+    plays held no case of it;
   - an item claimed gained or lost that no row moved;
   - a foe told dead, fled or taken against the fight's state; a fallen companion told acting (doc 21, 2.2); the foe a fight's opening
     names against the fight (2.16);
@@ -95,7 +98,7 @@ time, a register), it is a field added to the same entries and no call site is t
 | doc 09 B1, the style half (one angle a time, register, show lists), B2 (scene memory, callbacks) | **Not built here.** Taken up only if a blind read after this lands still finds the prose samey, and after the owner decides on a trained narrator (doc 09 C1), which learns variety from the data and would leave an angle machine with nothing to do. If taken, it is fields added to part 4's stage entries: no call site is touched again. |
 | doc 21 section 7, group E | Designed here, every part (above); that section points to this. |
 | doc 37 f800 (one outcome told once; a dropped change not told; barring fitted to the ways) | Its first part is part 1 here. **Changing the approved order (D, A, C, B, F, E) is the owner's**, question 2. Barring fitted to the ways is a rule of the act ruling and stays a small fix of its own. |
-| f806, the purse check by direction | Already approved (the one-purse row). Built now, on its own, and joined to the one pass in step 2: not waiting on this plan, and not replaced by it. |
+| f806, the purse check by direction | Built as its facts half (the owner, 2026-11-22): the input's rows give what came and what left, which the one pass reads. The direction in the prose waits for a case in play. |
 | doc 37 f798 (what a person buys; the offer check on speech) | Unchanged: speech. Its check takes the same shape (a sentence and the facts). |
 | doc 39, the one reader | **Independent of the reader's switch.** *(review)* The reader ships off and is kept per group only if it measures; with its switch off the old path stays exactly as it is. So the briefs' move does not sit behind it or wait for it. It follows the reader's groups (people, trade, movement, things, the world's acts, fights) so each group's work is reviewed together, but it is its own feature. The catalog entry each kind has holds the reader's slots and the kinds of row it can write. |
 | doc 39, the dungeon master arm | Its "narration from the results alone" is these rows. Nothing to redo. |
@@ -112,7 +115,7 @@ time, a register), it is a field added to the same entries and no call site is t
 
 | | What | Size |
 |---|---|---|
-| 0 | f806: the coin check reads each direction (approved; independent of this plan) | Small |
+| 0 | f806: what came and what left, from the input's rows, for the coin check (the direction in the prose set aside) | Small |
 | 1 | The one fact pass: the send-backs that exist joined into one, under the budget, naming every mismatch; `contradicts_nothing`'s fixed line gone once the coin check stands | Medium |
 | 2 | The prompt said back (the "JSON only" class) | Medium |
 | 3 | Events to rows by one subscriber; rows for an item lost and a lock; the aftermath's heads from the rows; stand-in lines for the owner to read | Medium, several features |
