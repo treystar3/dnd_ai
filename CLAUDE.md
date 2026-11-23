@@ -10,6 +10,10 @@ touch the systems you change (search the table). If a request pulls against a go
 - Use the `feature` skill for any change. Each change is a numbered feature (fNNN) with a test in tools/sim.
 - Plan first for anything touching more than two modules; wait for approval. Design docs live in docs/design/.
 - Use the `suite-runner` agent for the suite and `goals-reviewer` before committing. `code-explorer` for unfamiliar systems.
+- Models by role (owner, 2026-11-23): the main session plans and oversees (Fable 5.2); `builder` (Sonnet) builds routine features;
+  `complex-builder` (Opus) builds anything touching the turn, operations, rollback, saves, the turn's record, the gateway or the one
+  reader, or more than two modules; `goals-reviewer` (Opus) reviews every build before commit; read-only helpers (`plan-reader`,
+  `code-explorer`, `suite-runner`) run on Sonnet.
 - Commit subject: `fNNN: <what> (pillar N)`. The full suite passes before any push (a hook enforces it).
 
 ## Facts that save time

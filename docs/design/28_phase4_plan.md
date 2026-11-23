@@ -418,7 +418,12 @@ engine decides, reply by reply, whether a slip of grammar shows, telling the mod
 - **Bar 2, time: held on the clean runs together, inside the noise.** The 95th percentile of a talk turn is 13% slower with
   the switch on (8.4 s to 9.5 s over three clean pairs of runs; the bar is 20%), and single runs ran from 23% faster to 24%
   slower. The usual talk turn is about a second and a half slower (two calls where one was). Not measured on the minimum card.
-- **Bar 3, the blind reading: the owner's, not yet done.** Twenty pairs are in docs/measure/2026-11-17_blind_pairs.md.
+- **Bar 3, the blind reading: not met.** The owner read the 38 clean pairs on 2026-11-18
+  (docs/measure/2026-11-18_blind_reading_owner.md): the new speech preferred in 6 of the 18 pairs given a preference (33%, the bar
+  60%), and marked as reading like a machine's 10 times against 5. **Closed by the owner on 2026-11-22** ("okay yes close it"):
+  A6 is a failed experiment, the switched-off path is removed in a feature of its own, and the plans that waited on it go ahead
+  against today's speech. What a person does with a line (share, withhold, deflect) is chosen by the engine as part of doc 39's
+  people group, not by a second model call.
 - **What a reply reads did not fall.** The speaking request is a quarter smaller (median 17,300 to 18,150 characters down to
   13,350 to 14,050) and the reading before it (4,000 to 4,550) takes the saving back. The speaking request's 95th percentile
   (15,040 to 15,800) is still over the 14,000 aimed for.
@@ -428,7 +433,7 @@ engine decides, reply by reply, whether a slip of grammar shows, telling the mod
   for a fight to end is a follow-up.
 - **Read by its maker (not blind):** kept with the key (docs/measure/2026-11-17_blind_pairs_key.md) so that it is not read
   before the owner's blind reading. What it points at is the weights and words of three moves in reply.yaml, the owner's.
-- **The switch is still off.** It is turned on by the owner after the blind reading, or not.
+- **The switch is off, and stays off:** closed, above.
 
 ### What Part A does not do
 
