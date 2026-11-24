@@ -16,12 +16,27 @@ Cases live in data/replay/interp_cases.yaml:
                         partner / last_spoken (an id from present), pack [good id | gear base id | raw:<material>], key_items [names],
                         stash [good ids], ground [good ids], abilities [{id, name, effect, context}], wildlife (a creature id),
                         quests [{kind, title, creature, place}], board (true: the hall's board is laid out), prisoners [{id, name}],
-                        dungeon (a wild place id: the player stands at the dungeon beneath it), delve (true: and is inside it)
+                        dungeon (a wild place id: the player stands at the dungeon beneath it), delve (true: and is inside it),
+                        fight (f818: the line is said in a fight: {foes [{id, creature, name, zone, level}], allies [{id, name, role, zone}],
+                        zones [{id, name, tags}], edges [[a, b, tag]], player_zone, status [a status the player stands under]}; the plan is then one fight intent (a mapping), read by the
+                        fight's own reader, and expect has handled_by: fight, kinds, first (the intent), orders [{told, kind, target}]; an ally
+                        is ally_<id>. --live does not send these to the model yet (row 3b): they are set aside and not counted)
     plan                what the model is taken to have read, offline: a list of intents ({kind, target, item...})
     expect              handled_by (the intercept's name, or interpret), kinds (the kinds that ran, in order), first (fields of the first),
                         steps [{field: value} per step, in order], most (no more than this many steps ran), moves (destinations, in order),
                         not_by [intercepts and repairs that must not take the line or change its plan] (f648: the corpus's other half,
                         lines that must not fire a rule, so a rule that catches too much is caught)
+    misread             (f818) what the MODEL returned for this line, and only that, the case's `plan` being the right reading: {seen: where,
+                        record: turn_row (the logged reading, compared exactly) | account (a play or its findings say in words that the model
+                        returned it; compared by subset: every part recorded is in a step of the model's raw reading), reading: the steps as a
+                        plan is written (one intent for a fight)}. Never owed: a misread is the reader's. A line the game got wrong for a cause that
+                        was the engine's, or is not known, is a plain case with a `note`. --live counts the marked cases on the model's RAW reading,
+                        before the plan's repairs (still misread, now read right); --harmless feeds the reading through the engine
+    harmless            (f818) with a misread: what must not happen when its reading is fed through the engine, in expect's terms (and `harmed:
+                        [ids]`, those the law was told a hand was laid on; `known: {key: words}` names the keys of this
+                        harmless that fail today and what happens; only a failure of a named key is a known harm, any other fails the run).
+                        Only these cases are judged by --harmless, at the plan stage
+    source              (f818) where a line was taken from (docs/play/...): the test finds it there, quoted whole
     owed                (f648) the game gets this case wrong today: {fix: the fix that owes it ("B2 4.1: ..."), now: what it does today, in
                         expect's terms, with `repairs` [the rules that change it]}. Counted as owed, not wrong, only while it goes wrong
                         that way; wrong another way is wrong; offline, right is wrong until the mark comes off
@@ -45,7 +60,79 @@ SAVE = "interp_eval"
 
 
 def load_cases(path=CASES) -> list[dict]:
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or []
+    cases = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or []
+    found = problems(cases)
+    if found:                                                       # (f818) the misread mark and the fight's shape are checked where the corpus is read
+        raise ValueError(f"{path}: " + "; ".join(found[:5]))
+    return cases
+
+
+RECORDS = ("turn_row", "account")               # (f818) how a misread is known: the logged reading, or a play's words that the model returned it
+UNSPOKEN = ("summary", "speech")                # the model's own words are not part of what it read
+
+
+def fight_case(case: dict) -> bool:
+    return bool((case.get("scene") or {}).get("fight"))
+
+
+def shaped(step: dict, fight: bool = False) -> dict:
+    """(f818) One step as the contract holds it, less the words the model chose, so that two readings compare by what they ask for."""
+    from llm.contracts import ActionIntent, CombatIntent
+    try:
+        out = (CombatIntent if fight else ActionIntent)(**dict(step)).model_dump(exclude_defaults=True)
+    except Exception:
+        out = {k: v for k, v in dict(step).items() if v not in ("", None, [], False)}
+    return {k: v for k, v in out.items() if k not in UNSPOKEN}
+
+
+def same_reading(a, b, fight: bool = False) -> bool:
+    """(f818) Whether two readings (a list of steps, or one fight intent) ask for the same."""
+    steps = lambda r: [r] if isinstance(r, dict) else list(r or [])
+    return [shaped(s, fight) for s in steps(a)] == [shaped(s, fight) for s in steps(b)]
+
+
+def problems(cases: list[dict]) -> list[str]:
+    """(f818) What is wrong with the corpus's new fields, in words: a misread that does not differ from the plan, that sits on an owed case
+    (a misread is the reader's, never repaired in the plan), that names no place and record, or whose steps are not steps; a `harmless`
+    with no misread to feed; a fight with no foes, or a plan that is not one reading."""
+    from llm.contracts import ActionIntent, CombatIntent
+    found = []
+    for c in cases:
+        name, fight = c.get("name", "?"), fight_case(c)
+        m = c.get("misread")
+        if m is None and c.get("harmless") is not None:
+            found.append(f"{name}: harmless is checked on a recorded misread, and this case has none")
+        hk = (c.get("harmless") or {}).get("known")
+        if hk is not None and (not isinstance(hk, dict) or not hk or any(k == "known" or k not in c["harmless"] or not str(w).strip() for k, w in hk.items())):
+            found.append(f"{name}: harmless.known names keys of this harmless, each with its words")
+        if fight:
+            f = c["scene"]["fight"]
+            if not (isinstance(f, dict) and f.get("foes")):
+                found.append(f"{name}: a fight has foes")
+            if not isinstance(c.get("plan"), dict):
+                found.append(f"{name}: a fight's plan is one reading (a mapping), not a list of steps")
+        if m is None:
+            continue
+        if c.get("owed"):
+            found.append(f"{name}: a misread is the reader's and is never owed to a fix of the plan")
+        if not isinstance(c.get("plan"), (list, dict)) or not c.get("plan"):
+            found.append(f"{name}: a misread sits beside the right reading, the case's own plan")
+        if not isinstance(m, dict) or not str(m.get("seen") or "").strip() or m.get("record") not in RECORDS:
+            found.append(f"{name}: a misread says where it was seen and how the record shows it ({', '.join(RECORDS)})")
+            continue
+        steps = m.get("reading")
+        if not steps or isinstance(steps, dict) != fight:
+            found.append(f"{name}: a recorded misread holds the reading it was ({'one intent' if fight else 'a list of steps'})")
+            continue
+        try:
+            for s in ([steps] if fight else steps):
+                (CombatIntent if fight else ActionIntent)(**dict(s))
+        except Exception as e:
+            found.append(f"{name}: the recorded reading is no step the game has ({str(e).splitlines()[0][:80]})")
+            continue
+        if isinstance(c.get("plan"), (list, dict)) and same_reading(steps, c["plan"], fight):
+            found.append(f"{name}: the misread is the plan's own reading; a misread differs from the right reading")
+    return found
 
 
 class Bench:
@@ -95,6 +182,13 @@ class Bench:
         for k in actions.KINDS:
             setattr(ws, f"on_{k}", lambda intent, text, k=k: self.ran.append((k, intent)))
         ws.run_checks = lambda intent, text: False
+        self.noticed: list[tuple[str, str]] = []                   # (f818) what the law was told, to see a hand laid on someone
+        real_notice = ws.notice
+
+        def notice(event, *people):
+            self.noticed.append((type(event).__name__, getattr(event, "npc", "")))
+            return real_notice(event, *people)
+        ws.notice = notice
         ws.on_move = lambda intent, text: (self.moves.append(intent.destination), self.ran.append(("move", intent)))
         ws.leave_by = lambda gp, text: self.moves.append(gp["members"][0]["to"])       # a way out is recorded as where it leads, not travelled
         uc.put("ask", lambda *a, **k: "")                                                     # nothing in a case may stop to ask the player
@@ -209,13 +303,16 @@ class Bench:
         if sc.get("board") and ws.guild_place_id():
             ws.ensure_board()
 
-    def run(self, case: dict) -> dict:
+    def run(self, case: dict, plan=None) -> dict:
+        """The case's line read and run. (f818) `plan` stands in for the case's own: a recorded misread fed through the engine."""
         import config
         if (case.get("scene") or {}).get("place", "trading_square") not in self.world.places:      # (f365) nowhere to stage it
             return {"handled_by": "unknown place", "kinds": [], "first": {}, "steps": [], "moves": [], "talked": [], "hire": [], "repairs": [], "read": None}
         self.dress(case.get("scene", {}))
-        self.plan = [dict(p) for p in (case.get("plan") or [{"kind": "look"}])]
-        self.ran.clear(); self.moves.clear(); self.talked.clear(); self.hire.clear(); self.notes.clear()
+        if fight_case(case):
+            return self.run_fight(case, plan if plan is not None else case.get("plan"))
+        self.plan = [dict(p) for p in ((plan if plan is not None else case.get("plan")) or [{"kind": "look"}])]
+        self.ran.clear(); self.moves.clear(); self.talked.clear(); self.hire.clear(); self.notes.clear(); self.noticed.clear()
         text = case["text"]
         import contextlib, io
         with contextlib.redirect_stdout(io.StringIO()):                 # the game's own printing stays off the report
@@ -227,7 +324,79 @@ class Bench:
                 "steps": [i.model_dump(exclude_defaults=True) for _, i in self.ran],
                 "moves": list(self.moves), "talked": list(self.talked), "hire": [n for n, _ in self.hire],
                 "repairs": [r.get("rule", "?") for r in (last.get("repairs") or [])] if last else [],
+                "harmed": [who for what, who in self.noticed if what == "PersonHarmed"],
+                "raw": last.get("raw") if last else None,                       # (f818) the model's reading before any repair
                 "read": (last.get("interpreter") or [{}])[0].get("plan") if last else None}
+
+    def run_fight(self, case: dict, plan) -> dict:
+        """(f818) A line said in a fight: the fight set up as the case says (foes, allies, ground), the line read by the fight's own reader
+        (scenes/combat_scene.py turn) with the model stood in for by the plan, and what the line became recorded, not played: the intent
+        the reader gave, and the orders given to companions from who the line addresses. An ally's id here is ally_<id> (services/party)."""
+        import random
+        from engine import battlefield as bf, combat, party
+        from scenes import combat_scene as cs
+        from services.fight import FightSpec
+        spec = case["scene"]["fight"]
+        zones = {z["id"]: bf.BattleZone(id=z["id"], name=z.get("name", z["id"]), tags=list(z.get("tags", []))) for z in spec.get("zones") or []}
+        zones = zones or {"a": bf.BattleZone(id="a", name="the ground")}
+        field = bf.Battlefield(zones=zones, edges=[bf.BattleEdge(a=e[0], b=e[1], tags=list(e[2:])) for e in spec.get("edges") or []],
+                               start=spec.get("start") or next(iter(zones)))
+        foes = []
+        for e in spec["foes"]:
+            cr = self.world.bestiary[e["creature"]]
+            foes.append(combat.fighter_from_creature(cr, int(e.get("level", 3)), "normal", e["id"], e.get("name", cr.name), e.get("spot", "near")))
+        allies = [party.fighter({"id": a["id"], "name": a["name"], "role": a.get("role", "fighter"), "level": int(a.get("level", 3))})
+                  for a in spec.get("allies") or []]
+        svc = cs.service_of(self.ws, random.Random(818))
+        fight, _ = svc.begin(FightSpec(creature=self.world.bestiary[spec["foes"][0]["creature"]], enemies=foes, allies=allies,
+                                       battlefield=field, place=case["scene"].get("place", "")))
+        for x in fight.fighters:
+            x.zone_id = next((z.get("zone") for z in list(spec["foes"]) + list(spec.get("allies") or []) if x.id in (z["id"], f"ally_{z['id']}")),
+                             None) or spec.get("player_zone") or field.start
+        for status in spec.get("status") or []:                                          # a status the player stands under (frostwelded: no move)
+            from engine import effects as fx
+            fx.put_status(fight.player, status, 3)
+        sc = cs.CombatScene(self.ws, fight, foes[0].name)
+        self.ws.combat = sc
+        rec = {"orders": [], "acts": [], "free": [], "refused": []}
+        self.notes.clear()
+        sc.give_orders = lambda who, kind, target: rec["orders"].append({"told": [a.id for a in who], "kind": kind, "target": target}) or True
+
+        def act(intent, text):
+            """The steps scene.act takes before the round (the power for outside a fight, a consumable, the refusal of a move, the foe the
+            words name), by the scene's own methods; the round itself, with its dice, is not played."""
+            away = sc.outside_ability(intent, text)
+            if away:
+                rec["refused"].append(away)
+            elif intent.kind == "item":
+                rec["free"].append(intent)
+            elif sc.refusal(intent, text):
+                rec["refused"].append(self.notes[-1] if self.notes else "refused")
+            else:
+                rec["acts"].append(sc.aim(intent, text, say=False))
+        sc.act = act
+        sc.free_item = lambda intent, text: rec["free"].append(intent)
+        sc.after_free = lambda text: None
+        self.stub.a_CombatIntent = lambda u, k: dict(plan)
+        keyed = bool((plan or {}).get("zone"))
+        had, was = "move_names_zone" in combat.RULES, combat.RULES.get("move_names_zone")
+        if keyed:
+            combat.RULES["move_names_zone"] = True                                       # the zone is part of the reading only with the key on
+        try:
+            import contextlib, io
+            with contextlib.redirect_stdout(io.StringIO()):
+                sc.turn(case["text"])
+        finally:
+            if had:
+                combat.RULES["move_names_zone"] = was
+            else:
+                combat.RULES.pop("move_names_zone", None)                                # as it was: the key absent stays absent
+            self.ws.combat = None
+            self.store.save_combat(None)                                                 # the fight was a stage, not a save's
+        intents = rec["acts"] + rec["free"]
+        return {"handled_by": "fight", "kinds": [i.kind for i in intents], "first": intents[0].model_dump(exclude_defaults=True) if intents else {},
+                "steps": [i.model_dump(exclude_defaults=True) for i in intents], "moves": [], "talked": [], "hire": [], "repairs": [],
+                "orders": rec["orders"], "refused": rec["refused"], "harmed": [], "raw": None, "read": None}
 
 
 def judge(got: dict, expect: dict) -> list[str]:
@@ -250,6 +419,12 @@ def judge(got: dict, expect: dict) -> list[str]:
                     bad.append(f"step {i + 1}.{k[:-1]} is still {v!r}")
             elif str(step.get(k, "")).lower() != str(v).lower():
                 bad.append(f"step {i + 1}.{k} = {step.get(k, '')!r}, not {v!r}")
+    if "orders" in expect and got.get("orders", []) != list(expect["orders"]):      # (f818) a fight's line: who it told what
+        bad.append(f"gave orders {got.get('orders', [])}, not {list(expect['orders'])}")
+    if "refused" in expect and bool(got.get("refused")) != bool(expect["refused"]):      # (f818) a move or power the fight refused before the round
+        bad.append(f"refused {got.get('refused') or 'nothing'}, not {expect['refused']}")
+    if "harmed" in expect and list(got.get("harmed") or []) != list(expect["harmed"]):      # (f818) the law was told a hand was laid on these
+        bad.append(f"a hand laid on {got.get('harmed') or []}, not {list(expect['harmed'])}")
     if "most" in expect and len(got["kinds"]) > int(expect["most"]):
         bad.append(f"{len(got['kinds'])} steps ran; at most {expect['most']} should")
     for rule in expect.get("repairs") or []:                      # (f648) for what an owed case does today: the repairs that change it
@@ -266,6 +441,8 @@ def judge(got: dict, expect: dict) -> list[str]:
 def group_of(case: dict) -> str:
     """What a case is about, for the table by kind: the intercept it expects, else the first kind it expects."""
     e = case.get("expect") or {}
+    if fight_case(case):
+        return "fight"                                                # (f818) a line said in a fight, read by the fight's own reader
     if e.get("handled_by") and e["handled_by"] != "interpret":
         return f"intercept:{e['handled_by']}"
     kinds = e.get("kinds") or []
@@ -273,17 +450,78 @@ def group_of(case: dict) -> str:
 
 
 def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None) -> dict:
+    unread = [c["name"] for c in cases if live and fight_case(c)]    # (f818) a fight's reading is not sent to the model yet (row 3b): not counted
+    cases = [c for c in cases if c["name"] not in unread]
     bench = Bench(live=live, save=save, source=source)
     try:
-        return _scored(bench, cases, live, quiet)
+        out = _scored(bench, cases, live, quiet)
     finally:
         bench.close()                                                # (f743) its save let go, so the next bench may clear it
+    out["unread"] = unread
+    if unread and not quiet:
+        print(f"{len(unread)} fight case(s) set aside, not read by the model and not counted: {', '.join(unread)}")
+    return out
+
+
+def reading_has(raw, recorded: list[dict]) -> bool:
+    """(f818) An account's recorded reading is the model's: the same steps in number and kind, and every field the account names in the
+    step it names (a field the account does not name is free)."""
+    held = [shaped(s) for s in (raw or [])]
+    rec = [shaped(r) for r in recorded]
+    return len(held) == len(rec) and all(m.get("kind") == r.get("kind") and all(k in m and str(m[k]).lower() == str(v).lower() for k, v in r.items())
+                                         for m, r in zip(held, rec))
+
+
+def judge_raw(raw, expect: dict) -> list[str]:
+    """(f818) What is wrong with the model's reading itself, by the case's expect, before any repair: the kinds, the first step, the steps
+    and the moves it asks for. What only a repair or an intercept can show (repairs, not_by, handled_by) is not asked of it."""
+    steps = [dict(s) for s in raw or []]
+    got = {"handled_by": "interpret", "kinds": [s.get("kind", "") for s in steps], "first": steps[0] if steps else {}, "steps": steps,
+           "moves": [s.get("destination", "") for s in steps if s.get("kind") == "move"], "repairs": []}
+    return judge(got, {k: v for k, v in expect.items() if k in ("kinds", "first", "steps", "moves", "most")})
+
+
+def known_misreads(cases: list[dict], outcomes: dict) -> dict:
+    """(f818) The cases that carry a recorded misread, by what the MODEL returned, before the plan's repairs. Still misread: it returned the
+    recorded misread again, or a reading the case's expect calls wrong (`how`: again, different), with `mended` when a repair then made
+    the case pass; or it gave no reading (no reading), or an intercept took the line before the model was asked (taken). Now read right:
+    its own reading passes the case's expect as it stands. `outcomes` is {case name: {"bad": what was wrong after the repairs,
+    "raw": the model's reading, "failed": it gave none, "handled_by": who took the line}}."""
+    still, right = [], []
+    for c in cases:
+        m, o = c.get("misread"), outcomes.get(c["name"])
+        if not m or o is None:
+            continue
+        if o.get("failed"):
+            still.append({"name": c["name"], "how": "no reading", "mended": False})
+        elif o.get("raw") is None:
+            still.append({"name": c["name"], "how": "taken", "by": o.get("handled_by", "?"), "mended": False})
+        else:
+            again = same_reading(o["raw"], m["reading"], fight_case(c)) if m["record"] == "turn_row" else reading_has(o["raw"], m["reading"])
+            if again or judge_raw(o["raw"], c.get("expect") or {}):
+                still.append({"name": c["name"], "how": "again" if again else "different", "mended": not o["bad"]})
+            else:
+                right.append(c["name"])
+    return {"still": still, "right": right}
+
+
+HOW = {"again": "the model returned the recorded misread again", "different": "the model returned a different wrong reading",
+       "no reading": "the model gave no usable reading"}
+
+
+def show_known(known: dict) -> str:
+    out = [f"known misreads: {len(known['still'])} still misread, {len(known['right'])} now read right"]
+    out += [f"  still misread  {s['name']}: " + (f"taken before the model (handled_by {s['by']})" if s["how"] == "taken" else HOW[s["how"]])
+            + (" (mended by a repair)" if s.get("mended") else "") for s in known["still"]]
+    out += [f"  now read right {n}" for n in known["right"]]
+    return chr(10).join(out)
 
 
 def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
     results, wrong, owed = [], [], []
     by_kind: dict[str, list[int]] = {}                               # right as the game is: owed is wrong, and an owed mark gone stale right
     taken_wrong = missed = 0
+    outcomes: dict[str, dict] = {}
     from llm.errors import LLMError
     for case in cases:
         try:
@@ -313,6 +551,7 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
             elif not live:                                            # live, the model's own reading may have gone round it
                 bad = [f"right now, but marked owed to {owes.get('fix')}: take the mark off"]
         results.append((case["name"], got, bad))
+        outcomes[case["name"]] = {"bad": bad, "raw": got.get("raw"), "failed": got["handled_by"] == "model_failed", "handled_by": got["handled_by"]}
         if bad:
             wrong.append(case["name"])
         if not quiet:
@@ -329,6 +568,7 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
     acted = {got["handled_by"] for got in right} | {r for got in right for r in got.get("repairs") or []}
     summary = {"cases": n, "right": n - len(wrong) - len(owed), "wrong": wrong, "owed": owed, "model_failed": failed,
                "intercept_took_wrongly": taken_wrong, "intercept_missed": missed,
+               "known_misreads": known_misreads(cases, outcomes) if live else {"still": [], "right": []},      # (f818) offline the plan is the right reading
                "by_kind": {k: f"{r}/{t}" for k, (r, t) in sorted(by_kind.items())}, "repairs": dict(sorted(fired.items(), key=lambda x: -x[1])),
                "acted": sorted(acted - {"interpret", "nothing"}),                                  # (f648) every rule seen to act on a case it got right
                "held_off": sorted({r for c in cases if c["name"] not in owed and c["name"] not in wrong
@@ -342,7 +582,52 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
         print("repairs fired: " + (", ".join(f"{k} {v}" for k, v in summary["repairs"].items()) or "none"))
         if wrong:
             print("wrong: " + ", ".join(wrong))
+        if live and any(c.get("misread") for c in cases):
+            print(show_known(summary["known_misreads"]))
     return summary
+
+
+def joined_problems(base: list[dict], more: list[dict]) -> list[str]:
+    """(f818) A name or a line that is in both files is a problem of the pair, whatever each file is alone."""
+    names, texts = {c["name"] for c in base}, {c["text"] for c in base}
+    return ([f"{c['name']}: the name is already in the corpus" for c in more if c["name"] in names]
+            + [f"{c['name']}: the line is already in the corpus" for c in more if c["text"] in texts])
+
+
+def harmless(cases: list[dict], save: str = SAVE) -> dict:
+    """(f818) Each recorded misread that holds its steps, fed through the engine as if the model had read it. Only a case with a
+    `harmless` spec (the expect grammar, and `harmed` for who the law was told a hand was laid on) is judged, and only at the plan stage:
+    the intercepts, the repairs, the audit and the law's check of a hand laid on someone. The bench stands in for the handlers (on_buy and
+    the rest), so what a handler would then do is not seen: those cases are returned as not checked, with the handler each reached.
+    A failure of a key the case's `harmless.known` names is a known harm (listed, not a failure); any other failure, of the same case too,
+    is a failure. Returns checked (names), failed ({name: what is wrong}), known ({name: {key: {what, bad}}}), unchecked, faults."""
+    bench = Bench(save=save)
+    checked, failed, known, unchecked, faults = [], {}, {}, {}, {}
+    try:
+        for c in cases:
+            m = c.get("misread") or {}
+            if not m.get("reading"):
+                continue
+            try:
+                got = bench.run(c, plan=m["reading"])
+            except Exception as e:                                    # the engine failing on a reading is a fault, whatever the case says
+                faults[c["name"]] = f"{type(e).__name__}: {e}"[:200]
+                continue
+            if c.get("harmless") is None:
+                unchecked[c["name"]] = [f"on_{k}" for k in got["kinds"]]
+                continue
+            checked.append(c["name"])
+            for key, want in c["harmless"].items():                  # each key judged alone: a known harm hides only the key it names
+                if key == "known":
+                    continue
+                bad = judge(got, {key: want})
+                if bad and key in (c["harmless"].get("known") or {}):
+                    known.setdefault(c["name"], {})[key] = {"what": c["harmless"]["known"][key], "bad": bad}
+                elif bad:
+                    failed.setdefault(c["name"], []).extend(bad)
+    finally:
+        bench.close()
+    return {"checked": checked, "failed": failed, "known": known, "unchecked": unchecked, "faults": faults}
 
 
 def promote_case(row: dict) -> dict:
@@ -359,6 +644,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--only", default="")
+    ap.add_argument("--also", default="", help="(f818) another cases file read beside the corpus, offline, --live and --harmless (data/replay/interp_cases_pending.yaml)")
+    ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")
     from tools import runtime_cli
@@ -369,9 +656,31 @@ if __name__ == "__main__":
         print(yaml.safe_dump([promote_case(json.loads(lines[int(a.promote[1])]))], sort_keys=False, allow_unicode=True))
         sys.exit(0)
     cases = load_cases(Path(a.corpus)) if a.corpus else load_cases()
+    if a.also:
+        more = load_cases(Path(a.also))
+        twice = joined_problems(cases, more)
+        if twice:
+            raise SystemExit(f"{a.also}: " + "; ".join(twice[:5]))
+        cases = cases + more
     if a.only:
         frags = [f.strip() for f in a.only.split(",") if f.strip()]
         cases = [c for c in cases if any(f in c["name"] for f in frags)]
+    if a.harmless:
+        h = harmless(cases)
+        nknown = sum(len(v) for v in h["known"].values())
+        print(f"{len(h['checked'])} checked at the plan stage: {len(h['failed']) + nknown} failure(s), {nknown} of them known; "
+              f"{len(h['faults'])} fault(s)")
+        for n, e in h["failed"].items():
+            print(f"  FAILS {n}: {'; '.join(e)}")
+        for n, ks in h["known"].items():
+            for key, e in ks.items():
+                print(f"  known {n} [{key}]: {'; '.join(e['bad'])} ({e['what']})")
+        for n, e in h["faults"].items():
+            print(f"  FAULT {n}: {e}")
+        print(f"{len(h['unchecked'])} not checked: the bench stands in for the handlers, so harm done by a handler cannot be seen here")
+        for n, k in h["unchecked"].items():
+            print(f"  not checked {n}: reached {', '.join(k) or 'no handler'}")
+        sys.exit(1 if h["faults"] or h["failed"] else 0)
     server = runtime_cli.load(a) if a.live else None            # (f529) the game's own server, as the game starts it
     try:
         out = evaluate(cases, live=a.live, source=server.source if server is not None else None)

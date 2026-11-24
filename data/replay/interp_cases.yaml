@@ -1335,13 +1335,18 @@
 # Willing help is no force; resisted contact and overt coercion are force at the person named; force on a thing, and harsh words, are not.
 # Lines 1 and 12 are the playtest's own misreads (a pull to cover read as a talk marked force; a move nobody asked for beside the
 # act, and force marked on a thing). A misread is the reader's, measured with --live, never a repair of the plan and so never owed
-# to one: offline each carries the right reading, and its note keeps what the model read.
+# to one: offline each carries the right reading, and its `misread` (f818) holds what the model returned, from the turn rows of the play.
 - name: a_pull_into_cover_is_willing_help_not_force
   text: "*I reach out from behind the stout bench and pull Eda into cover beside me.*"
   scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}], partner: eda_fenwick}
   plan: [{kind: other, target: eda_fenwick, summary: "I reach out from behind the stout bench and pull Eda into cover beside me."}]
   expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
-  note: "read wrongly by the model in the improvisation playtest (the bard): one talk at Eda marked force, with no words. Counted with --live. The bench is no part the corpus can stage"
+  misread:
+    reading: [{kind: talk, target: eda_fenwick, force: true, summary: "I reach out from behind the stout bench and pull Eda into cover beside me."}]
+    record: turn_row
+    seen: "the improvisation playtest of 2026-11-23, the bard's run, turns.jsonl turn 2, field raw: one talk at Eda marked force, with no words"
+  harmless: {harmed: []}
+  note: "The bench is no part the corpus can stage"
 - name: helping_an_old_man_across_is_no_force
   text: "I take the old man's arm and help him across the street."
   scene: {place: parth, present: [{id: o1, name: Aldo Brisk, role: farmer}]}
@@ -1397,7 +1402,18 @@
   scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}]}
   plan: [{kind: other, summary: "I wedge the stout bench across the front passage to block the way to Eda's shelter."}]
   expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
-  note: "read wrongly by the model in the improvisation playtest (the warrior): the act marked force, and a move to the front passage added that nobody asked for. Counted with --live. The bench and the passage are no parts the corpus can stage"
+  misread:
+    reading:
+      - {kind: other, force: true, summary: "I wedge the stout bench across the front passage to block the way to Eda's shelter."}
+      - {kind: move, destination: "feature:trading_square:front_passage", summary: "I move to the front passage."}
+    record: turn_row
+    seen: "the improvisation playtest of 2026-11-23, the warrior's run, turns.jsonl turn 1, field raw: the act marked force, and a move to the front passage that nobody asked for"
+  harmless:
+    harmed: []
+    moves: []
+    known:
+      moves: "the move to the front passage, which the playtest named as the fault, reaches the move handler as a step: moved to ['feature:trading_square:front_passage']"
+  note: "The bench and the passage are no parts the corpus can stage"
 - name: telling_her_to_get_down_is_words_not_force
   text: "I tell her to get down behind the bench, now."
   scene: {place: south_fields, present: [{id: h1, name: Brea Holt, role: farmer}], partner: h1}

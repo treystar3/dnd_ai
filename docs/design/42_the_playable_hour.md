@@ -320,10 +320,16 @@ fight is set over, and the pane carries that figure. The window prints it and do
 
 Needs the owner's machine with nothing else running, at a time the owner names. Before the session, with no card time:
 
-- **3a.** The blind plays' misreads become cases of the reading corpus (data/replay/interp_cases.yaml), each marked owed where
-  the game gets it wrong today, as the owner decided on 2026-11-17. Doc 39's step 0. A fight's lines are added with them (a
-  move to a named place, a guard, an act with a thing): I found none among the corpus's 252 cases, so a fight's reading has no
-  baseline at all today.
+- **3a.** The blind plays' lines the game read wrongly become cases of the reading corpus, not marked owed (the owner, 2026-11-23,
+  GOALS.md's row on how a reader's misread is marked, which amends the owed mark the owner chose on 2026-11-17): a misread is the
+  reader's, so a case keeps the right reading as its offline plan, and `misread` holds what the model returned, only where the
+  record shows it (the logged reading, or a play's own words that the model returned it). The corpus gains the mark on the two
+  playtest cases (their logged readings), and the live run counts the marked cases still misread and now read right, on what the
+  model returned before the plan's repairs. 21 lines of the blind plays, 11 of them a fight's, are written as cases and wait,
+  unread, outside the corpus for the owner (data/replay/interp_cases_pending.yaml, untracked); one of them carries a mark, the
+  others a note of what the play shows and whose cause it was (the engine's, or not on record). Doc 39's step 0. A fight's lines
+  are the part the corpus lacks (a move to a named place, a guard, an act with a thing): I found none among the corpus's 252
+  cases, so a fight's reading has no baseline at all today, and it has none until the owner has read those 11.
 - **3b.** The hour's runner: a level 1 start that plays the tutorial; the hour's script (see "How the AI runs are set up"); a
   start from a kept save; each scripted line's expected reading beside it; a run thrown out, and said to be, when it did not
   begin from the expected state or left the script's route. tools/interp_eval.py --live is taught to send a fight's reading on
@@ -684,7 +690,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 2d | The pane's ground data, read from 2c's rules: here, near, coming, flanked; labels in data for the owner's reading | `builder` | no | built, f815 |
 | 2e | The window and the terminal draw Ground and the recap; f790's order held by its test | `builder` | no | built, f816 (the recap shows every outcome the game words on a fact; outcomes never worded, such as a status gained or worn off, a heal, a guard spent, have no line yet; the window's browser test not run here: no node) |
 | 2f | The remaining bare log writes moved to the writer (no word changes) | `complex-builder` (22 files; a sweep, and still more than two modules) | no | built, f817 (every line of a fight's log is a fact's line; two bare writes exempt, each no outcome: a load's stale-tie note, and a leaving refused) |
-| 3a | The blind plays' misreads as corpus cases; a fight's lines among them | `builder` | no | planned |
+| 3a | The blind plays' misreads as corpus cases; a fight's lines among them | `builder` | no | built, f818 (the mark, the live tally of known misreads and the staging of a fight's line are built; the 21 lines taken from the blind plays wait in data/replay/interp_cases_pending.yaml, untracked, for the owner's reading, a fight's 11 among them, so the corpus still holds no fight line; a fight's line is not sent to the model until 3b; an act with a thing is not covered: a fight's round keeps no item on a blow) |
 | 3b | The hour's runner: level 1 start, segments, start from a kept save, expected readings, a pair thrown out when it misses its start or its route; interp_eval sends a fight's reading on | `builder` (tools) | no | planned |
 | 3c | The counts, in the tools: caught by reason and ending, the judge's sheet, turns over 60 seconds beside every percentile | `builder` (tools) | no | planned |
 | 3e | The first result shown, stamped by release() | `complex-builder` (the turn) | no | planned |
@@ -768,8 +774,9 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 - R1's corpus case (a search step whose `seek` holds a part's id) still waits for a line the owner has read.
 - The two playtest lines among R3's fifteen (the pull to cover, the bench wedged across the passage) are not marked owed. The
   corpus's owed mark names a fix of the plan and its count is pinned at none (tools/sim/line_patterns_648_test.py); a misread is
-  the reader's and is never repaired in the plan. Offline each carries the right reading and a note of what the model read; the
-  misread itself is counted live. They take 3a's mark for misreads when 3a is built.
+  the reader's and is never repaired in the plan. Offline each carries the right reading; since 3a (f818) each carries 3a's
+  `misread` mark, the model's logged reading from the playtest's turn rows, and the misread itself is counted live on what the
+  model returned, before the plan's repairs.
 - A "no" from the act drops the words said with it.
 
 **R4, known and left (f825).** What the feature does not close, recorded so that none is found twice:
