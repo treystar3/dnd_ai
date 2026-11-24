@@ -31,7 +31,9 @@ pair that stands, never over another, and --keep needs a folder named with --kep
 data/measured is refused. The record of an arm is <out>/<segment>/<arm>/record.jsonl (rows: run, line, end), and --out/summary.json holds
 the counts by kind (the misreads), the pairs and where each rejected one left the route. The first-result stamp (row 3e) is read from the turn's
 row's field FIRST_RESULT below is always empty: not read yet, 3e wires the runner to its accessor (turnlog.result_fields).
-Counting contradictions and the judge's sheet are row 3c's."""
+Each row carries `sent_back` (tools/turn_counts.py: what the turn's checks sent back, as the code recorded it); an answer typed to a question is
+a turn too and has a row of its own (`answer`). The summary holds the turns' seconds by shape and by segment, per arm, with the turns over the
+bar beside the median and 90th percentile, and the send-backs by check and ending; the judge's sheet is tools/judge_sheet.py (row 3c)."""
 from __future__ import annotations
 
 import argparse
@@ -55,6 +57,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import yaml
 
 import nightrun                                         # sets the working directory; the run's console, rows and times are its own
+import turn_counts                                      # (f820) the send-backs and the turns over the bar, counted for this runner and the night run alike
 
 KEPT = ROOT / "data" / "replay" / "hour_saves"          # a kept save: <name>.db (an sqlite backup, as data/replay keeps a start) and <name>.json
 PLAIN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_-]*$")
@@ -569,6 +572,7 @@ class Arm:
         self.turn_log, self.seen_rows, self.judged = turn_log, 0, 0
         self.out: dict | None = None
         self.counts = new_counts()
+        self.turns: list[dict] = []                        # (f820) each line's seconds and what its turn sent back, for the time and the send-back tables
         self.who = ws.acting
         self.cur: dict | None = None                       # the line just typed: its turn's row, the turn log's rows, the questions it asked and their answers
 
@@ -594,6 +598,7 @@ class Arm:
             elif got_by != want:                                               # the game let the question go and read the answer as a new line: an unscripted action may have run
                 self.cur["answer_bad"] = ("prompt", {"handled_by": got_by}, f"its answer {p['answer']!r} to {p['question']!r} was not taken as the answer (the game recorded "
                                           f"{got_by or 'no row'}, not {want}): the question was let go and the words read as a new line")
+            self.answered(arow, logs, p)
             self.bot.answering = False
         elif self.bot.sent > self.judged:                                      # a scripted line's turn has closed
             self.judged = self.bot.sent
@@ -618,6 +623,16 @@ class Arm:
                               f"segment {self.seg['id']!r} line {n} is typed by {nxt['who']!r} and this scene acts as {self.ws.acting!r}: not played")
             return self.out["says"]
         return "" if nxt is not None else "the script's last line is done"
+
+    def answered(self, arow: dict, logs: list, p: dict) -> None:
+        """(f820) An answer is a turn: its own row in the record (the time and send-back tables and the judge's sheet read it, keyed to its line)."""
+        last = logs[-1] if logs else {}
+        self.turns.append({"seconds": arow.get("seconds"), "shape": "answer", "sent_back": arow.get("sent_back"), "stand_ins": arow.get("stand_ins") or [],
+                           "hesitated": bool(arow.get("hesitated"))})
+        self.rec.row({"row": "answer", "segment": self.seg["id"], "n": self.cur["n"], "answer": p["answer"], "kind": p["kind"], "who": self.who,
+                      "seconds": arow.get("seconds"), "first_word": arow.get("first_word"), "sent_back": arow.get("sent_back"), "stand_ins": arow.get("stand_ins") or [],
+                      "hesitated": bool(arow.get("hesitated")), "crashed": bool(arow.get("crashed")), "told": arow.get("told"), "said": arow.get("said"),
+                      "shown": last.get("shown"), "notes": arow.get("notes"), "outcomes": arow.get("outcomes")})
 
     def judge(self, cur: dict, line: dict) -> None:
         import interp_eval
@@ -644,12 +659,14 @@ class Arm:
         crashed = bool(trow.get("crashed"))
         last = mine_rows[-1] if mine_rows else {}
         tally(self.counts, kind, outcome)
+        self.turns.append({"seconds": trow.get("seconds"), "shape": "fight" if trow.get("combat") else kind, "sent_back": trow.get("sent_back"), "stand_ins": trow.get("stand_ins") or [], "hesitated": bool(trow.get("hesitated"))})
         self.rec.row({
             "row": "line", "segment": self.seg["id"], "n": n, "say": line["say"], "who": self.who, "expect": expect, "kind": kind,
             "got": got, "outcome": outcome, "misread": {"misread": True, "right": False}.get(outcome), "no_reading": outcome == "no_reading",
             "no_row": outcome == "no_row", "no_row_why": why_no_row, "problems": problems, "prompts": prompts,
             "seconds": trow.get("seconds"), "first_word": trow.get("first_word"), FIRST_RESULT: None,
             "stand_ins": trow.get("stand_ins") or [], "stand_in": any(r.get("stand_in") for r in mine_rows),
+            "sent_back": trow.get("sent_back"),                                       # (f820) what the turn sent back (tools/turn_counts.py)
             "result_alone": None,                                                     # not read yet either (decision 2's mark is not built)
             "hesitated": bool(trow.get("hesitated")), "crashed": crashed, "told": trow.get("told"), "said": trow.get("said"),
             "shown": last.get("shown"), "notes": trow.get("notes"), "outcomes": trow.get("outcomes"), "state": trow.get("state"),
@@ -795,7 +812,7 @@ def play_arm(seg: dict, folder: Path, kept: Path, seed: int, stub, live: bool, s
     entry = {"segment": seg["id"], "arm": label, "pair": pair, "folder": str(folder), "record": str(rec.path), "thrown_out": None, "counts": None, "kept": None}
     head = {"row": "run", "tool": "hour_run", "segment": seg["id"], "arm": label, "pair": pair, "script": script, "switch": None, "value": value,
             "stub": stub is not None, "live": live, "lines": len(seg["lines"]), "tutorial": None, "start": {"kind": "save" if "save" in seg["start"] else "seed"}}
-    counts = new_counts()
+    counts, turns = new_counts(), []
     reason, out, kept_at = "", None, None
     try:
         with contextlib.ExitStack() as stack:
@@ -848,7 +865,7 @@ def play_arm(seg: dict, folder: Path, kept: Path, seed: int, stub, live: bool, s
                                                                 f"segment {seg['id']!r} line {n} ({(bot.typed or {}).get('say', '')!r}): the game raised {type(e).__name__}: {str(e)[:160]}")
                         finally:
                             unwrap()
-                        out, counts, reason = arm.out, arm.counts, run.reason
+                        out, counts, reason, turns = arm.out, arm.counts, run.reason, arm.turns
                         if out is None and (bot.lines or bot.answers or arm.cur is not None):     # it ended for a reason that is not the script's: the time limit, the model's failing
                             half = arm.cur is not None or bool(bot.answers)                  # the last line typed is not done: its answers are pending
                             n = bot.sent if half else bot.sent + 1
@@ -871,7 +888,7 @@ def play_arm(seg: dict, folder: Path, kept: Path, seed: int, stub, live: bool, s
     finally:
         rec.row({"row": "end", "thrown_out": out, "counts": counts, "reason": reason, "kept": str(kept_at) if kept_at else None})
         rec.close()
-    entry.update(thrown_out=out, counts=counts, kept=str(kept_at) if kept_at else None, start=head["start"], switch_seen=head.get("switch_seen"))
+    entry.update(thrown_out=out, counts=counts, kept=str(kept_at) if kept_at else None, start=head["start"], switch_seen=head.get("switch_seen"), turns=turns)
     return entry
 
 
@@ -978,10 +995,24 @@ def run_script(script: dict, out, kept=KEPT, pairs: int = 0, stub=None, keep: bo
                 merge(by_arm.setdefault(e["arm"], {}), e["counts"]["by_kind"])
         pairs_made = len({(e["segment"], e["pair"]) for e in runs if e["pair"]})
         summary = {"runs": runs, "by_arm": by_arm, "pairs": {"made": pairs_made, "rejected": len(rejected_pairs), "where": where},
+                   **turn_tables(runs),
                    "thrown_out": [e["thrown_out"] for e in runs if e["thrown_out"]]}
         out.mkdir(parents=True, exist_ok=True)
         (out / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=str), encoding="utf-8", newline="\n")
     return summary
+
+
+def turn_tables(runs: list[dict]) -> dict:
+    """(f820) The counted arms' turns (a line and each answer typed to a question): the time by shape and by segment, per arm, with the turns over
+    the bar, and the send-backs by check and ending."""
+    turns, by_seg = {}, {}
+    for e in runs:
+        if e.get("counted"):
+            turns.setdefault(e["arm"], []).extend(e["turns"])
+            by_seg.setdefault(e["arm"], {}).setdefault(e["segment"], []).extend(e["turns"])
+    return {"time": {arm: turn_counts.shape_rows(ts) for arm, ts in turns.items()},
+            "time_by_segment": {arm: {seg: turn_counts.time_row(t["seconds"] for t in ts) for seg, ts in by.items()} for arm, by in by_seg.items()},
+            "send_backs": {arm: turn_counts.count(ts) for arm, ts in turns.items()}}
 
 
 def report(summary: dict) -> str:
@@ -996,6 +1027,12 @@ def report(summary: dict) -> str:
     lines.append(f"pairs: {p['made']} made, {p['rejected']} rejected" + "".join(f"\n  rejected: {w['says']} (pair {w['pair']}, {w['arm']})" for w in p["where"]))
     for arm, by in sorted(summary["by_arm"].items()):
         lines.append(f"misreads by kind, {arm} arms (counted runs): " + (", ".join(f"{k} {v['misread']}/{v['of']}" for k, v in sorted(by.items())) or "none"))
+    for arm, by in sorted((summary.get("time") or {}).items()):                          # (f820) a turn's seconds by its shape (a line's kind, a fight, an answer), then by segment: the turns over the bar beside the median and p90
+        lines += [f"turn seconds by shape, {arm} arms (counted runs; every line and every answer is a turn), " + turn_counts.time_line(shape, row) for shape, row in sorted(by.items())]
+    for arm, by in sorted((summary.get("time_by_segment") or {}).items()):
+        lines += [f"turn seconds by segment, {arm} arms, " + turn_counts.time_line(seg, row) for seg, row in sorted(by.items())]
+    for arm, c in sorted((summary.get("send_backs") or {}).items()):
+        lines += [f"send-backs, {arm} arms (counted runs):"] + turn_counts.table_lines(c)
     return "\n".join(lines)
 
 

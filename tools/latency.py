@@ -632,8 +632,10 @@ def turns_table(rows: list[dict]) -> list[str]:
     by: dict[str, list[dict]] = collections.defaultdict(list)
     for r in rows:
         by[r.get("kind", "?")].append(r)
-    lines = ["| Line | Turns | Seconds p50 | p90 | First word p50 | p90 | Calls / turn | Model s / turn | Retries | Failed turns |",
-             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    import turn_counts
+    limit = turn_counts.bar()                                                                # (f820) the one bar, from the budget's own accessor
+    lines = ["| Line | Turns | Seconds p50 | p90 | First word p50 | p90 | Calls / turn | Model s / turn | Retries | Failed turns | Over " + f"{limit:g}" + " s |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for kind, rs in sorted(by.items(), key=lambda kv: -len(kv[1])):
         secs = [float(r.get("seconds") or 0) for r in rs]
         first = [float(r["first_word"]) for r in rs if r.get("first_word") is not None]
@@ -642,7 +644,7 @@ def turns_table(rows: list[dict]) -> list[str]:
         lines.append(f"| {kind} | {len(rs)} | {fmt(pct(secs, .5))} | {fmt(pct(secs, .9))} | {fmt(pct(first, .5)) if first else '-'} | "
                      f"{fmt(pct(first, .9)) if first else '-'} | {fmt(statistics.mean(calls), 1) if calls else '-'} | "
                      f"{fmt(statistics.mean(model), 1) if model else '-'} | {sum(int(r.get('retries') or 0) for r in rs)} | "
-                     f"{sum(1 for r in rs if r.get('hesitated') or r.get('error'))} |")
+                     f"{sum(1 for r in rs if r.get('hesitated') or r.get('error'))} | {turn_counts.over_bar(secs, limit)} |")
     secs = [float(r.get("seconds") or 0) for r in rows]
     model = sum(float(r.get("chat_seconds") or 0) for r in rows)
     embeds = sum(int(r.get("embed_calls") or 0) for r in rows)
@@ -651,11 +653,6 @@ def turns_table(rows: list[dict]) -> list[str]:
                  f"{embeds} embedding calls taking {fmt(embed_s, 1)} s; {sum(int(r.get('background_calls') or 0) for r in rows)} calls on background threads.")
     req = [float(r["required_seconds"]) for r in rows if r.get("required_seconds") is not None]
     if req:                                                                                  # (f468) the budget's measures, apart from the failed turns
-        try:
-            from engine import budget as _budget
-            limit = float(_budget.B.get("limit_seconds") or 60)
-        except Exception:
-            limit = 60.0
         lines.append(f"The budget: {sum(len(r.get('deferred') or []) for r in rows)} optional calls deferred and "
                      f"{sum(len(r.get('dropped') or []) for r in rows)} dropped; {sum(1 for r in rows if r.get('stand_ins'))} turns told by a stand-in, "
                      f"{sum(1 for r in rows if 'passage' in (r.get('stand_ins') or []))} of them stood without a passage; "
@@ -846,6 +843,9 @@ def summarise(run_dir: Path) -> str:
         lines.append("")
     lines += ["## Turns", ""]
     lines += turns_table(turns) if turns else ["No turns recorded."]
+    if turns:                                                       # (f820) what the turns sent back, by check and ending
+        import turn_counts
+        lines += ["", "## Send-backs", ""] + turn_counts.send_back_table(turns)
     if game_turns:
         handled = collections.Counter(r.get("handled_by", "?") for r in game_turns)
         lines += ["", "Lines by what read them: " + ", ".join(f"{k} {n}" for k, n in handled.most_common())]

@@ -937,6 +937,7 @@ check("...its claim columns say what they count: by anyone, told by the characte
                                  "of them, from a talk the game decided said nothing (R4's count)", "of them, written by a ruling",
                                  "of them, written while the game had decided nothing (no ruling)", "of them, unattributed",
                                  "turns (information only)", "never by the turn", "The game decides what was said only for a talk")), summary[:2400])
+check("...the turns over the bar are counted beside the median and the worst turn (f820)", "median turn s | worst turn s | turns over the bar |" in summary, summary[:2400])
 check("...the memories each arm's witness was shown, per arm", "control: " in summary and "again: " in summary
       and "memories shown to the witness at the recall, by kind, per arm" in summary, summary[:2400])
 check("...and it says what stood in, whether the arms' rows and what a count reads were equal, which recalls were left out whole, and the "

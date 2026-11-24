@@ -1440,7 +1440,7 @@ def write_pack(out: Path, rows: list[dict], seed: int) -> int:
     return len(cards)
 
 
-def read_marks(path, key: dict) -> list[tuple[str, int, str]]:
+def read_marks(path, key: dict, marks: str = MARKS) -> list[tuple[str, int, str]]:     # (f820) tools/judge_sheet.py reads marks of its own
     """One reader's file, a line each: card, sentence, mark. A missing or unknown mark, a card or sentence the key does not hold, or a
     sentence the reader marked twice is refused, naming the file and line."""
     reads, seen = [], set()
@@ -1451,9 +1451,9 @@ def read_marks(path, key: dict) -> list[tuple[str, int, str]]:
         where = f"{Path(path).name}:{i}: {line.strip()[:60]!r}"
         parts = text.split()
         if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit():
-            raise SystemExit(f"{where}: a read is the card's number, the sentence's number and a mark ({', '.join(MARKS)})")
-        if parts[2].upper() not in list(MARKS):
-            raise SystemExit(f"{where}: {parts[2]!r} is no mark ({', '.join(MARKS)})")
+            raise SystemExit(f"{where}: a read is the card's number, the sentence's number and a mark ({', '.join(marks)})")
+        if parts[2].upper() not in list(marks):
+            raise SystemExit(f"{where}: {parts[2]!r} is no mark ({', '.join(marks)})")
         card, sent = parts[0], int(parts[1])
         c = key["cards"].get(card)
         if c is None or not 1 <= sent <= int(c["sentences"]):
@@ -1526,6 +1526,7 @@ CLAIM_WORDS = {"said": "from words the game decided were said", "wordless": "fro
 
 
 def write_summary(out: Path, rows: list[dict], meta: dict) -> None:
+    import turn_counts                                       # (f820) the turns over the bar beside the median and the worst
     turns = [r for r in rows if r.get("type") == "turn"]
     loads = {(r["situation"], r["approach"]): r for r in rows if r.get("type") == "load"}
     recalls = [r for r in turns if r["phase"] == "recall"]
@@ -1583,20 +1584,20 @@ def write_summary(out: Path, rows: list[dict], meta: dict) -> None:
             "load": "same" if ld["same"] else "differs: " + "; ".join(ld["differences"][:4]) + (" ..." if len(ld["differences"]) > 4 else ""),
             "after": ", ".join(("met" if r["after_met"] else "not met: " + "; ".join(r["after_unmet"])) for r in after) or "none in the script",
             "shown": "; ".join(f"{a}: {v}" for a, v in shown.items()) or "no recall",
-            "median": _median(secs), "worst": round(max(secs), 2) if secs else None}
+            "median": _median(secs), "worst": round(max(secs), 2) if secs else None, "over": turn_counts.over_bar(secs)}
     for sit in sorted({s for s, _ in table}):
         out_lines += [f"## {sit}", "",
                       "| approach | turns | readings met | steps stood | refused | not done | changes kept | dropped | assaults (turn: count) | "
                       "assaults with no first hand row of the victim's | claim rows by anyone | claim rows told by the character | "
                       + " | ".join(f"of them, {CLAIM_WORDS[c]}" for c in CLAIM_CLASSES)
-                      + " | turns (information only): all said / none said / mixed / undecided / nothing ran | median turn s | worst turn s |",
-                      "|" + "---|" * (14 + len(CLAIM_CLASSES))]
+                      + " | turns (information only): all said / none said / mixed / undecided / nothing ran | median turn s | worst turn s | turns over the bar |",
+                      "|" + "---|" * (15 + len(CLAIM_CLASSES))]
         for (s, a), t in sorted(table.items()):
             if s == sit:
                 out_lines.append(f"| {a} | {t['turns']} | {t['met']} | {t['stood']} | {t['refused']} | {t['not_done']} | {t['kept']} | {t['dropped']} | "
                                  f"{', '.join(f'{n}: {c}' for n, c in t['assaults']) or 'none'} | {t['no_victim_row']} | {t['claims_all']} | "
                                  f"{t['claims_by_character']} | " + " | ".join(str(t[f"claims_by_character_{c}"]) for c in CLAIM_CLASSES)
-                                 + f" | {t['said']} | {t['median']} | {t['worst']} |")
+                                 + f" | {t['said']} | {t['median']} | {t['worst']} | {t['over']} |")
         out_lines += ["",
                       "Readings met: the reading against the script's expectation (tools/interp_eval.py judge), on the plan after the audit. "
                       "Claim rows are rows of engine/memory.py CLAIMS written in the turn: by anyone (whoever holds them, whoever they came "

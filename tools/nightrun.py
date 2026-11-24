@@ -44,6 +44,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from nightbot import ROTATION as PERSONAS, Bot, persona_for      # (f368) the player with goals; Bot stays importable from here (tools/eventrun.py)
+import turn_counts                                               # (f820) the send-backs a turn's row carries, counted in one place for both runners
 
 from engine import failures as _failures
 HESITATIONS = tuple(_failures.lines())               # (f437) what the game says when a turn's model call failed and was rolled back
@@ -206,6 +207,7 @@ class Run:
         self.transcript.write(f"### {self.current['n']} · {self.current['time'][11:]} · {self.current['where']}\n\n> {text}\n\n")
         self.transcript.flush()
         self.first_word, self.calls = None, []
+        self.marked = getattr(self, "marked", None) or turn_counts.mark()                  # (f820) the first turn's window begins here; a later one where the last ended
         self.t_line = time.time()
         return text
 
@@ -239,6 +241,7 @@ class Run:
                     row["around"] = town_around(self.bot.ws)
                 except Exception as e:
                     self.errors.write(f"town_around: {type(e).__name__}: {e}\n")
+        row["sent_back"], self.marked = turn_counts.evidence(getattr(self, "marked", None)), turn_counts.mark()   # (f820) what the turn sent back; the next window begins here
         row["crashed"] = bool(row["hesitated"] and getattr(getattr(self.bot, "ws", None), "last_crash", False))   # (f492) the game's fault
         self.crash_streak = self.crash_streak + 1 if row["crashed"] else 0 if not row["hesitated"] else self.crash_streak
         if not row["hesitated"]:
