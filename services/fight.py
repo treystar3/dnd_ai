@@ -109,13 +109,15 @@ class RoundIntent:
     words: str = ""
     effect: str = ""
     actor: str = ""
+    zone: str = ""                  # (f828) the zone a move names (combat.yaml move_names_zone), "" for none
 
     @classmethod
     def of(cls, intent, words: str, effect: str = "") -> "RoundIntent":
         """From the model's proposal and the line it answered."""
         return cls(kind=intent.kind, target=intent.target or "", ability=intent.ability or "", move=intent.move or "",
                    step=intent.step or "", movement=intent.movement or "", buff_for=intent.buff_for or "",
-                   summary=intent.summary or "", approach=intent.approach or "", words=words, effect=effect)
+                   summary=intent.summary or "", approach=intent.approach or "", words=words, effect=effect,
+                   zone=getattr(intent, "zone", "") or "")
 
 
 @dataclass
@@ -444,7 +446,7 @@ class FightService:
                 notes.append(problem + " You attack instead.")
                 combat.act_attack(f, p, target, self.dice)
         elif intent.kind == "move":
-            combat.act_move(f, p, intent.move or "closer", target)
+            combat.act_move(f, p, intent.move or "closer", target, zone=intent.zone)
         elif intent.kind == "defend":
             combat.act_defend(f, p)
         elif intent.kind == "interpose":
@@ -484,6 +486,13 @@ class FightService:
         self._publish(RoundFought(minute=self.now(), serial=f.serial, round=f.round, over=f.over))
         return RoundOutcome("round", notes, killed, over=f.over)
 
+    @staticmethod
+    def zones_for(f: combat.Combat, actor: str = "") -> list:
+        """(f828) The zones the move's rule lets this fighter go to now (the intent's actor; the fight's first player fighter when none)."""
+        from engine import ways
+        p = (f.get(actor) if actor else None) or f.player
+        return [w for w in ways.ways(f, p.id) if w.ok] if p is not None else []
+
     def refused(self, f: combat.Combat, intent: RoundIntent) -> str:
         """(f814) Why the acting fighter cannot make this move as its action, asked of the turn as it will begin; '' when it can or may."""
         from engine import ways
@@ -495,14 +504,24 @@ class FightService:
         aim = f.get(intent.target) if intent.target else None
         if not aim or not any(e is aim for e in f.enemies()):
             aim = battlefield.closest(f, p, f.enemies())
-        if intent.move != "high_ground" and not ways.frozen(p) and not p.curses:
+        if not intent.zone and intent.move != "high_ground" and not ways.frozen(p) and not p.curses:
             return ""                                     # closing in or back fails only frozen, and only a curse's blow freezes at a turn's start
         begun = combat.turn_begun(f, p.id, self.dice, again=bool(p.counters.get("acting_again")))
         if begun is None:
             return ""
-        w = ways.form_way(begun, p.id, intent.move or "closer", aim.id if aim is not None else "")
-        if w.ok or w.why not in ("no_high_ground", "frozen"):
-            return ""
+        aim_id = aim.id if aim is not None else ""
+        if intent.zone and intent.zone != begun.get(p.id).zone_id:      # (f828) a named zone, judged as act_move will judge it
+            w = ways.way(begun, p.id, intent.zone, aim_id)
+            if w.ok:
+                return ""
+            if w.why != "frozen":
+                from engine import features, told
+                zone = begun.battlefield.zones.get(intent.zone) if begun.battlefield is not None else None
+                return told.say("zone_not_near", f.round, zone=zone.name) if zone is not None else features.F["refused"]["unknown"]
+        else:
+            w = ways.form_way(begun, p.id, intent.move or "closer", aim_id)
+            if w.ok or w.why not in ("no_high_ground", "frozen"):
+                return ""
         said = combat.no_high_ground(p) if w.why == "no_high_ground" else f"{combat.who(p)} {battlefield.FROZEN}"
         return said[:1].upper() + said[1:] + "."
 

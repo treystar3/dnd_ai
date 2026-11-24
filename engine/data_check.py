@@ -1065,6 +1065,12 @@ def check() -> list[str]:
     need(isinstance(ek, int) and not isinstance(ek, bool) and ek > 0, "combat.yaml effects_keep: needs a whole number above 0")
     fk = _load("data/rules/combat.yaml").get("facts_keep")               # (f809) the fight's facts: their cap
     need(isinstance(fk, int) and not isinstance(fk, bool) and fk > 0, "combat.yaml facts_keep: needs a whole number above 0")
+    mz = _load("data/rules/combat.yaml")                               # (f828) the key for a move that names its zone, and its words
+    need(isinstance(mz.get("move_names_zone"), bool), "combat.yaml move_names_zone: true or false")
+    mw = mz.get("move_ways")
+    need(isinstance(mw, dict) and set(mw) == {"step", "hard"} and all(isinstance(v, str) and v.strip() for v in mw.values()),
+         "combat.yaml move_ways: the words for a step and for hard going (engine/ways.py Way.by)")
+    need("zone_not_near" in (_load("data/rules/told.yaml") or {}), "told.yaml zone_not_near: the words for a place not within a move")
     bad += improv_problems()                                           # (f567) the fight's improvisations, held to the resolver
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
     from engine import purse as _purse

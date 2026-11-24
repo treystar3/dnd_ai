@@ -25,7 +25,8 @@ KINDS: dict[str, tuple[str, ...]] = {
     "leave": ("fled", "yielded", "gone"),
     "flight": ("escaped", "cut_off", "frozen", "blocked"),
     "status": ("gained", "refreshed", "refused", "lost"),
-    "move": ("crossed", "high_ground", "none_here", "fell_back", "closed_in", "frozen"),     # (f814) frozen: it was to move and did not
+    "move": ("crossed", "high_ground", "none_here", "fell_back", "closed_in", "frozen",     # (f814) frozen: it was to move and did not
+             "went"),                                                                       # (f828) to a named zone no short form reaches
     "arrive": ("arrived",),
     "guard": ("defend", "interpose", "steps_in", "no_one", "spent"),
     "winding": ("begun", "landed", "missed", "taken", "interrupted"),

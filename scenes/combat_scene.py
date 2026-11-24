@@ -478,8 +478,16 @@ class CombatScene:
         from scenes import markup
         if markup.has_markup(text):
             text = f"{text}\nMARKUP (asterisks are actions, quotes are speech):\n{markup.describe(text)}"
-        return generate("combat_interpret", cp.INTERPRET_SYSTEM, cp.interpret_request(abilities, enemies, text, usable, allies),
-                        CombatIntent, temperature=0.2, max_tokens=200)
+        if not combat.move_names_zone():
+            return generate("combat_interpret", cp.INTERPRET_SYSTEM, cp.interpret_request(abilities, enemies, text, usable, allies),
+                            CombatIntent, temperature=0.2, max_tokens=200)
+        from engine import battlefield as _bf
+        from llm.contracts import fight_intent_contract
+        near = self.service.zones_for(self.fight)                    # (f828) the places the move's rule allows, for the round's fighter
+        places = [f"{w.to}: {_bf.ground_words(self.fight.battlefield.zones[w.to])}, {combat.RULES['move_ways'][w.by]}" for w in near]
+        return generate("combat_interpret", cp.INTERPRET_SYSTEM_ZONES,
+                        cp.interpret_request(abilities, enemies, text, usable, allies, places), fight_intent_contract([w.to for w in near]),
+                        temperature=0.2, max_tokens=200)
 
     ORDER_WORDS = (                                  # (f384) any form of the verb ("Fenris attacks the troll"), and the ways a blow is asked for
         ("hold", r"\b(hold (back|off|here)|stay back|hang back|stand down|stand back|keep back|stay out of it)\b"),

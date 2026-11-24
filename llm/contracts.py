@@ -1253,6 +1253,12 @@ class CombatIntent(BaseModel):
     summary: str = ""
 
 
+def fight_intent_contract(zones: list[str]):
+    """(f828) The fight's reading with the zone a move goes to: one of these ids, "" for none (combat.yaml move_names_zone)."""
+    from pydantic import create_model
+    return create_model("CombatIntent", __base__=CombatIntent, zone=(Literal[("", *zones)], ""))
+
+
 class LootName(BaseModel):
     name: str
     description: str

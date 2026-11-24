@@ -183,7 +183,7 @@ def way(fight, by_id: str, zone_id: str, target_id: str = "") -> Way:
     form = next((x for x in ("high_ground", "closer", "back") if form_way(fight, by_id, x, target_id).to == zone_id), "")
     if form in ("high_ground", "closer"):
         return Way(zone_id, by, True, "", "action", (), "", form)
-    leave = leaving(fight, by_id)
+    leave = leaving(fight, by_id)                        # (f828) a zone no form reaches: falling back's blows, the owner's to confirm
     return Way(zone_id, by, True, "", "action", leave.parting, leave.held_by, form)
 
 

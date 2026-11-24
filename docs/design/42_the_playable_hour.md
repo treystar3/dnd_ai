@@ -606,7 +606,7 @@ decision, which is how decide then speak came to sit switched off for weeks.
 | Change | Its key's positions | Control | Measured by | Decided in |
 |---|---|---|---|---|
 | 1b, the note asked only when due | reply.yaml `note_when_due`: false (off), true (on) | key off | replies' time and tokens; notes written when due and only then | session 1 |
-| 2c, a zone offered to the fight's reading | off, on | key off | the fight's reading on the corpus's fight lines, live (3b) | session 1 |
+| 2c, a zone offered to the fight's reading | combat.yaml `move_names_zone`: false (off), true (on) | key off | the fight's reading on the corpus's fight lines, live (3b) | session 1 |
 | 4d, each protected check | off, count, on | count | caught, caught wrongly, how each ended, the share on the owner's card. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's estimate beside it, deciding nothing | session 2 |
 | 4e, terrain | off, count, on | count | the same columns | session 2 |
 | 4h, quotes | off, on | key off | the market segment: wrong deals, turns per trade, prices spoken that match | session 2 |
@@ -680,7 +680,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 1c | The decide path removed (A6), once 1b is kept; NPCDecision's skipped note and decision_contract's noted branch go with it | `complex-builder` (the speech contracts and their requests) | no | planned |
 | 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | built, f809 and f810 (a stance or buff gained or lost and a changed health maximum write no fact yet: for the gate) |
 | 2b | The rounds fought, counted by the engine and carried by the pane | `builder` | no | built, f813 |
-| 2c | One rule for a move and one for a wind-up's miss, drawn out with no outcome changed; then a move names its zone, behind its key | `complex-builder` (the fight's resolution and reading; stub_fight's requests) | its pair, session 1 | building: f814 built (one rule for a move and for a wind-up's miss; the refusal before the round); the zone offered behind its key to come (f828) |
+| 2c | One rule for a move and one for a wind-up's miss, drawn out with no outcome changed; then a move names its zone, behind its key | `complex-builder` (the fight's resolution and reading; stub_fight's requests) | its pair, session 1 | built, f814 and f828 (key off) |
 | 2d | The pane's ground data, read from 2c's rules: here, near, coming, flanked; labels in data for the owner's reading | `builder` | no | planned |
 | 2e | The window and the terminal draw Ground and the recap; f790's order held by its test | `builder` | no | planned |
 | 2f | The remaining bare log writes moved to the writer (no word changes) | `complex-builder` (22 files; a sweep, and still more than two modules) | no | planned |

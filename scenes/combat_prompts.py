@@ -2,7 +2,7 @@
 
 from scenes.voice import DM_VOICE
 
-INTERPRET_SYSTEM = """You read what a player typed during a fight in a role-playing game and classify it. You do not reply.
+_INTERPRET_HEAD = """You read what a player typed during a fight in a role-playing game and classify it. You do not reply.
 
 kind:
   attack  - a plain attack with their weapon
@@ -24,7 +24,8 @@ target: the id of the enemy they mean, from ENEMIES. If unclear, the nearest one
 ability: for ability, the id from YOUR ABILITIES.
 item: for item, the item as they named it.
 move: for move, closer / back / high_ground.
-buff_for: only for a buff or healing ability. "self" (the default) when they cast it on themselves; the id from ALLIES when they cast
+"""
+_INTERPRET_TAIL = """buff_for: only for a buff or healing ability. "self" (the default) when they cast it on themselves; the id from ALLIES when they cast
   it on one companion or ally (a fallen one too, when they try to raise them). Blessings and heals go on one creature at a time.
 movement: a MOVEMENT ability from YOUR ABILITIES (marked [movement]) that they use on the way while also doing something else -
   "breach past their fighters and stab the archer" is movement = that ability's id, kind attack, target the archer. When the movement
@@ -36,15 +37,21 @@ Companions fight on their own and follow the player's lead. If the player tells 
 and has no command ability, that is kind attack on that target. Never choose a summon ability just because a
 companion is mentioned - only when the player clearly calls or summons one.
 Respond only with JSON matching the schema."""
+INTERPRET_SYSTEM = _INTERPRET_HEAD + _INTERPRET_TAIL
+# (f828) combat.yaml move_names_zone on: the one field line for the zone, the request listing the places
+INTERPRET_SYSTEM_ZONES = _INTERPRET_HEAD + """zone: for move, when they go to one of PLACES YOU CAN GO, that place's id; "" otherwise.
+""" + _INTERPRET_TAIL
 
 
-def interpret_request(abilities: list[str], enemies: list[str], text: str, usable: list[str] = (), allies: list[str] = ()) -> str:
+def interpret_request(abilities: list[str], enemies: list[str], text: str, usable: list[str] = (), allies: list[str] = (),
+                      places: list[str] = ()) -> str:
     return (
         "YOUR ABILITIES:\n" + ("\n".join(f"  {a}" for a in abilities) or "  (none)") + "\n"
         "YOUR ITEMS: " + (", ".join(usable) or "none") + "\n"
         "ENEMIES:\n" + "\n".join(f"  {e}" for e in enemies) + "\n"
         "ALLIES:\n" + ("\n".join(f"  {a}" for a in allies) or "  (none)") + "\n\n"
-        f'PLAYER TYPED: "{text}"'
+        + ("PLACES YOU CAN GO:\n" + "\n".join(f"  {p}" for p in places) + "\n\n" if places else "")
+        + f'PLAYER TYPED: "{text}"'
     )
 
 

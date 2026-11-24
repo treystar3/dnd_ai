@@ -2,6 +2,10 @@
 # not the passage says it (docs/design/21_play_faults_plan.md, group C). Several lines a kind (pillar 3); engine/told.py draws one
 # without a die. New lines: the owner reads them before they are played.
 
+zone_not_near:       # (f828) a place named for a move that is not joined to where the fighter stands: refused, no turn spent
+  - "{zone} is not within a move from here."
+  - "You can't get to {zone} from where you stand."
+  - "{zone} is too far to reach in one move."
 approach:            # an attack on a foe out of reach: the action is spent closing on them
   - "{foe} is too far off to hit. You close the distance instead."
   - "You can't reach {foe} from here, so you close in."

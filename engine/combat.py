@@ -34,6 +34,11 @@ RULES = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rul
 LARGE = {"Large", "Huge", "Gargantuan"}
 
 
+def move_names_zone() -> bool:
+    """(f828) The key (combat.yaml move_names_zone): on, the fight's reading may name the zone a move goes to."""
+    return bool(RULES.get("move_names_zone"))
+
+
 def growth(level: int) -> float:
     """How a fighter's numbers grow with level: the one formula (engine/items.py level_growth; f506: it was written twice)."""
     return items.level_growth(level)
@@ -2887,11 +2892,7 @@ def retreat(combat: Combat, f: Fighter, rng: random.Random) -> str:
     from engine import ways
     leave = ways.leaving(combat, f.id)                   # (f814) who strikes as they go is the move's rule
     on_me = [combat.get(i) for i in leave.on_me]
-    for e in [combat.get(i) for i in leave.parting]:
-        if f.alive:
-            tell(combat, f"{who(e)} {vb(e, 'strike', 'strikes')} at {who(f)} as {vb(f, 'you pull', 'they pull')} away (a parting blow)")
-            apply_damage(combat, e, f, RULES["damage"]["multiplier"]["basic"], "cuts at the retreating", rng,
-                         can_cleave=False, can_riposte=False, can_flurry=False)
+    parting_blows(combat, f, leave.parting, rng)
     followers = [e for e in on_me if e.pace == "fast" and e.alive]
     story = bf.withdraw(combat, f) or "can fall back no further"
     for e in followers:
@@ -2904,6 +2905,15 @@ def retreat(combat: Combat, f: Fighter, rng: random.Random) -> str:
             bf.engage(combat, e, f)
             tell(combat, f"{who(e)} comes after {who(f)}, fast and low")
     return story
+
+
+def parting_blows(combat: Combat, f: Fighter, by: tuple, rng: random.Random) -> None:
+    """(f828) Each of these strikes at the fighter as it pulls away, while it stands: a fall back's, and a move to a named zone's."""
+    for e in [combat.get(i) for i in by]:
+        if f.alive:
+            tell(combat, f"{who(e)} {vb(e, 'strike', 'strikes')} at {who(f)} as {vb(f, 'you pull', 'they pull')} away (a parting blow)")
+            apply_damage(combat, e, f, RULES["damage"]["multiplier"]["basic"], "cuts at the retreating", rng,
+                         can_cleave=False, can_riposte=False, can_flurry=False)
 
 
 def advance_step(combat: Combat, f: Fighter, target: Fighter | None) -> str:
@@ -2924,9 +2934,20 @@ def no_high_ground(f: Fighter) -> str:
 
 
 @one_action
-def act_move(combat: Combat, f: Fighter, how: str, target: Fighter | None) -> None:
+def act_move(combat: Combat, f: Fighter, how: str, target: Fighter | None, zone: str = "") -> None:
     from engine import battlefield as bf
     f.move_round = combat.round
+    if zone and zone != f.zone_id:                       # (f828) a named zone: its short form when one reaches it, else the way there
+        from engine import ways
+        w = ways.way(combat, f.id, zone, target.id if target is not None else "")
+        if w.form:
+            how = w.form
+        elif w.ok:
+            went(combat, f, w)
+            return
+        else:
+            unmade(combat, f, zone, w.why)
+            return
     if how == "high_ground":
         from engine import facts, ways
         high = ways.high_ground(combat, f.id)            # (f814) where high ground is: the move's rule
@@ -2961,6 +2982,36 @@ def act_move(combat: Combat, f: Fighter, how: str, target: Fighter | None) -> No
             facts.write(combat, "move", f, tgt, "frozen" if held else "closed_in",
                         figures={"from": before, "to": f.zone_id} if held else {"to": f.zone_id}, line=f"{f.name} closes in")    # (f810)
             tell(combat, f"{who(f)} {story}")
+
+
+def unmade(combat: Combat, f: Fighter, zone: str, why: str) -> None:
+    """(f828) A named zone the fighter cannot go to, met here (the refusal before the round should have caught it): no move, never
+    another one; said as a refusal is, and kept as the game's own fault."""
+    from engine import battlefield as bf
+    from engine import crashlog, facts, features, told
+    z = combat.battlefield.zones.get(zone) if combat.battlefield is not None else None
+    words = f"{who(f)} {bf.FROZEN}" if why == "frozen" else (told.say("zone_not_near", combat.round, zone=z.name) if z is not None
+                                                             else features.F["refused"]["unknown"])
+    facts.write(combat, "move", f, None, "frozen" if why == "frozen" else "none_here", what=zone,
+                figures={"from": f.zone_id, "to": f.zone_id} if why == "frozen" else None, line=f"{f.name}: {words}")
+    tell(combat, words)
+    crashlog.record(LookupError(f"a move named the zone {zone!r}, which {f.id} cannot go to ({why}), past the refusal before the round"),
+                    "fight named zone")
+
+
+def went(combat: Combat, f: Fighter, w) -> None:
+    """(f828) A move to a joined zone no short form reaches, as the move's rule says (engine/ways.py way): the action spent, whoever it
+    says strikes as the fighter leaves, then the crossing."""
+    from engine import battlefield as bf
+    from engine import facts
+    parting_blows(combat, f, w.parting, streams.keyed("retreat", f.id, combat.serial, combat.round))
+    if not f.alive:
+        return
+    name = combat.battlefield.zones[w.to].name
+    bf.enter_zone(combat, f, w.to)
+    facts.write(combat, "move", f, None, "went", figures={"to": f.zone_id}, line=f"{f.name} goes to {name}")
+    tell(combat, f"{who(f)} {vb(f, 'struggle', 'struggles') if w.by == 'hard' else vb(f, 'cross', 'crosses')} "
+         f"{'across ' if w.by == 'hard' else ''}to {name}")
 
 
 def flee_chance(combat: Combat, p: Fighter) -> float:
