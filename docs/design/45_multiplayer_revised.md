@@ -6,12 +6,12 @@ fourth review changed (section 10). **Committed on 2026-11-24 at the owner's wor
 questions the same day (section 8). Two in the owner's own words: a party playing together is built first and parting after
 (question 1), and each member of a fallen party wakes where they themselves last slept (question 5). The rest by taking this doc's
 recommendations: "Go with your recommendations for the rest". So the order of 7.3 is the plan's, and the eight rules of section 2
-bind every feature from that day, doc 42's remaining rows included.** Rules 2 and 8 were reworded after that approval. The rewording
-waits for the owner's yes, and until then the two bind as first committed (section 2). Of the recommendations taken, three are in
-effect from that day (questions 3, 4 and 9). The others are working answers: each is asked again by its stage's design, and nothing
-is built on one before the owner approves that design. GOALS.md holds the rules, the order and where a fallen party wakes in two
-rows of that day, and checklist item 8 and CLAUDE.md's line on ids point at the rules. Section 8 gives each answer, says which kind
-it is, and lists what nobody has decided. This doc builds nothing. It adds no feature and no phase to doc 42
+bind every feature from that day, doc 42's remaining rows included.** Rules 2 and 8 were reworded after that approval, and the owner
+approved the rewording the same day: "Yes to the tightened words" (section 2). Of the recommendations taken, three are in effect
+from that day (questions 3, 4 and 9). The others are working answers: each is asked again by its stage's design, and nothing is
+built on one before the owner approves that design. GOALS.md holds the rules, the order and where a fallen party wakes in two rows
+of that day, and checklist item 8 and CLAUDE.md's line on ids point at the rules. Section 8 gives each answer, says which kind it
+is, and lists what nobody has decided. This doc builds nothing. It adds no feature and no phase to doc 42
 (docs/design/42_the_playable_hour.md): section 2 says how the rows doc 42 already plans are written, and nothing in section 7 starts
 before doc 42's gates.
 
@@ -49,11 +49,14 @@ landed between the two while this doc was written and reviewed: f817 to f822, f8
 engine/memory.py, engine/owned.py, scenes/world.py, services/fight.py and doc 42, so a line cited in one of those is read with `git
 show 39b2355:<path>`. At be9f758 the first table of 4.1 stands but for three counts: `self.acting` is 358, `.player_of(` is 118 and
 the console's calls are 964. `Registers` has a thirteenth field and engine/owned.py one more name. What the nine built is set
-against the rules at the end of 2.2. Three more commits landed while the owner's answers were written in. f829 (56bf09a) added a row
+against the rules at the end of 2.2. Four more commits landed while the owner's answers were written in. f829 (56bf09a) added a row
 R7 to doc 42, counted and not built, and changed none of the code cited here. f831 (3869f78) changed how a clue held from hearsay is
 kept, in engine/matters.py, so that file too is read at 39b2355: at 3869f78 its lines below 109 stand four lower. It also added
 cases to tools/sim/recall_827_test.py, which 2.2 cites at be9f758: at 3869f78 the lines cited stand eight lower. f834 (e548747) put
-21 lines of play into the reading corpus and changed nothing cited here but doc 42, whose one line cited by number stands.
+21 lines of play into the reading corpus and changed nothing cited here but doc 42, whose one line cited by number stands. f835
+(4ba0de0) reworded thirteen lines of the sale and of the fight's pane and changed the sale's function, so scenes/shop_actions.py and
+tools/sim/sale_settles_822_test.py, which 2.2 cites at be9f758, are read there: at 4ba0de0 `settle_sale` ends two lines lower (275
+to 356), `finish_sale` stands two lower (358 to 376) and the test's cited lines eighteen lower (396 to 405).
 
 ## 1. The short answer
 
@@ -79,8 +82,8 @@ Five things, in the order they matter.
    made later the same day. That last is a judgment, not an error, and it was the owner's to make. Asked on 2026-11-24, the
    owner put the party first (question 1).
 5. **What doc 42 needs from this today is section 2:** eight rules, each a line in a brief, a case in a test or nothing at all, with
-   doc 42's remaining rows set against them. The owner approved them on 2026-11-24 (question 3); rules 2 and 8 have been reworded
-   since, and that wording waits for the owner's yes. Everything else here waits for doc 42's gates.
+   doc 42's remaining rows set against them. The owner approved them on 2026-11-24 (question 3), and the rewording of rules 2 and 8
+   later that day (section 2). Everything else here waits for doc 42's gates.
 
 Doc 17's three numbers, counted again (the patterns are in 4.1; the third row is *(h)*):
 
@@ -97,29 +100,36 @@ GOALS.md holds them in a row of that day, by their titles, and checklist item 8 
 the owner's line quoted below was amended with them: the recap is the fight's own record, shared by every fighter in it, and not one
 character's.
 
-**Rules 2 and 8 are reworded since, and the rewording waits for the owner's yes.** The owner approved the rules by taking this doc's
-recommendation on question 3, which came with a condition: "Rules 2 and 8 were reworded after the review. If you say yes, I would
-have them read once more before the GOALS.md row is written." That reading found both wanting, and a second one found more (section
-10), so both are reworded below. Their titles stand. What the owner approved is their wording in this doc as first committed (`git
-show ff47e61:docs/design/45_multiplayer_revised.md`), and where the two wordings differ that one binds until the owner says yes. The
-rewording asks more in three places and less in one:
+**Rules 2 and 8 were reworded after that approval, and the owner approved the rewording the same day: "Yes to the tightened
+words".** The first approval came by taking this doc's recommendation on question 3, which carried a condition: "Rules 2 and 8 were
+reworded after the review. If you say yes, I would have them read once more before the GOALS.md row is written." That reading found
+both wanting, and a second one found more (section 10), so both were reworded. The rewording was put to the owner as what it asks
+more and less than the wording first approved, which is this doc as first committed (`git show
+ff47e61:docs/design/45_multiplayer_revised.md`), and the owner said yes. Rules 2 and 8 bind as they stand below. Their titles never
+changed. What the rewording changed:
 
-- More, rule 2. A function written for the one player that new code calls and leaves as it is. Approved: the brief says the feature
-  "leaves it and names it in the commit's note on one player". Reworded: the feature's test also pins what a second character gets
-  from the new code today.
-- More, rule 8. Whose id the case is run for. Approved: "one of them acts". Reworded: the code is run for the second character,
+- More, rule 2. A function written for the one player that new code calls and leaves as it is. First approved: the brief says the
+  feature "leaves it and names it in the commit's note on one player". Now: the feature's test also pins what a second character
+  gets from the new code today.
+- More, rule 8. Whose id the case is run for. First approved: "one of them acts". Now: the code is run for the second character,
   never for the scene's own.
-- More, rule 8. The lone character under another id. Approved: a third way to make the case, "where neither fits". Reworded: it is
+- More, rule 8. The lone character under another id. First approved: a third way to make the case, "where neither fits". Now: it is
   not this case, and may stand beside it.
-- Less, rule 8. A function that takes a character's id and is changed. Approved: a feature that "writes or changes" one owes the
-  case. Reworded: a changed one owes it only when the change touches what it reads, writes or calls.
+- Less, rule 8. A function that takes a character's id and is changed. First approved: a feature that "writes or changes" one owes
+  the case. Now: a changed one owes it only when the change touches what it reads, writes or calls for that character.
 
-The rest of the rewording asks nothing new. It says what is checked of code that only reads, where the approved words, "the actor's
-changed and the other's did not", fit code that writes. It names a way the harness already has, a fight given a second character.
-And it corrects what rule 2 said the fences hold, which is an account of the code. One example follows the rewording and so waits
-with it: the sample brief for 4h, with the cells of 2.2 that say how a row's case is run. As first committed the brief said that
-settling a sale for a character who is not the acting one "is not asked of 4h", while rule 8 as approved asked the case of any
-changed function that takes a character's id, and 4h changes one (`settle_sale`). The approved text disagreed with itself there, and
+How the owner's yes is read is this doc's, in both its parts. It is read as approving the rewording, because the message it answered
+had said of rules 2 and 8: "my tightened wording needs your yes". And it is read as covering the last three words above, "for that
+character", because the report that asked for the yes said it would add them, and why: without them f835, built that day, would owe
+the case for a change that concerns no character (2.2). The owner was then told that the yes had been recorded so, with the three
+words named and an offer to take them out, and answered: "commit".
+
+The rest of the rewording asks nothing new. It says what is checked of code that only reads, where the words first approved, "the
+actor's changed and the other's did not", fit code that writes. It names a way the harness already has, a fight given a second
+character. And it corrects what rule 2 said the fences hold, which is an account of the code. One example follows the rewording: the
+sample brief for 4h, with the cells of 2.2 that say how a row's case is run. As first committed the brief said that settling a sale
+for a character who is not the acting one "is not asked of 4h", while rule 8 as first approved asked the case of any changed
+function that takes a character's id, and 4h changes one (`settle_sale`). The text first approved disagreed with itself there, and
 the rewording follows the rule.
 
 The starting point is the owner's line of 2026-11-23, as doc 42 holds it: "every feature of this plan takes a character id
@@ -270,15 +280,15 @@ line_voice_712 reads, a handler's own result line beside its handler, a `say` li
   in 2.3, which is not a rule.
 
 **8. The second case is a second character.** A feature owes this case when it stores or keys anything by character, when it writes
-a function that takes a character's id, or when it changes what such a function reads, writes or calls. The case is in the feature's
-test. Two characters are given different state, the code is run for the one who is not the scene's own character, and both are
-checked after: what the code read is the second's, what it wrote is on the second's, and the scene's own is as it was. Whose id is
-handed in is the point of it. Run for the scene's own character, the case passes on code that drops the id it was given and reads
-the acting one, and on a key written as the word "player", because that word is the scene's character's id unless a test changes it
-(core/models.py:250). Where rule 2 leaves a function for the one player, the case is still run for a second character whom
-`player_of` serves, and in place of those checks it pins what they get today, in one of rule 2's two ways. A handler that only reads
-`self.acting` is not asked for the case, and neither is a change that leaves an id-taking function's reads, writes and calls as they
-were. The harness has the ways already, and the feature takes the one that fits:
+a function that takes a character's id, or when it changes what such a function reads, writes or calls for that character. The case
+is in the feature's test. Two characters are given different state, the code is run for the one who is not the scene's own
+character, and both are checked after: what the code read is the second's, what it wrote is on the second's, and the scene's own is
+as it was. Whose id is handed in is the point of it. Run for the scene's own character, the case passes on code that drops the id it
+was given and reads the acting one, and on a key written as the word "player", because that word is the scene's character's id
+unless a test changes it (core/models.py:250). Where rule 2 leaves a function for the one player, the case is still run for a second
+character whom `player_of` serves, and in place of those checks it pins what they get today, in one of rule 2's two ways. A handler
+that only reads `self.acting` is not asked for the case, and neither is a change to an id-taking function that leaves what it reads,
+writes and calls for that character as it was. The harness has the ways already, and the feature takes the one that fits:
 - `simlib.stood_beside(ws, "vessa", ...)`, for code that is handed an id and asks `player_of` for the record. It stands a second
   record behind `player_of` under that id, and that id is the one handed in. The record is never the scene's acting character, so
   this is the way that finds an id taken and not handed on. It begins as a copy of the scene's own, so the test makes the two differ
@@ -328,26 +338,41 @@ own text already does what the rule asks, and the cell says where.
 |---|---|---|---|
 | 1c | The decide path removed | a speaker's contract | Nothing. |
 | 3 | The session: the reading's baseline and the hour's script | a measure | Nothing: one character is what it measures. |
-| 4a | `targets_for` gains a creature and the mount | the scene's creatures; a character's mount | As planned: `targets_for(ws, actor_id)` already takes the id (engine/targets.py:65), and the mount is that character's. Rule 8, since it changes what a function taking the id reads: `simlib.stood_beside`, and asked for the second character the mount offered is theirs and not the scene's own character's. |
+| 4a | `targets_for` gains a creature and the mount | the scene's creatures; a character's mount | As planned: `targets_for(ws, actor_id)` already takes the id (engine/targets.py:65), and the mount is that character's. Rule 8, since it changes what a function taking the id reads for that character: `simlib.stood_beside`, and asked for the second character the mount offered is theirs and not the scene's own character's. |
 | 4b | One fact pass in the gateway | the turn's pass; a run's tally | Rule 5: the counts by reason are a run's tally, so a module-level name for them is declared the process's in engine/owned.py, as `CHECKED` is (engine/owned.py:130). Anything the pass keeps for one turn goes with the turn's registers. |
 | 4c | Rows from a fight's facts and from the bus; lines for rows that have none | each row a character's or a fighter's act | Rule 3, and this is the row it matters most for. A fight's rows are already planned "each with its fighter and round"; every other new row carries `of`. Rule 7 for the new result lines, which the owner reads first. Rule 8 by two of its ways. Outside a fight, `simlib.stood_beside`: the act is run for the second character and the row's `of` is theirs. In a fight, a second character's fighter: the row of their act names that fighter and not the first. |
 | 4d | The line ahead of the passage; `result_alone`; the exact checks | the turn's | As planned: the checks read "the step's own rows". No filter by character is added. Rows other than coin's carry no `of` today, and a group's one passage will be held to every member's rows. |
 | 4e | Terrain a passage invents | the fight's ground | Nothing. |
 | 4h | The quote and its counter | from a person, to a character | Rule 3, as planned and by the store as built. Doc 42 already has the quote "from whom, to which character" and its counter "per character, trader, item and game day". `open_` stores the character, so "the only quote open here" is `open_ones(store, "quote", who=...)` among the people here, and no quote is looked up by `find`. The quote's rules in `lapse` ask `player_of` where the character is: the fence allows engine/obligations.py no new `ws.player`. The brief says whose clock the counter's game day is read on. Rule 2 for the one settlement, which is 4i's `settle_sale` and pays through `finish_sale`: the brief names that function and decides it. Rule 8 twice, as the sample brief above has it: the store's case with two quotes from one trader, and the settlement's, run for a second character and checked on the record and on the save. |
-| 4f, 4g | The reader's framework; trade slots and the attack's target | the turn's | Rule 2 for new code only: what 4f builds reads `self.acting`. Today's reading is not converted. Doc 42 keeps "today's path untouched" outside the slice. Rule 8 for 4g if the attack's target changes what `targets_for`, or a function of engine/act.py that takes the id, reads, writes or calls: the brief says. |
+| 4f, 4g | The reader's framework; trade slots and the attack's target | the turn's | Rule 2 for new code only: what 4f builds reads `self.acting`. Today's reading is not converted. Doc 42 keeps "today's path untouched" outside the slice. Rule 8 for 4g if the attack's target changes what `targets_for`, or a function of engine/act.py that takes the id, reads, writes or calls for that character: the brief says. |
 | 5 | A design note: kinds in data, what a town may grow | the place's | Nothing to build. Rule 1: the note says whose a thing made real is. |
 | 5p | The day's count of people ruled in, saved; a kept passage carries its place | a place's count; a passage's place | Rule 3: the count is keyed by place and day, as `_appeared` is in memory today *(h)*. The kept passage already says whose turn it was (`actor`, f629 *(h)*). |
-| 5a, 5b | A thing or a person made real at first use; who is told present | the place's; the scene's | What is made real is the place's and needs no character. Who asked is the ruling's, already kept by character (`act_rulings` *(h)*). Rule 4 if the row stores that anyone has seen or learned of the thing: that is by character, never a flag on the thing. Rule 8 for 5a, which changes `targets_for`, and for 5b if making a person real changes what a function taking the id reads, writes or calls: the brief says. |
+| 5a, 5b | A thing or a person made real at first use; who is told present | the place's; the scene's | What is made real is the place's and needs no character. Who asked is the ruling's, already kept by character (`act_rulings` *(h)*). Rule 4 if the row stores that anyone has seen or learned of the thing: that is by character, never a flag on the thing. Rule 8 for 5a: `targets_for` takes the place from the record of the character it is asked about (engine/targets.py:70 to 71), so what it offers of things made real is what is real where they stand, and the case stands the second character in another place. Rule 8 for 5b if making a person real changes what a function taking the id reads, writes or calls for that character: the brief says. |
 | 6a, 6b, 6 | The balance tool; tuning; the owner's hour | tools and data | Nothing. |
 | R7 | The reader's `speech` as the only source of what was said (added by the owner, 2026-11-24) | the turn's | Nothing: counted and not built (f829). |
 
 Rule 8's reach is set by the build and not by the row. A feature owes the case when it stores or keys anything by character, when it
-writes a function that takes a character's id, or when it changes what such a function reads, writes or calls, and which rows will
-do the second or the third is known only when each is briefed. By doc 42's own text 4a, 4c, 4h and 5a owe it, and 4d, 4f, 4g and 5b
-may. The same holds for the two fixes doc 42 plans under R6's gate. f831, built on 2026-11-24, keeps a clue's row by its holder, who
-is a person, and by its commit assumes no player. f832, planned, changes what a ruling writes as the source of a belief row, in a
-function of engine/act.py that takes the acting character's id, so it owes the case. I read f831's commit and the one line f832 is
-to change, and not the code around either.
+writes a function that takes a character's id, or when it changes what such a function reads, writes or calls for that character,
+and which rows will do the second or the third is known only when each is briefed. What is for that character is whatever such a
+function does on behalf of the one whose id it was given, whether the code reaches them through that id or not. So a read of the
+acting character or of the scene's player inside it is for that character, and is the fault the case is there to find. What would be
+the same whoever was handed in is not for that character. That is this doc's gloss on the three words and no part of the rule. By
+doc 42's own text 4a, 4c, 4h and 5a owe it, and 4d, 4f, 4g and 5b may. The same holds for the two fixes doc 42 plans under R6's
+gate. f831, built on 2026-11-24, keeps a clue's row by its holder, who is a person, and by its commit assumes no player. f832,
+planned, changes what a ruling writes as the source of a belief row, in a function of engine/act.py that takes the acting
+character's id and today writes that id as the row's source, so it owes the case. I read f831's commit and the one line f832 is to
+change, and not the code around either.
+
+f835, built the same day (4ba0de0), is the change the words "for that character" are for. It reworded thirteen lines of the sale and
+of the fight's pane, which the owner chose after blind readings, and it has `settle_sale` answer for a person gone from the story as
+for no such person. That reads the person named and is the same whoever sells, so it owes no case. By the trigger without those
+words it would have owed one. Two of its lines gained a word for the reader, and both are the owner's choice of the line. A refusal
+of the sale that had none now says "You'd have to find {name} first.", where it read "Nothing is sold: {name} is not here."; rule 7
+does not stop a refusal saying "you". A line of the fight's pane that already said "as you go" now ends "{name} has your back",
+where it ended "{name} holds the line"; rule 7's first habit has a new line in a fight carry no literal "you", and this one is a
+pane's line, shown to the one fighter who reads it. Whether either is debt waits on a question the design of the words still has to
+answer: whether a line said to one member alone is told as "you" in a group (section 6). I read its commit and its changes to the
+sale's function and to the two data files, and its tests only for where they moved the lines cited here.
 
 3d, the combat plan (docs/design/43_combat_on_the_ruling.md, written, not yet read by the owner), already says it in its section 8:
 "Every act, ruling, kept ruling and trait shown is the acting fighter's and keyed by character id."
@@ -1144,8 +1169,9 @@ the dropped member of 1 at B; 10 at C; 2 at E2. What nobody has decided is liste
    (section 9), but for doc 42's own sentence, which is the building session's file. The recommendation came with a condition: rules
    2 and 8 would be read once more before GOALS.md's row was written. The row was drafted first, and the reading came before its
    commit. It found both rules wanting, and a further reading found more, so they were reworded after your approval (section 10).
-   What you approved is their wording as first committed, and it binds until you say yes to the rewording, which asks more in three
-   places and less in one (section 2). *Asked of you:* is the rewording of rules 2 and 8 approved?
+   The rewording was put to you as what it asks more, in three places, and less, in one (section 2), and you answered the same day:
+   "Yes to the tightened words". So rules 2 and 8 bind as section 2 has them. How that yes is read is this doc's, on the grounds
+   section 2 gives. You were told how it was recorded, and answered "commit".
 4. **The words. Answered on 2026-11-24, and in effect.** Your rule of 2026-11-03 decides the form: a group is told in shared third
    person, a player alone as "you". This asks only when the engine's own lines gain their third person form. Doc 42's 4c, 4d and 4h
    write new result lines and quote lines, and no helper gives the word for the acting character. Leave those lines as rule 7 has
@@ -1265,8 +1291,9 @@ is not done says so.
   some character's" (docs/design/42_the_playable_hour.md:65). The amendment is in GOALS.md's row. Doc 42 is the working file
   of the session that builds from it, so the word is left to that session or to the owner.
 - **Not done: the session building doc 42 has not been told.** The rules bind its remaining rows from 2026-11-24. A session reads
-  CLAUDE.md and GOALS.md when it starts, so one already running has not seen the change. It built f831 that day without them, and
-  that feature assumes no player (2.2).
+  CLAUDE.md and GOALS.md when it starts, so one already running has not seen the change. It built f831 and f835 that day without
+  them. The first assumes no player. The second owes no second case, and two of its lines gained a word for the reader at the
+  owner's choice (2.2).
 
 ## 10. Method and limits
 
@@ -1366,9 +1393,9 @@ checked against the source. Eight held whole, one in part, and one did not.
 - Rule 2's "Held by" had the count of "player" over every file. The fence passes over storage/migrations.py.
 - The roadmap's phase 5 gave this doc's cut into stages as the order. It now gives the order in the owner's words and points at 7.3
   for the stages proposed.
-- In part: that the reworded rules 2 and 8 bound every feature without the owner's yes. They did, and section 2 now says what was
-  approved, where the rewording differs, and that the approved wording binds until the owner answers. The review had the rule's
-  trigger as widened. It is narrowed, and the rewording asks more in three other places.
+- In part: that the reworded rules 2 and 8 bound every feature without the owner's yes. They did, and section 2 was changed to say
+  what was approved, where the rewording differs, and that the approved wording bound until the owner answered. The owner has since
+  said yes (below). The review had the rule's trigger as widened. It is narrowed, and the rewording asks more in three other places.
 - Not held: that six tests, not seven, give a fight a second character. Seven name a second character "p2" and hand the fight's
   service both: six directly, and tools/sim/bound_recast_749_test.py through its own helper.
 
@@ -1385,6 +1412,20 @@ it I read the two helpers again, `save_player` and the one caller that names a c
 table's write, the fence's loop over the game's files, the night's write and `town_behind` (scenes/field_actions.py:917), the seven
 tests' lines that hand a fight two characters, and this doc's rules 2 and 8 as first committed.
 
+**After the second commit.** The rewording of rules 2 and 8 had been committed as waiting for the owner's yes, with the wording
+first approved binding until then. It was put to the owner with what it asks more and less, and the owner answered on 2026-11-24:
+"Yes to the tightened words". The status block, sections 1 and 2 and question 3 now say so. Three words were added to rule 8's
+trigger with that yes, "for that character", and 2.2 says what they are for. For them I read f835's commit and its changes to the
+sale's function and to the two data files, `targets_for`, and the line of engine/act.py that writes a ruling's belief row.
+
+`goals-reviewer` read that change before it was committed and found five things. Each was checked against the source. Four held
+whole and one in part. This doc's sentence on what "for that character" means let off the very fault rule 8 is for, a function that
+takes an id and reads the acting character: it is rewritten (2.2). The cell for 5a did not say why its change is for the character,
+which is that `targets_for` takes the place from that character's record. The account of f835 named one of its two lines that gained
+a word for the reader. The lines f835 moved were given for one of the sale's two functions. And this doc called only one part of its
+reading of the owner's yes a reading: section 2 now calls both parts that. The same finding had the owner as never told how the yes
+was read, and that part did not hold. The owner had been told, in a message the review was not given, and answered "commit".
+
 **What nobody checked.**
 
 - I ran no suite and no game code: another session was building in this folder throughout. The one thing run is the fence on cited
@@ -1396,7 +1437,7 @@ tests' lines that hand a fight two characters, and this doc's rules 2 and 8 as f
 - Nothing under data/runtime was read by me; it is refused to these sessions. The slot map by task is there, and 7.1 gives
   it as the second review read it.
 - The counts are at 39b2355. Nine commits landed between it and be9f758 and are not in them, but for the three counts the status
-  block gives. Three more landed after, f829, f831 and f834, and are not in them either. Of what the nine built, I read three
+  block gives. Four more landed after, f829, f831, f834 and f835, and are not in them either. Of what the nine built, I read three
   features against the rules (2.2) and the other six by their commits' lists of files and their notes on one player.
 - Docs 43 and 44 are not approved and may change.
 - The Steam findings are two web searches and two of Valve's pages read through a helper, not a build.
