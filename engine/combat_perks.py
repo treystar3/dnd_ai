@@ -609,11 +609,14 @@ def unmaking(combat: C.Combat, att: C.Fighter, move: C.Move, rng: random.Random)
     for e in victims:
         hit, _ = C.mitigate(e, power, "magical", att.level, combat, att)
         C.side_damage(combat, e, hit, att, rng, "magical", logged=lambda d: f"{e.name} is caught in the unmaking: {d}")
+    from engine import facts
     for f in mine:
+        gone = -f.hp
         f.hp = 0
         f.counters["dead"] = 1
         bf.release(combat, f)
-    combat.log.append(f"{s.name} is unmade")
+        facts.write(combat, "leave", att, f, "gone", what=f.name, why="unmade", figures={"hp": gone},     # (f809) unmade, not fallen
+                    line=f"{s.name} is unmade" if f is mine[-1] else "")
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'speak', 'speaks')} {move.name} with {C.who(s)} already standing, and {C.vb(s, 'you come', 'it comes')} apart in a burst that takes "
            + (", ".join(C.who(e) for e in victims) if victims else "nothing but the air") + f" with it {tag(att, 'unmaking')}", at=at)
     return True
@@ -657,6 +660,9 @@ def mend(combat: C.Combat, healer: C.Fighter | None, target: C.Fighter, amount: 
         afflictions.bind(combat, target, "is mended")    # any heal closes an open wound
     before = target.hp
     target.hp = min(target.max_hp, target.hp + amount)
+    if target.hp != before:
+        from engine import facts
+        facts.write(combat, "heal", healer, target, "restored", figures={"hp": target.hp - before})   # (f809) a mend's fact
     healed = round(target.hp - before)
     over = amount - (target.hp - before)
     shielded = 0

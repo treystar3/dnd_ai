@@ -26,6 +26,7 @@ from engine.battlefield import Battlefield, hostile, is_foe
 from engine import streams
 from engine import effects as _fx
 from engine.effects import ActiveEffect
+from engine.facts import Fact
 
 
 RULES = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "combat.yaml").read_text(encoding="utf-8"))
@@ -433,6 +434,8 @@ class Combat(BaseModel):
     felled_by: dict[str, str] = {}  # (f412) who struck each fallen fighter down, as the story names them: a night's narration gave a
                                     # pirate's killing blow on a companion to the player's own blade
     purpose: Purpose | None = None  # (f765) a chamber, a camp, the Keeper, a town's gate: none for a fight for nothing beyond itself
+    facts: list[Fact] = []         # (f809) the fight's outcomes, one typed fact each (engine/facts.py), held to facts_keep
+    fact_seq: int = 0              # (f809) the last fact's number: facts are told apart by it after the oldest are let go
     _open: list = PrivateAttr(default_factory=list)  # (f768, f770) in progress, innermost last (OpenAction, OpenHarm): never in the row
     ONE_OF_THE_FIGHT: ClassVar[tuple[str, ...]] = ("mentor_ally",)             # (f643) held by name while also in `fighters`
     NOT_YET_IN_IT: ClassVar[tuple[str, ...]] = ("reserves", "ally_reserves")   # (f643) they leave their list as they enter
@@ -1094,14 +1097,17 @@ def stands(combat: Combat, f: Fighter) -> bool:
 LEAVINGS = ("fled", "yielded", "gone")       # (f766) how a fighter leaves: out of it alive, out of it a prisoner, off the field
 
 
-def leave(combat: Combat, f: Fighter, how: str) -> bool:
+def leave(combat: Combat, f: Fighter, how: str, line: str = "", by: Fighter | None = None, why: str = "") -> bool:
     """(f766) The one way a living fighter goes out of the fight: every tie released first, then fled (it ran, stood down or bolted),
     yielded (fled, and can be taken prisoner) or gone (off the field: tamed, bound, freed by the seal). One who is down or already
-    out does not leave: False, and the fight's log says so."""
+    out does not leave: False, and the fight's log says so. (f809) Its fact, with the caller's line: who left and how, and by whose
+    doing when there is one."""
     if how not in LEAVINGS:
         raise ValueError(f"a fighter leaves a fight {' or '.join(LEAVINGS)}, not {how!r}")
     if not in_fight(combat, f):
         combat.log.append(f"{f.name} is down and cannot leave the fight" if not f.alive else f"{f.name} has already left the fight")
+        from engine import facts
+        facts.say(combat, None, line)                     # (f809) the caller's line as it always followed; no leaving, no fact
         return False
     from engine import battlefield as bf
     bf.release(combat, f)
@@ -1109,6 +1115,8 @@ def leave(combat: Combat, f: Fighter, how: str) -> bool:
         combat.fighters[:] = [x for x in combat.fighters if x is not f]
     else:
         f.fled, f.surrendered = True, how == "yielded"
+    from engine import facts
+    facts.write(combat, "leave", by, f, how, what=f.name if how == "gone" else "", why=why, line=line)
     return True
 
 
@@ -1458,6 +1466,9 @@ def restore(combat: Combat | None, f: Fighter, amount: float, source: Fighter | 
         return -float(dealt)
     before = f.hp
     f.hp = min(f.max_hp, f.hp + amount)
+    if combat is not None and f.hp != before:
+        from engine import facts
+        facts.write(combat, "heal", source, f, "restored", figures={"hp": f.hp - before})    # (f809) a heal's fact
     return f.hp - before
 
 
@@ -1465,13 +1476,14 @@ AS_SOURCE: Any = object()      # (f768) a harm's death is the kill of its source
 
 
 def take_damage(combat: Combat, dfn: Fighter, amount: float, source: Fighter | None, rng: random.Random,
-                damage_type: str = "physical", rec: dict | None = None, cause=AS_SOURCE, harm: str | None = None) -> int:
+                damage_type: str = "physical", rec: dict | None = None, cause=AS_SOURCE, harm: str | None = None,
+                out: dict | None = None) -> int:
     """Apply final damage to a fighter, with defensive legendary effects. Returns damage actually dealt. With a record, every effect that
     changed the figure is written into it by the name of the passive or gear that caused it. (f505) The blow's path, stage by stage, as
     data/rules/stages.yaml declares it and engine/damage.py runs it: one calculation, the value and its explanation together. (f772)
     harm: what a floor that holds it calls side harm (a key of combat.yaml harms)."""
     from engine import damage
-    return damage.resolve("blow", combat, dfn, amount, source, rng, damage_type, rec, cause=cause, harm=harm)
+    return damage.resolve("blow", combat, dfn, amount, source, rng, damage_type, rec, cause=cause, harm=harm, out=out)
 
 
 def side_damage(combat: Combat, dfn: Fighter, amount: float, source: Fighter | None, rng: random.Random,
@@ -1482,11 +1494,12 @@ def side_damage(combat: Combat, dfn: Fighter, amount: float, source: Fighter | N
     harms; none, and the floor says "that", after the caller's own line)."""
     if not reaches(combat, dfn):
         return 0                                           # (f773) the dead too: no floor raises one who has left
-    at, log_at = len(combat.story), len(combat.log)
+    from engine import facts
+    at, log_at, n0 = len(combat.story), len(combat.log), combat.fact_seq
     dealt = take_damage(combat, dfn, amount, source, rng, damage_type, cause=cause, harm=harm)
     line = logged(dealt) if callable(logged) else logged
-    if line:
-        combat.log.insert(log_at, line)
+    if line:                                               # (f809) the caller's line is the terminal's words of the harm's own fact
+        facts.say(combat, facts.last(combat, n0, "harm", dfn) or facts.last(combat, n0, "held", dfn), line, log_at)
     line = told(dealt) if callable(told) else told
     if line:
         tell(combat, line, at=at)
@@ -1711,7 +1724,9 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         multiplier *= 1 + att.weary / 100
     if "phantom" in D and not dfn.counters.get("phantom_used") and hostile(att, dfn):
         dfn.counters["phantom_used"] = 1
-        combat.log.append(f"{att.name} {label} {dfn.name}: passes through them like smoke (Phantom)")
+        from engine import facts
+        facts.write(combat, "blow", att, dfn, "phase", what=label, ref=rec["id"] if rec else "",            # (f809) the blow's fact
+                    line=f"{att.name} {label} {dfn.name}: passes through them like smoke (Phantom)")
         if rec is not None:
             rec.update(outcome="phase", note="Phantom: the blow passes through")
             rec["figure"] = figure(rec)
@@ -1771,7 +1786,9 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
     if outcome == "miss":
         att.relentless = 0
         att.counters.pop("stoke", None)                 # Stoke (f268): a miss lets the fire die back
-        combat.log.append(f"{att.name} {label} {dfn.name}: miss")
+        from engine import facts
+        facts.write(combat, "blow", att, dfn, "miss", what=label, ref=rec["id"] if rec else "",             # (f809) the blow's fact
+                    line=f"{att.name} {label} {dfn.name}: miss")
         if rec is not None:
             rec["figure"] = figure(rec)
         tell(combat, f"{who(att)} {vb(att, 'go', 'goes')} for {who(dfn)} {how} - and {vb(att, 'miss', 'misses')}", rec)
@@ -1845,7 +1862,8 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         taken += extra
         if rec is not None:
             rec["extras"].append(["Spellblade (magic, after defence)", f"+{round(extra)}"])
-    at, log_at = len(combat.story), len(combat.log)     # (f757) the blow's lines go here, before all the blow sets off
+    from engine import facts
+    at, mark = len(combat.story), facts.mark(combat)     # (f757) the blow's lines go here, before all the blow sets off
     if "deflect" in D and rng.uniform(0, 100) < D["deflect"]:
         taken *= 0.5
         if rec is not None:
@@ -1861,7 +1879,8 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
             side_damage(combat, guard, moved, att, rng, att.damage_type, told=f"{who(guard)} throws itself in the way and takes {round(moved)} of it",
                         harm="blow")
     pre_shield = taken
-    taken = take_damage(combat, dfn, taken, att, rng, att.damage_type, rec=rec)
+    landed: dict = {}
+    taken = take_damage(combat, dfn, taken, att, rng, att.damage_type, rec=rec, out=landed)
     att.counters["last_hit"] = int(taken)               # what this blow dealt, for an ignite it sets (engine/afflictions.py)
     from engine import spellcraft
     spellcraft.on_hit(combat, att, dfn, taken, rng)      # the element of the ability being used does its work (engine/spellcraft.py)
@@ -1898,7 +1917,9 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
                     logged=lambda d: f"{att.name} is hurt by {dfn.name}'s thorns: {d}", harm="thorns")
     note = {"graze": " (graze)", "crit": " (critical)"}.get(outcome, "")
     soak = f", {round(absorbed)} absorbed" if absorbed >= 1 else ""
-    combat.log.insert(log_at, f"{att.name} {label} {dfn.name}: {taken} damage{note}{soak}")
+    facts.write(combat, "blow", att, dfn, outcome, what=label, ref=rec["id"] if rec else "",            # (f809) the blow's fact
+                figures={"damage": taken, "absorbed": round(absorbed), **landed}, line=f"{att.name} {label} {dfn.name}: {taken} damage{note}{soak}",
+                at=mark)
     quality = {"graze": "only a glancing blow", "crit": "a perfect strike, " + severity(taken, dfn.max_hp)}.get(outcome, severity(taken, dfn.max_hp))
     turned = f"; {whose(dfn)} {cover(dfn)} turns part of it" if absorbed > taken * 0.4 else ""
     after = f" - {who(dfn)} {vb(dfn, 'are', 'is')} {condition(dfn)}" if dfn.alive else ""
@@ -2045,6 +2066,8 @@ def enters(combat: Combat, f: Fighter) -> None:
     combat.fighters.append(f)
     from engine import battlefield as _bf
     _bf.place_joiner(combat, f)
+    from engine import facts
+    facts.write(combat, "arrive", None, f, "arrived", figures={"to": f.zone_id} if f.zone_id else None)   # (f809) whoever joins
 
 
 def raise_thrall(combat: Combat, dead: Fighter, reason: str = "") -> None:
@@ -2874,9 +2897,9 @@ def act_move(combat: Combat, f: Fighter, how: str, target: Fighter | None) -> No
             tell(combat, f"{who(f)} {story}")
 
 
-def flee_chance(combat: Combat) -> float:
+def flee_chance(combat: Combat, p: Fighter) -> float:
+    """(f809) The odds that this player fighter gets away."""
     fr = RULES["flee"]
-    p = combat.player
     enemies = combat.enemies()
     if not enemies:
         return 100
@@ -2898,28 +2921,33 @@ def flee_chance(combat: Combat) -> float:
     return max(5, min(95, chance))
 
 
-def act_flee_blocked(combat: Combat, why: str) -> None:
-    """A flight that cannot work (the scripted troll): the attempt is made and costs the round, and fails."""
-    combat.log.append(f"{combat.player.name} tries to flee but cannot get away")
+def act_flee_blocked(combat: Combat, why: str, who: Fighter) -> None:
+    """A flight that cannot work (the scripted troll): the attempt is made and costs the round, and fails. (f809) who: the player
+    fighter who tried."""
+    from engine import facts
+    facts.write(combat, "flight", who, None, "blocked", line=f"{who.name} tries to flee but cannot get away")
     tell(combat, why)
 
 
-def act_flee(combat: Combat, rng: random.Random) -> bool:
-    if "frostwelded" in combat.player.statuses:
-        combat.log.append(f"{combat.player.name} cannot flee: frozen to the ground")
+def act_flee(combat: Combat, rng: random.Random, who: Fighter) -> bool:
+    """A player fighter's flight. (f809) who: the one fleeing; the whole fight is over as fled when they get away (one player today)."""
+    from engine import facts
+    if "frostwelded" in who.statuses:
+        facts.write(combat, "flight", who, None, "frozen", line=f"{who.name} cannot flee: frozen to the ground")
         tell(combat, "your feet are frozen to the ground - there is no running")
         return False
-    chance = flee_chance(combat)
+    chance = flee_chance(combat, who)
     from engine import told
-    told_player(combat, combat.player, "flight_odds", odds=told.odds(chance))     # (f661) how likely it was, in words
+    told_player(combat, who, "flight_odds", odds=told.odds(chance))     # (f661) how likely it was, in words
     if rng.uniform(0, 100) < chance:
         from engine import battlefield as bf
-        bf.release(combat, combat.player)
-        combat.log.append(f"{combat.player.name} breaks away and escapes")
+        bf.release(combat, who)
+        facts.write(combat, "flight", who, None, "escaped", figures={"chance": chance},
+                    line=f"{who.name} breaks away and escapes")
         tell(combat, "you break away and run, and this time nothing catches you")
         combat.over = "fled"
         return True
-    combat.log.append(f"{combat.player.name} tries to flee but is cut off")
+    facts.write(combat, "flight", who, None, "cut_off", figures={"chance": chance}, line=f"{who.name} tries to flee but is cut off")
     tell(combat, "you try to break away, but you are cut off")
     return False
 
@@ -3164,8 +3192,7 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     pinned = {"slowed", "stunned", "prone", "grappled"} & set(e.statuses)
     if e.temperament == "passive" and combat.round > 1 and not pinned and not combat.gentle and \
             rng.random() < FLEE_CHANCE_PASSIVE.get(_pressed(combat, e), 0.4):
-        leave(combat, e, "fled")
-        combat.log.append(f"{e.name} bolts and escapes")
+        leave(combat, e, "fled", line=f"{e.name} bolts and escapes", why="passive")
         tell(combat, f"{who(e)} bolts for the trees and is gone")
         return
     if e.winding:
@@ -3553,7 +3580,7 @@ def ensure_field(fight: Combat) -> None:
 
 
 def simulate(combat: Combat, rng: random.Random, max_rounds: int = 60) -> Combat:
-    c = copy.deepcopy(combat)
+    c = copy.deepcopy(combat, {id(combat.facts): []})   # (f809) the copy writes no fact, so it takes none
     c.record = False                   # (f500) an estimate's copy keeps no breakdown of its blows: new_hit and new_heal return before any draw,
     ensure_field(c)                    # and the copy's effects are its own (a deep copy): nothing of the estimate reaches the live fight
     if not c.opened:

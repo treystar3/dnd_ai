@@ -165,6 +165,7 @@ said back" are not built. `contradicts_nothing` and its fixed line ATTEMPT_ONLY 
 - **The round is recorded three ways, and the window shows one.** `combat.log` (strings, 165 writes in 22 files) is shown only in
   the terminal; `combat.story` (315 writes) is the narrator's EVENTS; `combat.hits` (blows and heals) is the only one the window's
   log draws (ui/gui/web/app.js:1290).
+- **Found when 2a was planned (f809):** the bare log writes are 161 in 16 files, not 165 in 22. The log is not append-only (a blow's line is inserted, a flurry rewrites its slice) and its length feeds a wording choice (engine/combat_improv.py:83), so it cannot become a view of anything. A fourth record exists, `combat.told`, the player's notes (f661). And not every death ends in `fall_step`: an unmade summon or pact body, a yielded foe put to death after the fight, and the yielding at a fight's end are outside it.
 - **What a player in the window never sees today:** a control resisted (logged and told, no hit record); a status refused after
   the mana was spent, which some paths log and tell (Unyielding, engine/effects.py:315) and at least one does not *(h,
   combat.py:2690)*; a move between zones (the zone is named only for closing and falling back); a guard set; an improvised act
@@ -668,7 +669,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 1a | A checked draft is never lost to a failed rewrite (GATE-2) | `builder` (scenes/voice.py alone; `complex-builder` if the quiet path in llm/gateway.py must change) | no | built, f807 |
 | 1b | A reply's journal note asked only when due (first part of CONTRACTS-1), behind its key | `complex-builder` (the recordings' data hash only, while the key is off) | its pair, session 1 | built, f808 (key off) |
 | 1c | The decide path removed (A6), once 1b is kept; NPCDecision's skipped note and decision_contract's noted branch go with it | `complex-builder` (the speech contracts and their requests) | no | planned |
-| 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | planned |
+| 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | building: f809 built (the record and its single homes); the sweep to come |
 | 2b | The rounds fought, counted by the engine and carried by the pane | `builder` | no | planned |
 | 2c | One rule for a move and one for a wind-up's miss, drawn out with no outcome changed; then a move names its zone, behind its key | `complex-builder` (the fight's resolution and reading; stub_fight's requests) | its pair, session 1 | planned |
 | 2d | The pane's ground data, read from 2c's rules: here, near, coming, flanked; labels in data for the owner's reading | `builder` | no | planned |

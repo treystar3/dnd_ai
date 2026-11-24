@@ -94,8 +94,7 @@ def attempt(combat, target, approach: str, character, rng: random.Random) -> str
                 (degree == "strong success" or target.level >= max([e.level for e in combat.enemies()] + [0])):
             behaviors.morale(combat, target, rng)
     elif approach == "persuade":
-        C.leave(combat, target, "fled")
-        combat.log.append(f"{target.name} stands down")
+        C.leave(combat, target, "fled", line=f"{target.name} stands down", why="persuaded")     # (f809) its line on the leaving's fact
         C.tell(combat, f"{C.who(target)} lowers {C.whose(target)} guard, thinks it over, and stands down - it leaves the fight")
     else:
         if C.add_status(combat, target, "stunned", int(T["hesitate_rounds"])):

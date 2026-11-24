@@ -299,6 +299,7 @@ class Landing:
         from engine import combat as C
         self.combat, self.f, self.status, self.rounds, self.source = combat, f, status, rounds, source
         self.by = by                    # (f768) who laid it when no source is passed: for the record alone, never to size or turn it
+        self.line = ""                  # (f809) a refusing stage's words for the log, written with the refusal's fact
         self.fm = C.mechanics(f, combat)
         self.element = C.ELEMENT_STATUS.get(status) or ((source.hit_element or source.element) if source is not None
                                                      and status in ("slowed", "blinded", "bleeding", "prone", "petrified") else "")
@@ -315,7 +316,7 @@ def reached(l: Landing):
 def unyielding(l: Landing):
     from engine import combat as C
     if "unyielding" in l.fm and l.status in ("stunned", "prone"):
-        l.combat.log.append(f"{l.f.name} stands firm (Unyielding)")
+        l.line = f"{l.f.name} stands firm (Unyielding)"
         C.tell(l.combat, f"{C.who(l.f)} {C.vb(l.f, 'stand', 'stands')} firm, unshaken (Unyielding)")
         return False
 
@@ -337,7 +338,7 @@ def iron_will(l: Landing):
     f = l.f
     if "iron_will" in l.fm and l.status in ("stunned", "prone", "slowed", "frightened", "blinded") and f.counters.get("shrugged", 0) < l.fm["iron_will"]:
         f.counters["shrugged"] = f.counters.get("shrugged", 0) + 1
-        l.combat.log.append(f"{f.name} shrugs it off (Iron Will)")
+        l.line = f"{f.name} shrugs it off (Iron Will)"
         C.tell(l.combat, f"{C.who(f)} {C.vb(f, 'shrug', 'shrugs')} it off as if it were nothing, and the effort sharpens {C.whose(f)} resolve (Iron Will)")
         return False
 
@@ -360,7 +361,7 @@ def attune_extend(l: Landing):
 def sanctified(l: Landing):
     from engine import combat as C
     if "sanctified" in l.fm and l.status in ("bleeding", "frightened"):
-        l.combat.log.append(f"{l.f.name} is untouched by it (Sanctified)")
+        l.line = f"{l.f.name} is untouched by it (Sanctified)"
         C.tell(l.combat, f"a holy calm keeps {C.who(l.f)} untouched (Sanctified)")
         return False
 
@@ -431,13 +432,27 @@ STAGES: dict[str, Callable[[Landing], object]] = {
     "winding_cancel": winding_cancel}
 
 
+def refused(l: Landing, stage: str) -> None:
+    """(f809) A status turned aside: its fact, by the stage that refused it, with the stage's words (written before its telling, as
+    they always were). Nothing is said of one who has left the fight."""
+    if stage == "reached" or l.combat is None:
+        return
+    from engine import facts
+    facts.write(l.combat, "status", l.source if l.source is not None else l.by, l.f, "refused", what=l.status, why=stage, line=l.line)
+
+
 def land(combat, f, status: str, rounds, source=None, by=None) -> bool:
     """A status lands unless a stage turns it aside: the stages stages.yaml status_eligibility names, in order, each returning False
-    to refuse. True when it took hold. This is engine/combat.py add_status."""
+    to refuse. True when it took hold. This is engine/combat.py add_status. (f809) Each landing and each refusal is a fact."""
+    from engine import facts
     l = Landing(combat, f, status, rounds, source, by)
     for name in ELIGIBLE:
         if STAGES[name](l) is False:
+            refused(l, name)
             return False
+        if name == "record" and combat is not None:
+            facts.write(combat, "status", l.source if l.source is not None else l.by, f, "gained", what=l.status,
+                        figures={"rounds": l.rounds})
     return True
 
 
@@ -448,5 +463,6 @@ def eligible(combat, f, status: str, rounds, source=None) -> tuple[str, int] | N
     l = Landing(combat, f, status, rounds, source)
     for name in ELIGIBLE[:ELIGIBLE.index("affliction_law")]:
         if STAGES[name](l) is False:
+            refused(l, name)
             return None
     return l.status, l.rounds

@@ -117,7 +117,8 @@ stub.plan = [{"kind": "attack", "target": "wolf"}]
 ws.play("I attack the wolf.")
 stub.plan = None
 raw = store.load_combat() or "{}"
-fields = [k for k in combat.Combat.model_fields if k != "purpose"]
+row_fight = json.loads(raw).get("fight", {})
+fields = [k for k in combat.Combat.model_fields if k != "purpose" and not (k in ("facts", "fact_seq") and "facts" not in row_fight)]   # (f809) nor facts, before the first
 check("an ordinary fight's row has no purpose in it: the fight's fields as they always were, in their order",
       ws.combat is not None and '"purpose"' not in raw and list(json.loads(raw).get("fight", {})) == fields, (list(json.loads(raw).get("fight", {}))[-3:], fields[-3:]))
 check("...and a row with no purpose reads as a fight for nothing beyond itself",

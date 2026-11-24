@@ -1042,6 +1042,8 @@ def check() -> list[str]:
     # ---- (f499) what a fight keeps of itself between rounds: the cap on its rows
     ek = _load("data/rules/combat.yaml").get("effects_keep")
     need(isinstance(ek, int) and not isinstance(ek, bool) and ek > 0, "combat.yaml effects_keep: needs a whole number above 0")
+    fk = _load("data/rules/combat.yaml").get("facts_keep")               # (f809) the fight's facts: their cap
+    need(isinstance(fk, int) and not isinstance(fk, bool) and fk > 0, "combat.yaml facts_keep: needs a whole number above 0")
     bad += improv_problems()                                           # (f567) the fight's improvisations, held to the resolver
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
     from engine import purse as _purse

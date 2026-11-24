@@ -63,6 +63,10 @@ class Blow:
     up: bool = False                    # (f768) standing just before the health stage wrote
     whole: bool = False                 # (f772) the figure has been rounded to what is dealt (the blow's `rounded`)
     harm: str = "blow"                  # (f772) what a floor's line calls this harm: a key of combat.yaml harms
+    out: dict | None = None             # (f809) a recorded blow's own: what its health stage took, for the blow's fact at its site
+    hp0: float = 0.0                    # (f809) health and mana as the path began, for what a floor or a health stage changed
+    mana0: float = 0.0
+    stage: str = ""                     # (f809) the stage running, so a floor that holds is named in its fact
 
     @property
     def landing(self) -> float:
@@ -288,9 +292,37 @@ def harm(b: Blow) -> str:
 
 def _held(b: Blow) -> bool:
     """(f772) A floor has held this fighter: noted on the harm in progress, so the rest of that harm takes nothing from it. Ends the
-    path."""
+    path. (f809) What the floor did to the health and the mana is its fact."""
     C.hold_in_harm(b.combat, b.dfn)
+    if b.combat is not None:
+        from engine import facts
+        facts.write(b.combat, "held", b.source if b.source is not None else b.cause, b.dfn, "held", what=b.stage, why=b.harm,
+                    figures=_changed(b, b.hp0))
     return False
+
+
+def _changed(b: Blow, before: float) -> dict:
+    """(f809) The health a stage took (or a floor gave) and the mana the path moved, as a fact's figures."""
+    out = {"hp": b.dfn.hp - before}
+    if abs(b.dfn.mana - b.mana0) >= 0.005:
+        out["mana"] = b.dfn.mana - b.mana0
+    return out
+
+
+def _taken(b: Blow, before: float, line: str = "") -> None:
+    """(f809) A health stage's harm as its fact: a tick, a torn wound, a rebound, side harm. A recorded blow's own is handed back to
+    its site, which writes the blow's fact; nothing changed, no fact."""
+    figures = _changed(b, before)
+    if b.out is not None:
+        for k, v in figures.items():
+            b.out[k] = b.out.get(k, 0.0) + v
+        return
+    if b.combat is None:
+        return
+    from engine import facts
+    if any(abs(v) >= 0.005 for v in figures.values()) or line:
+        facts.write(b.combat, "harm", b.source if b.source is not None else b.cause, b.dfn, "dealt", what=b.harm, why=b.path,
+                    figures=figures, line=line)
 
 
 def duel_holds(combat: C.Combat | None, d: C.Fighter) -> bool:
@@ -409,7 +441,9 @@ def yields_floor(b: Blow) -> bool:
 def health(b: Blow) -> bool:
     d = b.dfn
     b.up = d.alive
+    before = d.hp
     d.hp = max(0, d.hp - b.dealt)
+    _taken(b, before)
     from engine import battlefield as bf
     if b.dealt > 0 and b.source is not None and bf.hostile(b.source, d) and b.source is not d:
         d.last_hurt_by = b.source.id
@@ -472,9 +506,12 @@ def rebound(b: Blow) -> bool:
     for effect, applies in (("retribution", True), ("spellmirror", b.damage_type == "magical")):
         if source and effect in b.L and applies and C.reaches(combat, source):
             back = max(1, round(b.dealt * b.L[effect] / 100))
-            combat.log.append(f"{effect.capitalize()} returns {back} damage to {source.name}")
+            from engine import facts
+            n0, at = combat.fact_seq, len(combat.log)                  # (f809) its line leads, on the rebound's own fact
             C.tell(combat, f"the force rebounds into {C.who(source)} ({effect.capitalize()})")
             resolve("rebound", combat, source, back, b.dfn, None, cause=b.dfn)     # (f768) a death by it is the wearer's kill
+            facts.say(combat, facts.last(combat, n0, "harm", source) or facts.last(combat, n0, "held", source),
+                      f"{effect.capitalize()} returns {back} damage to {source.name}", at)
     return True
 
 
@@ -484,7 +521,9 @@ def tick_health(b: Blow) -> bool:
     """A poison's or a burn's tick (engine/combat.py start_turn): the amount the perks and the element's expressions set, straight
     through armour and shields."""
     b.up = b.dfn.alive
+    before = b.dfn.hp
     b.dfn.hp = max(0, b.dfn.hp - b.amount)
+    _taken(b, before)
     return True
 
 
@@ -499,8 +538,10 @@ def rebound_health(b: Blow) -> bool:
     """(f772) The force turned back (the rebound stage): straight to the striker's health, through armour and shields."""
     d = b.dfn
     b.up = d.alive
+    before = d.hp
     d.hp = max(0, d.hp - b.amount)
     b.dealt = round(b.amount)
+    _taken(b, before)
     return True
 
 
@@ -520,8 +561,8 @@ def tear_health(b: Blow) -> bool:
     before, b.up = d.hp, d.alive
     d.hp = max(0, d.hp - b.amount)
     b.dealt = round(before - d.hp)
+    _taken(b, before, f"{d.name}'s wound tears: {b.dealt}" if b.dealt else "")
     if b.dealt:
-        b.combat.log.append(f"{d.name}'s wound tears: {b.dealt}")
         C.tell(b.combat, f"the blow tears {C.whose(d)} wound open again - {b.dealt} more blood lost" + (f" {b.by}" if b.by else ""))
     return True
 
@@ -552,7 +593,9 @@ def fall_step(combat: C.Combat, f: C.Fighter, cause: C.Fighter | None, rng: rand
         f.counters.pop("fell_to", None)
     else:
         f.counters["fell_to"] = how                       # read by the hire's lines (services/fight.py): no blow on them
-    combat.log.append(f"{f.name} {'succumbs' if how == 'tick' else 'falls'}")
+    from engine import facts
+    facts.write(combat, "fall", cause, f, "fell", what=dot, why=how,                    # (f809) the fall's fact, at the fall step
+                line=f"{f.name} {'succumbs' if how == 'tick' else 'falls'}")
     C.tell(combat, fall_line(f, named, how, dot))         # told before what the fall sets off: a burst, a rout
     if f.summon_form:
         from engine import summons
@@ -622,7 +665,7 @@ def _harm_key(combat, path: str, dfn, source, dot: str, harm: str | None) -> str
 
 def resolve(path: str, combat: C.Combat, dfn: C.Fighter, amount: float, source: C.Fighter | None, rng: random.Random,
             damage_type: str = "physical", rec: dict | None = None, dot: str = "", deep: float = 1.0, by: str = "",
-            cause=C.AS_SOURCE, harm: str | None = None) -> int:
+            cause=C.AS_SOURCE, harm: str | None = None, out: dict | None = None) -> int:
     """Run one damage path (data/rules/stages.yaml damage) on this fighter, stage by stage, in the order declared. Returns what was
     dealt. `rec` is the blow's record (every stage that changed the figure writes its name into it); `dot` the affliction of a tick;
     `deep` and `by` a torn wound's depth and the perk that deepened it. (f768) `cause`: whose kill a death on this path is, when not
@@ -633,11 +676,13 @@ def resolve(path: str, combat: C.Combat, dfn: C.Fighter, amount: float, source: 
     if not C.reaches(combat, dfn):
         return 0                                           # (f773) the dead too: no floor raises one who has left
     b = Blow(combat, dfn, amount, source, rng, damage_type, rec, dot=dot, deep=deep, by=by, path=path,
-             cause=source if cause is C.AS_SOURCE else cause, harm=_harm_key(combat, path, dfn, source, dot, harm))
+             cause=source if cause is C.AS_SOURCE else cause, harm=_harm_key(combat, path, dfn, source, dot, harm), out=out,
+             hp0=dfn.hp, mana0=dfn.mana)
     b.L = C.mechanics(dfn, combat, source)
     for stage in PATHS[path]:
         if combat is None and stage in FLOORS:
             continue
+        b.stage = stage
         if STAGES[stage](b) is False:
             break
     return b.dealt

@@ -153,11 +153,14 @@ def disperse(combat: C.Combat, f: C.Fighter, rng: random.Random, why: str = "fad
     if not f.alive:
         return
     burst(combat, f, rng)
+    gone = -f.hp
     f.hp = 0
     f.counters["dead"] = 1
     from engine import battlefield as bf
     bf.release(combat, f)
-    combat.log.append(f"{f.name} {why}")
+    from engine import facts
+    facts.write(combat, "leave", None, f, "gone", what=f.name, why="unmade", figures={"hp": gone},    # (f809) unmade, not fallen
+                line=f"{f.name} {why}")
     C.tell(combat, f"{f.name} {why}")
 
 

@@ -26,7 +26,7 @@ from typing import Callable
 from core.models import Item
 from engine import accessories, bosses, clock, combat, death, entities, inventory, items, leveling, loot, needs, pools, purse, spells, streams, summons, taming
 from engine import asked, battlefield, combat_improv, combat_perks, parley
-from engine import effects
+from engine import effects, facts
 from engine import field as field_rules
 from engine import mentor as mentor_rules
 from engine import party as party_rules
@@ -310,6 +310,9 @@ class FightService:
         # the resumed row saves the row its first attempt would have (the digests of a stood-down round and a straight one agree)
         if data.get("purpose") is None:
             data.pop("purpose", None)                       # (f765) a fight for nothing beyond itself writes the row it always wrote
+        if not data.get("facts") and not data.get("fact_seq"):
+            data.pop("facts", None)                         # (f809) and a fight with no fact yet, the row it wrote before facts
+            data.pop("fact_seq", None)
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod
@@ -399,6 +402,7 @@ class FightService:
         p = (f.get(intent.actor) if intent.actor else None) or f.player
         notes: list[str] = []
         f.log, f.story, f.hits, f.told = [], [], [], []
+        facts.trim(f)                                      # (f809) the fight's facts held to their cap, at the turn's start only
         target = f.get(intent.target) if intent.target else None
         if intent.kind != "interpose" and (not target or not any(e is target for e in f.enemies())):     # (f774) never a foe turned
             target = battlefield.closest(f, p, f.enemies())
@@ -420,7 +424,7 @@ class FightService:
             binder = self.binding_ability(move)
             problem = None
             if binder:
-                self.try_bind(f, move, binder, target, notes)
+                self.try_bind(f, move, binder, target, notes, p)
             else:
                 give = self.buff_recipients(f, move, intent.buff_for, notes) if move and move.effect != "mobility" else \
                     ([a for a in [self.movement_ally(f, intent)] if a] or None)
@@ -439,17 +443,17 @@ class FightService:
             combat.act_interpose(f, p, ward)
         elif intent.kind == "flee":
             if f.mentor_troll:                             # the scripted troll: the attempt is made, and it fails, in her words
-                combat.act_flee_blocked(f, mentor_rules.line_from(self.player, mentor_rules.M["troll_combat"]["run_fail"]))
+                combat.act_flee_blocked(f, mentor_rules.line_from(self.player, mentor_rules.M["troll_combat"]["run_fail"]), p)
             else:
-                combat.act_flee(f, self.dice)
+                combat.act_flee(f, self.dice, p)
         elif intent.kind == "tame":
             c = self.player.character
             binder = taming.binder(c) if not c.uses_companions else None
             move = next((m for m in p.moves if binder and m.id == binder.id), None)
             if move:
-                self.try_bind(f, move, binder, target, notes)
+                self.try_bind(f, move, binder, target, notes, p)
             else:
-                self.try_tame(f, target, notes)
+                self.try_tame(f, target, notes, p)
         elif intent.kind == "other":
             combat_improv.resolve(f, p, target, intent.summary or intent.words, self.dice, intent.effect)
         else:
@@ -536,7 +540,7 @@ class FightService:
             return None
         return next((a for a in self.player.character.actives if a.id == move.id and a.field_use == "bind_beast"), None)
 
-    def try_bind(self, f: combat.Combat, move, ability, target, notes: list) -> None:
+    def try_bind(self, f: combat.Combat, move, ability, target, notes: list, who=None) -> None:
         """Bind a Beast: a taught ability, once a day, odds set by the creature and the ability's tier; the bond is permanent."""
         c = self.player.character
         p = f.player
@@ -556,16 +560,16 @@ class FightService:
         field_rules.start_cooldown(self.player.field, ability, self.now())
         if self.dice.random() < taming.bind_chance(c, target, creature, ability.tier):
             comp = taming.bind(c, creature, target.name)
-            combat.leave(f, target, "gone")
             f.tamed.append(comp.name)
-            f.log.append(f"{f.player.name} binds {target.name} with {ability.name}; it is now a companion")
+            combat.leave(f, target, "gone", by=who, why="bound",                  # (f809) the leaving's fact carries the line
+                         line=f"{f.player.name} binds {target.name} with {ability.name}; it is now a companion")
             combat.tell(f, f"{target.name} stops fighting and settles beside you - it is yours now ({comp.name}, a new companion)")
             notes.append(f"{comp.name} is bound to you as a companion.")
         else:
             f.log.append(f"{f.player.name} tries to bind {target.name} with {ability.name}, but it will not yield")
             combat.tell(f, f"you reach for {target.name} with {ability.name}, but it breaks free and snaps at you")
 
-    def try_tame(self, f: combat.Combat, target, notes: list) -> None:
+    def try_tame(self, f: combat.Combat, target, notes: list, who=None) -> None:
         c = self.player.character
         creature = self.world.bestiary.get(target.creature)
         problem = taming.check(c, target, creature)
@@ -575,9 +579,9 @@ class FightService:
             return
         if self.dice.random() < taming.chance(c, target, creature):
             comp = taming.bind(c, creature, target.name)
-            combat.leave(f, target, "gone")
             f.tamed.append(comp.name)
-            f.log.append(f"{f.player.name} tames {target.name}; it is now a companion")
+            combat.leave(f, target, "gone", by=who, why="tamed",                  # (f809) the leaving's fact carries the line
+                         line=f"{f.player.name} tames {target.name}; it is now a companion")
             combat.tell(f, f"{target.name} stops fighting and settles beside you - it is yours now ({comp.name}, a new companion)")
             notes.append(f"{comp.name} is bound to you as a companion.")
         else:
@@ -863,6 +867,7 @@ class FightService:
         if streams.keyed("yield", f.serial).random() < chance:                                       # (f501) the fight's own die
             who = max(fallen, key=lambda e: e.level)
             who.hp, who.surrendered = 1, True
+            facts.write(f, "leave", None, who, "yielded", why="spared", figures={"hp": 1.0})   # (f809) the one who lives and yields
 
     def rewards(self, fight: combat.Combat, dead: list, yielded: list) -> Rewards:
         """A win's take: the experience the fallen and the yielded are worth, the coin and the drops (a boss's prizes, a codex, a relic;

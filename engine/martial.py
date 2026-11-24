@@ -270,7 +270,9 @@ def one_attack(combat, att, t, move, strikes: list[dict], planned: int, s0: int,
     combat.hits[:] = [h for h in combat.hits if h is head or h.get("tag") not in tags]
     own = (f"{att.name} uses {move.name} on {t.name}:", f"{att.name} strikes again at {t.name}:")
     lines = [l for l in combat.log[l0:] if not l.startswith(own)]
-    combat.log[l0:] = [f"{att.name} uses {move.name} on {t.name}: {head['figure'][1:-1]}"] + lines
+    from engine import facts
+    facts.fold(combat, [r["id"] for r in strikes], head["outcome"], head["label"],      # (f809) the strikes' facts are one blow's too
+               f"{att.name} uses {move.name} on {t.name}: {head['figure'][1:-1]}", l0, lines)
 
 
 def ready_counter(combat, att, move) -> None:

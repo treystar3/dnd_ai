@@ -69,12 +69,11 @@ def _break(combat, f, surrender: bool) -> bool:
                            can_cleave=False, can_riposte=False)                           # (f501) its own die, never seeded by what was logged
             if not C.in_fight(combat, f):
                 return False                            # (f766) cut down as it turned to run: its fall is told, never a flight
-    C.leave(combat, f, "yielded" if surrender else "fled")
+    C.leave(combat, f, "yielded" if surrender else "fled", line=f"{f.name} yields" if surrender else f"{f.name} flees",
+            why="morale")                               # (f809) the leaving's fact carries the line
     if surrender:
-        combat.log.append(f"{f.name} yields")
         C.tell(combat, f"{C.who(f)} throws down {C.whose(f)} weapon and yields")
     else:
-        combat.log.append(f"{f.name} flees")
         C.tell(combat, f"{C.who(f)} breaks and runs")
     if bf.is_foe(f):                                    # (f663) the player is told, not only the narrator: it leaves the foes' list
         from engine import told

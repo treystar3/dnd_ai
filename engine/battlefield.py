@@ -487,6 +487,9 @@ def enter_zone(fight, f, zone_id: str) -> None:
         return                                          # Frostweld (f268): its feet are frozen to the ground
     release(fight, f)
     old, f.zone_id = f.zone_id, zone_id
+    if old != zone_id:
+        from engine import facts
+        facts.write(fight, "move", f, None, "crossed", figures={"from": old, "to": zone_id})    # (f809) a crossing's fact
     from engine import spellcraft as _scm
     _scm.on_move(fight, f)                               # brambles bite as it moves (f268)
     from engine import spellcraft
