@@ -180,18 +180,14 @@ text = live_gate.report({"reading": gate, "inventions": {"passages_checked": 0, 
                        [], {}, {"date": "x", "mode": "x", "model": "x"})
 check("...and its report says how many fight cases that name a zone were not offered, and has no line about cases not read", "Not offered with the key off: 1" in text
       and "not read by the model" not in text, text[:300])
-PENDING = Path("data/replay/interp_cases_pending.yaml")
-if PENDING.exists():
-    pend = [c for c in interp_eval.load_cases(PENDING) if interp_eval.fight_case(c)]
-    answers.clear()
-    for c in pend:
-        answers[c["text"]] = c["plan"]
-    asked.clear()
-    got = live(pend, zone_key=True)
-    check(f"the pending file's {len(pend)} fight lines, each answered with its own reading, go to the model and read right", len(pend) >= 1 and got["cases"] == len(pend)
-          and got["model_failed"] == 0 and got["wrong"] == [] and [a["title"] for a in asked].count("CombatIntent") >= len(pend), (got["wrong"], got["model_failed"], len(asked)))
-else:
-    check("the pending file is absent: the fight lines of the plays are not tried here", True)
+pend = [c for c in interp_eval.load_cases() if interp_eval.fight_case(c)]               # (f834) the plays' fight lines are the corpus's own
+answers.clear()
+for c in pend:
+    answers[c["text"]] = c["plan"]
+asked.clear()
+got = live(pend, zone_key=True)
+check(f"the corpus's {len(pend)} fight lines, each answered with its own reading, go to the model and read right", len(pend) == 11 and got["cases"] == len(pend)
+      and got["model_failed"] == 0 and got["wrong"] == [] and [a["title"] for a in asked].count("CombatIntent") >= len(pend), (got["wrong"], got["model_failed"], len(asked)))
 
 
 # ---------------------------------------------------------------- the runner

@@ -21,7 +21,7 @@ Cases live in data/replay/interp_cases.yaml:
                         zones [{id, name, tags}], edges [[a, b, tag]], player_zone, status [a status the player stands under]}; the plan is then one fight intent (a mapping), read by the
                         fight's own reader, and expect has handled_by: fight, kinds, first (the intent), orders [{told, kind, target}]; an ally
                         is ally_<id>. (f819) --live sends these to the model as a line's: the fight's reader's request goes out, the zone offered
-                        when the key is on (--zone-key on|off sets it for the run; unset, the key is as data has it), and the case is judged
+                        when the key is on (--zone-key on|off sets it for the run; unset, live has it as data has it), and the case is judged
                         on what the engine made of the answer; a case whose reading names a zone is its own group, fight:zone, and with the key off it is
                         reported as not offered and left out of the pass rate, since no model can name a zone it was not offered)
     plan                what the model is taken to have read, offline: a list of intents ({kind, target, item...})
@@ -456,10 +456,11 @@ def names_zone(case: dict) -> bool:
 
 
 def held_off(cases: list[dict], live: bool, zone_key: bool | None = None) -> tuple[list[dict], list[dict], bool | None]:
-    """(f819) Live with the zone key off (combat.yaml move_names_zone, or the run's --zone-key), a fight case that names a zone cannot be read
-    right by any model: the zone is not offered. Those are held out of the count, and reported. Returns (the cases to read, those held out,
-    the key's state live, None offline)."""
-    if not live:
+    """(f819) With the zone key off (combat.yaml move_names_zone, or the run's --zone-key), a fight case that names a zone cannot be read
+    right by any reader: the zone is not offered. Those are held out of the count, and reported, live and offline alike (f834). Offline with no
+    --zone-key the case's own reading turns the key on, so none is held. Returns (the cases to read, those held out, the key's state, None
+    offline with no --zone-key)."""
+    if not live and zone_key is None:
         return cases, [], None
     from engine import combat
     state = bool(combat.move_names_zone() if zone_key is None else zone_key)
@@ -674,9 +675,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--only", default="")
-    ap.add_argument("--also", default="", help="(f818) another cases file read beside the corpus, offline, --live and --harmless (data/replay/interp_cases_pending.yaml)")
+    ap.add_argument("--also", default="", help="(f834) a file of staged cases read beside the corpus, offline, --live and --harmless: new lines wait there until the owner has read them")
     ap.add_argument("--zone-key", choices=("on", "off"), default="", help="(f819) a fight's zone key (combat.yaml move_names_zone) for this run's fight lines, "
-                    "live too: on offers the zones a move may go to; unset, the key is as data has it")
+                    "live too: on offers the zones a move may go to; unset, a live run has the key as data has it and an offline run "
+                    "reads each case with the key its own reading needs")
     ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")

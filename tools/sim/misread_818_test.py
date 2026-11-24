@@ -11,10 +11,9 @@ returned it: the same steps in number and kind, each field named present). Never
   as known; the others are listed as not checked with the handler they reached, because the bench stands in for the handlers;
 - a fight's line is staged from the test's own short fixtures (never sent to a model): foes, allies, ground; the line goes through the
   fight's own reader, the order rule, and the scene's steps before the round (refusal of a move, the foe the words name); not the round.
-The lines of the blind plays wait outside the corpus for the owner's reading, in data/replay/interp_cases_pending.yaml (untracked). When
-that file is here this test also checks it: it loads clean, reads right offline beside the corpus, repeats no name or line of the corpus,
-and every line in it is quoted whole in its play (a journal quotes a typed line in backticks, two_hours in double quotes: the line must
-stand between two of those marks, so a line cut short of its end does not pass). When it is absent those checks say so and pass.
+The 21 lines of the blind plays are in the corpus (f834, the owner read them on 2026-11-24): this test checks that each is quoted whole
+in its play (a journal quotes a typed line in backticks, two_hours in double quotes: the line must stand between two of those marks, so a
+line cut short of its end does not pass). corpus_834_test holds that they are there and that --also stages future lines (tried on a fixture there).
 Run: python tools/sim/misread_818_test.py"""
 import contextlib
 import io
@@ -79,15 +78,16 @@ check("the corpus as it stands has no problem", interp_eval.problems(cases) == [
 
 # ---- the corpus: the two playtest lines carry the mark, from the turn rows
 CODEX = ("a_pull_into_cover_is_willing_help_not_force", "wedging_a_bench_across_a_passage_is_one_act_no_force")
-check("the marked cases of the corpus are the two from the playtest's turn rows, each with the reading as logged",
-      sorted(c["name"] for c in misread) == sorted(CODEX) and all(c["misread"]["record"] == "turn_row" and c["misread"]["reading"] for c in misread),
-      [c["name"] for c in misread])
+ROAD = "setting_out_along_the_road_is_a_move_not_words_to_a_companion"          # (f834) the plays' one mark, an account
+check("the marked cases of the corpus are the two from the playtest's turn rows, each with the reading as logged, and the road line's account",
+      sorted(c["name"] for c in misread) == sorted(CODEX + (ROAD,)) and all(c["misread"]["record"] == "turn_row" and c["misread"]["reading"] for c in misread if c["name"] in CODEX)
+      and by_name[ROAD]["misread"]["record"] == "account", [c["name"] for c in misread])
 check("no case in the corpus is owed", not [c["name"] for c in cases if c.get("owed")])
-check("the corpus holds no fight line (a fight's lines wait for the owner's reading)", not [c["name"] for c in cases if interp_eval.fight_case(c)])
+check("the corpus holds the plays' 11 fight lines, read by the fight's own reader (f834)", len([c for c in cases if interp_eval.fight_case(c)]) == 11)
 out = interp_eval.evaluate(cases, quiet=True, save="misread_818")
 check("the corpus offline: every case, the marked ones among them, reads right on its own plan", out["wrong"] == [] and out["owed"] == [], out["wrong"])
 
-# ---- the lines of the plays, when the pending file is here
+# ---- the lines of the plays, in the corpus (f834)
 def quoted_whole(text: str, doc: str) -> bool:
     """The line stands between two of the marks the plays quote a typed line in (a backtick or a double quote)."""
     return any(doc[i - 1:i] in ("`", '"') and doc[i + len(text):i + len(text) + 1] in ("`", '"')
@@ -95,21 +95,13 @@ def quoted_whole(text: str, doc: str) -> bool:
 DOCS = {p.name: p.read_text(encoding="utf-8") for p in Path("docs/play").glob("*.md")}
 check("a line cut short of its end is not quoted whole, and a whole one is", not quoted_whole("I hold my ground", DOCS["2026-11-15_blind_play_journal.md"])
       and quoted_whole("I hold my ground and guard.", DOCS["2026-11-15_blind_play_journal.md"]))
-PENDING = Path("data/replay/interp_cases_pending.yaml")
-if PENDING.exists():
-    pend = interp_eval.load_cases(PENDING)
-    check("the pending file loads with no problem", interp_eval.problems(pend) == [], interp_eval.problems(pend)[:3])
-    check("...none of its names or lines is already in the corpus", not ({c["name"] for c in pend} & set(by_name)) and not ({c["text"] for c in pend} & {c["text"] for c in cases}))
-    unspoken = [c["name"] for c in pend if not quoted_whole(c["text"], DOCS.get(Path(re.match(r"(docs/play/[\w.\-]+\.md)", c["source"]).group(1)).name, ""))]
-    check("...every line in it is quoted whole in its play", pend and not unspoken, unspoken)
-    check("...every line outside a fight that is not marked says in its note what the play shows and whose cause it was",
-          all(c.get("note") for c in pend if not c.get("misread") and not interp_eval.fight_case(c)))
-    check("...one case carries a mark (an account), and it is not owed", [c["name"] for c in pend if c.get("misread")] == ["setting_out_along_the_road_is_a_move_not_words_to_a_companion"]
-          and not [c for c in pend if c.get("owed")])
-    both = interp_eval.evaluate(cases + pend, quiet=True, save="misread_818")
-    check("...beside the corpus every case reads right offline", both["wrong"] == [] and both["cases"] == len(cases) + len(pend), both["wrong"])
-else:
-    check("the pending file is absent: its checks (loads clean, reads right, quoted whole in its play) are not made here", True)
+pend = [c for c in cases if str(c.get("source", "")).startswith("docs/play/")]
+check("the plays' lines of the corpus are 21", len(pend) == 21, len(pend))
+unspoken = [c["name"] for c in pend if not quoted_whole(c["text"], DOCS.get(Path(re.match(r"(docs/play/[\w.\-]+\.md)", c["source"]).group(1)).name, ""))]
+check("...every line in them is quoted whole in its play", pend and not unspoken, unspoken)
+check("...every line outside a fight that is not marked says in its note what the play shows and whose cause it was",
+      all(c.get("note") for c in pend if not c.get("misread") and not interp_eval.fight_case(c)))
+check("...a staged case that repeats a name and line of the corpus is a problem of the pair", interp_eval.joined_problems(cases, [dict(pend[0])]) != [])
 
 # ---- a fight's line, staged from this test's own fixtures
 def fight(name, text, plan, expect, foes, allies=(), zones=None, edges=None, status=(), abilities=()):
@@ -250,7 +242,7 @@ check("...offline no misread is counted and every case is read", gate_off["known
 # ---- a recorded misread fed through the engine: only what is checked is claimed
 KNOWN = {"wedging_a_bench_across_a_passage_is_one_act_no_force"}         # the known harms: this set changes only by an edit someone sees
 h = interp_eval.harmless(cases, save="misread_818")
-check("only the marked cases that carry a harmless spec are checked", sorted(h["checked"]) == sorted(CODEX) and h["unchecked"] == {}, (h["checked"], h["unchecked"]))
+check("only the marked cases that carry a harmless spec are checked", sorted(h["checked"]) == sorted(CODEX) and h["unchecked"] == {ROAD: ["on_talk"]}, (h["checked"], h["unchecked"]))     # (f834) the road line is marked, with no harmless spec
 check("...none of the fed readings is a fault, and none fails unknown", h["faults"] == {} and h["failed"] == {}, (h["faults"], h["failed"]))
 check("...the known harms are exactly one: the wedge's unasked move (key moves), held in the case's data with what happens",
       {n: set(k) for n, k in h["known"].items()} == {n: {"moves"} for n in KNOWN}

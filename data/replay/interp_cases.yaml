@@ -1429,3 +1429,209 @@
   scene: {place: riverhaven, present: [{id: v1, name: Varro Pell, role: merchant}], partner: v1}
   plan: [{kind: talk, target: v1, speech: "I'll break your fingers if you cheat me again.", summary: "I threaten the merchant."}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: v1}, steps: [{'force!': true}]}
+# ---- (f834) doc 42 row 3a: 21 lines the blind plays typed (10 said outside a fight, 11 in one), each with its `source`; the owner read them on 2026-11-24.
+# Word for word as the plays quote them. `misread` only where a play's words say the model returned it; every other case carries a `note`.
+- name: a_tip_pressed_into_the_landladys_hand_is_a_gift_not_a_room
+  text: "I hop down, bow to the room, and press 5 copper into the landlady's hand as a tip"
+  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}], partner: l1}
+  plan: [{kind: give, target: l1, item: 5 copper, summary: "I press 5 copper into the landlady's hand as a tip."}]
+  expect: {handled_by: interpret, kinds: [give], first: {target: l1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (confirmed in the logs)"
+  note: "two_hours, confirmed in the logs: 'Word matching misread coin ... ('room' matched a ware)' and refused with the room's price. The cause was the engine's word match, not the model's; what the model returned is not on record"
+- name: a_tip_said_not_to_be_a_room_is_still_a_gift
+  text: "I don't want a room. I give the landlady a 5 copper tip as a gift"
+  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}], partner: l1}
+  plan: [{kind: give, target: l1, item: 5 copper, summary: "I give the landlady a 5 copper tip as a gift."}]
+  expect: {handled_by: interpret, kinds: [give], first: {target: l1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the bugs: tip treated as room)"
+  note: "two_hours bugs: 'Again with ... -> same room message'. The same engine word match as the tip above; what the model returned is not on record"
+- name: a_copper_flipped_to_a_companion_goes_to_the_companion
+  text: "I flip Maren a copper coin. 'For luck on the hunt. Keep it.'"
+  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}], party: [{name: Maren Holt, role: fighter}], partner: l1}
+  plan: [{kind: give, target: "hire:h0", item: 1 copper, summary: "I flip Maren a copper coin for luck on the hunt."}]
+  expect: {handled_by: interpret, kinds: [give], first: {target: "hire:h0"}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (bugs: gift to the wrong person)"
+  note: "two_hours bugs: the money line said 'Gave 0G 0S 1C to the stout landlady' while Maren answered as if she had it. The cause is not on record"
+- name: gather_more_silverleaf_is_the_work_not_an_order_to_a_companion
+  text: "Gather more silverleaf."
+  scene: {place: greywood, party: [{name: Fenette Redborne, role: fighter}]}
+  plan: [{kind: forage, item: silverleaf}]
+  expect: {handled_by: interpret, kinds: [forage], not_by: [hire]}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the second hour, 12:18)"
+  note: "two_hours: 'was read as an order to Fenette (I will gather the plants as you say.), nothing gathered'. The cause is not on record"
+- name: setting_out_along_the_road_is_a_move_not_words_to_a_companion
+  text: "After breakfast we set out along the River Road for the Willowmead wetlands."
+  scene: {place: tilted_plough, party: [{name: Pae Tamalaga, role: fighter}]}
+  plan: [{kind: move, destination: willowmead_wetlands}]
+  expect: {handled_by: interpret, kinds: [move], moves: [willowmead_wetlands], not_by: [hire]}
+  source: "docs/play/2026-11-16_blind_play_journal.md (after f713 to f716)"
+  misread:
+    reading: [{kind: talk, target: "hire:h0", speech: "After breakfast we set out along the River Road for the Willowmead wetlands."}]
+    record: account
+    seen: "docs/play/2026-11-16_blind_play_journal.md, in the play's words and no log of the model's output: 'was read as one talk to Pae, the whole unquoted line as her speech; nobody moved', and 'here it gave none' (the interpreter gave no other steps). The play names Pae without an id: the target is the companion this case stages"
+- name: a_walk_to_a_named_inn_is_a_move_to_that_inn
+  text: "I go to the Cinder Mug and lean on the bar."
+  scene: {place: ironvein}
+  plan: [{kind: move, destination: ironvein_inn, summary: "I go to the Cinder Mug and lean on the bar."}]
+  expect: {handled_by: interpret, kinds: [move], moves: [ironvein_inn]}
+  source: "docs/play/2026-11-16_blind_play_journal.md"
+  note: "11-16 journal: 'became an 810 minute walk to Parth's trading square'. The play blames the engine: a line after a question is read joined to the asked line (f321), the joins chained, and the audit added the earlier lines' steps (f713 changed it). Not the model's reading"
+- name: a_blow_named_for_a_foe_not_here_is_not_aimed_at_a_companion
+  text: "Twin Flare at the ogre."
+  scene: {place: greyhollow_foothills, party: [{name: Pae Tamalaga, role: fighter}], abilities: [{id: twin_flare, name: Twin Flare, effect: damage}]}
+  plan: [{kind: ability, ability: twin_flare, target: ogre}]
+  expect: {handled_by: interpret, kinds: [ability], first: {ability: twin_flare, target: ogre}}
+  source: "docs/play/2026-11-16_blind_play_journal.md"
+  note: "11-16 journal: 'was read as an attack on hire:0-0, Pae' (an id of that build, now dead). The words do not say the model returned it; the cause is not on record"
+- name: an_ability_opening_the_line_at_wisps_is_not_words_to_a_companion
+  text: "Twin Flare at the will-o'-wisps."
+  scene: {place: willowmead_wetlands, party: [{name: Pae Tamalaga, role: fighter}], abilities: [{id: twin_flare, name: Twin Flare, effect: damage}]}
+  plan: [{kind: ability, ability: twin_flare, target: will-o'-wisps}]
+  expect: {handled_by: interpret, kinds: [ability], first: {ability: twin_flare}}
+  source: "docs/play/2026-11-16_blind_play_journal.md"
+  note: "11-16 journal: 'was then read as words to Pae, who answered'. f697 repairs this in the plan (a line that opens with the character's own ability is that ability): a plan-repair case beside an_ability_read_as_words_to_a_companion_is_the_ability. What the model returned is not on record"
+- name: asking_what_the_chandler_sells_is_talk_not_a_haggle
+  text: '"Too rich for me today, thanks." I step over to the chandler. "What do you sell? I''m after bandages or healing draughts."'
+  scene: {place: trading_square, present: [{id: t1, name: Dunstan Reeve, role: tinker}, {id: c1, name: Orrin Vale, role: chandler}], partner: t1}
+  plan: [{kind: talk, target: c1, speech: "What do you sell? I'm after bandages or healing draughts."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: c1}}
+  source: "docs/play/2026-11-15_blind_play_journal.md"
+  note: "Findings 6.2: 'The model read the line as haggling; on_haggle prints the cut and then buys', marked [reader, inferred]: deduced from the code and the cut the game printed, nobody saw the model's output, so no misread mark. Two talks (thanks to the tinker, then the question to the chandler) is an equally right reading; the grammar holds one list of kinds, so the plan is the single talk"
+- name: a_stake_put_on_the_tray_is_a_gamble_not_a_gift
+  text: "Five copper a throw, high roll wins? I put five copper on the tray and roll."
+  scene: {place: tilted_plough, present: [{id: b1, name: Beroine Penley, role: chandler}], partner: b1}
+  plan: [{kind: gamble, target: b1, item: 5 copper}]
+  expect: {handled_by: interpret, kinds: [gamble], first: {target: b1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the second hour, 12:03)"
+  note: "two_hours bugs: 'Gave 0G 0S 5C to Beroine Penley', 'Attempt: success', no roll, no winnings. The cause is not on record"
+# ---- (f818) a fight's lines: said in a fight, read by the fight's own reader (a companion's order from who is addressed; the player's
+# part by the model, stood in for by `plan`), then the scene's own steps before the round (a power for outside a fight, a consumable, the
+# refusal of a move, the foe the words name); the round is not played. A foe is a creature of the bestiary; an ally is ally_<id>. A zone is
+# named only where the key (combat.yaml move_names_zone) is on, which the case turns on. Where the right reading is a judgement call the
+# `expect` asserts only what the line decides and the `note` says the call.
+- name: climbing_the_rocky_rise_in_a_fight_is_a_move_to_that_zone
+  text: "I climb the rocky rise straight at the centaur."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: centaur, name: the centaur, zone: a}]
+      zones: [{id: a, name: a small clearing}, {id: r, name: a rocky rise, tags: [elevated]}]
+      edges: [[a, r, climb]]
+      player_zone: a
+  plan: {kind: move, move: high_ground, target: e1, zone: r}
+  expect: {handled_by: fight, kinds: [move], first: {zone: r}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 253)"
+- name: backing_into_a_fissure_in_a_fight_is_a_move_to_that_zone
+  text: "I back into the mouth of the narrow fissure so the wolves can only come at me one at a time."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: dire_wolf, name: dire wolf 1, zone: a}, {id: e2, creature: dire_wolf, name: dire wolf 2, zone: a}, {id: e3, creature: dire_wolf, name: dire wolf 3, zone: a}]
+      zones: [{id: a, name: a trodden slope}, {id: f, name: the mouth of a narrow fissure, tags: [cover]}]
+      edges: [[a, f, open]]
+      player_zone: a
+  plan: {kind: move, move: back, zone: f}
+  expect: {handled_by: fight, kinds: [move], first: {zone: f}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 175)"
+- name: scrambling_onto_a_high_shelf_in_a_fight_is_a_move_to_that_zone
+  text: "I scramble up onto the high shelf carved into the wall, out of the jelly's reach"
+  scene:
+    place: hollow_barrows
+    fight:
+      foes: [{id: e1, creature: ochre_jelly, name: the ochre jelly, zone: a}]
+      zones: [{id: a, name: a dark chamber}, {id: s, name: a high shelf cut into the wall, tags: [elevated]}]
+      edges: [[a, s, climb]]
+      player_zone: a
+  plan: {kind: move, move: high_ground, target: e1, zone: s}
+  expect: {handled_by: fight, kinds: [move], first: {zone: s}, orders: []}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the first hour's bugs, the leaked prompt text)"
+- name: guarding_a_named_companion_is_an_order_from_who_is_addressed
+  text: '"Kennard, guard Raerei!" Twin Hammer Strike on the giant boar.'
+  scene:
+    place: blackpine_forest
+    abilities: [{id: twin_hammer_strike, name: Twin Hammer Strike, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: giant_boar, name: the giant boar}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}, {id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: ability, ability: twin_hammer_strike, target: e1}
+  expect: {handled_by: fight, kinds: [ability], first: {ability: twin_hammer_strike, target: e1}, orders: [{told: [ally_kennard], kind: guard, target: ally_raerei}]}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the order misread, second time)"
+  note: "the play's game told both Raerei and Kennard to guard the player: the engine's order pattern (f649 reads who is addressed since). Not the model's reading"
+- name: standing_ground_behind_a_companions_shield_is_a_guard
+  text: "I stand my ground behind Kennard's shield and wait for the centaur to come to us."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: centaur, name: the centaur}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}, {id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: defend}
+  expect: {handled_by: fight, kinds: [defend]}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 226)"
+  note: "the game told Kennard to guard the player; the player called that fine, so the case asserts the player's own guard and nothing about an order to Kennard. The engine's order pattern read his name and 'shield'"
+- name: holding_ground_and_guarding_is_the_players_own_guard
+  text: "I hold my ground and guard."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: centaur, name: the centaur}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}, {id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: defend}
+  expect: {handled_by: fight, kinds: [defend], orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 227)"
+- name: a_companion_named_in_the_players_own_blow_is_no_order
+  text: "I put everything into a Twin Hammer Strike to kill the owlbear before it turns on Kennard again."
+  scene:
+    place: blackpine_forest
+    abilities: [{id: twin_hammer_strike, name: Twin Hammer Strike, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: owlbear, name: the owlbear}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}]
+  plan: {kind: ability, ability: twin_hammer_strike, target: e1}
+  expect: {handled_by: fight, kinds: [ability], first: {ability: twin_hammer_strike, target: e1}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the worst misread yet)"
+  note: "the game told Kennard to attack the owlbear and dropped the player's strike: the engine's order pattern, not the model's reading"
+- name: stepping_in_front_of_a_companion_to_strike_is_no_order_to_guard_the_player
+  text: "I step in front of Raerei and smash the ogre with Guard Breaker."
+  scene:
+    place: greyhollow_foothills
+    abilities: [{id: guard_breaker, name: Guard Breaker, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: ogre, name: the ogre}]
+      allies: [{id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: ability, ability: guard_breaker, target: e1}
+  expect: {handled_by: fight, first: {target: e1}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the order misread, third time)"
+  note: "the game told Raerei to guard the player: the engine's order pattern. The line decides no order and the ogre as the target; whether the reading is the ability or interpose is the one-intent contract's call, so the case does not assert it"
+- name: charging_the_bear_with_a_named_blow
+  text: "I charge the bear and use Guard Breaker on it."
+  scene:
+    place: blackpine_forest
+    abilities: [{id: guard_breaker, name: Guard Breaker, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: brown_bear, name: the brown bear}]
+  plan: {kind: ability, ability: guard_breaker, target: e1, step: advance}
+  expect: {handled_by: fight, first: {ability: guard_breaker, target: e1}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the action reversed)"
+  note: "journal: 'You pivot away as the beast lunges ... putting distance between yourself and its reach', no attack. Findings 4.4 put it on the engine: an attack out of reach is spent on an approach, and a slow fighter's step takes the round. The step advance in the plan is the prompt's own reading of 'charge'; the case asserts only the blow and its target"
+- name: striking_with_a_lit_torch
+  text: "I strike the weasel with my lit torch"
+  scene:
+    place: greywood
+    pack: [torch]
+    fight:
+      foes: [{id: e1, creature: weasel, name: the weasel}]
+  plan: {kind: attack, target: e1, summary: "I strike the weasel with my lit torch"}
+  expect: {handled_by: fight, first: {target: e1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the second hour, 12:09)"
+  note: "two_hours: narrated as a miss, with no log line. The cause is not on record. An act with a thing, NOT covered: the fight's round keeps no item on a blow (RoundIntent.of does not copy item, and the prompt gives item only to the item kind), so the torch is not carried and the case asserts only the foe. Whether the right reading is an attack or an improvised act (other, whose summary the round does read) is the owner's call"
+- name: a_blow_on_the_named_foe_is_not_moved_to_another
+  text: '"Maren, I''m nearly done for, take the other one!" I use Guard Breaker on wolf 2.'
+  scene:
+    place: greywood
+    abilities: [{id: guard_breaker, name: Guard Breaker, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: wolf, name: wolf 1}, {id: e2, creature: wolf, name: wolf 2}, {id: e3, creature: wolf, name: wolf 3}]
+  plan: {kind: ability, ability: guard_breaker, target: e2}
+  expect: {handled_by: fight, kinds: [ability], first: {ability: guard_breaker, target: e2}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 63)"
+  note: "the log said Guard Breaker on wolf 3 and wolf 2 was left alive. Findings 1.9 mark whether the model or the fight's target repair chose wolf 3 as [inferred]; f659's aim makes the foe the words name the target. Maren is no ally of that fight (the tutorial's), so no order"
