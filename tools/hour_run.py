@@ -30,7 +30,9 @@ lines are in no count; so is a pair whose two arms began from different states. 
 pair that stands, never over another, and --keep needs a folder named with --kept. Each arm has saves and logs of its own under --out, and an output folder inside the repository's saves/, logs/ or
 data/measured is refused. The record of an arm is <out>/<segment>/<arm>/record.jsonl (rows: run, line, end), and --out/summary.json holds
 the counts by kind (the misreads), the pairs and where each rejected one left the route. The first-result stamp (row 3e) is read from the turn's
-row's field FIRST_RESULT below is always empty: not read yet, 3e wires the runner to its accessor (turnlog.result_fields).
+row tools/nightrun.py's close_turn fills through turnlog.result_fields: each line's record row and each answer's row carry FIRST_RESULT and
+FIRST_RESULT_BY (None for both when the turn showed no result before its prose), and the summary and the report give it by arm, over what was
+seen apart from the same with a pane handed to the runner counted as drawn, and the turns that failed apart from those with no result.
 Each row carries `sent_back` (tools/turn_counts.py: what the turn's checks sent back, as the code recorded it); an answer typed to a question is
 a turn too and has a row of its own (`answer`). The summary holds the turns' seconds by shape and by segment, per arm, with the turns over the
 bar beside the median and 90th percentile, and the send-backs by check and ending; the judge's sheet is tools/judge_sheet.py (row 3c)."""
@@ -62,7 +64,7 @@ import turn_counts                                      # (f820) the send-backs 
 KEPT = ROOT / "data" / "replay" / "hour_saves"          # a kept save: <name>.db (an sqlite backup, as data/replay keeps a start) and <name>.json
 PLAIN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_-]*$")
 NOT_READ = ("orders", "refused", "harmed")             # a fight case's judgments of what the bench staged: no played turn leaves them to read
-FIRST_RESULT = "first_result"                           # (f819) the record's field for row 3e's stamp: always empty, not read yet; 3e wires the runner to its accessor
+from engine.turnlog import FIRST_RESULT, FIRST_RESULT_BY, PANE_HANDED   # (f821) row 3e's stamp, by turnlog's own names, as nightrun's row holds it
 SEGMENT_HOURS = 1.0                                     # (f819) an arm's wall-clock limit (Run's hours): a segment is minutes of play (a turn is 7 to 13 s on the owner's card), so an hour is a stuck run, said as one
 UNSPOKEN = ("summary", "speech")
 OWNER = ("saves", "logs", "data/measured")             # the owner's own folders in the repository: a run writes to none of them
@@ -631,6 +633,7 @@ class Arm:
                            "hesitated": bool(arow.get("hesitated"))})
         self.rec.row({"row": "answer", "segment": self.seg["id"], "n": self.cur["n"], "answer": p["answer"], "kind": p["kind"], "who": self.who,
                       "seconds": arow.get("seconds"), "first_word": arow.get("first_word"), "sent_back": arow.get("sent_back"), "stand_ins": arow.get("stand_ins") or [],
+                      FIRST_RESULT: arow.get(FIRST_RESULT), FIRST_RESULT_BY: arow.get(FIRST_RESULT_BY),   # (f821) the answer turn's own stamp, from its night row
                       "hesitated": bool(arow.get("hesitated")), "crashed": bool(arow.get("crashed")), "told": arow.get("told"), "said": arow.get("said"),
                       "shown": last.get("shown"), "notes": arow.get("notes"), "outcomes": arow.get("outcomes")})
 
@@ -664,10 +667,11 @@ class Arm:
             "row": "line", "segment": self.seg["id"], "n": n, "say": line["say"], "who": self.who, "expect": expect, "kind": kind,
             "got": got, "outcome": outcome, "misread": {"misread": True, "right": False}.get(outcome), "no_reading": outcome == "no_reading",
             "no_row": outcome == "no_row", "no_row_why": why_no_row, "problems": problems, "prompts": prompts,
-            "seconds": trow.get("seconds"), "first_word": trow.get("first_word"), FIRST_RESULT: None,
+            "seconds": trow.get("seconds"), "first_word": trow.get("first_word"), FIRST_RESULT: trow.get(FIRST_RESULT),
+            FIRST_RESULT_BY: trow.get(FIRST_RESULT_BY),                               # (f821) read from nightrun's row, never computed twice
             "stand_ins": trow.get("stand_ins") or [], "stand_in": any(r.get("stand_in") for r in mine_rows),
             "sent_back": trow.get("sent_back"),                                       # (f820) what the turn sent back (tools/turn_counts.py)
-            "result_alone": None,                                                     # not read yet either (decision 2's mark is not built)
+            "result_alone": None,                                                     # not read yet (decision 2's mark is not built)
             "hesitated": bool(trow.get("hesitated")), "crashed": crashed, "told": trow.get("told"), "said": trow.get("said"),
             "shown": last.get("shown"), "notes": trow.get("notes"), "outcomes": trow.get("outcomes"), "state": trow.get("state"),
             "facts": facts, "route_break": bool(miss), "written": bool(line.get("written")), "source": line.get("source", ""),
@@ -997,6 +1001,7 @@ def run_script(script: dict, out, kept=KEPT, pairs: int = 0, stub=None, keep: bo
         summary = {"runs": runs, "by_arm": by_arm, "pairs": {"made": pairs_made, "rejected": len(rejected_pairs), "where": where},
                    **turn_tables(runs),
                    "thrown_out": [e["thrown_out"] for e in runs if e["thrown_out"]]}
+        summary["first_result"] = first_results(runs)                          # (f821) row 3e's stamp, by arm
         out.mkdir(parents=True, exist_ok=True)
         (out / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=str), encoding="utf-8", newline="\n")
     return summary
@@ -1013,6 +1018,35 @@ def turn_tables(runs: list[dict]) -> dict:
     return {"time": {arm: turn_counts.shape_rows(ts) for arm, ts in turns.items()},
             "time_by_segment": {arm: {seg: turn_counts.time_row(t["seconds"] for t in ts) for seg, ts in by.items()} for arm, by in by_seg.items()},
             "send_backs": {arm: turn_counts.count(ts) for arm, ts in turns.items()}}
+
+
+def first_results(runs: list[dict]) -> dict:
+    """(f821) The first result of the turns by arm (each scripted line and each answer typed to a question), over the counted runs: seconds
+    over what was seen (result lines and drawn panes), and with a pane handed to the runner counted as drawn, apart; with the panes handed,
+    the turns with no result first, and the turns that failed (the model failed or the game crashed, rolled back) counted apart from them."""
+    import latency
+    out = {}
+    for e in runs:
+        if not e.get("counted"):
+            continue
+        rows = [json.loads(l) for l in Path(e["record"]).read_text(encoding="utf-8").splitlines() if l.strip()]
+        lines = [r for r in rows if r.get("row") in ("line", "answer")]
+        a = out.setdefault(e["arm"], {"seen": [], "all": [], "handed": 0, "none": 0, "failed": 0})
+        for r in lines:
+            t = r.get(FIRST_RESULT)
+            if t is None:
+                a["failed" if r.get("hesitated") or r.get("crashed") else "none"] += 1     # (f821) a failed turn is no turn without a result
+                continue
+            a["all"].append(t)
+            if r.get(FIRST_RESULT_BY) == PANE_HANDED:
+                a["handed"] += 1
+            else:
+                a["seen"].append(t)
+    for a in out.values():
+        for k in ("seen", "all"):
+            v = a.pop(k)
+            a[k] = {"n": len(v), "p50": latency.pct(v, .5) if v else None, "p90": latency.pct(v, .9) if v else None}
+    return out
 
 
 def report(summary: dict) -> str:
@@ -1033,6 +1067,10 @@ def report(summary: dict) -> str:
         lines += [f"turn seconds by segment, {arm} arms, " + turn_counts.time_line(seg, row) for seg, row in sorted(by.items())]
     for arm, c in sorted((summary.get("send_backs") or {}).items()):
         lines += [f"send-backs, {arm} arms (counted runs):"] + turn_counts.table_lines(c)
+    for arm, f in sorted((summary.get("first_result") or {}).items()):          # (f821) what was seen, apart from a handed pane counted as drawn
+        at = lambda d: f"p50 {d['p50']} s, p90 {d['p90']} s over {d['n']}" if d["n"] else "none"
+        lines.append(f"first result, {arm} arms: seen {at(f['seen'])}; with a pane handed to the runner counted as drawn {at(f['all'])}; "
+                     f"panes handed {f['handed']}, turns with no result first {f['none']}, turns that failed {f['failed']} (every line and every answer is a turn)")
     return "\n".join(lines)
 
 

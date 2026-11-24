@@ -226,6 +226,9 @@ class Run:
                    hesitated=row.get("hesitated", False), level_after=self.bot.c.level, deaths=self.bot.c.deaths,
                    notes=self.turn_notes[-8:], state=self.state_now(),
                    outcomes=[{k: (str(v)[:160] if isinstance(v, str) else v) for k, v in o.items()} for o in self.last_outcomes()])
+        from engine import actor as _actor, turnlog as _turnlog                            # (f821) the first result, from first_word's zero
+        ws = getattr(self.bot, "ws", None)
+        row.update(_turnlog.result_fields(self.t_line, _actor.actor_of(ws) if ws is not None else None))
         from engine import budget as _budget                                               # (f468) the budget's own measures, apart from hesitations
         spent = _budget.last()
         row.update(budget_seconds=int(spent.get("estimated") or 0), required_seconds=spent.get("required") or 0,
@@ -250,7 +253,8 @@ class Run:
         self.turn_file.write(json.dumps(row, ensure_ascii=False) + "\n")
         self.turn_file.flush()
         print(f"#{row['n']:<4} {row['seconds']:6.1f}s  {row['kind']:<8} {row['text'][:60]:<60}  "
-              f"{row['chat_calls']} calls {row['chat_seconds']:.1f}s" + (f"  first word {row['first_word']}s" if row["first_word"] else "")
+              f"{row['chat_calls']} calls {row['chat_seconds']:.1f}s" + (f"  first result {row['first_result']}s ({row.get('first_result_by')})" if row.get("first_result") is not None else "")
+              + (f"  first word {row['first_word']}s" if row["first_word"] else "")
               + ("  (model failed)" if row["hesitated"] else ""), flush=True)
         self.current = None
 

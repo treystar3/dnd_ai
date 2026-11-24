@@ -337,10 +337,43 @@ check("...each line was read right (no misread) and counted under its kind",
       all(r["misread"] is False for r in lines) and end["counts"]["lines"] == 3 and end["counts"]["misread"] == 0
       and end["counts"]["by_kind"] == {"look": {"of": 1, "right": 1, "misread": 0, "no_reading": 0, "no_row": 0}, "search": {"of": 1, "right": 1, "misread": 0, "no_reading": 0, "no_row": 0},
                                        "move": {"of": 1, "right": 1, "misread": 0, "no_reading": 0, "no_row": 0}}, end["counts"])
-check("...the record holds what row 3c counts: the times (the first result is read when the turn has it: empty today), the stand-in marks, and the turn's rows",
-      all({"seconds", "first_word", "first_result", "stand_ins", "stand_in", "told", "said", "shown", "outcomes", "notes", "state"} <= set(r) for r in lines)
-      and all(r["first_result"] is None for r in lines) and all(isinstance(r["seconds"], (int, float)) for r in lines), sorted(lines[0]))
+check("...the record holds what row 3c counts: the times (the first result and what it was, f821), the stand-in marks, and the turn's rows",
+      all({"seconds", "first_word", "first_result", "first_result_by", "stand_ins", "stand_in", "told", "said", "shown", "outcomes", "notes", "state"} <= set(r) for r in lines)
+      and all(isinstance(r["seconds"], (int, float)) for r in lines), sorted(lines[0]))
+check("(f821) a line told only (a look) shows no result before its prose: None for both, never 0", lines[0]["first_result"] is None
+      and lines[0]["first_result_by"] is None, lines[0])
 check("...the route held (the place after the walk) and the first segment was not thrown out", end["thrown_out"] is None and runs["fields"]["thrown_out"] is None, end)
+
+# ---- (f821) the first result in the hour's records: read from the night's row by turnlog's names, by arm in the summary and the report
+from engine import turnlog
+DROP = "I drop the golden crown"
+SAYS[DROP] = [{"kind": "drop", "item": "golden crown"}]
+check("(f821) the runner's names for the stamp are turnlog's own", hour_run.FIRST_RESULT == turnlog.FIRST_RESULT == "first_result"
+      and hour_run.FIRST_RESULT_BY == turnlog.FIRST_RESULT_BY == "first_result_by")
+res821 = play(script(dict(FIELDS, id="stamped", keep="", lines=[say(DROP, "drop"), say(L1, "look")])), "first_result")
+s_lines = [r for r in rec(res821["runs"][0]) if r["row"] == "line"]
+dropped = s_lines[0] if s_lines else {}
+check("(f821) a refused drop, played through the runner: its record carries the first result, by note, never later than its first word",
+      isinstance(dropped.get("first_result"), float) and dropped.get("first_result_by") == "note"
+      and (dropped.get("first_word") is None or dropped["first_result"] <= dropped["first_word"]),
+      {k: dropped.get(k) for k in ("say", "first_result", "first_result_by", "first_word", "notes")})
+check("...the look after it has none: None for both, not 0", len(s_lines) == 2 and s_lines[1]["first_result"] is None and s_lines[1]["first_result_by"] is None,
+      [(r["say"], r["first_result"], r["first_result_by"]) for r in s_lines])
+fr = (res821.get("first_result") or {}).get("control") or {}
+check("...the summary gives it by arm, what was seen apart from handed panes, with the lines that had none counted",
+      fr.get("seen", {}).get("n") == 1 and fr.get("all", {}).get("n") == 1 and fr.get("handed") == 0 and fr.get("none") == 1, fr)
+text821 = hour_run.report(res821)
+check("...and the report says it in those words", "first result, control arms: seen p50" in text821 and "with a pane handed to the runner counted as drawn" in text821
+      and "turns with no result first 1" in text821 and "turns that failed 0" in text821, text821[-400:])
+failed_rec = WORK / "f821_failed.jsonl"
+failed_rec.write_text("\n".join(json.dumps(r) for r in [{"row": "line", "first_result": None, "first_result_by": None, "hesitated": True},
+                                                          {"row": "line", "first_result": None, "first_result_by": None, "crashed": True},
+                                                          {"row": "line", "first_result": None, "first_result_by": None},
+                                                          {"row": "answer", "first_result": 0.3, "first_result_by": "note"}]) + "\n", encoding="utf-8")
+ff = hour_run.first_results([{"counted": True, "arm": "control", "record": str(failed_rec)}])["control"]
+check("(f821) a turn that failed (the model failed, or the game crashed and rolled it back) is counted as failed, never as a turn with no result first",
+      ff["failed"] == 2 and ff["none"] == 1, ff)
+check("...and an answer is a turn too: its own row's first result is counted", ff["seen"]["n"] == 1 and ff["seen"]["p50"] == 0.3, ff)
 side = json.loads((KEPT / "after_fields.json").read_text(encoding="utf-8"))
 check("the segment's end state was kept as a save beside the state it was kept in",
       (KEPT / "after_fields.db").is_file() and len(side["state"]["all"]) == 64 and side["facts"]["place"] == "trading_square", side)
@@ -566,6 +599,14 @@ try:
           res["runs"][0]["thrown_out"] is None and len(row["prompts"]) == 1 and row["prompts"][0]["answer"] == "yes" and row["prompts"][0]["question"] == QUESTION
           and row["prompts"][0]["scripted"] is True and row["prompts"][0]["handled_by"] == "answer:discard" and [r["say"] for r in rows_a if r["row"] == "line"] == [L1, L2],
           (row["prompts"], res["runs"][0]["thrown_out"]))
+    night = [json.loads(l) for l in (Path(res["runs"][0]["folder"]) / "arm_logs" / "turns.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    ans = next((r for r in night if r.get("text") == "yes"), {})
+    own = next((r for r in night if r.get("text") == L1), {})
+    p0 = next((r for r in rows_a if r["row"] == "answer" and r["n"] == row["n"]), {})
+    check("(f821) ...and the answer's own row carries the answer turn's first result, as its night row holds it (a kind, or None for both), not the line's",
+          bool(ans) and bool(p0) and (p0.get("first_result"), p0.get("first_result_by")) == (ans.get("first_result"), ans.get("first_result_by"))
+          and ((p0.get("first_result") is None) == (p0.get("first_result_by") is None)) and (row["first_result"], row["first_result_by"]) == (own.get("first_result"), own.get("first_result_by")),
+          (p0, {k: ans.get(k) for k in ("text", "first_result", "first_result_by")}, {k: own.get(k) for k in ("text", "first_result", "first_result_by")}))
     asks["n"] = 1
     res = play(script(dict(one, lines=[dict(OPENS, answers=["go to the guild hall"]), say(L2, "search")])), "dropped")
     t = res["runs"][0]["thrown_out"]

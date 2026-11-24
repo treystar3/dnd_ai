@@ -318,6 +318,7 @@ class Registers(Held):
         "budget_last": dict,                   # the last closed budget's summary, with the stand-ins the line showed
         "open_turn": lambda: None,             # the turn log's rows of the turn being played, waiting for what it showed
         "shown": int,                          # things shown since the start: a turn that moved it not at all said nothing
+        "first_result": lambda: None,          # (f821) when the input's first result was handed to the page, and what it was
         "serving": lambda: None,               # the answers of the operation that runs again
     }
 

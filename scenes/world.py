@@ -1427,7 +1427,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.crash_after_commit = ""
                 raise Interrupt(f"stopped after the commit of {kind}, before it was shown")
             self.line_ops.append(op)
-            waiting = self.release(op)
+            waiting = self.release(op, own=not world)
             _op.present(op.id, "shown")                           # (f467) what it held reached the page (its later lines after their passages)
             if waiting:
                 self.unshown_ops[op.id] = waiting              # (f464) marked shown once the passages its later lines wait on have run
@@ -1439,7 +1439,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         except _Void:
             _op.end("void")                                       # (f470) ended without a record and not counted; what the scene changed in
             self.passages = [p for p in self.passages if p[4] != op.id]    # memory (a yielded foe let go) stands, nothing was written, and
-            self.release(op)                                      # what it said reaches the page
+            self.release(op, own=not world)                       # what it said reaches the page
         except Interrupt:
             raise                                                 # (f449) stopped on purpose (a replay parted): never a rolled-back fault
         except LLMError as e:
@@ -1499,13 +1499,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         for name, fn in real.items():
             ch.set(name, fn)
 
-    def release(self, op) -> int:
+    def release(self, op, own: bool = False) -> int:
         """(f463) The operation committed: what it held reaches the page, in the order it was said, through the real bindings. (f464) Up to
         its first marker: what follows a marker waits behind that passage and is shown after it (run_passages), so the page reads as it did
         when the passage was written in the middle of the action. (f790) A new state of the window's pane is shown at once even behind a
         marker, but not behind a fight's opening (REVEAL), and never its close: those keep their place, and so does any pane after them,
         across the line, so the pane neither shows a fight before its first sight is told nor ends before the last blow is. How many
-        segments wait."""
+        segments wait. (f821) `own`: one of the player's operations, whose first result shown stamps the input (engine/turnlog.py)."""
         segments, current, kind = 0, None, ""
         behind = [c for e in self.waiting for c in e[3]] + [c for e in self.passages for c in e[3]]
         closed = any(n in self.FIRST for n, aa, kk in behind)          # (f790) a pane still to show waits, and those after it with it
@@ -1516,11 +1516,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if a[0][0] == "line":
                     self.waiting.append(a[0])              # (f722) behind the line's one passage, shown once it is told (flush, show_waiting)
             elif current is not None and name in self.FIRST and not closed and kind not in self.REVEAL and a and a[0] is not None:
+                turnlog.result_shown(name, a, own)         # (f821) stamped as it is handed
                 self.show([(name, a, k)])
             elif current is not None:
                 closed = closed or name in self.FIRST
                 current.append((name, a, k))
             else:
+                turnlog.result_shown(name, a, own)         # (f821) stamped as it is handed
                 self.show([(name, a, k)])
         op.held = []
         return segments
