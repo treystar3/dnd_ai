@@ -49,6 +49,9 @@ combats = [e for e in evs() if e["k"] == "combat"]
 check("a pane update after each round", len(combats) >= 2, len(combats))
 d = combats[-1]["data"]
 check("pane data carries enemies, you, abilities and blows", {"enemies", "you", "moves", "hits", "round"} <= set(d))
+check("(f816) ...and Ground, the round's recap and the titles the window draws them under", {"ground", "recap", "titles"} <= set(d)
+      and d["titles"]["round"] and d["ground"].get("here", {}).get("head") and any(r["hit"] for c in combats[1:] for r in c["data"]["recap"]),
+      {k: d.get(k) for k in ("titles", "recap")})
 texts = "".join(e["text"] for e in evs() if e["k"] == "text" and e["pane"] == "main")
 check("narration carries hoverable figures", "⟦" in texts and "damage)" in texts or "(miss)" in texts, texts[-300:])
 ids = {h["id"] for e in combats for h in e["data"]["hits"]}

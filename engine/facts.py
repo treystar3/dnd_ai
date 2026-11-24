@@ -140,12 +140,12 @@ def add_figures(fact: Fact | None, figures: dict) -> None:
         fact.figures = {**fact.figures, **_figures(figures)}
 
 
-def last(combat, since: int, kind: str, on=None) -> Fact | None:
-    """The latest written fact of this kind (on this fighter) of those numbered above `since`, or None."""
-    who = _id(on)
+def last(combat, since: int, kind: str, on=None, by=None) -> Fact | None:
+    """The latest written fact of this kind (on this fighter, by this one) of those numbered above `since`, or None."""
+    who, doer = _id(on), _id(by)
     found = None
     for f in combat.facts:
-        if f.n > since and f.kind == kind and (on is None or f.on == who) and (found is None or f.n > found.n):
+        if f.n > since and f.kind == kind and (on is None or f.on == who) and (by is None or f.by == doer) and (found is None or f.n > found.n):
             found = f
     return found
 
@@ -165,6 +165,25 @@ def fold(combat, refs: list[str], result: str, what: str, line: str, log_from: i
         gone = {id(s) for s in strikes[1:]}
         combat.facts[:] = [f for f in combat.facts if id(f) not in gone]
     combat.log[log_from:] = [line] + rest
+
+
+def decided(combat) -> int:
+    """(f816) The round the pane's recap is of: the round the fight ended in, else the latest round its facts were written in before the
+    one now begun (the counter moves on when a round finishes); 0 at the opening, before any round."""
+    if combat.over and combat.rounds_fought:
+        return combat.rounds_fought
+    return max((f.round for f in combat.facts if f.round < combat.round), default=0)
+
+
+def recap(combat, rnd: int | None = None) -> list[dict]:
+    """(f816) The lines of the round just decided and of anything done since (a talk or a movement on its own is a free action of the round
+    not yet decided), in the order the facts were written: one for each fact that has words, `{n, kind, by, on, line, hit}`. The words are the
+    fact's own, the ones the log holds, a blow's included; `hit` is the blow's id for the hover while that working is still in the fight's
+    hits ("" once it has been let go). With rnd, only that round's. No fact is worded here: one with no line has none in the recap."""
+    first = decided(combat) if rnd is None else rnd
+    hits = {h["id"] for h in combat.hits}
+    return [{"n": f.n, "kind": f.kind, "by": f.by, "on": f.on, "line": f.line, "hit": f.ref if f.kind == "blow" and f.ref in hits else ""}
+            for f in combat.facts if f.line and (f.round == rnd if rnd is not None else f.round >= first)]
 
 
 def keep() -> int:

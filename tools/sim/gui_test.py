@@ -77,6 +77,9 @@ check("the pane's title row carries the tools (f326)", 'id="sidetitlerow"' in pa
 js = req("/app.js", token=None)[1].decode()
 check("the window reads speech, notes and waits by shape, not the terminal's spaces (f326)", 'kind === "speech"' in js and 'kind === "note"' in js and 'kind === "wait"' in js and "function addEcho" in js)
 css = req("/style.css", token=None)[1].decode()
+check("the fight pane draws Ground and THIS ROUND from the payload, its titles from the data and no sentence of its own (f816)",
+      "function renderGround" in js and "function renderRecap" in js and "d.titles.round" in js and "g.titles" in js and "x.mark_lines" in js
+      and '"GROUND"' not in js and '"THIS ROUND"' not in js and all(c in css for c in (".gnear", ".gask.esc", ".gask.part", ".cmark")))
 check("the panes draw the pack, box, contracts, dungeon, house and standing from data (f327)", all(f"function render{n}" in js for n in ("Inventory", "Stash", "Quests", "Dungeon", "Home", "Standing", "Worn")) and all(f'pn === "{n}"' in js for n in ("inventory", "stash", "quests", "dungeon", "home", "standing")))
 check("a whole-line [note] in a pane loses its brackets; a help line becomes two columns (f327)", "a whole-line [note] in a pane is a note" in js and '"hrow"' in js and ".hrow .hc" in css and ".row2 .val" in css and ".meter.sym" in css)
 check("item names take their rarity's colour in every pane (f328)", "const RARE = " in js and js.count("named(") >= 5 and all(f".r-{r} {{ color: var(--r-{r}); }}" in css for r in ("uncommon", "rare", "epic")) and css.count("--r-epic:") == 3)

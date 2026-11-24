@@ -141,8 +141,8 @@ check(f"(the move lines once bare are facts now: {added} facts more over the gri
 for cid, result in (("open2/frozen_apart/withdraw", "frozen"), ("open2/frozen_apart/advance", "frozen"), ("chain/apart/withdraw", "fell_back")):
     got = [(x["result"], x["figures"]) for x in M.play(next(c for c in cases if c["id"] == cid))["after"]["facts"]
            if x["kind"] == "move" and x["by"] == "player" and x["line"]]
-    check(f"{cid}: the step's fact is {result}, its zones what happened", got and got[-1][0] == result
-          and (result != "frozen" or got[-1][1] == {"from": "a", "to": "a"}), got)
+    check(f"{cid}: the step's fact is {result}, its zones what happened", got and got[0][0] == result    # (f816) the step's is the first:
+          and (result != "frozen" or got[0][1] == {"from": "a", "to": "a"}), got)                    # a crossing the blow then makes is worded too
 
 
 # ---- the turn as it will begin: what its start changes counts, and the copy leaves nothing behind

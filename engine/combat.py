@@ -2308,8 +2308,10 @@ def act_attack(combat: Combat, att: Fighter, target: Fighter, rng: random.Random
     if access.ok and att.reach not in ("ranged", "area") and att.zone_id == target.zone_id and not bf.engaged_pair(att, target):
         bf.engage(combat, att, target)                   # moving into the fight is easy: step in and strike in the same action
     if not access.ok:
+        n0 = combat.fact_seq
         story = bf.approach(combat, att, target) if access.can_approach else ""
-        combat.log.append(f"{att.name}: {access.why}" + (f"; {story}" if story else ""))
+        from engine import facts
+        facts.say(combat, facts.last(combat, n0, "move", by=att), f"{att.name}: {access.why}" + (f"; {story}" if story else ""))   # (f816) the crossing's words
         tell(combat, f"{who(att)} {vb(att, 'are', 'is')} {access.why}" + (f" - {who(att)} {story}" if story else ""))
         told_player(combat, att, "approach", foe=target.name)
         return                                           # getting there was the action: the blow comes next round
@@ -2833,7 +2835,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
         if summons.form_of(move) != "bound" and not summons.mine(combat, att) and combat_perks.blood_summon(combat, att, move, rng):
             pass                                        # called in blood: a striker a tier stronger, for this whole fight
         else:
-            summons.cast(combat, att, move, rng)
+            summons.cast(combat, att, move, rng, act)
     elif move.effect == "command":
         if target:
             combat.focus = target.id

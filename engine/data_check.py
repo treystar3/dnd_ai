@@ -1079,6 +1079,8 @@ def check() -> list[str]:
     bad += _purse.problems()                                           # (f797) the coin the prose may claim
     bad += ground_word_problems()                                      # (f571) what the narrator is told of each zone's ground
     bad += ground_label_problems()                                     # (f815) what the fight pane's Ground says of it
+    from engine import ground_words
+    bad += ground_words.problems()                                     # (f816) the pane's sentences, held to the code that fills them
     bad += data_words_problems()                                       # (f621) no dash in any word of data/ that is told as true
     from engine import voice_rules as _vr
     bad += _vr.pool_problems()                                         # (f583) the exemplar pools: enough lines, none dashed, worn or stock

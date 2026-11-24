@@ -1248,7 +1248,41 @@ function fighterBlock(x, isYou) {
   for (const [n, r] of x.buffs || []) chips.appendChild(el("span", "chip good", `${n} ${r}`));
   if (x.elevated) chips.appendChild(el("span", "chip good", "high ground"));
   if (chips.children.length) box.appendChild(chips);
+  for (const m of x.mark_lines || []) box.appendChild(el("div", "cmark", m));            // (f816) flanked and pack, in the payload's words
   return box;
+}
+function askLine(r) {                                          // (f816) one way of going, its line from the payload; a parting blow and an escape marked
+  return el("div", "gask" + (r.marks && r.marks.parting ? " part" : "") + (r.marks && r.marks.escapes ? " esc" : ""), r.line);
+}
+function renderGround(g) {                                     // (f816) Ground, as the payload words it: Here, Near (name, how, gives), Coming
+  const t = g.titles;
+  side.appendChild(el("div", "h2", t.ground));
+  if (g.unsure) side.appendChild(el("div", "gunsure", g.unsure));
+  side.appendChild(el("div", "gh", g.here.head));
+  for (const s of g.here.lines) side.appendChild(el("div", "gl", s));
+  if (g.here.reach.length) { side.appendChild(el("div", "gl", g.here.reach_head)); for (const r of g.here.reach) side.appendChild(askLine(r)); }
+  if (g.near.length) {
+    side.appendChild(el("div", "gh", g.near_head));
+    for (const n of g.near) {
+      const row = el("div", "gnear");
+      row.append(el("span", "gname", n.line.name), el("span", "ghow", n.line.how), el("span", "ggive", n.line.gives));
+      side.appendChild(row);
+      for (const r of n.reach) side.appendChild(askLine(r));
+    }
+  }
+  if (g.coming.length) {
+    side.appendChild(el("div", "gh", g.coming_head));
+    for (const e of g.coming) for (const s of e.lines) side.appendChild(el("div", "gl coming", s));
+  }
+}
+function renderRecap(d) {                                      // (f816) THIS ROUND: the round's lines in order (the fact's own words), a blow keeping its working on hover
+  side.appendChild(el("div", "h2", d.titles.round));
+  for (const r of d.recap) {
+    const row = el("div", "cl rc" + (r.hit ? " hov" : ""));
+    if (r.hit) row.dataset.hit = r.hit;
+    row.append(el("span", "who", r.line));
+    side.appendChild(row);
+  }
 }
 function renderCombat() {
   const d = combat.data; if (!d) return;
@@ -1257,12 +1291,14 @@ function renderCombat() {
     side.appendChild(el("div", "dimrow", `${how}, in ${d.rounds_fought} round${d.rounds_fought === 1 ? "" : "s"}. This is the last fight, kept to read back until the next one.`));
     renderCombatLog();
   }
+  if (d.ground && d.ground.here && !combat.ended && !d.over) renderGround(d.ground);
   side.appendChild(el("div", "h2", "ENEMIES"));
   if (!d.enemies.length) side.appendChild(el("div", "dimrow", "None standing."));
   for (const e of d.enemies) side.appendChild(fighterBlock(e, false));
   if (d.reserves) side.appendChild(el("div", "dimrow", `+ ${d.reserves} more still in the camp`));
   if (d.allies.length) { side.appendChild(el("div", "h2", "ALLIES")); for (const a of d.allies) side.appendChild(fighterBlock(a, false)); }
   side.appendChild(el("div", "h2", "YOU")); side.appendChild(fighterBlock(d.you, true));
+  if ((d.recap || []).length) renderRecap(d);
   if (combat.ended) return;                                   // abilities and items are for a fight still going
   side.appendChild(el("div", "h2", "ABILITIES")); side.lastChild.appendChild(el("span", "sub", "hover one for what it does"));
   if (!d.moves.length) side.appendChild(el("div", "dimrow", "None."));

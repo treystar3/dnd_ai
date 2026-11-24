@@ -415,12 +415,16 @@ class CombatScene:
         svc = self.service
         mine = svc.fighter_of(f, getattr(self.ws, "acting", ""))     # (f815) the acting character's own ground; a read, no crashlog row
         ahead = svc.turn_ahead(f, mine.id) if mine is not None and not f.over else None    # (f815) the turn as the round will judge it
-        enemies = [{**fighter(e), **(ground.marks(f, mine.id, e.id) if mine is not None else {})} for e in f.enemies()]
-        from engine import crashlog
+        from engine import crashlog, facts, ground_words
+        enemies = []
+        for e in f.enemies():
+            marks = ground.marks(f, mine.id, e.id) if mine is not None else {}
+            enemies.append({**fighter(e), **marks, "mark_lines": ground_words.mark_lines(marks)})     # (f816) each mark in its words
         shown = {}
         with crashlog.carried("fight pane ground"):     # (f815) a Ground that cannot be read leaves the pane, never the fight
-            shown = ground.ground(f, mine.id, ahead) if mine is not None else {}
+            shown = ground_words.worded(ground.ground(f, mine.id, ahead), f.round) if mine is not None else {}
         return {"round": f.round, "rounds_fought": f.rounds_fought, "danger": read, "enemies": enemies, "ground": shown,
+                "recap": facts.recap(f), "titles": dict(ground_words.P["titles"]),          # (f816) the round just decided, in the fight's own record
                 "reserves": len(f.reserves), "allies": [fighter(a) for a in f.allies()], "you": you,
                 "moves": moves, "items": items_now, "hits": f.hits, "over": f.over or ""}
 
@@ -432,16 +436,51 @@ class CombatScene:
             return console.ability_tip(a, c.level)
         return [["h", m.name]] + ([["", m.text]] if getattr(m, "text", "") else [])
 
+    @staticmethod
+    def ground_lines(data: dict) -> list[str]:
+        """(f816) The pane's Ground as the terminal's lines: the payload's own words, laid out (the window lays out the same)."""
+        g, out = data.get("ground") or {}, []
+        if not g:
+            return out
+        titles, here = g["titles"], g["here"]
+        out.append(titles["ground"])
+        if g["unsure"]:
+            out.append("  " + g["unsure"])
+
+        def asks(items, pad):
+            return [f"{pad}{r['line']}" for r in items]
+
+        out.append("  " + here["head"])
+        out += ["    " + s for s in here["lines"]]
+        if here["reach"]:
+            out += ["    " + here["reach_head"]] + asks(here["reach"], "      ")
+        if g["near"]:
+            out.append("  " + g["near_head"])
+            width = [max(len(n["line"][k]) for n in g["near"]) for k in ("name", "how")]
+            for n in g["near"]:
+                line = n["line"]
+                out.append(f"    {line['name']:<{width[0]}}  {line['how']:<{width[1]}}  {line['gives']}".rstrip())
+                out += asks(n["reach"], "      ")
+        if g["coming"]:
+            out.append("  " + g["coming_head"])
+            for e in g["coming"]:
+                out += ["    " + s for s in e["lines"]]
+        return out
+
     def show(self, read: str = "") -> None:
-        if console.combat_state(self.pane_data(read)):
+        data = self.pane_data(read)
+        if console.combat_state(data):
             return
         p = self.fight.player
         lines = []
         if read:                                              # (f647) a reading an ability gives; the danger label is not shown
             lines.append(f"⚔ {read[:1].upper()}{read[1:]}")
+        lines += self.ground_lines(data)
+        marked = {e["id"]: e["mark_lines"] for e in data["enemies"]}
         for e in self.fight.enemies():
             status = f" · {', '.join(e.statuses)}" if e.statuses else ""
             lines.append(f"{e.name} (lv {e.level}) {console.meter(e.hp, e.max_hp)} {round(e.hp)}/{e.max_hp} · {self.spot(e)}{status}")
+            lines += ["    " + s for s in marked.get(e.id, [])]
         if self.fight.reserves:
             lines.append(f"... {len(self.fight.reserves)} more of them are still in the camp")
         for a in self.fight.allies():

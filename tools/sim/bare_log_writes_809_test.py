@@ -10,7 +10,7 @@ sys.path.insert(0, "tools/sim")
 from game_files import game_files                               # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-LEFT = 81     # (f809) 161 before, 138 after f809; (f810) 86: the rest are words beside a fact already kept, or colour; (f814) 81, the moves
+LEFT = 79     # (f809) 161 before, 138 after f809; (f810) 86: the rest are words beside a fact already kept, or colour; (f814) 81, the moves; (f816) 79, a crossing's and Call the Warden's
 WRITER = "engine/facts.py"
 EXEMPT = {"ui/gui/bridge.py": "the window's own event log (self.log), not a fight's"}
 BARE = re.compile(r"\.log\.(append|insert|extend)\(|\.log\[[^\]]*\]\s*=[^=]|\.log\s*\+=")

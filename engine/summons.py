@@ -109,7 +109,7 @@ def refuse(combat: C.Combat, att: C.Fighter, move) -> str | None:
     return None
 
 
-def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random) -> None:
+def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random, act=None) -> None:
     """A summon ability, cast in a fight (refuse() has already been asked)."""
     from engine import combat_perks
     form = form_of(move)
@@ -117,7 +117,8 @@ def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random) -> None:
         standing = bound_of(combat, att)
         if standing is not None:
             healed, _ = combat_perks.mend(combat, att, standing, standing.max_hp * S["bound_restore"])
-            combat.log.append(f"{att.name} uses {move.name}: {standing.name} restored ({healed})")
+            from engine import facts
+            facts.say(combat, act, f"{att.name} uses {move.name}: {standing.name} restored ({healed})")     # (f816) the ability's words
             C.tell(combat, f"{C.who(att)} {C.vb(att, 'pour', 'pours')} power into {move.name}, and {standing.name} knits back together ({healed})")
             return
         for f in make(combat, att, move):

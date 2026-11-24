@@ -635,12 +635,25 @@ check("the acting fighter's Here, written out by hand: the mill yard, no one of 
        {"on_me": [], "parting": [], "held_by": "", "step_free": True, "step_held_by": "player"}}
        and [(r["ask"], r["toward"], r["cost"], r["parting"]) for r in mh.get("reach", [])]
        == [("closer", "e1", "action", []), ("closer", "e2", "action", []), ("back", "", "action", []), ("withdraw_step", "", "free", [])]), mh)
-check("pane_data carries the acting fighter's ground, on the turn ahead with the fight's die", mine.get("ground") == G.ground(fight, "player", svc.turn_ahead(fight, "player"))
+from engine import ground_words as GW                               # noqa: E402  (f816) the pane's ground is these facts with their lines beside them
+
+
+def kept(raw, shown):
+    """(f816) Every fact of raw is in shown as it was: a dict by its keys (shown may hold more), a list item by item."""
+    if isinstance(raw, dict):
+        return isinstance(shown, dict) and all(k in shown and kept(v, shown[k]) for k, v in raw.items())
+    if isinstance(raw, list):
+        return isinstance(shown, list) and len(raw) == len(shown) and all(kept(a, b) for a, b in zip(raw, shown))
+    return raw == shown
+
+
+check("pane_data carries the acting fighter's ground, on the turn ahead with the fight's die", kept(G.ground(fight, "player", svc.turn_ahead(fight, "player")), mine.get("ground"))
+      and mine["ground"] == GW.worded(G.ground(fight, "player", svc.turn_ahead(fight, "player")), fight.round)
       and mine["ground"]["here"]["zone"] == "a" and mine["ground"]["start"]["played"] is True, mine.get("ground", {}).get("here"))
 other = copy.copy(sc)
 other.ws = types.SimpleNamespace(acting="p2", player=ws.player)
 theirs = other.pane_data()
-check("...and a second character's pane carries that character's own ground", theirs["ground"] == G.ground(fight, "p2", svc.turn_ahead(fight, "p2"))
+check("...and a second character's pane carries that character's own ground", kept(G.ground(fight, "p2", svc.turn_ahead(fight, "p2")), theirs["ground"])
       and theirs["ground"]["here"]["zone"] == "c" and theirs["ground"] != mine["ground"], theirs["ground"].get("here"))
 tg = theirs["ground"]
 closers = [(r["toward"], r["cost"], r["cost_label"], r["parting"]) for r in tg["near"][0]["reach"] if r["ask"] == "closer"] if tg["near"] else []
