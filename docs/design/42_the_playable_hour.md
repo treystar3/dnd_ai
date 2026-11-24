@@ -681,7 +681,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | built, f809 and f810 (a stance or buff gained or lost and a changed health maximum write no fact yet: for the gate) |
 | 2b | The rounds fought, counted by the engine and carried by the pane | `builder` | no | built, f813 |
 | 2c | One rule for a move and one for a wind-up's miss, drawn out with no outcome changed; then a move names its zone, behind its key | `complex-builder` (the fight's resolution and reading; stub_fight's requests) | its pair, session 1 | built, f814 and f828 (key off) |
-| 2d | The pane's ground data, read from 2c's rules: here, near, coming, flanked; labels in data for the owner's reading | `builder` | no | planned |
+| 2d | The pane's ground data, read from 2c's rules: here, near, coming, flanked; labels in data for the owner's reading | `builder` | no | built, f815 |
 | 2e | The window and the terminal draw Ground and the recap; f790's order held by its test | `builder` | no | planned |
 | 2f | The remaining bare log writes moved to the writer (no word changes) | `complex-builder` (22 files; a sweep, and still more than two modules) | no | planned |
 | 3a | The blind plays' misreads as corpus cases; a fight's lines among them | `builder` | no | planned |

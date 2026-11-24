@@ -411,7 +411,16 @@ class CombatScene:
             items_now.append({"name": g.name, "qty": it.quantity, "text": effect or g.description, "ready": not reason, "reason": reason})
         you = fighter(p)
         you["buffs"] = [[b.get("name", k), b.get("rounds", 0)] for k, b in p.buffs.items()]
-        return {"round": f.round, "rounds_fought": f.rounds_fought, "danger": read, "enemies": [fighter(e) for e in f.enemies()],
+        from engine import ground
+        svc = self.service
+        mine = svc.fighter_of(f, getattr(self.ws, "acting", ""))     # (f815) the acting character's own ground; a read, no crashlog row
+        ahead = svc.turn_ahead(f, mine.id) if mine is not None and not f.over else None    # (f815) the turn as the round will judge it
+        enemies = [{**fighter(e), **(ground.marks(f, mine.id, e.id) if mine is not None else {})} for e in f.enemies()]
+        from engine import crashlog
+        shown = {}
+        with crashlog.carried("fight pane ground"):     # (f815) a Ground that cannot be read leaves the pane, never the fight
+            shown = ground.ground(f, mine.id, ahead) if mine is not None else {}
+        return {"round": f.round, "rounds_fought": f.rounds_fought, "danger": read, "enemies": enemies, "ground": shown,
                 "reserves": len(f.reserves), "allies": [fighter(a) for a in f.allies()], "you": you,
                 "moves": moves, "items": items_now, "hits": f.hits, "over": f.over or ""}
 

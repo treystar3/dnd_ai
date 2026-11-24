@@ -198,13 +198,21 @@ def _area(combat, e, rng, mult: float, label: str, intro: str) -> None:
         C.apply_damage(combat, e, t, mult, f"{label}s over", rng, can_cleave=False, can_riposte=False, can_flurry=False)
 
 
+def pack_bonus(combat, e) -> float:
+    """(f815) The percent its family's flank adds to its blow now: the figure while another enemy is also fighting, else 0 (a boss and a
+    fighter with no family have none). What attack_mult applies and the pane's pack mark shows."""
+    if not e.family or e.boss:
+        return 0.0
+    return beh(e, "flank") if beh(e, "flank") and len(combat.enemies()) >= 2 else 0.0
+
+
 def attack_mult(combat, e, target) -> tuple[float, list[str]]:
     """The multiplier on its ordinary blow this turn, and what made it."""
     if not e.family or e.boss:
         return 1.0, []
     m, why = 1.0, []
-    if beh(e, "flank") and len(combat.enemies()) >= 2:
-        m *= 1 + beh(e, "flank") / 100
+    if pack_bonus(combat, e):
+        m *= 1 + pack_bonus(combat, e) / 100
         why.append("presses in with the rest")
     if beh(e, "pounce") and not e.counters.get("struck"):
         m *= 1 + beh(e, "pounce") / 100

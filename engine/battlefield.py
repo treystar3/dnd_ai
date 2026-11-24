@@ -20,6 +20,8 @@ TERRAIN_TAGS = ("open", "concealed", "cover", "elevated", "difficult", "narrow",
 EDGE_TAGS = ("open", "doorway", "stairs", "climb", "jump", "difficult", "blocked")
 ROWS = ("front", "back", "loose")
 POSITION_TAGS = ("elevated", "covered", "concealed", "exposed")   # personal, temporary; a zone's tags are the ground's own
+CROSSINGS = ("step", "climb", "jump", "difficult")      # (f815) the kinds of way Battlefield.crossing names: a step, or which hard way
+PANE_WORDS = ("tag_labels", "silent_tags", "way_labels", "ask_labels", "cost_labels")   # (f815) battlefields.yaml's tables for the pane
 
 
 class BattleZone(BaseModel):
@@ -65,11 +67,17 @@ class Battlefield(BaseModel):
     def hard(self, a: str, b: str) -> bool:
         """A way that cannot be taken in stride: a climb, a jump, hard going on the way or in the ground it leads to. Crossing one is
         the work of a whole action, never of a free step."""
+        return self.crossing(a, b) != "step"
+
+    def crossing(self, a: str, b: str) -> str:
+        """(f815) What kind of way leads from a to b, as hard() reads it: climb, jump or difficult by the way's tags, difficult for hard
+        ground it leads to, else step."""
         e = self.edge(a, b)
-        if e is not None and ({"climb", "jump", "difficult"} & set(e.tags)):
-            return True
+        kind = next((t for t in CROSSINGS[1:] if e is not None and t in e.tags), "")
+        if kind:
+            return kind
         dest = self.zones.get(b)
-        return dest is not None and dest.has("difficult")
+        return "difficult" if dest is not None and dest.has("difficult") else "step"
 
     def edge(self, a: str, b: str) -> BattleEdge | None:
         return next((e for e in self.edges if {e.a, e.b} == {a, b}), None)

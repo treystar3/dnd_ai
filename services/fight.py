@@ -423,10 +423,10 @@ class FightService:
 
         again = p.counters.pop("acting_again", None)       # a movement used on its own: this is the same turn's action
         if not again and not combat.start_turn(p, f, self.dice):
-            charged = p.counters.pop("cast_turn", None)     # a charged spell going off (or breaking) is the whole turn
-            if combat.takes_turn(f, p) and not charged:    # (f768, f769) a fall is the fall step's to tell; one gone has no turn to lose
-                facts.write(f, "turn_lost", p, None, "lost", why=next((s for s in ("stunned", "petrified") if s in p.statuses), "prone"),
-                            line=f"{p.name} is unable to act")                                                  # (f810)
+            why = combat.turn_lost(f, p)                   # (f815) one reading of why, the pane's Ground's too
+            p.counters.pop("cast_turn", None)              # a charged spell going off (or breaking) is the whole turn
+            if why not in ("charged", "down"):             # (f768, f769) a fall is the fall step's to tell; one gone has no turn to lose
+                facts.write(f, "turn_lost", p, None, "lost", why=why, line=f"{p.name} is unable to act")             # (f810)
                 combat.tell(f, "you try to act, but your body will not answer")
         elif self.alongside(f, p, intent, target, notes):
             pass                                          # the movement was the whole of what they did: the action is still to come
@@ -493,6 +493,12 @@ class FightService:
         p = (f.get(actor) if actor else None) or f.player
         return [w for w in ways.ways(f, p.id) if w.ok] if p is not None else []
 
+    def turn_ahead(self, f: combat.Combat, fid: str) -> combat.TurnAhead:
+        """(f815) This fighter's turn as it will begin, with this fight's die (engine/combat.py turn_ahead): the one copy refused()
+        judges a move on and the pane's Ground reads."""
+        p = f.get(fid)
+        return combat.turn_ahead(f, fid, self.dice, again=bool(p is not None and p.counters.get("acting_again")))
+
     def refused(self, f: combat.Combat, intent: RoundIntent) -> str:
         """(f814) Why the acting fighter cannot make this move as its action, asked of the turn as it will begin; '' when it can or may."""
         from engine import ways
@@ -506,7 +512,8 @@ class FightService:
             aim = battlefield.closest(f, p, f.enemies())
         if not intent.zone and intent.move != "high_ground" and not ways.frozen(p) and not p.curses:
             return ""                                     # closing in or back fails only frozen, and only a curse's blow freezes at a turn's start
-        begun = combat.turn_begun(f, p.id, self.dice, again=bool(p.counters.get("acting_again")))
+        ahead = self.turn_ahead(f, p.id)
+        begun = ahead.fight if not ahead.lost else None
         if begun is None:
             return ""
         aim_id = aim.id if aim is not None else ""
@@ -686,43 +693,9 @@ class FightService:
         """The step that rides along with an action, priced by the movement law: toward the fight is free; away costs the round
         (parting blows and all) unless your own line covers you; in heavy armor, moving is the round's work either way.
         Returns True when the step consumed the action."""
-        bf = battlefield
         if not intent.step or intent.kind in ("move", "flee", "talk"):
             return False
-        from engine import ways
-        if intent.step == "advance":
-            if target is not None and bf.attack_access(f, p, target).ok:
-                return False                              # (f670) already in reach: no step to take, and the round is the blow's
-            before = p.zone_id
-            if ways.advance(f, p.id) == "action":         # (f814) the step's rule
-                story = (bf.approach(f, p, target) if target else "") or "moves up"
-                self.stepped(f, p, target, before, "closed_in", f"{p.name} {story}")
-                combat.tell(f, f"in that armor, moving is the work of the round: you {story} and ready yourself")
-                return True
-            story = combat.advance_step(f, p, target)
-            if story:
-                self.stepped(f, p, target, before, "closed_in", f"{p.name} {story}")
-                combat.tell(f, f"you {story}")
-            return False
-        before = p.zone_id
-        if ways.leaving(f, p.id).step_free:               # (f814) the step back's rule: free behind a line of its own side
-            story = bf.withdraw(f, p)
-            self.stepped(f, p, None, before, "frozen" if story == bf.FROZEN else "fell_back", f"{p.name} {story}")
-            combat.tell(f, f"you {story}")
-            return False
-        story = combat.retreat(f, p, self.dice)
-        self.stepped(f, p, None, before, "frozen" if story == bf.FROZEN else "fell_back", f"{p.name} {story}")
-        combat.tell(f, f"backing away is the work of the round: you {story}")
-        return True
-
-    @staticmethod
-    def stepped(f: combat.Combat, p, target, before: str, result: str, line: str) -> None:
-        """(f814) A step's fact, with the words the log has always had: what it came to, frozen when the fighter did not move."""
-        from engine import ways
-        if result == "frozen" or ways.stood(f, p.id, before, target.id if target is not None else ""):
-            facts.write(f, "move", p, target, "frozen", figures={"from": before, "to": p.zone_id}, line=line)
-        else:
-            facts.write(f, "move", p, target, result, figures={"to": p.zone_id}, line=line)
+        return combat.ride_step(f, p, intent.step, target, self.dice)      # (f815) the engine's, so the pane plays the same step
 
     # ---------- a draught
 

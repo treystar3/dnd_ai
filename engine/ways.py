@@ -12,6 +12,8 @@ from __future__ import annotations
 from typing import NamedTuple
 
 FORMS = ("closer", "back", "high_ground")          # the short forms a move may take; a named zone is f828's
+ASKS = FORMS + ("zone", "advance_step", "withdraw_step")   # (f815) every way a player can ask to reach a place: the pane's reach items
+COSTS = ("action", "free")                         # (f815) what a way costs: the whole action, or nothing (a step riding an action)
 
 
 class Leaving(NamedTuple):
@@ -27,8 +29,9 @@ class Leaving(NamedTuple):
 
 class Way(NamedTuple):
     """A move to a zone as the action. to: the zone ('' for none); by: stay (its own zone: a row, a stance), step, or hard (a climb, a
-    jump, hard going); ok, and why not (frozen, no_high_ground, not_joined, no_field, not_in_fight); cost: action; parting and held_by as leaving
-    says for this move; form: the short form that goes there ('' when none does)."""
+    jump, hard going); ok, and why not (frozen, no_high_ground, not_joined, no_field, not_in_fight; a step's also in_reach, pinned,
+    no_target); cost: action, or free for a step riding an action (step_way); parting and held_by as leaving says for this move;
+    form: the short form that goes there ('' when none does; a step's own name for step_way)."""
     to: str
     by: str
     ok: bool
@@ -185,6 +188,57 @@ def way(fight, by_id: str, zone_id: str, target_id: str = "") -> Way:
         return Way(zone_id, by, True, "", "action", (), "", form)
     leave = leaving(fight, by_id)                        # (f828) a zone no form reaches: falling back's blows, the owner's to confirm
     return Way(zone_id, by, True, "", "action", leave.parting, leave.held_by, form)
+
+
+def step_way(fight, by_id: str, step: str, target_id: str = "") -> Way:
+    """(f815) The step that rides along with an action (services/fight.py apply_step, engine/combat.py ride_step): advance, one step
+    toward the target (free, or the action in slow armor; none when the target is already in reach or the fighter is pinned), or
+    withdraw, falling back (free behind a line, else the action with falling back's blows). ok False when it takes the fighter nowhere."""
+    from engine import battlefield as bf
+    f = one(fight, by_id)
+    if f is None:
+        return Way("", "stay", False, "not_in_fight", "action", (), "", step)
+    here = f.zone_id
+    if step == "withdraw":
+        to, leave = back_to(fight, by_id)[0], leaving(fight, by_id)
+        cost = "free" if leave.step_free else "action"
+        parting, held = (leave.parting, leave.held_by) if cost == "action" else ((), "")
+        return Way(to, _by(fight, here, to), not frozen(f), "frozen" if frozen(f) else "", cost, parting, held, "withdraw_step")
+    pace = advance(fight, by_id)
+    cost = "action" if pace == "action" else "free"
+    aim = _target(fight, f, target_id)
+    t = one(fight, aim) if aim else None
+    if t is None:
+        return Way(here, "stay", False, "no_target", cost, (), "", "advance_step")
+    if bf.attack_access(fight, f, t).ok:
+        return Way(here, "stay", False, "in_reach", cost, (), "", "advance_step")
+    if pace == "none":
+        return Way(here, "stay", False, "pinned", cost, (), "", "advance_step")
+    to = toward(fight, by_id, t.id, hard_ok=pace == "action") or here
+    if frozen(f) and to != here:
+        return Way(to, _by(fight, here, to), False, "frozen", cost, (), "", "advance_step")
+    return Way(to, _by(fight, here, to), True, "", cost, (), "", "advance_step")
+
+
+def chases(f) -> bool:
+    """(f815) Whether a foe on a fighter that falls back as the action goes after it: the fast, while they stand (retreat)."""
+    return f.pace == "fast" and f.alive
+
+
+def follows(fight, foe_id: str, to: str) -> str:
+    """(f815) How a foe that chases follows a fall back ending in `to` (retreat): 'step' when it is already there (it stays on them),
+    'cross' over a way it can take in stride, '' when it cannot follow."""
+    field, e = fight.battlefield, one(fight, foe_id)
+    if e is None:
+        return ""
+    if e.zone_id == to:
+        return "step"
+    return "cross" if field is not None and field.connected(e.zone_id, to) and not field.hard(e.zone_id, to) else ""
+
+
+def followers(fight, by_id: str, to: str) -> tuple[str, ...]:
+    """(f815) The foes on this fighter that would follow its fall back to `to`, as retreat decides it (the fighter still standing)."""
+    return tuple(i for i in leaving(fight, by_id).on_me if chases(one(fight, i)) and follows(fight, i, to))
 
 
 def ways(fight, by_id: str, target_id: str = "") -> list[Way]:

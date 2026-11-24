@@ -2342,6 +2342,11 @@ def cleave_target(combat: Combat, att: Fighter, t: Fighter):
     return bf.closest(combat, att, near) or near[0]
 
 
+def flanked_now(combat: Combat, t: Fighter) -> bool:
+    """(f815) Whether an ally has struck this foe this round or the last (the counter a Flanking blow reads, and the pane's mark)."""
+    return combat.round - t.counters.get("flanked", -9) <= 1 and t.counters.get("flanked") is not None
+
+
 def shaped_strike(combat: Combat, att: Fighter, t: Fighter, move: Move, mult: float, rng: random.Random) -> bool:
     """One single-target damage ability, delivered the way its shape says."""
     label, how = f"uses {move.name} on", f"with {move.name}"
@@ -2379,7 +2384,7 @@ def shaped_strike(combat: Combat, att: Fighter, t: Fighter, move: Move, mult: fl
     elif kind == "exploiting":
         mult *= sh["afflicted"] if t.statuses else sh["plain"]
     elif kind == "flank":
-        if combat.round - t.counters.get("flanked", -9) <= 1 and t.counters.get("flanked") is not None:
+        if flanked_now(combat, t):
             mult *= sh["bonus"]
             tell(combat, f"{who(t)} is caught between {whose(att)} blow and the others")
     elif kind == "combo":
@@ -2893,14 +2898,14 @@ def retreat(combat: Combat, f: Fighter, rng: random.Random) -> str:
     leave = ways.leaving(combat, f.id)                   # (f814) who strikes as they go is the move's rule
     on_me = [combat.get(i) for i in leave.on_me]
     parting_blows(combat, f, leave.parting, rng)
-    followers = [e for e in on_me if e.pace == "fast" and e.alive]
+    followers = [e for e in on_me if ways.chases(e)]
     story = bf.withdraw(combat, f) or "can fall back no further"
     for e in followers:
-        if f.alive and e.zone_id == f.zone_id:
+        how = ways.follows(combat, e.id, f.zone_id)      # (f815) who follows, and how: the pane's Near reads it too
+        if f.alive and how == "step":
             bf.engage(combat, e, f)
             tell(combat, f"{who(e)} follows {who(f)} step for step - there is no outrunning it")
-        elif f.alive and combat.battlefield is not None and combat.battlefield.connected(e.zone_id, f.zone_id) \
-                and not combat.battlefield.hard(e.zone_id, f.zone_id):
+        elif f.alive and how == "cross":
             bf.enter_zone(combat, e, f.zone_id)
             bf.engage(combat, e, f)
             tell(combat, f"{who(e)} comes after {who(f)}, fast and low")
@@ -2926,6 +2931,47 @@ def advance_step(combat: Combat, f: Fighter, target: Fighter | None) -> str:
     before = f.zone_id
     story = bf.approach(combat, f, target, hard_ok=False)
     return story if (story or f.zone_id != before) else ""
+
+
+def ride_step(combat: Combat, p: Fighter, step: str, target: Fighter | None, rng: random.Random) -> bool:
+    """The step that rides along with an action (advance or withdraw), priced by the movement law (engine/ways.py step_way): toward
+    the fight is free; away costs the round (parting blows and all) unless your own line covers you; in heavy armor, moving is the
+    round's work either way. Returns True when the step consumed the action. (f815) The engine's, so the pane plays the same step."""
+    from engine import battlefield as bf
+    from engine import ways
+    before = p.zone_id
+    if step == "advance":
+        w = ways.step_way(combat, p.id, "advance", target.id if target is not None else "")
+        if target is not None and w.why == "in_reach":
+            return False                                  # (f670) already in reach: no step to take, and the round is the blow's
+        if w.cost == "action":                            # (f814) the step's rule
+            story = (bf.approach(combat, p, target) if target else "") or "moves up"
+            stepped(combat, p, target, before, "closed_in", f"{p.name} {story}")
+            tell(combat, f"in that armor, moving is the work of the round: you {story} and ready yourself")
+            return True
+        story = advance_step(combat, p, target)
+        if story:
+            stepped(combat, p, target, before, "closed_in", f"{p.name} {story}")
+            tell(combat, f"you {story}")
+        return False
+    if ways.step_way(combat, p.id, "withdraw").cost == "free":    # (f814) the step back's rule: free behind a line of its own side
+        story = bf.withdraw(combat, p)
+        stepped(combat, p, None, before, "frozen" if story == bf.FROZEN else "fell_back", f"{p.name} {story}")
+        tell(combat, f"you {story}")
+        return False
+    story = retreat(combat, p, rng)
+    stepped(combat, p, None, before, "frozen" if story == bf.FROZEN else "fell_back", f"{p.name} {story}")
+    tell(combat, f"backing away is the work of the round: you {story}")
+    return True
+
+
+def stepped(combat: Combat, p: Fighter, target: Fighter | None, before: str, result: str, line: str) -> None:
+    """(f814) A step's fact, with the words the log has always had: what it came to, frozen when the fighter did not move."""
+    from engine import facts, ways
+    if result == "frozen" or ways.stood(combat, p.id, before, target.id if target is not None else ""):
+        facts.write(combat, "move", p, target, "frozen", figures={"from": before, "to": p.zone_id}, line=line)
+    else:
+        facts.write(combat, "move", p, target, result, figures={"to": p.zone_id}, line=line)
 
 
 def no_high_ground(f: Fighter) -> str:
@@ -3694,6 +3740,41 @@ def turn_in_round(combat: Combat, f: Fighter, rng: random.Random, had: set[str])
     (ally_turn if f.side == "ally" else enemy_turn)(combat, f, rng)
 
 
+def round_order(combat: Combat):
+    """(f815) Who acts after the player fighters' turns, in order, each with its phase: the allies, the foes by speed, then those
+    turned against their own side (against_own). Each phase's list is read when it is reached, as finish_round plays it; read
+    without playing, the order as it stands."""
+    from engine import battlefield as bf
+    for a in combat.allies():
+        yield a, "ally"
+    for e in sorted(combat.enemies(), key=lambda x: -x.attrs.get("dexterity", 10)):
+        yield e, "foe"
+    for e in [f for f in combat.fighters if bf.turned(f)]:
+        yield e, "against_own"
+
+
+def covers_lapsing(combat: Combat, winder_id: str) -> tuple[str, ...]:
+    """(f815) Who holds a cover now and has a turn before this fighter's this round: a guard lasts until its holder's own next
+    turn (start_turn), so those covers are gone before its blow comes down unless their holders cover again."""
+    before = []
+    for x, _phase in round_order(combat):
+        if x.id == winder_id:
+            return tuple(i for i in before if (g := combat.get(i)) is not None and g.covering)
+        before.append(x.id)
+    return ()
+
+
+def uncovered(combat: Combat, ids: tuple[str, ...]) -> Combat:
+    """(f815) A copy of the fight with these fighters' covers gone, as they will be once their own turns begin."""
+    c = copy.deepcopy(combat, {id(combat.facts): []})
+    c.record = False
+    for i in ids:
+        g = c.get(i)
+        if g is not None:
+            g.covering = ""
+    return c
+
+
 def finish_round(combat: Combat, rng: random.Random) -> None:
     """Everyone except the player acts, then the round advances: the allies, the foes by speed, then the foes turned against their
     own side. One turn a fighter a round (turn_in_round), asked as each turn comes, so one turned in mid phase acts once."""
@@ -3703,16 +3784,12 @@ def finish_round(combat: Combat, rng: random.Random) -> None:
     mentor_strikes(combat, rng)
     _legendary(combat, rng)                    # a boss acts at the end of the player's turn
     had: set[str] = set()                      # (f769) who has had a turn this round, kept for this round only
-    for a in combat.allies():
-        turn_in_round(combat, a, rng, had)
-        _legendary(combat, rng)
-    for e in sorted(combat.enemies(), key=lambda x: -x.attrs.get("dexterity", 10)):
-        if combat.player.alive and not (combat.duel and combat.over):
-            turn_in_round(combat, e, rng, had)
+    for x, phase in round_order(combat):       # (f815) the order the pane's Coming reads too
+        if phase == "foe" and not (combat.player.alive and not (combat.duel and combat.over)):
+            continue
+        turn_in_round(combat, x, rng, had)     # the turned: Dread Regent, Dominate, fighting their old side
+        if phase != "against_own":
             _legendary(combat, rng)
-    from engine import battlefield as bf
-    for e in [f for f in combat.fighters if bf.turned(f)]:
-        turn_in_round(combat, e, rng, had)             # Dread Regent, Dominate: the turned fight their old side
     mentor_script(combat, rng)
     bring_allies(combat)
     p = combat.player
@@ -3755,17 +3832,77 @@ def ensure_field(fight: Combat) -> None:
         bf.place_fighters(fight)
 
 
-def turn_begun(combat: Combat, fid: str, rng: random.Random, again: bool = False) -> Combat | None:
-    """(f814) The fight as this fighter's turn will find it, its start played on a copy with the turn's own die; None if no move follows."""
+def turn_lost(combat: Combat, f: Fighter) -> str:
+    """(f815) Why a turn whose start returned False is lost: charged (a charged spell was the turn), down (fallen, fled or gone), else
+    what holds it (stunned, petrified, prone). The round's turn_lost fact and the pane's Ground read it."""
+    if f.counters.get("cast_turn"):
+        return "charged"
+    if not takes_turn(combat, f):
+        return "down"
+    return next((s for s in ("stunned", "petrified") if s in f.statuses), "prone")
+
+
+class TurnAhead(NamedTuple):
+    """(f815) This fighter's turn as it will begin, its start played on a copy (turn_begun's). fight: the copy (None for a fighter not
+    in it); lost: '' when a move follows, else why not (turn_lost's, over, not_in_fight); sure: False when the start drew from a die,
+    whose draw the round's will not repeat (the fight's die is reseeded at each input); die: the copy's die where the start left it;
+    played: False when no start was played (a movement on its own came first)."""
+    fight: Combat | None
+    lost: str
+    sure: bool
+    die: random.Random
+    played: bool
+
+
+def turn_ahead(combat: Combat, fid: str, rng: random.Random, again: bool = False) -> TurnAhead:
+    """(f815) The fight as this fighter's turn will find it, its start played on a copy with the turn's own die (copied: the live
+    die and the game's streams are as they were); what refuses a move before the round and what the pane's Ground reads."""
     held = streams.snapshot()
     try:
         c = copy.deepcopy(combat, {id(combat.facts): []})
         c.record = False
         die = copy.deepcopy(rng)                          # the turn's own die, its next rolls, drawn on the copy alone
         f = c.get(fid)
-        if f is None or (not again and not start_turn(f, c, die)):
-            return None
-        return None if c.over or not f.alive or f.fled else c
+        if f is None:
+            return TurnAhead(None, "not_in_fight", True, die, False)
+        state = die.getstate()
+        started = again or start_turn(f, c, die)
+        after = streams.snapshot()[1:3]
+        streams.restore(held)                             # a stream first made in the start comes back as made: it differs only if drawn
+        sure = die.getstate() == state and streams.snapshot()[1:3] == after     # (f815) a draw at the start is the die's, not a promise
+        if not started:
+            return TurnAhead(c, turn_lost(c, f), sure, die, True)
+        return TurnAhead(c, "over" if c.over else ("down" if not f.alive or f.fled else ""), sure, die, not again)
+    finally:
+        streams.restore(held)
+
+
+def turn_begun(combat: Combat, fid: str, rng: random.Random, again: bool = False) -> Combat | None:
+    """(f814) The fight as this fighter's turn will find it, its start played on a copy with the turn's own die; None if no move follows."""
+    ahead = turn_ahead(combat, fid, rng, again)
+    return ahead.fight if not ahead.lost else None
+
+
+def tried(combat: Combat, fid: str, ask: str, toward: str, zone: str, rng: random.Random) -> Combat:
+    """(f815) A copy of the fight with this fighter's ask played on it by the round's own function (engine/ways.py ASKS): a move
+    (act_move: closer toward a foe, back, high_ground, a named zone), or a step, as the round plays one (ride_step, aimed as the
+    round aims it: the foe named, else the closest), read with a guard after the step when it did not take the action.
+    The live fight, its die and the game's streams are untouched."""
+    from engine import battlefield as bf
+    held = streams.snapshot()
+    try:
+        c = copy.deepcopy(combat, {id(combat.facts): []})
+        c.record = True                                   # (f815) drawn as the round's own fight draws (it records its blows)
+        die = copy.deepcopy(rng)
+        f = c.get(fid)
+        aim = c.get(toward) if toward else None
+        aim = aim if aim is not None and any(e is aim for e in c.enemies()) else bf.closest(c, f, c.enemies())
+        if ask in ("advance_step", "withdraw_step"):
+            if not ride_step(c, f, ask.split("_")[0], aim, die):
+                act_defend(c, f)                          # (f815) the step is the ask; a blow's outcome would be this copy's die
+        else:
+            act_move(c, f, "closer" if ask == "zone" else ask, aim, zone=zone if ask == "zone" else "")
+        return c
     finally:
         streams.restore(held)
 

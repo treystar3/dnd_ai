@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 from core import yamlio
 
-from engine.battlefield import BattleEdge, Battlefield, BattleZone
+from engine.battlefield import PANE_WORDS, BattleEdge, Battlefield, BattleZone
 
 ROOT = Path(__file__).resolve().parent.parent
 B = yamlio.safe_load((ROOT / "data" / "rules" / "battlefields.yaml").read_text(encoding="utf-8"))
@@ -23,7 +23,7 @@ TYPE_FAMILY = {"forest": "forest", "hills": "hills", "mountains": "mountains", "
 
 UNDER = {"dungeon": "underground"}      # (f665) the place types under the ground, and the family their fights take
 FURTHER = " further on"     # (f571) a repeated zone beyond is this one further on; battlefield.ground_words reads its own name back
-FAMILIES = tuple(k for k in B if k not in ("sides", "side_link", "big", "tag_words", "hazards"))
+FAMILIES = tuple(k for k in B if k not in ("sides", "side_link", "big", "tag_words", "hazards") + PANE_WORDS)   # (f815) no ground
 
 
 def family_of(place, world=None) -> str:

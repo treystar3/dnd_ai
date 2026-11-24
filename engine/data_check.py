@@ -1078,6 +1078,7 @@ def check() -> list[str]:
     from engine import purse as _purse
     bad += _purse.problems()                                           # (f797) the coin the prose may claim
     bad += ground_word_problems()                                      # (f571) what the narrator is told of each zone's ground
+    bad += ground_label_problems()                                     # (f815) what the fight pane's Ground says of it
     bad += data_words_problems()                                       # (f621) no dash in any word of data/ that is told as true
     from engine import voice_rules as _vr
     bad += _vr.pool_problems()                                         # (f583) the exemplar pools: enough lines, none dashed, worn or stock
@@ -1179,7 +1180,7 @@ def audit_log_problems(A: dict | None = None) -> list[str]:
 def ground_word_problems(G: dict | None = None) -> list[str]:
     """(f571) battlefields.yaml tag_words and hazards: a phrase for every terrain tag and no other, each hazard a hazardous zone's,
     no dash in any of them."""
-    from engine.battlefield import TERRAIN_TAGS
+    from engine.battlefield import PANE_WORDS, TERRAIN_TAGS
     B = _load("data/rules/battlefields.yaml")
     G = B if G is None else G
     W, H = G.get("tag_words") or {}, G.get("hazards") or {}
@@ -1194,7 +1195,7 @@ def ground_word_problems(G: dict | None = None) -> list[str]:
         elif isinstance(x, list):
             for v in x:
                 yield from walk(v)
-    zones = list(walk({k: v for k, v in B.items() if k not in ("tag_words", "hazards")}))
+    zones = list(walk({k: v for k, v in B.items() if k not in ("tag_words", "hazards") + PANE_WORDS}))
     risky = {z.get("name") for z in zones if "hazardous" in (z.get("tags") or [])}
     out += [f"battlefields.yaml: zone '{z['name']}' has a tag with no words ({t})" for z in zones for t in z.get("tags") or [] if t not in TERRAIN_TAGS]
     out += [f"battlefields.yaml hazards: '{n}' is no hazardous zone in the data" for n in H if n not in risky]
@@ -1204,6 +1205,40 @@ def ground_word_problems(G: dict | None = None) -> list[str]:
                 out.append(f"battlefields.yaml {where}.{k}: needs words")
             elif "—" in v or "–" in v or " - " in v:
                 out.append(f"battlefields.yaml {where}.{k}: a dash in words the narrator reads (owner's rule): {v!r}")
+    return out
+
+
+def ground_label_problems(G: dict | None = None) -> list[str]:
+    """(f815) battlefields.yaml's words for the fight pane's Ground: tag_labels (one per terrain tag and no other; empty only for a tag
+    silent_tags names, a tag that changes nothing in the rules), way_labels (one per kind of way), ask_labels (one per way to ask to
+    get there) and cost_labels (action has words; free may be empty); every one a string, none dashed."""
+    from engine.battlefield import CROSSINGS, TERRAIN_TAGS
+    from engine.ways import ASKS, COSTS
+    G = _load("data/rules/battlefields.yaml") if G is None else G
+    out, words = [], []
+    silent = G.get("silent_tags")
+    if not isinstance(silent, list) or not all(t in TERRAIN_TAGS for t in silent):
+        out.append("battlefields.yaml silent_tags: a list of terrain tags that change nothing (their labels empty)")
+        silent = []
+    for name, keys, may_be_empty in (("tag_labels", TERRAIN_TAGS, set(silent)), ("way_labels", CROSSINGS, set()),
+                                     ("ask_labels", ASKS, set()), ("cost_labels", COSTS, {"free"})):
+        T = G.get(name)
+        if not isinstance(T, dict) or set(T) != set(keys):
+            out.append(f"battlefields.yaml {name}: needs words for each of {', '.join(keys)} and no other")
+            continue
+        for k, v in T.items():
+            if not isinstance(v, str):
+                out.append(f"battlefields.yaml {name}.{k}: needs words")
+            elif not v.strip() and k not in may_be_empty:
+                why = " (only a tag silent_tags names is left empty)" if name == "tag_labels" else ""
+                out.append(f"battlefields.yaml {name}.{k}: needs words{why}")
+            elif v.strip() and name == "tag_labels" and k in may_be_empty:
+                out.append(f"battlefields.yaml tag_labels.{k}: a silent tag gives nothing, so its label is empty")
+            else:
+                words.append((f"{name}.{k}", v))
+    for where, v in words:
+        if DASHED.search(v):
+            out.append(f"battlefields.yaml {where}: a dash in words the player reads (owner's rule): {v!r}")
     return out
 
 

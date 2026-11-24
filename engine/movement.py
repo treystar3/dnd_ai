@@ -285,8 +285,13 @@ def shadow_return(combat, att, move, how: str = "pulled back") -> None:
 
 def on_turn_start(combat, f) -> None:
     """The shadow pulls its owner back at the start of the turn its time runs out."""
-    if f.shadow and combat.round >= f.shadow.get("until", 0) and f.alive:
+    if pulled_home(combat, f):
         shadow_return(combat, f, None, "pulled back")
+
+
+def pulled_home(combat, f) -> bool:
+    """(f815) Whether this fighter's turn begins with its shadow pulling it home: the pane's Ground names it as the cause."""
+    return bool(f.shadow) and combat.round >= f.shadow.get("until", 0) and f.alive
 
 
 def reveal_after(att) -> None:
