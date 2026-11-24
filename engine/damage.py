@@ -335,7 +335,7 @@ def duel_decided(combat: C.Combat, d: C.Fighter) -> None:
     """(f771) Decides the trial for this duellist brought to the floor: a player fighter loses it, the foe loses it to the player; the
     first decision stands."""
     if not combat.over:
-        combat.over = "defeat" if d.side == "player" else "victory"
+        combat.set_over("defeat" if d.side == "player" else "victory")
         combat.log.append(f"{d.name} is beaten")
 
 

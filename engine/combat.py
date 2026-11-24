@@ -388,6 +388,7 @@ class Combat(BaseModel):
     players: list[str] = []        # (f508) the player fighters' ids, in order (several in shape, decision 9); empty: every fighter on the player side
     log: list[str] = []
     over: str = ""                 # "" | victory | defeat | fled
+    rounds_fought: int = 0         # (f813) the round the fight ended in, set with `over` by set_over; 0 while it goes on, and absent from the row
     place: str = ""
     conditions: list[str] = []     # triggers true for the whole fight: at_night, in_bad_weather, in_swamp...
     story: list[str] = []          # this round's events in words, for the narrator
@@ -437,6 +438,11 @@ class Combat(BaseModel):
     facts: list[Fact] = []         # (f809) the fight's outcomes, one typed fact each (engine/facts.py), held to facts_keep
     fact_seq: int = 0              # (f809) the last fact's number: facts are told apart by it after the oldest are let go
     _open: list = PrivateAttr(default_factory=list)  # (f768, f770) in progress, innermost last (OpenAction, OpenHarm): never in the row
+    def set_over(self, how: str) -> None:
+        """(f813) The one way a fight is set over: the ending, and the round it ended in (before finish_round adds its one)."""
+        self.over = how
+        self.rounds_fought = self.round
+
     ONE_OF_THE_FIGHT: ClassVar[tuple[str, ...]] = ("mentor_ally",)             # (f643) held by name while also in `fighters`
     NOT_YET_IN_IT: ClassVar[tuple[str, ...]] = ("reserves", "ally_reserves")   # (f643) they leave their list as they enter
 
@@ -2995,7 +3001,7 @@ def act_flee(combat: Combat, rng: random.Random, who: Fighter) -> bool:
         facts.write(combat, "flight", who, None, "escaped", figures={"chance": chance},
                     line=f"{who.name} breaks away and escapes")
         tell(combat, "you break away and run, and this time nothing catches you")
-        combat.over = "fled"
+        combat.set_over("fled")
         return True
     facts.write(combat, "flight", who, None, "cut_off", figures={"chance": chance}, line=f"{who.name} tries to flee but is cut off")
     tell(combat, "you try to break away, but you are cut off")
@@ -3617,9 +3623,9 @@ def finish_round(combat: Combat, rng: random.Random) -> None:
     if p.alive and combat.reserves and combat.round >= combat.reinforce_from and combat.round % combat.reinforce_every == 0:
         muster(combat)
     if not p.alive:
-        combat.over = "defeat"
+        combat.set_over("defeat")
     elif won(combat):
-        combat.over = "victory"
+        combat.set_over("victory")
     combat.round += 1
 
 
@@ -3640,7 +3646,7 @@ def player_ai(combat: Combat, rng: random.Random) -> None:
     else:
         act_attack(combat, p, target, rng)
     if won(combat):
-        combat.over = "victory"
+        combat.set_over("victory")
 
 
 def ensure_field(fight: Combat) -> None:
@@ -3664,7 +3670,7 @@ def simulate(combat: Combat, rng: random.Random, max_rounds: int = 60) -> Combat
         if not c.over:
             finish_round(c, rng)
     if not c.over:
-        c.over = "stalemate"
+        c.set_over("stalemate")
     return c
 
 

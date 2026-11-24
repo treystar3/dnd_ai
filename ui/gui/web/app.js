@@ -1254,7 +1254,7 @@ function renderCombat() {
   const d = combat.data; if (!d) return;
   if (combat.ended) {                                         // (f405) the fight is over: how it ended, then the log first, to read back
     const how = { victory: "Won", defeat: "Lost", fled: "Got away", stalemate: "Broken off" }[d.over] || "Over";
-    side.appendChild(el("div", "dimrow", `${how}, in ${d.round} round${d.round === 1 ? "" : "s"}. This is the last fight, kept to read back until the next one.`));
+    side.appendChild(el("div", "dimrow", `${how}, in ${d.rounds_fought} round${d.rounds_fought === 1 ? "" : "s"}. This is the last fight, kept to read back until the next one.`));
     renderCombatLog();
   }
   side.appendChild(el("div", "h2", "ENEMIES"));

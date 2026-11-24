@@ -317,6 +317,8 @@ class FightService:
         if not data.get("facts") and not data.get("fact_seq"):
             data.pop("facts", None)                         # (f809) and a fight with no fact yet, the row it wrote before facts
             data.pop("fact_seq", None)
+        if not data.get("rounds_fought"):
+            data.pop("rounds_fought", None)                 # (f813) and a fight not over, the row it wrote before the figure
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod
@@ -467,7 +469,7 @@ class FightService:
         if intent.kind != "flee":
             f.player_acted = True
         if not f.over and combat.won(f):
-            f.over = "victory"
+            f.set_over("victory")
         p.counters.pop("moved_now", None)
         if p.counters.pop("free_action", None) and not f.over:   # a movement on its own did not use the action - the player acts again
             return RoundOutcome("free", notes + f.told, [])     # (f661) what the engine did beside what was asked, said to the player
@@ -487,7 +489,7 @@ class FightService:
         if problem:
             return RoundOutcome("talk", [], [], problem=problem)
         if combat.won(f):
-            f.over = "victory"
+            f.set_over("victory")
         return RoundOutcome("talk", [], [], over=f.over)
 
     def hires_down(self, fight: combat.Combat) -> list:

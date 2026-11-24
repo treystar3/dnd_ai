@@ -411,7 +411,7 @@ class CombatScene:
             items_now.append({"name": g.name, "qty": it.quantity, "text": effect or g.description, "ready": not reason, "reason": reason})
         you = fighter(p)
         you["buffs"] = [[b.get("name", k), b.get("rounds", 0)] for k, b in p.buffs.items()]
-        return {"round": f.round, "danger": read, "enemies": [fighter(e) for e in f.enemies()],
+        return {"round": f.round, "rounds_fought": f.rounds_fought, "danger": read, "enemies": [fighter(e) for e in f.enemies()],
                 "reserves": len(f.reserves), "allies": [fighter(a) for a in f.allies()], "you": you,
                 "moves": moves, "items": items_now, "hits": f.hits, "over": f.over or ""}
 
@@ -1044,8 +1044,7 @@ class CombatScene:
         for note in ending.notes:
             console.note(note)
         ws.combat = None
-        if f.hits:
-            console.combat_state(self.pane_data())
+        console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)
         ws.advance_quiet(ending.minutes)
         ws.trial_over(ending.outcome == "victory", f)
@@ -1059,8 +1058,7 @@ class CombatScene:
         svc = self.service
         ending = svc.close(f)                                # (f503) the row dropped (with what the fight remembered of itself, f499), the
         ws.combat = None                                     # minutes it took, who fell; FightEnded published
-        if f.hits:
-            console.combat_state(self.pane_data())
+        console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)
         ws.advance_quiet(ending.minutes)
         dead, fallen = ending.dead, ending.fallen
