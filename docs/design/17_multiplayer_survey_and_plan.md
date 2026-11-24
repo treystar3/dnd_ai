@@ -1,5 +1,5 @@
 # 17. Multiplayer: where the game says "one player" today, and the plan to change it
-
+**Revised on 2026-11-24 by docs/design/45_multiplayer_revised.md: what is built, what changed, what this doc got wrong, and the order of what is left. This doc stays as the record of 2026-11-12 and of the owner's answers.**
 Status: a survey and a plan, written 2026-11-12 against commit 18bc3a3 (branch `pillar2/outside-combat`, f605), with the owner's
 answers of the same day in section 6. Nothing here is built. It brings doc 08 (the architecture) up to date with the code as it stands after the foundations features and phase 2,
 keeps doc 06 (time when players split up) as it is, and adds what neither covers. Six read-only surveys of the code stand behind it

@@ -22,7 +22,7 @@ Anything still open there has to be folded in by the owner.
 | 2 | Pillar 2 outside combat: doc 01's situation fixes (parts for every tier, no judge caps, threads ending from world state), doc 02 steps 2 to 4 (one ruling pipeline; improvised acts become deeds), doc 05 steps 1 and 2 (the thread access layer, objects as entities). One pod session compares old and new rulings and settles the f536 slot question | doc 02 step 3 |
 | 3 | Groundwork with no behaviour change, the goldens replaying exactly throughout: doc 08 M0 (one actor context), the turn overhaul, doc 05 steps 3, 4, 6 and 7. Done while no other branch touches the turn code | no |
 | 4 | The rewrites that sit on the groundwork: doc 02 steps 5 and 6 (combat onto the one ruling), doc 09 section B (smaller prompts, decide then speak, beats; about 90 narration call sites move once) | yes |
-| 5 | Multiplayer: doc 08 M1 to M5 with docs 06 and 07. Then doc 09 section C (training) once the prompts are stable | from M3 |
+| 5 | Multiplayer, a party first and parting after (the owner, 2026-11-24: "Friends playing together as a party should be the first priority with them being able to split up being the focus after"), which replaces doc 08's order of M1 to M5. docs/design/45_multiplayer_revised.md 7.3 proposes the stages. Then doc 09 section C (training) once the prompts are stable | from the first stage played (doc 45's A2) |
 
 Phase 3 is planned in docs/design/20_phase3_plan.md (approved 2026-11-14), which changes one thing above: doc 05's steps 3 and 4
 change what a player can do, so they leave phase 3 for a plan of their own after it, and step 7 goes with multiplayer M1. Phase 3
