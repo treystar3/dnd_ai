@@ -20,7 +20,10 @@ Cases live in data/replay/interp_cases.yaml:
                         fight (f818: the line is said in a fight: {foes [{id, creature, name, zone, level}], allies [{id, name, role, zone}],
                         zones [{id, name, tags}], edges [[a, b, tag]], player_zone, status [a status the player stands under]}; the plan is then one fight intent (a mapping), read by the
                         fight's own reader, and expect has handled_by: fight, kinds, first (the intent), orders [{told, kind, target}]; an ally
-                        is ally_<id>. --live does not send these to the model yet (row 3b): they are set aside and not counted)
+                        is ally_<id>. (f819) --live sends these to the model as a line's: the fight's reader's request goes out, the zone offered
+                        when the key is on (--zone-key on|off sets it for the run; unset, the key is as data has it), and the case is judged
+                        on what the engine made of the answer; a case whose reading names a zone is its own group, fight:zone, and with the key off it is
+                        reported as not offered and left out of the pass rate, since no model can name a zone it was not offered)
     plan                what the model is taken to have read, offline: a list of intents ({kind, target, item...})
     expect              handled_by (the intercept's name, or interpret), kinds (the kinds that ran, in order), first (fields of the first),
                         steps [{field: value} per step, in order], most (no more than this many steps ran), moves (destinations, in order),
@@ -139,6 +142,7 @@ class Bench:
     """One scene, re-dressed for each case: who is here, who travels with the player, where they stand, what the mentor is up to."""
 
     def __init__(self, live: bool = False, save: str = SAVE, source=None):
+        self.zone_key: bool | None = None                      # (f819) a fight's zone key for every case: None, as data has it live and as the case's reading needs it offline
         self.save = save                                       # (f365) its own save folder, so two benches may run at once (the suite runs tests in parallel)
         import simlib
         from llm import backend
@@ -149,7 +153,7 @@ class Bench:
             stub_chat = self.stub.chat
 
             def chat(**k):
-                if (k.get("format") or {}).get("title") == "ActionPlan":
+                if (k.get("format") or {}).get("title") in ("ActionPlan", "CombatIntent"):      # (f819) a fight's reading too, the zone variant under the same title
                     return backend.PASS                        # (f518) sent on to the real model by the stand-in: (f529) the server `source`
                 return stub_chat(**k)
             self.unlive = simlib.stand_in(chat=chat, name="interp_eval live", below=source)
@@ -377,11 +381,19 @@ class Bench:
         sc.act = act
         sc.free_item = lambda intent, text: rec["free"].append(intent)
         sc.after_free = lambda text: None
-        self.stub.a_CombatIntent = lambda u, k: dict(plan)
-        keyed = bool((plan or {}).get("zone"))
+        read = []
+        interpret = sc.interpret
+
+        def interpreted(text):                                                           # (f819) what the fight's reader got, live from the model
+            out = interpret(text)
+            read.append(out.model_dump(exclude_defaults=True))
+            return out
+        sc.interpret = interpreted
+        self.stub.a_CombatIntent = lambda u, k: dict(plan)                               # offline; live the stand-in passes the request on (Bench)
+        keyed = (True if (plan or {}).get("zone") else None) if self.zone_key is None and not self.live else self.zone_key
         had, was = "move_names_zone" in combat.RULES, combat.RULES.get("move_names_zone")
-        if keyed:
-            combat.RULES["move_names_zone"] = True                                       # the zone is part of the reading only with the key on
+        if keyed is not None:
+            combat.RULES["move_names_zone"] = bool(keyed)                                # the zone is part of the reading only with the key on
         try:
             import contextlib, io
             with contextlib.redirect_stdout(io.StringIO()):
@@ -396,7 +408,7 @@ class Bench:
         intents = rec["acts"] + rec["free"]
         return {"handled_by": "fight", "kinds": [i.kind for i in intents], "first": intents[0].model_dump(exclude_defaults=True) if intents else {},
                 "steps": [i.model_dump(exclude_defaults=True) for i in intents], "moves": [], "talked": [], "hire": [], "repairs": [],
-                "orders": rec["orders"], "refused": rec["refused"], "harmed": [], "raw": None, "read": None}
+                "orders": rec["orders"], "refused": rec["refused"], "harmed": [], "raw": read[:1] or None, "read": read[0] if read and self.live else None}
 
 
 def judge(got: dict, expect: dict) -> list[str]:
@@ -438,36 +450,54 @@ def judge(got: dict, expect: dict) -> list[str]:
     return bad
 
 
+def names_zone(case: dict) -> bool:
+    """(f819) A fight case whose right reading names the zone a move goes to (its plan, or the expect's first)."""
+    return fight_case(case) and bool((case.get("plan") or {}).get("zone") or ((case.get("expect") or {}).get("first") or {}).get("zone"))
+
+
+def held_off(cases: list[dict], live: bool, zone_key: bool | None = None) -> tuple[list[dict], list[dict], bool | None]:
+    """(f819) Live with the zone key off (combat.yaml move_names_zone, or the run's --zone-key), a fight case that names a zone cannot be read
+    right by any model: the zone is not offered. Those are held out of the count, and reported. Returns (the cases to read, those held out,
+    the key's state live, None offline)."""
+    if not live:
+        return cases, [], None
+    from engine import combat
+    state = bool(combat.move_names_zone() if zone_key is None else zone_key)
+    held = [c for c in cases if not state and names_zone(c)]
+    return [c for c in cases if not any(c is h for h in held)], held, state
+
+
+def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None, zone_key: bool | None = None) -> dict:
+    cases, held, state = held_off(cases, live, zone_key)
+    bench = Bench(live=live, save=save, source=source)
+    bench.zone_key = zone_key
+    try:
+        out = _scored(bench, cases, live, quiet)
+    finally:
+        bench.close()                                                # (f743) its save let go, so the next bench may clear it
+    out["zone_key"], out["not_offered"] = state, [c["name"] for c in held]
+    if held and not quiet:
+        print(f"not offered with the key off: {len(held)} fight case(s) that name a zone, in no count: {', '.join(c['name'] for c in held)}")
+    return out
+
+
 def group_of(case: dict) -> str:
+
     """What a case is about, for the table by kind: the intercept it expects, else the first kind it expects."""
     e = case.get("expect") or {}
     if fight_case(case):
-        return "fight"                                                # (f818) a line said in a fight, read by the fight's own reader
+        return "fight:zone" if names_zone(case) else "fight"           # (f818) a line said in a fight, read by the fight's own reader; (f819) one that names a zone apart: it is readable only with the key on
     if e.get("handled_by") and e["handled_by"] != "interpret":
         return f"intercept:{e['handled_by']}"
     kinds = e.get("kinds") or []
     return kinds[0] if kinds else ("move" if e.get("moves") else "other")
 
 
-def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None) -> dict:
-    unread = [c["name"] for c in cases if live and fight_case(c)]    # (f818) a fight's reading is not sent to the model yet (row 3b): not counted
-    cases = [c for c in cases if c["name"] not in unread]
-    bench = Bench(live=live, save=save, source=source)
-    try:
-        out = _scored(bench, cases, live, quiet)
-    finally:
-        bench.close()                                                # (f743) its save let go, so the next bench may clear it
-    out["unread"] = unread
-    if unread and not quiet:
-        print(f"{len(unread)} fight case(s) set aside, not read by the model and not counted: {', '.join(unread)}")
-    return out
-
-
-def reading_has(raw, recorded: list[dict]) -> bool:
+def reading_has(raw, recorded, fight: bool = False) -> bool:
     """(f818) An account's recorded reading is the model's: the same steps in number and kind, and every field the account names in the
     step it names (a field the account does not name is free)."""
-    held = [shaped(s) for s in (raw or [])]
-    rec = [shaped(r) for r in recorded]
+    held = [shaped(s, fight) for s in (raw or [])]
+    rec = [shaped(r, fight) for r in ([recorded] if isinstance(recorded, dict) else recorded)]       # (f819) a fight's reading is one intent
     return len(held) == len(rec) and all(m.get("kind") == r.get("kind") and all(k in m and str(m[k]).lower() == str(v).lower() for k, v in r.items())
                                          for m, r in zip(held, rec))
 
@@ -497,7 +527,7 @@ def known_misreads(cases: list[dict], outcomes: dict) -> dict:
         elif o.get("raw") is None:
             still.append({"name": c["name"], "how": "taken", "by": o.get("handled_by", "?"), "mended": False})
         else:
-            again = same_reading(o["raw"], m["reading"], fight_case(c)) if m["record"] == "turn_row" else reading_has(o["raw"], m["reading"])
+            again = same_reading(o["raw"], m["reading"], fight_case(c)) if m["record"] == "turn_row" else reading_has(o["raw"], m["reading"], fight_case(c))
             if again or judge_raw(o["raw"], c.get("expect") or {}):
                 still.append({"name": c["name"], "how": "again" if again else "different", "mended": not o["bad"]})
             else:
@@ -645,6 +675,8 @@ if __name__ == "__main__":
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--only", default="")
     ap.add_argument("--also", default="", help="(f818) another cases file read beside the corpus, offline, --live and --harmless (data/replay/interp_cases_pending.yaml)")
+    ap.add_argument("--zone-key", choices=("on", "off"), default="", help="(f819) a fight's zone key (combat.yaml move_names_zone) for this run's fight lines, "
+                    "live too: on offers the zones a move may go to; unset, the key is as data has it")
     ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")
@@ -683,7 +715,8 @@ if __name__ == "__main__":
         sys.exit(1 if h["faults"] or h["failed"] else 0)
     server = runtime_cli.load(a) if a.live else None            # (f529) the game's own server, as the game starts it
     try:
-        out = evaluate(cases, live=a.live, source=server.source if server is not None else None)
+        out = evaluate(cases, live=a.live, source=server.source if server is not None else None,
+                       zone_key={"on": True, "off": False}.get(a.zone_key))
     finally:
         if server is not None:
             server.close()

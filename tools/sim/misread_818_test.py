@@ -139,7 +139,7 @@ fixtures = [fx_zone, fx_guard, fx_order, fx_aim, fx_refused]
 check("the fixtures are well formed", interp_eval.problems(fixtures) == [], interp_eval.problems(fixtures))
 out = interp_eval.evaluate(fixtures, quiet=True, save="misread_818")
 check("a move to a zone, a guard, an order to a companion, the foe the words name, and a move refused before the round all read right",
-      out["wrong"] == [] and out["by_kind"].get("fight") == f"{len(fixtures)}/{len(fixtures)}", (out["wrong"], out["by_kind"]))
+      out["wrong"] == [] and out["by_kind"].get("fight") == f"{len(fixtures) - 1}/{len(fixtures) - 1}" and out["by_kind"].get("fight:zone") == "1/1", (out["wrong"], out["by_kind"]))
 b = interp_eval.Bench(save="misread_818")
 try:
     asked = []
@@ -189,9 +189,12 @@ check("the synthetic cases are well formed", interp_eval.problems([one, mended, 
 SAYS = {pull["text"]: pull["misread"]["reading"], wedge["text"]: wedge["plan"], road["text"]: [{"kind": "talk", "target": "m1", "speech": "x"}],
         fire["text"]: fire["plan"]}
 asked_live = []
+FIGHT_SAYS = {fx_guard["text"]: fx_guard["plan"], fx_aim["text"]: fx_aim["plan"]}        # (f819) a fight's reading is the bare intent
 def model(**k):
     asked_live.append((k.get("format") or {}).get("title"))
     text = k["messages"][-1]["content"]
+    if asked_live[-1] == "CombatIntent":
+        return types.SimpleNamespace(done_reason="stop", message=types.SimpleNamespace(content=json.dumps(next((v for l, v in FIGHT_SAYS.items() if l in text), {"kind": "flee"}))))
     for line, steps in SAYS.items():
         if line in text:
             return answer_of(steps)
@@ -202,7 +205,7 @@ def live(cs):
         return interp_eval.evaluate(cs, live=True, save="misread_818", source=backend.StandIn(chat=model, name="the model")), printed.getvalue()
 def rows(k):
     return [(s["name"], s["how"], s["mended"]) for s in k["still"]]
-got, text = live([pull, wedge, one, mended, other, hunt] + fixtures[:2])
+got, text = live([pull, wedge, one, mended, other, hunt, fx_guard, fx_aim])
 k = got["known_misreads"]
 check("live: a turn_row misread returned exactly, an account's one talk returned, a recorded reading a repair mends, a wrong reading a repair mends, and a line taken before the model",
       rows(k) == [(pull["name"], "again", False), ("one_talk_synth", "again", False), ("mended_synth", "again", True), ("mended_other_synth", "different", True),
@@ -213,9 +216,9 @@ check("...the run prints the counts, each by name, with its own words for a line
       "known misreads: 5 still misread, 1 now read right" in text and "taken before the model (handled_by mentor_hunt)" in text
       and "the model returned the recorded misread again" in text and "the model returned a different wrong reading" in text, text[-1100:])
 check("...the pass rate counts them like any other case: a misread case read wrongly is wrong", pull["name"] in got["wrong"] and wedge["name"] not in got["wrong"]
-      and got["cases"] == 6, got["wrong"])
-check("...a fight's case is not sent to the model yet (row 3b): set aside by name, not counted, the stand-in never asked its reading",
-      got["unread"] == [c["name"] for c in fixtures[:2]] and "CombatIntent" not in asked_live, (got["unread"], set(asked_live)))
+      and got["cases"] == 8, got["wrong"])
+check("...a fight's case is sent to the model as a line's (f819): counted by kind with the others, the stand-in asked the fight's reading and none set aside",
+      "unread" not in got and got["by_kind"].get("fight") == "2/2" and asked_live.count("CombatIntent") == 2 and got["cases"] == 8, (got.get("unread"), got["by_kind"], asked_live))
 SAYS[road["text"]] = [{"kind": "move", "destination": "parth"}, {"kind": "talk", "target": "m1", "speech": "x"}]
 two, _ = live([one])
 check("...a reading of a move and a talk is not 'ONE talk' again: the steps differ in number", rows(two["known_misreads"]) == [("one_talk_synth", "different", False)], two["known_misreads"])
@@ -239,10 +242,10 @@ try:
         gate_off = live_gate.reading(live=False)
 finally:
     plain.load_cases = was_load
-check("live_gate's reading record holds the two counts beside the share right, and how many fight cases were not read",
-      gate["known_misreads"] == {"still": 1, "right": 2} and gate["cases"] == 3 and gate["unread_fights"] == len(fixtures), gate)
-check("...a quick gate picks no fight case live cannot read, so it reads as many cases as it was asked", quick["cases"] == 3 and quick["unread_fights"] == len(fixtures), quick)
-check("...offline nothing is counted as unread and no misread is counted", gate_off["known_misreads"] is None and gate_off["unread_fights"] == 0 and gate_off["cases"] == 3 + len(fixtures), gate_off)
+check("live_gate's reading record holds the two counts beside the share right, and reads the fight cases too (f819: none set aside)",
+      gate["known_misreads"] == {"still": 1, "right": 2} and gate["cases"] == 3 + len(fixtures) - 1 and gate["not_offered"] == 1 and gate["zone_key"] is False and "unread_fights" not in gate and "fight" in gate["by_kind"], gate)
+check("...a quick gate may pick a fight case, and reads as many cases as it was asked", quick["cases"] == 3 and "unread_fights" not in quick, quick)
+check("...offline no misread is counted and every case is read", gate_off["known_misreads"] is None and gate_off["cases"] == 3 + len(fixtures), gate_off)
 
 # ---- a recorded misread fed through the engine: only what is checked is claimed
 KNOWN = {"wedging_a_bench_across_a_passage_is_one_act_no_force"}         # the known harms: this set changes only by an edit someone sees

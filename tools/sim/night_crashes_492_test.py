@@ -94,7 +94,8 @@ check("twelve turns the game failed on its own fault are named as that, not as t
       said[0] == "the game failed 12 turns in a row on its own fault (crash.log)", said[0])
 check("...a mix says how many were the game's, and the model's own silence keeps its words",
       "5 of them the game's own fault" in said[1] and said[2] == "the model stopped answering (12 turns failed in a row)", said[1:])
-check("...and each run keeps its faults in its own folder", 'config.CRASH_LOG_PATH = str(out / "crash.log")' in inspect.getsource(nightrun.main))
+check("...and each run keeps its faults in its own folder", 'config.CRASH_LOG_PATH = str(out / "crash.log")' in inspect.getsource(nightrun.own_logs)
+      and "own_logs(out)" in inspect.getsource(nightrun.main))     # (f819) the paths are one function, which the run calls and the hour's runner undoes
 shutil.rmtree(out, ignore_errors=True)
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)

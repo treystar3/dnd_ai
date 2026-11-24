@@ -92,8 +92,7 @@ def reading(live: bool, source=None, n: int = 0) -> dict:
     """The corpus read, by the real model when live: the share right, and each kind's."""
     import interp_eval
     cases = interp_eval.load_cases()
-    held = [c["name"] for c in cases if live and interp_eval.fight_case(c)]       # (f818) a fight's reading is not sent to the model yet (row 3b)
-    cases = [c for c in cases if c["name"] not in held]                           # so none is picked for a quick gate: it would read fewer than asked
+    cases, held, state = interp_eval.held_off(cases, live)                        # (f819) a fight case that names a zone is not offered with the key off: in no count
     if n:
         cases = pick_cases(cases, n, interp_eval.group_of)
     got = interp_eval.evaluate(cases, live=live, quiet=True, source=source)
@@ -103,7 +102,7 @@ def reading(live: bool, source=None, n: int = 0) -> dict:
             "by_kind": {k: {"right": r, "of": t} for k, (r, t) in by_kind.items()},
             "model_failed": got["model_failed"], "repairs": sum(got["repairs"].values()), "wrong": sorted(got["wrong"] + got["owed"]),
             "known_misreads": ({"still": len(got["known_misreads"]["still"]), "right": len(got["known_misreads"]["right"])} if live else None),
-            "unread_fights": len(held)}   # (f818) counted, so the gate's record shows what live did not read
+            "zone_key": state, "not_offered": len(held)}                          # (f819) which state the key was in, and what that left out
 
 
 def load_script(path: Path = SCRIPT) -> dict:
@@ -342,8 +341,8 @@ def report(m: dict, bad: list[str], F: dict, about: dict) -> str:
     out += ["", f"The model gave no usable reading for {r['model_failed']} cases; repairs fired {r['repairs']} times.", ""]
     if r.get("known_misreads"):                                    # (f818) the marked lines, counted by the same run
         out += [f"Known misreads (cases marked with what the model returned): {r['known_misreads']['still']} still misread, {r['known_misreads']['right']} now read right.", ""]
-    if r.get("unread_fights"):
-        out += [f"{r['unread_fights']} fight cases were not read by the model (row 3b) and are in no count above.", ""]
+    if r.get("not_offered"):
+        out += [f"Not offered with the key off: {r['not_offered']} fight cases that name a zone (combat.yaml move_names_zone is off): in no count above.", ""]
     out += ["## Time, by the turn's shape", "", "| Shape | Lines | Median s | 95th s |", "|---|---|---|---|"]
     out += [f"| {k} | {v['n']} | {v['median']:g} | {v['p95']:g} |" for k, v in t["by_shape"].items()]
     out += ["", f"All lines: median {show(t['median_seconds'])} s. The model failed {t['model_failed']} lines.", "",
