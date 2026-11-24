@@ -12,7 +12,7 @@ import random
 import re
 from dataclasses import dataclass, field as dataclass_field
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NamedTuple
 
 import yaml
 from core import yamlio
@@ -2884,15 +2884,14 @@ def retreat(combat: Combat, f: Fighter, rng: random.Random) -> str:
     """Backing away from the fight, priced (the movement law): free and clean behind your own working line; otherwise it costs the
     action, everyone on you gets a parting blow as you pull away, and the fast simply follow. Returns the story."""
     from engine import battlefield as bf
-    on_me = bf.engaged(combat, f)
-    covered = any(not bf.hostile(f, o) and bf.can_hold(o) and o is not f for o in bf.standing(combat, f.zone_id)) \
-        or "sure_footed" in mechanics(f, combat)
-    if on_me and not covered:
-        for e in on_me:
-            if f.alive:
-                tell(combat, f"{who(e)} {vb(e, 'strike', 'strikes')} at {who(f)} as {vb(f, 'you pull', 'they pull')} away (a parting blow)")
-                apply_damage(combat, e, f, RULES["damage"]["multiplier"]["basic"], "cuts at the retreating", rng,
-                             can_cleave=False, can_riposte=False, can_flurry=False)
+    from engine import ways
+    leave = ways.leaving(combat, f.id)                   # (f814) who strikes as they go is the move's rule
+    on_me = [combat.get(i) for i in leave.on_me]
+    for e in [combat.get(i) for i in leave.parting]:
+        if f.alive:
+            tell(combat, f"{who(e)} {vb(e, 'strike', 'strikes')} at {who(f)} as {vb(f, 'you pull', 'they pull')} away (a parting blow)")
+            apply_damage(combat, e, f, RULES["damage"]["multiplier"]["basic"], "cuts at the retreating", rng,
+                         can_cleave=False, can_riposte=False, can_flurry=False)
     followers = [e for e in on_me if e.pace == "fast" and e.alive]
     story = bf.withdraw(combat, f) or "can fall back no further"
     for e in followers:
@@ -2911,45 +2910,56 @@ def advance_step(combat: Combat, f: Fighter, target: Fighter | None) -> str:
     """The free step toward the fight that comes with an action (the movement law). The slow have no free step: for them, moving is
     the action (the caller checks). Returns the story, '' when there was nothing to close."""
     from engine import battlefield as bf
-    from engine import combat_perks
-    if target is None or f.pace == "slow" or combat_perks.pinned(combat, f):
+    from engine import ways
+    if target is None or ways.advance(combat, f.id) != "step":       # (f814) the step's rule: none in slow armor or pinned
         return ""
     before = f.zone_id
     story = bf.approach(combat, f, target, hard_ok=False)
     return story if (story or f.zone_id != before) else ""
 
 
+def no_high_ground(f: Fighter) -> str:
+    """(f814) The words for high ground asked for where there is none: the round's telling, and the refusal before a round."""
+    return f"{who(f)} {vb(f, 'look', 'looks')} for higher ground, but this place offers none"
+
+
 @one_action
 def act_move(combat: Combat, f: Fighter, how: str, target: Fighter | None) -> None:
     from engine import battlefield as bf
     f.move_round = combat.round
-    field = combat.battlefield
     if how == "high_ground":
-        here = field.zones.get(f.zone_id) if field else None
-        high = next((z for z in field.adjacent(f.zone_id) if field.zones[z].has("elevated")), None) if field else None
-        from engine import facts
-        if here is not None and here.has("elevated"):
+        from engine import facts, ways
+        high = ways.high_ground(combat, f.id)            # (f814) where high ground is: the move's rule
+        if high and high == f.zone_id:
             bf.gain(f, "elevated")
-            facts.write(combat, "move", f, None, "high_ground", figures={"to": f.zone_id})       # (f810) up, in the zone it is in
+            facts.write(combat, "move", f, None, "high_ground", figures={"to": f.zone_id}, line=f"{f.name} takes the high ground")
         elif high:
+            before = f.zone_id
             bf.enter_zone(combat, f, high)
+            facts.write(combat, "move", f, None, "frozen" if f.zone_id == before else "high_ground",    # (f814) a climb frozen in place
+                        figures={"from": before, "to": f.zone_id} if f.zone_id == before else {"to": f.zone_id},
+                        line=f"{f.name} takes the high ground")
         else:
             facts.write(combat, "move", f, None, "none_here", line=f"{f.name} looks for high ground, but there is none here")   # (f810)
-            tell(combat, f"{who(f)} {vb(f, 'look', 'looks')} for higher ground, but this place offers none")
+            tell(combat, no_high_ground(f))
             return
-        combat.log.append(f"{f.name} takes the high ground")
         tell(combat, f"{who(f)} {vb(f, 'scramble', 'scrambles')} up to higher ground")
     elif how == "back":
         story = retreat(combat, f, streams.keyed("retreat", f.id, combat.serial, combat.round))   # (f501) its own die, never seeded by what was logged
         from engine import facts
-        facts.write(combat, "move", f, None, "fell_back", figures={"to": f.zone_id}, line=f"{f.name} falls back")    # (f810)
+        held = story == bf.FROZEN                        # (f814) frozen: it did not move
+        facts.write(combat, "move", f, None, "frozen" if held else "fell_back",
+                    figures={"from": f.zone_id, "to": f.zone_id} if held else {"to": f.zone_id}, line=f"{f.name} falls back")    # (f810)
         tell(combat, f"{who(f)} {story}")
     else:
         tgt = target or (bf.closest(combat, f, combat.enemies()) if combat.enemies() else None)
         if tgt is not None:
+            before = f.zone_id
             story = bf.approach(combat, f, tgt) or "presses in"
-            from engine import facts
-            facts.write(combat, "move", f, tgt, "closed_in", figures={"to": f.zone_id}, line=f"{f.name} closes in")    # (f810)
+            from engine import facts, ways
+            held = ways.stood(combat, f.id, before, tgt.id)     # (f814) frozen: a crossing that did not happen
+            facts.write(combat, "move", f, tgt, "frozen" if held else "closed_in",
+                        figures={"from": before, "to": f.zone_id} if held else {"to": f.zone_id}, line=f"{f.name} closes in")    # (f810)
             tell(combat, f"{who(f)} {story}")
 
 
@@ -3399,29 +3409,64 @@ def coverer_for(combat: Combat, target: Fighter) -> Fighter | None:
                  and not ({"stunned", "prone"} & set(x.statuses))), None)
 
 
+class WindUp(NamedTuple):
+    """(f814) A stored wind-up as its rule reads it now. meant: the one it was aimed at; taker: who it falls on (the coverer when one
+    stands in meant's zone, else meant; '' when meant is gone); cover: that coverer ('' none); lands_round: the round it comes down;
+    now: what it would do were it resolved now (landed, taken, moved, out_of_reach, gone); dodge: the taker's moving this round while
+    not engaged with the winder makes it miss (slow armor cannot, unless read_the_wind)."""
+    by: str
+    meant: str
+    taker: str
+    cover: str
+    lands_round: int
+    now: str
+    dodge: bool
+
+
+def wind_up(combat: Combat, by_id: str) -> WindUp | None:
+    """(f814) The wind-up's rule: what resolve_telegraph decides, and what the pane's "Coming" says. None when it holds none."""
+    from engine import battlefield as bf
+    e = combat.get(by_id)
+    wound = e.winding if e is not None else None
+    if not wound:
+        return None
+    meant, at = wound.get("target", ""), wound.get("round", -9)
+    t = combat.get(meant)
+    if t is None or not t.alive or t.fled:
+        return WindUp(e.id, meant, "", "", at + 1, "gone", False)
+    cover = coverer_for(combat, t)
+    taker = cover or t
+    dodge = taker.pace != "slow" or "read_the_wind" in mechanics(taker, combat)
+    if taker.move_round >= at and taker.id not in e.engaged_with and dodge:
+        now = "moved"
+    elif not bf.attack_access(combat, e, taker).ok:
+        now = "out_of_reach"
+    else:
+        now = "taken" if taker is not t else "landed"
+    return WindUp(e.id, meant, taker.id, cover.id if cover is not None else "", at + 1, now, dodge)
+
+
 def resolve_telegraph(combat: Combat, e: Fighter, rng: random.Random) -> None:
     """The wound-up blow lands, or finds air: gone if the target is down or out of reach (they read it and were not there - the brute
-    is left open), taken by whoever interposed, otherwise it falls at full weight."""
+    is left open), taken by whoever interposed, otherwise it falls at full weight. (f814) What it does is wind_up's to say."""
     from engine import battlefield as bf
     from engine import facts
-    wound = e.winding
+    w = wind_up(combat, e.id)
     e.winding = {}
-    t = combat.get(wound.get("target", ""))
-    if t is None or not t.alive or t.fled:
+    t = combat.get(w.meant)
+    if w.now == "gone":
         leave_open(combat, e)
         facts.write(combat, "winding", e, t, "missed", why="gone", line=f"{e.name}'s great blow finds nothing")      # (f810)
         tell(combat, f"the blow {who(e)} wound up falls on empty ground - {who(e)} {vb(e, 'are', 'is')} left open")
         return
-    cover = coverer_for(combat, t)
     meant = t
-    if cover is not None:
+    if w.cover:
+        cover = combat.get(w.cover)
         tell(combat, f"{who(cover)} {vb(cover, 'step', 'steps')} into the blow meant for {who(t)}")
         t = cover
-    stepped_out = t.move_round >= wound.get("round", -9) and t.id not in e.engaged_with \
-        and (t.pace != "slow" or "read_the_wind" in mechanics(t, combat))
-    if stepped_out or not bf.attack_access(combat, e, t).ok:
+    if w.now in ("moved", "out_of_reach"):
         leave_open(combat, e)
-        facts.write(combat, "winding", e, t, "missed", why="moved" if stepped_out else "out_of_reach",            # (f810)
+        facts.write(combat, "winding", e, t, "missed", why=w.now,                                                  # (f810)
                     line=f"{e.name}'s great blow finds air: {t.name} is not there")
         tell(combat, f"the great blow falls where {who(t)} stood a moment ago and finds air - {who(e)} {vb(e, 'are', 'is')} wide open")
         return
@@ -3657,6 +3702,21 @@ def ensure_field(fight: Combat) -> None:
         from engine import battlefield as bf
         fight.battlefield = battlefield_builder.duel_ground()
         bf.place_fighters(fight)
+
+
+def turn_begun(combat: Combat, fid: str, rng: random.Random, again: bool = False) -> Combat | None:
+    """(f814) The fight as this fighter's turn will find it, its start played on a copy with the turn's own die; None if no move follows."""
+    held = streams.snapshot()
+    try:
+        c = copy.deepcopy(combat, {id(combat.facts): []})
+        c.record = False
+        die = copy.deepcopy(rng)                          # the turn's own die, its next rolls, drawn on the copy alone
+        f = c.get(fid)
+        if f is None or (not again and not start_turn(f, c, die)):
+            return None
+        return None if c.over or not f.alive or f.fled else c
+    finally:
+        streams.restore(held)
 
 
 def simulate(combat: Combat, rng: random.Random, max_rounds: int = 60) -> Combat:

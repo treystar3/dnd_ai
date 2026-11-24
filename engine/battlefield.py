@@ -506,6 +506,12 @@ def to_row(fight, f, row: str) -> None:
 
 
 BREACH = "slips past the line"
+FROZEN = "cannot move: frozen to the ground"            # Frostweld (f268); (f814) also the refusal's words before a round
+
+
+def next_toward(bf, a: str, b: str, hard_ok: bool = True) -> str:
+    """(f814) The joined zone one step nearer b from a ('' when none is): the way an approach takes, read by engine/ways.py too."""
+    return next((z for z in bf.adjacent(a) if bf.steps(z, b) < bf.steps(a, b) and (hard_ok or not bf.hard(a, z))), "")
 
 
 def approach(fight, att, dfn, hard_ok: bool = True) -> str:
@@ -515,13 +521,12 @@ def approach(fight, att, dfn, hard_ok: bool = True) -> str:
     bf = fight.battlefield
     att.move_round = fight.round
     if bf is not None and att.zone_id != dfn.zone_id:
-        path = [z for z in bf.adjacent(att.zone_id) if bf.steps(z, dfn.zone_id) < bf.steps(att.zone_id, dfn.zone_id)
-                and (hard_ok or not bf.hard(att.zone_id, z))]
-        if not path:
+        step = next_toward(bf, att.zone_id, dfn.zone_id, hard_ok)
+        if not step:
             return ""
-        hard_way = bf.hard(att.zone_id, path[0])
-        enter_zone(fight, att, path[0])
-        return f"{'struggles across to' if hard_way else 'crosses to'} {bf.zones[path[0]].name}"
+        hard_way = bf.hard(att.zone_id, step)
+        enter_zone(fight, att, step)
+        return f"{'struggles across to' if hard_way else 'crosses to'} {bf.zones[step].name}"
     if protected(fight, dfn) and not engaged_pair(att, dfn):
         if not hard_ok:
             return ""                                     # a line is never slipped in stride: breaching is the work of an action
@@ -555,20 +560,19 @@ def withdraw(fight, f) -> str:
     bf = fight.battlefield
     f.move_round = fight.round
     if "frostwelded" in getattr(f, "statuses", {}):
-        return "cannot move: frozen to the ground"      # Frostweld (f268)
+        return FROZEN
+    from engine import ways
+    if ways.one(fight, f.id) is None:
+        return ""                                       # (f814) not in this fight: nowhere to fall back to
     release(fight, f)
     from engine import spellcraft as _scm
     _scm.on_move(fight, f)
-    if bf is not None and any(hostile(f, o) for o in standing(fight, f.zone_id)):
-        calmer = [z for z in bf.adjacent(f.zone_id) if not any(hostile(f, o) for o in standing(fight, z))]
-        if f.row != "back" and any(not hostile(f, o) and can_hold(o) for o in standing(fight, f.zone_id)):
-            to_row(fight, f, "back")
-            return "falls back behind the line"
-        if calmer:
-            enter_zone(fight, f, calmer[0])
-            return f"falls back to {bf.zones[calmer[0]].name}"
+    to, how = ways.back_to(fight, f.id)                  # (f814) where falling back goes is the move's rule
+    if how == "calmer":
+        enter_zone(fight, f, to)
+        return f"falls back to {bf.zones[to].name}"
     to_row(fight, f, "back")
-    return "falls back, opening distance"
+    return "falls back behind the line" if how == "behind_line" else "falls back, opening distance"
 
 
 def validate(fight) -> list[str]:

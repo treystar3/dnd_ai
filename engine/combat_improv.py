@@ -124,10 +124,10 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
         if partial:
             bf.gain(p, "exposed")
     elif effect == "gain_position":
+        from engine import ways
         field = fight.battlefield
-        here = field.zones.get(p.zone_id) if field else None
-        high = next((z for z in field.adjacent(p.zone_id) if field.zones[z].has("elevated")), None) if field else None
-        if here is not None and here.has("elevated") or not field:
+        high = ways.high_ground(fight, p.id)                     # (f814) where high ground is: the move's rule
+        if not field or (high and high == p.zone_id):
             bf.gain(p, "elevated")
         elif high and not partial:
             bf.enter_zone(fight, p, high)

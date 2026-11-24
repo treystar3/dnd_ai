@@ -270,7 +270,7 @@ def play_case(game, stub, case: dict, sink: dict) -> None:
             live["fight"] = f1
             seen_ids |= {x.id for x in f1.fighters}
             new = [x for x in getattr(f1, "facts", []) if x.n > n0]
-            played = f1.round != round0 or f1.over or bool(new)
+            played = f1.round != round0 or f1.over or bool(new)     # (f814) a move refused before its round plays none: no turn to answer
             sink["lines"] = sink.get("lines", 0) + 1
             sink["facts"] = sink.get("facts", 0) + len(new)
             for x in new:

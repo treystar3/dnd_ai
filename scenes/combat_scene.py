@@ -633,19 +633,19 @@ class CombatScene:
             return
         orders = self.orders_in(text)
         if orders:
+            mine = self.own_part(text, orders[0][0])          # (f814) read before the order's write; own_part reads the order only when no companion stands
+            own = self.interpret(mine) if mine and self.ws.combat is self and not f.over else None
             given = None
             for k, o in enumerate(orders):                   # (f649) a refused order lets the next be given; one already given ends it
                 done = self.give_orders(*o)
                 if done is None or done:
                     given = k if done else None
                     break
-            order = orders[given if given is not None else 0]
             waiting = [a.name.split()[0] for o in orders[given + 1:] for a in o[0]] if given is not None else []
             if waiting:                                      # (f649) one order a turn: the others are said to wait, not dropped unsaid
                 console.note(f"One order a turn: {' and '.join(dict.fromkeys(waiting))} will have to wait for the next.")
-            mine = self.own_part(text, order[0])
-            if mine and self.ws.combat is self and not f.over:      # (f406) "Jorn, heal yourself. I use spark bolt": both are done
-                self.act(self.interpret(mine), mine)
+            if own is not None and self.ws.combat is self and not f.over:      # (f406) "Jorn, heal yourself. I use spark bolt": both are done
+                self.act(own, mine)
             return
         intent = self.interpret(text)
         self.act(intent, text)
@@ -715,6 +715,8 @@ class CombatScene:
             self.free_item(intent, text)
             self.after_free(text)
             return
+        if self.refusal(intent, text):
+            return
         intent = self.aim(intent, text)
         standing = {e.id for e in f.fighters if e.side == "enemy" and e.alive}
         effect = ""
@@ -724,6 +726,8 @@ class CombatScene:
         outcome = self.service.round(f, RoundIntent.of(intent, text, effect=effect))   # (f503) the round itself: the service's
         for note in outcome.notes:
             console.note(note)
+        if outcome.kind == "refused":                          # (f814) a move refused before the round: no round, nothing to tell
+            return
         if outcome.kind == "talk":                             # words are a free action: the fight waits for the player's real move afterwards
             self.talked(outcome, text)
             return
@@ -747,6 +751,15 @@ class CombatScene:
         else:
             self.show()
             self.ws.store.save_combat(self.to_json())
+
+    def refusal(self, intent, text: str) -> bool:
+        """(f814) A move the acting fighter cannot make (FightService.refused): said, and True, before aim speaks or a round is played."""
+        if getattr(intent, "kind", "") != "move":
+            return False
+        why = self.service.refused(self.fight, RoundIntent.of(self.aim(intent, text, say=False), text))
+        if why:
+            console.note(why)
+        return bool(why)
 
     def talk(self, intent, target, text: str) -> None:
         """Words are a free action: the fight waits for the player's real move afterwards. (f503) The service tries them (a Challenger's
@@ -914,7 +927,7 @@ class CombatScene:
                 and re.search(rf"(?<![\w']){re.escape(e.name.lower())}(?![\w'])", low)]
         return hits[0] if len(hits) == 1 else None
 
-    def aim(self, intent, text: str):
+    def aim(self, intent, text: str, say: bool = True):
         """(f659) The foe the player names is the target, whatever the reading said ("Guard Breaker on wolf 2" struck wolf 3); one already
         down or gone is said to be, with the foe turned on instead. A step aimed at a companion or the player is left alone."""
         f = self.fight
@@ -930,7 +943,8 @@ class CombatScene:
         other = battlefield.closest(f, f.player, f.enemies())
         if other is None:
             return intent
-        console.note(f"{named.name[:1].upper() + named.name[1:]} is already {'gone' if named.fled else 'down'}: you turn on {other.name} instead.")
+        if say:                                             # (f814) not said when only asked, before a refusal
+            console.note(f"{named.name[:1].upper() + named.name[1:]} is already {'gone' if named.fled else 'down'}: you turn on {other.name} instead.")
         return intent.model_copy(update={"target": other.id})
 
     def past_item(self, text: str) -> str:

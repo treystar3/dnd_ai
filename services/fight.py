@@ -121,7 +121,8 @@ class RoundIntent:
 @dataclass
 class RoundOutcome:
     """kind: 'round' (a round fought to its end), 'free' (a movement used on its own: the action is still the player's to take, no round
-    passed), 'talk' (words, a free action; `problem` says why they could not be tried). `notes` are the lines for the player, in order;
+    passed), 'talk' (words, a free action; `problem` says why they could not be tried), 'refused' (f814: a move the fighter cannot make,
+    said in `notes`; no round played, nothing changed). `notes` are the lines for the player, in order;
     `killed` the hires who died this round, (member, by whose blow), their deaths decided and published already."""
     kind: str
     notes: list
@@ -406,6 +407,9 @@ class FightService:
         hires who went down decided. Words are a free action (kind 'talk'); so is a movement used on its own (kind 'free')."""
         f = fight
         p = (f.get(intent.actor) if intent.actor else None) or f.player
+        why = self.refused(f, intent)
+        if why:                                           # (f814) a move the fighter cannot make: said, and no round is played
+            return RoundOutcome("refused", [why], [])
         notes: list[str] = []
         f.log, f.story, f.hits, f.told = [], [], [], []
         facts.trim(f)                                      # (f809) the fight's facts held to their cap, at the turn's start only
@@ -479,6 +483,28 @@ class FightService:
         killed = self.hires_down(f)
         self._publish(RoundFought(minute=self.now(), serial=f.serial, round=f.round, over=f.over))
         return RoundOutcome("round", notes, killed, over=f.over)
+
+    def refused(self, f: combat.Combat, intent: RoundIntent) -> str:
+        """(f814) Why the acting fighter cannot make this move as its action, asked of the turn as it will begin; '' when it can or may."""
+        from engine import ways
+        if intent.kind != "move" or intent.movement:
+            return ""
+        p = (f.get(intent.actor) if intent.actor else None) or f.player
+        if p is None:
+            return ""
+        aim = f.get(intent.target) if intent.target else None
+        if not aim or not any(e is aim for e in f.enemies()):
+            aim = battlefield.closest(f, p, f.enemies())
+        if intent.move != "high_ground" and not ways.frozen(p) and not p.curses:
+            return ""                                     # closing in or back fails only frozen, and only a curse's blow freezes at a turn's start
+        begun = combat.turn_begun(f, p.id, self.dice, again=bool(p.counters.get("acting_again")))
+        if begun is None:
+            return ""
+        w = ways.form_way(begun, p.id, intent.move or "closer", aim.id if aim is not None else "")
+        if w.ok or w.why not in ("no_high_ground", "frozen"):
+            return ""
+        said = combat.no_high_ground(p) if w.why == "no_high_ground" else f"{combat.who(p)} {battlefield.FROZEN}"
+        return said[:1].upper() + said[1:] + "."
 
     def _talk(self, f: combat.Combat, p, target, intent: RoundIntent) -> RoundOutcome:
         """Words are a free action: the fight waits for the player's real move afterwards. Challenger: the words were a call to single
@@ -644,30 +670,40 @@ class FightService:
         bf = battlefield
         if not intent.step or intent.kind in ("move", "flee", "talk"):
             return False
+        from engine import ways
         if intent.step == "advance":
             if target is not None and bf.attack_access(f, p, target).ok:
                 return False                              # (f670) already in reach: no step to take, and the round is the blow's
-            if p.pace == "slow":
+            before = p.zone_id
+            if ways.advance(f, p.id) == "action":         # (f814) the step's rule
                 story = (bf.approach(f, p, target) if target else "") or "moves up"
-                f.log.append(f"{p.name} {story}")
+                self.stepped(f, p, target, before, "closed_in", f"{p.name} {story}")
                 combat.tell(f, f"in that armor, moving is the work of the round: you {story} and ready yourself")
                 return True
             story = combat.advance_step(f, p, target)
             if story:
-                f.log.append(f"{p.name} {story}")
+                self.stepped(f, p, target, before, "closed_in", f"{p.name} {story}")
                 combat.tell(f, f"you {story}")
             return False
-        covered = any(not bf.hostile(p, o) and bf.can_hold(o) for o in bf.standing(f, p.zone_id))
-        threatened = bool(bf.engaged(f, p)) or any(bf.hostile(p, o) for o in bf.standing(f, p.zone_id))
-        if (covered or not threatened) and p.pace != "slow":
+        before = p.zone_id
+        if ways.leaving(f, p.id).step_free:               # (f814) the step back's rule: free behind a line of its own side
             story = bf.withdraw(f, p)
-            f.log.append(f"{p.name} {story}")
+            self.stepped(f, p, None, before, "frozen" if story == bf.FROZEN else "fell_back", f"{p.name} {story}")
             combat.tell(f, f"you {story}")
             return False
         story = combat.retreat(f, p, self.dice)
-        f.log.append(f"{p.name} {story}")
+        self.stepped(f, p, None, before, "frozen" if story == bf.FROZEN else "fell_back", f"{p.name} {story}")
         combat.tell(f, f"backing away is the work of the round: you {story}")
         return True
+
+    @staticmethod
+    def stepped(f: combat.Combat, p, target, before: str, result: str, line: str) -> None:
+        """(f814) A step's fact, with the words the log has always had: what it came to, frozen when the fighter did not move."""
+        from engine import ways
+        if result == "frozen" or ways.stood(f, p.id, before, target.id if target is not None else ""):
+            facts.write(f, "move", p, target, "frozen", figures={"from": before, "to": p.zone_id}, line=line)
+        else:
+            facts.write(f, "move", p, target, result, figures={"to": p.zone_id}, line=line)
 
     # ---------- a draught
 
