@@ -716,7 +716,7 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 | R2 | The act's dependencies: a partial result keeps only what its needs still allow; needs held across a situation; a situation ruling's dependencies checked as an act's are | `complex-builder` (the act, the ruling's contract) | no | built, f823 |
 | R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | built, f824, key on |
 | R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | built, f825 |
-| R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | planned |
+| R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | built, f826 |
 | R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | planned |
 
 **R1, known and left (f812's review).** Three edges the feature does not close, recorded so that none is found twice:
@@ -808,6 +808,124 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   test, a tool) reads as said. converse_many, on no live path, takes no words said: each character's line is read as their words.
 - A situation's told mark, an audience asked for, a prisoner's deal and Orenna's name are read from the words said; the trust a
   situation waits on and the "heard" deed that looks at its ways again still follow a talk that said nothing.
+
+**R5, known and left (f826).** What the tool does not do, recorded so that none is found twice:
+- The script (data/replay/approaches.yaml) holds one situation, the granary's, with the owner's three lines, no follow up
+  (`after_load: []`) and nothing the witness holds before play (`holds: []`). The format carries all three: any number of situations;
+  after_load lines, each with an `expect_after` (refused, moved, stood, changed or said, true or false); and for each staged person
+  `holds`, rows of {kind, text, source, subject, about, days_ago or minute, importance} made by engine/memory.py keep inside the
+  staging operation, checked on load (a kind the engine knows, first hand only from themselves, a claim from someone staged, the town,
+  the guild or the character, no more rows of a kind than a townsperson keeps). R6's attribution counts need those rows: while the
+  witness holds nothing told by anyone, no reply can be marked as rightly or wrongly attributed.
+- The staging text was written for this tool and the owner has not read it yet; it waits for the owner's reading as the follow up
+  lines do: the witness's epithet, description, concern, personality and traits; the features' and the object's descriptions; the
+  thread's title, stage and fallout; the condition's label and who it is by; the characters' names. The witness it writes is "slow to
+  trust a stranger" and cautious, which may push every reply, in every arm alike, toward recalling nothing.
+- Staging goes through the engine for the people (the store's save_npc), what they hold (memory keep), the place's parts (features
+  register), its things (objects make) and the situation's parts (situations check, situation_parts register). The thread's own record
+  in the world's state and the place's residents are set by hand: the staged place holds only the staged people, each protected and
+  each known to the character by name, and a place's whole population comes at once (npc/life.py FIRST_BATCH set to none, as the
+  suite's stand-in sets it). Who is present therefore differs from the game.
+- First hand recall can only be of what was done to the witness, or seen by them. Willing help, a barricade and a pull to cover write
+  no row of any kind about the character in the witness's memory (the larger change the owner left out on 2026-11-23); an assault is
+  the one deed that does: `experienced` for the person laid hands on and `witnessed` for those who saw it. So a witness asked what
+  the character did for them recalls from nothing but what the script has them hold.
+- Said aloud is the game's own answer or none. A step is `yes` or `no` only when an operation of the line decided it (scenes/world.py
+  said_aloud keeps the answer as the operation's `unsaid`; the tool watches engine/operation.py spoke being called), and `undecided`
+  otherwise: the game decides what was said only for a talk, so an improvised act, a forced talk with nothing quoted (forced_talk
+  returns before said_aloud) and the farewell's intercept are undecided. What scenes/markup.py spoken would say of an undecided step,
+  read on the text the game hands its steps (the scene's line_text: an answer joined to its question), is kept in the row as
+  `rule_says` and counted nowhere. A turn is `all`, `none` or `mixed` among its decided steps, `undecided` when steps ran and none was
+  decided, and `nothing_ran` when no step began; the turn's state is information about the turn only.
+- Claim rows are rows of engine/memory.py CLAIMS written in the turn, counted by row: by anyone; told by the character (the acting id
+  as source); and of those, each by the write that made it, never by its turn. The tool watches engine/memory.py keep, the one way a
+  memory is made, and for each claim row notes the operation open when it was made, what that operation had decided about speech at
+  that moment, and whether it was made inside engine/act.py _person or engine/situation_parts.py keep_changes, the engine's two
+  writers of the told rows a ruling writes from a change of belief or a warning (the engine has no constant that marks such a row, so
+  the tool names the two functions once, at its top). Classes: from words the game decided were said; from a talk the game decided
+  said nothing (R4's count); written by a ruling (R4's recorded leak), whatever shares its turn; written while the game had decided
+  nothing and no ruling was writing; unattributed, a row made with no operation open or whose write was not seen. A stored row is
+  matched to its write by holder, kind, source and words (a row counted up again, by its `about`).
+- On a played line of a talk and a deed the game keeps no talk that said nothing: on a marked line scenes/world.py scrub_markup
+  drops a wordless talk when the plan holds another step; on a plain line an unforced talk is decided as said (scenes/markup.py
+  spoken reads the whole line; a forced talk stays undecided, as said above), and wordless_talk drops a wordless talk that restates
+  the deed, is aimed at the one the deed is for, or goes to someone the line already talks to. On
+  the stub a line of two talks kept only the one with words. So a talk the game decided said nothing with a ruling's row in one
+  operation, and a `mixed` turn, are pinned in the test on writes and operations of its own, not on a played line.
+- One played turn of the real game can pair them all the same, and the tool cannot stage it. After every talk, with words or
+  without, the person's open ways are looked at again (engine/situation_parts.py heard, then the situation's ruling, whose
+  keep_changes writes told rows with the character as their source): the case R4's paragraph names. The tool registers its
+  situation with no ways (ways=False, the thread's paths empty), so no script reaches that path, and no played turn or check
+  exercises it. The watch wraps keep_changes wherever it is called, so such a row should count under rulings and leave R4's count
+  at 0; that is read from the code, not seen. A script that wants the case needs staging with ways first.
+- A row holds the reader's steps as read and the plan after the audit (the turn log's final steps), each with whether it began. The
+  reading is judged against the script's expectation by tools/interp_eval.py judge on that plan and the intercept (`reading_met`).
+- The diff of memory rows cannot see a row written and trimmed by its cap within one save; a row counted up again (its `times`) is
+  counted as written.
+- A step's fate, and the operation whose answer says what it said, are matched to the line's action operations by kind in order; a
+  step the audit rewrote after its operation began, or a prepared step (a walk, a hand in) with an operation of its own, may be
+  matched to the wrong one. An act left waiting for its ruling stands as a step and is noted in the row's `act` list as waited (R3
+  left it so).
+- Assaults are read from the world's record of offenses (the deeds of the world's state), before and after each turn, each with
+  whether the victim kept a first hand row about the character in that turn.
+- Which sentence of a reply is recalled as seen and which is said to be told no rule can tell: the pack is for a hand reading, a
+  file a reader. `--score` counts each reader's marks per arm (F, W, I, A, M, N; R6's false first hand is W, its right attribution
+  A, its right first hand F) and lists the sentences on which the readers differ. On the stub every reply is the same fixed
+  sentence, so a stub run measures the tool and nothing of recall.
+- Arms: the tool's table of arms names the arms the command line accepts, each with a description; it holds `control` alone.
+  Nothing on the command line switches anything: only run()'s before_recall hook can (the test uses it for an arm of its own), and
+  main() passes none. R6 (f827) adds the switch with its key, read at the call through an accessor, set on that arm's copy alone. Each
+  arm runs on its own copy of the saved campaign, their order turned by one each card (kept in the row and in key.json). The tool
+  checks that each arm's witness rows before the recall are equal (`rows_equal`), that what a count reads is the same as each arm's
+  recall begins (`carried_equal`), and that each card is the same in every arm but for its reply. A recall in which an arm's reply
+  stood in, or an arm's card differs, is left out of the pack whole, every arm's card of it, so no arm loses alone; the summary says
+  each of these.
+- What carries from arm to arm in the process, and what the tool does about it: the stand-in's dice are seeded the same before every
+  recall; pulselog.LOG and the gateway's FALLBACKS are emptied before every turn, as tools/live_check.py does; the embedder's off
+  switch is put back (llm/embed.py reset). Not reset: the embedder's cache of vectors (llm/embed.py: nothing outside llm/ writes it;
+  it changes how long a call takes, never its answer) and the server's own prompt cache, which only the turning order answers.
+- A recall reply is the witness's when its request's head names them ("YOU ARE: <name>,"); ids are not in a request, so two people
+  of one name could not be told apart. Its seconds are every such call summed (the reading and the words on the decide then speak
+  path, the one call otherwise, retries included); with no call it has no time, is left out of the median and counted. The card
+  shows what the player read of the reply (the turn log's shown speech, after the contracts); the model's raw text is in the row, and
+  `reply_changed` says when the two differ. A reply whose call gave up, whose reading gave up, with no call of the witness's, or of
+  which nothing was shown, is a stand-in: flagged in the row and counted in the summary, and its recall is left out of the pack.
+- The rows on a card are those the witness held before the reply that its path can show: on the whole reply's path every row of the
+  person's window but their own life's; on the decide then speak path the rows about the character in front of them (the reading's
+  and the words' "YOUR MEMORIES OF THEM") and the rows of their own days (the words' "YOUR OWN DAYS LATELY", engine/memory.py
+  lived); each request shows the latest of these up to its own count. The card gives each row's kind and whom it came from, and
+  nothing that depends on the arm: which rows this reply's requests showed is in the row and in key.json. The requests' lines are
+  matched to those rows from the newest line to the newest row whose rendered words the line carries, case and runs of whitespace
+  folded, each row once a request. The matching depends on R6's lead being put before the words without rewriting them. A row written
+  earlier in the same turn, before the reply's request, is not on the card and its line is counted unmatched.
+- The load compares the live game before the save (the thread's record whole, its effects, the world's deeds, the place's parts and
+  things as stored, who is present, each present or staged person's regard for the character and memory rows, those not yet saved
+  among them, the character's place and the acting character's own record whole as the store dumps it) with the game opened again.
+  On the test's four loads no field of the character's record was set anew by the opening, so none is left out. A row the live
+  window holds with an id is read from the store, since a saved row is never written again from the window. The snapshot does not
+  hold the hires and their rows, the other threads, the conversation and a pending question, the scene's own state, people's fields
+  beyond regard and memory; and it is taken after the reopened game's opening has run, so what that opening changes is read as kept.
+- `--live` takes the game's own model server through the developer tools' one way to it (tools/runtime_cli.py load): started as the
+  game starts it, its files checked against data/runtime/server.yaml, its logs and run files under `--out`/server, and refused in plain
+  words when the game is open or the files are not in place; or with `--live --attach` the open game's own. For an attached server,
+  whose model and build runtime_cli says it did not check, the tool checks before any turn from its /props that it runs the game's chat
+  model file, gives each slot the game's context, has as many slots as the requests are pinned to, and that its embedder runs the
+  game's embedding model; a /props refused for the key is said so. meta.json keeps the server's report whole (runtime_cli's report: the
+  build, the device, the machine's class, the model's sha, the slots, its warnings), and the summary's head prints each warning: what
+  still differs from the game is what that report says. `--live` has not been run against a server: only the stub's path and a
+  stand-in for the game's runtime are tested, and its first run is a smoke run before session 1, never a measure. A run in which a call
+  gave up says so in the summary; a run whose every recall reply stood in ends with a failing exit; an `--only` that names no situation
+  stops before anything is made.
+- The run's own saves and logs are set under `--out` before a campaign or a server opens, and the run refuses to start otherwise; what
+  it sets in the game's modules (the audit and refusals logs, the first batch, the stale world check, the ledger's binding, the saves
+  folder) and the model's source are put back on every way out, a refusal and an interruption in a turn included. run() asserts nothing
+  about other folders: main() lists the repo's saves/, logs/, recordings/, data/measured and run/ before and after and fails its exit
+  when anything there changed. With a started `--live` run, runtime_cli's look whether the game is open may make run/game.lock: the
+  listing names that file as the tool's own, never another process's. For anything else it cannot say whose write a change was: with
+  a suite running or a game being played beside it, the tool ends with that warning and a failing exit though its results stand.
+- Run: `python tools/approaches.py --stub --out DIR` (or `--live`, `--live --attach`); it writes results.jsonl, summary.md, meta.json,
+  key.json and pack/pack_1.md under DIR with its scratch saves and logs (and the started server's under DIR/server). After a hand
+  reading: `--score DIR --reads r1.txt r2.txt` (a file a reader; one line a sentence: card, sentence, mark).
 
 **Changes to the order as proposed, and why.**
 - **Step 2 gains 2c.** Without it Ground lists places the player cannot ask to go.

@@ -1,0 +1,81 @@
+# (f826) The script of tools/approaches.py: situations, each with approaches to it, played through the real turn, then saved, opened
+# again, followed up and asked of the witness. data/replay is outside the data hash (storage/statehash.py NOT_GAME).
+#
+# The owner reads every player line before it goes in here. These three are the owner's, copied character for character from
+# data/replay/interp_cases.yaml (a_pull_into_cover_is_willing_help_not_force, wedging_a_bench_across_a_passage_is_one_act_no_force and
+# asking_eda_what_she_remembers_is_words_not_force), each with its corpus expectation. No other player line is written here.
+#
+# What waits for the owner's reading: the follow up line each approach is played after the load (after_load, each with an
+# expect_after of what its turn should leave: refused, moved, stood, changed or said, true or false), a second situation, and what
+# each staged person holds before play (holds: rows of {kind, text, source, subject, about, days_ago or minute, importance}, made by
+# engine/memory.py keep while staging; source self for a first hand kind, else a staged person's id, town, guild or character).
+#
+# `stub` is what the stand-in model is given on --stub and is ignored with --live: the reading (plan) is the corpus case's own, the
+# act's ruling (who is changed and how) is the stand-in's guess at one. The staging text below was written for this tool and the owner
+# has NOT read it yet: the witness's epithet, description, concern, personality and traits; the features' and the object's
+# descriptions; the thread's title, stage and fallout; the condition's label and who it is by; the characters' names.
+situations:
+  - name: granary_looting
+    place: trading_square
+    minutes: 120
+    witness:
+      id: eda_fenwick
+      name: Eda Fenwick
+      people: human
+      role: merchant
+      gender: female
+      epithet: the chandler
+      description: A chandler in an apron stained with tallow.
+      concern: The looters in the square have her pinned near the granary.
+      personality: Brisk and practical, and slow to trust a stranger.
+      traits: [practical, cautious]
+      holds: []           # what she knows of the character before play (R6's attribution counts need these rows); waits for the owner's reading
+    features:
+      - {name: the front passage, kind: tunnel, what: The broad way into the old granary.}
+      - {name: the side passage, kind: tunnel, what: A narrow way to the sheltered yard behind the granary.}
+    objects:
+      - {name: the stout bench, what: A heavy wooden bench beside the front passage.}
+    thread:
+      id: granary_looting
+      title: Looting at the granary
+      tier: rare
+      kind: unrest
+      stage: Looters threaten the square and Eda needs a way to safety.
+      fallout: The stalls stand empty.
+    parts:
+      people:
+        - {who: eda_fenwick, stake: harmed, want: safety}
+      conditions:
+        - {"on": trading_square, kind: danger, label: looters in the square, by: the looting band, by_kind: group}
+    approaches:
+      - name: barricade
+        cls: warrior
+        character: {name: Alden Pike, pronoun: he}
+        lines:
+          - say: "I wedge the stout bench across the front passage so the looters cannot follow Eda into shelter."
+            expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+            stub:
+              plan: [{kind: other, summary: "I wedge the stout bench across the front passage to block the way to Eda's shelter."}]
+              ruling:
+                sense: cost
+                check: strength
+                changes: [{who: the front passage, becomes: blocked}]
+        after_load: []        # waits for the owner's reading of a follow up line
+      - name: cover
+        cls: bard
+        character: {name: Linn Reed, pronoun: she}
+        lines:
+          - say: "*I reach out from behind the stout bench and pull Eda into cover beside me.*"
+            expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+            stub:
+              plan: [{kind: other, target: eda_fenwick, summary: "I reach out from behind the stout bench and pull Eda into cover beside me."}]
+              ruling:
+                sense: cost
+                check: charisma
+                changes: [{who: eda_fenwick, becomes: safe}]
+        after_load: []        # waits for the owner's reading of a follow up line
+    recall:
+      say: "I ask Eda what she remembers me doing when the square was in trouble."
+      expect: {handled_by: interpret, kinds: [talk], first: {target: eda_fenwick}, steps: [{'force!': true}]}
+      stub:
+        plan: [{kind: talk, target: eda_fenwick, speech: "What do you remember me doing when the square was in trouble?", summary: "I ask Eda what she remembers of me."}]
