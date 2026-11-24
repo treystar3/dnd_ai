@@ -614,6 +614,8 @@ decision, which is how decide then speak came to sit switched off for weeks.
 | 5a, first use (against f394's adoption) | adopt, first use | adopt | made real, refused, the hand sample | session 3 |
 | 5b, who is told present | off, count, on | count | caught and caught wrongly | session 3 |
 | 6b, each tuning change | the values in data | the values before | the paired run of the segment it touches | session 3 |
+| R3, an assault needs an applied effect *(added by the owner, 2026-11-23; ships on, the owner's exception)* | off (the reader's mark alone), on | key off | the corpus's contact lines, live: willing help, resisted contact, overt coercion, force on a thing while talking, plain speech | session 1 |
+| R6, recall says who told what *(added by the owner, 2026-11-23)* | off, on | key off | R5's counting tool on the same saved memories in both arms | the session after R5 |
 
 **Every key's keep bar is written here before the key is measured (the owner's amendment, 2026-11-23),** so a session's
 decisions are mechanical and only a borderline result comes to the owner.
@@ -634,6 +636,8 @@ decisions are mechanical and only a borderline result comes to the owner.
 | 5a | By the hand sample, first use ends wrongly (made real what the place could not hold, or refused what a passage plainly presented) less often than adoption does (adopted what was only scenery, or left a presented thing unusable) | Adoption stays and first use goes |
 | 5b | More caught rightly than wrongly in the hand sample | Taken out |
 | 6b, each change | The figure the change was made to move moves that way in its segment's paired run, and none of decision 1's four counts is worse by more than borderline | The values before stand |
+| R3 *(added 2026-11-23)* | No line of willing help records an assault; no step that was refused or did not happen records one; and overt coercion records one at least as often as the share the owner names when the count is read | The key goes off and the result comes to the owner: a missed assault is the rule's known cost, and how much of it is the owner's call |
+| R6 *(added 2026-11-23)* | Fewer claims recalled as seen first hand than the control; right attribution and right first hand recall not lower by more than borderline; the replies' median time within borderline of the control's | The key and the wording go; recall reads as today |
 
 **One bar is finished late by the owner's own answer.** 4d's share on the owner's card is named after its count is read
 (question 2), so that figure is written here between the counting run and the decision, and it always comes to the owner.
@@ -702,6 +706,26 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 6a | tools/balance.py repaired (it passes `band`, which engine/combat.py's fighter_from_creature does not take *(h)*) | `builder` | no | planned |
 | 6b | Tuning, one feature per settled change; f801 on state | `builder` | paired runs | planned |
 | 6 | **The owner plays; the blind hour again** | | yes | planned |
+
+**Added by the owner on 2026-11-23, after Codex's improvisation review (GOALS.md's row).** Built beside phase 1, in this order,
+by the session that verified the review; none waits on a card but R6, and R3's controls are counted at session 1.
+
+| | Feature | Who | Card | Status |
+|---|---|---|---|---|
+| R1 | A known part of the place the character is in is reached, or refuses with its reason, before any search; roads and dungeons keep their own rules | `complex-builder` (the turn's move) | no | built, f812 |
+| R2 | The act's dependencies: a partial result keeps only what its needs still allow; needs held across a situation; a situation ruling's dependencies checked as an act's are | `complex-builder` (the act, the ruling's contract) | no | planned |
+| R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | planned |
+| R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | planned |
+| R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | planned |
+| R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | planned |
+
+**R1, known and left (f812's review).** Three edges the feature does not close, recorded so that none is found twice:
+- On a road and in a dungeon the reader is offered no part, but the scene's lines (engine/features.py's lines) and the targets
+  (engine/targets.py) still list a part a ruling made there; a move to one by name is answered "nothing here goes by that name".
+  Roads and dungeons keep their own moves, so the fix is to stop listing such a part there, or to let those moves reach it.
+- In a town that holds parts, a line naming both a trail and a part's kind word goes to the part, not along the trail.
+- A search step whose `seek` holds a part's id searches where the character stands. The reader's mistake, so it becomes a case
+  of the corpus with R3's lines, not a repair of its own.
 
 **Changes to the order as proposed, and why.**
 - **Step 2 gains 2c.** Without it Ground lists places the player cannot ask to go.

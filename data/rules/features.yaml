@@ -92,6 +92,13 @@ budget:
   adopt_per_passage: 2    # parts one passage of the narrator may name into being
   step_minutes: 5         # walking from one part of a place to the next
 
+# (f812) Why a part chosen by its id cannot be gone to, told to the player (engine/features.py resolve). {name}: the part; {place}: the
+# place it is part of. unknown: no such part, or one not found yet (never named, so as not to give it away).
+refused:
+  unknown: "You know of no such way from here."
+  gone: "{name} is gone. There is no way there now."
+  elsewhere: "{name} is in {place}, not here."
+
 # (f395) What an attempt may make of a part of the place (engine/ruling.py: the ruling's `changes`), kept on the part. hours: how long it
 # lasts (0: until something undoes it); shows: how it is told beside the part's name (empty: it only undoes others); shuts: the way to the
 # part is closed while it lasts; undoes: the states it ends. A partial result lasts half as long.

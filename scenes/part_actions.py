@@ -26,27 +26,45 @@ class PartActions:
         entry = features.entry_of(self, place_id)
         self.player.spot = entry.ref if entry is not None else ""
 
-    def part_move(self, dest: str, text: str, adopt: bool = False) -> bool:
+    def part_move(self, dest: str, text: str, adopt: bool = False, before_others: bool = False) -> bool:
         """A move to somewhere inside this place: a part it has, deeper in, or (adopt) a part a place like this would have, named by
-        the player or the passage. True if it was one."""
-        if not features.grows_here(self.place) or features.leaving(f"{dest} {text}", self.place):
+        the player or the passage. True if it was one. (f812) A known part is gone to wherever it was made, a town included; only
+        making or deepening needs a place that grows. before_others: asked before the people and places the words may name."""
+        where = self.player_of(self.acting).location
+        place = self.world.places.get(where)
+        if not features.walked_to(place):
+            return False                                            # (f812) a road and a dungeon keep their own rules
+        if self.part_by_id(dest, text):                            # the interpreter chose one of PLACES by its ref: it wins over the words
+            return True
+        grows = features.grows_here(place)
+        if before_others and not grows:
+            return False                                            # (f812) where nothing grows, a person or a place named comes first
+        if features.leaving(f"{dest} {text}", place):
             return False                                            # "a hidden grotto beyond the caves" is somewhere else
-        if dest.startswith("feature:"):                            # the interpreter chose one of PLACES by its ref
-            e = self.store.load_entity(dest)
-            if e is not None and e.place == self.player.location and e.state != "gone":
-                self.go_to_part(e, text)
-                return True
-            dest = dest.split(":")[-1].replace("_", " ")
         named = features.named_part(dest)
-        if features.DEEPER.search(dest) and not features.find(self, dest) and not named:
+        if grows and features.DEEPER.search(dest) and not features.find(self, dest, where) and not named:
             self.go_deeper(text)
             return True
-        e = features.find(self, dest)
-        if e is None and adopt and named and (named[1] in features.kinds_here(self.place) or self.part_of_here(dest)):
-            e = features.adopt(self, self.player.location, named[0], named[1], "player")
+        e = features.find(self, dest, where)
+        if e is None and grows and adopt and named and (named[1] in features.kinds_here(place) or self.part_of_here(dest)):
+            e = features.adopt(self, where, named[0], named[1], "player")
         if e is None:
             return False
         self.go_to_part(e, text)
+        return True
+
+    def part_by_id(self, ref: str, text: str) -> bool:
+        """(f812) An exact part id, from a move or an explore step: gone to, or refused with its reason (features.resolve), never cut to
+        a name and searched for. False when it is no part id, or the character stands where a move keeps its own rules."""
+        ref = (ref or "").strip()
+        where = self.player_of(self.acting).location
+        if not ref.startswith("feature:") or not features.walked_to(self.world.places.get(where)):
+            return False
+        e, why = features.resolve(self, ref, where)
+        if e is None:
+            self.refuse(why)
+        else:
+            self.go_to_part(e, text)
         return True
 
     def go_to_part(self, e, text: str) -> None:
@@ -132,6 +150,9 @@ class PartActions:
     def explore_parts(self, intent, text: str) -> bool:
         """Exploring inside a place made of parts: further in, or to a part the words name. False to let exploring look for somewhere
         new beyond the place (engine/discovery.py)."""
+        ref = next((r for r in (intent.seek, intent.destination) if (r or "").strip().startswith("feature:")), "")
+        if ref and self.part_by_id(ref, text):                     # (f812) an offered part's id is no search, wherever it grows
+            return True
         if not features.grows_here(self.place) or features.leaving(f"{intent.seek} {text}", self.place):
             return False
         seek = (intent.seek or intent.destination or "").strip()

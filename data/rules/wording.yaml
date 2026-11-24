@@ -21,3 +21,4 @@ wording:
   rules/voice.yaml: [frame_stand_in, no_words]     # a speaker shown when no frame or no words came (scenes/world.py)
   rules/moments.yaml: ["shapes.*.ends"]            # a moment's close, said once (engine/stay.py)
   rules/body.yaml: [fall.died, "kinds.*.past", "kinds.*.nearly"]   # a feat past the body, and a fall that kills (engine/body.py, engine/act.py)
+  rules/features.yaml: [refused]       # (f812) why a part chosen by its id cannot be gone to (engine/features.py resolve)

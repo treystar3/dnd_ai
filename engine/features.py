@@ -46,9 +46,15 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower().removeprefix("the ")).strip("_")[:40] or "part"
 
 
+def walked_to(place) -> bool:
+    """(f812) Whether a move goes to a known part of this place before anything else: everywhere but a road or a dungeon, which keep
+    their own rules of movement."""
+    return place is not None and place.type not in ("road", "dungeon")
+
+
 def grows_here(place) -> bool:
     """Whether a place is made of parts: anything wild, or with its own list; never a town or a building in one."""
-    if place is None or place.type in ("road", "dungeon"):
+    if not walked_to(place):
         return False
     return bool(place.features) or bool(place.danger) or place.type in NATURAL or (place.biome not in (None, "urban") and not place.parent
                                                                                        and place.type not in ("town", "city", "village"))
@@ -324,14 +330,35 @@ def lines(ws) -> list[str]:
     return out
 
 
+def offered(ws, place_id: str) -> list:
+    """(f812) The parts of a place a character may be offered to go to, and the only ones an id resolves to: known, not gone; none
+    on a road or in a dungeon, whose moves keep their own rules."""
+    if not walked_to(ws.world.places.get(place_id)):
+        return []
+    return [e for e in here(ws.store, place_id) if e.state != "unseen"]
+
+
 def candidates(ws) -> list[tuple[str, str]]:
     """(ref, label) of the parts of this place the player could go to, for the interpreter's PLACES."""
-    out = []
-    for e in here(ws.store, ws.player.location):
-        if e.state == "unseen":
-            continue
-        out.append((e.ref, f"{e.name} (a part of {ws.place.name})"))
-    return out
+    return [(e.ref, f"{e.name} (a part of {ws.place.name})") for e in offered(ws, ws.player.location)]
+
+
+def resolve(ws, ref: str, place_id: str):
+    """(f812) A part's id chosen from what was offered: (the part, "") when it is offered here, else (None, why not, in the player's
+    words, features.yaml refused). An unseen part is not named, so as not to give it away."""
+    e = next((x for x in offered(ws, place_id) if x.ref == ref), None)
+    if e is not None:
+        return e, ""
+    x = ws.store.load_entity(ref)
+    other = ws.world.places.get(x.place) if x is not None else None
+    if x is None or x.kind != "feature" or x.state == "unseen":
+        key = "unknown"
+    elif x.state == "gone":
+        key = "gone"
+    else:
+        key = "elsewhere" if x.place != place_id and other is not None else "unknown"
+    from engine.names import cap_first
+    return None, cap_first(F["refused"][key].format(name=x.name if x is not None else "", place=other.name if other is not None else ""))
 
 
 def problems(world) -> list[str]:
@@ -343,6 +370,15 @@ def problems(world) -> list[str]:
     for k in F["kinds"]:
         if k not in F["looks"]:
             bad.append(f"features.yaml: kind '{k}' has no looks to name it by")
+    for k in ("unknown", "gone", "elsewhere"):                     # (f812) every reason an offered id may not be gone to has its line
+        said = (F.get("refused") or {}).get(k)
+        if not isinstance(said, str) or not said.strip():
+            bad.append(f"features.yaml refused: no line for '{k}'")
+            continue
+        try:
+            said.format(name="x", place="y")
+        except (KeyError, IndexError, ValueError):
+            bad.append(f"features.yaml refused {k}: only {{name}} and {{place}} may be filled in: {said!r}")
     for biome, kinds in F["grows"].items():
         for k in kinds:
             if k not in F["kinds"]:

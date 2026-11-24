@@ -3673,13 +3673,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         if dest not in self.world.places:
             on_trail = self.fresh_trail() and self.toward_trail(dest, text)
-            if self.part_move(dest, text):                                             # (f394) a part of this place, or further in
+            if self.part_move(dest, text, before_others=True):                         # (f394) a part of this place, or further in
                 if on_trail and not self.halted:                                       # ...where the signs led: follow them on there
                     self._following = True
                     intent.seek = ""
                     self.on_search(intent, text)
                 return
-        if dest.startswith("feature:"):
+        if dest.startswith("feature:"):                                   # (f812) a road's or a dungeon's only: elsewhere part_move answered it
             dest = dest.split(":")[-1].replace("_", " ")
         if dest not in self.world.places:
             person = self.local_person(dest)
@@ -3691,6 +3691,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.go_to_person(row, text)
                 return
             if not any(dest.lower() in pl.name.lower() or dest == pl.id for pl in self.world.places.values()):
+                if not features.grows_here(self.place) and self.part_move(dest, text):  # (f812) where nothing grows, a known part's name before any search
+                    return
                 if self.fresh_trail() and self.toward_trail(dest, text):                 # (f381) going where the signs led
                     self._following = True
                     intent.seek = ""
