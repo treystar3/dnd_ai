@@ -310,11 +310,13 @@ class ShopActions:
                 return False
             else:
                 try:
-                    name = self.store.load_npc(t).label(seller_id)           # a person of the world, somewhere else
+                    npc = self.store.load_npc(t)                              # a person of the world, somewhere else
                 except FileNotFoundError:
-                    self.refuse(told.say("sale_no_such", turn))               # only words, matching no one
+                    npc = None
+                if npc is None or npc.gone:                                   # (f835) words matching no one, or one gone from the story: no one to find
+                    self.refuse(told.say("sale_no_such", turn))
                     return False
-                self.refuse(told.say("sale_not_here", turn, name=name))
+                self.refuse(told.say("sale_not_here", turn, name=npc.label(seller_id)))
                 return False
         elif not buyers:
             self.refuse(f"No one here buys {inv.category_word(cat)}.")

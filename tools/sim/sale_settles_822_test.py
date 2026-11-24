@@ -294,6 +294,24 @@ before, coins = pack_bytes(), c.coins
 out = sell("raw", elsewhere.id)
 check("a person named who is not here is refused, by name", "Sold" not in out and elsewhere.label(ws.acting).lower() in out.lower() and "here" in out, out)
 untouched(before, coins, "...and the refusal")
+# (f835) one gone from the story (dead, or left for good) is no one to find: no such person here, never "find them first"
+for how in ("killed by wolves", "left for Riverhaven", ""):
+    person = store.load_npc(elsewhere.id)
+    held = person.gone
+    person.gone = how
+    store.save_npc(person)
+    for k in range(3):                                        # each of the three lines, by the turn
+        store.meta.turn += 1
+        fresh(hide(1))
+        before, coins = pack_bytes(), c.coins
+        out = sell("raw", person.id)
+        kind = "sale_no_such" if how else "sale_not_here"
+        want = told.say(kind, store.meta.turn, **({} if how else {"name": person.label(ws.acting)}))
+        print(f"      [{how or 'living, elsewhere'}] {out}")
+        check(f"a person {how or 'living and elsewhere'} named in a sale is answered with {kind}", out == want, (out, want))
+        untouched(before, coins, "...and nothing is taken or sold")
+    person.gone = held
+    store.save_npc(person)
 
 # ---- the count: never fewer than agreed, and nothing taken before the checks
 fresh(hide(3))

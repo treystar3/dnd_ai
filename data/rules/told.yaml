@@ -92,16 +92,16 @@ sale_not_buyer:      # (f822) a sale to someone who does not trade in that kind 
   - "{name} has no use for {wares}. {Who} would buy it."
 sale_not_here:       # (f822) a sale to a person who is somewhere else
   - "{name} isn't here to sell to."
-  - "{name} is not here, so nothing is sold."
-  - "Nothing is sold: {name} is not here."
+  - "{name} isn't here."
+  - "You'd have to find {name} first."
 sale_no_such:        # (f822) a sale to words that match no one here
   - "There's no one here by that name to sell to."
-  - "No one here goes by that name, so nothing is sold."
-  - "Nobody here answers to that name. Nothing is sold."
+  - "No one here goes by that name."
+  - "Nobody here answers to that name."
 sale_unlike:         # (f822) a number of one make of gear that are not the same piece (a name, a material or a rolled property differs)
-  - "Those are not the same piece, so they sell one at a time."
-  - "They differ from each other, so each is sold on its own. Name one."
-  - "Only identical pieces sell together, and these are not. Sell them one at a time."
+  - "Those aren't the same piece. Sell them one at a time."
+  - "They're different pieces. One at a time."
+  - "Those don't match. Pick one to sell."
 sale_who:            # (f822) a sale with no one named and more than one who would buy: asked, the next line answers
   - "Who are you selling {goods} to: {names}?"
   - "Who gets {goods}, {names}?"

@@ -11,7 +11,7 @@ titles:
 list_sep: ", "                      # between the names of a list
 note_sep: "; "                     # between what is said of one way of going
 you: "you"
-unsure: "Unsure: a roll at the start of your turn decides how it begins, so what follows may change."
+unsure: "Unsure: a roll at the start of your turn may change this."
 here_head: "{title}: {place}"
 near_head: "{title}:"
 coming_head: "{title}:"
@@ -22,7 +22,7 @@ here_moved:
   shadow: "Your shadow pulls you back from {place} as your turn starts."
   other: "Your turn starts here, not at {place}."
 leave_parting: "Leaving: a blow from {names} as you go."
-leave_held: "Leaving: no blow as you go, {name} holds the line."
+leave_held: "Leaving: no blow as you go. {name} has your back."
 leave_free: "Leaving: no blow as you go."
 reach_head: "Staying here:"
 cannot_move:                       # the first is the game's own refusal when frozen ("You cannot move: frozen to the ground.")
@@ -52,12 +52,12 @@ when:
 coming_now: "As things stand: {outcome}."
 now:
   landed: "it lands on {taker}"
-  taken: "it is taken by {taker} in place of {meant}"
+  taken: "it lands on {taker} instead of {meant}"
   moved: "it misses, {taker} moved away"
-  out_of_reach: "it misses, out of reach of {taker}"
+  out_of_reach: "it can't reach {taker} and misses"
   gone: "it finds nothing, its target gone"
-coming_cover: "Cover from {cover} ends before the blow unless renewed. If renewed: {outcome}."
-coming_escapable: "A listed move that escapes it makes it miss."
+coming_cover: "The cover from {cover} won't last until the blow. Renew it and {outcome}."
+coming_escapable: "Take a move that escapes it and it misses."
 coming_trapped: "No move listed here makes it miss."
 mark_flanked: "Flanked, so these hit harder: {moves}."
 mark_pack: "Pack: its blows are {percent} percent stronger with company."

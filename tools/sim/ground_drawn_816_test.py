@@ -155,7 +155,8 @@ YOU_SLOTS = {"meant", "taker", "cover"}        # (f817) cover too: the acting fi
 bad_order = []
 for k, v in GW.flat(REAL_P).items():
     for m in re.finditer(r"(\w+)?\s*\{(\w+)\}\s*(\w+)", v):     # (f817) a slot after a preposition is no subject ("Cover from {cover} ends")
-        if m.group(2) in YOU_SLOTS and m.group(3) not in ("moved", "in") and m.group(1) not in ("from", "to", "for", "at", "on", "with", "of", "by"):
+        if m.group(2) in YOU_SLOTS and m.group(3) not in ("moved", "in") and m.group(1) not in ("from", "to", "for", "at", "on", "with", "of", "by") \
+                and (m.group(1), m.group(3)) != ("reach", "and"):     # (f835) "reach {taker} and misses": the slot is the object
             bad_order.append((k, m.group(0)))
 check("no template puts a word that would need agreeing ('you takes') after a slot that can be 'you'", not bad_order, bad_order)
 
@@ -212,14 +213,14 @@ bf.engage(f, e2, fen)
 w = lay(G.ground(f, "player", ahead_of(f)))
 check("with someone of its side there: 'With you', and the tied pair, as the doc's example has them",
       "With you: Fenette." in w["here"]["lines"] and "Fenette and worg 2 are tied up." in w["here"]["lines"] and "On you: worg 1." in w["here"]["lines"], w["here"]["lines"])
-check("...and where an ally holds the line, leaving draws no blow and says who holds it", any(s == "Leaving: no blow as you go, Fenette holds the line." for s in w["here"]["lines"])
+check("...and where an ally holds the line, leaving draws no blow and says who holds it", any(s == "Leaving: no blow as you go. Fenette has your back." for s in w["here"]["lines"])
       or any("a blow from" in s for s in w["here"]["lines"]), w["here"]["lines"])
 gh = copy.deepcopy(G.ground(f, "player", ahead_of(f)))
 gh["here"]["leaving"].update(parting=[], held_by="fen")
 gh["here"]["reach"][0].update(parting=[], held_by="fen")
 wh = GW.worded(gh, 3)
 check("...and held by an ally, on the ask too, in words that never say 'free' of a blow: 'free' is only the cost of a step",
-      "Leaving: no blow as you go, Fenette holds the line." in wh["here"]["lines"] and "no blow as you go, Fenette holds the line" in wh["here"]["reach"][0]["line"]
+      "Leaving: no blow as you go. Fenette has your back." in wh["here"]["lines"] and "no blow as you go, Fenette holds the line" in wh["here"]["reach"][0]["line"]
       and GW.say("leave_free") == "Leaving: no blow as you go.", (wh["here"]["lines"], wh["here"]["reach"][0]["line"]))
 check("...and a fight read as the ally: 'you' is the ally, the player is named", "With you: player." in lay(G.ground(f, "fen", ahead_of(f, "fen")))["here"]["lines"]
       and "With you: Fenette." in w["here"]["lines"], lay(G.ground(f, "fen", ahead_of(f, "fen")))["here"]["lines"])
@@ -278,11 +279,11 @@ w = lay(g)
 ls = w["coming"][0]["lines"]
 check("a cover that lapses: the blow, when it lands, what happens as things stand, and that the cover ends before it unless the holder covers "
       "again, then what happens (taken by the holder in place of the fighter)", ls[0] == "the ogre winds up a great blow at you. It lands on its next turn."
-      and ls[1] == "As things stand: it lands on you." and ls[2] == "Cover from Fenette ends before the blow unless renewed. If renewed: "
-      "it is taken by Fenette in place of you." and g["coming"][0]["if_renewed"] == {"taker": "h1", "now": "taken"}, ls)
+      and ls[1] == "As things stand: it lands on you." and ls[2] == "The cover from Fenette won't last until the blow. Renew it and "
+      "it lands on Fenette instead of you." and g["coming"][0]["if_renewed"] == {"taker": "h1", "now": "taken"}, ls)
 check("...and says no more as certain than the facts mark: nothing in it says the cover holds", not any("covers you." in s or "protected" in s for s in ls), ls)
 check("...it is the fighter's, with moves that escape it: those asks say so, and Coming says a listed move makes it miss",
-      ls[-1] == "A listed move that escapes it makes it miss." and any("escapes the great blow of the ogre" in r["line"] and r["marks"]["escapes"]
+      ls[-1] == "Take a move that escapes it and it misses." and any("escapes the great blow of the ogre" in r["line"] and r["marks"]["escapes"]
                                                                   for n in w["near"] for r in n["reach"]), (ls, [r["line"] for n in w["near"] for r in n["reach"]]))
 f = ogre(slow=True, nofield=True)
 g = G.ground(f, "player", ahead_of(f))
