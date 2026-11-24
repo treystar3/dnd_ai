@@ -7,7 +7,8 @@ docs/design/42 ("The hour's test", "How the AI runs are set up"). Pillar 2 (a li
 Not a second turn driver: the lines are typed by tools/nightrun.py's Run (the console, the turn rows, the times) and its scripted player
 (tools/nightbot.py Scripted), the turn is WorldScene.run(), a line's reading is judged by tools/interp_eval.py's own judge (the corpus's
 `expect`), a state is hashed by storage/statehash.py. On the stand-in model unless --live (the real model, the game's own server, as the
-night run starts it).
+night run starts it). (f830) On the stand-in the command line answers each scripted line with that line's own expected reading (follow_script), so the
+run walks and fights as scripted; its records say reading_from "script" and its summary and report say misreads are not counted: it measures nothing about the reader.
 
 A script (YAML; every file and key is checked when it is read, in words):
     name, seed (the stand-in's and a save start's seed, default 719)
@@ -264,8 +265,10 @@ def _plain_keys(raw):
     return raw
 
 
-def script_problems(raw, kept: Path = KEPT, check_saves: bool = True) -> list[str]:
-    """Everything wrong with a script, in words, none missed for another's sake. A save the script's own earlier segment keeps exists."""
+def script_problems(raw, kept: Path = KEPT, check_saves: bool = True, only=None) -> list[str]:
+    """Everything wrong with a script, in words, none missed for another's sake. A save the script's own earlier segment keeps exists.
+    (f830) `only` names the segments to run: those alone are read, a save another segment needs is not asked for, and a name the script
+    does not have is a problem."""
     raw = _plain_keys(raw)
     if not isinstance(raw, dict):
         return ["a script is a mapping with segments"]
@@ -280,6 +283,12 @@ def script_problems(raw, kept: Path = KEPT, check_saves: bool = True) -> list[st
     segs = raw.get("segments")
     if not isinstance(segs, list) or not segs:
         return out + ["no segments: a script is a list of segments, each with a start and lines"]
+    if only:
+        have = [s.get("id") for s in segs if isinstance(s, dict)]
+        out += [f"--only names the segment {n!r}, which the script does not have (it has: {', '.join(str(h) for h in have)})" for n in only if n not in have]
+        segs = [s for s in segs if isinstance(s, dict) and s.get("id") in only]
+        if not segs:
+            return out
     ids, keeps, made = set(), {}, set()
     import simlib
     for k, seg in enumerate(segs, 1):
@@ -373,29 +382,144 @@ def script_problems(raw, kept: Path = KEPT, check_saves: bool = True) -> list[st
     return out
 
 
-def normalized(raw, kept: Path = KEPT, check_saves: bool = True) -> dict:
-    """The script as the runner plays it, or ScriptError with every problem."""
-    found = script_problems(raw, kept, check_saves)
+def normalized(raw, kept: Path = KEPT, check_saves: bool = True, only=None) -> dict:
+    """The script as the runner plays it, or ScriptError with every problem. (f830) With `only`, the named segments alone."""
+    found = script_problems(raw, kept, check_saves, only)
     if found:
         raise ScriptError(f"{len(found)} problem(s) in the script:\n" + "\n".join(f"  - {p}" for p in found))
     out = _plain_keys(raw)
     out.setdefault("seed", 719)
     out["switches"] = out.get("switches") or {}
+    if only:
+        out["segments"] = [s for s in out["segments"] if s["id"] in only]
     for seg in out["segments"]:
         seg["keep"] = seg.get("keep") or ""
     return out
 
 
-def load_script(path, kept: Path = KEPT, check_saves: bool = True) -> dict:
+def load_script(path, kept: Path = KEPT, check_saves: bool = True, only=None) -> dict:
     path = Path(path)
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as e:
         raise ScriptError(f"{path.name}: cannot be read ({e})") from None
     try:
-        return normalized(raw, kept, check_saves)
+        return normalized(raw, kept, check_saves, only)
     except ScriptError as e:
         raise ScriptError(f"{path.name}: {e}") from None
+
+
+# ------------------------------------------------------------------ the stand-in that follows the script (f830)
+class Unanswerable(ValueError):
+    """An expected reading the stand-in cannot turn into an answer without guessing a field the script leaves open."""
+
+
+def model_read(expect: dict) -> bool:
+    """Whether a line is read by the model (or the fight's reader) at all: an intercept takes the others before any reader is asked."""
+    return expect.get("handled_by") in (None, "interpret", "fight")
+
+
+def _why(e) -> str:
+    err = e.errors()[0]
+    return f"{'.'.join(str(x) for x in err['loc']) or 'reading'}: {err['msg']}"
+
+
+def _strict(cls):
+    """A copy of the reader's own contract that refuses a field it has not: made at check time, from the class the reader uses, so the stand-in cannot
+    invent what the real contract would drop."""
+    from pydantic import ConfigDict
+    return type("Strict" + cls.__name__, (cls,), {"model_config": ConfigDict(extra="forbid")})
+
+
+def stand_in_reading(expect: dict):
+    """(f830) The answer the stand-in gives a line whose expected reading is `expect` (the corpus's grammar): (the reading, what it could not give).
+    The reading is a list of steps for the interpreter, or one intent for the fight's reader: what the expect states and no more. A fight move's zone is
+    the contract's only with the zone key on (combat.yaml move_names_zone: llm/contracts.py fight_intent_contract); with it off the reader has no zone to
+    return, so the reading is given without it and the zone is named as not given. Unanswerable when the expect states no reading, or the reader's own
+    contract, extra fields refused, refuses what it states. A target the scene does not hold is the game's to refuse, not the contract's."""
+    from pydantic import ValidationError
+    from engine import combat
+    from llm.contracts import ActionIntent, CombatIntent, fight_intent_contract
+    kinds = list(expect.get("kinds") or [])
+    if expect.get("handled_by") == "fight":
+        step, dropped = dict(expect.get("first") or {}), {}
+        step.setdefault("kind", kinds[0] if kinds else "")
+        if not step["kind"]:
+            raise Unanswerable("the expected reading names no kind")
+        if step.get("zone"):
+            if combat.move_names_zone():
+                contract = fight_intent_contract([step["zone"]])
+            else:
+                dropped["zone"] = step.pop("zone")
+                contract = CombatIntent
+        else:
+            contract = CombatIntent
+        try:
+            _strict(contract)(**step)
+        except ValidationError as e:
+            raise Unanswerable(f"the fight reader's contract refuses it ({_why(e)})") from None
+        return step, dropped
+    given = [{k: v for k, v in dict(s).items() if not str(k).endswith("!")} for s in expect.get("steps") or []]
+    if not (kinds or given):
+        raise Unanswerable("the expected reading names no kind")
+    moves, steps = list(expect.get("moves") or []), []
+    for i in range(max(len(kinds), len(given))):
+        s = given[i] if i < len(given) else {}
+        if i == 0:
+            s = {**{k: v for k, v in (expect.get("first") or {}).items() if not str(k).endswith("!")}, **s}
+        if not s.get("kind") and i < len(kinds):
+            s["kind"] = kinds[i]
+        if not s.get("kind"):
+            raise Unanswerable(f"step {i + 1} names no kind")
+        if s["kind"] == "move" and not s.get("destination") and moves:
+            s["destination"] = moves.pop(0)
+        try:
+            _strict(ActionIntent)(**s)
+        except ValidationError as e:
+            raise Unanswerable(f"the interpreter's contract refuses step {i + 1} ({_why(e)})") from None
+        steps.append(s)
+    return steps, {}
+
+
+def reading_source(by: str, scripted: bool, stand_in: bool, given: bool = True) -> str:
+    """(f830) Where a line's reading came from, by what took the line (the turn's own handled_by): a reader (interpret, the fight's) read it, and the
+    reading is the script's on a stand-in that follows it, the stand-in's own on one that does not, the model's on a live run; an intercept or an
+    answer took it and no reader was asked; no row, no source. The names are the scene's own (known_names). `given`: the script gave the reader that
+    reading; where it did not (a line scripted as an intercept's that the reader read), the reading is the stand-in's own."""
+    readers = ("interpret", "fight")
+    if by in readers:
+        return "script" if scripted and given else ("stand-in" if stand_in else "model")
+    if str(by).startswith("answer:"):
+        return "answer"
+    return "intercept" if by in known_names()[1] else "none"
+
+
+def follow_script(stub):
+    """(f830) The stand-in the tests already pass in (simlib.Stub), set to answer each scripted line with that line's own expected reading: the
+    runner sets `reading` or `fight_reading` as each line is typed. A line with none (an answer, an intercept's) gets what the stand-in answers
+    by itself. A run so read measures nothing about the reader, and says so."""
+    stub.follows_script, stub.reading, stub.fight_reading = True, None, None
+    stub.a_ActionPlan = lambda u, k: {"actions": stub.reading or stub.plan or [{"kind": "look"}]}
+    own = stub.a_CombatIntent
+    stub.a_CombatIntent = lambda u, k: dict(stub.fight_reading) if stub.fight_reading else own(u, k)
+    return stub
+
+
+def unanswerable(seg: dict) -> dict | None:
+    """The first scripted line the stand-in cannot answer from its expect, as a thrown-out run, or None."""
+    for n, line in enumerate(seg["lines"], 1):
+        if model_read(line["expect"]):
+            try:
+                stand_in_reading(line["expect"])
+            except Unanswerable as e:
+                return thrown("unanswerable", seg["id"], n, line["say"], {"expect": line["expect"]}, {}, f"segment {seg['id']!r} line {n} ({line['say']!r}) cannot be answered by the stand-in from its expect: {e}")
+    return None
+
+
+def scripted_counts(counts: dict) -> dict:
+    """The counts of a run whose readings were the script's own: the lines and their kinds, with no right or misread to be read as none."""
+    return {**{k: v for k, v in counts.items() if k not in ("right", "misread", "by_kind")},
+            "by_kind": {k: {f: n for f, n in row.items() if f not in ("right", "misread")} for k, row in counts["by_kind"].items()}}
 
 
 # ------------------------------------------------------------------ one line's reading, from the turn's own row
@@ -441,15 +565,15 @@ def tally(counts: dict, kind: str, outcome: str) -> None:
     row = counts["by_kind"].setdefault(kind, blank())
     row["of"] += 1
     counts["lines"] += 1
-    row[outcome] += 1
-    counts[outcome] += 1
+    row[outcome] = row.get(outcome, 0) + 1
+    counts[outcome] = counts.get(outcome, 0) + 1
 
 
 def merge(into: dict, by_kind: dict) -> None:
     for kind, r in by_kind.items():
-        row = into.setdefault(kind, blank())
-        for k in row:
-            row[k] += r.get(k, 0)
+        row = into.setdefault(kind, {"of": 0} if "right" not in r else blank())
+        for k, n in r.items():
+            row[k] = row.get(k, 0) + n
 
 
 # ------------------------------------------------------------------ what an arm needs
@@ -548,13 +672,17 @@ class Typist(Scripted):
     def __init__(self, seg_id: str, *a, **k):
         super().__init__(*a, **k)
         self.seg, self.sent, self.typed = seg_id, 0, None
+        self.dropped: dict[int, dict] = {}                                    # (f830) what the stand-in could not give a line (a zone with the key off), by line
         self.answers: list[str] = []
         self.answering = False
         self.meta = {}
 
     def decide(self):
+        follows = getattr(self.stub, "follows_script", False)
         if self.answers:                                                      # the answer is a line the game reads as any other
             self.answering = True
+            if follows:
+                self.stub.reading = self.stub.fight_reading = None            # (f830) an answer is read as the stand-in reads one by itself
             self.meta = {"segment": self.seg, "line": self.sent, "answer": True, "who": self.typed.get("who") or self.ws.acting}
             return self.answers.pop(0), "answer"
         self.answering = False
@@ -562,6 +690,10 @@ class Typist(Scripted):
         self.typed, self.sent = line, self.sent + 1
         self.answers = list(line.get("answers") or [])
         self.meta = {"segment": self.seg, "line": self.sent, "who": line.get("who") or self.ws.acting}
+        if follows:                                                           # (f830) the stand-in answers with this line's own expected reading
+            expect = line["expect"]
+            reading, self.dropped[self.sent] = stand_in_reading(expect) if model_read(expect) else (None, {})
+            self.stub.reading, self.stub.fight_reading = (reading, None) if expect.get("handled_by") != "fight" else (None, reading)
         return str(line["say"]), "line"
 
 
@@ -576,6 +708,9 @@ class Arm:
         self.counts = new_counts()
         self.turns: list[dict] = []                        # (f820) each line's seconds and what its turn sent back, for the time and the send-back tables
         self.who = ws.acting
+        self.scripted = bool(getattr(bot.stub, "follows_script", False))        # (f830) the stand-in answered with the script's own readings
+        self.differs: list[dict] = []                      # (f830) lines the game took or changed otherwise than the script said
+        self.not_given: list[dict] = []                    # (f830) what the stand-in could not give a line, said plainly, never counted as the game's doing
         self.cur: dict | None = None                       # the line just typed: its turn's row, the turn log's rows, the questions it asked and their answers
 
     def log_rows(self) -> list[dict]:
@@ -610,10 +745,10 @@ class Arm:
             line = self.seg["lines"][self.cur["n"] - 1]
             asked = self.store.load_question()
             if asked and self.bot.answers and not self.cur.get("answer_bad"):  # the world asked, and the line says what to answer: typed next, as a line
-                self.cur["prompts"].append({"question": asked.get("question", ""), "kind": asked.get("kind", ""), "answer": self.bot.answers[0], "scripted": True})
+                self.cur["prompts"].append(self.prompt(asked, self.bot.answers[0], True))
                 return ""
             if asked:                                                          # the world asked, and the script has no answer: the question is the break
-                self.cur["prompts"].append({"question": asked.get("question", ""), "kind": asked.get("kind", ""), "answer": None, "scripted": False})
+                self.cur["prompts"].append(self.prompt(asked, None, False))
             self.judge(self.cur, line)
             self.cur = None
         if self.out is not None:
@@ -626,12 +761,19 @@ class Arm:
             return self.out["says"]
         return "" if nxt is not None else "the script's last line is done"
 
+    def prompt(self, asked: dict, answer, scripted: bool) -> dict:
+        """(f830) A question left open: its words (none kept when the game asked it in her last paragraph: the lecture and waiting stages of the
+        mentor, scenes/mentor_actions.py mentor_ask(..., "")), the stage it is at, and the last words shown, which is where such a question is."""
+        shown = str(self.run.passage[-1] if self.run.passage else "")
+        return {"question": asked.get("question", ""), "kind": asked.get("kind", ""), "stage": (asked.get("data") or {}).get("stage", ""), "shown_last": shown[:300],
+                "answer": answer, "scripted": scripted}
+
     def answered(self, arow: dict, logs: list, p: dict) -> None:
         """(f820) An answer is a turn: its own row in the record (the time and send-back tables and the judge's sheet read it, keyed to its line)."""
         last = logs[-1] if logs else {}
         self.turns.append({"seconds": arow.get("seconds"), "shape": "answer", "sent_back": arow.get("sent_back"), "stand_ins": arow.get("stand_ins") or [],
                            "hesitated": bool(arow.get("hesitated"))})
-        self.rec.row({"row": "answer", "segment": self.seg["id"], "n": self.cur["n"], "answer": p["answer"], "kind": p["kind"], "who": self.who,
+        self.rec.row({"row": "answer", "reading_from": "answer", "segment": self.seg["id"], "n": self.cur["n"], "answer": p["answer"], "kind": p["kind"], "who": self.who,
                       "seconds": arow.get("seconds"), "first_word": arow.get("first_word"), "sent_back": arow.get("sent_back"), "stand_ins": arow.get("stand_ins") or [],
                       FIRST_RESULT: arow.get(FIRST_RESULT), FIRST_RESULT_BY: arow.get(FIRST_RESULT_BY),   # (f821) the answer turn's own stamp, from its night row
                       "hesitated": bool(arow.get("hesitated")), "crashed": bool(arow.get("crashed")), "told": arow.get("told"), "said": arow.get("said"),
@@ -655,8 +797,20 @@ class Arm:
             why_no_row = ("the line was taken as a # command (its row is 'command')" if any(r.get("text") == line["say"] and r.get("handled_by") == "command" for r in mine_rows)
                           else f"no row of the turn log has the typed words as its text (rows of this turn: {[r.get('handled_by') for r in mine_rows] or 'none'})")
         else:
-            problems = interp_eval.judge(got, expect)
+            dropped = self.bot.dropped.get(n, {})
+            problems = interp_eval.judge(got, {**expect, "first": {k: v for k, v in (expect.get("first") or {}).items() if k not in dropped}} if dropped else expect)
             outcome = "misread" if problems else "right"
+            if self.scripted:                                                         # (f830) the reader was the script: nothing here is the reader's right or wrong; what shows is the game's handling
+                outcome = "scripted" if not problems else ("taken_by_other" if got["handled_by"] != (expect.get("handled_by") or "interpret") else "changed_by_game")
+        by_it = got["handled_by"]
+        given = (by_it == "fight" and expect.get("handled_by") == "fight") or (by_it == "interpret" and expect.get("handled_by") in (None, "interpret"))
+        reading_from = reading_source(by_it, self.scripted, self.bot.stub is not None, given)
+        not_given = self.bot.dropped.get(n, {}) if self.scripted else {}
+        if not_given:
+            self.not_given.append({"n": n, "say": line["say"], "fields": not_given})
+        game_differs, problems = (problems, []) if self.scripted else ([], problems)
+        if outcome in ("taken_by_other", "changed_by_game"):
+            self.differs.append({"n": n, "say": line["say"], "expected": expect.get("handled_by") or "interpret", "was": got["handled_by"], "outcome": outcome, "words": game_differs})
         facts = facts_now(self.ws, self.store, self.who)
         miss = {k: v for k, v in (line.get("after") or {}).items() if not holds(k, v, facts[k])}
         crashed = bool(trow.get("crashed"))
@@ -665,7 +819,7 @@ class Arm:
         self.turns.append({"seconds": trow.get("seconds"), "shape": "fight" if trow.get("combat") else kind, "sent_back": trow.get("sent_back"), "stand_ins": trow.get("stand_ins") or [], "hesitated": bool(trow.get("hesitated"))})
         self.rec.row({
             "row": "line", "segment": self.seg["id"], "n": n, "say": line["say"], "who": self.who, "expect": expect, "kind": kind,
-            "got": got, "outcome": outcome, "misread": {"misread": True, "right": False}.get(outcome), "no_reading": outcome == "no_reading",
+            "got": got, "reading_from": reading_from, "stand_in_not_given": not_given, "game_differs": game_differs, "outcome": outcome, "misread": {"misread": True, "right": False}.get(outcome), "no_reading": outcome == "no_reading",
             "no_row": outcome == "no_row", "no_row_why": why_no_row, "problems": problems, "prompts": prompts,
             "seconds": trow.get("seconds"), "first_word": trow.get("first_word"), FIRST_RESULT: trow.get(FIRST_RESULT),
             FIRST_RESULT_BY: trow.get(FIRST_RESULT_BY),                               # (f821) read from nightrun's row, never computed twice
@@ -816,7 +970,7 @@ def play_arm(seg: dict, folder: Path, kept: Path, seed: int, stub, live: bool, s
     entry = {"segment": seg["id"], "arm": label, "pair": pair, "folder": str(folder), "record": str(rec.path), "thrown_out": None, "counts": None, "kept": None}
     head = {"row": "run", "tool": "hour_run", "segment": seg["id"], "arm": label, "pair": pair, "script": script, "switch": None, "value": value,
             "stub": stub is not None, "live": live, "lines": len(seg["lines"]), "tutorial": None, "start": {"kind": "save" if "save" in seg["start"] else "seed"}}
-    counts, turns = new_counts(), []
+    counts, turns, differs, not_given = new_counts(), [], [], []
     reason, out, kept_at = "", None, None
     try:
         with contextlib.ExitStack() as stack:
@@ -832,6 +986,8 @@ def play_arm(seg: dict, folder: Path, kept: Path, seed: int, stub, live: bool, s
                 import simlib
                 simlib.NAME_COUNTER[0] = simlib.NARR_COUNTER[0] = simlib.MOMENT_COUNTER[0] = 0
             out = start_missing(seg, kept, live)
+            if out is None and getattr(stub, "follows_script", False):
+                out = unanswerable(seg)                                                # (f830) before a line is played: it is the script's own fault
             if out is not None:
                 rec.row(head)
             else:
@@ -869,7 +1025,7 @@ def play_arm(seg: dict, folder: Path, kept: Path, seed: int, stub, live: bool, s
                                                                 f"segment {seg['id']!r} line {n} ({(bot.typed or {}).get('say', '')!r}): the game raised {type(e).__name__}: {str(e)[:160]}")
                         finally:
                             unwrap()
-                        out, counts, reason, turns = arm.out, arm.counts, run.reason, arm.turns
+                        out, counts, reason, turns, differs, not_given = arm.out, arm.counts, run.reason, arm.turns, arm.differs, arm.not_given
                         if out is None and (bot.lines or bot.answers or arm.cur is not None):     # it ended for a reason that is not the script's: the time limit, the model's failing
                             half = arm.cur is not None or bool(bot.answers)                  # the last line typed is not done: its answers are pending
                             n = bot.sent if half else bot.sent + 1
@@ -890,9 +1046,11 @@ def play_arm(seg: dict, folder: Path, kept: Path, seed: int, stub, live: bool, s
                     if run is not None:
                         run.finish({"segment": seg["id"], "arm": label, "stub": stub is not None, "seed": seed, "save": f"hour_{seg['id']}"})
     finally:
+        if getattr(stub, "follows_script", False):
+            counts = scripted_counts(counts)
         rec.row({"row": "end", "thrown_out": out, "counts": counts, "reason": reason, "kept": str(kept_at) if kept_at else None})
         rec.close()
-    entry.update(thrown_out=out, counts=counts, kept=str(kept_at) if kept_at else None, start=head["start"], switch_seen=head.get("switch_seen"), turns=turns)
+    entry.update(thrown_out=out, counts=counts, kept=str(kept_at) if kept_at else None, start=head["start"], switch_seen=head.get("switch_seen"), turns=turns, differs=differs, not_given=not_given)
     return entry
 
 
@@ -970,7 +1128,8 @@ def run_script(script: dict, out, kept=KEPT, pairs: int = 0, stub=None, keep: bo
                 e = play_arm(seg, folder, kept, seed, stub, live, switch=sw if k else None, value=(sw[arm] if k else None), label=arm, pair=k,
                              keep=keep, script=str(script.get("name", "")))
                 mine.append(e)
-                say(f"{seg['id']} {arm}{' pair ' + str(k) if k else ''}: " + (e["thrown_out"]["says"] if e["thrown_out"] else f"{e['counts']['lines']} lines, {e['counts']['misread']} misread"))
+                say(f"{seg['id']} {arm}{' pair ' + str(k) if k else ''}: " + (e["thrown_out"]["says"] if e["thrown_out"] else
+                    f"{e['counts']['lines']} lines" + ("" if "misread" not in e["counts"] else f", {e['counts']['misread']} misread")))
             runs += mine
             for k in sorted({e["pair"] for e in mine if e["pair"]}):
                 arms = [e for e in mine if e["pair"] == k]
@@ -1002,6 +1161,12 @@ def run_script(script: dict, out, kept=KEPT, pairs: int = 0, stub=None, keep: bo
                    **turn_tables(runs),
                    "thrown_out": [e["thrown_out"] for e in runs if e["thrown_out"]]}
         summary["first_result"] = first_results(runs)                          # (f821) row 3e's stamp, by arm
+        if getattr(stub, "follows_script", False):                             # (f830) said in the summary, whatever reads it
+            summary["readings_from"] = "script"
+            summary["misreads"] = "not counted: the readings were the script's own, so nothing here measures the reader"
+            if pairs_made:
+                summary["pairs_note"] = "on the stand-in the arms' readings are the script's own: both arms got the same readings, except what an arm cannot be given (a zone with its key off, said above), so nothing here measures the switch"
+        summary["made_on"] = "stand-in" if stub is not None else "real model"
         out.mkdir(parents=True, exist_ok=True)
         (out / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=str), encoding="utf-8", newline="\n")
     return summary
@@ -1055,11 +1220,23 @@ def report(summary: dict) -> str:
         c = e["counts"] or {}
         lines.append(f"{e['segment']:<14}{e['arm']:<8}{('pair ' + str(e['pair'])) if e['pair'] else '':<8}" +
                      ("THROWN OUT: " + e["thrown_out"]["says"] if e["thrown_out"] else
-                      f"{c.get('lines', 0)} lines, {c.get('misread', 0)} misread, {c.get('no_reading', 0)} unread, {c.get('no_row', 0)} with no row"
+                      (f"{c.get('lines', 0)} lines, readings the script's own (misreads not counted), {c.get('taken_by_other', 0)} taken by something other than the script said, "
+                       f"{c.get('changed_by_game', 0)} changed by the game, {c.get('no_reading', 0)} unread, {c.get('no_row', 0)} with no row" if "misread" not in c else
+                       f"{c.get('lines', 0)} lines, {c.get('misread', 0)} misread, {c.get('no_reading', 0)} unread, {c.get('no_row', 0)} with no row")
                       + ("" if e.get("counted") else " (in no count: its pair is rejected)")))
+    for e in summary["runs"]:
+        lines += [f"  {e['segment']} {e['arm']}: line {d['n']} ({d['say']!r}) " + (f"taken by something other than the script said: {d['was']}, where the script said {d['expected']}" if d["outcome"] == "taken_by_other"
+                  else f"read by {d['was']} as the script said, then changed by the game: {'; '.join(d['words'])}") for d in e.get("differs") or []]
+    for e in summary["runs"]:
+        lines += [f"  {e['segment']} {e['arm']}: line {d['n']} ({d['say']!r}) the zone key is off in this arm: the stand-in gave the reading without the zone"
+                  + (f" ({', '.join(f'{k} {v}' for k, v in d['fields'].items())})" if d["fields"] else "") for d in e.get("not_given") or []]
     p = summary["pairs"]
     lines.append(f"pairs: {p['made']} made, {p['rejected']} rejected" + "".join(f"\n  rejected: {w['says']} (pair {w['pair']}, {w['arm']})" for w in p["where"]))
-    for arm, by in sorted(summary["by_arm"].items()):
+    if summary.get("pairs_note"):
+        lines.append(summary["pairs_note"])
+    if summary.get("readings_from") == "script":
+        lines.append("the readings were the script's own (the stand-in answered each line with its expected reading): misreads are not counted in this run, and it measures nothing about the reader")
+    for arm, by in sorted(summary["by_arm"].items()) if summary.get("readings_from") != "script" else []:
         lines.append(f"misreads by kind, {arm} arms (counted runs): " + (", ".join(f"{k} {v['misread']}/{v['of']}" for k, v in sorted(by.items())) or "none"))
     for arm, by in sorted((summary.get("time") or {}).items()):                          # (f820) a turn's seconds by its shape (a line's kind, a fight, an answer), then by segment: the turns over the bar beside the median and p90
         lines += [f"turn seconds by shape, {arm} arms (counted runs; every line and every answer is a turn), " + turn_counts.time_line(shape, row) for shape, row in sorted(by.items())]
@@ -1102,7 +1279,7 @@ def main(argv=None) -> int:
             return 2
         return 0
     try:
-        script = load_script(a.script, kept, check_saves=not (a.check and a.no_saves_check))
+        script = load_script(a.script, kept, check_saves=not (a.check and a.no_saves_check), only=[x for x in a.only.split(",") if x])
     except ScriptError as e:
         print(e)
         return 2
@@ -1126,7 +1303,7 @@ def main(argv=None) -> int:
         else:
             import simlib
             first = next((s for s in script["segments"] if "seed" in s["start"]), None)
-            stub = simlib.Stub((first or {"start": {}})["start"].get("cls", "warrior"), int(script["seed"]))
+            stub = follow_script(simlib.Stub((first or {"start": {}})["start"].get("cls", "warrior"), int(script["seed"])))     # (f830) the stand-in follows the script
             simlib.install(stub)
         summary = run_script(script, a.out, kept, pairs=a.pairs, stub=stub, keep=a.keep, live=a.live,
                              only=[x for x in a.only.split(",") if x], say=lambda m: print(m, flush=True))

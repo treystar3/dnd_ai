@@ -771,7 +771,7 @@ def tool(*a):
 ran = tool(str(cli), "--out", str(WORK / "cli_out"), "--kept", str(WORK / "cli_kept"), "--pairs", "1", "--keep")
 summary = json.loads((WORK / "cli_out" / "summary.json").read_text(encoding="utf-8")) if (WORK / "cli_out" / "summary.json").exists() else {}
 check("tools/hour_run.py plays a script on the stand-in model from the command line: a pair, a save kept, a summary, exit 0",
-      ran.returncode == 0 and summary.get("pairs", {}).get("made") == 1 and (WORK / "cli_kept" / "cli_after.db").is_file() and "misreads by kind" in ran.stdout, (ran.returncode, ran.stdout[-400:], ran.stderr[-400:]))
+      ran.returncode == 0 and summary.get("pairs", {}).get("made") == 1 and (WORK / "cli_kept" / "cli_after.db").is_file() and "misreads are not counted" in ran.stdout, (ran.returncode, ran.stdout[-400:], ran.stderr[-400:]))
 again = tool(str(cli), "--out", str(WORK / "cli_out2"), "--kept", str(WORK / "cli_kept"), "--keep")
 check("...a save already kept is not kept again: said so, exit 2, nothing played", again.returncode == 2 and "already kept" in again.stdout and not (WORK / "cli_out2" / "summary.json").exists(), (again.returncode, again.stdout[-300:]))
 bare_keep = tool(str(cli), "--out", str(WORK / "cli_out3"), "--keep")

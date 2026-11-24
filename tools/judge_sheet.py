@@ -97,6 +97,46 @@ def rows_of(summary: dict) -> list[dict]:
     return out
 
 
+UNKNOWN = "Not known whether this run was played on the real model."
+
+
+def made_on_of(folder: Path) -> str | None:
+    """(f830) Where a run was played, from what it wrote: the hour's summary (made_on), else the stand-in flag of its first record's head, else a night
+    run's run.json (stub); None when no file tells."""
+    folder = Path(folder)
+    s = json.loads((folder / "summary.json").read_text(encoding="utf-8")) if (folder / "summary.json").is_file() else {}
+    if s.get("made_on"):
+        return s["made_on"]
+    for r in s.get("runs") or []:
+        try:
+            head = json.loads(Path(r["record"]).read_text(encoding="utf-8").splitlines()[0])
+        except (OSError, ValueError, KeyError, IndexError):
+            continue
+        if "stub" in head:
+            return "stand-in" if head["stub"] else "real model"
+    if (folder / "run.json").is_file():
+        j = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+        if "stub" in j:
+            return "stand-in" if j["stub"] else "real model"
+    return None
+
+
+def run_note(folder) -> dict:
+    """(f830) What a run was, in the words a judge reads: played on the stand-in, its readings the script's own, or that it is not known where it was
+    played. {} for a run that says it was played on the real model."""
+    folder = Path(folder)
+    s = json.loads((folder / "summary.json").read_text(encoding="utf-8")) if (folder / "summary.json").is_file() else {}
+    made = made_on_of(folder)
+    words = []
+    if made == "stand-in":
+        words.append("This run was played on the stand-in model, not the real one: the prose on these cards was written by a stand-in, so no mark here says anything about the real model's writing.")
+    elif made is None:
+        words.append(UNKNOWN)
+    if s.get("readings_from") == "script":
+        words.append("The stand-in answered each line with the script's own reading, so what the game did in these turns is the script's doing and the game's, never a reader's.")
+    return {"made_on": made, "readings_from": s.get("readings_from"), "words": " ".join(words)} if words else {}
+
+
 def rows_of_folder(folder) -> list[dict]:
     """The rows of a run's folder: the hour's runner's (summary.json), else a night run's own turns.jsonl (one arm, 'night')."""
     folder = Path(folder)
@@ -124,7 +164,7 @@ def card_text(n: int, facts: list[str], words: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write(out, rows: list[dict], seed: int) -> int:
+def write(out, rows: list[dict], seed: int, run: dict | None = None) -> int:
     """The pack and its key. A row with no words is left out (nothing reached the page) and counted in the key. The key holds the seed, each
     card's segment, arm, line and whether an answer, and its number of sentences; the pack holds the cards and no name of an arm or a segment."""
     out = Path(out)
@@ -133,14 +173,15 @@ def write(out, rows: list[dict], seed: int) -> int:
     pdir = out / "pack"
     shutil.rmtree(pdir, ignore_errors=True)
     pdir.mkdir(parents=True, exist_ok=True)
-    key = {"seed": seed, "left_out": len(rows) - len(cards), "cards": {}}
+    key = {"seed": seed, "left_out": len(rows) - len(cards), "run": run or {}, "cards": {}}
     body = []
     for i in order(len(cards), seed):
         r = cards[i]
         body.append(card_text(len(body) + 1, r["facts"], r["words"]))
         key["cards"][str(len(body))] = {"segment": r["segment"], "arm": r["arm"], "pair": r.get("pair"), "n": r["n"], "answer": bool(r.get("answer")),
                                         "sentences": len(sentences_of(r["words"]))}
-    (pdir / "pack_1.md").write_text("\n".join(HEAD) + "\n" + "\n".join(body), encoding="utf-8", newline="\n")
+    head = HEAD[:2] + ([f"**{run['words']}**", ""] if run and run.get("words") else []) + HEAD[2:]            # (f830) said at the head of the sheet, before a judge reads a card
+    (pdir / "pack_1.md").write_text("\n".join(head) + "\n" + "\n".join(body), encoding="utf-8", newline="\n")
     (out / "key.json").write_text(json.dumps(key, indent=1), encoding="utf-8", newline="\n")
     return len(cards)
 
@@ -184,7 +225,7 @@ def score(out, reads_paths) -> dict:
             else:
                 result["differ"].append({"card": card, "sentence": sent, "marks": m})
     (out / "scores.json").write_text(json.dumps(result, indent=2), encoding="utf-8", newline="\n")
-    lines = ["# Marks by reader and arm", "", "Marks: " + "; ".join(f"{m} {MARK_WORDS[m]}" for m in MARKS), "",
+    lines = ["# Marks by reader and arm", ""] + ([f"**{key['run']['words']}**", ""] if (key.get("run") or {}).get("words") else []) + ["Marks: " + "; ".join(f"{m} {MARK_WORDS[m]}" for m in MARKS), "",
              "| reader | arm | C | K | U | sentences | unmarked | finished |", "|---|---|---|---|---|---|---|---|"]
     for name, arms in result["readers"].items():
         for arm, a in sorted(arms.items()):
@@ -238,7 +279,7 @@ def main(argv=None) -> int:
     if a.cmd == "pack":
         seed = a.seed if a.seed is not None else random.SystemRandom().randrange(10 ** 6)
         try:
-            n = write(a.out, rows_of_folder(a.run), seed)
+            n = write(a.out, rows_of_folder(a.run), seed, run_note(a.run))
         except Refused as e:
             print(e)
             return 2
