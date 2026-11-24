@@ -1752,13 +1752,16 @@ def _numbered(changes: list) -> None:
     """(f625) A ruling's changes numbered by the engine, each by its place in the list (the first is 1): a number the engine can
     count is not the model's to write, and `needs` names earlier changes by their place. A list in which every change was written
     a number of its own, no two alike (a ruling kept in a save from before, a recorded or a test's ruling), has each need carried
-    over to the new places; a need naming no number there is becomes 0, which is no place."""
+    over to the new places; a need naming no number there is becomes 0, which is no place. A need of anything but an earlier change is
+    sent back."""
     given = [ch.n for ch in changes]
     own = all("n" in ch.model_fields_set for ch in changes) and len(set(given)) == len(given)
     place = {n: i for i, n in enumerate(given, 1)} if own else {}
     for i, ch in enumerate(changes, 1):
         ch.needs = [place.get(m, 0) for m in ch.needs] if place else list(ch.needs)
         ch.n = i
+    if any(not 0 < m < ch.n for ch in changes for m in ch.needs):     # (f823) one check for the act's ruling and a situation's
+        raise ValueError("changes: needs names only earlier changes, each by its place in the list (1 for the first)")
 
 
 class ActChange(BaseModel):
@@ -1841,8 +1844,6 @@ class ActRuling(BaseModel):
         if missing or any(not ch.target for ch in self.changes):
             raise ValueError(f"changes: target, who, about and to are codes from TARGETS, not {', '.join(missing) or 'nothing'}")
         _numbered(self.changes)
-        if any(not 0 < m < ch.n for ch in self.changes for m in ch.needs):
-            raise ValueError("changes: needs names only earlier changes, each by its place in the list (1 for the first)")
         most = int(ctx["most"])
         if len(self.changes) > most:
             raise ValueError(f"at most {most} changes: only what the act makes lastingly different")

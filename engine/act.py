@@ -480,13 +480,13 @@ def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
         held: set[int] = set()
         why_of: dict[int, str] = {}
         if th is not None:
-            idx = lambda code: int(code.split(".")[1]) if code.startswith(scode + ".") else 0
-            rows = [{"n": ch.n, "part": idx(ch.target), "who": idx(ch.who), "becomes": ch.becomes,
-                     "because": _because(ch, r.stakes.check), "hand": r.stakes.check in A["hand_checks"], "about": idx(ch.about),
-                     "needs": [n for n in ch.needs if n in {c.n for c in chs}]} for ch in chs]
+            rows = part_rows(scode, chs, r.stakes.check)
             act = {"kind": "acted", "by": actor_id, "npc": "", "witnesses": sorted(n.id for n in ws.present), "place": ws.player_of(actor_id).location,
                    "coin": 0, "item": "", "count": 1, "degree": "", "words_only": False, "force_by_change": True}   # (f600) never a violent act
-            ok, bad = situation_parts.ruled(store, th, act, rows, world)
+            mine = {c.n for c in chs}                     # (f823) what held outside, with its basis; a later drop still takes what needs it, below
+            outside = {c.n: {"n": c.n, "because": _held_because(c, r.stakes.check), "needs": list(c.needs)} for c in kept
+                       if c.n not in mine and c.n not in gone}
+            ok, bad = situation_parts.ruled(store, th, act, rows, world, held=outside)
             held = {c["n"] for c in ok}
             why_of = {c.get("n"): w for c, w in bad}
         for ch in chs:
@@ -521,6 +521,12 @@ def _because(ch, check: str) -> str:
     if ch.because == "force":
         return "force" if check in A["force_checks"] else "work"
     return "work" if ch.because == "skill" else ch.because
+
+
+def _held_because(ch, check: str) -> str:
+    """What an outside change rests on, to a situation's rule: only what the act's chain can verify."""
+    b = _because(ch, check)
+    return b if b in ("force", "work", "earlier") else "words"   # (f823) goods, coin or evidence outside a situation are only the model's word
 
 
 def problems() -> list[str]:
@@ -790,8 +796,14 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     changes = list(r.changes) if worked else []
     refused = [(ch, why) for ch, why in v.dropped]
     if degree == "partial":
-        half = [ch for ch in changes if ch.becomes == "state"]
-        refused += [(ch, "it only half worked") for ch in changes if ch not in half]
+        half, gone = [], set()
+        for ch in changes:                           # (f823) in order: a state kept only while what it needs stood
+            why = "it only half worked" if ch.becomes != "state" else "it needs a change that did not hold" if set(ch.needs) & gone else ""
+            if why:
+                refused.append((ch, why))
+                gone.add(ch.n)
+            else:
+                half.append(ch)
         changes = half
     F = A["fails"].get(r.fail) or A["fails"][next(iter(A["fails"]))]
     no = {ch.becomes for ch, _ in refused} | {ch.state for ch, _ in refused if ch.state}
@@ -960,7 +972,7 @@ def part_rows(scode: str, chs, check: str = "") -> list[dict]:
     idx = lambda code: int(code.split(".")[1]) if code.startswith(scode + ".") else 0
     return [{"n": ch.n, "part": idx(ch.target), "who": idx(ch.who), "becomes": ch.becomes,
              "because": _because(ch, check), "hand": check in A["hand_checks"], "about": idx(ch.about),
-             "needs": [m for m in ch.needs if m in {c.n for c in chs}]} for ch in chs]
+             "needs": list(ch.needs)} for ch in chs]          # (f823) every need, outside the situation too: its rule is told which held
 
 
 def acted(ws, actor_id: str, degree: str = "success", seq: int = 0) -> dict:

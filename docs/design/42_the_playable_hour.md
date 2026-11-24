@@ -713,7 +713,7 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 | | Feature | Who | Card | Status |
 |---|---|---|---|---|
 | R1 | A known part of the place the character is in is reached, or refuses with its reason, before any search; roads and dungeons keep their own rules | `complex-builder` (the turn's move) | no | built, f812 |
-| R2 | The act's dependencies: a partial result keeps only what its needs still allow; needs held across a situation; a situation ruling's dependencies checked as an act's are | `complex-builder` (the act, the ruling's contract) | no | planned |
+| R2 | The act's dependencies: a partial result keeps only what its needs still allow; needs held across a situation; a situation ruling's dependencies checked as an act's are | `complex-builder` (the act, the ruling's contract) | no | built, f823 |
 | R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | planned |
 | R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | planned |
 | R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | planned |
@@ -726,6 +726,18 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 - In a town that holds parts, a line naming both a trail and a part's kind word goes to the part, not along the trail.
 - A search step whose `seek` holds a part's id searches where the character stands. The reader's mistake, so it becomes a case
   of the corpus with R3's lines, not a repair of its own.
+
+**R2, known and left (f823's review).** Four edges the feature does not close, recorded so that none is found twice:
+- Inside a situation's rule (engine/situation_parts.py ruled()), what a change counted for is not ruled again when a later pass
+  drops it: a world gain that moved someone, one reached after a warning, evidence found, a stance taken, the count of changes
+  kept. This happens with one situation after f613's last pass (one stance a person may hold at once), and with two situations
+  in one act. The fix is to rule again until nothing more drops. It is older than f823.
+- The deed an act leaves (Acted) is noticed before the act's changes are written, and the writing may skip a change without a
+  word, so the deed can list a change that was not written.
+- How often a situation's ruling is sent back for its needs, and what that costs a turn, is not measured. It is counted at the
+  next live session on the owner's card.
+- An act on a talk check can change a part of the place, since the act's chain never checks what a part's change of state rests
+  on. A situation change resting on such a state is refused as words while the state itself is written. It is older than f823.
 
 **Changes to the order as proposed, and why.**
 - **Step 2 gains 2c.** Without it Ground lists places the player cannot ask to go.

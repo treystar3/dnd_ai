@@ -135,9 +135,9 @@ seen = {}
 real = situation_parts.ruled
 
 
-def spy(store_, th_, act_, rows, world=None):
+def spy(store_, th_, act_, rows, world=None, held=None):
     seen.update(th=th_["id"], rows=rows, act=act_)
-    k, d = real(store_, th_, act_, rows, world)
+    k, d = real(store_, th_, act_, rows, world, held)
     return k[:1], d + [(c, "held back by the test") for c in k[1:]]
 
 

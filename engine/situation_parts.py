@@ -877,7 +877,7 @@ def concerns(parts: list[dict], i: int, who: str) -> bool:
     return False
 
 
-def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[list[dict], list[tuple[dict, str]]]:
+def ruled(store, th: dict, act: dict, changes: list[dict], world=None, held=None) -> tuple[list[dict], list[tuple[dict, str]]]:
     """(f547) The changes a ruling proposed for the act, checked in their order as one chain (the owner, 2026-11-08: "The engine
     validates prerequisites, presence, knowledge, authority, resources, and established world facts before committing them"): a change
     that does not hold is dropped with its reason, and so is every change that needs it; the rest stand, up to rulings.most. Reads the
@@ -886,7 +886,9 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
     act): something beyond words must reach them - force, coin, goods or a deed done for them, evidence shown to them, or a change in
     the world that concerns them, made in this act or since they took that stance (moved). One committed is moved only by evidence
     or force. A warning carries fear to the one warned, never the player's words (rulings.warned_may). `world` places a rescue by
-    force where the trouble is; without it, only the situation's own place."""
+    force where the trouble is; without it, only the situation's own place. `held`: the act's changes outside this situation that
+    held, by number ({n: {"because", "needs"}}), which a change here may need; a change resting on "earlier" counts for no more than
+    what its needs rest on, followed through."""
     RU, why = S["rulings"], S["reasons"]
     CH = RU["changes"]
     parts = th.get("parts") or []
@@ -899,7 +901,8 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
     wont, cooperative, goods, violence = set(RU["wont"]), set(RU["cooperative"]), set(RU["goods_acts"]), set(RU["force_acts"])
     kept: list[dict] = []
     dropped: list[tuple[dict, str]] = []
-    ok: set[int] = set()
+    held = dict(held or {})
+    ok: set[int] = set(held)                                  # (f823) a need across the situation's edge that held is met
     seen: set[int] = set()
     will: dict[int, str] = {}                                  # a person part's willingness toward `by`, as this chain leaves it
 
@@ -914,6 +917,18 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
 
     def earlier(k: int, word: str) -> bool:
         return any(x["becomes"] == word and x["part"] == k for x in kept)
+
+    def basis(c: dict, path: tuple = ()) -> set[str]:          # (f823) an "earlier" change rests on what its needs rest on, to the bottom
+        b = c.get("because") or "words"
+        b = b if b in RU["because"] or b in RU["engine_because"] else "words"
+        if b != "earlier":
+            return {b}
+        out: set[str] = set()
+        for m in c.get("needs") or ():
+            x = next((y for y in kept if y.get("n") == m), None) or held.get(m)
+            if x is not None and m not in path:
+                out |= basis(x, path + (m,))
+        return out
 
     def found(k: int) -> bool:
         a = part(k)
@@ -1079,6 +1094,8 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
         if not who and layer in ("world", "action"):
             if words or because in ("words", "coin"):            # (f547's review) the player's own hand changes the world, never
                 return why["words_only"]                          # a word or a coin by itself
+            if because == "earlier" and basis(c) <= {"words", "coin"}:
+                return why["words_only"]                          # (f823) nor by an earlier change that rested on those alone
             if a["kind"] == "person" and a["who"] not in heard and not (freeing(c, because) and where_trouble(c)):
                 return why["not_heard"]                          # one freed by the player's own hand: where the act was, or freed by
             hand = by_hand(a, k, w, c)                              # force where the trouble is (their captor beaten), (f604) or by a
