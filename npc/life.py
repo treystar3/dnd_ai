@@ -268,21 +268,51 @@ def ensure_speech(npc: NPC, store: CampaignStore, world: World) -> dict:
     return voice_profile.ensure_npc(npc, npc_rng(store.meta.seed, npc.id), world.places[npc.location].region, taken)
 
 
-def social_circle(npc: NPC, store: CampaignStore, world: World) -> tuple[list[str], list[str]]:
-    """Who this NPC works alongside, and who else in their community they know by name."""
+def _circle(npc: NPC, store: CampaignStore, world: World) -> list:
+    """(f827) The people this person knows by name, in order: those of their place and of their community, the gone only of their
+    community. social_circle lists them; source_names names them."""
     from engine import retrieval
     community = world.locals_group(npc.location)
-    here, known = [], []
     rows = {r.id: r for r in retrieval.people_at(store, npc.location, gone=None, exclude=(npc.id,))}      # those here, and the community
     for r in retrieval.community(store, world, community, exclude=(npc.id,)):
         rows.setdefault(r.id, r)
+    ours = lambda r: bool(community) and world.locals_group(r.location) == community
+    return [r for r in rows.values() if ours(r) or (not r.gone and r.location == npc.location)]
+
+
+def circle_names(npc: NPC, store: CampaignStore, world: World) -> dict[str, str]:
+    """(f827) The people this person knows by name, by id: those social_circle lists (PEOPLE YOU KNOW)."""
+    return {r.id: r.name for r in _circle(npc, store, world)}
+
+
+def source_names(npc: NPC, store: CampaignStore, world: World):
+    """(f827) How this person names whom a thing they remember came from (engine/memory.py held): a character by the name they know
+    them by (their view, engine/regard.py), else ""; a townsperson by name only when they know them by name (circle_names), else "";
+    anything else, no person (the town, the guild): None. Nothing is read until a row asks."""
+    from engine import regard
+    known: dict = {}
+
+    def name(source: str):
+        if source in npc.regard:
+            return regard.of(npc, source).knows_as or ""
+        if not store.npc_exists(source):
+            return None
+        if "ids" not in known:
+            known["ids"] = circle_names(npc, store, world)
+        return known["ids"].get(source, "")
+    return name
+
+
+def social_circle(npc: NPC, store: CampaignStore, world: World) -> tuple[list[str], list[str]]:
+    """Who this NPC works alongside, and who else in their community they know by name."""
+    community = world.locals_group(npc.location)
+    here, known = [], []
     from engine import routines
     seed, now = store.meta.seed, store.meta.minutes
-    for other in rows.values():
+    for other in _circle(npc, store, world):                      # (f827) the rule shared with source_names
         line = f"{other.name}, the {other.role.replace('_', ' ')}"
         if other.gone:
-            if community and world.locals_group(other.location) == community:
-                known.append(f"{line} - no longer here: {other.gone}")
+            known.append(f"{line} - no longer here: {other.gone}")
             continue
         usual = routines.usual_line(world, seed, other)                                 # (f352) 'at the Tilted Plough most evenings'
         if other.location == npc.location:
@@ -387,6 +417,7 @@ def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, 
             stance=stance, voice_fact=voice_fact, voice_lines=voice_lines, material=material,
             unsaid=banter.unsaid_rule(list(npc.said), player_text), worn=list(worn), now=store.meta.minutes, who=who,
             work=_offered(store, npc, who), pronoun=pronoun, promised=promised, exemplars=exemplars,
+            source_name=source_names(npc, store, world),                                     # (f827) how they name whom a memory came from
         )
     return prompt, b.picked, b.recent
 
@@ -493,7 +524,8 @@ def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, c
         land.land_lines(world, npc.location) if brief.asked("land", player_text, npc.role) else [], truth_text=truth_text, stance=stance,
         voice_fact=voice_fact, voice_lines=voice_lines, material=material, unsaid=banter.unsaid_rule(list(npc.said), player_text),
         worn=list(worn), now=store.meta.minutes, who=who, work=_offered(store, npc, who), pronoun=pronoun,
-        exemplars=exemplars(decision) if callable(exemplars) else exemplars, does=_reply.words(decision), tells=_reply.told(decision))
+        exemplars=exemplars(decision) if callable(exemplars) else exemplars, does=_reply.words(decision), tells=_reply.told(decision),
+        source_name=source_names(npc, store, world))                                         # (f827)
     said = generate(
         "npc_conversation", prompts.SPEAK_SYSTEM, prompt, contracts.NPCSpeech, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
         validation_context={"known": known, "recent": b.recent, "last": npc.said[-1] if npc.said else "", "given_also": list(given_also),
@@ -534,7 +566,8 @@ def decide(npc: NPC, store: CampaignStore, world: World, convo: list[tuple[str, 
     prompt = prompts.decide_request(npc, world.places[npc.location], convo[-int(G["lines"]):], player_text, stance, _reply.says(decision.move),
                                     could, most, list(decision.given), who=who, work=_offered(store, npc, who), pronoun=pronoun,
                                     promised=promised, forced=forced, sells=list(sells),
-                                    memories=prompts.memories(npc, store.meta.minutes, int(G["memories"]), keep=lambda m: _memory.of(m, who)),
+                                    memories=prompts.memories(npc, store.meta.minutes, int(G["memories"]), keep=lambda m: _memory.of(m, who),
+                                                              facing=who, source_name=source_names(npc, store, world)),     # (f827)
                                     now=store.meta.minutes,
                                     note=decision.note)
     try:

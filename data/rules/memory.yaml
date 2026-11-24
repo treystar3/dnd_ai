@@ -29,3 +29,29 @@ certainty: {experienced: sure, witnessed: sure, noticed: sure, own_life: sure, k
 # (the time it was said is the row's own minute, told from now in words, f477).
 relative_time: ["earlier today", "this morning", "this afternoon", "this evening", "last night", "tonight", "yesterday", "the day before yesterday",
                 "a few days ago", "the other day", "last week", "this week", "just now", "a moment ago", "recently", "lately"]
+# (f827, docs/design/42 R6) How a person holds each thing they remember, said before its words in a reply's request (npc/prompts.py
+# memories), so a thing they were told reads as told and a thing they saw as seen. attributed: the key, off until its pair is measured
+# (doc 42 "Measured changes"); off, every request is as it was. leads: the words for each way a row is held (engine/memory.py held),
+# from the row's kind and source and who is in front of them:
+#   first_hand     they saw or lived it: a first hand kind, or a kind as sure as those (knows, revision) kept from themselves
+#   them           told them by the one in front of them (a told row, a promise)
+#   named          told them by another person they can name ({name}: the name they know them by)
+#   someone        told them by another person they cannot name
+#   heard_them     heard said by the one in front of them, not to them (a heard row whose source is a person: a name overheard)
+#   heard_named    heard said by another person they can name (a fact overheard)
+#   heard_someone  heard said by another person they cannot name, or kept from the engine's mark for words overheard (source heard)
+#   heard          hearsay with no person kept as its source (the town's talk, the guild's word)
+#   unsourced      any other claim with no person kept as its source
+# No colon or bracket in a lead: the line reads "  - <when> (<lead>): <words>".
+recall:
+  attributed: false
+  leads:
+    first_hand: you saw or lived this yourself
+    them: they told you this themselves
+    named: "{name} told you this"
+    someone: someone told you this
+    heard_them: you heard them say this
+    heard_named: "you heard {name} say this"
+    heard_someone: you heard someone say this
+    heard: you heard this going round
+    unsourced: you were told this

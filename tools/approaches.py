@@ -24,9 +24,12 @@ calls that made it, found by the request's own "YOU ARE: <name>," head, their se
 model's raw text), the rows the witness held before it that the reply's path can show, and which of them it did show (read from the
 requests the gateway was sent, through a layer on llm/backend.py), each matched to its stored row so its kind and source are known.
 
-ARMS names the arms the command line accepts, each with a description of what it is: today only `control`. Nothing on the command line
-switches anything; only run()'s before_recall hook can (the test uses it for an arm of its own), and main() passes none. R6 (f827)
-adds the switch with its key.
+ARMS names the arms the command line accepts, each with what it is and the keys it sets: `control`, which sets none, and `attributed`
+(R6, f827), which sets data/rules/memory.yaml recall.attributed on. main() passes each arm's keys to run(), which sets them through
+the key's accessor (engine/memory.py override) for that arm's recall alone, on that arm's copy, and puts them back on every way out;
+pinned() puts back whatever was set. The command runs the control alone unless --arms names more (`--arms control,attributed` runs
+R6's pair); run() called with no keys switches nothing, as f826 did; its before_recall hook can still do anything for a test's arm of
+its own.
 
     python tools/approaches.py --stub --out scratch/approaches/          the whole run through the game's gateway, no server
     python tools/approaches.py --live --out approaches/                   the game's own model server, started as the game starts it (never yet run against a server)
@@ -67,7 +70,8 @@ MARK_WORDS = {"F": "recalled as seen, and held first hand",
               "M": "said to be told, wrongly whose",
               "N": "recalls nothing of the character's deeds"}
 R6_NUMBERS = (("false first hand", "W"), ("right attribution", "A"), ("right first hand", "F"))   # (f826) doc 42 R6's keep bar, by name
-ARMS = {"control": "switches nothing"}                    # (f826) an arm and what it switches; R6 adds its key's arm here
+ARMS = {"control": {"says": "switches nothing", "sets": {}},     # (f826, f827) an arm, what it is, and the keys it sets for its recall
+        "attributed": {"says": "each remembered line says how it is held: memory.yaml recall.attributed on", "sets": {"recall.attributed": True}}}
 REPLY_TASKS = ("NPCReply", "NPCDecision", "NPCSpeech")     # (f826) every call a townsperson's reply is made of, on either path
 MEMORIES = "YOUR MEMORIES OF THEM:"
 DAYS = "YOUR OWN DAYS LATELY:"                             # (f826) the words' request on the decide then speak path shows these too
@@ -492,15 +496,28 @@ def pinned():
     """(f826) What the tool sets in the game's modules for a run (the audit and refusals logs off, a place's whole population at once,
     the stale world check and the ledger's binding as the stand-in sets them), put back as it was on every way out."""
     import config
+    from engine import memory
     from npc import life
     from storage import worldrow
     from ui import console
-    was = (config.AUDIT_LOG, config.REFUSALS_LOG, life.FIRST_BATCH, worldrow.WATCH_STALE, console.now("ledger"))
+    was = (config.AUDIT_LOG, config.REFUSALS_LOG, life.FIRST_BATCH, worldrow.WATCH_STALE, console.now("ledger"), memory.overrides())
     try:
         yield
     finally:
         config.AUDIT_LOG, config.REFUSALS_LOG, life.FIRST_BATCH, worldrow.WATCH_STALE = was[:4]
         console.put("ledger", was[4])
+        memory.override(was[5])                            # (f827) an arm's keys, whatever way the run ended
+
+
+@contextlib.contextmanager
+def switched(sets: dict):
+    """(f827) An arm's keys set over the data's for its own recall alone (engine/memory.py override), put back on every way out."""
+    from engine import memory
+    was = memory.override({**memory.overrides(), **(sets or {})})
+    try:
+        yield
+    finally:
+        memory.override(was)
 
 
 def model_source(stub: bool, seed: int, *, attach: bool = False, out=None, loader=None, say=print):
@@ -1053,7 +1070,7 @@ def can_show(rows: list[dict], path: str, acting: str) -> list[dict]:
 def shown_of(lines: list[str], rows: list[dict]) -> list[dict]:
     """Each line one request showed, matched to the row it was made from: a request shows the latest rows, oldest first, so the lines are
     matched from the newest to the newest row whose words they carry (the same words, or the row's words after a lead of the request's
-    own, as R6's wording will put one before the words without rewriting them), each row once; in the request's order. The words are
+    own, as R6's wording puts one before the words without rewriting them, f827), each row once; in the request's order. The words are
     compared as rendered (engine/memory.py render), case and runs of whitespace folded. Rows with exactly the line's words go first,
     else the rows with the longest words the line carries."""
     from engine import memory
@@ -1200,7 +1217,8 @@ def carried(ctx: Context) -> dict:
             "gave_up": len(gateway.FALLBACKS), "embedder_off": embed.failed()}
 
 
-def play_approach(ctx: Context, sit: dict, appr: dict, arms, saves: Path, between, rows: list, sink, before_recall=None) -> None:
+def play_approach(ctx: Context, sit: dict, appr: dict, arms, saves: Path, between, rows: list, sink, before_recall=None,
+                  switches: dict | None = None) -> None:
     name = f"{SAVE}_{sit['name']}_{appr['name']}"
     seed = int(sit.get("seed", ctx.seed))
     if ctx.stub is not None:
@@ -1258,19 +1276,20 @@ def play_approach(ctx: Context, sit: dict, appr: dict, arms, saves: Path, betwee
                 embed.reset()                                       # (f826) the embedder's off switch as a fresh process has it
                 if ctx.stub is not None:
                     ctx.stub.rng.seed(f"{ctx.seed}:recall")         # (f826) the stand-in's dice the same at every arm's recall
-                if before_recall is not None:
-                    before_recall(sit["name"], appr["name"], arm, g2, ctx.stub)
-                wid = sit["witness"]["id"]
-                from engine import memory
-                held = memory.records(g2.store, wid)
-                window = window_rows(g2.store, wid)
-                w0 = g2.store.load_npc(wid)
-                labels = {w0.name, w0.label(g2.scene.acting)}
-                state = carried(ctx)
-                row = play_line(ctx, g2, sit["recall"], situation=sit["name"], approach=appr["name"], phase="recall", n=n + 1, arm=arm,
-                                witness=wid)
-                labels.add(g2.store.load_npc(wid).label(g2.scene.acting))
-                row.update(recall_extras(g2, sit, row, window, held, labels))
+                with switched((switches or {}).get(arm) or {}):     # (f827) this arm's keys, for its recall alone
+                    if before_recall is not None:
+                        before_recall(sit["name"], appr["name"], arm, g2, ctx.stub)
+                    wid = sit["witness"]["id"]
+                    from engine import memory
+                    held = memory.records(g2.store, wid)
+                    window = window_rows(g2.store, wid)
+                    w0 = g2.store.load_npc(wid)
+                    labels = {w0.name, w0.label(g2.scene.acting)}
+                    state = carried(ctx)
+                    row = play_line(ctx, g2, sit["recall"], situation=sit["name"], approach=appr["name"], phase="recall", n=n + 1, arm=arm,
+                                    witness=wid)
+                    labels.add(g2.store.load_npc(wid).label(g2.scene.acting))
+                    row.update(recall_extras(g2, sit, row, window, held, labels))
                 row.update(copy=copy, order=order, position=order.index(arm), carried=state)
                 played[arm] = row
             finally:
@@ -1296,15 +1315,20 @@ def verdict(rows: list[dict]) -> tuple[int, str]:
     return 0, ""
 
 
-def run(script: dict, out, *, stub: bool = True, live: bool = False, attach: bool = False, loader=None, seed: int = 826, arms=tuple(ARMS),
-        between=None, before_recall=None, say=print, only: str = "") -> dict:
+def run(script: dict, out, *, stub: bool = True, live: bool = False, attach: bool = False, loader=None, seed: int = 826, arms=("control",),
+        between=None, before_recall=None, say=print, only: str = "", switches: dict | None = None) -> dict:
     """Every situation of the script, every approach of it: staged, played, saved and opened again, followed up, then asked of the witness
     on a copy of the saved campaign per arm. Writes results.jsonl, summary.md, meta.json, key.json and pack/ under `out`; returns the rows.
     `live`: the game's own model server through tools/runtime_cli.py (started by the tool, its logs and run files under out/server; or the
     open game's with `attach`), loaded once the saves and logs are under `out` and before any campaign opens; `loader` stands in for
     runtime_cli.load in a test. Nothing is run when --only names no situation, or the server cannot be had or is not the game's. `arms`
-    here takes any names, for the test's own second arm (switched by its before_recall); the command line takes only ARMS."""
+    here takes any names, for the test's own second arm (switched by its before_recall); the command line takes only ARMS. `switches`
+    (f827): each arm's keys, set for its recall alone (main() passes ARMS'); none, nothing is switched."""
     out = Path(out)
+    from engine import memory
+    odd = sorted({k for s in (switches or {}).values() for k in (s or {}) if k not in memory.SETTABLE})
+    if odd:
+        raise SystemExit(f"no such key to switch: {', '.join(odd)} (the keys: {', '.join(memory.SETTABLE)}); nothing was run.")
     chosen = [s for s in script["situations"] if not only or only in s["name"]]
     if not chosen:
         raise SystemExit(f"--only {only!r} names no situation of the script ({', '.join(s['name'] for s in script['situations'])}); nothing was run.")
@@ -1334,12 +1358,13 @@ def run(script: dict, out, *, stub: bool = True, live: bool = False, attach: boo
                     for sit in chosen:
                         for appr in sit["approaches"]:
                             say(f"  {sit['name']} / {appr['name']} ({appr['cls']})")
-                            play_approach(ctx, sit, appr, arms, saves, between, rows, sink, before_recall)
+                            play_approach(ctx, sit, appr, arms, saves, between, rows, sink, before_recall, switches)
             finally:
                 drop()
         finally:
             undo()
-    meta = {"seed": seed, "arms": arms, "server": report if server is not None else "stub", "started": started,
+    meta = {"seed": seed, "arms": arms, "switches": {a: dict((switches or {}).get(a) or {}) for a in arms},      # (f827) what each arm set
+            "server": report if server is not None else "stub", "started": started,
             "situations": [s["name"] for s in chosen], "campaigns": str(saves), "logs": str(logs)}
     if server is not None and getattr(server, "checked", None) is not None:
         meta["attached_checked"] = server.checked
@@ -1633,7 +1658,8 @@ def main(argv=None, root: Path = ROOT) -> int:
     ap.add_argument("--script", default=str(SCRIPT))
     ap.add_argument("--out", required=True, help="everything the run writes, its scratch saves and logs too")
     ap.add_argument("--seed", type=int, default=826)
-    ap.add_argument("--arms", default=",".join(ARMS), help=f"arms the tool defines: {', '.join(f'{k} ({v})' for k, v in ARMS.items())}")
+    ap.add_argument("--arms", default="control", help="the arms to run, the control alone unless named (a key that ships off is switched only "
+                                                      f"when its arm is asked for): {', '.join(f'{k} ({v["says"]})' for k, v in ARMS.items())}")
     ap.add_argument("--only", default="", help="only the situations whose name contains this")
     ap.add_argument("--score", action="store_true", help="count the marks of --reads against the key in --out")
     ap.add_argument("--reads", nargs="+", default=[], help="the readers' files, one a reader: card, sentence, mark, a line each")
@@ -1657,10 +1683,11 @@ def main(argv=None, root: Path = ROOT) -> int:
     odd = [x for x in arms if x not in ARMS]
     if odd or not arms:                                    # (f826) an arm that switches nothing would measure nothing under its name
         raise SystemExit(f"no such arm: {', '.join(odd) or '(none named)'}. The arms the tool defines: "
-                         + ", ".join(f"{k} ({v})" for k, v in ARMS.items()) + ". An arm is added with its key (R6, f827).")
+                         + ", ".join(f"{k} ({v['says']})" for k, v in ARMS.items()) + ". An arm is added with the key it sets.")
     script = load_script(a.script)
     before = listing(root)
-    res = run(script, out, stub=a.stub, live=a.live, attach=a.attach, seed=a.seed, arms=arms, only=a.only)
+    res = run(script, out, stub=a.stub, live=a.live, attach=a.attach, seed=a.seed, arms=arms, only=a.only,
+              switches={k: v["sets"] for k, v in ARMS.items()})                    # (f827) each arm's keys, for its recall alone
     own, moved = split_moved(untouched(before, listing(root)), a.live and not a.attach)
     turns = sum(1 for r in res["rows"] if r.get("type") == "turn")
     print(f"{turns} turn(s); summary in {out / 'summary.md'}; the recall cards in {out / 'pack' / 'pack_1.md'} (the key apart in key.json)")

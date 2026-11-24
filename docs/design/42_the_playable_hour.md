@@ -621,7 +621,7 @@ decision, which is how decide then speak came to sit switched off for weeks.
 | 5b, who is told present | off, count, on | count | caught and caught wrongly | session 3 |
 | 6b, each tuning change | the values in data | the values before | the paired run of the segment it touches | session 3 |
 | R3, an assault needs an applied effect *(added by the owner, 2026-11-23; ships on, the owner's exception)* | law.yaml `assault.needs_effect`: false (off), true (on) | key off | the corpus's contact lines, live: willing help, resisted contact, overt coercion, force on a thing while talking, plain speech | session 1 |
-| R6, recall says who told what *(added by the owner, 2026-11-23)* | off, on | key off | R5's counting tool on the same saved memories in both arms | the session after R5 |
+| R6, recall says who told what *(added by the owner, 2026-11-23)* | memory.yaml `recall.attributed`: false (off), true (on) | key off | R5's counting tool on the same saved memories in both arms | the session after R5 |
 
 **Every key's keep bar is written here before the key is measured (the owner's amendment, 2026-11-23),** so a session's
 decisions are mechanical and only a borderline result comes to the owner.
@@ -723,7 +723,7 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 | R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | built, f824, key on |
 | R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | built, f825 |
 | R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | built, f826 |
-| R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | planned |
+| R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | built, f827, off |
 
 **R1, known and left (f812's review).** Three edges the feature does not close, recorded so that none is found twice:
 - On a road and in a dungeon the reader is offered no part, but the scene's lines (engine/features.py's lines) and the targets
@@ -879,10 +879,11 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   file a reader. `--score` counts each reader's marks per arm (F, W, I, A, M, N; R6's false first hand is W, its right attribution
   A, its right first hand F) and lists the sentences on which the readers differ. On the stub every reply is the same fixed
   sentence, so a stub run measures the tool and nothing of recall.
-- Arms: the tool's table of arms names the arms the command line accepts, each with a description; it holds `control` alone.
-  Nothing on the command line switches anything: only run()'s before_recall hook can (the test uses it for an arm of its own), and
-  main() passes none. R6 (f827) adds the switch with its key, read at the call through an accessor, set on that arm's copy alone. Each
-  arm runs on its own copy of the saved campaign, their order turned by one each card (kept in the row and in key.json). The tool
+- Arms: the tool's table of arms names the arms the command line accepts, each with what it is and the keys it sets: `control`, which
+  sets none, and `attributed` (R6, f827), which sets memory.yaml `recall.attributed` on for its own recall alone, on that arm's copy,
+  through the key's accessor (engine/memory.py override), put back on every way out. main() passes each arm's keys; the command runs
+  the control alone unless `--arms` names more; run() given no keys switches nothing, and its before_recall hook can still switch
+  anything for a test's arm of its own. Each arm runs on its own copy of the saved campaign, their order turned by one each card (kept in the row and in key.json). The tool
   checks that each arm's witness rows before the recall are equal (`rows_equal`), that what a count reads is the same as each arm's
   recall begins (`carried_equal`), and that each card is the same in every arm but for its reply. A recall in which an arm's reply
   stood in, or an arm's card differs, is left out of the pack whole, every arm's card of it, so no arm loses alone; the summary says
@@ -933,6 +934,52 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 - Run: `python tools/approaches.py --stub --out DIR` (or `--live`, `--live --attach`); it writes results.jsonl, summary.md, meta.json,
   key.json and pack/pack_1.md under DIR with its scratch saves and logs (and the started server's under DIR/server). After a hand
   reading: `--score DIR --reads r1.txt r2.txt` (a file a reader; one line a sentence: card, sentence, mark).
+
+**R6, known and left (f827).** What the trial does not do, recorded so that none is found twice:
+- The key, data/rules/memory.yaml `recall.attributed`, ships off, and with it off every request is byte for byte as before. The test
+  pins the three request paths against the parent's own memories(), and today's social_circle() against the parent's, both kept in
+  the test word for word; the requests themselves were set beside those the parent made only once, by hand, before the build; and
+  the three goldens replay every input with the change in the tree. With the
+  key on, each remembered line reads `  - <when> (<lead>): <words>`: the lead before the words, the words untouched, so R5's
+  matching of shown lines to rows holds.
+- The ways are read from the row alone and the character in front of them (engine/memory.py held): first hand (a first hand kind, or
+  knows and revision while their certainty is the first hand kinds' and the row is kept from themselves); told them by the one in
+  front of them, by another person they can name, or by one they cannot; heard said (a heard row whose source is a person, never told
+  to them) by the one in front of them, by another they can name, or by one they cannot; heard said by someone unnamed when the row
+  is kept from the engine's mark for words overheard (source `heard`, engine/memory.py OVERHEARD: a clue overheard on the road); and
+  with no person kept, hearsay apart from the rest. The leads are in data (`recall.leads`) and the owner has not read them yet; no
+  pair is run until the owner has, and has confirmed R6's keep bar.
+- Names: a character by the name the holder knows them by (their view's knows_as), never a name only heard of; a townsperson only when
+  they are among the people the holder knows by name (npc/life.py circle_names, the rule PEOPLE YOU KNOW is listed by). A name that
+  would break the line (a colon, a bracket: knows_as is words the model wrote) is not given, and the row reads as from someone. A
+  character the holder keeps no view of (one dropped past the cap of characters a view holds) is read as no person kept, and the line
+  says only that they were told, or for a heard row that it went round.
+- **A gate on measuring the pair.** Two kinds of row are led falsely because their writer records them falsely, and no wording of a
+  lead fixes them. (a) A clue held from evidence at `they say` or `hearsay` certainty is kept from the holder themselves
+  (engine/situation_parts.py, about line 390, through engine/matters.py hold's default source), so it reads "(you saw or lived this
+  yourself): Rumour has it...". (b) A ruling's belief rows (engine/act.py, about line 940; engine/situation_parts.py, about line
+  1257) are kept as told by the actor whether or not anything was said, so a pull to cover or a barricade reads "(they told you this
+  themselves)". The pair's scoring key is built from kind and source, so it would score a reply that follows a false lead as right
+  (F for a, A for b). The pair is not measured until the two writers are fixed, each as its own feature, or those rows are left out
+  of R6's counts by name; which of the two is the owner's call at the gate. The test pins both as they read today, named as known
+  faults, so a fix of either writer must change them.
+- Mild, and left: the guild's word (a notice) reads as talk going round; a warning from someone outside the holder's circle reads
+  "someone told you this" while its words give the warner's name.
+- On the whole reply's path a person's every row is shown, rows about other characters included (npc/prompts.py _knowledge calls
+  memories() with no keep, as before f827). With the key on, a row character A told of themselves reads "someone told you this", or
+  A's name, while B is in front of the holder: a multiplayer concern older than R6, which the lead makes read more surely.
+- The nine leads are fixed phrases in every request with the key on, and may be echoed in speech the player sees. To watch in the
+  owner's reading and in the live pair.
+- With the key on, every remembered line of the three paths carries a lead: the whole reply's (every row but their own life's), the
+  reading's rows of the character, and the words' rows of the character and of their own days. Their own life is never among those
+  rows: it is given apart, with who they are (scenes/world.py), and the key does not touch it, since all of it is their own.
+- Not covered: a hire's recall (engine/party.py pick_memories) and Maren's log keep their own lines; a name heard of before meeting
+  (the view's heard_of, npc/life.py note_mentions) is the character's view of a person, not a remembered row, and is not touched.
+- The counting tool's table of arms gains `attributed`. The switch lives in engine/memory.py (override), fenced to the one key it
+  names (SETTABLE: `recall.attributed`); the tool sets it for that arm's recall alone, on that arm's copy; main() passes each arm's
+  keys, run() given none switches nothing as f826's did, and pinned() puts the keys back on every way out. The command, like run(),
+  runs the control alone unless `--arms` names more: `--arms control,attributed` runs the pair.
+- Nothing is measured: on the stub every reply is the same sentence. The pair runs live on the owner's card, the session after R5.
 
 **Changes to the order as proposed, and why.**
 - **Step 2 gains 2c.** Without it Ground lists places the player cannot ask to go.

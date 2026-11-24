@@ -950,7 +950,8 @@ check_that("a run whose every recall reply stood in fails; one in which some did
            lambda: approaches.verdict(rows)[0] == 0 and approaches.verdict([{"type": "turn", "phase": "recall", "stand_in": True}])[0] == 1)
 
 # ---- the command itself: only the arms the tool defines, its end-of-run guard, and a whole run on the stand-in
-check_that("the arms the tool defines: control alone, which switches nothing", lambda: dict(approaches.ARMS) == {"control": "switches nothing"})
+check_that("the arms the tool defines: control, which switches nothing, and R6's attributed (f827; its checks in recall_827_test)",
+           lambda: approaches.ARMS["control"] == {"says": "switches nothing", "sets": {}} and set(approaches.ARMS) == {"control", "attributed"})
 try:
     approaches.main(["--stub", "--script", str(good), "--out", str(WORK / "keyed"), "--arms", "off,on"])
     m = ""
@@ -1007,6 +1008,9 @@ check("main() itself on the fixture with --stub: the run, its summary and pack, 
       "process's writes under the repo's save folder (which case passed is printed above)",
       case != "neither" and (code == 0 or why) and (MAIN_OUT / "summary.md").exists() and (MAIN_OUT / "pack" / "pack_1.md").exists()
       and json.loads((MAIN_OUT / "meta.json").read_text(encoding="utf-8"))["situations"] == ["sheep_pen"], (code, why[:400], said_out.getvalue()[:300]))
+check_that("...with no --arms it runs the control alone, nothing switched (f827: a key that ships off is switched only when its arm is asked for)",
+           lambda: json.loads((MAIN_OUT / "meta.json").read_text(encoding="utf-8"))["arms"] == ["control"]
+           and json.loads((MAIN_OUT / "meta.json").read_text(encoding="utf-8"))["switches"] == {"control": {}})
 # ---- the test's own folder goes, whichever way it ends
 check("the test's temporary folder is removed", remove_work(), str(WORK))
 

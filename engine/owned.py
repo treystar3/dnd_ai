@@ -152,6 +152,8 @@ STATE: dict[str, Row] = {
     # ---- this run's: switches and seams
     "engine.budget.PROFILE": Row(PROCESS, "budget.priced puts back what it changed: the card's speeds every estimate is made at"),
     "engine.budget.SLOW": Row(PROCESS, "the model server: set as it starts below the minimum card, cleared as it stops (llm/launch.py, llm/runtime.py)"),
+    # (f827) a counting tool's arm sets a key over the data's for its own recall; no play sets one
+    "engine.memory._SET": Row(PROCESS, "what set it (memory.override returns what was, and the tool's arm puts that back): empty, the data's keys stand"),
     "llm.backend._sources": Row(PROCESS, "each handle takes out its own (backend.use): where a model call is answered from"),
     "llm.backend._layers": Row(PROCESS, "each handle takes out its own (backend.wrap): what wraps every model call"),
     "llm.backend._added": Row(PROCESS, "nothing: the order sources and layers were added in"),
