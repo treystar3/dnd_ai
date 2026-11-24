@@ -82,14 +82,16 @@ def facts_match(old: list, new: list, old_log: list, start: str) -> str:
         if plain(x) in left:
             left.remove(plain(x))
             continue
-        if not (x["kind"] == "move" and x["by"] == "player" and x["line"] in bare):
+        if not x["line"] or x["line"] not in bare:
             return f"a fact not recorded: {x}"
         bare.remove(x["line"])
         twin = next((o for o in left if o.get("line") == "" and plain(o, "line") == plain(x, "line")), None)
         if twin is not None:
             left.remove(twin)
             continue
-        want = ({"from": zone, "to": zone}, "frozen") if x["result"] == "frozen" else ({"to": zone}, expected_result(x["line"]))
+        if not (x["kind"] == "move" and x["by"] == "player"):
+            continue                                       # (f817) a line once bare on a fact of its own (row 2f), the log unchanged
+        want =({"from": zone, "to": zone}, "frozen") if x["result"] == "frozen" else ({"to": zone}, expected_result(x["line"]))
         if (x["figures"], x["result"]) != want or (x["result"] == "frozen" and "frostwelded" not in M_frozen[0]):
             return f"a move fact of the wrong result or zones: {x}, wanted {want}"
     return f"recorded facts not written: {left}" if left else ""

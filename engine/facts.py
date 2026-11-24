@@ -9,7 +9,9 @@ health stages and its floors, engine/combat.py restore and engine/combat_perks.p
 unmaking, and the yielding at a won fight's end), the player's flight, engine/effects.py land and eligible, battlefield.enter_zone and
 combat.enters. (f810) And the changes made around them, each at the place that makes it: a status lost (effects.lose), put on past
 the stages (effects.put_raw), a guard set and spent, a wind-up begun and ended, a turn lost, an ability and what it cost, an
-improvisation, words, a draught, mana got back (combat.gain_mana), a price or a drain paid outside the damage path (combat.paid)."""
+improvisation, words, a draught, mana got back (combat.gain_mana), a price or a drain paid outside the damage path (combat.paid).
+(f817) Every line of the log is a fact's line: a site's words go on the fact of what it did (say, words, or a `line` given to restore,
+mend, add_status and the floors), and a fact keeps one line, so later words on it are a fact of their own."""
 from __future__ import annotations
 
 from typing import NamedTuple
@@ -24,7 +26,7 @@ KINDS: dict[str, tuple[str, ...]] = {
     "fall": ("fell",),
     "leave": ("fled", "yielded", "gone"),
     "flight": ("escaped", "cut_off", "frozen", "blocked"),
-    "status": ("gained", "refreshed", "refused", "lost"),
+    "status": ("gained", "refreshed", "refused", "lost", "unchanged"),       # (f817) unchanged: put on again as it was, said only with words
     "move": ("crossed", "high_ground", "none_here", "fell_back", "closed_in", "frozen",     # (f814) frozen: it was to move and did not
              "went"),                                                                       # (f828) to a named zone no short form reaches
     "arrive": ("arrived",),
@@ -37,11 +39,14 @@ KINDS: dict[str, tuple[str, ...]] = {
     "talk": ("strong success", "success", "partial", "failure", "refused"),
     "charging": ("begun", "kept", "released", "broken"),
     "counter": ("readied", "spent", "lapsed"),
+    "effect": ("laid", "ended", "resisted", "no_effect"),   # (f817) what changes the fight and is no status: a curse, a stance's end, a
+                                                            # turning; an echo's words, resisted or changing nothing when that is what befell it
+    "said": ("said",),                  # (f817) words a fighter says aloud outside a parley: a boss's lines
 }
 # (f810) The kinds whose fact always names who did it (`by`); the rest may name no one: a tick no one laid, the ground, a floor, a heal
 # by regeneration, a fall to nothing named, a status with no source, an arrival.
 ACTED: tuple[str, ...] = ("blow", "flight", "move", "guard", "winding", "turn_lost", "improvised", "ability", "item", "talk", "charging",
-                          "counter")
+                          "counter", "said")
 EXITS: tuple[str, ...] = ("fall", "leave", "flight")     # never trimmed: who fell or left, for the whole fight
 
 
@@ -111,10 +116,35 @@ def write(combat, kind: str, by=None, on=None, result: str = "", what: str = "",
     return fact
 
 
-def say(combat, fact: Fact | None, line: str, log_at: int | None = None) -> None:
+class Later:
+    """(f817) Where an echo's or a release's words go: an `effect` fact (what, why), written with its first words; it is no ability's,
+    for nothing is asked or paid again (f810), so a cost added on it is not kept; a result settled on it is what befell it (LATER)."""
+
+    def __init__(self, by, on, what: str, why: str):
+        self.by, self.on, self.what, self.why, self.fact, self.result = by, on, what, why, None, "laid"
+
+
+LATER = {"used": "laid", "partial": "laid", "resisted": "resisted", "refused": "resisted", "no_effect": "no_effect"}
+
+
+def later(combat, by, on, what: str, why: str) -> Later | None:
+    return Later(by, on, what, why) if getattr(combat, "record", False) else None
+
+
+def say(combat, fact: Fact | Later | None, line: str, log_at: int | None = None) -> None:
     """A fact's terminal words, known only once what it dealt is known (side harm, a rebound): into the log at its place, and onto the
-    fact when there is one."""
+    fact when there is one. (f817) A fact keeps one line: words for one already worded go on a fact of their own, its kind, result, by,
+    on and what, no figures, pointing at it by ref, so no line the log holds is missing from the record."""
     if not line:
+        return
+    at = None if log_at is None else Mark(len(combat.facts), log_at)
+    if isinstance(fact, Later):
+        if fact.fact is None:
+            fact.fact = write(combat, "effect", fact.by, fact.on, fact.result, what=fact.what, why=fact.why, line=line, at=at)
+            return
+        fact = fact.fact
+    if fact is not None and fact.line:
+        write(combat, fact.kind, fact.by, fact.on, fact.result, what=fact.what, why=fact.why, ref=f"fact:{fact.n}", line=line, at=at)
         return
     if log_at is None:
         combat.log.append(line)
@@ -127,7 +157,11 @@ def say(combat, fact: Fact | None, line: str, log_at: int | None = None) -> None
 def settle(combat, fact: Fact | None, result: str, line: str = "") -> None:
     """(f810) A fact written before its outcome was known (an ability's, at its cost) given that outcome, and its line in the log now,
     where the line always went."""
-    if fact is not None:
+    if isinstance(fact, Later):
+        fact.result = LATER.get(result, "laid")
+        if fact.fact is not None:
+            fact.fact.result = fact.result
+    elif fact is not None:
         if result not in KINDS[fact.kind]:
             raise ValueError(f"a {fact.kind} fact's result is one of {', '.join(KINDS[fact.kind])}, not {result!r}")
         fact.result = result
@@ -136,18 +170,33 @@ def settle(combat, fact: Fact | None, result: str, line: str = "") -> None:
 
 def add_figures(fact: Fact | None, figures: dict) -> None:
     """(f810) Figures known only after a fact was written (what an ability cost, once its refunds are in): onto the fact."""
-    if fact is not None:
+    if isinstance(fact, Fact):
         fact.figures = {**fact.figures, **_figures(figures)}
 
 
-def last(combat, since: int, kind: str, on=None, by=None) -> Fact | None:
-    """The latest written fact of this kind (on this fighter, by this one) of those numbered above `since`, or None."""
+def last(combat, since: int, kind: str, on=None, by=None, results: tuple = (), first: bool = False) -> Fact | None:
+    """The latest written fact of this kind (on this fighter, by this one, of these results) of those numbered above `since`, or None.
+    (f817) first: the earliest instead."""
     who, doer = _id(on), _id(by)
     found = None
     for f in combat.facts:
-        if f.n > since and f.kind == kind and (on is None or f.on == who) and (by is None or f.by == doer) and (found is None or f.n > found.n):
+        if f.n > since and f.kind == kind and (on is None or f.on == who) and (by is None or f.by == doer) and (not results or f.result in results) \
+                and (found is None or (f.n < found.n if first else f.n > found.n)):
             found = f
     return found
+
+
+def words(combat, since: int, kind: str, line: str, new: dict, on=None, by=None, results: tuple = (), first: bool = False,
+          log_at: int | None = None) -> Fact | None:
+    """(f817) A site's words for what its call has just written as a fact of this kind (on, by, results): onto that fact; when the call
+    wrote none, onto the fact `new` names (kind, by, on, result, what, why, figures), so no line is without one."""
+    if not line:
+        return None
+    got = last(combat, since, kind, on, by, results, first)
+    if got is None:
+        return write(combat, line=line, at=None if log_at is None else Mark(len(combat.facts), log_at), **new)
+    say(combat, got, line, log_at)
+    return got
 
 
 def fold(combat, refs: list[str], result: str, what: str, line: str, log_from: int, rest: list[str]) -> None:
@@ -175,6 +224,12 @@ def decided(combat) -> int:
     return max((f.round for f in combat.facts if f.round < combat.round), default=0)
 
 
+def shown(combat, fact: Fact) -> bool:
+    """(f817) Whether a fact's words reached a log the player reads: not the opening's, whose log services/fight.py begin() empties
+    before it prints (Combat.shown_from: the last fact written then; 0 in a fight from before it, all shown as they were)."""
+    return fact.n > getattr(combat, "shown_from", 0)
+
+
 def recap(combat, rnd: int | None = None) -> list[dict]:
     """(f816) The lines of the round just decided and of anything done since (a talk or a movement on its own is a free action of the round
     not yet decided), in the order the facts were written: one for each fact that has words, `{n, kind, by, on, line, hit}`. The words are the
@@ -183,7 +238,7 @@ def recap(combat, rnd: int | None = None) -> list[dict]:
     first = decided(combat) if rnd is None else rnd
     hits = {h["id"] for h in combat.hits}
     return [{"n": f.n, "kind": f.kind, "by": f.by, "on": f.on, "line": f.line, "hit": f.ref if f.kind == "blow" and f.ref in hits else ""}
-            for f in combat.facts if f.line and (f.round == rnd if rnd is not None else f.round >= first)]
+            for f in combat.facts if f.line and shown(combat, f) and (f.round == rnd if rnd is not None else f.round >= first)]
 
 
 def keep() -> int:

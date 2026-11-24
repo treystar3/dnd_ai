@@ -124,7 +124,8 @@ def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random, act=None) -
         for f in make(combat, att, move):
             C.enters(combat, f)
         combat.bound_id = move.id
-        combat.log.append(f"{att.name} uses {move.name}: the Bound summon takes shape")
+        from engine import facts
+        facts.say(combat, act, f"{att.name} uses {move.name}: the Bound summon takes shape")      # (f817) the ability's words
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'call', 'calls')} on {move.name}, and {C.whose(att)} Bound summon takes shape beside {C.who(att)}")
         return
     if combat_perks.unmaking(combat, att, move, rng):
@@ -145,7 +146,8 @@ def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random, act=None) -
     for f in bodies:
         C.enters(combat, f)
     spec = FORMS.get(form, {})
-    combat.log.append(f"{att.name} uses {move.name}: {len(bodies)} {form} summon(s) for {S['rounds'].get(move.tier, 3)} rounds")
+    from engine import facts
+    facts.say(combat, act, f"{att.name} uses {move.name}: {len(bodies)} {form} summon(s) for {S['rounds'].get(move.tier, 3)} rounds")   # (f817)
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'call', 'calls')} up {move.name} - {spec.get('depict', 'a summoned thing')}")
 
 
@@ -215,7 +217,8 @@ def turn(combat: C.Combat, a: C.Fighter, rng: random.Random) -> bool:
             near = [f for f in combat.player_side() if f.alive and f is not a and (not combat.battlefield or f.zone_id == a.zone_id)]
             for f in near:
                 E.put_buff(f, "totem_urge", {"rounds": 2, "mech": {"empowered": pct}, "drain": 0, "collapse": "", "name": a.name, "kind": "bolster"})
-            combat.log.append(f"{a.name} urges its allies on: +{pct}%")
+            from engine import facts
+            facts.write(combat, "effect", a, None, "laid", what="totem_urge", line=f"{a.name} urges its allies on: +{pct}%")   # (f817) its turn
             C.tell(combat, f"{a.name} pulses, and the fighters around it strike harder (+{pct}%)")
         return True
     if spec.get("still"):
@@ -231,7 +234,8 @@ def redirect(combat: C.Combat, e: C.Fighter, target: C.Fighter, rng: random.Rand
               and (not combat.battlefield or bf.attack_access(combat, e, f).ok or bf.attack_access(combat, e, f).can_approach)]
     if decoys and rng.random() < FORMS[decoys[0].summon_form]["draw"]:
         d = rng.choice(decoys)
-        combat.log.append(f"{e.name} is drawn to {d.name}")
+        from engine import facts
+        facts.write(combat, "guard", d, target, "steps_in", why="decoy", line=f"{e.name} is drawn to {d.name}")    # (f817) as a cover's
         C.tell(combat, f"{C.who(e)} turns on {d.name} instead")
         return d
     if target.side == "player":
@@ -239,7 +243,8 @@ def redirect(combat: C.Combat, e: C.Fighter, target: C.Fighter, rng: random.Rand
                   and (not combat.battlefield or f.zone_id == target.zone_id)]
         if guards:
             g = guards[0]
-            combat.log.append(f"{g.name} intercepts the blow meant for {target.name}")
+            from engine import facts
+            facts.write(combat, "guard", g, target, "steps_in", why="intercept", line=f"{g.name} intercepts the blow meant for {target.name}")   # (f817)
             C.tell(combat, f"{g.name} steps into the blow meant for {C.who(target)}")
             return g
     return target

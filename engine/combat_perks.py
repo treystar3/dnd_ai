@@ -283,6 +283,7 @@ def on_kill(combat: C.Combat, att: C.Fighter | None, dfn: C.Fighter, rng: random
         others = [e for e in combat.enemies() if e is not dfn and C.reaches(combat, e)]   # (f772) not onto one a floor held in this blow
         if carried and others:
             nxt = bf.closest(combat, dfn, others) or others[0]
+            n0 = combat.fact_seq
             for s, r in carried.items():
                 with E.reworked(combat, nxt, s, p, "plaguebearer"):                  # (f810) each status it carries on, its fact
                     E.put_status(nxt, s, max(nxt.statuses.get(s, 0), r), p)  # raw, as a carried status; (f768) laid by the one who carries it on
@@ -292,7 +293,10 @@ def on_kill(combat: C.Combat, att: C.Fighter | None, dfn: C.Fighter, rng: random
                         E.set_strength(nxt, s, list(nxt.poison) + list(dfn.poison))      # and every stack of the poison with it
                     elif s == "bleeding":
                         E.set_strength(nxt, s, max(nxt.bleed, dfn.bleed))
-            combat.log.append(f"{', '.join(carried)} pass from {dfn.name} to {nxt.name} (Plaguebearer)")
+            from engine import facts
+            facts.words(combat, n0, "status", f"{', '.join(carried)} pass from {dfn.name} to {nxt.name} (Plaguebearer)",   # (f817) the carried statuses' fact
+                        {"kind": "status", "by": p, "on": nxt, "result": "unchanged", "what": next(iter(carried))}, on=nxt,
+                        results=("gained", "refreshed"))
             C.tell(combat, f"what was eating {C.who(dfn)} does not die with {C.vb(dfn, 'you', 'it')}: it crawls on to {C.who(nxt)} {tag(p, 'plaguebearer')}")
     if att is None:
         return
@@ -307,10 +311,9 @@ def on_kill(combat: C.Combat, att: C.Fighter | None, dfn: C.Fighter, rng: random
                 p.cooldowns.pop(move.id, None)
                 back = p.counters.pop("last_mobility_cost", 0)
                 if move.resource == "stamina":
-                    C.gain_stamina(combat, p, back, "deathleap")             # (f810)
+                    C.gain_stamina(combat, p, back, "deathleap", line=f"{move.name} is ready again (Deathleap)")   # (f810, f817)
                 else:
-                    C.gain_mana(combat, p, back, "deathleap")                # (f810)
-                combat.log.append(f"{move.name} is ready again (Deathleap)")
+                    C.gain_mana(combat, p, back, "deathleap", line=f"{move.name} is ready again (Deathleap)")      # (f810, f817)
                 C.tell(combat, f"the kill resets {C.whose(p)} footing: {move.name} is ready again, its cost returned {tag(p, 'deathleap')}")
         if "grave_chorus" in PM and not echo:
             n = p.counters.get("echoes", 0)
@@ -328,16 +331,14 @@ def on_kill(combat: C.Combat, att: C.Fighter | None, dfn: C.Fighter, rng: random
             C.tell(combat, f"in the moment the body drops, {C.who(p)} {C.vb(p, 'are', 'is')} gone into the cover {tag(p, 'shadowstep')}")
         if "rampage" in PM and p.hp < p.max_hp * P["rampage"]["below"]:
             heal = round(p.max_hp * P["rampage"]["heal"])
-            C.restore(combat, p, heal)
-            combat.log.append(f"{p.name} is restored by the kill: +{heal} (Rampage)")
+            C.restore(combat, p, heal, line=f"{p.name} is restored by the kill: +{heal} (Rampage)")
             C.tell(combat, f"the kill pours strength back into {C.who(p)}: {heal} health {tag(p, 'rampage')}")
     elif att.summon_form and "devourer" in PM:
         g = P["devourer"]["grow"]
         more = round(att.max_hp * g)
         att.max_hp += more
-        C.restore(combat, att, more)
+        C.restore(combat, att, more, line=f"{att.name} grows on the kill (Devourer)")
         att.weapon_damage *= 1 + g
-        combat.log.append(f"{att.name} grows on the kill (Devourer)")
         C.tell(combat, f"{C.who(att)} feeds on the fallen and grows - bigger, harder, hungrier {tag(p, 'devourer')}")
 
 
@@ -560,8 +561,11 @@ def after_cast(combat: C.Combat, att: C.Fighter, move: C.Move, target: C.Fighter
             hurt = [a for a in combat.allies() if a.alive and a.hp < a.max_hp]
             if hurt:
                 t = min(hurt, key=lambda a: a.hp / max(1, a.max_hp))
+                n0 = combat.fact_seq
                 half, _ = mend(combat, att, t, round(amount * P["echoing_mend"]["share"]))
-                combat.log.append(f"{t.name} is healed {half} (Echoing Mend)")
+                from engine import facts
+                facts.words(combat, n0, "heal", f"{t.name} is healed {half} (Echoing Mend)",                  # (f817) on the mend's fact
+                            {"kind": "heal", "by": att, "on": t, "result": "restored"}, on=t, first=True)
                 C.tell(combat, f"the mending carries on into {C.who(t)} ({half}) {tag(att, 'echoing_mend')}")
         if "consecration" in A:
             undead = [combat.get(i) for i in healed.engaged_with]
@@ -626,8 +630,8 @@ def unmaking(combat: C.Combat, att: C.Fighter, move: C.Move, rng: random.Random)
 def failed_threat(combat: C.Combat, target: C.Fighter) -> None:
     """A threat that did not land, from someone whose threats always leave a mark."""
     p = player_of(combat)
-    if p is not None and has(p, "fearmonger", combat) and target.alive and C.add_status(combat, target, "frightened", P["fearmonger"]["rounds"], p):
-        combat.log.append(f"{target.name} is frightened all the same (Fearmonger)")
+    if p is not None and has(p, "fearmonger", combat) and target.alive and C.add_status(combat, target, "frightened", P["fearmonger"]["rounds"], p,
+                                                                                                    line=f"{target.name} is frightened all the same (Fearmonger)"):
         C.tell(combat, f"{C.who(target)} laughs it off - and keeps glancing at you all the same, afraid {tag(p, 'fearmonger')}")
 
 
@@ -673,7 +677,9 @@ def mend(combat: C.Combat, healer: C.Fighter | None, target: C.Fighter, amount: 
         shielded = round(min(over, room))
         if shielded > 0:
             target.shield += shielded
-            combat.log.append(f"{target.name} gains a barrier of {shielded} (Overabundance)")
+            from engine import facts
+            facts.write(combat, "effect", healer, target, "laid", what="overabundance", figures={"shield": shielded},   # (f817) a barrier, no status
+                        line=f"{target.name} gains a barrier of {shielded} (Overabundance)")
             C.tell(combat, f"the healing {C.who(target)} {C.vb(target, 'do', 'does')} not need does not go to waste: it hardens into a barrier "
                    f"({shielded}) {tag(healer, 'overabundance')}")
     return healed, shielded
@@ -717,7 +723,9 @@ def challenge(combat: C.Combat, text: str, rng: random.Random) -> bool:
         if a.ally_role != "mentor":
             a.order = "hold"
     combat.focus = leader.id
-    combat.log.append(f"{p.name} calls for single combat: {leader.name} accepts; {', '.join(e.name for e in rest)} stand down (Challenger)")
+    from engine import facts
+    facts.write(combat, "talk", p, leader, "success", what="challenger",                                # (f817) the call, answered
+                line=f"{p.name} calls for single combat: {leader.name} accepts; {', '.join(e.name for e in rest)} stand down (Challenger)")
     C.tell(combat, f"you call for single combat, and the call carries: {C.who(leader)} steps out to answer it alone, and "
            f"{', '.join(C.who(e) for e in rest)} {'stands' if len(rest) == 1 else 'stand'} down to watch, bound by whatever comes of it"
            + (f" - {', '.join(a.name for a in combat.allies())} hold back" if combat.allies() else "") + f" {tag(p, 'challenger')}")
@@ -901,7 +909,7 @@ def blood_summon(combat: C.Combat, att: C.Fighter, move: C.Move, rng: random.Ran
     return True
 
 
-def turn_foe(combat: C.Combat, f: C.Fighter, until: int | None, line: str, log: str = "", alone: str = "") -> bool:
+def turn_foe(combat: C.Combat, f: C.Fighter, until: int | None, line: str, log: str = "", alone: str = "", by: C.Fighter | None = None) -> bool:
     """(f774) A foe turns on its own side, for a time (until: the last round of it) or for good (None): only a foe still in the fight,
     and only while its side is not gone without it (combat.foes_gone: another foe not turned and not held to break stands, or a wave
     waits), so turning never wins a fight by itself; else nothing turns and `alone`, the caller's line for it, is told, after the
@@ -921,8 +929,8 @@ def turn_foe(combat: C.Combat, f: C.Fighter, until: int | None, line: str, log: 
     else:
         f.counters["turned_until"] = int(until)
     bf.release(combat, f)
-    if log:
-        combat.log.append(log)
+    from engine import facts
+    facts.write(combat, "effect", by, f, "laid", what="turned", line=log)         # (f817) a turning, by whoever did it, with the caller's words
     C.tell(combat, line)
     return True
 
@@ -966,7 +974,7 @@ def turn_coat(combat: C.Combat, f: C.Fighter) -> bool:
     if p is None or not p.alive or p.counters.get("regent") or not has(p, "dread_regent", combat) or f.boss:
         return False
     if not turn_foe(combat, f, None, f"{C.who(f)} breaks - and instead of running, turns on its own side in terror {tag(p, 'dread_regent')}",
-                    log=f"{f.name} turns on its own side (Dread Regent)"):
+                    log=f"{f.name} turns on its own side (Dread Regent)", by=p):
         return False
     p.counters["regent"] = 1
     return True

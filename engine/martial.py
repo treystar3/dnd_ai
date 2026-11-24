@@ -126,11 +126,10 @@ def maneuver(combat, att, t, move, rng, contested: bool = False) -> bool:
         finally:
             move.rider = held
         return True
-    if "status" in m and C.add_status(combat, t, m["status"], int(m["rounds"]), att):
+    if "status" in m and C.add_status(combat, t, m["status"], int(m["rounds"]), att, line=f"{t.name} is {m['status']} ({m['label']})"):
         if m["status"] == "grappled":
             from engine import battlefield as bf
             bf.engage(combat, att, t)
-        combat.log.append(f"{t.name} is {m['status']} ({m['label']})")
         C.tell(combat, f"{C.who(t)} {C.STATUS_WORDS.get(m['status'], ('', 'is ' + m['status']))[0 if t.side == 'player' else 1]} ({m['label']})")
         return True
     return False

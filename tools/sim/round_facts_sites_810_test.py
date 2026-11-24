@@ -5,8 +5,9 @@ health to the hundredth, mana, statuses, guards, wind-ups, falls), and the fact 
 and its end, Plaguebearer's carried statuses, a smoldering burn, contagion; and beside them a guard set and spent, a blood-spirit's
 price, mana got back (a drain rider, Pain Engine), a stagger breaking a wind-up and a gathering, a gathering begun, kept and
 released, a counter readied, lapsed and spent. And: a control that lands is told as landed and one a stage refuses only as refused,
-word for word; an echo writes no ability fact and leaves the first cast's as it was; a status put on is gained once, refreshed
-when what is worn changes, and nothing when nothing does.
+word for word; an echo writes no ability fact and leaves the first cast's as it was (f817: its words ride an effect fact of its own); a
+status put on is gained once, refreshed when what is worn changes, and nothing when nothing does (f817: but when its site has words,
+an `unchanged` fact with no figures carries them, so the log holds no line without a fact).
 Run: python tools/sim/round_facts_sites_810_test.py"""
 import random
 import sys
@@ -269,6 +270,10 @@ if found:
     check("an echoed control that is resisted leaves the first cast's fact as it landed, and writes no ability fact of its own",
           (first.result, first.line, dict(first.figures)) == before and not any(x.kind == "ability" and x.n > n0 for x in f.facts),
           (first.result, first.line))
+    words = [x for x in f.facts if x.n > n0 and x.line and "resisted" in x.line]
+    check("...its words are on an effect fact of its own (f817): resisted, as it was, what the ability, why echo, no cost figures",
+          len(words) == 1 and (words[0].kind, words[0].result, words[0].what, words[0].why, words[0].figures) == ("effect", "resisted", daze().id, "echo", {}),
+          [(x.kind, x.result, x.what, x.why, x.figures) for x in words])
 
 # ---- a status put on past the stages: gained once, refreshed when what is worn changes, nothing when nothing does
 p, e = player(), foe(1)
@@ -278,6 +283,14 @@ fx.put_raw(f, e, "slowed", 2, p, "test")
 fx.put_raw(f, e, "slowed", 3, p, "test")
 got = [(x.result, x.figures.get("rounds")) for x in f.facts if x.kind == "status" and x.what == "slowed"]
 check("put on: gained when new, nothing when unchanged, refreshed when longer", got == [("gained", 2.0), ("refreshed", 3.0)], got)
+n0, log0 = f.fact_seq, len(f.log)
+took = combat.add_status(f, e, "slowed", 3, p)
+check("(f817) landed as it was worn with no words: no fact, no line", took and f.fact_seq == n0 and len(f.log) == log0, (took, f.facts[-1:]))
+took = combat.add_status(f, e, "slowed", 3, p, line="foe 1 is slowed")
+new = [x for x in f.facts if x.n > n0]
+check("(f817) ...and with its site's words: one `unchanged` fact, by its source, no figures, carrying them, the log's line",
+      took and [(x.kind, x.result, x.what, x.by, x.figures, x.line) for x in new] == [("status", "unchanged", "slowed", "player", {}, "foe 1 is slowed")]
+      and f.log[log0:] == ["foe 1 is slowed"], [(x.kind, x.result, x.figures, x.line) for x in new])
 p, e = player(), foe(1)
 f = fight(p, e)
 p.hit_element = p.element = "fire"

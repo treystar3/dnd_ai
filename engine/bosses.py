@@ -45,7 +45,8 @@ def _say(combat, f, key: str) -> None:
     line = f.boss["lines"].get(key)
     C.tell(combat, f"{BEAT[key]}: {C.who(f)}" + (f' says aloud: "{line}"' if line else ""))
     if line:
-        combat.log.append(line)
+        from engine import facts
+        facts.write(combat, "said", f, None, "said", what=key, line=line)       # (f817) the boss's words, a fact of their own
 
 
 def _kit(f):
@@ -72,16 +73,17 @@ def refresh(e) -> None:
     e.boss["la"] = e.boss["la_max"]
 
 
-def resisted(combat, f, status: str) -> bool:
-    """Legendary resistance: a boss turns aside the first few attempts to stun, frighten or pin it."""
+def resisted(combat, f, status: str) -> str:
+    """Legendary resistance: a boss turns aside the first few attempts to stun, frighten or pin it. (f817) Returns the words, for the
+    refusal's fact (effects.refused); "" when it did not."""
     if not f.boss or status not in B["negative_statuses"] or f.boss["lr"] <= 0:
-        return False
+        return ""
     f.boss["lr"] -= 1
     left = f.boss["lr"]
-    combat.log.append(f"{f.name} resists ({status}); {left} resistance(s) left")
+    line = f"{f.name} resists ({status}); {left} resistance(s) left"
     C.tell(combat, f"{C.who(f)} {C.vb(f, 'shrug', 'shrugs')} off the {status} like a man shaking off rain"
            + (" - but that was the last time it will" if left == 0 else ""))
-    return True
+    return line
 
 
 def last_stand(combat, f) -> bool:
@@ -96,8 +98,7 @@ def last_stand(combat, f) -> bool:
     f.weapon_damage *= cfg["damage"]
     f.boss["la"] = f.boss["la_max"]
     f.boss["sig_ready"] = True
-    combat.log.append(f"{f.name} makes a last stand")
-    _say(combat, f, "last_stand")
+    _say(combat, f, "last_stand")                       # (f817) its own words are the floor's fact's (damage.boss_last_stand)
     return True
 
 
@@ -118,7 +119,8 @@ def bloodied(combat, f) -> None:
         f.weapon_damage *= cfg["damage"]
         f.shield += f.max_hp * cfg["shield_pct"] / 100
         f.boss["sig_ready"] = True
-        combat.log.append(f"{f.name} is bloodied")
+        from engine import facts
+        facts.write(combat, "effect", None, f, "laid", what="bloodied", line=f"{f.name} is bloodied")     # (f817) the turning point
         _say(combat, f, "bloodied")
         if f.boss.get("seal"):
             from engine import orenna
@@ -156,7 +158,9 @@ def _guards(combat, e, n: int) -> int:
 def _do(combat, e, opt: dict, rng, mult: float) -> None:
     """Carry out one legendary or signature option."""
     kind = opt["kind"]
-    combat.log.append(f"{e.name}: {opt['name']}")
+    from engine import facts
+    facts.write(combat, "ability", e, None, "used", what=opt["name"], why="signature" if opt is _kit(e)["signature"] else "legendary",
+                line=f"{e.name}: {opt['name']}")                                 # (f817) a boss's own action
     C.tell(combat, ("BOSS SIGNATURE MOVE: " if opt is _kit(e)["signature"] else "BOSS ACTS BETWEEN TURNS: ") + _text(e, opt["text"]))
     targets = _targets(combat, e)
     if not targets:

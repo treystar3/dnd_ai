@@ -157,7 +157,8 @@ def pre_turn(combat, e, target, rng: random.Random) -> bool:
         e.counters["drank"] = 1
         heal = round(e.max_hp * DRAUGHT)
         C.restore(combat, e, heal)
-        combat.log.append(f"{e.name} drinks a draught: +{heal}")
+        from engine import facts
+        facts.write(combat, "item", e, e, "used", what="draught", line=f"{e.name} drinks a draught: +{heal}")    # (f817) the heal's own fact keeps its figures
         C.tell(combat, f"{C.who(e)} pulls a flask from {C.whose(e)} belt and drinks, the worst of the hurt easing")
         return True
     s = beh(e, "defend_low")
@@ -267,8 +268,8 @@ def after_hit(combat, e, target, landed: bool, rng: random.Random) -> None:
         return
     for key, status, rounds in (("venom", "poisoned", 3), ("grapple", "grappled", 2), ("befuddle", "befuddled", 1)):
         chance = beh(e, key)                            # (f768) laid by e, for the record: the dose is sized as before, with no source
-        if chance and status not in target.statuses and rng.uniform(0, 100) < chance and C.add_status(combat, target, status, rounds, by=e):
-            combat.log.append(f"{target.name} is {status}")
+        if chance and status not in target.statuses and rng.uniform(0, 100) < chance and C.add_status(combat, target, status, rounds, by=e,
+                                                                                                                  line=f"{target.name} is {status}"):
             C.tell(combat, f"{C.who(target)} {C.STATUS_WORDS[status][0 if target.side == 'player' else 1]}")
     c = beh(e, "corrode")
     if c and target.armor > 0 and target.counters.get("corroded", 0) < CAP_CORRODE:

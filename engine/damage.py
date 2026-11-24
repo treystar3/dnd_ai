@@ -290,14 +290,14 @@ def harm(b: Blow) -> str:
     return C.RULES["harms"][b.harm]
 
 
-def _held(b: Blow) -> bool:
+def _held(b: Blow, line: str = "", at=None) -> bool:
     """(f772) A floor has held this fighter: noted on the harm in progress, so the rest of that harm takes nothing from it. Ends the
-    path. (f809) What the floor did to the health and the mana is its fact."""
+    path. (f809) What the floor did to the health and the mana is its fact. (f817) With the floor's words, at the place they always went."""
     C.hold_in_harm(b.combat, b.dfn)
     if b.combat is not None:
         from engine import facts
         facts.write(b.combat, "held", b.source if b.source is not None else b.cause, b.dfn, "held", what=b.stage, why=b.harm,
-                    figures=_changed(b, b.hp0))
+                    figures=_changed(b, b.hp0), line=line, at=at)
     return False
 
 
@@ -331,12 +331,13 @@ def duel_holds(combat: C.Combat | None, d: C.Fighter) -> bool:
     return combat is not None and combat.duel and C.duellist(combat, d)
 
 
-def duel_decided(combat: C.Combat, d: C.Fighter) -> None:
+def duel_decided(combat: C.Combat, d: C.Fighter) -> str:
     """(f771) Decides the trial for this duellist brought to the floor: a player fighter loses it, the foe loses it to the player; the
-    first decision stands."""
+    first decision stands. (f817) Returns its words, for the floor's fact."""
     if not combat.over:
         combat.set_over("defeat" if d.side == "player" else "victory")
-        combat.log.append(f"{d.name} is beaten")
+        return f"{d.name} is beaten"
+    return ""
 
 
 def duel_floor(b: Blow) -> bool:
@@ -345,12 +346,13 @@ def duel_floor(b: Blow) -> bool:
     d, combat = b.dfn, b.combat
     if duel_holds(combat, d) and b.landing >= d.hp:
         d.hp = 1
+        line = ""
         if not combat.over:                                # (f773) the trial is decided once, and told once
-            duel_decided(combat, d)
+            line = duel_decided(combat, d)
             C.tell(combat, f"{harm(b)} that would have ended {C.who(d)} is pulled short, and the duel is decided" if b.harm == "blow" else
                    f"the trial is called before {C.who(d)} can fall, and the duel is decided" if b.harm == "unnamed" else
                    f"the trial is called before {harm(b)} can end {C.who(d)}, and the duel is decided")
-        return _held(b)
+        return _held(b, line)
     return True
 
 
@@ -360,9 +362,8 @@ def lifeline(b: Blow) -> bool:
             and any("lifeline" in C.mechanics(p, combat) for p in combat.player_fighters()):     # (f772) its master, by fighter
         d.counters["lifeline"] = 1
         d.hp = 1
-        combat.log.append(f"{d.name} should have fallen - the bond holds it to life (Lifeline)")
         C.tell(combat, f"{harm(b)} should have ended {C.who(d)}, but the bond with its master will not let it fall (Lifeline)")
-        return _held(b)
+        return _held(b, f"{d.name} should have fallen - the bond holds it to life (Lifeline)")
     return True
 
 
@@ -371,17 +372,18 @@ def tether(b: Blow) -> bool:
     if b.landing >= d.hp and d.tether:
         d.hp = max(1, round(d.max_hp * d.tether / 100))
         d.tether = 0
-        combat.log.append(f"{d.name} should have fallen - the Soul Tether holds it to life")
         C.tell(combat, f"{harm(b)} should have ended {C.who(d)}, but a thread of the master's will draws it back from the brink (Soul Tether)")
-        return _held(b)
+        return _held(b, f"{d.name} should have fallen - the Soul Tether holds it to life")
     return True
 
 
 def boss_last_stand(b: Blow) -> bool:
     if b.dfn.boss and b.landing >= b.dfn.hp:
         from engine import bosses
+        from engine import facts
+        at = facts.mark(b.combat)                         # (f817) its words before the boss's own, as they always went
         if bosses.last_stand(b.combat, b.dfn):
-            return _held(b)
+            return _held(b, f"{b.dfn.name} makes a last stand", at)
     return True
 
 
@@ -390,10 +392,10 @@ def breath(b: Blow) -> bool:
     if b.landing >= d.hp and d.breath:
         d.breath = False
         d.hp, d.mana = d.max_hp, d.max_mana
-        combat.log.append(f"{d.name} should have fallen - Orenna's Last Breath restores them in full")
+        line = f"{d.name} should have fallen - Orenna's Last Breath restores them in full"
         C.tell(combat, f"{harm(b)} should have killed {C.who(d)}, but a thin, tired warmth catches {C.vb(d, 'you', 'them')}, and "
                        f"{C.vb(d, 'you rise', 'they rise')} whole (Orenna's Last Breath, now spent)")
-        return _held(b)
+        return _held(b, line)
     return True
 
 
@@ -421,9 +423,8 @@ def deathward(b: Blow) -> bool:
     if b.landing >= d.hp and "deathward" in b.L and not d.deathward_used:
         d.deathward_used = True
         d.hp = 1 + round(d.max_hp * b.L["deathward"] / 100)
-        combat.log.append(f"{d.name} should have fallen - Deathward holds them to life")
         C.tell(combat, f"{harm(b)} should have killed {C.who(d)}, but a power older than death refuses to let go (Deathward)")
-        return _held(b)
+        return _held(b, f"{d.name} should have fallen - Deathward holds them to life")
     return True
 
 
@@ -493,8 +494,7 @@ def second_wind(b: Blow) -> bool:
     if "second_wind" in b.L and not d.second_wind_used and 0 < d.hp < d.max_hp / 4:
         d.second_wind_used = True
         heal = round(d.max_hp * b.L["second_wind"] / 100)
-        C.restore(combat, d, heal)
-        combat.log.append(f"{d.name} finds a second wind: +{heal}")
+        C.restore(combat, d, heal, line=f"{d.name} finds a second wind: +{heal}")
         C.tell(combat, f"with the end close, {C.who(d)} {C.vb(d, 'find', 'finds')} a second wind and {C.vb(d, 'rise', 'rises')} again")
     return True
 
@@ -510,7 +510,8 @@ def rebound(b: Blow) -> bool:
             n0, at = combat.fact_seq, len(combat.log)                  # (f809) its line leads, on the rebound's own fact
             C.tell(combat, f"the force rebounds into {C.who(source)} ({effect.capitalize()})")
             resolve("rebound", combat, source, back, b.dfn, None, cause=b.dfn)     # (f768) a death by it is the wearer's kill
-            facts.say(combat, facts.last(combat, n0, "harm", source) or facts.last(combat, n0, "held", source),
+            facts.say(combat, facts.last(combat, n0, "harm", source) or facts.last(combat, n0, "held", source)
+                      or facts.write(combat, "harm", b.dfn, source, "dealt", what="rebound", why="rebound"),    # (f817) nothing dealt: no figures
                       f"{effect.capitalize()} returns {back} damage to {source.name}", at)
     return True
 

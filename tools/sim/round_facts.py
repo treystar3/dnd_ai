@@ -126,7 +126,7 @@ def answer(before: dict, after: dict, facts: list, actor: str) -> list[tuple[str
                 if not near:
                     out.append((pool, fid, f"{a['name']}: {a[pool]:.1f} -> {b[pool]:.1f}"))
         if b["zone"] != a["zone"]:
-            moves = [x for x in by.get(fid, []) if x.kind == "move"]
+            moves = [x for x in by.get(fid, []) if x.kind == "move" and "to" in x.figures]   # (f817) the moves that say where they ended
             if not moves or moves[-1].figures.get("to") != b["zone"]:
                 out.append(("zone", fid, f"{a['name']}: {a['zone']} -> {b['zone']}"))
         elif b["elevated"] != a["elevated"] and not any(x.kind == "move" for x in by.get(fid, [])):

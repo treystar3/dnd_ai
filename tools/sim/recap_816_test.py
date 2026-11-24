@@ -8,8 +8,8 @@ flight), for every round the acting fighter played:
   only while the hit is in the fight's hits, and no hit is told twice (a flurry is one line);
 - the acting fighter has a line in every round the grid plays: f816 measured 11 of 579 without one and closed them (a crossing that
   carried its words in a bare log write; Call the Warden's restore).
-- That is the grid's. KNOWN lists the plays of the player the grid never reaches that still have no line, each with the words the log
-  holds for it and no fact (row 2f moves the bare writes to the writer): each is reached here by a hand-built fight; the list may only shrink.
+- That is the grid's. The plays of the player the grid never reaches (PLAYS), each by a hand-built fight: (f817) row 2f gave each a fact
+  by the acting fighter carrying the log's words exactly, so KNOWN, the list of those still without one, is empty and stays so.
 Run: python tools/sim/recap_816_test.py"""
 import collections
 import random
@@ -49,7 +49,7 @@ def answer(before, after, new, actor):
     r = facts.decided(f)
     got = facts.recap(f)
     hits = {h["id"]: h for h in f.hits}
-    want = [x.n for x in f.facts if x.round >= r and x.line]
+    want = [x.n for x in f.facts if x.round >= r and x.line and facts.shown(f, x)]     # (f817) not the opening's: its log is never printed
     TOLD["rounds"] += 1
     TOLD["lines"] += len(got)
     if [x["n"] for x in got] != want:
@@ -142,14 +142,15 @@ check("a free action after a decided round shows with that round's lines, in fac
 check("...and asking for one round alone gives that round's", [r["line"] for r in facts.recap(d, 2)] == ["P talks E down"]
       and facts.recap(d, 1)[0]["line"].startswith("P uses"))
 
-# ---- what the grid never reaches: plays of the player with words in the log and no fact, held here as a list that may only shrink
-KNOWN = {"tangled": "player cannot attack: arms tangled in vines",
+# ---- what the grid never reaches: the player's plays, each with the words the log holds for it (f817: each now its fact, by the player)
+PLAYS = {"tangled": "player cannot attack: arms tangled in vines",
          "bladeward": "player cannot strike in melee under Bladeward",
          "held at the line": "player: held at the line by e2",
          "the opening taken": "player: behind the line, but there is an opening; slips past the line",
          "frozen feet on a crossing": "player: in another part of the field; crosses to the bank",
          "no way to a foe": "player: in another part of the field"}
-CEILING = 6                                                     # (f816) the list's length now; lower it as each gets its fact (row 2f)
+KNOWN: dict = {}                                                # (f816) 6 plays with no fact; (f817) none: row 2f gave each its fact
+CEILING = 0
 
 
 def hand(extra=(), zones=None, edges=()):
@@ -195,10 +196,12 @@ def play_known(name):
     return f
 
 
-for name, words in KNOWN.items():
+for name, words in PLAYS.items():
     f = play_known(name)
-    mine = [r for r in facts.recap(f, f.round) if r["by"] == "player"]
-    check(f"known gap '{name}': the log says '{words}' and no fact carries it (when it gets a fact, take it out of KNOWN)", words in f.log and not mine, (f.log[-2:], mine))
+    mine = [x for x in f.facts if x.by == "player" and x.line == words]
+    shown = [r for r in facts.recap(f, f.round) if r["by"] == "player" and r["line"] == words]
+    check(f"'{name}': the log says '{words}', a fact by the player carries exactly those words, and the recap shows them",
+          words in f.log and len(mine) == 1 and len(shown) == 1, (f.log[-2:], [(x.kind, x.result, x.by, x.line) for x in f.facts]))
 check("...and the list only shrinks", len(KNOWN) <= CEILING, len(KNOWN))
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)

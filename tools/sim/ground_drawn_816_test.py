@@ -151,14 +151,11 @@ check("...worded twice it reads the same, and the facts it was given are not cha
 
 # no template puts a verb that agrees with its subject after a slot that can be the acting fighter ("you"): the slots that can be you stand after
 # a preposition or a colon, or before a past tense
-import string
-YOU_SLOTS = {"meant", "taker"}
+YOU_SLOTS = {"meant", "taker", "cover"}        # (f817) cover too: the acting fighter covering another
 bad_order = []
 for k, v in GW.flat(REAL_P).items():
-    for lit, name, _, _ in string.Formatter().parse(v):
-        pass
-    for m in re.finditer(r"\{(\w+)\}\s*(\w+)", v):
-        if m.group(1) in YOU_SLOTS and m.group(2) not in ("moved", "in"):
+    for m in re.finditer(r"(\w+)?\s*\{(\w+)\}\s*(\w+)", v):     # (f817) a slot after a preposition is no subject ("Cover from {cover} ends")
+        if m.group(2) in YOU_SLOTS and m.group(3) not in ("moved", "in") and m.group(1) not in ("from", "to", "for", "at", "on", "with", "of", "by"):
             bad_order.append((k, m.group(0)))
 check("no template puts a word that would need agreeing ('you takes') after a slot that can be 'you'", not bad_order, bad_order)
 

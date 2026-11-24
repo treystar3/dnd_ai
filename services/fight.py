@@ -305,6 +305,7 @@ class FightService:
         label, rate = asked.compute(f"danger:{fight.serial}", lambda: combat.danger(fight))   # (f500) eighty fights simulated once a line:
         if spec.prepare:                                                                       # an operation run again finds the estimate kept
             spec.prepare(fight)              # a scripted fight sets itself up after the estimate, so the estimate is of the fight as it looks
+        fight.shown_from = fight.fact_seq    # (f817) the opening's and a prepare's facts keep their words; their log is never printed: no recap of them
         self.save(fight, spec.creature.name)
         self._publish(FightBegun(minute=now, serial=fight.serial, place=self.player.location,
                                  foes=tuple(e.name for e in spec.enemies), count=len(spec.enemies)))
@@ -322,6 +323,8 @@ class FightService:
             data.pop("fact_seq", None)
         if not data.get("rounds_fought"):
             data.pop("rounds_fought", None)                 # (f813) and a fight not over, the row it wrote before the figure
+        if not data.get("shown_from"):
+            data.pop("shown_from", None)                    # (f817) and a fight with no opening fact, the row it wrote before
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod

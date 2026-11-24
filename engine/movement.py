@@ -137,10 +137,11 @@ def _still(f) -> bool:
     return C._still(f)
 
 
-def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
-    """The movement itself (refuse() has already passed and the cost is paid)."""
+def resolve(combat, att, move, target, rng: random.Random, give=None, act=None) -> None:
+    """The movement itself (refuse() has already passed and the cost is paid). (f817) act: the ability's fact, its words on it."""
     from engine import battlefield as bf
     from engine import combat as C
+    from engine import facts
     from engine import summons
     kind = move.movement
     att.counters["moved_round"] = combat.round
@@ -148,7 +149,7 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
     name = move.name
     if kind == "breach":
         _arrive(combat, att, target)
-        combat.log.append(f"{att.name} uses {name}: past the guards to {target.name}")
+        facts.say(combat, act, f"{att.name} uses {name}: past the guards to {target.name}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'slip', 'slips')} past the guarding line with {name} and {C.vb(att, 'are', 'is')} on {C.who(target)}")
     elif kind == "shift":
         was = bf.engaged(combat, att)
@@ -162,7 +163,7 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
         else:
             story = bf.withdraw(combat, att)
             C.tell(combat, f"{C.who(att)} {C.vb(att, 'pull', 'pulls')} cleanly free of {', '.join(old)} with {name} and {story}")
-        combat.log.append(f"{att.name} uses {name}: free of {', '.join(old)}")
+        facts.say(combat, act, f"{att.name} uses {name}: free of {', '.join(old)}")
     elif kind == "shield_ally":
         ally = _ally_for(combat, att, give)
         bf.release(combat, att)
@@ -189,11 +190,11 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
             crossed += 1
         if att.zone_id == target.zone_id and bf.attack_access(combat, att, target).ok:
             bf.engage(combat, att, target)
-        combat.log.append(f"{att.name} uses {name}: closes on {target.name}")
+        facts.say(combat, act, f"{att.name} uses {name}: closes on {target.name}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'drive', 'drives')} on with {name} - nothing slows {C.who(att)} - and {C.vb(att, 'reach', 'reaches')} {C.who(target)}")
     elif kind == "shadowmark":
         if att.shadow:
-            shadow_return(combat, att, move, "called back")
+            shadow_return(combat, att, move, "called back", act)
             return
         att.shadow = {"zone": att.zone_id, "row": att.row, "until": combat.round + int(M["shadow_turns"]), "move": move.id,
                       "cooldown": int(move.cooldown or KINDS["shadowmark"]["cooldown"])}
@@ -201,13 +202,13 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
         bf.gain(att, "concealed")
         att.counters["vanished_round"] = combat.round       # alone, nobody can find you until your next turn
         att.cooldowns.pop(move.id, None)                    # the cooldown starts only on the return
-        combat.log.append(f"{att.name} uses {name}: vanishes, leaving a shadow")
+        facts.say(combat, act, f"{att.name} uses {name}: vanishes, leaving a shadow")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'melt', 'melts')} out of the fight with {name}, and only {C.whose(att)} shadow stays where {C.who(att)} stood")
     elif kind == "malefic_step":
         cursed = _cursed_by(combat, att)
         dest = target if target in cursed else bf.closest(combat, att, cursed)
         _arrive(combat, att, dest)
-        combat.log.append(f"{att.name} uses {name}: steps to the cursed {dest.name}")
+        facts.say(combat, act, f"{att.name} uses {name}: steps to the cursed {dest.name}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'follow', 'follows')} {C.whose(att)} own curse with {name} and {C.vb(att, 'stand', 'stands')} at {C.whose(dest)} side")
     elif kind == "grave_step":
         bodies = _corpses(combat)
@@ -220,7 +221,7 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
         bf.to_row(combat, att, "loose")
         if aim is not None and aim.zone_id == att.zone_id:
             bf.engage(combat, att, aim)
-        combat.log.append(f"{att.name} uses {name}: steps out of {body.name}'s body")
+        facts.say(combat, act, f"{att.name} uses {name}: steps out of {body.name}'s body")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'sink', 'sinks')} into death with {name} and {C.vb(att, 'step', 'steps')} out of the fallen {body.name}"
                + (f", right beside {C.who(aim)}" if aim is not None and aim.zone_id == att.zone_id else ""))
     elif kind == "soul_swap":
@@ -238,18 +239,18 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
             bf.engage(combat, s, e)
         for e in its:
             bf.engage(combat, att, e)
-        combat.log.append(f"{att.name} uses {name}: trades places with {s.name}")
+        facts.say(combat, act, f"{att.name} uses {name}: trades places with {s.name}")
         C.tell(combat, f"{C.who(att)} and {s.name} trade places in an instant with {name}")
     elif kind == "bloodscent":
         hurt = [e for e in combat.enemies() if e.hp < e.max_hp * 0.5]
         prey = min(hurt, key=lambda e: e.hp / max(1, e.max_hp))
         _arrive(combat, att, prey)
-        combat.log.append(f"{att.name} uses {name}: leaps to the wounded {prey.name}")
+        facts.say(combat, act, f"{att.name} uses {name}: leaps to the wounded {prey.name}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'scent', 'scents')} blood and {C.vb(att, 'leap', 'leaps')} across the field with {name}, landing on {C.who(prey)}")
     elif kind == "vengeance_leap":
         foe = combat.get(att.last_hurt_by)
         _arrive(combat, att, foe)
-        combat.log.append(f"{att.name} uses {name}: leaps at {foe.name}")
+        facts.say(combat, act, f"{att.name} uses {name}: leaps at {foe.name}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'leap', 'leaps')} straight at {C.who(foe)} with {name} - the one who hurt {C.who(att)}")
     elif kind == "rally_to_me":
         came = []
@@ -259,14 +260,17 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
                 bf.enter_zone(combat, a, att.zone_id)
             bf.to_row(combat, a, "back" if a.reach == "ranged" else "front")
             came.append(a.name)
-        combat.log.append(f"{att.name} uses {name}: {', '.join(came)} rally to them")
+        facts.say(combat, act, f"{att.name} uses {name}: {', '.join(came)} rally to them")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'call', 'calls')} with {name}, and {', '.join(came)} {'comes' if len(came) == 1 else 'come'} free of the fight to {C.whose(att)} side")
 
 
-def shadow_return(combat, att, move, how: str = "pulled back") -> None:
-    """Back to the shadow: free of every fight, safe, standing where the shadow was. The cooldown starts now."""
+def shadow_return(combat, att, move, how: str = "pulled back", act=None) -> None:
+    """Back to the shadow: free of every fight, safe, standing where the shadow was. The cooldown starts now. (f817) Its words on the
+    ability's fact when called back by it (act), else on the crossing's, else on a move of its own."""
     from engine import battlefield as bf
     from engine import combat as C
+    from engine import facts
+    n0 = combat.fact_seq
     sh = att.shadow
     att.shadow = {}
     bf.release(combat, att)
@@ -278,7 +282,12 @@ def shadow_return(combat, att, move, how: str = "pulled back") -> None:
     if mid:
         att.cooldowns[mid] = int(sh.get("cooldown") or KINDS["shadowmark"]["cooldown"]) + 1
     att.counters["moved_round"] = combat.round
-    combat.log.append(f"{att.name} returns to the shadow ({how})")
+    line = f"{att.name} returns to the shadow ({how})"
+    if act is not None:
+        facts.say(combat, act, line)
+    else:
+        facts.words(combat, n0, "move", line, {"kind": "move", "by": att, "result": "went", "why": "shadow", "figures": {"to": att.zone_id}},
+                    by=att, results=("crossed",))
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'step', 'steps')} back into {C.whose(att)} shadow, out of every fight - "
            + ("called back" if how == "called back" else "the shadow pulls " + ("you" if att.side == "player" else C.who(att)) + " home"))
 

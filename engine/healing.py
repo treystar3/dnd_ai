@@ -154,9 +154,12 @@ def on_turn_start(combat: C.Combat, f: C.Fighter) -> None:
     for b in list(f.buffs.values()):
         if b.get("kind") == "renew" and f.alive and b.get("per"):
             healer = combat.get(b.get("from", "")) or f
+            n0 = combat.fact_seq
             healed, _ = perks.mend(combat, healer, f, b["per"])
             if healed:
-                combat.log.append(f"{b['name']} renews {f.name}: +{healed}")
+                from engine import facts
+                facts.words(combat, n0, "heal", f"{b['name']} renews {f.name}: +{healed}",                      # (f817) on the mend's fact
+                            {"kind": "heal", "by": healer, "on": f, "result": "restored"}, on=f, first=True)
 
 
 def attention_target(combat: C.Combat, e: C.Fighter, rng: random.Random) -> C.Fighter | None:

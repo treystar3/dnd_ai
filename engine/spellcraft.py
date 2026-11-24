@@ -487,7 +487,8 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
         C.paid(combat, att, hp0, att.mana, "blood_price", att)            # (f810) the spell's price, its fact
     elif eid == "dominate" and dfn.alive and getattr(dfn, "category", "") == "undead" and not dfn.boss:
         combat_perks.turn_foe(combat, dfn, combat.round + int(N("rounds", 2)),      # (f774) never the last foe of its side
-                              f"{C.who(dfn)} turns on its own side, a stronger will on it ({e['label']})", alone=f"{e['alone']} ({e['label']})")
+                              f"{C.who(dfn)} turns on its own side, a stronger will on it ({e['label']})", alone=f"{e['alone']} ({e['label']})",
+                              by=att)
     elif eid == "shadowcloak":
         if zone_hidden(combat, att.zone_id) and can_hide(combat, att) and "concealed" not in att.position_tags:
             bf.gain(att, "concealed")
@@ -756,7 +757,7 @@ def control(combat, att, move, target, rng, act=None) -> None:
     zone = t.zone_id if t is not None else att.zone_id
     for eid in [e for e in exprs if e in GROUND]:
         n = _nums(EXPR[eid], move.tier)
-        _ground(combat, att, move, eid, zone, t, int(n.get("rounds", 0)), n)
+        _ground(combat, att, move, eid, zone, t, int(n.get("rounds", 0)), n, act)
     on_them = [e for e in exprs if e not in GROUND]
     if not on_them:
         return
@@ -774,13 +775,14 @@ def control(combat, att, move, target, rng, act=None) -> None:
         rounds = int(_nums(EXPR[eid], move.tier).get("rounds", 0))
         if grade == "partial" and rounds:
             rounds = max(1, rounds - 1)
-        _on_creature(combat, att, move, eid, t, rounds)
+        _on_creature(combat, att, move, eid, t, rounds, act)
     if grade == "partial":
         C.tell(combat, f"{C.who(t)} half {C.vb(t, 'shake', 'shakes')} it off")
     t.counters["controlled"] = t.counters.get("controlled", 0) + 1
 
 
-def _on_creature(combat, att, move, eid, t, rounds) -> None:
+def _on_creature(combat, att, move, eid, t, rounds, act=None) -> None:
+    from engine import facts                          # (f817) its words on the ability's fact (a second line, a fact of its own)
     if eid == "dissolve_barriers":
         lost = []
         if t.shield:
@@ -795,19 +797,19 @@ def _on_creature(combat, att, move, eid, t, rounds) -> None:
             lost.append("guard")
             from engine import facts
             facts.write(combat, "guard", t, att, "spent", why="stripped")                                   # (f810) the guard taken off
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: {', '.join(lost) or 'nothing to strip'}")
+        facts.say(combat, act, f"{att.name} uses {move.name} on {t.name}: {', '.join(lost) or 'nothing to strip'}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'loose', 'looses')} {move.name} on {C.who(t)}"
                + (f", and {_list(lost)} {'melt' if len(lost) > 1 else 'melts'} away" if lost else ", but it had raised no protection to strip"))
     elif eid == "petrify":
         if t.boss or t.rank == "boss":
             C.tell(combat, f"stone creeps over {C.who(t)} and cracks away - it will not be held ({move.name})")
         elif C.add_status(combat, t, "petrified", rounds, att):
-            combat.log.append(f"{att.name} petrifies {t.name} for {rounds}")
+            facts.say(combat, act, f"{att.name} petrifies {t.name} for {rounds}")
             C.tell(combat, f"stone creeps over {C.who(t)} until {C.vb(t, 'you stand', 'it stands')} frozen - nothing can touch "
                    + ("you" if t.side == "player" else "it") + f", and {C.vb(t, 'you', 'it')} can do nothing ({move.name})")
     elif eid == "unravel_recovery":
         C.add_status(combat, t, "unraveled", rounds, att)          # (f263) its healing turns on it until this wears off
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: unraveled for {rounds}")
+        facts.say(combat, act, f"{att.name} uses {move.name} on {t.name}: unraveled for {rounds}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'loose', 'looses')} {move.name} on {C.who(t)}: for a while, every mending will tear at "
                + ("you" if t.side == "player" else "it") + " instead")
 
@@ -816,7 +818,8 @@ def _list(xs: list) -> str:
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
-def _ground(combat, att, move, eid, zone, t, rounds, n) -> None:
+def _ground(combat, att, move, eid, zone, t, rounds, n, act=None) -> None:
+    from engine import facts                          # (f817) its words on the ability's fact
     bf = combat.battlefield
     if bf is None or zone not in bf.zones:
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'loose', 'looses')} {move.name}, but there is no ground here for it to take")
@@ -835,7 +838,7 @@ def _ground(combat, att, move, eid, zone, t, rounds, n) -> None:
                 C.add_status(combat, f, "blinded", 2, att)
             elif martial._size(f) - martial._size(att) <= 1:
                 C.add_status(combat, f, "prone", 1, att)
-        combat.log.append(f"{att.name} uses {move.name} on {name}: {len(hit)} caught")
+        facts.say(combat, act, f"{att.name} uses {move.name} on {name}: {len(hit)} caught")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'loose', 'looses')} {move.name} - {EXPR[eid]['depict']}, across {name}"
                + (f", catching {_names(hit)}" if hit else ", but no enemy is there"))
         return
@@ -849,7 +852,7 @@ def _ground(combat, att, move, eid, zone, t, rounds, n) -> None:
                 e.tags = list(e.tags) + ["climb"]
                 walled.append([zone, z])
         E.put_ground(combat, zone, "earthen_barricade", {"until": until, "by": att.id, "edges": walled, "name": move.name})
-        combat.log.append(f"{att.name} raises {move.name} around {name} for {rounds} rounds")
+        facts.say(combat, act, f"{att.name} raises {move.name} around {name} for {rounds} rounds")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'raise', 'raises')} {move.name} - {EXPR[eid]['depict']}, all around {name}")
         return
     if eid == "freezing_surface":
@@ -872,7 +875,7 @@ def _ground(combat, att, move, eid, zone, t, rounds, n) -> None:
             for f in combat.fighters:
                 if f.alive and f.zone_id == zone and "concealed" in f.position_tags:
                     bfm.lose(f, "concealed")
-    combat.log.append(f"{att.name} uses {move.name} on {name} for {rounds} rounds")
+    facts.say(combat, act, f"{att.name} uses {move.name} on {name} for {rounds} rounds")
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'loose', 'looses')} {move.name} - {EXPR[eid]['depict']}, across {name}")
 
 
@@ -1033,7 +1036,9 @@ def lay_curse(combat, att, dfn, move, mult: float, rng) -> None:
     per = taken / turns
     E.put_curse(dfn, {"by": att.id, "per": per, "left": turns, "name": move.name,
                       "element": move.element, "exprs": exprs_of(move), "tier": move.tier})
-    combat.log.append(f"{att.name} lays {move.name} on {dfn.name}: {round(per)} a turn for {turns} turns")
+    from engine import facts
+    facts.write(combat, "effect", att, dfn, "laid", what=move.id, why="curse",                            # (f817) a curse, one for each it is laid on
+                line=f"{att.name} lays {move.name} on {dfn.name}: {round(per)} a turn for {turns} turns")
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'lay', 'lays')} {move.name} on {C.who(dfn)}, and it settles in to do its work")
 
 

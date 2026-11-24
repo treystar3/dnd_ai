@@ -432,7 +432,9 @@ def boss_resisted(l: Landing):
     """Legendary resistance: a boss turns aside the first few attempts (engine/bosses.py resisted spends a charge)."""
     if l.f.boss:
         from engine import bosses
-        if bosses.resisted(l.combat, l.f, l.status):
+        line = bosses.resisted(l.combat, l.f, l.status)
+        if line:
+            l.line = line                                  # (f817) the refusal's fact carries its words
             return False
 
 
@@ -504,9 +506,20 @@ def refused(l: Landing, stage: str) -> None:
     facts.write(l.combat, "status", l.source if l.source is not None else l.by, l.f, "refused", what=l.status, why=stage, line=l.line)
 
 
-def land(combat, f, status: str, rounds, source=None, by=None) -> bool:
+def land(combat, f, status: str, rounds, source=None, by=None, line: str = "") -> bool:
     """A status lands unless a stage turns it aside: the stages stages.yaml status_eligibility names, in order, each returning False
-    to refuse. True when it took hold. This is engine/combat.py add_status. (f809) Each landing and each refusal is a fact."""
+    to refuse. True when it took hold. This is engine/combat.py add_status. (f809) Each landing and each refusal is a fact. (f817) line:
+    the site's words when it took hold, after all it set off, on the status's own fact (an `unchanged` one when nothing changed)."""
+    n0 = combat.fact_seq if combat is not None else 0
+    took = _land(combat, f, status, rounds, source, by)
+    if took and line and combat is not None:
+        from engine import facts
+        facts.words(combat, n0, "status", line, {"kind": "status", "by": source if source is not None else by, "on": f, "result": "unchanged",
+                                                 "what": status}, on=f, results=("gained", "refreshed"), first=True)
+    return took
+
+
+def _land(combat, f, status: str, rounds, source, by) -> bool:
     l = Landing(combat, f, status, rounds, source, by)
     was = {status: worn(f, status)}
     for name in ELIGIBLE:
