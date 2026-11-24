@@ -720,11 +720,13 @@ class CombatScene:
             if foe and foe.side == "enemy" and not mentor.named(text) and "?" not in text:       # a question is for her; only a plea or a taunt is for the wolf
                 self.ws.mentor_refuse("talk")
             else:
+                self.ws.said_aloud(intent, text)             # (f825) what was said, decided once, for what she keeps of it
                 self.ws.mentor_talk(text)
                 self.show()
             return
         hire = self.ws.hire_named(text) if intent.kind in ("talk", "other") else None
         if hire and not self.ws.TALK_ACTIONS.search(text.lower()):    # (f308) a word to a companion mid-fight: they answer, and it costs no turn
+            self.ws.said_aloud(intent, text)                 # (f825) as above, for what they keep
             self.ws.hire_talk(hire, text)
             self.show()
             return

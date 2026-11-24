@@ -3878,15 +3878,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             "the people relevant to what they are looking at.", text)
         self.show_exits()
 
-    def talk_words(self, intent, text: str) -> str:
-        """(f824) What the person is asked to answer: the words said (markup.spoken, decided once); when nothing was said, the line as
-        before, and the step marked as having said nothing."""
-        said = markup.spoken(intent, text)
-        if not said:
-            from engine import operation
-            if operation.current() is not None:
-                operation.current().unsaid = True
-        return said or text
+    def said_aloud(self, intent, text: str) -> str:
+        """(f825) The words said aloud in this step (markup.spoken, decided once), "" when none, kept on the step's operation for what
+        the talk writes after it (engine/operation.py wordless)."""
+        from engine import operation
+        return operation.spoke(markup.spoken(intent, text))
 
     def forced_talk(self, intent, text: str) -> None:
         """(f824) A talk that lays hands on someone is a deed: the act rules it and the law judges it from what the ruling did, before
@@ -3908,7 +3904,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if intent.kind == "talk" and getattr(intent, "force", False) and law.assault_needs_effect():
             self.forced_talk(intent, text)                 # (f824) the deed ruled first; no conversation for a line that said nothing
             return
-        words = self.talk_words(intent, text)
+        said = self.said_aloud(intent, text)               # (f825) the words said aloud, "" when none: what a claim is read from
+        words = said or text                               # (f824) what they are asked to answer: the line when nothing was said
         hire = self.hire_by_id(intent.target)
         if hire and not self.mentor_with_you():
             self.hire_talk(hire, words)
@@ -4021,7 +4018,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         core, bears = self.npc_context_parts(npc)
         places = self.local_knowledge(npc)
         asks = (matters.talk_lines(self, npc)
-                + court.keeper_lines(self, npc, speech) + court.gated_lines(self, npc)   # (f320) the door, and what is behind it
+                + court.keeper_lines(self, npc, said) + court.gated_lines(self, npc)    # (f320) the door, and what is behind it; (f825) asked in words
                 + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
         ctx = core + places + asks
         note_due = self.note_due(npc)
@@ -4034,7 +4031,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                           'thought about the stranger, never in your voice, never "I" or "my".'      # (f486) the rule where it is used
                           + (f" The old note was: {old_note} - bring it up to date with what has happened since." if old_note else ""))]
             ctx = ctx + note
-        secret_lines, pending_secret = self.secret_lines(npc, speech)
+        secret_lines, pending_secret = self.secret_lines(npc, said)      # (f825) a deal is struck in words
         ctx = ([back] if back else []) + ctx + secret_lines
         bearing = ([back] if back else []) + bears + asks + secret_lines   # (f725) the lines that bear on what they do: the reading's
         knows = ([back] if back else []) + core + places + asks + secret_lines   # (f726) the speaker's, the decision made: the note is the reading's
@@ -4072,7 +4069,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    exemplars=drawn if decision is not None else
                                    self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",
                                                                              view.lines("news") if "news" in view.facets() else [])),
-                                   decision=decision, story=self.story_object, fair=fair_offer, noted=note_due)   # (f808)
+                                   decision=decision, story=self.story_object, fair=fair_offer, noted=note_due,   # (f808)
+                                   said=said)                                               # (f825) what a claim is read from
         if decision is not None:
             self.decision = decision
             self.moves = (self.moves + [decision.move])[-int(reply_rules.R["moves"]["running"]):]
@@ -4080,7 +4078,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         voices.heard(self, town, npc.id, reply.speech)
         from engine import presence                                            # (f485) what was said aloud reaches those standing by
         claimed = (getattr(reply, "learned_player_name", "") or "").strip()
-        if claimed and claimed.lower() in speech.lower():
+        if claimed and claimed.lower() in said.lower():                       # (f825) a name given in the words said, never in a deed
             presence.overheard_name(self, npc, self.acting, claimed)
         told = [f for f in (self.world.lore.get(r) for r in revealed if not str(r).startswith("clue:")) if f is not None]
         if told:
@@ -4092,7 +4090,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             seen = regard.own(npc, self.acting)
             seen.journal_note = " ".join(reply.journal_note.split())[:240]
             seen.note_trust, seen.note_mem = seen.trust, npc.memory_total + sum(1 for m in npc.memories if m.id is None)
-        self.orenna_named(speech)
+        self.orenna_named(said)                                              # (f825) her name said aloud
         self.hear_names(reply.speech)
         if reply.offers_work and reply.offers_work.task.strip():
             self.record_work_offer(reply.offers_work, npc)
@@ -4125,7 +4123,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.ledger(f"Noted: {clue}")
         matters.spoke(self, npc)
         from engine import situation_parts
-        situation_parts.heard(self, npc, speech)                         # (f545) a clue told them, or their trust earned, may meet their terms
+        situation_parts.heard(self, npc, said)                           # (f545) a clue told them, or their trust earned, may meet their terms; (f825) told in words
         self.secret_after(npc, pending_secret)
         if reply.intent == "leave" and reply.speech.rstrip().rstrip('"\'').endswith("?"):
             reply.intent = "small_talk"            # someone who has just asked a question has not walked away

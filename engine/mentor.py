@@ -474,9 +474,13 @@ def _chat_cap() -> int:
     return int((memory.caps().get("maren") or {}).get("chat") or 24)
 
 
+DEED = "Player (no words)"         # (f825) a line of theirs that said nothing: in her talk, never among what they told her
+
+
 def remember_chat(player, text: str, reply: str) -> None:
+    from engine import operation
     log = player.mentor.setdefault("chat", [])
-    log += [["Player", text[:300]]] + ([[NAME.split()[0], reply[:400]]] if reply else [])
+    log += [[DEED if operation.wordless() else "Player", text[:300]]] + ([[NAME.split()[0], reply[:400]]] if reply else [])
     del log[:-_chat_cap()]                                   # (f479) one cap, in data
     if reply:
         player.mentor["last_voice"] = True

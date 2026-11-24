@@ -408,6 +408,7 @@ class MentorActions:
         """(f461) The line after one of her questions is hers, whatever it says, as every line of the meeting was when it read the keyboard:
         the stage it answers carries her on. True always: the meeting takes the line."""
         d = asked["data"]
+        self.said_aloud(None, text or "")                        # (f825) what the answer said aloud, decided once for what she keeps
         getattr(self, f"mentor_stage_{d['stage']}")((text or "").strip(), d)
         return True
 
@@ -632,6 +633,7 @@ class MentorActions:
             return False
         from engine import clock
         self.advance(clock.TALK_MINUTES)
+        self.said_aloud(None, text)                              # (f825) decided once: its quoted words
         self.mentor_talk(said[1:-1].strip())
         return True
 
@@ -643,6 +645,7 @@ class MentorActions:
             return False
         from engine import clock
         self.advance(clock.TALK_MINUTES)
+        self.said_aloud(None, text)                              # (f825) decided once, for what she keeps of it
         self.mentor_talk(text)
         return True
 

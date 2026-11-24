@@ -715,7 +715,7 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 | R1 | A known part of the place the character is in is reached, or refuses with its reason, before any search; roads and dungeons keep their own rules | `complex-builder` (the turn's move) | no | built, f812 |
 | R2 | The act's dependencies: a partial result keeps only what its needs still allow; needs held across a situation; a situation ruling's dependencies checked as an act's are | `complex-builder` (the act, the ruling's contract) | no | built, f823 |
 | R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | built, f824, key on |
-| R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | planned |
+| R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | built, f825 |
 | R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | planned |
 | R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | planned |
 
@@ -771,6 +771,43 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   the reader's and is never repaired in the plan. Offline each carries the right reading and a note of what the model read; the
   misread itself is counted live. They take 3a's mark for misreads when 3a is built.
 - A "no" from the act drops the words said with it.
+
+**R4, known and left (f825).** What the feature does not close, recorded so that none is found twice:
+- The conversation's own record keeps the line as typed, since the person saw it and answered it: the scene's talk (and its row in
+  the save), the person's record of what they heard (partings), a hire's talk and the other hires' record of it, the questions a hire
+  or Maren was asked, and Maren's talk, where a line that said nothing is kept under a label of its own and never as what the player
+  told her. The person is still asked to answer the line, and its reading is given it whole.
+- So the reply and the record can disagree: a person given a line that is all deed may answer a name or a promise written inside
+  it ("Sefa, is it?"), while the engine keeps neither. The fix is not in the reply's commit: a talk that said nothing is a deed,
+  and a deed belongs to the act, as a forced one has since f824. Brought to the owner, not built.
+- What a line said is the reader's speech first, and the markup only when the reader gave none. Speech told inside asterisks ("I
+  tell her my name is Sefa") therefore counts as said when the reader lifts the words out and as nothing said when it does not,
+  while the same sentence with no asterisks always counts. The rule is f824's (scenes/markup.py spoken); how often the reader
+  leaves such a line without speech is for R5's tool to count.
+- With nothing said, what the model would have the person or the hire keep of the line (`remember`) is dropped, not kept as seen.
+  A deed inside a talk was never ruled by the engine, so a row of it at first hand would record what the game did not decide;
+  until f825 it was kept under the wrong kind, as told. A first hand memory of a ruled deed is the larger change the owner left
+  out on 2026-11-23.
+- Only Maren's record marks a line that said nothing, and the mark ("Player (no words)") is shown to the model in her talk's
+  history. A hire's own talk and the other hires' record of it keep the plain label.
+- Give, show, pay and a hand in add the game's own note in brackets to what was said, so a show with no words counts as words: the
+  model's `remember` may still be kept as a told row of what it saw, a name only when the note holds it (the thing's own name), and a
+  promise is asked only when the note holds a promise word.
+- An act's ruling writes told rows from a change to what someone believes or doubts (engine/act.py, engine/situation_parts.py) whether
+  or not anything was said. R4 is the reply's commit; the ruling is not touched.
+- When something was said, what a person or a hire keeps (`remember`, a promise) is the model's reading of the words; only a name is
+  checked against them. A hire's promise field is still asked of a line that said nothing; only its keeping is guarded.
+- A line to a hire or to Maren by their own intercepts (a hire named, Maren named, a talk in a fight) goes to them whole, as before:
+  only what they keep of it is guarded. on_talk's own path hands the words said alone since f824, so the two differ in whether a
+  gesture beside words is shown, and with the whole line given a hire's `remember` may still be read from the gesture.
+- Maren's answers to her own questions in the meeting are read by her stages as typed (a yes, a question, going words); only her
+  record marks one that said nothing. An answer with a deed and words is kept whole, deed included, among what they told her.
+- The yes or no to a hire's errand is read from the line whatever its markup, and the hire keeps that they were given leave or refused
+  it: a deed, not a claim of the player's words.
+- The words said live on the step's operation (engine/operation.py `unsaid`). A hire's or Maren's talk run with no operation open (a
+  test, a tool) reads as said. converse_many, on no live path, takes no words said: each character's line is read as their words.
+- A situation's told mark, an audience asked for, a prisoner's deal and Orenna's name are read from the words said; the trust a
+  situation waits on and the "heard" deed that looks at its ways again still follow a talk that said nothing.
 
 **Changes to the order as proposed, and why.**
 - **Step 2 gains 2c.** Without it Ground lists places the player cannot ask to go.

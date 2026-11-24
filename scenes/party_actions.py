@@ -534,6 +534,7 @@ class PartyActions:
             return False
         self.advance(clock.TALK_MINUTES)
         self.tend_when_asked(m, text)                      # (f396) "Aldo, see to my wounds": done, then answered in their own voice
+        self.said_aloud(None, text)                        # (f825) what was said, decided once, for what they keep of it
         self.hire_talk(m, text)
         return True
 
@@ -810,9 +811,11 @@ class PartyActions:
                 continue
             reply, gesture = r.speech, r.gesture
             console.debug(f"{m['name']} (hire): remember={r.remember!r} impression={r.impression!r}")
-            if r.remember:
+            from engine import operation
+            spoke = not operation.wordless()                # (f825) a line that said nothing gives them no fact or promise of the player's
+            if r.remember and spoke:
                 rules.remember(m, day, r.remember, 2, kind="fact")
-            if r.they_promised.strip():                         # (f488, G4) the promise made to them: their word, theirs to hold
+            if r.they_promised.strip() and spoke:               # (f488, G4) the promise made to them: their word, theirs to hold
                 rules.remember(m, day, f"The one who hired me promised: {r.they_promised.strip()}", 2, kind="fact")
             if r.impression:
                 m["impression"] = r.impression

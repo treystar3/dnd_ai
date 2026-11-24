@@ -422,18 +422,20 @@ def converse(
     story=None,
     fair=None,
     noted: bool = False,
+    said: str | None = None,
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
     names the scene allows (f315) - the gateway sends back a reply that names anyone or anywhere else. stance (f347) is how they are for
     this conversation (scenes/world.py rolls it when the talk begins); rng draws this reply's lines on how they talk. wares (f418): what they
     sell at what the game will charge (scenes/inventory_actions.py wares_said); without it, the list's own prices. noted (f808): a
-    journal note is due (scenes/world.py note_due)."""
+    journal note is due (scenes/world.py note_due). said (f825): the words said aloud in the step, "" when none (scenes/markup.py
+    spoken); None, the line is the words."""
     from engine import brief
-    promised = brief.promised(player_text)                  # (f493) the promise field only when the line may make one
+    promised = brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one; (f825) said
     if decision is not None:                                # (f726) decide, then speak: the words are asked for with the decision made
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
-                     given_also, exemplars, decision, story, fair, promised)
+                     given_also, exemplars, decision, story, fair, promised, said)
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
                                      promised, exemplars)
     from engine import reply as _reply, voices
@@ -457,7 +459,7 @@ def converse(
     if dropped:
         console.debug(f"ignored reveals {npc.name} does not know: {dropped}")
 
-    step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech)
+    step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said)
     store.save_npc(npc)
 
     console.debug(
@@ -468,7 +470,8 @@ def converse(
 
 
 def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str, extra, truth_text,
-          known, stance, rng, worn, house, wares, who: str, pronoun, given_also, exemplars, decision, story=None, fair=None, promised=False):
+          known, stance, rng, worn, house, wares, who: str, pronoun, given_also, exemplars, decision, story=None, fair=None, promised=False,
+          aloud: str | None = None):
     """(f726) Decide, then speak (docs/design/28_phase4_plan.md A4). The reading settles what they do with the line (decide); then
     they are asked only to say it: who they are, what is plainly around them, what was said, and last the decision in plain
     words and what they tell (npc/prompts.py speak_prompt). The answer is speech and a gesture. What the reply means is taken
@@ -502,7 +505,7 @@ def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, c
     revealed = [i for i in decision.shares if i in by and by[i].kind in ("lore", "clue") and carries(said.speech, by[i].text)]
     named = bool(re.search(rf"(?<![A-Za-z]){re.escape(npc.name.split()[0])}(?![a-z])", said.speech))   # by the words, whatever was read
     ans = decision.answer
-    step, seen = apply_answer(npc, store, ans, who, player_text, decision.intent, named, said.speech)
+    step, seen = apply_answer(npc, store, ans, who, player_text, decision.intent, named, said.speech, aloud)   # (f825) aloud: the words said
     store.save_npc(npc)
     console.debug(f"{npc.name}: intent={decision.intent} trust {seen.trust} ({step:+d}) reveals={revealed} remember={ans.remember!r}")
     made = contracts.NPCReplyPromised if getattr(ans, "ASKS_PROMISE", False) else NPCReply
@@ -543,10 +546,12 @@ def decide(npc: NPC, store: CampaignStore, world: World, convo: list[tuple[str, 
     return _reply.take(decision, got, who, story, fair)
 
 
-def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, intent: str, told_own_name: bool, speech: str):
+def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, intent: str, told_own_name: bool, speech: str,
+                 said: str | None = None):
     """(f487) What one reply means for one character `who`, the one commit path of NPCReply (its one block) and NPCReplyMany (a block
     each): their trust, their meeting, the name they gave in their own words, when they last spoke, the names the speech mentioned to
-    them, what they promised, what to remember of them. Returns (the trust step, their view)."""
+    them, what they promised, what to remember of them. Returns (the trust step, their view). (f825) said: the words said aloud, ""
+    when none: the claims (a name given, a promise, what they were told) are read from them alone; None, `words` are what was said."""
     import types as _types
     from engine import regard, trust as _trust
     step = _trust.after_talk(npc, _types.SimpleNamespace(intent=intent, trust_change=ans.trust_change), clock.day(store.meta.minutes), who,
@@ -559,8 +564,9 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
     seen = regard.meet(npc, who, store.meta.minutes)
     if told_own_name:
         seen.name_known = True
+    heard = words if said is None else said                 # (f825) a claim is the player's only in the words said aloud
     claimed = (ans.learned_name or "").strip()
-    if claimed and claimed.lower() in (words or "").lower():
+    if claimed and claimed.lower() in (heard or "").lower():
         seen.knows_as, seen.knows_as_source = claimed, "self"
         from engine import memory                            # (f482) what they were told, by whom: a claim, never a fact
         memory.keep(npc, f"{{them}} told me their name is {claimed}.", day=clock.day(store.meta.minutes), turn=store.meta.turn, kind="told",
@@ -571,6 +577,8 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
     seen.last_talk_at = store.meta.minutes                   # (f382) when they last spoke: the next talk, long after, is a return
     for name in note_mentions(npc, speech, store, who):
         console.debug(f"{npc.name} named {name}: noted as heard of")
+    if said is not None and not said.strip():               # (f825) nothing said: nothing promised or told
+        return step, seen
     if (ans.they_promised or "").strip():                   # (f486, G4) a promise made to them in words: theirs to remember, a claim
         from engine import memory
         memory.keep(npc, f"{{them}} promised me: {ans.they_promised.strip()}", day=clock.day(store.meta.minutes), turn=store.meta.turn,

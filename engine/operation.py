@@ -159,6 +159,21 @@ def not_done(why: str) -> None:
         op.undone = why
 
 
+def spoke(said: str) -> str:
+    """(f825) What the open operation's step said aloud, decided once (scenes/markup.py spoken), kept as its `unsaid` flag for what
+    the talk writes after; returned as given."""
+    op = current()
+    if op is not None:
+        op.unsaid = not (said or "").strip()
+    return said
+
+
+def wordless() -> bool:
+    """(f825) The open operation's talk said nothing aloud: what a person keeps of it holds no claim of the player's."""
+    op = current()
+    return op is not None and op.unsaid
+
+
 def stood(op: Operation | None = None) -> bool:
     """(f824) Whether the step of this operation (the open one by default) happened: nothing refused it and nothing left it undone."""
     op = op or current()
