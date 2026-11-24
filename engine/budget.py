@@ -1,8 +1,9 @@
-"""(f468) The turn budget: the owner's decision that the longest turn finishes within 60 seconds of model time on the RTX 3060 12 GB
-(GOALS.md, f459), kept by arithmetic, not by a clock. The suite has no clock and a replay must make the same choices as the recording,
-so every call is priced from what the recording keeps: the prompt's characters and the answer's (or the task's expected size,
-data/rules/budget.yaml tasks) over the card's measured speeds (data/measured/card_profile.yaml, or the speeds a recording's meta
-carries, tools/rerun.py), and (f538) after a call, less the share of the prompt the server reported reusing from its cache.
+"""(f468) The turn budget: the owner's decision that the longest turn finishes within 60 seconds of model time (GOALS.md, f459), kept by
+arithmetic, not by a clock, (f811) priced on the card the startup check holds the profile to (engine/data_check.py
+priced_on_problems). The suite has no clock and a replay must make the same choices as the recording, so every call is priced
+from what the recording keeps: the prompt's characters and the answer's (or the task's expected size, data/rules/budget.yaml tasks)
+over the card's measured speeds (data/measured/card_profile.yaml, or the speeds a recording's meta carries, tools/rerun.py), and
+(f538) after a call, less the share of the prompt the server reported reusing from its cache.
 
 One Budget is open per input (scenes/world.py new_input opens it, the executor closes it when the line is done): llm/gateway.py asks
 allow() before a call's first attempt and charge()s after every attempt (a retry costs what it costs, decision 9). A required task
@@ -27,7 +28,7 @@ from llm.errors import LLMError                     # (f514) from the module tha
 ROOT = Path(__file__).resolve().parent.parent
 B: dict = yamlio.safe_load((ROOT / "data" / "rules" / "budget.yaml").read_text(encoding="utf-8"))
 TASKS: dict = B.get("tasks") or {}
-DEFAULT_PROFILE = {"read_tps": 756.8, "write_tps": 31.7, "embed_seconds_per_text": 0.15}   # the f443 measurement, when no profile file is there
+DEFAULT_PROFILE = {"read_tps": 756.8, "write_tps": 31.7, "embed_seconds_per_text": 0.15}   # (f811) the 3060's f446 estimate, not the priced card's: only when the profile file is missing
 
 
 def load_profile() -> dict:
@@ -66,7 +67,7 @@ PROFILE: dict = load_profile()
 # recording made before f538 turns this off (tools/rerun.py, the recording's meta budget_cached), so it defers where the recording did.
 CACHED = True
 # (f526) Below the minimum card (llm/launch.py): no wall-clock cut, so deadline() is None; the arithmetic stays (every call is still
-# priced at PROFILE, the minimum card's speeds), so a slow machine defers and drops exactly what the 3060 does, slowly but whole.
+# priced at PROFILE, (f811) the priced card's speeds), so a slow machine defers and drops exactly what that card does, slowly but whole.
 SLOW = False
 
 

@@ -124,15 +124,15 @@ texts = sum(len(c["request"]["input"]) for c in party if c["kind"] == "embed")
 est = dict(card_profile.estimate_inputs(folder, expected=True))
 with budget.priced(embed_seconds_per_text=0.0001):
     est0 = dict(card_profile.estimate_inputs(folder, expected=True))
-check("card_profile prices stub_party's embed texts above zero, at the profile's price (0.15 s a text)",
-      texts > 100 and abs((sum(est.values()) - sum(est0.values())) - texts * (0.15 - 0.0001)) < 0.01, (texts, sum(est.values()) - sum(est0.values())))
+EMB = float(yaml.safe_load(Path("data/measured/card_profile.yaml").read_text(encoding="utf-8"))["embed_seconds_per_text"])   # (f811) the profile's own price
+check("card_profile prices stub_party's embed texts above zero, at the profile's price",
+      texts > 100 and EMB > 0.0001 and abs((sum(est.values()) - sum(est0.values())) - texts * (EMB - 0.0001)) < 0.01, (texts, EMB, sum(est.values()) - sum(est0.values())))
 check("the embed price is the card's, in the measured profile, no longer in budget.yaml",
-      "embed_seconds_per_text" not in budget.B and budget.PROFILE["embed_seconds_per_text"] == 0.15
-      and yaml.safe_load(Path("data/measured/card_profile.yaml").read_text(encoding="utf-8"))["embed_seconds_per_text"] == 0.15)
+      "embed_seconds_per_text" not in budget.B and budget.PROFILE["embed_seconds_per_text"] == EMB)
 b = budget.open()
 cost = budget.embed(4)
 budget.close()
-check("a turn's embed call is charged texts times that price", abs(cost - 0.6) < 1e-9, cost)
+check("a turn's embed call is charged texts times that price", abs(cost - 4 * EMB) < 1e-9, (cost, EMB))
 check("usage_of reads both forms of a row's counts",
       card_profile.usage_of({"usage": {"prompt": 10, "out": 5, "read_ms": 100, "write_ms": 50, "cached": 2}}) == {"prompt": 10, "out": 5, "read_ms": 100, "write_ms": 50, "cached": 2}
       and card_profile.usage_of({"tokens": {"prompt_eval_count": 10, "eval_count": 5, "prompt_eval_duration": 100_000_000, "eval_duration": 50_000_000, "cached": 2}})

@@ -4,7 +4,9 @@
     python3 tools/rerun.py recordings/<name> --loose    answers served by order and kind even where a prompt's words changed (for a
                                                         stage that changes prompts); only the state and outcomes are compared
     python3 tools/rerun.py --golden [--rebless]         replay the kept stub recording (data/replay/sessions/stub_short); with
-                                                        --rebless, record it again and print what changed, to read before keeping it
+                                                        --rebless, record it again and print what changed, to read before keeping it;
+                                                        (f811) a kept recording is made again at the prices its meta carries, so a
+                                                        re-timing of the card never re-blesses it (there is no way yet to re-price one)
     python3 tools/rerun.py recordings/<name> --time URL (f443) send every recorded request to the llama-server at URL (on this machine) as the replay meets it,
                                                         and keep how long each took (timed.jsonl) for tools/card_profile.py
 
@@ -33,6 +35,16 @@ sys.path.insert(0, str(ROOT / "tools"))
 from llm.errors import Failure     # noqa: E402  (f514) imports nothing of the server's
 GOLDEN = ROOT / "data" / "replay" / "sessions" / "stub_short"
 SCRIPTS = ROOT / "data" / "replay" / "scripts"        # (f476) a kept recording made from a script: data/replay/scripts/<name>.py
+
+
+def prices_of(meta: dict) -> dict:
+    """(f811) The speeds a recording's meta says the budget priced its calls at (engine/budget.py DEFAULT_PROFILE's keys, as floats, the
+    unset left out); {} when it carries none. A replay and a re-bless both price at these, never at today's card profile."""
+    from engine import budget
+    prof = (meta or {}).get("profile")
+    if not isinstance(prof, dict):
+        return {}
+    return {k: float(v) for k, v in prof.items() if k in budget.DEFAULT_PROFILE and v}
 
 
 def golden(name: str = "stub_short") -> Path:
@@ -349,8 +361,7 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     cached_before = budget.CACHED
     budget.CACHED = bool(rec["meta"].get("budget_cached"))                           # (f538) made before f538: reuse was charged as read
     budget.SLOW = bool(rec["meta"].get("slow"))                                      # (f526) a recording made below the minimum card
-    if isinstance(rec["meta"].get("profile"), dict):                                   # (f468) the speeds the recording priced its calls at:
-        budget.PROFILE.update({k: float(v) for k, v in rec["meta"]["profile"].items() if k in budget.DEFAULT_PROFILE and v})   # the replay defers where it did
+    budget.PROFILE.update(prices_of(rec["meta"]))                    # (f468) the speeds the recording priced its calls at: it defers where it did
     import config, tempfile
     think_before = (config.THINK_TASKS, config.THINK_ROOM)         # (f533) the replay asks as the recording did: its tasks thought, or none
     config.THINK_TASKS = frozenset(rec["meta"].get("think_tasks") or ())
@@ -506,7 +517,7 @@ TIME_DEADLINE = 900.0       # the seconds one re-timed call may take: a slow car
 
 def timer(folder: Path, url: str, key: str = "", embed_url: str | None = None, embed_key: str = ""):
     """(f443, f532) An on_call for replay(): the same request, sent to a llama-server on this machine at url (the game's own build started
-    by hand on the card the game is built for, or DND_BACKEND=llama's; a loopback address, as the adapter takes), timed, its counts kept in
+    by hand on the card to be measured, or DND_BACKEND=llama's; a loopback address, as the adapter takes), timed, its counts kept in
     the recording's timed.jsonl in the interface's form (usage: prompt, out, read_ms, write_ms, cached, and load_ms when the model loaded
     before the call; tools/card_profile.py reads it). The game goes on with the recorded answer, so the session stays the one recorded. A
     chat is rebuilt from the request exactly: its messages, its schema as the grammar, every sampler as recorded, the answer's ceiling as
@@ -691,11 +702,16 @@ def main() -> int:
         old = load(target, replaying=False) if (target / "meta.json").exists() else None     # (f527) compared, not replayed
         tmp = target.with_name(target.name + "_new")
         shutil.rmtree(tmp, ignore_errors=True)
+        from engine import budget
+        prices = prices_of(old["meta"]) if old else {}                # (f811) made again at its own prices: a re-bless shows only the code's change
+        print("prices: " + (", ".join(f"{k} {v:g}" for k, v in sorted(prices.items())) + " (the kept recording's own)" if prices
+                            else ", ".join(f"{k} {v:g}" for k, v in sorted(budget.PROFILE.items())) + " (today's card profile: no kept prices)"))
         try:                                                           # (f517) a re-record that cannot be replayed is never kept,
-            if (SCRIPTS / f"{a.golden}.py").exists():                  # whichever way it was made (a script's census loads it too)
-                make_scripted_recording(tmp, a.golden)                    # (f476) a script's recording
-            else:
-                make_stub_recording(tmp, a.inputs)
+            with budget.priced(**prices):
+                if (SCRIPTS / f"{a.golden}.py").exists():              # whichever way it was made (a script's census loads it too)
+                    make_scripted_recording(tmp, a.golden)                # (f476) a script's recording
+                else:
+                    make_stub_recording(tmp, a.inputs)
             new = load(tmp)
         except Unreplayable as e:
             shutil.rmtree(tmp, ignore_errors=True)

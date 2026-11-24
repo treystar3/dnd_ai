@@ -403,6 +403,26 @@ def cards_problems(C: dict | None = None) -> list[str]:
     return bad
 
 
+def priced_on_problems(C: dict | None = None, profile: dict | None = None) -> list[str]:
+    """(f811) The card the turn budget is priced on is declared once, cards.yaml priced_on, a card the file knows, and the measured
+    profile (data/measured/card_profile.yaml) is that card's. Skipped in a built game without data/tools, or with no profile."""
+    C = _tools("cards.yaml") if C is None else C
+    if C is None:
+        return []
+    if profile is None:
+        prof = ROOT / "data" / "measured" / "card_profile.yaml"
+        profile = (_load("data/measured/card_profile.yaml") or {}) if prof.exists() else None
+    priced = (C or {}).get("priced_on")
+    if not priced:
+        return ["cards.yaml priced_on: needs the card the turn budget is priced on"]
+    if priced not in ((C or {}).get("cards") or {}):
+        return [f"cards.yaml priced_on: '{priced}' is not in cards"]
+    if profile is not None and profile.get("card") != priced:
+        return [f"card_profile.yaml: measured on '{profile.get('card')}', but cards.yaml priced_on is '{priced}': measure that card "
+                f"(tools/card_profile.py --write) or change priced_on"]
+    return []
+
+
 def grammar_problems() -> list[str]:
     """(f527) Every contract's schema converts to the grammar llama-server is sent (llm/gbnf.py), the many-reply ones built at run time
     included: a schema outside the converter's subset (a string pattern, say) is named here, before a call could be refused for it."""
@@ -1001,6 +1021,7 @@ def check() -> list[str]:
         for k in ("prompt_tokens_per_second", "answer_tokens_per_second", "embed_seconds_per_text", "median_turn_seconds", "longest_turn_seconds"):
             need(isinstance(P_.get(k), (int, float)) and P_[k] > 0, f"card_profile.yaml {k}: needs a number above 0")   # (f527) the embed price among them
     bad += cards_problems()                                              # (f527) the minimum cards and the device patterns
+    bad += priced_on_problems()                                          # (f811) the profile is the priced card's
 
     # ---- (f475) Bundle D's baseline (data/measured, outside the hash): every task it measures is one the budget knows
     bad += baseline_problems()

@@ -38,6 +38,8 @@ def check(n, ok, x=""):
 B = budget.B
 cpt = float(B["chars_per_token"])
 MEASURED = dict(budget.PROFILE)
+from core import yamlio
+KEPT = yamlio.safe_load(pathlib.Path("data/measured/card_profile.yaml").read_text(encoding="utf-8"))   # (f811) the card's measured speeds, whichever card
 TUNABLES = {k: B[k] for k in ("limit_seconds", "margin_seconds", "floor_seconds", "reserve_seconds")}
 
 
@@ -50,7 +52,7 @@ def restore():
 got = budget.estimate("narrate", int(2500 * cpt), int(800 * cpt))
 want = 2500 / budget.PROFILE["read_tps"] + 800 / budget.PROFILE["write_tps"]
 check("estimate(a 2500-token prompt, an 800-token answer) is the prompt at the card's reading speed plus the answer at its writing speed",
-      abs(got - want) < 0.1 and (abs(want - (2500 / 756.8 + 800 / 31.7)) < 0.1 if MEASURED == {"read_tps": 756.8, "write_tps": 31.7} else True), (got, want))
+      abs(got - want) < 0.1 and abs(want - (2500 / KEPT["prompt_tokens_per_second"] + 800 / KEPT["answer_tokens_per_second"])) < 0.1, (got, want, KEPT))
 code = f"import sys; sys.path.insert(0, '.'); from engine import budget; print(repr(budget.estimate('narrate', {int(2500 * cpt)}, {int(800 * cpt)})))"
 outs = [subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "PYTHONHASHSEED": s}, timeout=120).stdout.strip() for s in ("1", "77")]
 check("...and the same number in two processes with different PYTHONHASHSEED", outs[0] == outs[1] == repr(got), (outs, repr(got)))
@@ -238,7 +240,7 @@ from engine import recording
 calls = recording.read_calls(OUT)
 turns = [json.loads(l) for l in (OUT / "turns.jsonl").read_text(encoding="utf-8").splitlines()]
 meta = json.loads((OUT / "meta.json").read_text(encoding="utf-8"))
-check("the recording's meta carries the speeds the budget priced its calls at, and each call its task", meta.get("profile") == {"read_tps": 1e9, "write_tps": 0.15, "embed_seconds_per_text": 0.15}
+check("the recording's meta carries the speeds the budget priced its calls at, and each call its task", meta.get("profile") == {"read_tps": 1e9, "write_tps": 0.15, "embed_seconds_per_text": MEASURED["embed_seconds_per_text"]}
       and meta.get("limit_seconds") == B["limit_seconds"] and all(c.get("task") for c in calls if c["kind"] == "chat"), (meta.get("profile"), [c.get("task") for c in calls][:6]))
 cut = [c for c in calls if c.get("error")]
 check("the deadline's cut is recorded as that error, with its task", cut and cut[-1]["error"]["kind"] == "deadline" and cut[-1]["task"] == "interpret_action", [c.get("error") for c in cut])

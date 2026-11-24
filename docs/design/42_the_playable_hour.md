@@ -40,8 +40,9 @@ The mechanics and the order of work are approved, with these answers to the ques
 
 - **Questions 1, 2, 3, 6 and 7: as recommended.**
   - *1, the reader's slice:* approved as the last thing built in step 4, an experiment nothing else waits on.
-  - *2, a protected passage that fails twice:* the engine's lines alone. The share of such turns that is acceptable is named,
-    for the 3060, when 4d's count gives it and before the rule goes on.
+  - *2, a protected passage that fails twice:* the engine's lines alone. The share of such turns that is acceptable is named, on
+    the owner's card, when 4d's count gives it and before the rule goes on. *Changed 2026-11-23, the owner (GOALS.md, f811):*
+    not for the 3060; the 3060's estimate is shown beside it and decides nothing until the owner says the game is fun.
   - *3, bargaining:* it moves the price. The buying tiers that exist, a table of its own for selling, one counter per
     character, trader, item and game day, kept across a load.
   - *6, a move that names its zone:* yes, with the one rule drawn out first and a live comparison.
@@ -422,9 +423,12 @@ all; and the only ending without a passage prints a stand-in. So three things ar
   catches wrongly. A check that drops more good passages than bad ones is taken out, as doc 37 says of any check.
 - **The count says how often a turn would end with no prose, on each card.** For every caught passage the count keeps how it
   would have ended: mended by the second answer, the result alone because the second still contradicted, or the result alone
-  because there was no room for a second. The last is taken twice: as it fell on the owner's card, and as an estimate for the
-  3060, each call of the turn priced again at the 3060's measured tokens a second (data/measured/card_profile.yaml) against
-  the 60 seconds. The rule goes on only with that share in front of the owner.
+  because there was no room for a second. The last is taken twice: as it fell on the owner's card, the share that counts, and as
+  an estimate for the 3060, each call of the turn priced again at the 3060's tokens a second, scaled from the owner's card
+  through data/tools/cards.yaml (tools/card_profile.py's --measured-on), against the 60 seconds. The rule goes on only with the
+  owner's card's share in front of the owner. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's share is shown beside
+  it and decides nothing until the owner says the game is fun; data/measured/card_profile.yaml now holds the owner's card, not
+  the 3060.
 - **`contradicts_nothing` and ATTEMPT_ONLY are retired here,** when the coin and item checks stand. That settles doc 40's two
   statements of when (doc 41, medium).
 
@@ -581,7 +585,7 @@ doc 41 advises).
 | 0 | Codex's cold review of this plan; the owner's answers to the five blocking questions (1, 2, 3, 6 and 7); this doc and GOALS.md's row committed | All three done | | |
 | 1, no card | 1a, 1b, 2a to 2f, 3a to 3c, 4i, and the combat plan (3d). *Added after the review:* 3e; 1c once 1b is kept | The suite green; the hour's runner works from a level 1 save. *Added:* 3e's stamp and the fight's reading tried on the stub | | |
 | Card session 1 | The reading baseline; two prose baselines; the hour's script with every switch off; the owner's own first hour. *Added:* 1b and 2c, each off against on | The owner's notes. *Added:* 1b and 2c kept or not | | |
-| 2 | 4a to 4e, with 4d counting only | A paired run with the 3060 share | | |
+| 2 | 4a to 4e, with 4d counting only | A paired run with the share on the owner's card. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's estimate beside it, deciding nothing | | |
 | 3 | 4f to 4h. *Order changed after the review:* 4h first, then 4f and 4g | Doc 39's bar: the corpus's live pass rate improves and no kind falls by more than two cases. *That bar is the reader's alone;* 4h's is its own paired run | | |
 | Card session 2 | Paired runs; 4d on or not; the reader kept or not. *Added:* quotes kept or not; the terrain check kept or not | The owner's decisions, one for each | | |
 | 4 | The owner plays once, then step 5 is approved or not; the step 5 design note, 5a, 5b; 6a, 6b. *Added:* 5p before 5a | None named | | |
@@ -603,7 +607,7 @@ decision, which is how decide then speak came to sit switched off for weeks.
 |---|---|---|---|---|
 | 1b, the note asked only when due | reply.yaml `note_when_due`: false (off), true (on) | key off | replies' time and tokens; notes written when due and only then | session 1 |
 | 2c, a zone offered to the fight's reading | off, on | key off | the fight's reading on the corpus's fight lines, live (3b) | session 1 |
-| 4d, each protected check | off, count, on | count | caught, caught wrongly, how each ended, the 3060 share | session 2 |
+| 4d, each protected check | off, count, on | count | caught, caught wrongly, how each ended, the share on the owner's card. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's estimate beside it, deciding nothing | session 2 |
 | 4e, terrain | off, count, on | count | the same columns | session 2 |
 | 4h, quotes | off, on | key off | the market segment: wrong deals, turns per trade, prices spoken that match | session 2 |
 | 4f and 4g, the reader's slice | off, on | key off | doc 39's bar | session 2 |
@@ -623,7 +627,7 @@ decisions are mechanical and only a borderline result comes to the owner.
 |---|---|---|
 | 1b | Every note that was due was written, none was written that was not due, and the replies' median time and tokens are not above the control's | The key and the conditional form go; the reply asks for the note as today |
 | 2c | On the corpus's fight lines, live: the lines that name no zone are read right as often as with the key off, with no kind down by more than two cases; and the lines that name a zone are read to that zone at least as often as the other fight lines are read right | The choice goes; the rule drawn out for it and Ground stay |
-| 4d, each check by itself | The hand sample finds more of what it caught right than wrong; and the share of turns ending as the result alone, as estimated for the 3060, is at or under the share the owner names | A check that catches more wrongly than rightly is taken out (doc 37's rule); one over the share stays at count |
+| 4d, each check by itself | The hand sample finds more of what it caught right than wrong; and the share of turns ending as the result alone, on the owner's card, is at or under the share the owner names. *Changed 2026-11-23, the owner (GOALS.md, f811):* not as estimated for the 3060, whose estimate is shown beside and decides nothing until the game is fun | A check that catches more wrongly than rightly is taken out (doc 37's rule); one over the share stays at count |
 | 4e | More caught rightly than wrongly in the hand sample | Taken out |
 | 4h | On the market segment: no deal settles with another person, item, count or price than the line and the quote say; every scripted trade that should complete does; a purchase at a listed price still takes one line | Trade stays today's with 4i's rule, and the fault found is brought to the owner |
 | 4f, 4g | Doc 39's bar: the corpus's live pass rate improves and no kind falls by more than two cases | The slice and its switch are removed |
@@ -631,8 +635,9 @@ decisions are mechanical and only a borderline result comes to the owner.
 | 5b | More caught rightly than wrongly in the hand sample | Taken out |
 | 6b, each change | The figure the change was made to move moves that way in its segment's paired run, and none of decision 1's four counts is worse by more than borderline | The values before stand |
 
-**One bar is finished late by the owner's own answer.** 4d's share for the 3060 is named after its count is read (question 2),
-so that figure is written here between the counting run and the decision, and it always comes to the owner.
+**One bar is finished late by the owner's own answer.** 4d's share on the owner's card is named after its count is read
+(question 2), so that figure is written here between the counting run and the decision, and it always comes to the owner.
+*Changed 2026-11-23, the owner (GOALS.md, f811):* the share on the owner's card, not the 3060's.
 
 **Not measured, and why:** 1a, 2a, 2b, 2f, 4a, 4c and 4i are engine rules and records with no model in them; the suite is
 their test and the owner's reading of their lines is their approval. 2d and 2e are the pane; the owner's hour judges them.
@@ -819,7 +824,8 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 - **Misreads:** by kind, from the lines' expected readings; and the corpus's live pass rate by kind, the reader off and on.
 - **Results the prose contradicts, in two columns that are never added together:**
   - *caught:* from the pass's own log, by check, and how each ended (mended by the second answer; the result stood alone; no
-    room for a second), the last also as the 3060's estimate (4d);
+    room for a second), the last also as the 3060's estimate (4d). *Changed 2026-11-23, the owner (GOALS.md, f811):* that
+    estimate is shown beside and decides nothing;
   - *reached the player:* a reader goes through what the page showed, turn by turn, against that turn's rows and result
     lines, without knowing which arm it is. An AI does this for every turn; the owner or I check a sample by hand, and the
     report gives both and how often they agreed. A count from an AI judge alone is not reported as a result.
@@ -829,8 +835,10 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 - **Times, three per turn:** the first result shown (3e's stamp: the engine's line or the pane's state, where the player first
   learns what happened), the first prose (`first_word`, as today) and the turn finished. Medians and 90th percentiles by the
   turn's shape, and beside them, always, the number of turns over the 60 seconds: a percentile can look well while one turn in
-  twelve breaks the limit. On the owner's 4070 Ti Super, with the 3060 as a scaled estimate from
-  data/measured/card_profile.yaml and named as an estimate.
+  twelve breaks the limit. On the owner's 4070 Ti Super, with the 3060 as an estimate scaled from the owner's card through
+  data/tools/cards.yaml (tools/card_profile.py's --measured-on), named as an estimate. *Changed 2026-11-23, the owner (GOALS.md,
+  f811):* the 3060's times decide nothing until the owner says the game is fun; data/measured/card_profile.yaml now holds the
+  owner's card.
 - **Rejected pairs:** how many, and where each left the route (see "Measured changes").
 
 **What the runs cannot say.** Whether the hour is fun, whether a refusal felt fair, whether the Ground section is read or
@@ -862,9 +870,11 @@ skipped. Those are the owner's hour.
 - **Every key is a path kept alive until its decision.** Nine keys is nine places for a switched-off path to linger, which is
   the fault doc 41 found. The rule that a key dies with its decision only works if the decisions are made; a session that ends
   without them leaves the plan worse than no keys would.
-- **On the minimum card the retry will often not fit.** A second passage inside the 60 seconds is likely on the owner's card
-  and unlikely on a 3060. There, most caught contradictions will end as the result alone. That is honest, and it is also a
-  turn with no prose. It should be seen in numbers before the rule is called good (question 2).
+- **On the minimum card the retry will often not fit.** A second passage inside the 60 seconds is likely on the owner's card and
+  unlikely on a 3060. There, most caught contradictions will end as the result alone. That is honest, and it is also a turn with
+  no prose. It should be seen in numbers before the rule is called good (question 2). *Changed 2026-11-23, the owner (GOALS.md,
+  f811):* until the owner says the game is fun, the numbers the rule is judged by are the owner's card's; the 3060's are shown
+  beside them and decide nothing, so this cost is seen and not yet paid.
 - **The hour's fights will be readable, not yet inventive.** Ground rewards position: a zone, a guard, a wind-up stepped out
   of. A song, sand in the eyes or a lit torch still become one of eight effects, whatever the creature. By the owner's own
   definition that is the part of fun this plan does not reach, and it waits on a combat plan nobody has written.

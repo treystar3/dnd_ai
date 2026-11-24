@@ -292,7 +292,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--measured-on", default="", help="the card the night ran on (data/tools/cards.yaml); else read from each run.json")
-    ap.add_argument("--card", default="RTX 3060 12GB", help="the card to price on (the minimum card)")
+    ap.add_argument("--card", default="RTX 3060 12GB", help="(f811) the card the night is estimated for, the minimum card by default (not the budget's price)")
     a = ap.parse_args()
     print(report([Path(r) for r in a.runs], a.measured_on, a.card))
     return 0
