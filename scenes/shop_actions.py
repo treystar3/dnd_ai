@@ -79,10 +79,14 @@ class ShopActions:
         qty = item.quantity if quantity is None else quantity
         return max(1, round(inv.unit_value(item) * qty * self.sell_rate(item, buyer)))
 
+    def buys(self, npc, cat: str) -> bool:
+        """(f822) Whether this person trades in goods of this kind."""
+        return cat in self.world.roles[npc.role].buys or "any" in self.world.roles[npc.role].buys
+
     def best_buyer(self, item, people=None):
         cat = inv.category(item)
         people = self.present if people is None else people
-        buyers = [n for n in people if cat in self.world.roles[n.role].buys or "any" in self.world.roles[n.role].buys]
+        buyers = [n for n in people if self.buys(n, cat)]
         return max(buyers, key=lambda n: self.world.roles[n.role].buy_rate or R["sell_rate"], default=None)
 
     # ---------- doing it ----------
@@ -263,34 +267,111 @@ class ShopActions:
                          + (" Their pack is full: it is set down here, not carried." if st.left is not None else ""), text)
         return True
 
-    def finish_sale(self, sold, buyer, text: str = "", quiet: bool = False) -> int:
-        """Pay for an item already taken out of the pack. Returns what was paid."""
+    @staticmethod
+    def or_list(names: list[str]) -> str:
+        """(f822) Names as a person would list them: "Bram", "Bram or Edda", "Bram, Edda or Cobb"."""
+        return "" if not names else names[0] if len(names) == 1 else f"{', '.join(names[:-1])} or {names[-1]}"
+
+    def settle_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", quiet: bool = False) -> bool:
+        """(f822) The one place a sale settles. Checked in this order, with nothing taken until every check has passed: who buys (the person
+        named is the buyer, here, and trades in that kind, or the sale is refused and says who does; with no one named, the one buyer here,
+        or a question when there are several), then that the pack holds the whole count. Then the goods and the coin, in finish_sale.
+        `what` is an item's uid or its name; `buyer_id` is a person's id or ''. True when it settled."""
+        from engine import told
+        me = self.player_of(seller_id)
+        pack = me.character.inventory
+        item = next((i for i in pack if i.uid == what), None) or inv.find(pack, what)
+        if item is None:
+            self.refuse("You aren't carrying that.")
+            return False
+        count, cat, turn = max(1, int(count or 1)), inv.category(item), self.store.meta.turn
+        if buyer_id == seller_id:
+            buyer_id = ""                                              # (f822) the reader filling in the speaker: no one is named
+        buyers = [n for n in self.present if self.buys(n, cat)]
+        choices: dict = {}                                             # (f822) people shown by the same words are one choice to the player: the best payer
+        for n in buyers:
+            k = n.label(seller_id).lower()
+            if k not in choices or self.sell_total(item, n) > self.sell_total(item, choices[k]):
+                choices[k] = n
+        choices = list(choices.values())
+        who_here = self.or_list([n.label(seller_id) for n in choices])
+        buyer, ask = None, False
+        if buyer_id:                                                   # (f822) anything written but nothing is a person named: never a fallback
+            from engine import truth
+            t = self.settle_target(buyer_id)
+            here = next((n for n in self.present if n.id == t), None)
+            near = next((p for p in truth.scene_of(self).present_people() if p.id == t), None)     # a hire, Maren, a companion, a creature
+            if here is not None and here in buyers:
+                buyer = here
+            elif here is not None or near is not None:
+                name = here.label(seller_id) if here is not None else near.label
+                self.refuse(told.say("sale_not_buyer", turn, name=name, wares=inv.category_word(cat), who=who_here, Who=cap_first(who_here)) if buyers
+                            else f"No one here buys {inv.category_word(cat)}.")
+                return False
+            else:
+                try:
+                    name = self.store.load_npc(t).label(seller_id)           # a person of the world, somewhere else
+                except FileNotFoundError:
+                    self.refuse(told.say("sale_no_such", turn))               # only words, matching no one
+                    return False
+                self.refuse(told.say("sale_not_here", turn, name=name))
+                return False
+        elif not buyers:
+            self.refuse(f"No one here buys {inv.category_word(cat)}.")
+            return False
+        elif len(choices) == 1:
+            buyer = choices[0]
+        else:
+            ask = True
+        # gear sells as a lot of pieces the same in everything the player can see; a stack by its count
+        lot = [item] + [b for b in pack if b is not item and inv.alike(b, item)] if inv.stack_size(item) == 1 else None
+        held = len(lot) if lot is not None else inv.stacked_count(pack, item)
+        if held < count:
+            apart = lot is not None and sum(1 for b in pack if b.base == item.base and inv.stack_size(b) == 1) >= count     # (f822) the same make, not the same piece
+            self.refuse(told.say("sale_unlike", turn) if apart else told.say("sale_short", turn, held=held, count=count))
+            return False
+        if ask:
+            from engine import ruling
+            goods = ruling.the_name(re.sub(r"^some\s+", "", self.counted(item, count)))        # "the iron chain shirt", "the two iron chain shirts", "the salt"
+            self.ask_next("sale_buyer", told.say("sale_who", turn, names=who_here, goods=goods),
+                          actor=seller_id, uid=item.uid, count=count, buyers=[n.id for n in choices], text=text)
+            return False
+        said = ""
+        if lot is not None:                                            # every check is behind us: the pieces leave, and are one sale
+            pieces = lot[:count]
+            for one in pieces:
+                pack.remove(one)
+            for one in pieces[1:]:
+                self.salvage(one)
+                self.known_work_sold(one)
+            sold = item.model_copy(update={"quantity": count}) if count > 1 else item
+            said = self.counted(item, count) if count > 1 else ""
+        else:
+            sold = inv.take_item(pack, item, count)
+            if sold is None or sold.quantity < count:
+                raise RuntimeError("a sale took fewer than agreed")    # (f822) not reachable after the checks: the operation rolls back
+        self.finish_sale(sold, buyer, text, quiet, said)
+        return True
+
+    def finish_sale(self, sold, buyer, text: str = "", quiet: bool = False, said: str = "") -> int:
+        """Pay for an item already taken out of the pack. Returns what was paid. (f822) `said` is the goods in words when they are a lot."""
+        what = said or inv.label(sold)
+        them = "them" if sold.quantity > 1 else "it"                      # (f822) a lot or a stack is more than one
         paid = self.sell_total(sold, buyer)
         self.salvage(sold)
         self.known_work_sold(sold)
         self.use_barter()
         from engine.domain_events import Traded
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(buyer.id,), npc=buyer.id, name=buyer.label(self.acting),
-                           item=inv.label(sold), coins=paid, bought=False), buyer)
+                           item=what, coins=paid, bought=False), buyer)
         from engine import purse                                                                          # (f802) one purse
         purse.move(self.player_of(self.acting).character, paid, "sale", by=buyer.id,                       # (f417)
-                   say=f"{buyer.label(self.acting)} has bought {inv.label(sold)} from the player and paid for it; it is settled.")
+                   say=f"{buyer.label(self.acting)} has bought {what} from the player and paid for {them}; it is settled.")
         self.store.save_player(self.player)
-        console.note(f"Sold {inv.label(sold)} to {buyer.label(self.acting)} for {money.fmt(paid)}. Purse: {money.fmt(self.player.character.coins)}")
+        console.note(f"Sold {what} to {buyer.label(self.acting)} for {money.fmt(paid)}. Purse: {money.fmt(self.player.character.coins)}")
         if not quiet:
-            self.narrate(f"The player sells {inv.label(sold)} to {buyer.label(self.acting)}, who pays for it.", text)
+            self.narrate(f"The player sells {what} to {buyer.label(self.acting)}, who pays for {them}.", text)
         return paid
-
-    def take_stack(self, first):
-        """Remove a whole stack (every item that stacks with first) from the pack."""
-        if inv.stack_size(first) == 1:
-            self.pack.remove(first)
-            return first
-        total = 0
-        for have in [b for b in self.pack if inv.same_stack(b, first)]:
-            total += have.quantity
-            self.pack.remove(have)
-        return first.model_copy(update={"quantity": total})
 
     # ---------- the shop pane ----------
 
@@ -367,10 +448,10 @@ class ShopActions:
                     done = True
         elif parts[0].lower() == "#shopsell" and len(parts) >= 3:
             buyer = present.get(parts[1])
-            item = next((i for i in self.pack if i.uid == parts[2]), None)
-            cat_ok = buyer and item and (inv.category(item) in self.world.roles[buyer.role].buys or "any" in self.world.roles[buyer.role].buys)
-            if cat_ok:
-                self.finish_sale(self.take_stack(item), buyer, quiet=True)
+            mine = self.player_of(self.acting).character.inventory
+            item = next((i for i in mine if i.uid == parts[2]), None)
+            if buyer and item:                                          # (f822) the same checks as a typed sale, with the buyer the click names
+                self.settle_sale(self.acting, item.uid, inv.stacked_count(mine, item), buyer.id, quiet=True)
                 done = True
         if not done:
             console.note("That is no longer on offer.")

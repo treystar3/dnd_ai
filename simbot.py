@@ -607,7 +607,10 @@ class Bot:
             if self.sells_refused[(self.loc, key)] >= 2:
                 continue
             n0 = len(self.pack)
-            self.act({"kind": "sell", "item": it.name, "count": it.quantity}, f"sell {it.name}", "sales")
+            buyer = ws.best_buyer(it)                                   # (f822) a sale names its buyer, as the pane does
+            if buyer is None:
+                continue
+            self.act({"kind": "sell", "item": it.name, "count": it.quantity, "target": buyer.id}, f"sell {it.name}", "sales")
             sold += 1
             if len(self.pack) >= n0 and it in self.pack:
                 self.sells_refused[(self.loc, key)] += 1

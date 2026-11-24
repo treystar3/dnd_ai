@@ -86,3 +86,31 @@ at_hall:             # (f666) a party act done only at a guild hall, before its 
   - "{act} is done at a guild hall, in front of the clerk."
   - "{act} is guild business. Find a hall with its clerk at the desk."
   - "That needs a guild hall, and its clerk at the desk."
+sale_not_buyer:      # (f822) a sale to someone who does not trade in that kind of thing: refused, naming who here does
+  - "{name} doesn't deal in {wares}. Here, that would be {who}."
+  - "{name} won't buy {wares}. Try {who}."
+  - "{name} has no use for {wares}. {Who} would buy it."
+sale_not_here:       # (f822) a sale to a person who is somewhere else
+  - "{name} isn't here to sell to."
+  - "{name} is not here, so nothing is sold."
+  - "Nothing is sold: {name} is not here."
+sale_no_such:        # (f822) a sale to words that match no one here
+  - "There's no one here by that name to sell to."
+  - "No one here goes by that name, so nothing is sold."
+  - "Nobody here answers to that name. Nothing is sold."
+sale_unlike:         # (f822) a number of one make of gear that are not the same piece (a name, a material or a rolled property differs)
+  - "Those are not the same piece, so they sell one at a time."
+  - "They differ from each other, so each is sold on its own. Name one."
+  - "Only identical pieces sell together, and these are not. Sell them one at a time."
+sale_who:            # (f822) a sale with no one named and more than one who would buy: asked, the next line answers
+  - "Who are you selling {goods} to: {names}?"
+  - "Who gets {goods}, {names}?"
+  - "Here, {names} would buy {goods}. Which one?"
+sale_short:          # (f822) a sale of more than the pack holds
+  - "You hold {held} of that, and you offered {count}."
+  - "Your pack has {held} of that, not {count}."
+  - "You only have {held}, not {count}."
+sale_declined:       # (f822) the question of who to sell to, answered with a no
+  - "Nothing is sold."
+  - "You hold on to your goods."
+  - "No sale."

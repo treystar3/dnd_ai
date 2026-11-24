@@ -14,3 +14,7 @@ dropped:
   - "Fine, forget the question."
   - "We'll leave it there."
   - "All right, we'll leave that question."
+# (f822) What may come before the name in the answer to "who do you sell to?": "to the smith", "I sell it to the smith".
+sale_lead: ["to", "sell to", "sell it to", "i sell it to", "i sell them to", "sell them to"]
+# (f822) What may follow the name in that answer: "the smith, please".
+sale_tail: ["please", "thanks", "thank you"]

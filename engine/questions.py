@@ -106,6 +106,10 @@ def problems(data: dict | None = None) -> list[str]:
     both = {_norm(str(w)) for w in (d.get("yes") or [])} & {_norm(str(w)) for w in (d.get("no") or [])}
     if both:
         bad.append(f"questions.yaml: {sorted(both)} count as both yes and no")
+    for key, what in (("sale_lead", "come before"), ("sale_tail", "follow")):
+        words_ = d.get(key)
+        if not isinstance(words_, list) or not words_ or not all(isinstance(w, str) and w.strip() for w in words_):
+            bad.append(f"questions.yaml {key}: the words that may {what} a name in the answer to who is sold to")
     lines_ = d.get("dropped")
     if not isinstance(lines_, list) or len(lines_) < 6 or not all(isinstance(l, str) and l.strip() for l in lines_):
         bad.append("questions.yaml dropped: needs at least 6 lines of text")

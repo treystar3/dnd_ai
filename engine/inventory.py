@@ -246,8 +246,21 @@ def find(bag: list[Item], name: str) -> Item | None:
 def take(bag: list[Item], name: str, count: int = 1) -> Item | None:
     """Remove up to count of the named item from a bag (across stacks). Returns what was removed."""
     first = find(bag, name)
-    if not first:
-        return None
+    return take_item(bag, first, count) if first else None
+
+
+def stacked_count(bag: list[Item], item: Item) -> int:
+    """(f822) How many of this item the bag holds, across the stacks it stacks with (one for a thing that does not stack)."""
+    return sum(b.quantity for b in bag if same_stack(b, item)) if stack_size(item) > 1 else 1
+
+
+def alike(a: Item, b: Item) -> bool:
+    """(f822) Two pieces of gear the same in everything but the uid: nothing a player can see tells them apart."""
+    return a.model_dump(exclude={"uid"}) == b.model_dump(exclude={"uid"})
+
+
+def take_item(bag: list[Item], first: Item, count: int = 1) -> Item | None:
+    """(f822) take() for an item already found: up to count of it, across the stacks it stacks with."""
     if stack_size(first) == 1:
         bag.remove(first)
         return first

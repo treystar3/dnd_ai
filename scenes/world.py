@@ -2943,14 +2943,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         plan = self.plan_now or ()
         return [p for p in plan if p is not self.step] if any(p is self.step for p in plan) else []
 
+    def name_forms(self, n) -> set[str]:
+        """(f822) The words a line names this person by: their trade, "the" and its last word, and their first name once the player knows it."""
+        role = n.role.replace("_", " ")
+        return {role, f"the {role.split()[-1]}"} | ({n.name.split()[0].lower()} if regard.of(n, self.acting).name_known and n.name else set())
+
     def those_named(self, text: str) -> list[str]:
         """(f645) The ids of everyone here the line names, by name or by trade, the party's hires among them."""
         low = text.lower()
         hits = []
         for n in self.present:
-            role = n.role.replace("_", " ")
-            words = {role, f"the {role.split()[-1]}"} | ({n.name.split()[0].lower()} if regard.of(n, self.acting).name_known and n.name else set())
-            if any(re.search(rf"\b{re.escape(w.lower())}\b", low) for w in words if w):          # (f658) "the clerk" is the guild clerk
+            if any(re.search(rf"\b{re.escape(w.lower())}\b", low) for w in self.name_forms(n) if w):          # (f658) "the clerk" is the guild clerk
                 hits.append(n.id)
         for m in self.player.party:
             if m.get("permanent") and m.get("name") and re.search(rf"\b{re.escape(m['name'].split()[0].lower())}\b", low):

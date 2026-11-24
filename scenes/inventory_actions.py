@@ -1120,12 +1120,38 @@ class InventoryActions:
             worn = equipment.find(self.player.character, intent.item or text, "equipped")
             self.refuse(f"{cap_first(items.display_name(worn))} is equipped. Unequip it first." if worn else "You aren't carrying that.")
             return
-        cat = inv.category(item)
-        buyers = [n for n in self.present if cat in self.world.roles[n.role].buys or "any" in self.world.roles[n.role].buys]
-        buyer = next((n for n in buyers if n.id == intent.target), None) or \
-            (sorted(buyers, key=lambda n: -(self.world.roles[n.role].buy_rate or R["sell_rate"]))[0] if buyers else None)
-        if not buyer:
-            self.refuse(f"No one here buys {inv.category_word(cat)}.")      # (f545's review) "trade goods", never "trade"
-            return
-        sold = inv.take(self.pack, intent.item or text, max(1, intent.count))
-        self.finish_sale(sold, buyer, text)
+        self.settle_sale(self.acting, item.uid, max(1, intent.count), intent.target or "", text)       # (f822) the one function
+
+    def on_answer_sale_buyer(self, asked: dict, text: str):
+        """(f822) The answer to 'who do you sell it to?': a line that, once its lead and tail words are set aside, IS the name of one of those
+        asked (their trade, a name the player knows, or the label shown), compared exactly and whole, settles it through settle_sale; a no keeps the
+        goods. A deed of the player's own, or a line that is more than a name ("not the hunter"), or names none or two, is not an answer."""
+        from engine import questions, told
+        d = asked["data"]
+        if d.get("actor") != self.acting:
+            return None
+        if questions.yes_no(text) is False:
+            console.note(told.say("sale_declined", self.store.meta.turn))
+            return True
+        from engine import actions, candidates
+        if actions.first_person_action(text) and not candidates.points_back(text):      # (f713) a deed of its own, pointing at nothing asked: a new line
+            return None
+        Q = questions.Q
+        words = lambda ws_: "|".join(re.escape(w) for w in sorted(ws_, key=len, reverse=True))
+        said = re.sub(r"[.!,?\s]+$", "", text.strip().lower())
+        said = re.sub(rf"^(?:{words(Q['sale_lead'])})\s+", "", said)
+        said = re.sub(rf"[\s,]+(?:{words(Q['sale_tail'])})$", "", said)                  # "..., please"
+        said = re.sub(r"[.!,?\s]+$", "", said)
+        bare = lambda w: re.sub(r"^(?:the|a|an)\s+", "", w.strip().lower())
+        asked_of = [n for n in self.present if n.id in d.get("buyers", ())]
+        named = set()
+        for n in asked_of:                                                               # what is left IS one name of one person: compared whole, never searched or near
+            forms = {bare(f) for f in self.name_forms(n)} | {bare(n.label(self.acting))}  # their trade and known first name (name_forms), and the label the question showed
+            if regard.of(n, self.acting).name_known and n.name:
+                forms.add(n.name.lower())                                                 # ...and the full name once the player knows it
+            if bare(said) in forms:
+                named.add(n.id)
+        if len(named) != 1:
+            return None
+        self.settle_sale(self.acting, d["uid"], d["count"], named.pop(), d.get("text") or text)
+        return True
