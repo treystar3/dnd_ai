@@ -930,15 +930,14 @@ def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str =
 
 def _person(ws, actor_id: str, t, ch) -> list[str]:
     """One outside a situation moved in what they believe, feel or will do toward the one who acted (as a situation's person is)."""
-    from engine import circumstance, clock, memory, regard, situation_parts
+    from engine import circumstance, regard, situation_parts
     RU = situation_parts.S["rulings"]
     n = ws.npc_by_id(t.ref)                          # the scene's own copy, which it saves: never one it would save over
     if n is None:
         return []
     w, now, key = ch.becomes, int(ws.minutes), f"act:{t.ref}:{ws.minutes}:{ch.n}"
     if w in ("believes", "doubts"):
-        memory.keep(n, situation_parts._pick(RU["beliefs"][w], key).format(name=situation_parts.char_name(ws, actor_id)),
-                    day=clock.day(now), turn=-1, kind="told", subject=actor_id, source=actor_id, about=f"act:{t.ref}", minute=now)
+        situation_parts.keep_belief(n, actor_id, w, key, f"act:{t.ref}", now)
     elif w in ("afraid", "angry", "grateful"):
         circumstance.set_mood(n, situation_parts._pick(RU["moods"][w], key), now, f"act:{actor_id}")
     else:

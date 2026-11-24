@@ -1229,11 +1229,20 @@ def _npc(ws, nid: str):
     return held or ws.store.load_npc(nid)
 
 
+def keep_belief(npc, by: str, word: str, key: str, about: str, t: int):
+    """(f832) A ruled change of belief (believes, doubts) in the person's memory, the one writer for an act's (engine/act.py _person)
+    and a situation's (keep_changes): being moved by the character `by` (an id), as they lived it, never as told, since nothing records
+    that words were said; the slot for that character ({them}), never a name they may not know; nothing of what they now believe."""
+    from engine import clock, memory
+    line = _pick(S["rulings"]["beliefs"][word], key).format(name="{them}")
+    return memory.keep(npc, line, day=clock.day(t), turn=-1, kind="experienced", subject=by, source="self", about=about, minute=t)
+
+
 def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None:
-    """(f547) The checked changes written through the game's own writers: what a person now believes (a told memory, what someone said,
-    never what is, and the part's record), how they feel (trust through regard.step, a mood with the parts' cause), what they will do
-    (the part's willingness toward the one who acted), what they did (fled, surrendered, joined, warned someone), and what changed in
-    the world (a condition lifted by its own effects, goods moved or lost, a tie broken or mended, evidence found, tested or destroyed).
+    """(f547) The checked changes written through the game's own writers: what a person now believes (the part's record; f832: in their
+    memory as their own experience of being moved, keep_belief, never a claim nor what is), how they feel (trust through regard.step, a
+    mood with the parts' cause), what they will do (the part's willingness toward the one who acted), what they did (fled,
+    surrendered, joined, warned someone), and what changed in the world (a condition lifted by its own effects, goods moved or lost, a tie broken or mended, evidence found, tested or destroyed).
     Each kept change goes on the situation's record (th["changes"], a window). The caller saves `state`."""
     from engine import circumstance, clock, memory, operation, pulse, regard
     RU = S["rulings"]
@@ -1254,8 +1263,7 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
         key = f"{th['id']}:{c['n']}:{t}"
         if w in ("believes", "doubts"):
             a.setdefault("beliefs", {}).setdefault(by, []).append({"becomes": w, "about": int(c.get("about") or 0), "minute": t})
-            memory.keep(person(a), _pick(RU["beliefs"][w], key).format(name=name), day=clock.day(t), turn=-1, kind="told", subject=by,
-                        source=by, about=f"belief:{th['id']}:{c['part']}", minute=t)
+            keep_belief(person(a), by, w, key, f"belief:{th['id']}:{c['part']}", t)
         elif w in ("warmer", "colder"):
             regard.step(person(a), by, int(RU["trust"]) * (1 if w == "warmer" else -1), "situation", about=th["id"], minute=t)
         elif w in ("afraid", "angry", "grateful"):
@@ -1284,8 +1292,8 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
                 other.setdefault("willing_at", {})[by] = t
                 if other.get("kind") == "person":
                     operation.touched(other.get("who", ""), "wary")        # (f824) the step's record of who a ruling changed
-            memory.keep(person(other), _pick(RU["warned"], key).format(name=store_name(ws, a["who"]), who=name), day=clock.day(t), turn=-1,
-                        kind="told", subject=by, source=a["who"], about=f"warned:{th['id']}:{c['part']}", minute=t)
+            memory.keep(person(other), _pick(RU["warned"], key).format(name=store_name(ws, a["who"]), who="{them}"), day=clock.day(t),
+                        turn=-1, kind="told", subject=by, source=a["who"], about=f"warned:{th['id']}:{c['part']}", minute=t)   # (f832) the slot
         elif w in ("safe", "lifted", "moved", "given_up", "lost", "broken", "mended", "tested", "found", "destroyed"):
             if a.get("now") != "destroyed":                     # (f547's third review) what is destroyed stays so
                 a["now"] = w

@@ -575,8 +575,18 @@ def new_of(before: list, after: list) -> list:
     return out
 
 
+def victim_row(rows: list[dict], acting: str, offense: str) -> bool:
+    """(f832) Whether these rows, written for the victim in the turn, hold their own first hand row of the deed `acting` did to them:
+    the deed's own row (engine/reactions.py memories, about deed:<offense>:...), never a ruling's row of a changed belief, which is
+    first hand and about the same character."""
+    from engine import memory
+    return any(m["kind"] in memory.FIRST_HAND and m.get("subject") == acting and str(m.get("about") or "").startswith(f"deed:{offense}:")
+               for m in rows)
+
+
 CLAIM_CLASSES = ("said", "wordless", "ruling", "undecided", "unattributed")   # (f826) by the row's writer, never by the turn
-RULINGS = (("engine.act", "_person"), ("engine.situation_parts", "keep_changes"))   # (f826) the engine's two writers of a ruling's told rows
+RULINGS = (("engine.act", "_person"), ("engine.situation_parts", "keep_changes"))   # (f826) the engine's two writers of what a ruling
+                                                                                   # changes in a person; (f832) their one claim is a warning
 
 
 @contextlib.contextmanager
@@ -584,7 +594,8 @@ def watching_claims(written: list, decided: list):
     """(f826) Every claim row as it is made (engine/memory.py keep, the one way a memory is made): who holds it, its kind, source, about
     and words; the operation open when it was made; what that operation had decided about speech at that moment (yes, no, undecided:
     watching_speech's list); and whether it was made inside a ruling (engine/act.py _person, engine/situation_parts.py keep_changes, the
-    engine's two writers of the rows an act's or a situation's ruling writes from a change of belief or a warning)."""
+    engine's two writers of what an act's or a situation's ruling changes in a person). (f832) Of what they write only a warning is a
+    claim (told by the one who warned); a change of belief is kept as the person's own experience and is not watched here."""
     import importlib
     from engine import memory, operation
     depth = [0]
@@ -651,7 +662,8 @@ def claims_of(rows: list[dict], acting: str) -> dict:
     """(f826) The claim rows written in a turn (engine/memory.py CLAIMS: what someone said, never what is), counted by row: every one,
     whoever holds it and whoever it came from; those whose source is the acting character; and of those, by the class of the write that
     made each (attribute): from words the game decided were said; from a talk the game decided said nothing (R4's count); written by a
-    ruling (R4's recorded leak), whatever shares its turn; made while the game had decided nothing; unattributed."""
+    ruling, whatever shares its turn (since f832 none is: a ruling's one claim is a warning, from the one who warned, and a change of
+    belief is no claim); made while the game had decided nothing; unattributed."""
     from engine import memory
     claims = [r for r in rows if r.get("kind") in memory.CLAIMS]
     mine = [r for r in claims if r.get("source") == acting]
@@ -893,7 +905,7 @@ def turn_row(path: Path, offset: int, text: str) -> dict:
 
 def play_line(ctx: Context, game, spec: dict, *, situation: str, approach: str, phase: str, n: int, arm: str = "", witness: str = "") -> dict:
     """One line through the real turn, and the row of what it did."""
-    from engine import ledger, memory, pulselog, turnlog
+    from engine import ledger, pulselog, turnlog
     from llm import gateway
     from tools import interp_eval
     scene, store = game.scene, game.store
@@ -928,9 +940,9 @@ def play_line(ctx: Context, game, spec: dict, *, situation: str, approach: str, 
     attribute([m for rows in written.values() for m in rows], made)
     claims = claims_of([m for rows in written.values() for m in rows], acting)
     hit = new_of(assaults0, assault_deeds(store))
-    victims = [json.loads(d).get("target", "") for d in hit]
-    deeds = [{"victim": v, "victim_row": any(m["kind"] in memory.FIRST_HAND and m.get("subject") == acting for m in written.get(v, []))}
-             for v in victims]
+    harmed = [json.loads(d) for d in hit]
+    victims = [d.get("target", "") for d in harmed]
+    deeds = [{"victim": v, "victim_row": victim_row(written.get(v, []), acting, d.get("offense", ""))} for v, d in zip(victims, harmed)]
     ruled = [r for r in pulselog.LOG if r.get("kind") == "ruled"]
     shown = [s for s in (row.get("shown") or [])]
     ledgered = list(ledger.last())
@@ -1607,8 +1619,9 @@ def write_summary(out: Path, rows: list[dict], meta: dict) -> None:
                       "from); told by the character (their source is the acting character's id); and of those, each by the write that made "
                       "it (engine/memory.py keep, watched as it is called), never by the turn: from words the game decided were said, and from "
                       "a talk the game decided said nothing (R4's count), by what the open operation had decided about speech when the row was "
-                      "made; written by a ruling, a row made inside engine/act.py _person or engine/situation_parts.py keep_changes (the told "
-                      "rows a ruling writes from a change of belief or a warning, R4's recorded leak), whatever shares its turn; written while "
+                      "made; written by a ruling, a row made inside engine/act.py _person or engine/situation_parts.py keep_changes, whatever "
+                      "shares its turn (a ruling's one claim is a warning, told by the one who warned and so never the character's; a change "
+                      "of belief is kept as the person's own experience, no claim, and shows only among the memory rows); written while "
                       "the game had decided nothing and no ruling was writing; unattributed, a row made with no operation open or whose write "
                       "was not seen. The game decides what was said only for a talk. The turn's state is information about the turn only.",
                       "", "| approach | the load | the follow up | memories shown to the witness at the recall, by kind, per arm |", "|---|---|---|---|"]

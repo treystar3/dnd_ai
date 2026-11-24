@@ -724,7 +724,7 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
 | R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | built, f824, key on |
 | R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | built, f825 |
 | R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | built, f826 |
-| R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | built, f827, off |
+| R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | built, f827, off; the gate's two writers fixed (f831, f832) |
 | R7 *(added by the owner, 2026-11-24)* | The reader's `speech` as the only source of what was said: the count first, then the build | the main session (a count on the corpus) | yes (the owner's card, 2026-11-24) | counted, not built, f829 |
 
 **R1, known and left (f812's review).** Three edges the feature does not close, recorded so that none is found twice:
@@ -802,8 +802,9 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
 - Give, show, pay and a hand in add the game's own note in brackets to what was said, so a show with no words counts as words: the
   model's `remember` may still be kept as a told row of what it saw, a name only when the note holds it (the thing's own name), and a
   promise is asked only when the note holds a promise word.
-- An act's ruling writes told rows from a change to what someone believes or doubts (engine/act.py, engine/situation_parts.py) whether
-  or not anything was said. R4 is the reply's commit; the ruling is not touched.
+- An act's ruling wrote told rows from a change to what someone believes or doubts (engine/act.py, engine/situation_parts.py) whether
+  or not anything was said. R4 is the reply's commit; the ruling is not touched. Fixed by f832: such a row is now the person's own
+  experience and no claim (R6's paragraph, "(b) is fixed by f832").
 - When something was said, what a person or a hire keeps (`remember`, a promise) is the model's reading of the words; only a name is
   checked against them. A hire's promise field is still asked of a line that said nothing; only its keeping is guarded.
 - A line to a hire or to Maren by their own intercepts (a hire named, Maren named, a talk in a fight) goes to them whole, as before:
@@ -850,9 +851,10 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
   as source); and of those, each by the write that made it, never by its turn. The tool watches engine/memory.py keep, the one way a
   memory is made, and for each claim row notes the operation open when it was made, what that operation had decided about speech at
   that moment, and whether it was made inside engine/act.py _person or engine/situation_parts.py keep_changes, the engine's two
-  writers of the told rows a ruling writes from a change of belief or a warning (the engine has no constant that marks such a row, so
+  writers of what a ruling changes in a person (since f832 their one claim is a warning, told by the one who warned, and a change
+  of belief is the person's own experience, no claim; the engine has no constant that marks such a row, so
   the tool names the two functions once, at its top). Classes: from words the game decided were said; from a talk the game decided
-  said nothing (R4's count); written by a ruling (R4's recorded leak), whatever shares its turn; written while the game had decided
+  said nothing (R4's count); written by a ruling (R4's recorded leak until f832; since then never the character's), whatever shares its turn; written while the game had decided
   nothing and no ruling was writing; unattributed, a row made with no operation open or whose write was not seen. A stored row is
   matched to its write by holder, kind, source and words (a row counted up again, by its `about`).
 - On a played line of a talk and a deed the game keeps no talk that said nothing: on a marked line scenes/world.py scrub_markup
@@ -863,7 +865,8 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
   operation, and a `mixed` turn, are pinned in the test on writes and operations of its own, not on a played line.
 - One played turn of the real game can pair them all the same, and the tool cannot stage it. After every talk, with words or
   without, the person's open ways are looked at again (engine/situation_parts.py heard, then the situation's ruling, whose
-  keep_changes writes told rows with the character as their source): the case R4's paragraph names. The tool registers its
+  keep_changes wrote told rows with the character as their source until f832, and since then only a warning, told by the one who
+  warned): the case R4's paragraph names. The tool registers its
   situation with no ways (ways=False, the thread's paths empty), so no script reaches that path, and no played turn or check
   exercises it. The watch wraps keep_changes wherever it is called, so such a row should count under rulings and leave R4's count
   at 0; that is read from the code, not seen. A script that wants the case needs staging with ways first.
@@ -941,8 +944,9 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
   kept only Eda's willingness toward the character (wary). Asked after the load, with nothing held of the character, the witness
   said after the barricade "I haven't seen much like your kind around here lately, let alone during any mess." and after the cover
   "I haven't seen you before today." An act writes no first hand row for those it is done to or before: `acted` in
-  data/rules/reactions.yaml has no `memory` entry (engine/reactions.py), and a ruling's own rows are the told rows of a changed
-  belief and of a warning (engine/act.py _person; engine/situation_parts.py keep_changes). This is the change the owner did not take
+  data/rules/reactions.yaml has no `memory` entry (engine/reactions.py), and a ruling's own rows were then the told rows of a changed
+  belief and of a warning (engine/act.py _person; engine/situation_parts.py keep_changes; since f832 a changed belief is kept as
+  the person's own first hand row). This is the change the owner did not take
   on 2026-11-23 (GOALS.md: "Not taken: witnesses remembering an act first hand from its applied effects"); the run is put to the
   owner as evidence for it, and on this script R6 has nothing to attribute until the witness holds rows.
   (ii) The run reproduced the two misreads the corpus already records from the 2026-11-23 playtest (data/replay/interp_cases.yaml):
@@ -980,12 +984,14 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
   lead fixes them. (a) A clue held from evidence at `they say` or `hearsay` certainty is kept from the holder themselves
   (engine/situation_parts.py, about line 390, through engine/matters.py hold's default source), so it reads "(you know this first
   hand): Rumour has it...". (b) A ruling's belief rows (engine/act.py, about line 940; engine/situation_parts.py, about line
-  1257) are kept as told by the actor whether or not anything was said, so a pull to cover or a barricade reads "(they told you this
-  themselves)". The pair's scoring key is built from kind and source, so it would score a reply that follows a false lead as right
-  (F for a, A for b). The pair is not measured until the two writers are fixed, each as its own feature, or those rows are left out
+  1257) were kept as told by the actor whether or not anything was said, so a person a deed alone had moved to believe read "(they
+  told you this themselves)". (The examples first written here, a pull to cover or a barricade, were a guess: in f829's one live
+  run neither approach's ruling wrote a belief row, and the pull to cover changed only her willingness.) The pair's scoring key is
+  built from kind and source, so it would score a reply that follows a false lead as right (F for a, A for b). The pair is not
+  measured until the two writers are fixed, each as its own feature, or those rows are left out
   of R6's counts by name. The owner's call, 2026-11-24: the two writers are fixed first, each as its own feature (f831, the
-  clue's, built; to be f832, the ruling's belief rows). The test pins (b) as it reads today, named as a known fault, so a fix of
-  that writer must change it.
+  clue's, and f832, the ruling's belief rows; both built). With them this gate is met. The pair still waits on the other two:
+  the owner reading the other eight leads, and the owner confirming R6's keep bar.
 - **(a) is fixed by f831.** engine/matters.py hold(), given no source, keeps the row from the holder themselves only when the clue
   has no certainty or one a first hand memory carries (today: sure), else with the engine's mark for words overheard, so a clue
   held at `they say` or `hearsay` reads "(you heard someone say this)" with the key on. Left, and known: a clue at `they say`
@@ -994,6 +1000,23 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
   the part the engine makes for a thread's own clue (engine/situation_parts.py, where a clue with no certainty becomes a part at
   `they say`) disagrees with that clue's row, which stays the holder's own, as before f831. The counting tool's key names such a
   row's source "overheard, from no one kept".
+- **(b) is fixed by f832.** One writer for both sites (engine/situation_parts.py keep_belief) keeps a ruled change of belief as the
+  person's own experience (kind experienced, from themselves, about the acting character by id), so with the key on it reads
+  "(you know this first hand)". The owner's answers, 2026-11-24: that kind, not a claim; two lines of the pool that said speech
+  happened reworded ("I believe {name} now", "{name} has the right of it, I think"); and the character written as the slot, read
+  "the stranger" until the person knows a name, in these rows and in the warning's ("... warned me about the stranger"). This
+  reverses f547's "kept as a claim (a told memory)": the row never held what is believed, which stays in the part's own record.
+  The counting tool's "written by a ruling" class now holds only a warning, which is told by the one who warned, so the count of
+  the character's claims written by a ruling is always 0; a belief row shows among the turn's memory rows. Left, and known: rows
+  already in a save stay told, with a name (no mend built: the owner's call); the store counts a row up on a person's row of the
+  same kind and about whoever it is about (storage/campaign.py _keep_row), and an act's belief row is about `act:<the person>`,
+  so a second character moving the same person, or the same character moving them to doubt after belief, counts up on the first
+  row and keeps the first's subject and words, as the told rows did before f832 (pinned in belief_row_832_test as the store's
+  fault; a fix is its own feature, put to the owner); the doubts pool's "I doubt what I was told, after {name}" keeps "told", of
+  what they had heard before; and other writers still store a character's real name whoever reads it, among them engine/events.py
+  situation_name(), finish() and after_deed() into the town's memory and holders' heard rows, a found clue's finder
+  (keep_changes; engine/matters.py _find_lying) and the news of an ally's death (engine/events.py fallen_allies); after_deed,
+  _find_lying and fallen_allies take that name from the one player, not from a character's id.
 - Mild, and left: the guild's word (a notice) reads as talk going round; a warning from someone outside the holder's circle reads
   "someone told you this" while its words give the warner's name.
 - On the whole reply's path a person's every row is shown, rows about other characters included (npc/prompts.py _knowledge calls

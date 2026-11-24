@@ -360,9 +360,10 @@ rulings:
   warned_may: [afraid, angry, colder, wary, hostile, refusing, terrified, flees, warns]   # what a warning alone may change in
                                          # the one warned: their fear and their guard, never the player's words carried to them
   cooperative: [lifted, given_up, surrenders, joins, safe, moved]
-  # words a person keeps of what they now believe (a told memory: what someone said, never what is), and the moods a ruling gives
+  # words a person keeps of being moved to believe or doubt (their own experience, f832: never a claim nor what is; {name} is written
+  # as the slot for the one who moved them), and the moods a ruling gives
   beliefs:
-    believes: ["{name} has me believing it now", "I believe what {name} told me", "What {name} said holds, I think", "{name} convinced me"]
+    believes: ["{name} has me believing it now", "I believe {name} now", "{name} has the right of it, I think", "{name} convinced me"]
     doubts: ["I doubt what I was told, after {name}", "{name} has me doubting it", "After {name}, I am not so sure of it", "{name} made me wonder"]
   moods:
     afraid: ["afraid", "frightened", "uneasy and watchful", "shaken"]

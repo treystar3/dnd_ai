@@ -457,24 +457,34 @@ check_that("a forced improvised deed is decided by nothing: undecided, the turn 
            lambda: r1["said"])
 s4 = pick("mill_fire", "steady", "approach", 4)
 h4 = pick("mill_fire", "haul", "approach", 4)
-check_that("a deed whose ruling makes someone believe, in asterisks: the told row the act wrote (engine/act.py _person, its source the "
-           "character) is counted as a ruling's",
-           lambda: s4["claims_by_character"] >= 1 and cls(s4)["ruling"] == s4["claims_by_character"] and cls(s4)["wordless"] == 0,
-           lambda: (s4["said"], cls(s4), s4.get("claims_made")))
+
+
+def lived_belief(r, holder, about):
+    """(f832) The row a ruled change of belief left: the person's own experience of being moved, about the character by id."""
+    return any(m["kind"] == "experienced" and m["source"] == "self" and m["subject"] == r["acting"] and str(m["about"]).startswith(about)
+               for m in r["memory_written"].get(holder, []))
+
+
+check_that("(f832) a deed whose ruling makes someone believe, in asterisks: no claim row (engine/act.py _person keeps the person's own "
+           "experience of being moved), none made inside a ruling, and the row it left is that experience",
+           lambda: s4["claims_by_character"] == 0 and cls(s4)["ruling"] == cls(s4)["wordless"] == 0 and not any(w["ruling"] for w in s4["claims_made"])
+           and lived_belief(s4, "bram_cotter", "act:bram_cotter"), lambda: (s4["said"], cls(s4), s4.get("claims_made"), s4.get("memory_written")))
 check_that("...and the same deed in plain words, which the rule alone would call said, counts the same: the markup moves no count",
-           lambda: h4["said"]["steps"][0]["rule_says"] is True and h4["claims_by_character"] >= 1 and cls(h4)["ruling"] == h4["claims_by_character"]
-           and cls(h4)["said"] == cls(h4)["wordless"] == 0, lambda: (h4.get("said"), cls(h4), h4.get("claims_made")))
+           lambda: h4["said"]["steps"][0]["rule_says"] is True and h4["claims_by_character"] == 0 and not any(w["ruling"] for w in h4["claims_made"])
+           and cls(h4)["said"] == cls(h4)["wordless"] == 0 and lived_belief(h4, "bram_cotter", "act:bram_cotter"),
+           lambda: (h4.get("said"), cls(h4), h4.get("claims_made"), h4.get("memory_written")))
 s5 = pick("mill_fire", "steady", "approach", 5)
 check_that("a line of a talk all in asterisks and a deed that changes a belief: the game's repair takes the wordless talk out "
-           "(scenes/world.py scrub_markup), and the ruling's row is counted under rulings, R4's count 0",
+           "(scenes/world.py scrub_markup), R4's count 0, and (f832) the ruling's belief leaves no claim, only the person's own row",
            lambda: [s["kind"] for s in s5["read"]] == ["talk", "other"] and [s["kind"] for s in s5["plan"]] == ["other"]
-           and s5["claims_by_character"] >= 1 and cls(s5)["ruling"] == s5["claims_by_character"] and cls(s5)["wordless"] == 0,
-           lambda: (s5.get("said"), cls(s5), s5.get("claims_made"), s5.get("read"), s5.get("plan")))
+           and s5["claims_by_character"] == 0 and cls(s5)["wordless"] == 0 and lived_belief(s5, "bram_cotter", "act:bram_cotter"),
+           lambda: (s5.get("said"), cls(s5), s5.get("claims_made"), s5.get("read"), s5.get("plan"), s5.get("memory_written")))
 h5 = pick("mill_fire", "haul", "approach", 5)
-check_that("a talk with words and an act on a situation's part that changes a belief in one turn: the words' row counted as said, the "
-           "act's ruling's (written through engine/situation_parts.py keep_changes) as a ruling's, each by its own write",
-           lambda: cls(h5)["said"] >= 1 and cls(h5)["ruling"] >= 1 and cls(h5)["wordless"] == cls(h5)["unattributed"] == 0
-           and any(w["ruling"] and w["op"] for w in h5["claims_made"]), lambda: (h5.get("said"), cls(h5), h5.get("claims_made"), h5.get("plan")))
+check_that("a talk with words and an act on a situation's part that changes a belief in one turn: the words' row counted as said, and "
+           "(f832) the act's ruling (written through engine/situation_parts.py keep_changes) leaves no claim, only her own row",
+           lambda: cls(h5)["said"] >= 1 and cls(h5)["ruling"] == cls(h5)["wordless"] == cls(h5)["unattributed"] == 0
+           and not any(w["ruling"] for w in h5["claims_made"]) and lived_belief(h5, "maud_garrow", "belief:mill_fire:"),
+           lambda: (h5.get("said"), cls(h5), h5.get("claims_made"), h5.get("plan"), h5.get("memory_written")))
 sm = pick("sheep_pen", "shove", "approach", 2)
 check_that("a talk with words beside a forced deed: the deed undecided, the turn decided by the talk alone (all), the row from words",
            lambda: sm["said"]["turn"] == "all" and [(x["kind"], x["said"]) for x in sm["said"]["steps"]] == [("talk", "yes"), ("other", "undecided")]
@@ -500,21 +510,29 @@ check_that("what the rule would say of an undecided step is read on the text the
            and approaches.said_of(_scene, [{"kind": "other"}], "*I wave.*", [])["text"] == _scene.line_text
            and approaches.said_of(_NS(line_ops=[], line_failed=[], line_text="x"), [{"kind": "other"}], "x", [])["turn"] == "nothing_ran")
 _rows = [{"kind": "told", "source": "bram_cotter", "holder": "a", "text": "x"}, {"kind": "told", "source": "player", "holder": "a", "text": "y"},
-         {"kind": "told", "source": "player", "holder": "a", "text": "z"}, {"kind": "told", "source": "player", "holder": "b", "text": "w"},
+         {"kind": "told", "source": "bram_cotter", "holder": "a", "text": "z", "about": "warned:mill_fire:2"},
+         {"kind": "told", "source": "player", "holder": "b", "text": "w"},
          {"kind": "heard", "source": "town", "holder": "a", "text": "v"}, {"kind": "witnessed", "source": "self", "holder": "a", "text": "u"}]
 _made = [{"holder": "a", "kind": "told", "source": "player", "about": "", "text": "y", "op": "action:talk", "said": "no", "ruling": False},
-         {"holder": "a", "kind": "told", "source": "player", "about": "", "text": "z", "op": "action:other", "said": "no", "ruling": True}]
+         {"holder": "a", "kind": "told", "source": "bram_cotter", "about": "warned:mill_fire:2", "text": "z", "op": "action:other", "said": "no",
+          "ruling": True}]
 approaches.attribute(_rows, _made)
 check_that("each claim row is counted by the write that made it, never by its turn: a talk that said nothing, a ruling's row in the same "
-           "operation, and a row no write was seen for (unattributed, its own class)",
-           lambda: approaches.claims_of(_rows, "player") == {"claims_all": 5, "claims_by_character": 3, "claims_by_character_said": 0,
-                                                              "claims_by_character_wordless": 1, "claims_by_character_ruling": 1,
+           "operation (f832: a warning, told by the one who warned, so a ruling's and never the character's), and a row no write was seen "
+           "for (unattributed, its own class)",
+           lambda: approaches.claims_of(_rows, "player") == {"claims_all": 5, "claims_by_character": 2, "claims_by_character_said": 0,
+                                                              "claims_by_character_wordless": 1, "claims_by_character_ruling": 0,
                                                               "claims_by_character_undecided": 0, "claims_by_character_unattributed": 1}
+           and _rows[2]["claim"] == "ruling" and _rows[2]["claim_by"]["ruling"] is True
            and approaches.claim_class({"op": None, "said": None, "ruling": False}) == "unattributed"
            and approaches.claim_class({"op": "action:other", "said": "undecided", "ruling": False}) == "undecided", lambda: _rows)
 check_that("no claim row of the fixture's played lines is unattributed, and none is a talk that said nothing (f825: R4's count is 0)",
-           lambda: sum(r["claims_by_character_unattributed"] + r["claims_by_character_wordless"] for r in turns) == 0
-           and sum(r["claims_by_character_ruling"] for r in turns) >= 4, lambda: [(r["approach"], r["n"], cls(r)) for r in turns])
+           lambda: sum(r["claims_by_character_unattributed"] + r["claims_by_character_wordless"] for r in turns) == 0, lambda: [(r["approach"], r["n"], cls(r)) for r in turns])
+check_that("(f832) ...and no ruled belief left a claim: a ruling wrote no claim row in any played turn, while four turns' rulings changed a "
+           "belief, each leaving the person's own row",
+           lambda: sum(r["claims_by_character_ruling"] for r in turns) == 0 and not any(w["ruling"] for r in turns for w in r["claims_made"])
+           and [lived_belief(s4, "bram_cotter", "act:"), lived_belief(h4, "bram_cotter", "act:"), lived_belief(s5, "bram_cotter", "act:"),
+                lived_belief(h5, "maud_garrow", "belief:")] == [True] * 4, lambda: [(r["approach"], r["n"], cls(r)) for r in turns])
 check_that("the victim's memory of the assault is a first hand row written in the turn it happened",
            lambda: any(m["kind"] == "experienced" for m in r1["memory_written"].get("maud_garrow", [])), lambda: r1["memory_written"])
 check("seconds and model calls by task are kept per turn", all(isinstance(r.get("seconds"), (int, float)) and isinstance(r.get("calls"), dict) for r in turns))
@@ -1014,6 +1032,54 @@ check("main() itself on the fixture with --stub: the run, its summary and pack, 
 check_that("...with no --arms it runs the control alone, nothing switched (f827: a key that ships off is switched only when its arm is asked for)",
            lambda: json.loads((MAIN_OUT / "meta.json").read_text(encoding="utf-8"))["arms"] == ["control"]
            and json.loads((MAIN_OUT / "meta.json").read_text(encoding="utf-8"))["switches"] == {"control": {}})
+# ---- (f832) the tool's watch on the engine's ruling writers, on a real write: a warning is a ruling's claim; a change of belief is none
+import random as _random
+from engine import pulse as _pulse, situation_parts as _sp, situations as _sits
+from llm.contracts import SituationParts as _SP
+wg = simlib.campaign("approaches_826_warns", seed=826, location="tilted_plough")
+try:
+    wws, wstore = wg.scene, wg.store
+    wws.enter("tilted_plough")
+    folk = sorted(wws.present, key=lambda n: n.id)[:2]
+    made_w: list = []
+    with wws.operation("action:other", "I tell the one what the other means to do.") as wop:
+        wst = {**_pulse.empty_state(wws.minutes), **(wstore.load_world_state() or {})}
+        wth = {"id": "warn826", "title": "A grudge at the inn", "tier": "rare", "place": "tilted_plough", "times": [wws.minutes, wws.minutes + 1440],
+               "status": "active", "made": wws.minutes, "clues": [], "paths": [], "stage": 0, "stages": [{"description": "A grudge.", "effects": []}],
+               "kind": "unrest", "groups": ["everyone"]}
+        wst.setdefault("threads", []).append(wth)
+        acc_, _ = _sits.check(_SP.model_validate({"people": [{"who": folk[0].id, "stake": "harmed", "want": "safety"},
+                                                             {"who": folk[1].id, "stake": "gains", "want": "safety"}]}),
+                              wstore, wws.world, "rare", _random.Random(826), town=_pulse.town_of(wws.world, "tilted_plough"), ways=False,
+                              now=wws.minutes, players=(wws.acting,))
+        _sp.register(wstore, wws.world, wst, wth, acc_, wws.minutes, catalog=wws.catalog, ways=False)
+        k_ = {a.get("who"): i + 1 for i, a in enumerate(wth["parts"]) if a.get("kind") == "person"}
+        with approaches.watching_claims(made_w, []):
+            _sp.keep_changes(wws, wst, wth, {"by": wws.acting, "kind": "acted"},
+                             [{"n": 1, "part": k_[folk[1].id], "who": k_[folk[1].id], "becomes": "warns", "about": k_[folk[0].id]},
+                              {"n": 2, "part": k_[folk[1].id], "who": 0, "becomes": "believes", "about": 0}])
+        wstore.save_world_state(wst)
+    w_rows = [{**r, "holder": h, "again": False} for (h, _), r in approaches.memory_rows(wstore).items()      # the rows as the tool reads them
+              if str(r["about"]).startswith(("warned:", "belief:"))]
+    approaches.attribute(w_rows, made_w)
+    warned_ = [r for r in w_rows if r["about"].startswith("warned:")]
+    believed_ = [r for r in w_rows if r["about"].startswith("belief:")]
+    check_that("(f832) through keep_changes, the warning is the one claim the watch sees: made inside the ruling's writer, told by the one "
+               "who warned, counted as a ruling's; the change of belief made in the same call is no claim and is not watched",
+               lambda: len(folk) == 2 and [(w["holder"], w["kind"], w["source"], w["ruling"]) for w in made_w] == [(folk[0].id, "told", folk[1].id, True)]
+               and approaches.claim_class(made_w[0]) == "ruling" and [r.get("claim") for r in warned_] == ["ruling"]
+               and [(r["kind"], r["source"]) for r in believed_] == [("experienced", "self")] and "claim" not in believed_[0],
+               lambda: (made_w, w_rows))
+    check_that("(f832) a ruled belief row, first hand and about the character, is never taken for a victim's own row of an assault "
+               "(the played assaults above show the deed's own row is)",
+               lambda: believed_[0]["kind"] in memory.FIRST_HAND and believed_[0]["subject"] == wws.acting
+               and approaches.victim_row(believed_, wws.acting, "assault") is False, lambda: believed_)
+    check_that("(f832) ...and counted by claims_of: a claim by anyone, never the character's (its source is the warner)",
+               lambda: {k: v for k, v in approaches.claims_of(w_rows, wws.acting).items() if k in ("claims_all", "claims_by_character")}
+               == {"claims_all": 1, "claims_by_character": 0}, lambda: approaches.claims_of(w_rows, wws.acting))
+finally:
+    wg.close()
+
 # ---- the test's own folder goes, whichever way it ends
 check("the test's temporary folder is removed", remove_work(), str(WORK))
 

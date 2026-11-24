@@ -145,6 +145,9 @@ AWAY = NPC(id="away_827", name="Cora Thane", gender="female", people="human", ro
 for n_ in (GONE, AWAY):
     store.save_npc(n_)
 day = clock.day(ws.minutes)
+from engine import situation_parts
+BELIEF_KEY = f"act:{H.id}:{ws.minutes}:1"                      # (f832) a ruling's belief row, as its writer words it for this key
+BELIEF = situation_parts._pick(situation_parts.S["rulings"]["beliefs"]["believes"], BELIEF_KEY).format(name="{them}")
 ROWS = [  # (kind, words, subject, source, about, the way it is held with the character in front of them)
     ("witnessed", "{them} pulled a cart out of the ditch by the gate.", ACT, "self", "", "first_hand"),
     ("noticed", "The guild's notice board was pulled down overnight.", "", "self", "", "first_hand"),
@@ -153,7 +156,7 @@ ROWS = [  # (kind, words, subject, source, about, the way it is held with the ch
     ("knows", 'Something heard from a drover: "The toll was raised in secret."', "", "heard", "thread:none_827:1", "heard_someone"),
     ("told", "Overheard at the ford: the stranger paid in old coin.", ACT, "heard", "", "heard_someone"),
     ("knows", "Rumour has it there is a cut seal, and that it points to the miller.", "", None, "thread:seal_827:0", "heard_someone"),
-    ("told", "The stranger has me believing it now.", ACT, ACT, "act:h", "them"),
+    ("experienced", BELIEF, ACT, "self", f"act:{H.id}", "first_hand"),
     ("told", "The fourth traveller says the stranger limps.", ACT, "fourth_827", "", "someone"),
     ("heard", "I heard the fourth traveller say the stranger limps badly.", ACT, "fourth_827", "", "heard_someone"),
     ("told", "{them} said they came up from the southern farms.", ACT, ACT, "", "them"),
@@ -180,6 +183,9 @@ for kind, words, subject, source, about, _ in ROWS:
 H = store.load_npc(H.id)
 for kind, words, subject, source, about, _ in ROWS:
     if source is None:
+        continue
+    if about == f"act:{H.id}":                              # (f832) a ruling's belief row, through its writer
+        situation_parts.keep_belief(H, ACT, "believes", BELIEF_KEY, about, ws.minutes)
         continue
     memory.keep(H, words, day=day, turn=-1, kind=kind, subject=subject, source=source, about=about, minute=ws.minutes)
 store.save_npc(H)
@@ -212,8 +218,10 @@ check_that("a clue overheard on the road (a knows row from 'heard', the engine's
 check_that("(f831) a clue held from hearsay evidence (knows, kept by engine/matters.py hold with the engine's mark for words overheard) "
            "reads as heard said by someone, never first hand",
            lambda: by_w("Rumour has it there is a cut seal") == ("heard_someone", ""))
-check_that("known and left, the writer records it so: a ruling's belief row (told, from the actor: engine/act.py) reads as told by them, "
-           "whether or not anything was said", lambda: by_w("has me believing it now") == ("them", ""))
+check_that("(f832) a ruling's belief row (engine/situation_parts.py keep_belief, the writer for engine/act.py and keep_changes) reads as "
+           "first hand, the person's own experience of being moved, never as told by the one in front of them",
+           lambda: held_ways[memory.render(BELIEF)] == ("first_hand", "") and memory.held(next(m for m in H.memories if m.about == f"act:{H.id}"),
+                                                                                       OTHER, names) == ("first_hand", ""))
 check_that("a name that would break the line (a colon or a bracket, words the model wrote) is not given: the row reads as from someone, "
            "told or heard said as it is",
            lambda: by_w("stranger limps.") == ("someone", "") and by_w("limps badly") == ("heard_someone", "")
