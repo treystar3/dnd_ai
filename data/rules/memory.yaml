@@ -46,7 +46,7 @@ relative_time: ["earlier today", "this morning", "this afternoon", "this evening
 recall:
   attributed: false
   leads:
-    first_hand: you saw or lived this yourself
+    first_hand: you know this first hand
     them: they told you this themselves
     named: "{name} told you this"
     someone: someone told you this

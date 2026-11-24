@@ -32,7 +32,7 @@ R6's pair); run() called with no keys switches nothing, as f826 did; its before_
 its own.
 
     python tools/approaches.py --stub --out scratch/approaches/          the whole run through the game's gateway, no server
-    python tools/approaches.py --live --out approaches/                   the game's own model server, started as the game starts it (never yet run against a server)
+    python tools/approaches.py --live --out approaches/                   the game's own model server, started as the game starts it
     python tools/approaches.py --live --attach --out approaches/          the open game's own model server (never yet run against a server)
     python tools/approaches.py --score approaches/ --reads r1.txt r2.txt the marks of each reader, counted per arm
 
@@ -1654,7 +1654,7 @@ def main(argv=None, root: Path = ROOT) -> int:
     from tools import runtime_cli
     ap.add_argument("--stub", action="store_true", help="the whole run through the game's gateway with the stand-in, no server")
     ap.add_argument("--live", action="store_true", help="the game's own model server, started as the game starts it (its logs and run "
-                                                       "files under --out/server), or with --attach the open game's; never yet run against a server")
+                                                       "files under --out/server), or with --attach the open game's (never yet run against a server)")
     runtime_cli.add_args(ap)                               # (f826) --attach, as every developer tool takes it
     ap.add_argument("--script", default=str(SCRIPT))
     ap.add_argument("--out", required=True, help="everything the run writes, its scratch saves and logs too")

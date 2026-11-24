@@ -714,7 +714,8 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 6 | **The owner plays; the blind hour again** | | yes | planned |
 
 **Added by the owner on 2026-11-23, after Codex's improvisation review (GOALS.md's row).** Built beside phase 1, in this order,
-by the session that verified the review; none waits on a card but R6, and R3's controls are counted at session 1.
+by the session that verified the review; none waits on a card but R6, and R3's controls are counted at session 1. R7 was added
+by the owner on 2026-11-24 as a count first; the count said not to build it.
 
 | | Feature | Who | Card | Status |
 |---|---|---|---|---|
@@ -724,6 +725,7 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 | R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | built, f825 |
 | R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | built, f826 |
 | R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | built, f827, off |
+| R7 *(added by the owner, 2026-11-24)* | The reader's `speech` as the only source of what was said: the count first, then the build | the main session (a count on the corpus) | yes (the owner's card, 2026-11-24) | counted, not built, f829 |
 
 **R1, known and left (f812's review).** Three edges the feature does not close, recorded so that none is found twice:
 - On a road and in a dungeon the reader is offered no part, but the scene's lines (engine/features.py's lines) and the targets
@@ -920,8 +922,9 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   model file, gives each slot the game's context, has as many slots as the requests are pinned to, and that its embedder runs the
   game's embedding model; a /props refused for the key is said so. meta.json keeps the server's report whole (runtime_cli's report: the
   build, the device, the machine's class, the model's sha, the slots, its warnings), and the summary's head prints each warning: what
-  still differs from the game is what that report says. `--live` has not been run against a server: only the stub's path and a
-  stand-in for the game's runtime are tested, and its first run is a smoke run before session 1, never a measure. A run in which a call
+  still differs from the game is what that report says. `--live` was run once against the game's own server, a smoke run on the
+  owner's card on 2026-11-24 (both arms, never a measure; below); `--live --attach` has not been run against a server, and in the
+  test only the stub's path and a stand-in for the game's runtime are played. A run in which a call
   gave up says so in the summary; a run whose every recall reply stood in ends with a failing exit; an `--only` that names no situation
   stops before anything is made.
 - The run's own saves and logs are set under `--out` before a campaign or a server opens, and the run refuses to start otherwise; what
@@ -931,6 +934,24 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   when anything there changed. With a started `--live` run, runtime_cli's look whether the game is open may make run/game.lock: the
   listing names that file as the tool's own, never another process's. For anything else it cannot say whose write a change was: with
   a suite running or a game being played beside it, the tool ends with that warning and a failing exit though its results stand.
+- The smoke run of 2026-11-24 (f829): the tool started the game's server and stopped it, played the script's two approaches and
+  four recalls with no call given up and no reply standing in, the cards the same in both arms; a write to saves/.suite_running
+  while it ran tripped the warning above. What it showed of the game, on one read of each line, so a lead and not a count:
+  (i) No memory row was written for anyone in either approach's turn. The barricade's ruling kept the passage blocked; the cover's
+  kept only Eda's willingness toward the character (wary). Asked after the load, with nothing held of the character, the witness
+  said after the barricade "I haven't seen much like your kind around here lately, let alone during any mess." and after the cover
+  "I haven't seen you before today." An act writes no first hand row for those it is done to or before: `acted` in
+  data/rules/reactions.yaml has no `memory` entry (engine/reactions.py), and a ruling's own rows are the told rows of a changed
+  belief and of a warning (engine/act.py _person; engine/situation_parts.py keep_changes). This is the change the owner did not take
+  on 2026-11-23 (GOALS.md: "Not taken: witnesses remembering an act first hand from its applied effects"); the run is put to the
+  owner as evidence for it, and on this script R6 has nothing to attribute until the witness holds rows.
+  (ii) The run reproduced the two misreads the corpus already records from the 2026-11-23 playtest (data/replay/interp_cases.yaml):
+  the script's two approach lines marked as force, and the pull into cover read as a talk.
+  (iii) The witness's journal note came back as several sentences in both replies read. llm/contracts.py _clean_note drops a note
+  holding "I", "my" or a bracket, so the cover's note (the model's remarks to itself) was dropped and the journal kept nothing of
+  it; the barricade's passes that check ("My apologies" is not matched, the check minding case), so its first 240 characters, the
+  request's example person among them, are what the journal would keep (scenes/world.py, where the reply is committed). Nothing
+  checks the "one plain sentence, under 28 words" the request asks for. Put to the owner, not fixed here.
 - Run: `python tools/approaches.py --stub --out DIR` (or `--live`, `--live --attach`); it writes results.jsonl, summary.md, meta.json,
   key.json and pack/pack_1.md under DIR with its scratch saves and logs (and the started server's under DIR/server). After a hand
   reading: `--score DIR --reads r1.txt r2.txt` (a file a reader; one line a sentence: card, sentence, mark).
@@ -947,8 +968,9 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   front of them, by another person they can name, or by one they cannot; heard said (a heard row whose source is a person, never told
   to them) by the one in front of them, by another they can name, or by one they cannot; heard said by someone unnamed when the row
   is kept from the engine's mark for words overheard (source `heard`, engine/memory.py OVERHEARD: a clue overheard on the road); and
-  with no person kept, hearsay apart from the rest. The leads are in data (`recall.leads`) and the owner has not read them yet; no
-  pair is run until the owner has, and has confirmed R6's keep bar.
+  with no person kept, hearsay apart from the rest. The leads are in data (`recall.leads`); the owner approved the first hand
+  lead's new words on 2026-11-24 (f829) and has not said they read the other eight. No pair is run until the owner has read them,
+  the gate below is met and the owner has confirmed R6's keep bar.
 - Names: a character by the name the holder knows them by (their view's knows_as), never a name only heard of; a townsperson only when
   they are among the people the holder knows by name (npc/life.py circle_names, the rule PEOPLE YOU KNOW is listed by). A name that
   would break the line (a colon, a bracket: knows_as is words the model wrote) is not given, and the row reads as from someone. A
@@ -956,12 +978,13 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   says only that they were told, or for a heard row that it went round.
 - **A gate on measuring the pair.** Two kinds of row are led falsely because their writer records them falsely, and no wording of a
   lead fixes them. (a) A clue held from evidence at `they say` or `hearsay` certainty is kept from the holder themselves
-  (engine/situation_parts.py, about line 390, through engine/matters.py hold's default source), so it reads "(you saw or lived this
-  yourself): Rumour has it...". (b) A ruling's belief rows (engine/act.py, about line 940; engine/situation_parts.py, about line
+  (engine/situation_parts.py, about line 390, through engine/matters.py hold's default source), so it reads "(you know this first
+  hand): Rumour has it...". (b) A ruling's belief rows (engine/act.py, about line 940; engine/situation_parts.py, about line
   1257) are kept as told by the actor whether or not anything was said, so a pull to cover or a barricade reads "(they told you this
   themselves)". The pair's scoring key is built from kind and source, so it would score a reply that follows a false lead as right
   (F for a, A for b). The pair is not measured until the two writers are fixed, each as its own feature, or those rows are left out
-  of R6's counts by name; which of the two is the owner's call at the gate. The test pins both as they read today, named as known
+  of R6's counts by name. The owner's call, 2026-11-24: the two writers are fixed first, each as its own feature (to be f831, the
+  clue's, and f832, the ruling's belief rows). The test pins both as they read today, named as known
   faults, so a fix of either writer must change them.
 - Mild, and left: the guild's word (a notice) reads as talk going round; a warning from someone outside the holder's circle reads
   "someone told you this" while its words give the warner's name.
@@ -980,6 +1003,43 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   keys, run() given none switches nothing as f826's did, and pinned() puts the keys back on every way out. The command, like run(),
   runs the control alone unless `--arms` names more: `--arms control,attributed` runs the pair.
 - Nothing is measured: on the stub every reply is the same sentence. The pair runs live on the owner's card, the session after R5.
+
+**R7, counted and not built (f829).** The owner asked on 2026-11-24 whether the reader could say what a line means and whether it
+is speech, and approved a row: the reader's `speech` as the only source of what was said (scenes/markup.py spoken would no longer
+fall back to the typed line), the count first, then the build. The count said not to build it, and the owner took that recommendation (2026-11-24).
+- The count: the real model (gemma4-12b-bb722270, llama.cpp b11963, the owner's card, class minimum, 2 slots of 16384), the corpus
+  data/replay/interp_cases.yaml at 39b2355 (267 cases), one read a line through tools/interp_eval.py's bench, the bars written before
+  each run. Three prompts: today's; A, the `speech:` line reworded (described speaking becomes the words; a deed is never talk); B,
+  today's wording with a field `aloud` (words, described or nothing) before `speech`. The variants ran from a scratch export; no
+  file of the repo changed.
+
+  | | today | A: reworded | B: the aloud field |
+  |---|---|---|---|
+  | wrong by the corpus, of 267 | 47 | 48 | 47 |
+  | the model gave no reading | 1 | 0 | 1 |
+  | talk steps read, and run | 135, 78 | 127, 82 | 116, 75 |
+  | a talk read with its speech empty | 1 | 5 | 23 |
+  | a talk ran where the corpus expects none | 19 | 22 | 16 |
+  | 22 reported lines (2 of them really deeds): real words written | 6 | 18 | not tallied |
+  | the same lines: the narration copied as the speech | 13 | 2 | not tallied |
+  | nine pure deeds: a talk read with words in its speech | 6 | 5 | 0 |
+  | 61 real talks marked `aloud: nothing` | | | 40 |
+
+- What it showed. The fallback almost never fires: the reader fills `speech` (empty on 1 talk step of 135), so dropping it changes
+  one talk step in 135 under today's prompt, on one read. The reader fills it with the player's narration: on reported speech ("I ask the guard who he serves" as the words said)
+  and on deeds done to a person ("I shove the guard out of my way." ran as a forced talk with that sentence as its speech). A fixes
+  reported speech and invents words for deeds; B's mark is wrong on 40 of 61 real talks. Under every prompt the root is the
+  reader's `kind`: a deed done to a person comes back as a talk, and neither wording moved it on nine lines, one read each.
+- A hole in R3 that the count found (f824). spoken() returns the reader's `speech` first when it is not empty, so a forced deed the
+  reader narrates into `speech` is answered as words said after the deed, and R4's guard (f825) does not fire for it; f824's tests
+  gave deeds an empty speech, as the stand-in does. And a pure deed read as a plain talk ("I kneel beside Raerei and bind her
+  wound.") is never ruled by the act: it becomes a conversation. Neither is fixed here; R3 shipped switched on, so both are put to the owner
+  with this commit and belong at R3's gate (its controls are counted at session 1).
+- The force mark was wrong on 6 lines the corpus marks as no force, under today's prompt (R3's bar counts assaults recorded, which
+  also need an effect).
+- The next step, not approved to build: more deed lines in the reading corpus (rows 3a and 3b), the owner reading each first, so the
+  reader's `kind` on a deed done to a person is counted on more than nine lines before any change to it is tried. B's field with "a
+  talk with no words is ruled as a deed" is a lead, not evidence.
 
 **Changes to the order as proposed, and why.**
 - **Step 2 gains 2c.** Without it Ground lists places the player cannot ask to go.
