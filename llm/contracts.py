@@ -484,6 +484,7 @@ class ActionIntent(BaseModel):
     wait_minutes: int = 0
     wait_until: Literal["", "before dawn", "dawn", "morning", "midday", "afternoon", "evening", "night", "deep night"] = ""
     summary: str = ""
+    _named: str | None = PrivateAttr(default=None)      # (f824) the target as read, before the game filled any in: the law's victim
 
     _blank = blank_placeholders("destination", "target", "seek", "ware", "ability", "item", "mark")
 

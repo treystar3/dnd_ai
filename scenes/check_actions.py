@@ -3,7 +3,7 @@
 import random
 
 from engine import regard                                   # (f480)
-from engine import checks, clock, money, purse
+from engine import checks, clock, law, money, purse
 from npc.life import promote
 from ui import console
 
@@ -83,12 +83,14 @@ class CheckActions:
             if check in checks.SOCIAL:
                 if not npc:
                     continue
-                degree = self.resolve(check, npc, talking=True)
-                self.last_social = (check, degree, npc.id)
-                self.pending_check = self.social_outcome(check, degree, npc)
+                if not (getattr(intent, "force", False) and intent.kind != "attack" and law.assault_needs_effect()):   # (f824) a forced talk's die is the act's
+                    degree = self.resolve(check, npc, talking=True)
+                    self.last_social = (check, degree, npc.id)
+                    self.pending_check = self.social_outcome(check, degree, npc)
                 if intent.kind != "talk":
                     intent.kind, intent.target = "talk", npc.id
-                    intent.speech = intent.speech or text
+                    from scenes import markup
+                    intent.speech = markup.spoken(intent, text)       # (f824) what was said, decided once
                 handled = False
             elif check == "insight":
                 if not npc:

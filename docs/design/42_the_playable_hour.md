@@ -614,7 +614,7 @@ decision, which is how decide then speak came to sit switched off for weeks.
 | 5a, first use (against f394's adoption) | adopt, first use | adopt | made real, refused, the hand sample | session 3 |
 | 5b, who is told present | off, count, on | count | caught and caught wrongly | session 3 |
 | 6b, each tuning change | the values in data | the values before | the paired run of the segment it touches | session 3 |
-| R3, an assault needs an applied effect *(added by the owner, 2026-11-23; ships on, the owner's exception)* | off (the reader's mark alone), on | key off | the corpus's contact lines, live: willing help, resisted contact, overt coercion, force on a thing while talking, plain speech | session 1 |
+| R3, an assault needs an applied effect *(added by the owner, 2026-11-23; ships on, the owner's exception)* | law.yaml `assault.needs_effect`: false (off), true (on) | key off | the corpus's contact lines, live: willing help, resisted contact, overt coercion, force on a thing while talking, plain speech | session 1 |
 | R6, recall says who told what *(added by the owner, 2026-11-23)* | off, on | key off | R5's counting tool on the same saved memories in both arms | the session after R5 |
 
 **Every key's keep bar is written here before the key is measured (the owner's amendment, 2026-11-23),** so a session's
@@ -714,7 +714,7 @@ by the session that verified the review; none waits on a card but R6, and R3's c
 |---|---|---|---|---|
 | R1 | A known part of the place the character is in is reached, or refuses with its reason, before any search; roads and dungeons keep their own rules | `complex-builder` (the turn's move) | no | built, f812 |
 | R2 | The act's dependencies: a partial result keeps only what its needs still allow; needs held across a situation; a situation ruling's dependencies checked as an act's are | `complex-builder` (the act, the ruling's contract) | no | built, f823 |
-| R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | planned |
+| R3 | An assault needs the reader's mark and an effect a standing ruling applied to that person: none from the mark alone, none for a step that did not happen, no guessed victim; what was said is decided once for the turn. Its key ships on (the owner's exception) | `complex-builder` (the turn, the law, the act) | its controls counted, session 1 | built, f824, key on |
 | R4 | A line in which nothing was said leaves no claim in a person's memory: told, promised, a name given | `complex-builder` (the reply's commit) | no | planned |
 | R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | planned |
 | R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | planned |
@@ -738,6 +738,39 @@ by the session that verified the review; none waits on a card but R6, and R3's c
   next live session on the owner's card.
 - An act on a talk check can change a part of the place, since the act's chain never checks what a part's change of state rests
   on. A situation change resting on such a state is refused as words while the state itself is written. It is older than f823.
+
+**R3, known and left (f824's review).** What the feature does not close, recorded so that none is found twice:
+- Missed by the rule, its known cost: an act that waits for its ruling and is taken up on a later line; a deed a situation rules
+  later; a step marked force of a kind other than talk or an improvised deed (move, give, take, show and the rest) with no social
+  check, which keeps its handler and records no assault (one that carries a social check and has someone here is turned into a
+  talk, as before f824, and so is ruled as a forced talk); a target who flees still answers.
+- A forced talk to a hire or to Maren: the deed is ruled by the act first, and the words are then answered through the hire's or
+  Maren's own talk, which is not given the frame of the words said alone.
+- The victim is only ever the one the reader named: every step that runs keeps its target as read, before any repair, prepare or
+  handler fills one in (a partner, the one spoken with last, the only one here, a payer, a seller), the audit's own steps too, and
+  the law reads that. The law resolves that name against who is present when it judges.
+- A repair that moves a step onto the person the line itself names (to the named) is not followed by the law, which keeps the
+  reader's own target: with the key on it can miss an assault and never invents one; with the key off, the control, the reader's
+  own target is judged on the mark.
+- A step asked back is still written into the line's record of what was done (f644's check). The fix is to read whether the step
+  stood, as its own feature.
+- With the key off, the control: an act left waiting and a deadly warning leave no trace, so the mark alone still convicts there.
+- The list of effects stands in for the deed: no change says a person was held or hurt. The owner decides the list
+  (data/rules/law.yaml), narrowed after the review to afraid, angry, hostile, terrified, flees and surrenders.
+- An unforced line with markup that the reader left without speech now tells the person its quoted or plain words only; the
+  gesture in asterisks is no longer shown to them. No golden covers it.
+- A forced talk whose person is not here is not handled by the forced talk itself (the audit asks first today); a forced buy
+  carries its mark into its haggle question.
+- The act's telling is given the whole line, quoted words included, so the narrator may voice an answer before the person's own
+  reply. To watch at session 1.
+- The keep bar counts assaults recorded; the corpus offline checks only the reader's mark. Session 1 needs a count by turn (R5's
+  tool or the live gate).
+- R1's corpus case (a search step whose `seek` holds a part's id) still waits for a line the owner has read.
+- The two playtest lines among R3's fifteen (the pull to cover, the bench wedged across the passage) are not marked owed. The
+  corpus's owed mark names a fix of the plan and its count is pinned at none (tools/sim/line_patterns_648_test.py); a misread is
+  the reader's and is never repaired in the plan. Offline each carries the right reading and a note of what the model read; the
+  misread itself is counted live. They take 3a's mark for misreads when 3a is built.
+- A "no" from the act drops the words said with it.
 
 **Changes to the order as proposed, and why.**
 - **Step 2 gains 2c.** Without it Ground lists places the player cannot ask to go.

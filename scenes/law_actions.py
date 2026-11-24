@@ -427,19 +427,34 @@ class LawActions:
         return base
 
     # ------------------------------------------------------------------ force
-    def after_force(self, intent, text: str) -> None:
-        """Hands laid on someone: an assault. The target always knows; others may see."""
-        npc = next((n for n in self.present if n.id == intent.target), None) or (self.partner if self.partner in self.present else None)
-        if not npc:
-            return
+    def after_force(self, intent, text: str) -> bool:
+        """Hands laid on someone: an assault. The target always knows; others may see. (f824) Only on the one the reader named, here, and
+        only when the step happened; with law.yaml's key on, only when a ruling applied to them in this step an effect the law counts.
+        Judged once a step. True when they fought back."""
+        from engine import operation
+        op = operation.current()
+        if op is not None:
+            if op.settled:
+                return False
+            op.settled = True
+        named = getattr(intent, "_named", None)               # (f824) the one the reader named, never one the game filled in
+        want = intent.target if named is None else (self.settle_target(named) if named else "")
+        npc = next((n for n in self.present if want and n.id == want), None)
+        if npc is None or not operation.stood(op):
+            return False
+        if law.assault_needs_effect() and not law.assaulted(op.changed if op is not None else (), npc.id):
+            return False
         seen = [w for w in self.watchers(npc) if law.notices("success", w.role, assault=True)]
-        self.notice(PersonHarmed(minute=self.minutes, place=self.player.location, witnesses=tuple(n.id for n in [npc] + seen), npc=npc.id, name=npc.label(self.acting)), npc, *seen)
+        place = self.player_of(self.acting).location                   # (f824) the mover's place, by id
+        self.notice(PersonHarmed(minute=self.minutes, place=place, witnesses=tuple(n.id for n in [npc] + seen), npc=npc.id, name=npc.label(self.acting)), npc, *seen)
         if law.fights_back(npc.role, npc.traits):
             console.debug(f"{npc.label(self.acting)} fights back")
             self.narrate(f"{npc.label(self.acting)} does not take it. They break free and hit back, shoving the player away and shouting for "
                          f"help. No one is killed; keep it to a scuffle of a few seconds.", text)
             if npc.role in H["guard_roles"]:
                 self.arrest(npc, self.town_here(), forced=True)
+            return True
+        return False
 
     # ------------------------------------------------------------------ the law catches up
     def law_check(self) -> None:

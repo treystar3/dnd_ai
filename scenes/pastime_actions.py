@@ -105,7 +105,8 @@ class PastimeActions:
             self.refuse("No one here is selling anything.")
             return
         if self.only_asks(text):                         # (f660) asking what is sold, or what it costs, buys nothing: it is a word with them
-            self.on_talk(intent.model_copy(update={"kind": "talk", "target": seller.id, "speech": intent.speech or text}), text)
+            from scenes import markup                    # (f824) what was said, decided once
+            self.on_talk(intent.model_copy(update={"kind": "talk", "target": seller.id, "speech": markup.spoken(intent, text)}), text)
             return
         if seller.tier == "background":
             from npc.life import promote

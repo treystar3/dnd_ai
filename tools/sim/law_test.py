@@ -187,6 +187,7 @@ ws.on_steal(A(kind="steal", target="m1", item="torch"), "x")
 check("ordinary item: 10 heat", ws.heat_here() == 10)
 
 # ---------- 5. force
+law.L["assault"]["needs_effect"] = False           # (f824) the mark alone, the key's control: what an assault does is under test here
 reset(); fix_notice({"farmer"})
 law.fights_back = lambda *a, **k: False
 ws.after_force(A(kind="talk", target="m1", force=True), "I grab Varro by the collar")
@@ -203,6 +204,7 @@ answered(ws.after_force, A(kind="talk", target="g1", force=True), "I grab the gu
 check("a guard who fights back arrests you", any("under arrest" in n for n in NOTES), NOTES)
 law.fights_back = real_f
 check("fights_back needs an armed role or a hot temper to be likely", law.FB["base"] + law.FB["armed_bonus"] > law.FB["base"])
+law.L["assault"]["needs_effect"] = True
 
 # ---------- 6. the law catches up
 def make_wanted(h):

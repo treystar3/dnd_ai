@@ -1235,7 +1235,7 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
     (the part's willingness toward the one who acted), what they did (fled, surrendered, joined, warned someone), and what changed in
     the world (a condition lifted by its own effects, goods moved or lost, a tie broken or mended, evidence found, tested or destroyed).
     Each kept change goes on the situation's record (th["changes"], a window). The caller saves `state`."""
-    from engine import circumstance, clock, memory, pulse, regard
+    from engine import circumstance, clock, memory, operation, pulse, regard
     RU = S["rulings"]
     parts = th.get("parts") or []
     by = act.get("by") or ""
@@ -1282,6 +1282,8 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
             if (other.get("willing") or {}).get(by, "") not in RU["wont"]:
                 other.setdefault("willing", {})[by] = "wary"
                 other.setdefault("willing_at", {})[by] = t
+                if other.get("kind") == "person":
+                    operation.touched(other.get("who", ""), "wary")        # (f824) the step's record of who a ruling changed
             memory.keep(person(other), _pick(RU["warned"], key).format(name=store_name(ws, a["who"]), who=name), day=clock.day(t), turn=-1,
                         kind="told", subject=by, source=a["who"], about=f"warned:{th['id']}:{c['part']}", minute=t)
         elif w in ("safe", "lifted", "moved", "given_up", "lost", "broken", "mended", "tested", "found", "destroyed"):
@@ -1317,6 +1319,8 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
         th["changes"] = (list(th.get("changes") or []) + [{"n": c["n"], "part": c["part"], "who": int(c.get("who") or 0), "becomes": w,
                                                            "by": by, "act": act.get("kind", ""), "minute": t,
                                                            "seq": int(act.get("seq") or seq)}])[-int(RU["window"]):]   # the act's place
+        if a.get("kind") == "person":
+            operation.touched(a.get("who", ""), w)                         # (f824) the step's record of who a ruling changed, for the law
     for n in dirty.values():
         ws.store.save_npc(n)
 

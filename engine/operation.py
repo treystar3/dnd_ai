@@ -44,6 +44,10 @@ class Operation:
     did: list = field(default_factory=list)        # (f644) what it did, in the player's terms, said as it ran; kept for the line, not saved
     speech: bool = False            # (f644) it did not stand because someone's spoken words could not be written
     aim: str = ""                   # (f715) what its step set out to do, as a clause ("speak with the clerk"), named if it did not stand
+    changed: list = field(default_factory=list)    # (f824) (a person's id, the change) an act's ruling wrote in it, for the law; not saved
+    undone: str = ""                # (f824) why its step was not done though nothing refused it (asked back, nobody there); not saved
+    unsaid: bool = False            # (f824) its talk said nothing aloud (the line was all deed); not saved
+    settled: bool = False           # (f824) its step's hands laid on someone were judged by the law, once a step; not saved
 
     def record(self) -> dict:
         """What the save keeps of it: no lines (they are the presentation entry's) and no state (a record is a commit)."""
@@ -139,6 +143,26 @@ def did(what: str) -> None:
     op = current()
     if op is not None and what:
         op.did.append(what)
+
+
+def touched(who: str, change: str) -> None:
+    """(f824) A ruling wrote this change on this person in the open operation: what the law asks of a step marked force."""
+    op = current()
+    if op is not None and who and change:
+        op.changed.append((who, change))
+
+
+def not_done(why: str) -> None:
+    """(f824) The open operation's step was not done, though nothing refused it: a question asked back, nobody there to hear it."""
+    op = current()
+    if op is not None and not op.undone:
+        op.undone = why
+
+
+def stood(op: Operation | None = None) -> bool:
+    """(f824) Whether the step of this operation (the open one by default) happened: nothing refused it and nothing left it undone."""
+    op = op or current()
+    return op is None or (not op.undone and not any(r.get("kind") == "refused" for r in op.rows))
 
 
 def current() -> Operation | None:

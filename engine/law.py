@@ -180,3 +180,36 @@ def price_factor(heat: int) -> float:
 def fights_back(role: str, traits: list[str], rng: random.Random | None = None) -> bool:
     chance = FB["base"] + (FB["armed_bonus"] if role in FB["armed_roles"] else 0) + sum(FB["traits"].get(t, 0) for t in traits)
     return (rng or streams.get("checks")).uniform(0, 100) < max(0, min(100, chance))
+
+
+# ---------- (f824) an assault: the reader's mark and an effect a ruling applied to that person
+
+def assault_needs_effect() -> bool:
+    """(f824) The key (law.yaml assault.needs_effect): on, a mark of force is an assault only with an effect it applied; off, the mark alone."""
+    return bool((L.get("assault") or {}).get("needs_effect"))
+
+
+def assaulted(changed, who: str) -> bool:
+    """(f824) Whether what the step's rulings changed (pairs of a person's id and the change) holds an effect law.yaml counts, on `who`."""
+    effects = set((L.get("assault") or {}).get("effects") or ())
+    return bool(who) and any(p == who and w in effects for p, w in changed or ())
+
+
+def problems(rules: dict | None = None) -> list[str]:
+    """(f824) Start-up check of law.yaml's assault: the key true or false, and each effect a change that lands on a person."""
+    from engine import targets
+    D = (L if rules is None else rules).get("assault")
+    if not isinstance(D, dict):
+        return ["law.yaml assault: needs needs_effect and effects"]
+    bad = []
+    if not isinstance(D.get("needs_effect"), bool):
+        bad.append("law.yaml assault.needs_effect: true or false")
+    on_person = {k for k, v in (targets.CH.get("changes") or {}).items() if "person" in ((v or {}).get("lands_on") or ())}
+    E = D.get("effects")
+    if not (isinstance(E, list) and E and all(isinstance(w, str) for w in E)):
+        bad.append("law.yaml assault.effects: a list of changes that land on a person (changes.yaml)")
+    else:
+        wrong = [w for w in E if w not in on_person]
+        if wrong:
+            bad.append(f"law.yaml assault.effects: {', '.join(wrong)} is no change that lands on a person (changes.yaml)")
+    return bad

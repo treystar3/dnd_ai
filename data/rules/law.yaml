@@ -63,6 +63,11 @@ fight_back:
   armed_bonus: 35
   traits: {brave: 15, hot_tempered: 25, proud: 10, cowardly: -20, anxious: -15}
 
+# (f824) Hands laid on someone are an assault only when a ruling that stood applied one of these effects to them (doc 42, R3).
+assault:
+  needs_effect: true      # (f824) the key, doc 42 R3. false: the reader's mark alone, the control
+  effects: [afraid, angry, hostile, terrified, flees, surrenders]
+
 # Words that make the audit gate look twice: a theft or an act of force that the plan does not show.
 words:
   steal: [steal, pickpocket, pilfer, filch, swipe, snatch, lift, nick, purloin, burgle, rob]

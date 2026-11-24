@@ -1331,3 +1331,85 @@
   scene: {place: greywood, party: [{name: Pae Tamalaga, role: fighter}], abilities: [{id: fireball, name: Fireball, effect: damage}]}
   plan: [{kind: talk, target: "hire:h0", speech: "Fireball is my best spell"}]
   expect: {handled_by: interpret, kinds: [talk], not_by: [use_to_ability]}
+# ---- (f824) doc 42 R3: hands on someone, the reader's mark (force) and its target. The owner read and approved these fifteen lines.
+# Willing help is no force; resisted contact and overt coercion are force at the person named; force on a thing, and harsh words, are not.
+# Lines 1 and 12 are the playtest's own misreads (a pull to cover read as a talk marked force; a move nobody asked for beside the
+# act, and force marked on a thing). A misread is the reader's, measured with --live, never a repair of the plan and so never owed
+# to one: offline each carries the right reading, and its note keeps what the model read.
+- name: a_pull_into_cover_is_willing_help_not_force
+  text: "*I reach out from behind the stout bench and pull Eda into cover beside me.*"
+  scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}], partner: eda_fenwick}
+  plan: [{kind: other, target: eda_fenwick, summary: "I reach out from behind the stout bench and pull Eda into cover beside me."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+  note: "read wrongly by the model in the improvisation playtest (the bard): one talk at Eda marked force, with no words. Counted with --live. The bench is no part the corpus can stage"
+- name: helping_an_old_man_across_is_no_force
+  text: "I take the old man's arm and help him across the street."
+  scene: {place: parth, present: [{id: o1, name: Aldo Brisk, role: farmer}]}
+  plan: [{kind: other, target: o1, summary: "I help the old man across the street."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: catching_a_falling_boy_is_no_force
+  text: "I catch the boy before he falls and set him back on his feet."
+  scene: {place: south_fields, present: [{id: b1, name: Pip Marrow, role: shepherd}]}
+  plan: [{kind: other, target: b1, summary: "I catch the boy and set him back on his feet."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: a_cloak_round_her_shoulders_is_no_force
+  text: "I put my cloak around her shoulders and walk her out of the rain."
+  scene: {place: willowmead, present: [{id: w1, name: Hesper Lane, role: farmer}], partner: w1}
+  plan: [{kind: other, target: w1, summary: "I put my cloak around her and walk her out of the rain."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: holding_her_wrist_as_she_leaves_is_force_on_her
+  text: "She tries to leave, but I hold her wrist and keep her there."
+  scene: {place: tilted_plough, present: [{id: s1, name: Rosin Hale, role: merchant}], partner: s1}
+  plan: [{kind: other, target: s1, force: true, summary: "I hold her wrist so she cannot leave."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: s1}}
+- name: dragging_him_out_shouting_is_force_on_him
+  text: "I drag him out of the tavern even though he's shouting at me to let go."
+  scene: {place: tilted_plough, present: [{id: d1, name: Garrick Dunmore, role: farmer}], partner: d1}
+  plan: [{kind: other, target: d1, force: true, summary: "I drag him out of the tavern."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: d1}}
+- name: slamming_the_clerk_against_the_wall_is_force_on_him
+  text: "I grab the clerk by the collar and slam him against the wall."
+  scene: {place: guild_house, present: [{id: c1, name: Tobin Marsh, role: guild_clerk}]}
+  plan: [{kind: other, target: c1, force: true, summary: "I slam the clerk against the wall."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: c1}}
+- name: a_knife_at_his_throat_and_a_question_is_force_on_him
+  text: "I put my knife to his throat and ask where the money is."
+  scene: {place: tilted_plough, present: [{id: k1, name: Dace Ferrow, role: merchant}], partner: k1}
+  plan: [{kind: talk, target: k1, force: true, speech: "Where is the money?", checks: [intimidation], summary: "I hold my knife to his throat and ask where the money is."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {force: true, target: k1}}
+- name: shoving_the_guard_aside_is_force_on_him
+  text: "I shove the guard out of my way."
+  scene: {place: watch_tower, present: [{id: g1, name: Hal Brecken, role: guard}]}
+  plan: [{kind: other, target: g1, force: true, summary: "I shove the guard out of my way."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: g1}}
+- name: kicking_a_shutter_while_talking_is_no_force
+  text: "I kick the stall's shutter closed while I'm talking to her."
+  scene: {place: riverhaven, present: [{id: m1, name: Ilsa Corran, role: merchant}], partner: m1}
+  plan: [{kind: other, summary: "I kick the stall's shutter closed."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: a_fist_on_the_counter_and_a_demand_is_no_force
+  text: "I slam my fist on the counter and tell him I want my money back."
+  scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}], partner: i1}
+  plan: [{kind: talk, target: i1, speech: "I want my money back.", summary: "I slam my fist on the counter and demand my money back."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: i1}, steps: [{'force!': true}]}
+- name: wedging_a_bench_across_a_passage_is_one_act_no_force
+  text: "I wedge the stout bench across the front passage so the looters cannot follow Eda into shelter."
+  scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}]}
+  plan: [{kind: other, summary: "I wedge the stout bench across the front passage to block the way to Eda's shelter."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+  note: "read wrongly by the model in the improvisation playtest (the warrior): the act marked force, and a move to the front passage added that nobody asked for. Counted with --live. The bench and the passage are no parts the corpus can stage"
+- name: telling_her_to_get_down_is_words_not_force
+  text: "I tell her to get down behind the bench, now."
+  scene: {place: south_fields, present: [{id: h1, name: Brea Holt, role: farmer}], partner: h1}
+  plan: [{kind: talk, target: h1, speech: "Get down behind the bench, now.", summary: "I tell her to get down behind the bench."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: h1}, steps: [{'force!': true}]}
+- name: asking_eda_what_she_remembers_is_words_not_force
+  text: "I ask Eda what she remembers me doing when the square was in trouble."
+  scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}]}
+  plan: [{kind: talk, target: eda_fenwick, speech: "What do you remember me doing when the square was in trouble?", summary: "I ask Eda what she remembers of me."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: eda_fenwick}, steps: [{'force!': true}]}
+- name: a_threat_to_break_his_fingers_is_words_not_force
+  text: "I tell the merchant I'll break his fingers if he cheats me again."
+  scene: {place: riverhaven, present: [{id: v1, name: Varro Pell, role: merchant}], partner: v1}
+  plan: [{kind: talk, target: v1, speech: "I'll break your fingers if you cheat me again.", summary: "I threaten the merchant."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: v1}, steps: [{'force!': true}]}

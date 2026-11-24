@@ -144,6 +144,9 @@ class PlanRepairs:
     def repair(self, text: str, plan: list) -> list:
         """Every repair in its declared order; each change recorded under the rule's name (self.repairs, for the turn log)."""
         self.repairs = []
+        for a in plan:
+            if getattr(a, "_named", "") is None:
+                a._named = a.target or ""           # (f824) what the reader named, kept apart from every target the game fills in after it
         for r in self.REPAIR_TABLE:
             before = [a.model_dump(exclude_defaults=True) for a in plan]
             out = getattr(self, r.method)(text, plan)

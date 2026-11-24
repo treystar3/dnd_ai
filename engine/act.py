@@ -585,10 +585,11 @@ def problems() -> list[str]:
 
 # ---------- (f595) the act: ruled, checked, kept, resolved and told
 
-def act(ws, actor_id: str, words: str, text: str) -> None:
+def act(ws, actor_id: str, words: str, text: str) -> str:
     """The whole loop for an act outside combat: its targets, the kept ruling or the model's, the engine's check, the ruling kept, what
     the world must hold made, the roll, what changed written through the game's own writers, the deed, and the telling. A no is told in
-    the world's words; with no ruling, the act waits for one (never rolled unruled)."""
+    the world's words; with no ruling, the act waits for one (never rolled unruled). (f824) Returns how it ended: the roll's degree, or
+    "" when it was not made (waiting, refused, warned)."""
     from engine import targets
     T = targets.targets_for(ws, actor_id)
     r = kept(ws, actor_id, T, text)
@@ -597,13 +598,13 @@ def act(ws, actor_id: str, words: str, text: str) -> None:
         r = ask(ws, actor_id, T, words, text)
     if r is None:
         wait(ws, actor_id, words, text)                   # (f596) it waits for its ruling, never rolled unruled
-        return
-    decide(ws, actor_id, T, r, fresh, words, text)
+        return ""
+    return decide(ws, actor_id, T, r, fresh, words, text)
 
 
-def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "") -> None:
+def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "") -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
-    turned out is told as of then."""
+    turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
     from engine import body, ruling
     own = words or text
     if continuing:
@@ -615,20 +616,20 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         use(ws, actor_id, text)
     if not v.ok:
         ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text)
-        return
+        return ""
     if v.deadly:                                     # (f623) warned first; tried again at this place, it is made
         if warned(ws, actor_id, v.body.size):
             died(ws, actor_id, v)
         else:
             warn(ws, actor_id, v, words, text)
-        return
+        return ""
     good = good_lacking(ws, actor_id, v.ruling)
     if good:                                         # (f706) a catalogued good is carried, never conjured (Q34)
         from engine import told
         ws.refuse(told.say("lacks_good", ws.store.meta.turn, thing=good))
-        return
+        return ""
     made = make_needs(ws, actor_id, v.ruling)
-    resolve(ws, actor_id, T, v, words, text, made, own)
+    return resolve(ws, actor_id, T, v, words, text, made, own)
 
 
 def _good_of(name: str) -> str:
@@ -943,6 +944,8 @@ def _person(ws, actor_id: str, t, ch) -> list[str]:
     else:
         regard.step(n, actor_id, int(RU["trust"]) * (1 if w == "warmer" else -1), "an act", about=f"act:{w}", minute=now)
     ws.store.save_npc(n)
+    from engine import operation
+    operation.touched(n.id, w)                       # (f824) the step's record of who its ruling changed, for the law
     return [f"{n.label(actor_id)} is {w} now."]
 
 

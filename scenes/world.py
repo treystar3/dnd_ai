@@ -1665,6 +1665,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def prepare_step(self, i: int, plan: list, text: str) -> bool:
         """(f485) Before a step's operation, its prepare if its kind has one (prepare_<kind>): what the step would do first that is its own
         thing (a walk, a hand-in), each an operation of its own. False when one of those did not stand: the step is not done."""
+        if getattr(plan[i], "_named", "") is None:
+            plan[i]._named = plan[i].target or ""          # (f824) before a prepare fills one in (a hand-in's payer), as run_step does
         fn = getattr(self, f"prepare_{plan[i].kind}", None)
         if fn is None:
             return True
@@ -2659,6 +2661,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.pending_check, self.pending_beats = "", []
         self.step = intent                                 # (f416) what a refusal says did not happen
         self.plan_now = plan
+        if getattr(intent, "_named", "") is None:
+            intent._named = intent.target or ""            # (f824) a step the repairs never saw (the audit's): its target before any handler fills one in
         if not self.run_checks(intent, text):
             from engine import actions
             if intent.kind not in actions.BY_KIND:
@@ -3874,13 +3878,43 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             "the people relevant to what they are looking at.", text)
         self.show_exits()
 
-    def on_talk(self, intent: ActionIntent, text: str) -> None:
+    def talk_words(self, intent, text: str) -> str:
+        """(f824) What the person is asked to answer: the words said (markup.spoken, decided once); when nothing was said, the line as
+        before, and the step marked as having said nothing."""
+        said = markup.spoken(intent, text)
+        if not said:
+            from engine import operation
+            if operation.current() is not None:
+                operation.current().unsaid = True
+        return said or text
+
+    def forced_talk(self, intent, text: str) -> None:
+        """(f824) A talk that lays hands on someone is a deed: the act rules it and the law judges it from what the ruling did, before
+        anyone answers; the words said, if any, are answered after, only when the deed was done (a partial is done, roughly: its telling
+        lets them speak, a failure's does not) and did not halt the line, and the person is still here."""
+        from engine import act, operation
+        said = markup.spoken(intent, text)
+        here = any(n.id == intent.target for n in self.present)
+        degree = act.act(self, self.acting, intent.summary or text, text)
+        fought = self.after_force(intent, text)
+        if not said or degree not in ("strong success", "success", "partial") or fought or self.halted or not operation.stood():
+            return
+        if here and not any(n.id == intent.target for n in self.present):
+            return
+        self.on_talk(intent.model_copy(update={"force": False, "speech": said}), text, did=said)   # (f824) the frame told the words, not the deed again
+
+    def on_talk(self, intent: ActionIntent, text: str, did: str | None = None) -> None:
+        from engine import law
+        if intent.kind == "talk" and getattr(intent, "force", False) and law.assault_needs_effect():
+            self.forced_talk(intent, text)                 # (f824) the deed ruled first; no conversation for a line that said nothing
+            return
+        words = self.talk_words(intent, text)
         hire = self.hire_by_id(intent.target)
         if hire and not self.mentor_with_you():
-            self.hire_talk(hire, intent.speech or text)
+            self.hire_talk(hire, words)
             return
         if self.mentor_wants_talk(intent, text):
-            self.mentor_talk(intent.speech or text)
+            self.mentor_talk(words)
             return
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
@@ -3908,6 +3942,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                          and not self.world.places[away.location].danger and away.away_until <= self.minutes)
             if not same_town:
                 console.note(f"{away.label(self.acting)} isn't here. You last saw them at {self.where_name(away.location)}.")
+                from engine import operation
+                operation.not_done("the one spoken to is not here")      # (f824) the talk did not happen
                 return
             self.travel_route(away.location, text)                 # (f342) someone of this town: walk to where they work
             if self.halted:
@@ -3936,7 +3972,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.player.mentor["last_voice"] = False
         promote(npc, self.store, self.world, self.catalog)
 
-        speech = intent.speech or text
+        speech = words
         label_before = npc.label(self.acting)
         first_time = not regard.of(npc, self.acting).met         # (f480) the first meeting is this character's
         if not self.convo:                                       # (f481) a new conversation: a request left without a yes in the last is let go
@@ -4072,7 +4108,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         speaker = npc.label(self.acting) if reply.told_own_name else label_before
         self.flush(text)
         if actor.prefs().dialogue:
-            self.narrate_dialogue(npc, label_before, speaker, text, reply, first_time,
+            self.narrate_dialogue(npc, label_before, speaker, text if did is None else did, reply, first_time,   # (f824) a deed's words alone
                                   reasons=self.frame_reasons(npc, reply, revealed, check_note))     # (f347) the engine decides if there is a frame
         else:
             self.show_speech(speaker, reply, npc)

@@ -181,7 +181,8 @@ class AuditActions:
     def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "") -> None:
         """(f321) A line that could not be read is answered with one question in character - from the one being spoken to, or a beat from
         the narrator - and the player's next line is read together with this one. Every one is logged as a refusal."""
-        from engine import refusals
+        from engine import operation, refusals
+        operation.not_done("asked back")                                  # (f824) a step answered with a question did not happen
         if getattr(self, "pending_clarify", None) and not getattr(self, "_question_let_go", False):   # asked once already and still unread (f713: not a new line)
             def give_up():
                 refusals.note("clarify_failed", text, why, self.player.location, self.store.meta.turn)
