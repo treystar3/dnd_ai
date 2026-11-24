@@ -352,6 +352,8 @@ class MentorActions:
         if not st:
             return                                         # she stops them on their first action in town, not on arrival: see mentor_intercept
         if st == "invite":
+            if self.let_go == "mentor":
+                return                                     # (f833) she walked off on this very input: she finds them on a later one
             if self.rank and not self.partner and self.mentor_in_town():
                 self.mentor_joined()
             return
@@ -411,6 +413,25 @@ class MentorActions:
         self.said_aloud(None, text or "")                        # (f825) what the answer said aloud, decided once for what she keeps
         getattr(self, f"mentor_stage_{d['stage']}")((text or "").strip(), d)
         return True
+
+    def claims_mentor(self, asked: dict, text: str) -> bool:
+        """(f833) A line that opens on the player's own doing that is still hers, before the turn's rule lets her question go: going on,
+        going to her hall, her name, talk (PartyActions.SAYING, Listening.SPEAKING), a gesture (Listening.GESTURE), or her subjects
+        by their words (mentor.topics_by_words: joining, ranks, the board). The code's own word tests: no model, no embedder."""
+        low = " ".join((text or "").lower().split()).strip(" .!?,;:\"'")
+        going, to_hall = self.mentor_going(text)
+        if going:                                                     # (f833) going is hers only to her hall, or on with her: never "I go north"
+            return to_hall or "go on" in low                          # (wants_to_go_on would take "I go north": three words with "go")
+        return (mentor.wants_to_go_on(text) or mentor.named(text) or bool(self.SAYING.match(low))
+                or bool(self.SPEAKING.search(text or "")) or bool(self.GESTURE.search(text or ""))
+                or bool(mentor.topics_by_words(text) & {"joining", "ranks", "board"}))
+
+    def on_let_go_mentor(self, asked: dict):
+        """(f833) A deed of their own at her lecture or her wait (questions.yaml deed): she lets them go as she does when they walk out on
+        her (_mentor_wait), and the deed is read in the same turn. A member is not told to get signed in: she only walks off, and finds
+        them on a later line (mentor_tick). False: she has spoken, so no dropped line."""
+        self._mentor_wait(M["approach"], say=not self.rank)
+        return False
 
     def mentor_stage_first(self, answer: str, d: dict) -> None:
         """What brings them to Parth: whatever they say, an armed stranger with no badge gets her cold, pointed question first (f273)."""
@@ -559,20 +580,36 @@ class MentorActions:
         """The lesson has run its course and she waits for them to ask, or to make a move (f276): 'go on', or a line that means they are
         ready, takes them to the hall; a question or a remark she answers in her own voice (f270), up to eight lines, then she takes them."""
         tries = d.get("tries", 0) + 1
-        if mentor.wants_to_go_on(text) or self.mentor_talk(text) or tries >= 8:
+        if mentor.wants_to_go_on(text) or self.mentor_goes_to_hall(text) or self.mentor_talk(text) or tries >= 8:   # (f833) her hall, as claimed
             return self.mentor_escort()
         self.mentor_ask("waiting", "", tries=tries)
+
+    GOING_WORDS = r"head|go|walk|step|let'?s go|lets go|get going|i'?m ready|lead the way|take me"
+    HALL_WORDS = r"inside|hall|guild|clerk|register|sign"        # (f833) the hall's own words, apart from the filler (in, on, go) below
 
     def mentor_talk_means_go(self, text: str) -> bool:
         """Does this line, said while she is explaining the guild, mean they are making for the hall or ready to go? The model reads it
         (MentorReply.moves_on) without her answering; plainly going words settle it without the model."""
         import re as _re
         low = (text or "").lower()
-        if _re.search(r"\b(head|go|walk|step|let'?s go|lets go|get going|i'?m ready|lead the way|take me)\b", low) and \
-                _re.search(r"\b(inside|in|hall|guild|clerk|register|sign|on|go)\b", low):
+        if _re.search(rf"\b({self.GOING_WORDS})\b", low) and _re.search(rf"\b({self.HALL_WORDS}|in|on|go)\b", low):
             return True
         return False                                          # (f488) no second whole call to read it: plain going words settle it, and
                                                               # anything else she answers (mentor_lecture_chunk), as one call does
+
+    def mentor_going(self, text: str) -> tuple[bool, bool]:
+        """(f833) (a line of going, going to her hall): a going word; and the hall's own words or the hall's name (the gate place's guild hall)."""
+        import re as _re
+        from engine import candidates
+        low = (text or "").lower()
+        if not _re.search(rf"\b({self.GOING_WORDS})\b", low):
+            return False, False
+        hall = next((p for p in self.world.places.values() if p.type == "guild" and p.parent == M["gate"]["place"]), None)
+        return True, bool(_re.search(rf"\b({self.HALL_WORDS})\b", low)) or (hall is not None and candidates.names_in(low, hall.name))
+
+    def mentor_goes_to_hall(self, text: str) -> bool:
+        """(f833) Plainly going to her hall (mentor_going)."""
+        return self.mentor_going(text)[1]
 
     def mentor_escort(self) -> None:
         """She walks them to the guild hall herself, sees them signed into the register, and shows them the board there."""

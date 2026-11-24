@@ -315,6 +315,11 @@ def topics_in(text: str) -> set[str]:
         if sims is not None:
             top = max(sims)
             return {n for n, v in zip(names, sims) if v >= config.SIM_TOPIC and v >= top - 0.05}
+    return topics_by_words(text)
+
+
+def topics_by_words(text: str) -> set[str]:
+    """(f833) Which of her subjects a line touches by TOPIC_WORDS alone, never the embedder: topics_in's fallback, and her claim."""
     low = (text or "").lower()
     words = set(re.findall(r"[a-z#]+", low))
     out = set()

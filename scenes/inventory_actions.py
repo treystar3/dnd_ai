@@ -1125,7 +1125,8 @@ class InventoryActions:
     def on_answer_sale_buyer(self, asked: dict, text: str):
         """(f822) The answer to 'who do you sell it to?': a line that, once its lead and tail words are set aside, IS the name of one of those
         asked (their trade, a name the player knows, or the label shown), compared exactly and whole, settles it through settle_sale; a no keeps the
-        goods. A deed of the player's own, or a line that is more than a name ("not the hunter"), or names none or two, is not an answer."""
+        goods. A line that is more than a name ("not the hunter"), or names none or two, is not an answer; (f833) a deed of the player's own is let
+        go before it reaches here, by the turn's rule (questions.yaml deed)."""
         from engine import questions, told
         d = asked["data"]
         if d.get("actor") != self.acting:
@@ -1133,9 +1134,6 @@ class InventoryActions:
         if questions.yes_no(text) is False:
             console.note(told.say("sale_declined", self.store.meta.turn))
             return True
-        from engine import actions, candidates
-        if actions.first_person_action(text) and not candidates.points_back(text):      # (f713) a deed of its own, pointing at nothing asked: a new line
-            return None
         Q = questions.Q
         words = lambda ws_: "|".join(re.escape(w) for w in sorted(ws_, key=len, reverse=True))
         said = re.sub(r"[.!,?\s]+$", "", text.strip().lower())

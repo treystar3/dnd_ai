@@ -156,6 +156,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "scenes/guild_actions.py": (1, "f691: the listener a hand-in's line names by name, kept as the one handed to (else the one who pays)"),
     "scenes/combat_scene.py": (6, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
                                   "the player's words name, kept as the target"),
+    "scenes/mentor_actions.py": (6, "f833: Maren's claim on a deed typed at her lecture or wait (a new door the census reads, claim:mentor), "
+                                    "so that line stays hers: a going word and her hall's words (mentor_going), 'go on' within a going line, "
+                                    "and talk and gesture (PartyActions.SAYING, Listening.SPEAKING and GESTURE)"),
 }
 now = line_census.by_file(found)
 allowed = {f: CENSUS.get(f, 0) + RAISED.get(f, (0, ""))[0] for f in set(CENSUS) | set(RAISED)}

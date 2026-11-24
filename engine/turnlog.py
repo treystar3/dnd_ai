@@ -98,7 +98,7 @@ def begin(taps: bool = False) -> None:
 
 
 def end(rolled_back: bool = False, command: dict | None = None, failure: str = "", crash: str = "", stood: str = "", stand_in: bool = False,
-        world_failed: list | None = None, budget: dict | None = None, ops: list | None = None, recovered: int = 0) -> None:
+        world_failed: list | None = None, budget: dict | None = None, ops: list | None = None, recovered: int = 0, let_go: str = "") -> None:
     """(f385) The turn is over: its rows are written, the last carrying what was shown, when it began and how long it took. `command`
     is a # command's row (its text, and whether it changed anything), written only when it did something or told the player
     something in the story's column. (f437) `failure`: why a turn rolled back, when a model call it needed failed; the row says the model
@@ -153,6 +153,8 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         if crash:
             rows[-1]["crashed"] = crash[:200]                  # (f449) the game's own fault, not the model's
     for r in rows:
+        if let_go:
+            r["let_go"] = let_go                               # (f833) the question the line left unanswered, on whatever row took it
         _write(r)
 
 

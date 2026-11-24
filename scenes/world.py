@@ -1294,7 +1294,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if not command:
             row = {"failure": "" if stood is True or self.last_crash else self.last_failure,
                    "crash": self.last_failure if stood is not True and self.last_crash else "",
-                   "stood": {True: "all", False: "none"}.get(stood, "part"), "stand_in": bool(self.line_untold)}
+                   "stood": {True: "all", False: "none"}.get(stood, "part"), "stand_in": bool(self.line_untold),
+                   "let_go": self.let_go if not rolled else ""}      # (f833) every row of the line says which question it let go
             leaving = False
         else:
             leaving = self.to_menu
@@ -2592,16 +2593,23 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.interpret_calls = []                           # every interpreter call made for this line, kept for the turn log
         from llm import audit
         audit.note_turn(self.store.meta.turn, text)         # the model calls that follow are filed under this turn (f314)
+        self.let_go = ""                                    # (f833) begin_line resets it too; handle() reaches here without one
         asked = self.store.load_question()
         if asked and asked.get("kind") != "clarify":                   # (f460) the world asked something last turn: this line answers it, before anything else reads it
             self.store.clear_question()
-            handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
-            taken = handler(asked, text) if handler else None
+            claims = getattr(self, f"claims_{asked['kind']}", None)    # (f833) the kind's own claim on a line comes before the rule
+            if questions.lets_go(asked, text, self.acting, claims):    # (f833) a deed of its own, where the row lets one go: settled, then read as new
+                settle = getattr(self, f"on_let_go_{asked['kind']}", None)
+                taken = settle(asked) if settle else None
+            else:
+                handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
+                taken = handler(asked, text) if handler else None
             if taken is None:
                 console.note(questions.dropped(self.rng))              # not an answer: the question is let go, said so, and the line read as new
             if taken:
                 self.took(text, f"answer:{asked['kind']}")
                 return True
+            self.let_go = asked.get("kind", "")                        # (f833) the question this line left unanswered, by the rule or its handler
             touched = True                                             # (f470) the question cleared, or let go: the operation commits that
         if self.combat:
             self.combat.turn(text)
@@ -2625,10 +2633,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         operation of its own, ask_back); a board refresh the interpreter's read brings due is a `board` operation of its own
         (scenes/guild_actions.py ensure_board)."""
         asked = getattr(self, "pending_clarify", None)
-        from engine import actions as _actions, candidates as _cand
-        self._question_let_go = bool(asked and _actions.first_person_action(text) and not _cand.points_back(text))
+        self._question_let_go = bool(asked and questions.own_deed(text))
         if self._question_let_go:                                     # (f713) a deed of the player's own, pointing at nothing asked: a new line
             console.debug("clarify: the line is a deed of its own; read alone, the question let go")
+            self.let_go = "clarify"                                   # (f833) ...and the turn log's row says so
             asked = None
         if asked:                                                     # (f321) they were asked a question: this line answers it
             hint = (f"The game asked the player a question about their earlier line \"{asked['text']}\": \"{asked['question']}\". "

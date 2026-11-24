@@ -53,6 +53,34 @@ def yes_no(text: str) -> bool | None:
     return polarity
 
 
+def own_deed(text: str) -> bool:
+    """(f713) A deed of the player's own, pointing at nothing asked ("I go to the Cinder Mug"): a new line, never an answer. (f833) The test
+    at a question, read by the turn's rule (lets_go), the sale's who-question and the clarify question. It knows a line opening on "I" or
+    "we" doing something (engine/actions.py first_person_action); a bare command ("go north") is not one. f674's PartyActions.own_deed is
+    another test for another use (a clause beside words to a companion: any "I" or "let's" but speech tags, or an ability's name)."""
+    from engine import actions, candidates
+    return bool(actions.first_person_action(text) and not candidates.points_back(text))
+
+
+def deed_row(asked: dict, data: dict | None = None):
+    """(f833) What a deed of the player's own means at this question: its kind's row in questions.yaml deed, or its stage's row for a
+    kind with stages. None for a kind or stage with no row (the startup check allows none)."""
+    row = ((Q if data is None else data).get("deed") or {}).get((asked or {}).get("kind", ""))
+    if isinstance(row, dict):
+        row = row.get(((asked or {}).get("data") or {}).get("stage", ""))
+    return row
+
+
+def lets_go(asked: dict, text: str, acting: str, claims=None) -> bool:
+    """(f833) Does this line, typed by the character `acting`, let the open question go? A deed of their own, at a question whose row says
+    such a deed lets it go, that the kind does not claim as its answer first (`claims`: the scene's claims_<kind>(asked, text), when it
+    has one). Never for a question whose data names another character (the sale's actor): that line is its handler's, as before."""
+    who = ((asked or {}).get("data") or {}).get("actor")
+    if who and who != acting:
+        return False
+    return deed_row(asked) == "let_go" and own_deed(text) and not (claims is not None and claims(asked, text))
+
+
 def dropped(rng: random.Random | None = None) -> str:
     """The line read when a yes-or-no question was met with something else: the question is let go. Never the one shown last."""
     mine = actor.caches()
@@ -89,13 +117,62 @@ def fence():
         ch.set("ask", real)
 
 
-def problems(data: dict | None = None) -> list[str]:
+DEED_WORDS = ("answer", "let_go")
+
+
+def deed_problems(d: dict, scene=None) -> list[str]:
+    """(f833) Every on_answer_<kind> the scene defines has a row in deed, and every row a handler; a kind whose handler reads stages
+    (<kind>_stage_<stage> on the scene) has a row for each, and no other; every row says answer or let_go; a kind's settling
+    (on_let_go_<kind>) and its claim on a deed as its answer (claims_<kind>) belong to a kind that lets a deed go. No default: a kind
+    with no row is a problem."""
+    if scene is None:
+        from core.interrupts import Interrupt
+        from engine import crashlog
+        try:
+            from scenes.world import WorldScene as scene
+        except Interrupt:
+            raise
+        except Exception as e:                          # (f833) written down, and a problem line of the check, beside data_check's own
+            crashlog.record(e, "startup check: the questions' handlers (questions.yaml deed)")
+            return [f"questions.yaml deed: the scene cannot be imported to read its questions' handlers: {e}"]
+    names = [n for n in dir(scene) if callable(getattr(scene, n, None))]
+    kinds = {n[len("on_answer_"):] for n in names if n.startswith("on_answer_")}
+    rows = d.get("deed")
+    if not isinstance(rows, dict):
+        return ["questions.yaml deed: needs a row for each question's kind (what a deed of the player's own means there): "
+                + ", ".join(sorted(kinds))]
+    bad = [f"questions.yaml deed: no row for '{k}' (the scene answers it with on_answer_{k})" for k in sorted(kinds - set(rows))]
+    bad += [f"questions.yaml deed: '{k}' has no on_answer_{k} on the scene" for k in sorted(set(rows) - kinds)]
+    for k, row in rows.items():
+        stages = {n[len(f"{k}_stage_"):] for n in names if n.startswith(f"{k}_stage_")}
+        if stages or isinstance(row, dict):
+            if not isinstance(row, dict):
+                bad.append(f"questions.yaml deed {k}: a row for each of its stages, {sorted(stages)}")
+                continue
+            bad += [f"questions.yaml deed {k}: no row for its stage '{s}'" for s in sorted(stages - set(row))]
+            bad += [f"questions.yaml deed {k}: '{s}' is no stage of it ({k}_stage_{s})" for s in sorted(set(row) - stages)]
+            words_ = list(row.items())
+        else:
+            words_ = [("", row)]
+        bad += [f"questions.yaml deed {k}{' ' + s if s else ''}: '{w}' is not one of {list(DEED_WORDS)}" for s, w in words_ if w not in DEED_WORDS]
+    for n in names:
+        for head, what in (("on_let_go_", "settles a let go question of it"), ("claims_", "claims a deed of its own as its answer")):
+            if n.startswith(head):
+                k = n[len(head):]
+                row = rows.get(k)
+                if "let_go" not in (row.values() if isinstance(row, dict) else [row]):
+                    bad.append(f"questions.yaml deed {k}: the scene {what} ({n}) but its row never lets one go")
+    return bad
+
+
+def problems(data: dict | None = None, scene=None) -> list[str]:
     """For engine/data_check.py: a whole number of tries, enough words each way and none counting both ways, and at least six dropped
-    lines, all different, none machinery, none with a dash, none a question."""
+    lines, all different, none machinery, none with a dash, none a question. (f833) And the deed rows against the scene's handlers."""
     d = Q if data is None else data
     bad = []
     if not isinstance(d, dict):
         return ["questions.yaml: needs a mapping"]
+    bad += deed_problems(d, scene)
     t = d.get("tries")
     if not isinstance(t, int) or isinstance(t, bool) or t < 1:
         bad.append("questions.yaml tries: needs a whole number of 1 or more")
