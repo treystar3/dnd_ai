@@ -96,7 +96,9 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
     degree, rolled = checks.roll(odds_for(p, effect, bool(scant)), rng)
     good = degree in ("success", "strong success")
     partial = degree == "partial"
-    fight.log.append(f"{p.name} improvises ({effect.replace('_', ' ')}{', poor ground' if scant else ''}): {degree}")
+    from engine import facts
+    facts.write(fight, "improvised", p, target, degree, what=effect,                       # (f810) the improvisation's fact
+                line=f"{p.name} improvises ({effect.replace('_', ' ')}{', poor ground' if scant else ''}): {degree}")
     tried = f"{who(p)} {vb(p, 'try', 'tries')} it ({words.strip() or effect.replace('_', ' ')})"
     if not good and not partial:
         bf.gain(p, "exposed")

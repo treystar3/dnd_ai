@@ -99,10 +99,13 @@ def maneuver(combat, att, t, move, rng, contested: bool = False) -> bool:
         return False
     if mid == "stagger":
         broke = []
+        from engine import facts
         if t.winding:
             t.winding = {}
+            facts.write(combat, "winding", t, None, "interrupted", why="stagger")          # (f810) the wind-up broken
             broke.append("the blow it was winding up")
         if t.charging:
+            facts.write(combat, "charging", t, None, "broken", what=t.charging.get("move", {}).get("id", ""), why="stagger")   # (f810)
             t.charging = {}
             broke.append("what it was gathering")
         C.leave_open(combat, t)
@@ -133,7 +136,7 @@ def maneuver(combat, att, t, move, rng, contested: bool = False) -> bool:
     return False
 
 
-def control(combat, att, move, target, rng) -> None:
+def control(combat, att, move, target, rng, act=None) -> None:
     """Martial control: the maneuver is the whole ability, contested with the technique's attributes; a partial success still
     lands it, a round shorter where it has rounds."""
     enemies = combat.foes_of(att)
@@ -146,11 +149,13 @@ def control(combat, att, move, target, rng) -> None:
         maneuver(combat, att, t, move, rng)                # says why it cannot work
         return
     grade = C.contest(att, t, att.weapon_attrs, rng)
+    from engine import facts
     if grade == "none":
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: resisted")
+        facts.settle(combat, act, "resisted", f"{att.name} uses {move.name} on {t.name}: resisted")    # (f810)
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'try', 'tries')} {move.name} on {C.who(t)}, but {C.vb(t, 'you see', 'it sees')} it coming")
         return
-    combat.log.append(f"{att.name} uses {move.name} on {t.name}" + (" (partial)" if grade == "partial" else ""))
+    facts.settle(combat, act, "partial" if grade == "partial" else "used",                    # (f810)
+                 f"{att.name} uses {move.name} on {t.name}" + (" (partial)" if grade == "partial" else ""))
     rounds = m.get("rounds")
     if grade == "partial" and rounds and rounds > 1:
         m = dict(m, rounds=rounds - 1)
@@ -278,7 +283,8 @@ def one_attack(combat, att, t, move, strikes: list[dict], planned: int, s0: int,
 def ready_counter(combat, att, move) -> None:
     att.counters["counter_round"] = combat.round
     att.counter_move = move.model_dump()
-    combat.log.append(f"{att.name} readies {move.name}")
+    from engine import facts
+    facts.write(combat, "counter", att, None, "readied", what=move.id, line=f"{att.name} readies {move.name}")    # (f810)
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'settle', 'settles')} into {move.name}, waiting for someone to come at {'you' if att.side == 'player' else 'it'}")
 
 
@@ -297,6 +303,8 @@ def strike_back(combat, dfn, att, rng) -> None:
         return                                          # (f773) no line of a strike that cannot land, and nothing spent on it
     move = C.Move(**dfn.counter_move)
     dfn.counter_move = {}
+    from engine import facts
+    facts.write(combat, "counter", dfn, att, "spent", what=move.id)                  # (f810) the counter meets the blow
     if not dfn.alive:
         return
     mult = (move.power or C.RULES["damage"]["multiplier"][move.tier]) * FORMS["counter"]["mult"]

@@ -1,16 +1,19 @@
 """(f809) The inventory of a fight's facts (docs/design/42 row 2a): fights played through the real scene under the stub, with every
-kind of action a player can take, and every change of a fighter's state between two lines answered by a fact (engine/facts.py), or
-counted against the allowance below, the changes the sweep (f810) is to answer. The list of what is missing is made here, by playing,
-not by reading the code.
+kind of action a player can take, and every change of a fighter's state between two lines answered by a fact (engine/facts.py). The
+list of what is missing is made here, by playing, not by reading the code (f810 left it empty).
 
 The grid is the fight fixtures' (tools/sim/fight_fixtures.py cases: every family, every combat mechanic, every status, the boss kits,
 hires, the ranks); the chooser cycles through the kinds of action (attack, each ability, closer, back, high ground, defend, interpose,
 an improvisation, words, taming) and some fights end in flight. Matching, per fighter between two lines:
-  hp       the sum of the facts' hp figures on it is the change in its health (to a hundredth a fact)
-  mana     a fact naming it carries a mana figure of the same sign
+  hp       the sum of the facts' hp figures on it, and of what its own abilities cost it (paid_hp), is the change in its health
+  mana     a fact on it carries a mana figure, or one of its own abilities a paid_mana figure, of the same sign; so stamina
   zone     a move fact by it ends in the zone it is in
-  status   a status fact on it gained the status it now has (and, f810, lost the one it no longer has)
-  fell     a fall or a leaving fact on it; fled or yielded: a leaving or a flight; gone from the fight: a leaving; arrived: an arrival
+  status   a status fact on it gained the status it now has, and lost the one it no longer has
+  guard    a guard fact by it set the guard it holds, and spent the one it no longer holds
+  wind-up  a wind-up fact by it began the one it holds, and ended the one it no longer holds; so a gathering and a readied counter
+  actor    a fact of a kind that always has one (facts.ACTED) names who did it
+  fell     a fall or a leaving fact on it; rose: a revive or a yielding; fled or yielded: a leaving or a flight; gone: a leaving;
+           arrived: an arrival
   turn     the player's line is answered by at least one fact by the player
 Run by hand: python tools/sim/round_facts.py [SHARD...] prints every unanswered change."""
 from __future__ import annotations
@@ -27,38 +30,12 @@ sys.path.insert(0, str(ROOT / "tools" / "sim"))
 
 SHARDS = 2
 MAX_LINES = 12
-# (f809) What the sweep (f810) is to answer: each change kind this grid still meets with no fact, how many times in each shard, and
-# why. A count may only fall: the test fails when a kind is met more often than written here, when it is met less often and the
-# count is not lowered, or when a kind not named here is met at all. CEILING is the allowance's whole when f809 was built: the
-# allowance may never add up to more.
-ALLOWANCE: dict[str, tuple[dict[int, int], str]] = {
-    "mana": ({0: 47, 1: 36}, "an ability's cost and its refunds (the pay block of engine/combat.py act_ability), Soul Harvest, a mana "
-                             "siphon, a relic's mana, a draught's: none has a fact until an ability's use is its own fact"),
-    "status_lost": ({0: 25, 1: 21}, "every way a status ends: worn off at a turn's start (engine/combat.py start_turn), stood up from "
-                                    "prone, Unyielding, surprise spent, befuddlement spent, a cure, a burst, a wound closed"),
-    "guard": ({0: 43, 1: 32}, "a guard set, an interposing, a stance taken (engine/combat.py act_defend, act_interpose, act_ability's "
-                              "defense branch, a companion's guard)"),
-    "winding_begun": ({0: 8, 1: 7}, "a foe's wind-up begun (engine/combat.py enemy_turn)"),
-    "winding_ended": ({0: 7, 1: 6}, "a wind-up landed, found nothing, found air, taken by a coverer, or interrupted "
-                                    "(engine/combat.py resolve_telegraph, engine/effects.py winding_cancel, engine/martial.py)"),
-    "turn": ({0: 138, 1: 99}, "a player's line whose only outcomes are the sweep's: an ability used for a buff, a stance or a "
-                              "control resisted, a guard, an interposing, a turn lost, an improvisation, a tame refused"),
-}
-CEILING = 469
-# (f809) Changes this grid does not meet, made outside the homes, that the sweep (f810) must also give a fact; no count, since nothing
-# here plays them, so f810's list is whole in one place.
-UNMET: dict[str, str] = {
-    "engine/combat.py act_ability (Overchannel)": "health paid in blood when the mana runs short",
-    "engine/spellcraft.py Blood Price": "health a spell costs its caster",
-    "engine/relics.py tick": "a relic buff's drain on its wearer's health",
-    "engine/healing.py cast (transfer)": "the life a transfer heal costs its caster",
-    "engine/healing.py cast (rescue)": "a fallen ally revived, health set outside restore and mend",
-    "engine/combat.py act_ability (stoneform)": "Stoneform's slowing, put on raw",
-    "engine/combat.py surprise": "unaware, put on raw (and its end at the foe's first turn)",
-    "engine/combat_perks.py Plaguebearer": "statuses carried to a neighbour, put on raw",
-    "engine/spellcraft.py burning": "a fire spell's burning, put on raw",
-    "engine/spellcraft.py contagion": "a dead fighter's stacks spread to a neighbour, put on raw",
-}
+# (f809) What a sweep had left to answer: each change kind this grid still meets with no fact, how many times in each shard, and why.
+# (f810) The sweep answered them all: it is empty, and may stay so. The test fails when a kind is met with no fact at all, or when
+# anything is written here (CEILING, the allowance's whole, is 0). The changes the grid does not reach are proved one by one in
+# tools/sim/round_facts_sites_810_test.py.
+ALLOWANCE: dict[str, tuple[dict[int, int], str]] = {}
+CEILING = 0
 
 
 def cases() -> list[dict]:
@@ -111,8 +88,9 @@ def intent_for(f, r: int, case: dict) -> dict:
 
 def snap(f) -> dict:
     """Each fighter's state as the inventory reads it, by id."""
-    return {x.id: {"hp": float(x.hp), "mana": float(x.mana), "zone": x.zone_id, "elevated": "elevated" in x.position_tags,
+    return {x.id: {"hp": float(x.hp), "mana": float(x.mana), "stamina": float(x.stamina), "zone": x.zone_id, "elevated": "elevated" in x.position_tags,
                    "statuses": set(x.statuses), "defending": bool(x.defending), "covering": x.covering, "winding": bool(x.winding),
+                   "charging": bool(x.charging), "counter": bool(x.counter_move),
                    "alive": x.alive, "fled": bool(x.fled), "surrendered": bool(x.surrendered), "name": x.name, "side": x.side}
             for x in f.fighters}
 
@@ -135,16 +113,18 @@ def answer(before: dict, after: dict, facts: list, actor: str) -> list[tuple[str
         if b["alive"] != a["alive"]:
             if not b["alive"] and not any(x.kind in ("fall", "leave") for x in mine):
                 out.append(("fell", fid, a["name"]))
-            if b["alive"] and not any(x.kind == "leave" and x.result == "yielded" for x in mine):
+            if b["alive"] and not any((x.kind == "leave" and x.result == "yielded") or (x.kind == "heal" and x.why == "revive")
+                                      for x in mine):
                 out.append(("rose", fid, a["name"]))
-        got = sum(x.figures.get("hp", 0.0) for x in mine if not isinstance(x.figures.get("hp", 0.0), str))
+        got = sum(x.figures.get("hp", 0.0) for x in mine) + sum(x.figures.get("paid_hp", 0.0) for x in by.get(fid, []))
         if abs((b["hp"] - a["hp"]) - got) > 0.02 * (1 + len(mine)) and not (not a["alive"] and not b["alive"]):
             out.append(("hp", fid, f"{a['name']}: {a['hp']:.2f} -> {b['hp']:.2f}, facts {got:+.2f}"))
-        dm = b["mana"] - a["mana"]
-        if abs(dm) >= 0.5:
-            near = [x for x in mine + by.get(fid, []) if isinstance(x.figures.get("mana"), float) and x.figures["mana"] * dm > 0]
-            if not near:
-                out.append(("mana", fid, f"{a['name']}: {a['mana']:.1f} -> {b['mana']:.1f}"))
+        for pool in ("mana", "stamina"):
+            dm = b[pool] - a[pool]
+            if abs(dm) >= 0.5 and b["alive"]:
+                near = [x for x in mine if isinstance(x.figures.get(pool), float) and x.figures[pool] * dm > 0] +                     [x for x in by.get(fid, []) if isinstance(x.figures.get(f"paid_{pool}"), float) and x.figures[f"paid_{pool}"] * dm > 0]
+                if not near:
+                    out.append((pool, fid, f"{a['name']}: {a[pool]:.1f} -> {b[pool]:.1f}"))
         if b["zone"] != a["zone"]:
             moves = [x for x in by.get(fid, []) if x.kind == "move"]
             if not moves or moves[-1].figures.get("to") != b["zone"]:
@@ -161,17 +141,25 @@ def answer(before: dict, after: dict, facts: list, actor: str) -> list[tuple[str
             if not any(x.kind in ("leave", "flight") for x in mine + by.get(fid, [])):
                 out.append(("fled", fid, a["name"]))
         if (b["defending"] and not a["defending"]) or (b["covering"] and b["covering"] != a["covering"]):
-            if not any(x.kind == "guard" for x in by.get(fid, [])):
+            if not any(x.kind == "guard" and x.result != "spent" for x in by.get(fid, [])):
                 out.append(("guard", fid, a["name"]))
-        if b["winding"] and not a["winding"] and not any(x.kind == "winding" for x in by.get(fid, [])):
-            out.append(("winding_begun", fid, a["name"]))
-        if a["winding"] and not b["winding"] and not any(x.kind == "winding" for x in by.get(fid, [])):
-            out.append(("winding_ended", fid, a["name"]))
+        if b["alive"] and ((a["defending"] and not b["defending"]) or (a["covering"] and not b["covering"])):
+            if not any(x.kind == "guard" and x.result == "spent" for x in by.get(fid, [])):
+                out.append(("guard_spent", fid, a["name"]))
+        for slot, kind, begun in (("winding", "winding", "begun"), ("charging", "charging", "begun"), ("counter", "counter", "readied")):
+            if b[slot] and not a[slot] and not any(x.kind == kind and x.result == begun for x in by.get(fid, [])):
+                out.append((f"{slot}_begun", fid, a["name"]))
+            if a[slot] and not b[slot] and b["alive"] and not any(x.kind == kind and x.result != begun for x in by.get(fid, [])):
+                out.append((f"{slot}_ended", fid, a["name"]))
     for fid, b in after.items():
         if fid not in before and not any(x.kind == "arrive" for x in on.get(fid, [])):
             out.append(("arrived", fid, b["name"]))
     if actor and not by.get(actor):
         out.append(("turn", actor, ""))
+    from engine import facts as _facts
+    for x in facts:
+        if x.kind in _facts.ACTED and not x.by:
+            out.append(("no_actor", "", f"{x.kind}:{x.result} {x.what}"))
     return out
 
 
@@ -316,7 +304,7 @@ def shard_test(shard: int, check) -> None:
     got = tally(sink)
     print(f"  shard {shard}: {sink.get('lines', 0)} lines played, {sink.get('facts', 0)} facts; unanswered by kind: {dict(got)}",
           file=sys.__stdout__)
-    check(f"the allowance adds up to no more than it did when f809 was built ({CEILING})",
+    check(f"the allowance adds up to no more than it may ({CEILING}): the sweep (f810) left it empty",
           sum(n for counts, _ in ALLOWANCE.values() for n in counts.values()) <= CEILING)
     for kind in sorted(set(got) | set(ALLOWANCE)):
         n = got.get(kind, 0)

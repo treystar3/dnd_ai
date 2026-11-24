@@ -90,10 +90,11 @@ def tick(f, dot: str) -> int:
     return max(1, round(raw)) if raw > 0 else 0
 
 
-def ended(f, status: str) -> None:
-    """What goes with a status that has ended (its strength went with its row, f507): a closed wound takes the Crippling Wounds limp."""
+def ended(f, status: str, combat=None) -> None:
+    """What goes with a status that has ended (its strength went with its row, f507): a closed wound takes the Crippling Wounds limp.
+    (f810) combat: the fight, for the ending's fact."""
     if status == "bleeding" and f.counters.pop("crippled", 0):
-        E.end_status(f, "slowed")                            # Crippling Wounds (f312): the wound closed, and the limp goes with it
+        E.lose(combat, f, "slowed", "wound_closed")          # Crippling Wounds (f312): the wound closed, and the limp goes with it
 
 
 def bloodless(f) -> bool:
@@ -116,8 +117,8 @@ def bind(combat, f, how: str = "") -> bool:
     """The wound is closed: healed, cleansed or bandaged."""
     if "bleeding" not in f.statuses:
         return False
-    E.end_status(f, "bleeding")
-    ended(f, "bleeding")
+    E.lose(combat, f, "bleeding", "bound")
+    ended(f, "bleeding", combat)
     if how:
         C.tell(combat, f"{C.who(f)} {how}, and the bleeding stops")
     return True

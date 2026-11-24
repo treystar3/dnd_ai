@@ -7,7 +7,9 @@ pointed at by `ref`) are not facts. Kept only while blows are recorded; saved wi
 The homes that write them: a blow's site (engine/combat.py apply_damage; a flurry folded in engine/martial.py), engine/damage.py's
 health stages and its floors, engine/combat.py restore and engine/combat_perks.py mend, damage.fall_step, combat.leave (and an
 unmaking, and the yielding at a won fight's end), the player's flight, engine/effects.py land and eligible, battlefield.enter_zone and
-combat.enters. Changes made around them write no fact yet: the sweep (f810) gives them one (tools/sim/round_facts.py ALLOWANCE)."""
+combat.enters. (f810) And the changes made around them, each at the place that makes it: a status lost (effects.lose), put on past
+the stages (effects.put_raw), a guard set and spent, a wind-up begun and ended, a turn lost, an ability and what it cost, an
+improvisation, words, a draught, mana got back (combat.gain_mana), a price or a drain paid outside the damage path (combat.paid)."""
 from __future__ import annotations
 
 from typing import NamedTuple
@@ -22,18 +24,31 @@ KINDS: dict[str, tuple[str, ...]] = {
     "fall": ("fell",),
     "leave": ("fled", "yielded", "gone"),
     "flight": ("escaped", "cut_off", "frozen", "blocked"),
-    "status": ("gained", "refused"),
-    "move": ("crossed",),
+    "status": ("gained", "refreshed", "refused", "lost"),
+    "move": ("crossed", "high_ground", "none_here", "fell_back", "closed_in"),
     "arrive": ("arrived",),
+    "guard": ("defend", "interpose", "steps_in", "no_one", "spent"),
+    "winding": ("begun", "landed", "missed", "taken", "interrupted"),
+    "turn_lost": ("lost",),
+    "improvised": ("strong success", "success", "partial", "failure"),
+    "ability": ("used", "resisted", "refused", "kept", "partial", "no_effect"),
+    "item": ("used",),
+    "talk": ("strong success", "success", "partial", "failure", "refused"),
+    "charging": ("begun", "kept", "released", "broken"),
+    "counter": ("readied", "spent", "lapsed"),
 }
+# (f810) The kinds whose fact always names who did it (`by`); the rest may name no one: a tick no one laid, the ground, a floor, a heal
+# by regeneration, a fall to nothing named, a status with no source, an arrival.
+ACTED: tuple[str, ...] = ("blow", "flight", "move", "guard", "winding", "turn_lost", "improvised", "ability", "item", "talk", "charging",
+                          "counter")
 EXITS: tuple[str, ...] = ("fall", "leave", "flight")     # never trimmed: who fell or left, for the whole fight
 
 
 class Fact(BaseModel):
     """One outcome of a fight. by and on are fighter ids ("" for none: the ground, a tick no one laid); what is the thing (a status, a
     blow's label, a harm's word, a floor); why is how or why (the stage that refused, how a fall came, what unmade); figures are the
-    numbers (hp and mana as changes, signed) and a move's zones (from, to); ref is the blow's record in combat.hits; line is the
-    terminal's words this fact put in the log, "" when it put none."""
+    numbers (hp and mana as changes to `on`, signed; paid_hp, paid_mana and paid_stamina what an ability cost `by`) and a move's zones
+    (from, to); ref is the blow's record in combat.hits; line is the terminal's words this fact put in the log, "" when it put none."""
     model_config = ConfigDict(extra="forbid")
     n: int
     round: int
@@ -106,6 +121,22 @@ def say(combat, fact: Fact | None, line: str, log_at: int | None = None) -> None
         combat.log.insert(log_at, line)
     if fact is not None:
         fact.line = line
+
+
+def settle(combat, fact: Fact | None, result: str, line: str = "") -> None:
+    """(f810) A fact written before its outcome was known (an ability's, at its cost) given that outcome, and its line in the log now,
+    where the line always went."""
+    if fact is not None:
+        if result not in KINDS[fact.kind]:
+            raise ValueError(f"a {fact.kind} fact's result is one of {', '.join(KINDS[fact.kind])}, not {result!r}")
+        fact.result = result
+    say(combat, fact, line)
+
+
+def add_figures(fact: Fact | None, figures: dict) -> None:
+    """(f810) Figures known only after a fact was written (what an ability cost, once its refunds are in): onto the fact."""
+    if fact is not None:
+        fact.figures = {**fact.figures, **_figures(figures)}
 
 
 def last(combat, since: int, kind: str, on=None) -> Fact | None:

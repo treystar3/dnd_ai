@@ -92,7 +92,7 @@ def last_stand(combat, f) -> bool:
     f.boss["stand_used"] = True
     f.boss["phase"] = 3
     f.hp = max(1, round(f.max_hp * cfg["hp_pct"] / 100))
-    E.clear(f)
+    E.lose_all(combat, f, "last_stand")
     f.weapon_damage *= cfg["damage"]
     f.boss["la"] = f.boss["la_max"]
     f.boss["sig_ready"] = True

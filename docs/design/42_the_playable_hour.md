@@ -674,7 +674,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 1a | A checked draft is never lost to a failed rewrite (GATE-2) | `builder` (scenes/voice.py alone; `complex-builder` if the quiet path in llm/gateway.py must change) | no | built, f807 |
 | 1b | A reply's journal note asked only when due (first part of CONTRACTS-1), behind its key | `complex-builder` (the recordings' data hash only, while the key is off) | its pair, session 1 | built, f808 (key off) |
 | 1c | The decide path removed (A6), once 1b is kept; NPCDecision's skipped note and decision_contract's noted branch go with it | `complex-builder` (the speech contracts and their requests) | no | planned |
-| 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | building: f809 built (the record and its single homes); the sweep to come |
+| 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | built, f809 and f810 (a stance or buff gained or lost and a changed health maximum write no fact yet: for the gate) |
 | 2b | The rounds fought, counted by the engine and carried by the pane | `builder` | no | planned |
 | 2c | One rule for a move and one for a wind-up's miss, drawn out with no outcome changed; then a move names its zone, behind its key | `complex-builder` (the fight's resolution and reading; stub_fight's requests) | its pair, session 1 | planned |
 | 2d | The pane's ground data, read from 2c's rules: here, near, coming, flanked; labels in data for the owner's reading | `builder` | no | planned |

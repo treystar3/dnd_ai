@@ -792,16 +792,28 @@ class CombatScene:
         """The character's Bind a Beast ability if this move is it."""
         return self.service.binding_ability(move)
 
+    def acting_fighter(self):
+        """(f810) The fighter of the character whose line is being played, for the facts it acts in; None for a stand-in scene that
+        names no acting character. A fight that holds no fighter for the acting character is recorded as the game's own fault (the
+        fact names no one), and play goes on."""
+        acting = getattr(self.ws, "acting", "")
+        found = self.service.fighter_of(self.fight, acting)
+        if found is None and acting:
+            from engine import crashlog
+            crashlog.record(LookupError(f"the fight holds no fighter for the acting character {acting!r}: its fact names no one"),
+                            "fight acting fighter")
+        return found
+
     def try_bind(self, move, ability, target) -> None:
         """Bind a Beast (services/fight.py try_bind); the notes shown here."""
         notes: list[str] = []
-        self.service.try_bind(self.fight, move, ability, target, notes)
+        self.service.try_bind(self.fight, move, ability, target, notes, self.acting_fighter())   # (f810)
         for note in notes:
             console.note(note)
 
     def try_tame(self, target) -> None:
         notes: list[str] = []
-        self.service.try_tame(self.fight, target, notes)
+        self.service.try_tame(self.fight, target, notes, self.acting_fighter())   # (f810)
         for note in notes:
             console.note(note)
 
@@ -974,7 +986,8 @@ class CombatScene:
         frugal = self.ws.frugal_save()
         if frugal:
             console.note(f"Somehow there is still one {g.name} left (Frugal Hands).")
-        self.last_figures, self.last_item = self.service.use_item(self.fight, item, target, frugal)
+        self.last_figures, self.last_item = self.service.use_item(self.fight, item, target, frugal,
+                                                                  self.acting_fighter())   # (f810) who acts
         return None
 
     def free_item(self, intent, text: str) -> None:

@@ -266,7 +266,9 @@ def _express(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> None:
     elif eid == "rot" and dfn.alive and taken > 0:             # (f266) maximum health lost for the fight
         cut = taken * n["pct"] / 100
         dfn.max_hp = max(1, round(dfn.max_hp - cut))
+        hp0 = dfn.hp
         dfn.hp = min(dfn.hp, dfn.max_hp)
+        C.paid(combat, dfn, hp0, dfn.mana, "rot", att)                    # (f810) what the lost maximum took
         C.tell(combat, f"the flesh around the wound rots away - {C.whose(dfn)} body will not grow it back ({e['label']}: -{round(cut)} max health)")
     elif eid == "reap" and dfn.alive and not bf.is_foe(att) and not dfn.boss and dfn.rank != "boss":
         dfn.counters["reaped_by"], dfn.counters["reap_until"] = att.id, combat.round + int(n["rounds"])
@@ -322,7 +324,7 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
     # ---- fire
     if eid == "flashfire" and dfn.alive and "burning" in dfn.statuses:
         left = dfn.statuses["burning"] * afflictions.tick(dfn, "burning")
-        E.end_status(dfn, "burning")                         # (f507) the strength goes with the row, after the burst read it
+        E.lose(combat, dfn, "burning", "flashfire", att)     # (f507) the strength goes with the row, after the burst read it
         C.side_damage(combat, dfn, left, att, rng, "magical", told=lambda d: f"the fire on {C.who(dfn)} goes up all at once for {d} ({e['label']})")
     elif eid == "pyre":
         if dfn.alive:
@@ -334,16 +336,19 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
         C.tell(combat, f"the blast throws {C.who(dfn)} clear of the fight ({e['label']})")
     elif eid == "smolder" and dfn.alive:
         if C.add_status(combat, dfn, "burning", int(N("rounds", 4)), att):
-            E.put_status(dfn, "burning", max(dfn.statuses.get("burning", 0), int(N("rounds", 4))))
-            E.set_strength(dfn, "burning", dfn.ignite * 0.5)
+            with E.reworked(combat, dfn, "burning", att, "smolder"):                  # (f810) a refresh, its fact
+                E.put_status(dfn, "burning", max(dfn.statuses.get("burning", 0), int(N("rounds", 4))))
+                E.set_strength(dfn, "burning", dfn.ignite * 0.5)
     elif eid == "flare_up" and dfn.alive:
         if C.add_status(combat, dfn, "burning", 2, att) and crit:
-            E.set_strength(dfn, "burning", dfn.ignite * 2)
+            with E.reworked(combat, dfn, "burning", att, "flare_up"):                 # (f810)
+                E.set_strength(dfn, "burning", dfn.ignite * 2)
             C.tell(combat, f"the blow lands true and the fire flares twice as high ({e['label']})")
     elif eid == "stoke":
         att.counters["stoke"] = att.counters.get("stoke", 0) + 1
     elif eid == "last_ember" and dfn.alive and "burning" in dfn.statuses:
-        E.tick_status(dfn, "burning", 1)
+        with E.reworked(combat, dfn, "burning", att, "last_ember"):                   # (f810)
+            E.tick_status(dfn, "burning", 1)
         C.tell(combat, f"the embers on {C.who(dfn)} catch again ({e['label']})")
     elif eid == "phoenix_spark" and killed:
         att.counters["free_fire"] = 1
@@ -369,7 +374,8 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
             bf.enter_zone(combat, dfn, away[0])
             C.tell(combat, f"{C.who(dfn)} {C.vb(dfn, 'are', 'is')} swept away to {combat.battlefield.zones[away[0]].name} ({e['label']})")
     elif eid == "hypothermia" and dfn.alive and "slowed" in dfn.statuses:
-        E.tick_status(dfn, "slowed", 1)
+        with E.reworked(combat, dfn, "slowed", att, "hypothermia"):                   # (f810)
+            E.tick_status(dfn, "slowed", 1)
     elif eid == "superconductor" and dfn.alive:
         C.add_status(combat, dfn, "superconductive", int(N("rounds", 2)), att)
     elif eid == "numb_hands" and dfn.alive:
@@ -381,6 +387,7 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
         C.add_status(combat, dfn, "stunned", 1, att)
     elif eid == "spasm" and dfn.alive:
         if dfn.winding or dfn.charging:
+            broken(combat, dfn, "spasm", att)                # (f810) what it readied, each its fact
             dfn.winding, dfn.charging = {}, {}
             C.tell(combat, f"{C.whose(dfn)} limbs jerk and whatever {C.vb(dfn, 'you were', 'it was')} readying is lost ({e['label']})")
         C.leave_open(combat, dfn)
@@ -410,7 +417,8 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
         C.add_status(combat, dfn, "poisoned", 3, att)
         C.add_status(combat, dfn, "poisoned", 3, att)
     elif eid == "festering" and dfn.alive and "poisoned" in dfn.statuses:
-        E.tick_status(dfn, "poisoned", int(N("rounds", 2)))
+        with E.reworked(combat, dfn, "poisoned", att, "festering"):                   # (f810)
+            E.tick_status(dfn, "poisoned", int(N("rounds", 2)))
     elif eid == "nerve_toxin" and dfn.alive:
         C.add_status(combat, dfn, "shaky", int(N("rounds", 2)), att)
     elif eid == "contagion" and dfn.alive:
@@ -423,9 +431,11 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
     elif eid == "persistent_toxin" and dfn.alive:
         if C.add_status(combat, dfn, "poisoned", 3, att):
             stacks = list(dfn.poison)
-            E.set_strength(dfn, "poisoned", stacks[:-1], fixed=list(dfn.poison_fixed) + [stacks[-1]])   # the stack just added: it will not fade
+            with E.reworked(combat, dfn, "poisoned", att, "persistent_toxin"):        # (f810)
+                E.set_strength(dfn, "poisoned", stacks[:-1], fixed=list(dfn.poison_fixed) + [stacks[-1]])   # the stack just added: it will not fade
     elif eid == "anticoagulant" and dfn.alive and "bleeding" in dfn.statuses:
-        E.set_strength(dfn, "bleeding", dfn.bleed * 2)
+        with E.reworked(combat, dfn, "bleeding", att, "anticoagulant"):               # (f810)
+            E.set_strength(dfn, "bleeding", dfn.bleed * 2)
         C.tell(combat, f"the blood runs thin and {C.whose(dfn)} wound gapes ({e['label']})")
     elif eid == "refined_venom" and dfn.alive:
         dfn.counters["refined_venom"] = 1
@@ -438,8 +448,8 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
         C.add_status(combat, dfn, "exposed", int(N("rounds", 2)), att)
     elif eid == "corrode_the_hold":
         if "grappled" in att.statuses or "frostwelded" in att.statuses:
-            E.end_status(att, "grappled")
-            E.end_status(att, "frostwelded")
+            E.lose(combat, att, "grappled", "corroded")
+            E.lose(combat, att, "frostwelded", "corroded")
             C.tell(combat, f"the acid eats through whatever held {C.who(att)}, and {C.vb(att, 'you are', 'it is')} free ({e['label']})")
     elif eid == "caustic_drip" and dfn.alive:
         dfn.counters["caustic_drip"] = [att.id, taken * N("pct", 10) / 100, combat.round + int(N("rounds", 2))]
@@ -472,7 +482,9 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
                 E.end_buff(dfn, k)
         C.tell(combat, f"the magic on {C.who(dfn)} frays ({e['label']})")
     elif eid == "blood_price" and taken > 0:
+        hp0 = att.hp
         att.hp = max(1.0, att.hp - taken * N("pct", 10) / 100)
+        C.paid(combat, att, hp0, att.mana, "blood_price", att)            # (f810) the spell's price, its fact
     elif eid == "dominate" and dfn.alive and getattr(dfn, "category", "") == "undead" and not dfn.boss:
         combat_perks.turn_foe(combat, dfn, combat.round + int(N("rounds", 2)),      # (f774) never the last foe of its side
                               f"{C.who(dfn)} turns on its own side, a stronger will on it ({e['label']})", alone=f"{e['alone']} ({e['label']})")
@@ -494,8 +506,8 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
     elif eid == "cleanse":
         worst = next((s for s in combat_perks.AFFLICTIONS if s in att.statuses and not (s == "burning" and att.counters.get("holy_burn"))), None)
         if worst:
-            E.end_status(att, worst)
-            afflictions.ended(att, worst)
+            E.lose(combat, att, worst, "cleansed")
+            afflictions.ended(att, worst, combat)
             C.tell(combat, f"light washes the {worst.replace('_', ' ')} out of {C.who(att)} ({e['label']})")
     elif eid == "shield_of_faith" and taken > 0:
         for o in near_mine:
@@ -523,7 +535,8 @@ def _express_more(combat, att, dfn, taken: float, rng, ctx: dict, eid: str) -> N
         if C.add_status(combat, dfn, "burning", 2, att):
             dfn.counters["holy_burn"] = 1
             if getattr(dfn, "category", "") in ("undead", "fiend"):
-                E.set_strength(dfn, "burning", dfn.ignite * 1.5)
+                with E.reworked(combat, dfn, "burning", att, "sunfire"):              # (f810)
+                    E.set_strength(dfn, "burning", dfn.ignite * 1.5)
     # ---- nature
     elif eid == "entangle" and dfn.alive:
         C.add_status(combat, dfn, "grappled", 2, att)
@@ -679,10 +692,11 @@ def on_death(combat, dead, killer) -> None:
             landed = E.eligible(combat, nxt, "poisoned", dead.statuses.get("poisoned", 3))   # (f507) the neighbour's own wards, resistance
             if landed is not None:                                                            # and perks count; a boss spends a charge
                 status, rounds = landed
-                E.put_status(nxt, status, max(nxt.statuses.get(status, 0), rounds),           # the stacks are copied, not dealt again;
-                             dead.status_from.get("poisoned") or None)                       # (f768) still the dead's poisoner's
-                if status == "poisoned":
-                    E.set_strength(nxt, "poisoned", list(nxt.poison) + list(dead.poison) + list(dead.poison_fixed))
+                with E.reworked(combat, nxt, status, dead.status_from.get("poisoned") or None, "contagion"):   # (f810)
+                    E.put_status(nxt, status, max(nxt.statuses.get(status, 0), rounds),     # the stacks are copied, not dealt again;
+                                 dead.status_from.get("poisoned") or None)                  # (f768) still the dead's poisoner's
+                    if status == "poisoned":
+                        E.set_strength(nxt, status, list(nxt.poison) + list(dead.poison) + list(dead.poison_fixed))
                 C.tell(combat, f"the poison does not die with {C.who(dead)}: it spreads to {C.who(nxt)} (Contagion)")
 
 
@@ -733,7 +747,7 @@ def _names(fs: list) -> str:
 
 # ---- control expressions --------------------------------------------------------------------------------------------------------
 
-def control(combat, att, move, target, rng) -> None:
+def control(combat, att, move, target, rng, act=None) -> None:
     """A control spell with expressions: each changes the place or strips the creature; it deals no damage. Ground expressions
     always land; those on a creature share one contest."""
     exprs = [e for e in exprs_of(move) if is_control(e)]
@@ -752,7 +766,8 @@ def control(combat, att, move, target, rng) -> None:
     power = [move.attribute] if move.resource == "mana" and move.attribute else att.weapon_attrs
     grade = C.contest(att, t, power, rng)
     if grade == "none":
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: resisted")
+        from engine import facts
+        facts.settle(combat, act, "resisted", f"{att.name} uses {move.name} on {t.name}: resisted")    # (f810)
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'turn', 'turns')} {move.name} on {C.who(t)}, but {C.vb(t, 'you shake', 'it shakes')} it off")
         return
     for eid in on_them:
@@ -778,6 +793,8 @@ def _on_creature(combat, att, move, eid, t, rounds) -> None:
         if t.defending:
             t.defending = 0
             lost.append("guard")
+            from engine import facts
+            facts.write(combat, "guard", t, att, "spent", why="stripped")                                   # (f810) the guard taken off
         combat.log.append(f"{att.name} uses {move.name} on {t.name}: {', '.join(lost) or 'nothing to strip'}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'loose', 'looses')} {move.name} on {C.who(t)}"
                + (f", and {_list(lost)} {'melt' if len(lost) > 1 else 'melts'} away" if lost else ", but it had raised no protection to strip"))
@@ -811,6 +828,7 @@ def _ground(combat, att, move, eid, zone, t, rounds, n) -> None:
         hit = [f for f in combat.foes_of(att) if f.zone_id == zone]
         for f in hit:
             if eid == "thunderclap":
+                broken(combat, f, "thunderclap", att)        # (f810) what it readied, each its fact
                 f.winding, f.charging = {}, {}
                 C.leave_open(combat, f)
             elif eid == "flare":
@@ -1058,6 +1076,15 @@ def cast_turns(move) -> int:
     return 2 if form_of(move) == "charged" or getattr(move, "martial_form", "") == "windup" else 1
 
 
+def broken(combat, f, why: str, by=None) -> None:
+    """(f810) A wind-up or a gathering this fighter was readying, broken: each its fact (the caller clears them)."""
+    from engine import facts
+    if f.winding:
+        facts.write(combat, "winding", f, None, "interrupted", why=why)
+    if f.charging:
+        facts.write(combat, "charging", f, None, "broken", what=f.charging.get("move", {}).get("id", ""), why=why)
+
+
 def wind_up(combat, att, move, target, give=None, archmage=0.0) -> None:
     """Begun and paid for: the gathering, and what its payment settled for the landing (the blessing's or heal's recipients, the
     Archmage's Focus share, the blood paid, the weave's critical and the echo owed), kept as plain data on the saved fight row."""
@@ -1066,7 +1093,9 @@ def wind_up(combat, att, move, target, give=None, archmage=0.0) -> None:
                     "left": turns - 1, "give": [r.id for r in give or []], "archmage": archmage,
                     "blood_cast": bool(att.counters.get("blood_cast")), "weave_crit": bool(att.counters.pop("weave_crit", None)),
                     "echo_now": bool(att.counters.pop("echo_now", None))}
-    combat.log.append(f"{att.name} winds up {move.name}")
+    from engine import facts
+    facts.write(combat, "charging", att, target, "begun", what=move.id, figures={"turns": turns},          # (f810)
+                line=f"{att.name} winds up {move.name}")
     more = "all of next turn" if turns == 2 else f"all of the next {turns - 1} turns"
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'begin', 'begins')} to gather {move.name} - it will take {more} to finish, "
                    f"and a stun or a fall will break it")
@@ -1081,18 +1110,22 @@ def release(combat, f, rng=None) -> bool:
         f.charging = {}
         return False
     move = C.Move(**ch["move"])
+    from engine import facts
     if "stunned" in f.statuses or "prone" in f.statuses:
         f.charging = {}
-        combat.log.append(f"{f.name}'s {move.name} is broken")
+        facts.write(combat, "charging", f, None, "broken", what=move.id, why="stunned" if "stunned" in f.statuses else "prone",   # (f810)
+                    line=f"{f.name}'s {move.name} is broken")
         C.tell(combat, f"the {move.name} {C.who(f)} was gathering comes apart - {C.vb(f, 'you were', 'it was')} knocked out of it")
         return False
     ch["left"] = int(ch.get("left", 1)) - 1
     if ch["left"] > 0:
-        combat.log.append(f"{f.name} keeps gathering {move.name}")
+        facts.write(combat, "charging", f, None, "kept", what=move.id, figures={"left": ch["left"]},             # (f810)
+                    line=f"{f.name} keeps gathering {move.name}")
         C.tell(combat, f"{C.who(f)} {C.vb(f, 'keep', 'keeps')} gathering {move.name} - "
                        + ("one more turn" if ch["left"] == 1 else f"{ch['left']} more turns"))
         return True
     f.charging = {}
+    facts.write(combat, "charging", f, combat.get(ch.get("target", "")), "released", what=move.id)                   # (f810)
     t, give = combat.get(ch.get("target", "")), None
     if move.effect in C.FOE_EFFECTS:                      # (f767) only what needs a foe asks for one; act_ability re-aims one who has left
         foes = combat.enemies()

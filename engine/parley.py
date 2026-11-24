@@ -62,8 +62,10 @@ def odds(character, combat, target, approach: str) -> tuple[float, list[str]]:
 
 
 @C.one_action
-def attempt(combat, target, approach: str, character, rng: random.Random) -> str | None:
-    """Try it. Returns an error line when the words cannot be tried (nothing happens), else None."""
+def attempt(combat, target, approach: str, character, rng: random.Random, who=None) -> str | None:
+    """Try it. Returns an error line when the words cannot be tried (nothing happens), else None. (f810) who: the fighter speaking,
+    named on the words' fact."""
+    from engine import facts
     if approach not in APPROACHES:
         approach = "persuade"
     bad = why_not(target)
@@ -72,13 +74,14 @@ def attempt(combat, target, approach: str, character, rng: random.Random) -> str
     if approach == "intimidate" and "fearless" in target.behaviors:
         target.talked = True
         C.tell(combat, f"you try to frighten {C.who(target)}, but it has no fear in it")
-        combat.log.append(f"{target.name} cannot be frightened")
+        facts.write(combat, "talk", who, target, "refused", what=approach, why="fearless", line=f"{target.name} cannot be frightened")
         return None
     chance, why = odds(character, combat, target, approach)
     degree, roll = checks.roll(chance, rng, c=character)
     target.talked = True
     ok = degree in ("success", "strong success")
-    combat.log.append(f"talk ({approach}) {chance:.0f}% rolled {roll}: {degree} [{', '.join(why)}]")
+    facts.write(combat, "talk", who, target, degree, what=approach, figures={"chance": chance},                    # (f810) the words' fact
+                line=f"talk ({approach}) {chance:.0f}% rolled {roll}: {degree} [{', '.join(why)}]")
     C.tell(combat, f"you speak to {C.who(target)} ({ {'intimidate': 'a threat', 'persuade': 'reason and persuasion', 'deceive': 'a lie'}[approach]})")
     if not ok:
         C.tell(combat, {"intimidate": f"{C.who(target)} laughs it off and does not back down",

@@ -175,7 +175,9 @@ def resolve(combat, att, move, target, rng: random.Random, give=None) -> None:
             bf.disengage(combat, ally, e)
             bf.engage(combat, att, e)
             took.append(e.name)
-        combat.log.append(f"{att.name} uses {name}: shields {ally.name}" + (f", taking on {', '.join(took)}" if took else ""))
+        from engine import facts
+        facts.write(combat, "guard", att, ally, "interpose", what=name,                                    # (f810) the shielding's fact
+                    line=f"{att.name} uses {name}: shields {ally.name}" + (f", taking on {', '.join(took)}" if took else ""))
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'reach', 'reaches')} {ally.name} with {name}"
                + (f" and {', '.join(took)} {'turns' if len(took) == 1 else 'turn'} on {C.who(att)} instead" if took else "")
                + " - blows meant for them will land on " + ("you" if att.side == "player" else C.who(att)))

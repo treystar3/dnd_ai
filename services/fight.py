@@ -215,6 +215,10 @@ class FightService:
         fighters = {f.id: f for f in fight.player_fighters()}
         return [(c, f) for i, c in enumerate(self.characters) if (f := fighters.get("player" if i == 0 else c.id)) is not None]
 
+    def fighter_of(self, fight: combat.Combat, character_id: str):
+        """(f810) The player fighter of the character with this id, or None: what a fact names as the one acting."""
+        return next((f for c, f in self.cast(fight) if getattr(c, "id", None) == character_id), None)
+
     def _publish(self, event):
         return (self._bus or current()).publish(event)
 
@@ -413,7 +417,8 @@ class FightService:
         if not again and not combat.start_turn(p, f, self.dice):
             charged = p.counters.pop("cast_turn", None)     # a charged spell going off (or breaking) is the whole turn
             if combat.takes_turn(f, p) and not charged:    # (f768, f769) a fall is the fall step's to tell; one gone has no turn to lose
-                f.log.append(f"{p.name} is unable to act")
+                facts.write(f, "turn_lost", p, None, "lost", why=next((s for s in ("stunned", "petrified") if s in p.statuses), "prone"),
+                            line=f"{p.name} is unable to act")                                                  # (f810)
                 combat.tell(f, "you try to act, but your body will not answer")
         elif self.alongside(f, p, intent, target, notes):
             pass                                          # the movement was the whole of what they did: the action is still to come
@@ -478,7 +483,7 @@ class FightService:
         combat, and it was answered."""
         if combat_perks.challenge(f, intent.words, self.dice):
             return RoundOutcome("talk", [], [])
-        problem = parley.attempt(f, target, intent.approach, self.player.character, self.dice)
+        problem = parley.attempt(f, target, intent.approach, self.player.character, self.dice, p)
         if problem:
             return RoundOutcome("talk", [], [], problem=problem)
         if combat.won(f):
@@ -553,10 +558,13 @@ class FightService:
             combat.act_attack(f, p, target, self.dice)
             return
         cost = combat.cost_of(p, move, f)
+        paid0 = (p.mana, p.stamina)
         if move.resource == "stamina":
             p.stamina -= cost
         else:
             p.mana -= cost
+        act = facts.write(f, "ability", p, target, "used", what=move.id, why="bind",                   # (f810) the binding and its cost
+                          figures={k: v for k, v in (("paid_mana", p.mana - paid0[0]), ("paid_stamina", p.stamina - paid0[1])) if v})
         field_rules.start_cooldown(self.player.field, ability, self.now())
         if self.dice.random() < taming.bind_chance(c, target, creature, ability.tier):
             comp = taming.bind(c, creature, target.name)
@@ -566,7 +574,7 @@ class FightService:
             combat.tell(f, f"{target.name} stops fighting and settles beside you - it is yours now ({comp.name}, a new companion)")
             notes.append(f"{comp.name} is bound to you as a companion.")
         else:
-            f.log.append(f"{f.player.name} tries to bind {target.name} with {ability.name}, but it will not yield")
+            facts.settle(f, act, "resisted", f"{f.player.name} tries to bind {target.name} with {ability.name}, but it will not yield")
             combat.tell(f, f"you reach for {target.name} with {ability.name}, but it breaks free and snaps at you")
 
     def try_tame(self, f: combat.Combat, target, notes: list, who=None) -> None:
@@ -585,7 +593,8 @@ class FightService:
             combat.tell(f, f"{target.name} stops fighting and settles beside you - it is yours now ({comp.name}, a new companion)")
             notes.append(f"{comp.name} is bound to you as a companion.")
         else:
-            f.log.append(f"{f.player.name} tries to tame {target.name}, but it will not yield")
+            facts.write(f, "ability", who, target, "resisted", why="tame",                                  # (f810)
+                        line=f"{f.player.name} tries to tame {target.name}, but it will not yield")
             combat.tell(f, f"you reach for {target.name}, but it will not yield and snaps at you")
 
     def alongside(self, f: combat.Combat, p, intent: RoundIntent, target, notes: list) -> bool:
@@ -673,7 +682,7 @@ class FightService:
             return None, "You have nothing like that to use in a fight."
         return item, ""
 
-    def use_item(self, fight: combat.Combat, item: Item, target=None, frugal: bool = False) -> tuple[list, object]:
+    def use_item(self, fight: combat.Combat, item: Item, target=None, frugal: bool = False, who=None) -> tuple[list, object]:
         """Use a consumable mid-fight, on yourself or on a party member; `frugal` keeps it (Frugal Hands, the scene's roll). Returns the
         figures of what it restored or cured (the records the window explains) and the good."""
         c, f = self.player.character, fight
@@ -692,6 +701,8 @@ class FightService:
             else:
                 setattr(p, cur, min(maximum, before + maximum * pct / 100))
                 gained = round(getattr(p, cur) - before)
+                if getattr(p, cur) != before:
+                    facts.write(f, "heal", who, p, "restored", what=g.name, figures={pool: getattr(p, cur) - before})   # (f810)
             rec = combat.new_heal(f, p, f"uses {g.name} on", pool, gained, [
                 [g.name, f"restores {pct:g}% of {'your' if p is f.player else p.name.split()[0] + chr(39) + 's'} maximum {pool} ({round(maximum)})"],
                 [f"{pool} before and after", f"{round(before)} to {round(getattr(p, cur))}"]]
@@ -699,13 +710,14 @@ class FightService:
             figures.append(rec or {"id": "", "figure": f"(+{gained} {pool})"})
         cured = [st for st in g.cures if st in p.statuses]
         for st in cured:
-            effects.end_status(p, st)
+            effects.lose(f, p, st, "cured")
         if cured:
             rec = combat.new_heal(f, p, f"uses {g.name} on", "", 0, [[g.name, f"cures {', '.join(cured)}"]])
             if rec:
                 rec["figure"] = f"(cured {', '.join(cured)})"
             figures.append(rec or {"id": "", "figure": f"(cured {', '.join(cured)})"})
-        f.log.append(f"{f.player.name} uses {g.name}" + ("" if p is f.player else f" on {p.name}"))
+        facts.write(f, "item", who, p, "used", what=g.name,                                                  # (f810) the draught's fact
+                    line=f"{f.player.name} uses {g.name}" + ("" if p is f.player else f" on {p.name}"))
         return figures, g
 
     # ---------- the character and the fighter
@@ -741,7 +753,9 @@ class FightService:
         if f.duel:
             for x in f.fighters:
                 if x.alive and x.hp < 1:
+                    hp0 = x.hp
                     x.hp = 1
+                    facts.write(f, "heal", None, x, "restored", why="trial_called", figures={"hp": x.hp - hp0})   # (f810)
             note = self.sync(f)
             self.store.save_combat(None)
             minutes = max(1, math.ceil(f.round * combat.RULES["round_seconds"] / 60))

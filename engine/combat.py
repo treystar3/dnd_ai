@@ -1472,6 +1472,41 @@ def restore(combat: Combat | None, f: Fighter, amount: float, source: Fighter | 
     return f.hp - before
 
 
+def gain_mana(combat: Combat | None, f: Fighter, amount: float, why: str, source: Fighter | None = None) -> float:
+    """(f810) Mana got back in a fight (a kill's harvest, a siphon, a refund, a relic, pain turned to power): to its maximum, and its
+    fact. Returns what was gained."""
+    return _gain(combat, f, "mana", amount, why, source)
+
+
+def gain_stamina(combat: Combat | None, f: Fighter, amount: float, why: str, source: Fighter | None = None) -> float:
+    """(f810) Stamina got back in a fight (the round's momentum, a blow's, a perk's): to its maximum, and its fact."""
+    return _gain(combat, f, "stamina", amount, why, source)
+
+
+def _gain(combat, f, pool: str, amount: float, why: str, source) -> float:
+    before = getattr(f, pool)
+    setattr(f, pool, min(getattr(f, f"max_{pool}"), before + amount))
+    if combat is not None and getattr(f, pool) != before:
+        from engine import facts
+        facts.write(combat, "heal", source, f, "restored", what=why, figures={pool: getattr(f, pool) - before})
+    return getattr(f, pool) - before
+
+
+def paid(combat: Combat | None, f: Fighter, hp0: float, mana0: float, why: str, source: Fighter | None = None, line: str = "",
+         stamina0: float | None = None) -> None:
+    """(f810) Health, mana or stamina a fighter paid or was drained of outside the damage path (a blood price, a relic's drain, a
+    transfer, a stance's upkeep): its fact, from what they had before. The line, when the site writes one, rides on it."""
+    from engine import facts
+    figures = {k: v for k, v in (("hp", f.hp - hp0), ("mana", f.mana - mana0),
+                                 ("stamina", f.stamina - (f.stamina if stamina0 is None else stamina0))) if abs(v) >= 0.005}
+    if combat is None:
+        return
+    if figures:
+        facts.write(combat, "harm", source, f, "dealt", what=why, why="price", figures=figures, line=line)
+    else:
+        facts.say(combat, None, line)
+
+
 AS_SOURCE: Any = object()      # (f768) a harm's death is the kill of its source, unless the caller names another cause
 
 
@@ -1686,7 +1721,7 @@ def credit(combat: Combat, killer: Fighter | None, fallen: Fighter, rng: random.
     else:
         _sc.on_death(combat, fallen, killer)                # Reap, Pyre, Contagion: the marks that wait for death (f266, f268)
     if "soul_harvest" in A and killer.max_mana:
-        killer.mana = min(killer.max_mana, killer.mana + killer.max_mana * A["soul_harvest"] / 100)
+        gain_mana(combat, killer, killer.max_mana * A["soul_harvest"] / 100, "soul_harvest")    # (f810)
         tell(combat, f"something passes from the fallen into {who(killer)} (Soul Harvest)")
     if "triumph" in A:
         heal = round(killer.max_hp * A["triumph"] / 100)
@@ -1973,11 +2008,11 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         tell(combat, f"the perfect strike sets {whose(att)} blood singing (Bloodlust)")
     if att.side == "player" and att.max_stamina and label.startswith("attacks") and outcome != "graze":
         m = RULES["momentum"]["crit" if outcome == "crit" else "hit"]
-        att.stamina = min(att.max_stamina, att.stamina + pools.reference_pool("stamina", att.level) * m / 100)
+        gain_stamina(combat, att, pools.reference_pool("stamina", att.level) * m / 100, "momentum")          # (f810)
     if "ki_strike" in A and att.max_stamina and outcome != "graze":
-        att.stamina = min(att.max_stamina, att.stamina + att.max_stamina * A["ki_strike"] * (2 if outcome == "crit" else 1) / 100)
+        gain_stamina(combat, att, att.max_stamina * A["ki_strike"] * (2 if outcome == "crit" else 1) / 100, "ki_strike")   # (f810)
     if "battle_rhythm" in A and att.max_stamina:
-        att.stamina = min(att.max_stamina, att.stamina + att.max_stamina * A["battle_rhythm"] / 100)
+        gain_stamina(combat, att, att.max_stamina * A["battle_rhythm"] / 100, "battle_rhythm")               # (f810)
     if "vampiric" in A:
         heal = round(taken * A["vampiric"] / 100)
         if heal:
@@ -1993,9 +2028,9 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
                 restore(combat, att, heal)
                 tell(combat, f"the weapon drinks from the wound, and strength flows back into {who(att)}")        # (f419) no figure, no game word
         if att.max_mana:
-            att.mana = min(att.max_mana, att.mana + att.max_mana * bonus(att, "siphon_mana", always) / 100)
+            gain_mana(combat, att, att.max_mana * bonus(att, "siphon_mana", always) / 100, "siphon_mana")    # (f810)
         if att.max_stamina:
-            att.stamina = min(att.max_stamina, att.stamina + att.max_stamina * bonus(att, "siphon_stamina", always) / 100)
+            gain_stamina(combat, att, att.max_stamina * bonus(att, "siphon_stamina", always) / 100, "siphon_stamina")   # (f810)
         for stat, status, rounds, word in (("envenom_chance", "poisoned", 3, "envenomed"), ("ignite_chance", "burning", 3, "ignited"),
                                            ("jolt_chance", "stunned", 1, "jolted")):
             chance = bonus(att, stat, always)
@@ -2393,7 +2428,7 @@ def apply_rider(combat: Combat, att: Fighter, t: Fighter, move: Move, rng: rando
     if move.rider == "drain":
         if att.max_mana and att.alive:
             back = att.max_mana * AT.value(r["mana"], move.tier) / 100
-            att.mana = min(att.max_mana, att.mana + back)
+            gain_mana(combat, att, back, "drain")                 # (f810)
             tell(combat, f"{move.name} pulls {round(back)} mana back into {who(att)} ({r['label']})")
         return
     if not t or not in_fight(combat, t):
@@ -2508,10 +2543,15 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
             bf.engage(combat, att, aim)                   # stepping into the fight comes free with the strike
         if aim and not access.ok:                         # the action is spent getting there, and the ability is kept
             story = bf.approach(combat, att, aim) if access.can_approach else ""
-            combat.log.append(f"{att.name}: {access.why} ({move.name} is kept)")
+            from engine import facts
+            facts.write(combat, "ability", att, aim, "kept", what=move.id, why="out_of_reach",                # (f810) kept, not paid
+                        line=f"{att.name}: {access.why} ({move.name} is kept)")
             tell(combat, f"{who(att)} {vb(att, 'are', 'is')} {access.why}" + (f" - {who(att)} {story}" if story else ""))   # (f419) what is kept is the log's
             told_player(combat, att, "approach", foe=aim.name)
             return None
+    from engine import facts
+    act = None if again else facts.write(combat, "ability", att, target, "used", what=move.id)   # (f810) its fact, then what it cost
+    paid0 = (att.mana, att.stamina, att.hp)
     cost = cost_of(att, move, combat) if not again else 0
     body = stamina_part(att, move, combat) if not again else 0   # a channeled strike's stamina (f260)
     att.stamina -= body
@@ -2526,7 +2566,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
         att.mana = 0
         att.hp = max(1, att.hp - owed * am["overchannel"])
         att.counters["blood_cast"] = 1
-        combat.log.append(f"{att.name} pays {owed:.0f} mana in blood (Overchannel)")
+        facts.say(combat, act, f"{att.name} pays {owed:.0f} mana in blood (Overchannel)")
         tell(combat, f"{who(att)} {vb(att, 'have', 'has')} nothing left to give, so {vb(att, 'pay', 'pays')} in blood"
              + (", and the spell burns the hotter for it" if "overchannel" in att.mech_names else "") + " (Overchannel)")
     else:
@@ -2561,6 +2601,8 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
     if getattr(move, "cooldown_days", 0) and not again:
         att.cooldowns[move.id] = 10 ** 6                     # (f397) a named spell: once this fight, and the day is kept (spells.day_cast)
         att.counters["day_cast"] = list(att.counters.get("day_cast", [])) + [move.id]
+    facts.add_figures(act, {k: v for k, v in zip(("paid_mana", "paid_stamina", "paid_hp"), (att.mana - paid0[0], att.stamina - paid0[1],
+                                                                             att.hp - paid0[2])) if abs(v) >= 0.005})
     ranked = bool(getattr(move, "rank", 0)) and move.effect == "damage"
     if ranked:
         from engine import spells
@@ -2689,10 +2731,10 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
         att.hit_element = ""
     elif move.effect == "control" and move.maneuver:
         from engine import martial
-        martial.control(combat, att, move, target, rng)              # a maneuver, contested (engine/martial.py)
+        martial.control(combat, att, move, target, rng, act)         # a maneuver, contested (engine/martial.py)
     elif move.effect == "control" and move.expressions:
         from engine import spellcraft
-        spellcraft.control(combat, att, move, target, rng)          # what the element does, and no damage (engine/spellcraft.py)
+        spellcraft.control(combat, att, move, target, rng, act)     # what the element does, and no damage (engine/spellcraft.py)
     elif move.effect in ("control", "influence"):
         t = target or (enemies[0] if enemies else None)
         if t:
@@ -2700,7 +2742,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
                 (["charisma", "strength"] if move.effect == "influence" else att.weapon_attrs)
             grade = contest(att, t, power, rng)
             if grade == "none":
-                combat.log.append(f"{att.name} uses {move.name} on {t.name}: resisted")
+                facts.settle(combat, act, "resisted", f"{att.name} uses {move.name} on {t.name}: resisted")
                 tell(combat, f"{who(att)} {vb(att, 'turn', 'turns')} {move.name} on {who(t)}, but {vb(t, 'you shake', 'it shakes')} it off"
                      + (" - it has been worn down against them" if t.counters.get("controlled") or t.boss else ""))
             else:
@@ -2712,10 +2754,13 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
                     rounds = 1
                 if add_status(combat, t, status, rounds, att):
                     t.counters["controlled"] = t.counters.get("controlled", 0) + 1
-                    combat.log.append(f"{att.name} uses {move.name} on {t.name}: {status}" + (" (partial)" if grade == "partial" else ""))
+                    facts.settle(combat, act, "partial" if grade == "partial" else "used",
+                                 f"{att.name} uses {move.name} on {t.name}: {status}" + (" (partial)" if grade == "partial" else ""))
                     tell(combat, f"{who(att)} {vb(att, 'unleash', 'unleashes')} {move.name} on {who(t)}, and "
                          + (f"{who(t)} half shakes it off, but " if grade == "partial" else "") + f"{who(t)} "
                          f"{STATUS_WORDS[status][0 if t.side == 'player' else 1]}")
+                else:
+                    facts.settle(combat, act, "refused")                 # (f810) paid for, and turned aside (its stage's fact says how)
                 if move.rider:
                     apply_rider(combat, att, t, move, rng)
     elif move.effect == "buff":
@@ -2737,15 +2782,15 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
                                       "name": move.name, "kind": move.buff, "element": move.element or "fire", "from": att.id,
                                       "exprs": list(move.expressions) if move.buff == "imbue" else [], "etier": AT.imbue_strength()})
             if move.buff == "stoneform":
-                _fx.put_status(r, "slowed", max(r.statuses.get("slowed", 0), rounds + (1 if r is not att else 0)))   # the price of stone
+                _fx.put_raw(combat, r, "slowed", max(r.statuses.get("slowed", 0), rounds + (1 if r is not att else 0)), att, "stoneform")   # the price of stone
         text = AT.ability_buff_text(move)
         others = [r for r in (give or []) if r is not att]
         if not others:
-            combat.log.append(f"{att.name} uses {move.name}: {text}")
+            facts.say(combat, act, f"{att.name} uses {move.name}: {text}")
             tell(combat, f"{who(att)} {vb(att, 'wrap', 'wraps')} {'yourself' if att.side == 'player' else 'itself'} in {move.name}: {text}")
         else:
             names = " and ".join(who(r) for r in others) if len(others) <= 2 else f"{who(others[0])} and {len(others) - 1} more"
-            combat.log.append(f"{att.name} uses {move.name} on {', '.join(r.name for r in (give or []))}: {text}")
+            facts.say(combat, act, f"{att.name} uses {move.name} on {', '.join(r.name for r in (give or []))}: {text}")
             tell(combat, f"{who(att)} {vb(att, 'wrap', 'wraps')} {names}{' and yourself' if att in (give or []) and att.side == 'player' else ''} in "
                          f"{move.name}: {text}")
     elif move.effect == "defense":
@@ -2758,7 +2803,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
             mech["riposte"] = S_["counter"][move.tier]
         _fx.put_buff(att, move.id, {"rounds": S_["rounds"][move.tier], "mech": mech, "drain": 0, "collapse": "",
                                     "name": move.name, "kind": "stance"})
-        combat.log.append(f"{att.name} takes the {move.name} stance ({mech['stance']:.0f}% less damage, {S_['rounds'][move.tier]} rounds)")
+        facts.say(combat, act, f"{att.name} takes the {move.name} stance ({mech['stance']:.0f}% less damage, {S_['rounds'][move.tier]} rounds)")
         tell(combat, f"{who(att)} {vb(att, 'settle', 'settles')} into {move.name}: a guard {who(att)} {vb(att, 'can fight', 'can fight')} from"
              + (", answering any blow that misses" if "riposte" in mech else ""))
     elif move.effect == "mobility":
@@ -2766,7 +2811,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
         movement.resolve(combat, att, move, target, rng, give)        # only movement: no blow, no effect (engine/movement.py)
     elif move.effect == "healing":
         from engine import healing
-        healing.cast(combat, att, move, (give or [None])[0], rng)
+        healing.cast(combat, att, move, (give or [None])[0], rng, act)
     elif move.effect == "summon":
         from engine import summons
         if summons.form_of(move) != "bound" and not summons.mine(combat, att) and combat_perks.blood_summon(combat, att, move, rng):
@@ -2804,9 +2849,9 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
                 for a in pack:
                     _fx.put_buff(a, move.id, {"rounds": rounds, "mech": mech, "drain": 0, "collapse": "", "name": move.name, "kind": kind})
             tell(combat, f"{who(att)} {vb(att, 'give', 'gives')} the order - {AT.command_text(kind, move.tier)}")
-        combat.log.append(f"{att.name} uses {move.name}: {spec['label'].lower()}")
+        facts.say(combat, act, f"{att.name} uses {move.name}: {spec['label'].lower()}")
     else:
-        combat.log.append(f"{att.name} uses {move.name}: no clear effect in the fight")
+        facts.settle(combat, act, "no_effect", f"{att.name} uses {move.name}: no clear effect in the fight")
         tell(combat, f"{who(att)} {vb(att, 'try', 'tries')} {move.name}, but it changes little in the heat of the fight")
     if "attunement" in am and not again:
         att.counters["attune"] = min(5, att.counters.get("attune", 0) + 1)
@@ -2823,7 +2868,8 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
 
 def act_defend(combat: Combat, f: Fighter) -> None:
     f.defending = RULES["defend_percent"]["basic"]
-    combat.log.append(f"{f.name} defends")
+    from engine import facts
+    facts.write(combat, "guard", f, None, "defend", figures={"cut": f.defending}, line=f"{f.name} defends")    # (f810)
     tell(combat, f"{who(f)} {vb(f, 'set', 'sets')} {whose(f)} guard and {vb(f, 'wait', 'waits')}")
 
 
@@ -2875,25 +2921,29 @@ def act_move(combat: Combat, f: Fighter, how: str, target: Fighter | None) -> No
     if how == "high_ground":
         here = field.zones.get(f.zone_id) if field else None
         high = next((z for z in field.adjacent(f.zone_id) if field.zones[z].has("elevated")), None) if field else None
+        from engine import facts
         if here is not None and here.has("elevated"):
             bf.gain(f, "elevated")
+            facts.write(combat, "move", f, None, "high_ground", figures={"to": f.zone_id})       # (f810) up, in the zone it is in
         elif high:
             bf.enter_zone(combat, f, high)
         else:
-            combat.log.append(f"{f.name} looks for high ground, but there is none here")
+            facts.write(combat, "move", f, None, "none_here", line=f"{f.name} looks for high ground, but there is none here")   # (f810)
             tell(combat, f"{who(f)} {vb(f, 'look', 'looks')} for higher ground, but this place offers none")
             return
         combat.log.append(f"{f.name} takes the high ground")
         tell(combat, f"{who(f)} {vb(f, 'scramble', 'scrambles')} up to higher ground")
     elif how == "back":
         story = retreat(combat, f, streams.keyed("retreat", f.id, combat.serial, combat.round))   # (f501) its own die, never seeded by what was logged
-        combat.log.append(f"{f.name} falls back")
+        from engine import facts
+        facts.write(combat, "move", f, None, "fell_back", figures={"to": f.zone_id}, line=f"{f.name} falls back")    # (f810)
         tell(combat, f"{who(f)} {story}")
     else:
         tgt = target or (bf.closest(combat, f, combat.enemies()) if combat.enemies() else None)
         if tgt is not None:
             story = bf.approach(combat, f, tgt) or "presses in"
-            combat.log.append(f"{f.name} closes in")
+            from engine import facts
+            facts.write(combat, "move", f, tgt, "closed_in", figures={"to": f.zone_id}, line=f"{f.name} closes in")    # (f810)
             tell(combat, f"{who(f)} {story}")
 
 
@@ -3065,7 +3115,13 @@ def start_turn(f: Fighter, combat: Combat | None = None, rng: random.Random | No
         return False                                    # (f768, f769) one down or gone has no turn: nothing ticks, is told or is paid again
     fm = mechanics(f, combat)
     f.attacked_since_turn = False
+    if (f.defending or f.covering) and combat is not None:
+        from engine import facts
+        facts.write(combat, "guard", f, f.covering or None, "spent")      # (f810) a guard lasts until its own next turn
     f.defending = 0
+    if f.counter_move and combat is not None:
+        from engine import facts
+        facts.write(combat, "counter", f, None, "lapsed", what=f.counter_move.get("id", ""))   # (f810) it met no blow before this turn
     f.counter_move = {}                                 # a readied counter lasts until your own next turn
     f.covering = ""
     if f.shadow and combat is not None:
@@ -3077,7 +3133,7 @@ def start_turn(f: Fighter, combat: Combat | None = None, rng: random.Random | No
     if "exposed" in f.position_tags:
         f.position_tags.remove("exposed")
     if f.side == "player" and f.alive and f.max_stamina and combat is not None and combat.round > 1:
-        f.stamina = min(f.max_stamina, f.stamina + pools.reference_pool("stamina", f.level) * RULES["momentum"]["round"] / 100)
+        gain_stamina(combat, f, pools.reference_pool("stamina", f.level) * RULES["momentum"]["round"] / 100, "momentum")   # (f810)
     if f.buffs and combat is not None:
         for bid, b in list(f.buffs.items()):
             if b.get("kind") != "stance":
@@ -3091,14 +3147,16 @@ def start_turn(f: Fighter, combat: Combat | None = None, rng: random.Random | No
                 combat.log.append(f"{f.name}'s {b['name']} falters: no stamina left to hold it")
                 tell(combat, f"{whose(f)} {b['name']} falters - there is nothing left to hold it with")
             else:
+                stamina0 = f.stamina
                 f.stamina -= keep
+                paid(combat, f, f.hp, f.mana, "stance_upkeep", f, stamina0=stamina0)                     # (f810)
         from engine import relics
         from engine import healing as _heal
         _heal.on_turn_start(combat, f)
         relics.tick(combat, f)
     if "unyielding" in fm:
-        _fx.end_status(f, "stunned")
-        _fx.end_status(f, "prone")
+        _fx.lose(combat, f, "stunned", "unyielding")
+        _fx.lose(combat, f, "prone", "unyielding")
     if "regeneration" in fm and f.alive:                 # unraveled, it hurts instead (restore, f263)
         withered = 0.5 if "withered" in f.statuses else 1.0           # necrotic harm sours regeneration too (engine/healing.py)
         restore(combat, f, max(1, round(f.max_hp * fm["regeneration"] / 100 * withered)))
@@ -3128,7 +3186,7 @@ def start_turn(f: Fighter, combat: Combat | None = None, rng: random.Random | No
         return False                                    # (f768, f769) fallen or yielded at its turn's start (a curse): the turn is gone
     skip = "stunned" in f.statuses or "petrified" in f.statuses or bool(f.counters.get("cast_turn"))
     if "prone" in f.statuses and not skip:
-        _fx.end_status(f, "prone")
+        _fx.lose(combat, f, "prone", "stood_up")
         skip = True
     for s in list(f.statuses):
         if combat is not None and combat_perks.withering_holds(combat, f, s):
@@ -3138,8 +3196,8 @@ def start_turn(f: Fighter, combat: Combat | None = None, rng: random.Random | No
                 _fx.put_status(f, s, 1)
                 _fx.set_strength(f, s, [])
                 continue
-            _fx.end_status(f, s)
-            combat_perks.on_status_end(f, s)
+            _fx.lose(combat, f, s, "worn_off")
+            combat_perks.on_status_end(f, s, combat)
     for k in list(f.cooldowns):
         f.cooldowns[k] -= 1
         if f.cooldowns[k] <= 0:
@@ -3177,8 +3235,9 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
             combat_perks.turned_turn(combat, e, rng)
         return
     if "unaware" in e.statuses:                      # caught by surprise: the first round is the player's alone
-        _fx.end_status(e, "unaware")
-        combat.log.append(f"{e.name} is caught unaware")
+        from engine import facts
+        _fx.lose(combat, e, "unaware", "spent")
+        facts.write(combat, "turn_lost", e, None, "lost", why="unaware", line=f"{e.name} is caught unaware")    # (f810)
         tell(combat, f"{who(e)} has not yet understood what is happening")
         return
     if e.boss:
@@ -3186,7 +3245,9 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
         bosses.refresh(e)
     if not start_turn(e, combat, rng):
         if takes_turn(combat, e) and not e.counters.pop("cast_turn", None):
-            combat.log.append(f"{e.name} loses its turn")
+            from engine import facts
+            facts.write(combat, "turn_lost", e, None, "lost", why=next((s for s in ("stunned", "petrified") if s in e.statuses), "prone"),
+                        line=f"{e.name} loses its turn")                                                       # (f810)
             tell(combat, f"{who(e)} reels, unable to act")
         return
     pinned = {"slowed", "stunned", "prone", "grappled"} & set(e.statuses)
@@ -3211,7 +3272,8 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     if guards and rng.random() < GUARD_CHANCE:
         meant = target
         target = rng.choice(guards)
-        combat.log.append(f"{target.name} steps in front of {meant.name}")
+        from engine import facts
+        facts.write(combat, "guard", target, meant, "steps_in", line=f"{target.name} steps in front of {meant.name}")    # (f810)
         tell(combat, f"{who(target)} {vb(target, 'step', 'steps')} into the blow meant for " + ("you" if meant is combat.player else who(meant)))
     from engine import summons as _sm
     if target is combat.player and "concealed" in target.position_tags:
@@ -3219,7 +3281,8 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
         if seen:
             target = rng.choice(seen)                     # hidden: they go for someone they can see
         elif target.counters.get("vanished_round") == combat.round:
-            combat.log.append(f"{e.name} searches but cannot find {target.name}")
+            from engine import facts
+            facts.write(combat, "turn_lost", e, target, "lost", why="unseen", line=f"{e.name} searches but cannot find {target.name}")   # (f810)
             tell(combat, f"{who(e)} {vb(e, 'cast', 'casts')} about for you, but you are nowhere to be seen")   # the vanish buys one clean turn
             return
     target = _sm.redirect(combat, e, target, rng)          # a decoy draws the eye; a sentinel takes its caster's blows
@@ -3228,7 +3291,7 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
         tell(combat, f"{who(cover)} {vb(cover, 'take', 'takes')} the blow meant for {who(target)}")
         target = cover
     if "befuddled" in e.statuses:                    # its attack goes wide: at a random fighter, friend or foe
-        _fx.end_status(e, "befuddled")
+        _fx.lose(combat, e, "befuddled", "spent")
         mix = [f for f in combat.fighters if f.alive and f is not e and not f.fled]
         if mix:
             target = rng.choice(mix)
@@ -3238,7 +3301,8 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
                 apply_damage(combat, e, target, 1.0, f"attacks ({e.weapon_name})", rng)
                 return
     if "frightened" in e.statuses and _pressed(combat, e) != "engaged" and "grappled" not in e.statuses:
-        combat.log.append(f"{e.name} hangs back, afraid")
+        from engine import facts
+        facts.write(combat, "turn_lost", e, None, "lost", why="afraid", line=f"{e.name} hangs back, afraid")        # (f810)
         tell(combat, f"{who(e)} hangs back, afraid to come closer")
         return
     from engine import behaviors
@@ -3254,7 +3318,8 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
         if not access.can_approach:
             fallback = next((t for t in targets if bfd.attack_access(combat, e, t).ok), None)
             if fallback is None:
-                combat.log.append(f"{e.name} is {access.why}")
+                from engine import facts
+                facts.write(combat, "turn_lost", e, target, "lost", why="out_of_reach", line=f"{e.name} is {access.why}")   # (f810)
                 tell(combat, f"{who(e)} {vb(e, 'are', 'is')} {access.why}")
                 return
             target = fallback                             # held at the line: it turns on whoever holds it
@@ -3293,7 +3358,8 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     if telegraphs(e) and bfd.attack_access(combat, e, target).ok and \
             rng.random() < (1.0 if behaviors.beh(e, "relentless") else RULES["telegraph"]["chance"]):
         e.winding = {"target": target.id, "round": combat.round}
-        combat.log.append(f"{e.name} winds up a great blow at {target.name}")
+        from engine import facts
+        facts.write(combat, "winding", e, target, "begun", line=f"{e.name} winds up a great blow at {target.name}")      # (f810)
         tell(combat, f"{who(e)} {vb(e, 'draw', 'draws')} back for a crushing blow at {who(target)} - it lands next round unless something answers it")
         return
     if why:
@@ -3331,15 +3397,17 @@ def resolve_telegraph(combat: Combat, e: Fighter, rng: random.Random) -> None:
     """The wound-up blow lands, or finds air: gone if the target is down or out of reach (they read it and were not there - the brute
     is left open), taken by whoever interposed, otherwise it falls at full weight."""
     from engine import battlefield as bf
+    from engine import facts
     wound = e.winding
     e.winding = {}
     t = combat.get(wound.get("target", ""))
     if t is None or not t.alive or t.fled:
         leave_open(combat, e)
-        combat.log.append(f"{e.name}'s great blow finds nothing")
+        facts.write(combat, "winding", e, t, "missed", why="gone", line=f"{e.name}'s great blow finds nothing")      # (f810)
         tell(combat, f"the blow {who(e)} wound up falls on empty ground - {who(e)} {vb(e, 'are', 'is')} left open")
         return
     cover = coverer_for(combat, t)
+    meant = t
     if cover is not None:
         tell(combat, f"{who(cover)} {vb(cover, 'step', 'steps')} into the blow meant for {who(t)}")
         t = cover
@@ -3347,11 +3415,13 @@ def resolve_telegraph(combat: Combat, e: Fighter, rng: random.Random) -> None:
         and (t.pace != "slow" or "read_the_wind" in mechanics(t, combat))
     if stepped_out or not bf.attack_access(combat, e, t).ok:
         leave_open(combat, e)
-        combat.log.append(f"{e.name}'s great blow finds air: {t.name} is not there")
+        facts.write(combat, "winding", e, t, "missed", why="moved" if stepped_out else "out_of_reach",            # (f810)
+                    line=f"{e.name}'s great blow finds air: {t.name} is not there")
         tell(combat, f"the great blow falls where {who(t)} stood a moment ago and finds air - {who(e)} {vb(e, 'are', 'is')} wide open")
         return
     if e.reach not in ("ranged", "area"):
         bf.engage(combat, e, t)
+    facts.write(combat, "winding", e, t, "taken" if t is not meant else "landed", what=meant.id if t is not meant else "")   # (f810)
     tell(combat, f"the wound-up blow comes down on {who(t)} with everything behind it")
     apply_damage(combat, e, t, RULES["telegraph"]["multiplier"], "brings the great blow down on", rng, can_cleave=False)
 
@@ -3359,12 +3429,13 @@ def resolve_telegraph(combat: Combat, e: Fighter, rng: random.Random) -> None:
 def act_interpose(combat: Combat, f: Fighter, ally: Fighter | None) -> None:
     """Stand between a declared threat and an ally: until your next turn, blows aimed at them land on you, through your stance."""
     from engine import battlefield as bf
+    from engine import facts
     if ally is None or ally is f or ally.zone_id != f.zone_id:
-        combat.log.append(f"{f.name} looks to cover someone, but there is nobody there to cover")
+        facts.write(combat, "guard", f, None, "no_one", line=f"{f.name} looks to cover someone, but there is nobody there to cover")   # (f810)
         tell(combat, f"{who(f)} {vb(f, 'move', 'moves')} to shield an ally, but there is no one in reach to shield")
         return
     f.covering = ally.id
-    combat.log.append(f"{f.name} interposes: blows meant for {ally.name} land on them")
+    facts.write(combat, "guard", f, ally, "interpose", line=f"{f.name} interposes: blows meant for {ally.name} land on them")   # (f810)
     tell(combat, f"{who(f)} {vb(f, 'plant', 'plants')} {'yourself' if f.side == 'player' else 'itself'} between {who(ally)} and whatever comes")
 
 
@@ -3431,7 +3502,8 @@ def ally_turn(combat: Combat, a: Fighter, rng: random.Random) -> None:
         if summons.turn(combat, a, rng):
             return                                        # its form took the turn (a totem's pulse, a decoy, its time running out)
     if a.order == "hold":
-        combat.log.append(f"{a.name} holds back")
+        from engine import facts
+        facts.write(combat, "turn_lost", a, None, "lost", why="holding", line=f"{a.name} holds back")      # (f810)
         tell(combat, f"{who(a)} {vb(a, 'hold', 'holds')} back, as told")
         return
     if a.flaw == "fair_weather" and not a.flaw_used and a.hp < a.max_hp * 0.5 and any(e.level >= combat.player.level for e in combat.enemies()):
@@ -3439,7 +3511,8 @@ def ally_turn(combat: Combat, a: Fighter, rng: random.Random) -> None:
         F = quirks.Q["flaws"]["fair_weather"]
         if rng.randrange(100) < F["chance"]:
             a.flaw_used = True
-            combat.log.append(f"{a.name} hangs back")
+            from engine import facts
+            facts.write(combat, "turn_lost", a, None, "lost", why="fair_weather", line=f"{a.name} hangs back")      # (f810)
             tell(combat, F["line"].format(name=a.name.split()[0]))
             return
     from engine import techniques
@@ -3483,7 +3556,8 @@ def ally_turn(combat: Combat, a: Fighter, rng: random.Random) -> None:
             near = [e for e in enemies if e.id in a.engaged_with] or [e for e in enemies if bf.attack_access(combat, a, e).ok
                                                                        and a.reach in ("ranged", "area")]
             if not near:
-                combat.log.append(f"{a.name} keeps behind {combat.player.name}")
+                from engine import facts
+                facts.write(combat, "turn_lost", a, None, "lost", why="keeping_back", line=f"{a.name} keeps behind {combat.player.name}")  # (f810)
                 tell(combat, f"{who(a)} {vb(a, 'keep', 'keeps')} behind {who(combat.player)}, as told")
                 return
             target, access = near[0], bf.attack_access(combat, a, near[0])
@@ -3641,7 +3715,7 @@ def surprise(combat: Combat) -> list:
     """The player got close unseen: every enemy that can be surprised is caught unaware. Returns those caught."""
     caught = [e for e in combat.enemies() if can_surprise(e)]
     for e in caught:
-        _fx.put_status(e, "unaware", 1)
+        _fx.put_raw(combat, e, "unaware", 1, why="surprise")
     return caught
 
 
@@ -3651,7 +3725,7 @@ def opening(combat: Combat, rng: random.Random) -> None:
     p = combat.player
     for e in combat.enemies():
         if "unaware" in e.statuses and not can_surprise(e):      # a boss is never caught off its guard (f248)
-            _fx.end_status(e, "unaware")
+            _fx.lose(combat, e, "unaware", "never_off_guard")
             tell(combat, f"{who(e)} was never off its guard")
     pm = mechanics(p, combat)
     if "barrier" in pm:

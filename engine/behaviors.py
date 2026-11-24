@@ -270,7 +270,9 @@ def after_hit(combat, e, target, landed: bool, rng: random.Random) -> None:
         C.tell(combat, f"{C.whose(e)} touch eats at {C.whose(target)} armor")
     d = beh(e, "drain")
     if d and target.max_stamina:
+        stamina0 = target.stamina
         target.stamina = max(0, target.stamina - target.max_stamina * d / 100)
+        C.paid(combat, target, target.hp, target.mana, "drain", e, stamina0=stamina0)           # (f810) what the touch took
         C.tell(combat, f"{C.whose(target)} strength drains away under {C.whose(e)} touch")
 
 

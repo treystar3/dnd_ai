@@ -107,11 +107,13 @@ def ready(a: C.Fighter, t: dict) -> bool:
     return a.cooldowns.get(t["id"], 0) <= 0
 
 
-def spend(a: C.Fighter, t: dict) -> None:
+def spend(a: C.Fighter, t: dict, combat=None) -> None:
     if t["does"] in SPELLS:
         return                                                    # the engine paid for the spell and set its cooldown
     if t["does"] == "bless" and a.max_mana:
+        mana0 = a.mana
         a.mana = max(0.0, a.mana - spells.buff_mana(a.level))
+        C.paid(combat, a, a.hp, mana0, t["id"], a)                       # (f810) the blessing's cost
     a.cooldowns[t["id"]] = int(t.get("cooldown", 0)) + 1           # the round it is used counts, as for every ability
 
 
@@ -119,7 +121,7 @@ def support(combat: C.Combat, a: C.Fighter, rng: random.Random) -> bool:
     """A heal, a blessing or a shield, when one is ready and called for. True if it took the hire's turn."""
     for t in kit(a.ally_role):
         if t["does"] in SUPPORT and ready(a, t) and DOES[t["does"]](combat, a, t, rng):
-            spend(a, t)
+            spend(a, t, combat)
             return True
     return False
 
@@ -128,7 +130,7 @@ def offence(combat: C.Combat, a: C.Fighter, target: C.Fighter, mult: float, rng:
     """A technique at the foe in reach, when one is ready and fits. True if it took the hire's turn."""
     for t in kit(a.ally_role):
         if t["does"] in OFFENCE and ready(a, t) and DOES[t["does"]](combat, a, t, rng, target=target, mult=mult):
-            spend(a, t)
+            spend(a, t, combat)
             return True
     return False
 
@@ -209,7 +211,9 @@ def _guard(combat, a, t, rng, **_) -> bool:
     if not combat.enemies():
         return False
     a.covering = p.id
-    combat.log.append(f"{a.name} uses {t['name']}: blows meant for {p.name} land on them")
+    from engine import facts
+    facts.write(combat, "guard", a, p, "interpose", what=t["id"],                                          # (f810) the guard's fact
+                line=f"{a.name} uses {t['name']}: blows meant for {p.name} land on them")
     C.tell(combat, f"{C.who(a)} {C.vb(a, 'plant', 'plants')} a shield in front of you, and whatever comes for you will have to go through "
                    f"{'you' if a.side == 'player' else 'them'} first ({t['name']})")
     return True
