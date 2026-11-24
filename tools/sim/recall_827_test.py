@@ -152,7 +152,7 @@ ROWS = [  # (kind, words, subject, source, about, the way it is held with the ch
     ("knows", "The east road's toll was raised without the reeve's word.", "", "self", "thread:none_827:0", "first_hand"),
     ("knows", 'Something heard from a drover: "The toll was raised in secret."', "", "heard", "thread:none_827:1", "heard_someone"),
     ("told", "Overheard at the ford: the stranger paid in old coin.", ACT, "heard", "", "heard_someone"),
-    ("knows", "Rumour has it there is a cut seal, and that it points to the miller.", "", "self", "thread:none_827:2", "first_hand"),
+    ("knows", "Rumour has it there is a cut seal, and that it points to the miller.", "", None, "thread:seal_827:0", "heard_someone"),
     ("told", "The stranger has me believing it now.", ACT, ACT, "act:h", "them"),
     ("told", "The fourth traveller says the stranger limps.", ACT, "fourth_827", "", "someone"),
     ("heard", "I heard the fourth traveller say the stranger limps badly.", ACT, "fourth_827", "", "heard_someone"),
@@ -172,7 +172,15 @@ ROWS = [  # (kind, words, subject, source, about, the way it is held with the ch
     ("heard", "I heard a third traveller say the stranger sings at night.", ACT, THIRD, "", "heard_someone"),
     ("own_life", "I mended the hall's roof in the spring.", "", "self", "", "first_hand"),
 ]
+from engine import matters
+store.save_npc(H)
 for kind, words, subject, source, about, _ in ROWS:
+    if source is None:                                      # (f831) a clue held from hearsay evidence, through its writer
+        matters.hold(store, {"id": about.split(":")[1], "clues": [{"text": words, "certainty": "hearsay"}]}, 0, H.id, ws.minutes)
+H = store.load_npc(H.id)
+for kind, words, subject, source, about, _ in ROWS:
+    if source is None:
+        continue
     memory.keep(H, words, day=day, turn=-1, kind=kind, subject=subject, source=source, about=about, minute=ws.minutes)
 store.save_npc(H)
 WANT = {memory.render(memory.strip_relative(w) if k in memory.CLAIMS else w): way for k, w, _, _, _, way in ROWS}
@@ -201,9 +209,9 @@ check_that("...a townsperson of another community and a character they never lea
 check_that("a clue overheard on the road (a knows row from 'heard', the engine's mark for words overheard from someone not kept by id, "
            "scenes/road_actions.py) reads as heard said by someone, never as told; so does any claim kept from that mark",
            lambda: by_w("Something heard from a drover") == ("heard_someone", "") and by_w("Overheard at the ford") == ("heard_someone", ""))
-check_that("known and left, the writer records it so: a clue held from hearsay evidence (knows, kept from themselves: "
-           "engine/situation_parts.py through engine/matters.py hold) reads first hand",
-           lambda: by_w("Rumour has it there is a cut seal") == ("first_hand", ""))
+check_that("(f831) a clue held from hearsay evidence (knows, kept by engine/matters.py hold with the engine's mark for words overheard) "
+           "reads as heard said by someone, never first hand",
+           lambda: by_w("Rumour has it there is a cut seal") == ("heard_someone", ""))
 check_that("known and left, the writer records it so: a ruling's belief row (told, from the actor: engine/act.py) reads as told by them, "
            "whether or not anything was said", lambda: by_w("has me believing it now") == ("them", ""))
 check_that("a name that would break the line (a colon or a bracket, words the model wrote) is not given: the row reads as from someone, "

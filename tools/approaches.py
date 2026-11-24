@@ -1101,6 +1101,9 @@ def told_by(source: str, names: dict, acting: str) -> str:
         return "seen or lived by them"
     if source == acting:
         return "the character"
+    from engine import memory
+    if source in memory.OVERHEARD:                        # (f831) the engine's mark for words overheard names no person
+        return "overheard, from no one kept"
     return {"town": "the town's talk", "guild": "the guild's word"}.get(source) or names.get(source, source)
 
 

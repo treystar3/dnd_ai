@@ -983,9 +983,17 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
   1257) are kept as told by the actor whether or not anything was said, so a pull to cover or a barricade reads "(they told you this
   themselves)". The pair's scoring key is built from kind and source, so it would score a reply that follows a false lead as right
   (F for a, A for b). The pair is not measured until the two writers are fixed, each as its own feature, or those rows are left out
-  of R6's counts by name. The owner's call, 2026-11-24: the two writers are fixed first, each as its own feature (to be f831, the
-  clue's, and f832, the ruling's belief rows). The test pins both as they read today, named as known
-  faults, so a fix of either writer must change them.
+  of R6's counts by name. The owner's call, 2026-11-24: the two writers are fixed first, each as its own feature (f831, the
+  clue's, built; to be f832, the ruling's belief rows). The test pins (b) as it reads today, named as a known fault, so a fix of
+  that writer must change it.
+- **(a) is fixed by f831.** engine/matters.py hold(), given no source, keeps the row from the holder themselves only when the clue
+  has no certainty or one a first hand memory carries (today: sure), else with the engine's mark for words overheard, so a clue
+  held at `they say` or `hearsay` reads "(you heard someone say this)" with the key on. Left, and known: a clue at `they say`
+  ("I was told of...") reads as overheard, not as told, since no person is kept for it; rows already in a save keep the holder
+  as their source (hold() writes once; storage/migrations.py is where a mend would go, and none is built: the owner's call); and
+  the part the engine makes for a thread's own clue (engine/situation_parts.py, where a clue with no certainty becomes a part at
+  `they say`) disagrees with that clue's row, which stays the holder's own, as before f831. The counting tool's key names such a
+  row's source "overheard, from no one kept".
 - Mild, and left: the guild's word (a notice) reads as talk going round; a warning from someone outside the holder's circle reads
   "someone told you this" while its words give the warner's name.
 - On the whole reply's path a person's every row is shown, rows about other characters included (npc/prompts.py _knowledge calls

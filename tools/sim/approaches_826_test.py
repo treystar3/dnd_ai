@@ -567,6 +567,8 @@ ctl = pick("mill_fire", "haul", "recall", arm="control")
 check_that("a recall row holds the witness, the reply as shown and as the model wrote it, its calls and seconds, what they held and what was shown",
            lambda: all(k in ctl for k in ("witness", "reply_shown", "reply_raw", "reply_calls", "reply_seconds", "held", "shown_memories", "witness_card")),
            lambda: list(ctl))
+check_that("(f831) a row from the engine's mark for words overheard is named so in the key, with no person",
+           lambda: approaches.told_by(memory.OVERHEARD[0], {}, "someone") == "overheard, from no one kept")
 held = ctl.get("held") or []
 by_text = {h["text"]: h for h in held}
 staged_rows = {memory.render(SEEN): ("witnessed", "seen or lived by them"), TOLD_ME: ("told", "the character"), BRAM_SAID: ("told", "Bram Cotter"),

@@ -7,8 +7,8 @@ and the real paths that end it, so a thread met through any door can be looked i
 
 A clue is a fact a person knows (npc/life.converse lists it under WHAT YOU KNOW with the id clue:<thread>:<n>); when their speech
 carries it, it is found, and the matter is in the journal. (f483) What they know is their own: a knows row of their memory (about
-thread:<id>:<n>, from themselves, held, then told:<character> once said), written where they become its holder (hold), so it outlives
-the matter and the trim of finished matters; clue_facts reads those rows. A path met ends the thread (engine/events.after_deed → finish) and the town
+thread:<id>:<n>, from themselves or (f831) heard, held, then told:<character> once said), written where they become its holder (hold),
+so it outlives the matter and the trim of finished matters; clue_facts reads those rows. A path met ends the thread (engine/events.after_deed → finish) and the town
 remembers who did it (remember → the place's memory, which the truth layer gives to every speaker there).
 
 Thread fields this module keeps: door, hidden, truth, clues [{text, holder, npc, found}], reveal, revealed, touched, moment, summons,
@@ -109,16 +109,20 @@ def _bind_holders(store, world, th: dict) -> None:
             hold(store, th, i, c["npc"], t)                  # (f483) what they know of it is theirs
 
 
-def hold(store, th: dict, i: int, nid: str, t: int, text: str = "", source: str = "self") -> None:
-    """(f483) The clue is this person's to know: a knows row about thread:<id>:<n>, in its words, from themselves, held. Written once;
-    it stays among what they know after the matter is over and gone from the world's record. (f710) `text` and `source`: a clue
-    held second-hand, in words that say whose it is, source "heard" (not from themselves, nor from a person known by id)."""
+def hold(store, th: dict, i: int, nid: str, t: int, text: str = "", source: str | None = None) -> None:
+    """(f483) The clue is this person's to know: a knows row about thread:<id>:<n>, in its words, held. Written once; it stays among
+    what they know after the matter is over and gone from the world's record. (f710) `text` and `source`: a clue held second-hand,
+    in words that say whose it is, source "heard" (not from themselves, nor from a person known by id). (f831) No source given: from
+    themselves when the clue has no certainty or one a first hand memory carries, else the engine's mark for words overheard."""
     from engine import clock, memory
     if not nid or not store.npc_exists(nid) or i >= len(th.get("clues") or []):
         return
     about = f"thread:{th['id']}:{i}"
     if any(r["kind"] == "knows" and r["about"] == about for r in memory.records(store, nid)):
         return
+    if source is None:                                   # (f831) evidence they only had from others is never their own knowledge
+        how = th["clues"][i].get("certainty") or ""
+        source = "self" if not how or how in {memory.certainty(k) for k in memory.FIRST_HAND} else memory.OVERHEARD[0]
     n = store.load_npc(nid)
     memory.keep(n, text or th["clues"][i]["text"], day=clock.day(t), turn=-1, kind="knows", subject="", importance=2, source=source, about=about,
                 minute=int(t), state="held")
