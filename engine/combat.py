@@ -3118,6 +3118,16 @@ def went(combat: Combat, f: Fighter, w) -> None:
          f"{'across ' if w.by == 'hard' else ''}to {name}")
 
 
+WAYS_OUT = ("flee", "talk")                  # (f847) the ways out a fight may forbid: running, and talking the foes down
+
+
+def way_barred(combat: Combat, kind: str) -> bool:
+    """(f847) The one place that says whether this fight forbids a way out, a rule of the fight known before it is tried: her fights,
+    the first hunt and the troll, forbid a flight and words at the foes (the owner: her tutorial goes through the motions). The pane
+    says the flight's, the scene refuses either when typed, and the service never runs one."""
+    return kind in WAYS_OUT and bool(combat.mentor or combat.mentor_troll)
+
+
 def flee_chance(combat: Combat, p: Fighter) -> float:
     """(f809) The odds that this player fighter gets away."""
     fr = RULES["flee"]

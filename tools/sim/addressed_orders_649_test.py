@@ -168,7 +168,7 @@ for line in ("Kennard ducks and I strike wolf 1 with Twin Hammer Strike.", "Kenn
 NOTES = []
 uc.put("note", lambda m, *a, **k: NOTES.append(str(m)))
 sc.interpret = lambda text: None
-sc.act = lambda intent, text: None
+sc.act = lambda intent, text, who="": None
 sc.ws = type("WS", (), {"store": type("S", (), {"save_combat": lambda self, x: None})(), "combat": None})()
 f.round += 1
 sc.turn("Kennard, fall back! Raerei, heal Almund!")

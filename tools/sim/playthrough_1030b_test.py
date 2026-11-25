@@ -50,7 +50,7 @@ check("'heal yourself' is a heal order for the healer's own wounds", kind == "he
 acted = []
 sc.interpret = lambda text: types.SimpleNamespace(kind="ability", text=text)
 real_act = sc.act
-sc.act = lambda intent, text: acted.append(text)
+sc.act = lambda intent, text, who="": acted.append(text)
 NOTES.clear()
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):

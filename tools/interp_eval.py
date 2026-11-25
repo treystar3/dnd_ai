@@ -366,7 +366,7 @@ class Bench:
         self.notes.clear()
         sc.give_orders = lambda who, kind, target: rec["orders"].append({"told": [a.id for a in who], "kind": kind, "target": target}) or True
 
-        def act(intent, text):
+        def act(intent, text, who=""):
             """The steps scene.act takes before the round (the power for outside a fight, a consumable, the refusal of a move, the foe the
             words name), by the scene's own methods; the round itself, with its dice, is not played."""
             away = sc.outside_ability(intent, text)

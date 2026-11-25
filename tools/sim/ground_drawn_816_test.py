@@ -350,6 +350,15 @@ try:
     on, held = types.SimpleNamespace(mentor_known={"player": "Maren Holt"}), types.SimpleNamespace(what="mentor_floor")
     wolf, me = types.SimpleNamespace(name="wolf 1"), types.SimpleNamespace(id="player")
     reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(damage.held_line(on, held, wolf, me, "a bite", n, "bite") for n in (4, 0))))
+    from scenes import combat_scene as _cs                          # (f847) a flight typed in a fight that cannot be fled, refused
+    noted, barred = [], _cs.CombatScene.__new__(_cs.CombatScene)
+    barred.fight = combat.Combat(fighters=[], mentor=True, mentor_troll=True)
+    real_console, _cs.console = _cs.console, types.SimpleNamespace(note=lambda m, *a, **k: noted.append(str(m)))   # before the gate (f848)
+    try:
+        barred.barred(types.SimpleNamespace(kind="flee"), "I run", "player")
+    finally:
+        _cs.console = real_console
+    reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(noted)))
 finally:
     GW.P = REAL_P
 missing = sorted((set(GW.SLOTS) - reached))

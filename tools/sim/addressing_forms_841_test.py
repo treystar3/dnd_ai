@@ -242,7 +242,7 @@ def turned_in_fight(line):
     s, allies = fight()
     seen = []
     s.interpret = lambda text: seen.append(("read", text)) or "INTENT"
-    s.act = lambda intent, text: seen.append(("act", text))
+    s.act = lambda intent, text, who="": seen.append(("act", text))
     s.ws = types.SimpleNamespace(store=types.SimpleNamespace(save_combat=lambda x: None), combat=None)
     s.give_orders = lambda who_, kind, target: seen.append(("order", [a.name.split()[0] for a in who_], kind, target)) or True
     s.turn(line)

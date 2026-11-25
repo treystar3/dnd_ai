@@ -418,9 +418,46 @@ first hunt played blind again by two testers, their claims checked against the r
       the places' "ironvein_guild" to "ironvein guild"), nothing a player saw, and two older tests caught it at the first
       full suite. Those fields are declared by hand (console.HANDLES_OF); a new one would be mended unseen until a test or
       the page read it.
+17. H2 as it was built (f847): the first hunt's rules, and who a line in a fight is said to. Each is the owner's to
+    keep or change.
+    - *Asked to fight, she refuses in any fight she stands by* at the hunt and harvest stages, in one of the two approved
+      lines, "Maren, heal me" included, though she tosses draughts.
+    - *Which lines count as asking her to fight.* One of the fight's order words opening what is said to her, or after a
+      "you", unless the line itself shows otherwise: its object is hers ("guard your tongue"), it is a question, or its
+      object is a thing the character carries ("take this draught"). No list of foe words. Known misses, all free either
+      way. Refused though no ask: "Maren, take my thanks", "take a breath, I've got this", "hit me with some advice",
+      "take a look at my leg", "grab a seat", "kill time with me after this", "cover for me at the guild later",
+      "you shoot like my uncle", and "take this draught" with none carried. Her talk though an ask: "get the big one",
+      "finish it off", "smash that one" (their verbs, or their order, are in no list).
+    - *Whose a talk said to no one is, in a fight:* the rule of item 11, in the fight as outside it. In her fights a talk
+      that rule gives to no one of hers, and no hire's name takes, is words at the foes and gets her line about them not
+      listening, free. So "What now?" is answered by her in the hunt, where nobody else stands; said after a word to a
+      townsperson standing by, it gets the line about the wolves. Never a parley: before f847 such a line in the troll
+      fight rolled one, and a success would have sent the troll from the fight.
+    - *Someone standing by answers and nothing changes hands:* no goods, coin or key item, no work handed in, no secret
+      given up, no round and no time. What any talk moves still moves: facts and names said are learned and overheard, a
+      clue goes in the journal, a situation's terms are heard, an offer is recorded, a request left without a yes is let
+      go, regard and memory move, the open talk becomes theirs (so the next talk said to no one is theirs, not hers), and
+      a person told to go goes. Whether the whole talk road (hand-ins, gifts, secrets) should run mid-fight is the owner's.
+    - *The troll's flight shows the pane's line.* Her own line for it (data/world/mentor.yaml troll_combat.no_run) has
+      never reached a player and waits to be read; troll_combat.run_fail and act_flee_blocked stay in data and code,
+      reached by no road now.
+    - *Her older refusals* (no_run, no_talk, the troll's no_talk) are still put in her words by the model as she says
+      them; only the two new pools are shown exactly as written.
+    - *Left as they were:* in "Maren, cover me while I go for the big one" the player's deed runs and her part is dropped
+      without a word; "Hey Maren take the left wolf" (no comma, item 15) is the fight's reader's and spends the round; a
+      parley the reader returns as an improvised act ("I throw down my sword and beg") is played as a round.
 
 ## Found on the way, not this step's
 
+- Outside Maren's fights, a talk the reader aims at a person present, in a line that names no one, is turned on the closest
+  foe as a parley ("Keep your head down." meant for Odo, in a plain fight in town: "Wolf 1 cannot be reasoned with"). With a
+  foe that speaks it would roll. Older than f847, which closes it in her fights only (probed on 05708b8 with and without it).
+- tools/sim/mentor_test.py's check of a plea to the wolf held only while her line of refusal fell on the first of her two;
+  the pool rotates. f847 lets it take either.
+- A test that stands in for a scene's world by a bare object goes on working only while the fight asks it nothing new:
+  f847's builder first reached two of the world's readings through getattr for such stand-ins' sake; both now call the world
+  directly, and the ten tests with stand-ins pass.
 - A request to a model carried a broken stage direction for a speaker shown by a label: the clerk exchange's frame read
   "(the leans on the counter.)" for a clerk with no name. f848 says a gesture of a label whole, so the request now reads "(The
   guild clerk leans on the counter.)" (f848).

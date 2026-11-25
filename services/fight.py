@@ -28,7 +28,6 @@ from engine import accessories, bosses, clock, combat, death, entities, inventor
 from engine import asked, battlefield, combat_improv, combat_perks, parley
 from engine import effects, facts
 from engine import field as field_rules
-from engine import mentor as mentor_rules
 from engine import party as party_rules
 from engine.domain_events import FightBegun, FightEnded, PlayerFell, RoundFought, current
 
@@ -416,6 +415,9 @@ class FightService:
         why = self.refused(f, intent)
         if why:                                           # (f814) a move the fighter cannot make: said, and no round is played
             return RoundOutcome("refused", [why], [])
+        if intent.kind in combat.WAYS_OUT and combat.way_barred(f, intent.kind):   # (f847) a way out the fight forbids is never tried
+            from engine import ground_words                    # the flight's reason is the pane's line; words' is the scene's to say (hers)
+            return RoundOutcome("refused", [ground_words.say("no_flight")] if intent.kind == "flee" else [], [])
         if f.mentor and self.mentor_label is not None:    # (f842) every round's door: who she is to each one fighting, by the cast
             f.mentor_known = {fi.id: self.mentor_label(c.id) for c, fi in self.cast(f)}
         notes: list[str] = []
@@ -457,11 +459,8 @@ class FightService:
             combat.act_defend(f, p)
         elif intent.kind == "interpose":
             combat.act_interpose(f, p, self.ward_for(f, intent, p))
-        elif intent.kind == "flee":
-            if f.mentor_troll:                             # the scripted troll: the attempt is made, and it fails, in her words
-                combat.act_flee_blocked(f, mentor_rules.line_from(self.player, mentor_rules.M["troll_combat"]["run_fail"], self.now()), p)
-            else:
-                combat.act_flee(f, self.dice, p)
+        elif intent.kind == "flee":                       # (f847) a fight that forbids it never comes here (way_barred, above)
+            combat.act_flee(f, self.dice, p)
         elif intent.kind == "tame":
             c = self.player.character
             binder = taming.binder(c) if not c.uses_companions else None

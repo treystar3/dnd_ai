@@ -303,7 +303,7 @@ told = " ".join(s["text"] for r in rows for s in r.get("shown", []))
 figs = [int(x) for x in re.findall(r"\((?:graze, |critical, )?(\d+) damage\)", told)]
 check("the turn's record shows the held bites' figures as taken: none above the 8 the player could lose", rows and figs and max(figs) <= 8, (figs, told[-600:]))
 
-# every round's door (services/fight.py round): a resumed fight's round and a talk round rewrite her names too
+# every round's door (services/fight.py round): a resumed fight's round and one asked of the service rewrite her names too
 if w.combat:
     w.combat = CombatScene.resume(w, w.combat.to_json())
     w.combat.fight.mentor_known = {}
@@ -314,8 +314,11 @@ if w.combat:
     ft = w.combat.fight
     ft.mentor_known = {}
     svc = service_of(w, random.Random(3))
-    svc.round(ft, RoundIntent(kind="talk", target=ft.enemies()[0].id, words="easy now"))
-    check("a talk round goes through the same door", ft.mentor_known == {"player": label}, ft.mentor_known)
+    out = svc.round(ft, RoundIntent(kind="talk", target=ft.enemies()[0].id, words="easy now"))
+    check("words at the foes in her fight are refused before any round (f847), so they pass no door",
+          out.kind == "refused" and ft.mentor_known == {}, (out.kind, ft.mentor_known))
+    svc.round(ft, RoundIntent(kind="defend", words="I set my guard"))
+    check("a round asked of the service goes through the same door", ft.mentor_known == {"player": label}, ft.mentor_known)
 
 # ---- 6. rule 8: a second character beside the first is the one hit and held, named with her as they know her
 second = simlib.stood_beside(w, "second", mentor={})

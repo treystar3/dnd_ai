@@ -1104,6 +1104,7 @@ def check() -> list[str]:
     bad += model_problems()                                            # (f527) the model ids name the server's files
     bad += world_caps_problems()                                       # (f589) what the world's state keeps of each list
     bad += mentor_caps_problems()                                      # (f840) the places her reminder is kept as said in
+    bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
     bad += audit_log_problems()                                        # (f779) the audit folder's window, and a session file's ceiling
     bad += endings_problems()                                          # (f598) how a matter's ending is told and paid
     from engine import told
@@ -1184,6 +1185,23 @@ def mentor_caps_problems(MEM: dict | None = None, MT: dict | None = None) -> lis
                      ("mentor.yaml board_step.remind_after", (MT.get("board_step") or {}).get("remind_after"))):
         if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
             out.append(f"{where}: needs a whole number above 0 (got {v!r})")
+    return out
+
+
+HUNT_LINES = ("no_run", "no_talk", "yours", "no_fight")
+
+
+def hunt_lines_problems(MT: dict | None = None) -> list[str]:
+    """(f847) What she says of the first hunt's rules (mentor.yaml lessons): why there is no running and no talking to the wolves, that
+    the hunt is the player's, and her answer when asked to fight it for them; each a list of lines, none empty, none dashed."""
+    MT = _load("data/world/mentor.yaml") if MT is None else MT
+    out = []
+    for k in HUNT_LINES:
+        v = (MT.get("lessons") or {}).get(k)
+        if not (isinstance(v, list) and v and all(isinstance(x, str) and x.strip() for x in v)):
+            out.append(f"mentor.yaml lessons.{k}: needs her lines, a list of them, none empty")
+        elif any(DASHED.search(x) for x in v):
+            out.append(f"mentor.yaml lessons.{k}: a dash in words the player reads (owner's rule)")
     return out
 
 

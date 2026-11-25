@@ -370,8 +370,8 @@ if slots:
     except slots.NothingToSay:
         check("line_from: NothingToSay when the list empties", True)
 
-# ---- what a second character's flight from the troll is told today (services/fight.py): the fight holds the second's character but
-# not their record, and line_from turns the record's rotation, so the line comes from the scene's own record (rule 2, pinned)
+# ---- (f847) a second character's flight from the troll, asked of the service: never tried (way_barred), so run_fail and
+# act_flee_blocked are reached by no road, and no record's rotation turns
 from engine import battlefield_builder as _bb, combat as _C
 from scenes import combat_scene as _cs
 from services.fight import FightSpec, RoundIntent
@@ -394,9 +394,9 @@ try:
     svc.round(fight, RoundIntent(kind="flee", actor="p2", words="I run"))
 finally:
     _C.act_flee_blocked = real_blocked
-check("(pinned) a second character's flight from the troll is told a run_fail line, turned on the scene's own record",
-      BLOCKED and BLOCKED[0][0] == "p2" and BLOCKED[0][1] in mentor.M["troll_combat"]["run_fail"]
-      and ws.player.mentor.get("said", {}).get("_from") == from_before + 1, (BLOCKED, ws.player.mentor.get("said")))
+check("(f847) a second character's flight from the troll is refused by the service before it is tried: no run_fail line, no rotation",
+      not BLOCKED and not [x for x in fight.facts if x.kind == "flight"]
+      and ws.player.mentor.get("said", {}).get("_from", 0) == from_before, (BLOCKED, ws.player.mentor.get("said")))
 
 # ---- every key slots.yaml says is read through the filler is read only there: a scan of the game's code
 import ast, yaml

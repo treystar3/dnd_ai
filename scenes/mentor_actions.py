@@ -41,15 +41,16 @@ class MentorActions:
         rec = self.player_of(who) if who else self.player
         return NAME if rec.mentor.get("introduced") else M["unnamed"]
 
-    def mentor_show(self, speech: str, reply_to: str = "", gesture: str = "") -> None:
+    def mentor_show(self, speech: str, reply_to: str = "", gesture: str = "", who: str = "") -> None:
         """Her words on the page the way anyone else's are (f274): the narrator frames them with what she is doing as she speaks, a
         sentence or two before and after (scenes/world.py narrate_dialogue), under her label. Without the narrator, the words alone.
         (f374) Like anyone else's, a frame is the exception (f347): her first words, the first in each stage of the lesson in each place,
         and the first once she has stopped weighing a stranger. The first playthrough framed every line she said, thirty frames in half
-        an hour, and her hands went to the pommel and her weight shifted in a third of them."""
-        label = self.mentor_label()
+        an hour, and her hands went to the pommel and her weight shifted in a third of them. (f847) who: the character she says it to
+        (the acting one when none is named), whose knowing of her names her."""
+        label = self.mentor_label(who)
         speech = speech.strip()
-        introduced = bool(self.player.mentor.get("introduced"))
+        introduced = bool(self.player_of(who or self.acting).mentor.get("introduced"))
         moment = f"maren:{mentor.stage(self.player) or 'meeting'}:{introduced}"
         narrated = actor.prefs().dialogue and getattr(config, "VOICED_MENTOR", True) and not self.combat
         if narrated and moment in self.__dict__.setdefault("_framed_here", set()):         # (a new place clears it: scenes/world.py enter)
@@ -122,7 +123,7 @@ class MentorActions:
             else:
                 said.append(voiced[n])
                 n += 1
-        self.mentor_show("\n".join(said), reply_to)
+        self.mentor_show("\n".join(said), reply_to, who=who)
         mentor.remember_said(self.player_of(who or self.acting), " ".join(said), at=self.mentor_at())
 
     def mentor_speak(self, points: list[str], beat: str, must=(), reply_to: str = "", ends: str = "", ends_question: bool = False,
@@ -140,7 +141,7 @@ class MentorActions:
                          validation_context={"material": points, "must": list(must), "ends_question": ends_question, "ranks": ranks})
         except LLMError:
             return False
-        self.mentor_show("\n\n".join(r.paragraphs), reply_to)
+        self.mentor_show("\n\n".join(r.paragraphs), reply_to, who=who)
         mentor.remember_said(me, " ".join(r.paragraphs), at=self.mentor_at())
         return True
 
@@ -338,7 +339,7 @@ class MentorActions:
         if reply:
             convo.record(pm, text, reply, self.minutes)
         reply = reply or M["chat"]["fallback"]
-        self.mentor_show(reply, text, quirks.bare_gesture(" ".join((gesture or "").split()).rstrip("."), NAME))
+        self.mentor_show(reply, text, quirks.bare_gesture(" ".join((gesture or "").split()).rstrip("."), NAME), who=who)
         quirks.note_line(pm, gesture)
         mentor.remember_chat(me, text, reply)
         if (who or self.acting) == self.acting:
@@ -382,23 +383,25 @@ class MentorActions:
         # (f840) her words are said inside a line; said outside any, they would be stamped with the next line's number
         return self.store.meta.turn - (1 if op is not None and op.kind == "tail" else 0)
 
-    def mentor_wants_talk(self, intent, text: str) -> bool:
+    def mentor_wants_talk(self, intent, text: str, who: str = "") -> bool:
         """Is this line, said as talk, meant for her? (f840) The one the reader names stands, she among them. Else the line is hers when
         all it says to anyone it says to her. A talk that names no one and says nothing to anyone: hers when the player's last talk was
         to her; else the open partner's; else hers when she spoke on the line just before; else the talk's own rule (on_talk: the one
-        last spoken to, else the first one here), she one of those here and first only when nobody else is."""
-        if not self.mentor_with_you():
+        last spoken to, else the first one here), she one of those here and first only when nobody else is. (f847) who: the character
+        whose line it is (the acting one when none is named)."""
+        who = who or self.acting
+        if not self.mentor_with(who):
             return False
         target = intent.target if intent.target not in ("", "none", "null") else ""
         if target == "maren":
             return True
         if target and (any(n.id == target for n in self.present) or self.hire_by_id(target) or self.store.npc_exists(target)):
             return False
-        found = self.mentor_addresses(text, self.acting)
+        found = self.mentor_addresses(text, who)
         if found:
             return all(a.who == ("maren",) for a in found)
-        m = self.player_of(self.acting).mentor
-        if mentor.talked_last(self.player_of(self.acting)):
+        m = self.player_of(who).mentor
+        if mentor.talked_last(self.player_of(who)):
             return True
         if self.partner:
             return False
@@ -884,10 +887,12 @@ class MentorActions:
         for f in foes:
             f.yields_at = 0                       # these wolves fight to the end: the hunt is for killing all three
             f.behaviors = {**f.behaviors, "fearless": 1}          # ...and a pack that loses heart is still a wolf the hunt has not killed
-        scene = CombatScene.begin(self, creature, foes, M["arrive"]["fight_how"], told=M["arrive"]["found_narrate"].strip())   # (f672) told once
+        scene = CombatScene.begin(self, creature, foes, M["arrive"]["fight_how"], told=M["arrive"]["found_narrate"].strip(),   # (f672) told once
+                                  prepare=lambda fight: setattr(fight, "mentor", True))          # (f847) hers from its first showing
         self.combat = scene
-        scene.fight.mentor = True
         self.store.save_combat(scene.to_json())
+        self.mentor_say(mentor.Fixed([self.mentor_line("yours", self.mentor_seed())]),               # (f847) approved: said as written, first
+                        beat="the wolves are on them; you tell them this fight is theirs alone and you step in only if they are dying")
         self.mentor_say(self.mentor_line("start", self.mentor_seed()), beat="the wolves are on them; you tell them how to fight")
 
     def mentor_round(self, scene) -> None:
@@ -931,7 +936,11 @@ class MentorActions:
 
     def mentor_refuse(self, kind: str, who: str = "") -> None:
         """Running and taming are not on offer in the first hunt, and neither is talking to the wolves. who: the character who tried (the
-        acting one when none is named)."""
+        acting one when none is named). (f847) kind "fight": she was asked to fight the wolves for them."""
+        if kind == "fight":
+            self.mentor_say(mentor.Fixed([self.mentor_line("no_fight", self.mentor_seed(), who)]),     # (f847) approved: as written
+                            beat="the player asked you to fight the wolves for them; you will not, the hunt is theirs", who=who)
+            return
         if self.combat and self.combat.fight.mentor_troll:
             self.mentor_say(mentor.line_from(self.player_of(who or self.acting), M["troll_combat"]["no_talk" if kind in ("talk", "tame") else "no_run"], self.minutes),
                             beat="the player tried something that cannot be done against the troll", who=who)

@@ -161,6 +161,12 @@ lessons:
   no_talk:
     - "They're wolves. They're not going to listen. Fight."
     - "You can talk to me. Not to them. Fight."
+  yours:                    # (f847) as the hunt begins, before the first blow: she stands back, the owner's of 2026-11-25
+    - "This one's yours. I step in if you're dying."
+    - "They're yours. Don't look at me."
+  no_fight:                 # (f847) asked to fight the wolves for them, the owner's of 2026-11-25
+    - "No. You fight. I watch."
+    - "I'm not doing it for you. Closest one. Go."
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # Meeting her

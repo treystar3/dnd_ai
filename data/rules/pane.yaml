@@ -65,3 +65,5 @@ mark_pack: "Pack: its blows are {percent} percent stronger with company."
 # blow's own line when some of it landed; in its place when none did and the blow is its weapon's.
 floor_rest: "{mentor} blocks the rest."
 floor_aside: "{mentor} knocks the {attacker}'s {bite} aside."
+# (f847) A fight that cannot be fled, from its first showing and on a flight typed in it (the owner's, 2026-11-25).
+no_flight: "You can't run from this one."

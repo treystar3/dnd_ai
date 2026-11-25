@@ -1292,6 +1292,7 @@ function renderCombat() {
     renderCombatLog();
   }
   if (d.ground && d.ground.here && !combat.ended && !d.over) renderGround(d.ground);
+  if (d.no_flight && !combat.ended && !d.over) side.appendChild(el("div", "dimrow", d.no_flight));   // (f847) a fight that cannot be fled says so
   side.appendChild(el("div", "h2", "ENEMIES"));
   if (!d.enemies.length) side.appendChild(el("div", "dimrow", "None standing."));
   for (const e of d.enemies) side.appendChild(fighterBlock(e, false));

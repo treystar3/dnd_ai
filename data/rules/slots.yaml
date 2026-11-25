@@ -31,6 +31,8 @@ filled_at:
     - lessons.floor
     - lessons.no_run
     - lessons.no_talk
+    - lessons.yours
+    - lessons.no_fight
     - chat.commands                 # engine/mentor.py facts: the commands she knows
     - board_step.waiting            # engine/mentor.py line_from
     - board_step.no_abandon

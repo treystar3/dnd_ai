@@ -277,12 +277,16 @@ check("she answers in the middle of a fight, free of a turn", ft.round == rnd an
 fx.put_status(ft.enemies()[0], "burning", 2)
 ASKED.clear(); SAID.clear(); rnd = ft.round
 CHOICE[0] = {"kind": "talk", "target": "e0", "speech": "what does that mean"}
-ws.combat.turn("it says the wolves are burning what does that mean?")
-check("a question about what is on the wolves goes to her, not the wolf", ASKED and ft.round == rnd and not any("Talking will not help" in t for _, t in SAID), (ASKED, SAID))
+ws.combat.turn("Maren, it says the wolves are burning, what does that mean?")
+check("a question about what is on the wolves, said to her, goes to her, not the wolf", ASKED and ft.round == rnd and not any("Talking will not help" in t for _, t in SAID), (ASKED, SAID))
 check("she is told what is burning and what burning does", ASKED and "burning (2 more rounds)" in ASKED[0] and "half the blow that set it" in ASKED[0], ASKED[:1])
+ASKED.clear(); SAID.clear(); rnd = ft.round
+ws.combat.turn("it says the wolves are burning what does that mean?")
+check("(f847) the same question said to no one, read as talk aimed at the wolf: refused free in her line, not her talk",
+      not ASKED and ft.round == rnd and any(s == mentor.NAME and t in M["lessons"]["no_talk"] for s, t in SAID), (ASKED, SAID))
 SAID.clear()
 ws.combat.turn("please stop, wolf")
-check("a plea to the wolf is still refused", any("Talking will not help" in t or "cannot be" in t or "wolves" in t for _, t in SAID), SAID)
+check("a plea to the wolf is still refused", any("Talking will not help" in t or "cannot be" in t or "wolves" in t or t in M["lessons"]["no_talk"] for _, t in SAID), SAID)   # (f847) either of her no_talk lines
 fx.end_status(ft.enemies()[0], "burning")
 check("nothing she says claims a draught costs a turn", "costs you a turn" not in open("data/world/mentor.yaml", encoding="utf-8").read())
 CHOICE[0] = {"kind": "attack", "target": "e1"}
@@ -310,11 +314,16 @@ tf = ws.combat.fight
 check("it is a real fight with the troll's level and health", tf.mentor_troll and [e.level for e in tf.enemies()] == [55] and tf.enemies()[0].max_hp == 800)
 check("she is in it from the start, a party member who can be given orders", any(a.ally_role == "mentor" for a in tf.allies()) and tf.mentor_in
       and ws.combat.order_of("Maren, attack the troll") and ws.combat.order_of("Maren, attack the troll")[1] == "focus")
-SAID.clear(); rnd = tf.round
+SAID.clear(); NOTES.clear(); rnd = tf.round
 CHOICE[0] = {"kind": "flee", "target": "e1"}
 ws.combat.turn("I run")
-told = " ".join(tf.story)
-check("running from the troll is tried and fails, and costs the round", tf.round == rnd + 1 and any(t.lower() in told.lower() for t in M["troll_combat"]["run_fail"]), (tf.round, rnd, told[:200]))
+from engine import ground_words
+check("(f847) running from the troll is refused before it is tried, in the pane's line, and costs no round", tf.round == rnd
+      and NOTES == [ground_words.say("no_flight")] and not tf.story, (tf.round, rnd, NOTES))
+SAID.clear(); rnd = tf.round
+CHOICE[0] = {"kind": "defend"}
+ws.combat.turn("I set my guard")
+check("the round after it is played", tf.round == rnd + 1, (tf.round, rnd))
 check("the troll's blows went wide on you", tf.hits and all(h["outcome"] == "miss" for h in tf.hits if h["att"] == "troll" and h["dfn"] != mentor.NAME), tf.hits)
 mar = tf.mentor_ally
 check("its blow landed on her, and she asks for a draught", mar.hp < mar.max_hp * 0.7 and any(t == M["troll_combat"]["hurt"][0] for sp, t in SAID if sp == mentor.NAME), (mar.hp, mar.max_hp, SAID[-3:]))

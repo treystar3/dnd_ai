@@ -3945,7 +3945,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         self.on_talk(intent.model_copy(update={"force": False, "speech": said}), text, did=said)   # (f824) the frame told the words, not the deed again
 
-    def on_talk(self, intent: ActionIntent, text: str, did: str | None = None) -> None:
+    def on_talk(self, intent: ActionIntent, text: str, did: str | None = None, answer_only: bool = False) -> None:
+        """(f847) answer_only (a person standing by in a fight): they answer, and nothing changes hands: no work handed in, no key
+        item given, no secret given up (whose telling pays and moves the arc)."""
         from engine import law
         if intent.kind == "talk" and getattr(intent, "force", False) and law.assault_needs_effect():
             self.forced_talk(intent, text)                 # (f824) the deed ruled first; no conversation for a line that said nothing
@@ -4042,7 +4044,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         check_note = getattr(self, "pending_check", "")
         self.pending_check = ""
         pre = self.__dict__.pop("_handed_in", None)                           # (f485) handed in by the prepare, its own operation
-        if pre is not None and pre[0] == npc.id:
+        if answer_only:
+            handed = []
+        elif pre is not None and pre[0] == npc.id:
             handed = pre[1]
         else:
             was, self.buffering = self.buffering, True                          # (f384) two jobs handed in are told in one passage
@@ -4051,7 +4055,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if handed:
             check_note = (check_note + " [THE GAME HAS DECIDED: the stranger has handed in " + "; ".join(handed)
                           + ". It is done, recorded and paid; you may say so in your own way, without the figures.]").strip()
-        untaken = self.handin_untaken(intent, npc.id)                       # (f694) work handed in that this listener does not take
+        untaken = [] if answer_only else self.handin_untaken(intent, npc.id)   # (f694) work handed in that this listener does not take
         from engine import told
         for who, here in dict.fromkeys((w, h) for _, w, h in untaken):
             titles = " and ".join(f'"{t}"' for t, w, h in untaken if (w, h) == (who, here))
@@ -4078,7 +4082,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                           'thought about the stranger, never in your voice, never "I" or "my".'      # (f486) the rule where it is used
                           + (f" The old note was: {old_note} - bring it up to date with what has happened since." if old_note else ""))]
             ctx = ctx + note
-        secret_lines, pending_secret = self.secret_lines(npc, said)      # (f825) a deal is struck in words
+        secret_lines, pending_secret = ([], None) if answer_only else self.secret_lines(npc, said)      # (f825) a deal is struck in words
         ctx = ([back] if back else []) + ctx + secret_lines
         bearing = ([back] if back else []) + bears + asks + secret_lines   # (f725) the lines that bear on what they do: the reading's
         knows = ([back] if back else []) + core + places + asks + secret_lines   # (f726) the speaker's, the decision made: the note is the reading's
@@ -4146,7 +4150,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif not offer_open(self.store, npc, self.acting) and not (reply.offers_quest and reply.offers_quest.what.strip()) and self.promises_pay(reply.speech):
             if (offer := self.inferred_offer(npc, reply.speech)) is not None:       # pay was promised in words: make it a real, payable offer
                 self.record_work_offer(offer, npc)
-        if reply_rules.gift(reply.gives, reply.intent, self.story_object) is not None:           # (f725) the one rule of what may be given
+        if not answer_only and reply_rules.gift(reply.gives, reply.intent, self.story_object) is not None:   # (f725) the one rule of what may be given
             self.receive_key_item(reply.gives, npc)
         elif reply.gives:
             console.debug(f"ignored gift '{reply.gives.name}' - not a story object, or offered for sale")
