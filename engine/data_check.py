@@ -1109,6 +1109,8 @@ def check() -> list[str]:
     bad += endings_problems()                                          # (f598) how a matter's ending is told and paid
     from engine import told
     bad += told.problems()                                             # (f661) what the engine decided, told to the player
+    from engine import inventory as _inventory
+    bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
     from storage import statehash
     bad += statehash.wording_problems()                                # (f718) the list of what is wording, held to the tree
     bad += gate_problems()                                             # (f719) the live gate's floors, and its last measure's shape
@@ -1569,6 +1571,11 @@ def reader_number_problems() -> list[str]:
         if not isinstance(pool, list) or not pool or not all(isinstance(l, str) and l.strip() and all(f in l for f in says)
                                                           and not re.search(r"[–—]| - ", l) for l in pool):
             bad.append(f"questions.yaml wait_lines {key}: its lines, each saying {', '.join(says) or 'its question'}, no dash")
+    for key, says in (("what_for", ("{amount}",)),):                  # (f845) the coin question's, checked as the wait's are
+        pool = (Q.get("coin_lines") or {}).get(key)
+        if not isinstance(pool, list) or not pool or not all(isinstance(l, str) and l.strip() and all(f in l for f in says)
+                                                          and not re.search(r"[–—]| - ", l) for l in pool):
+            bad.append(f"questions.yaml coin_lines {key}: its lines, each saying {', '.join(says)}, no dash")
     for key in ("wait_sleep", "wait_awake", "wait_lead", "wait_tail", "dropped_open"):
         if not isinstance(Q.get(key), list) or not Q[key] or not all(isinstance(w, str) and w.strip() for w in Q[key]):
             bad.append(f"questions.yaml {key}: a list of words or lines")

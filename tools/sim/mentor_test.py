@@ -8,6 +8,7 @@ import simlib
 from types import SimpleNamespace as NS
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
+stub.a_AuditVerdict = lambda u, k: {"matches": True, "reason": "it matches"}   # (f845) the stand-in agrees: its default no to every plan now stands on a repeated purchase
 CHOICE = [{"kind": "attack", "target": "e0"}]
 stub.bot = NS(combat_choice=lambda: dict(CHOICE[0]))
 stub.a_Narration = lambda u, k: {"text": "The fight rages on."}

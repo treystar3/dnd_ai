@@ -21,6 +21,7 @@ sys.path.insert(0, ".")
 import simlib
 stub = simlib.Stub("warrior", 5)
 simlib.install(stub)
+stub.a_AuditVerdict = lambda u, k: {"matches": True, "reason": "it matches"}   # (f845) the stand-in agrees: its default no to every plan now stands on a repeated purchase
 import ui.console as uc
 ORDER = []                                               # what reached the page, in order: (output, text, time handed)
 PROSE = ("narrate", "say", "npc_says", "dialogue")

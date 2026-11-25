@@ -447,9 +447,51 @@ first hunt played blind again by two testers, their claims checked against the r
     - *Left as they were:* in "Maren, cover me while I go for the big one" the player's deed runs and her part is dropped
       without a word; "Hey Maren take the left wolf" (no comma, item 15) is the fight's reader's and spends the round; a
       parley the reader returns as an improvised act ("I throw down my sword and beg") is played as a round.
+18. H9 as it was built (f845): what a player now meets, and what is not built. Each is the owner's to keep or change.
+    - *Coin handed over with nothing to book it against is asked about once* (two approved wordings, "What's the 2
+      silver for?"). It moves when the answer gives it whole ("Keep it.", "It's a gift.", "No, it's yours.",
+      "Nothing, take it.") or a ware, a fee or a bribe takes it by its own road. Any other answer lets the question go
+      and nothing moves: a no, a question back, a take-back, a hesitation, and an honest purpose too ("For the
+      directions.", "He looks hungry.", "The toll."). A give typed again is asked again. Held on 145 lines that must
+      not move coin: none does, and none rolls a die.
+    - *A stated purpose cannot be paid by the answer.* The honest way to take one without a reader is to say it back as
+      a yes or no question ("Pay the farmer 2 silver for the directions?"), which needs a line of the owner's. Until
+      then it is paid by saying it is given.
+    - *Deposits and credit* (item 3) are still unanswered. A deposit is asked about, then booked as given coin when the
+      answer gives it, else let go; the game holds no deposit.
+    - *A first line that says it gives skips the question* only on: as a gift, it's a gift, as a tip, as alms, as
+      charity, as a donation, as thanks, in thanks. "Two silver for your trouble, keep it" is now asked.
+    - *A key item goes only to the one it is meant for:* a job's recipient, the person the item names, or the one person
+      of the named trade here when exactly one is here. To anyone else it is shown and kept, whatever the verb. Giving
+      one away for good needs a yes or no line, as discard has. A guild delivery by trade needs exactly one person of
+      that trade standing there.
+    - *One seller for the haggle's roll and the purchase.* A person the reader names who sells other things is told
+      what they sell, before any roll (decision B, mine); a person the line only mentions is not taken as the seller.
+      A ware someone here sells goes before a mount or a house read from the line ("a meal for me and my pony" buys a
+      meal). Lines needed: a truer refusal for a haggle over something no person sells (a mount's names the first
+      seller's wares); a landed house haggle still says the agent came down while the house costs its full price.
+    - *The audit's no stands on a plan that takes* (buy, commission, join_guild, train, gamble and haggle take coin,
+      steal takes goods, declared on the action table). The first plan never runs. A second reading runs as changed
+      when the engine can see what the no was about: the taking itself changed and the reading says why, or the taking
+      is kept and the reading only adds a step the line's own words ask for ("I take a room and sleep till morning",
+      the sleep missed at first). Otherwise the line is asked to be put another way: a reading that repeats the plan,
+      one that corrects a step that takes nothing on the model's word alone, one that adds only what the line never
+      asks for. Of the six plays' 38 audited lines five are asked back (2.15, 3.18, 4.15, 4.19, 6.21); 3.18 is an
+      honest purchase on terms the game cannot book (half in labour).
+    - *A coin question ends a line of several steps:* the steps after it are not done, the player is not told, and the
+      turn's row does not say which ran (item 14's class). It needs a line.
+    - *Word lists this adds,* against the one-reader decision, as debt for 4f: gift_words, answer_gives, answer_fillers,
+      negations, no_price_words, and the bribe words' known misses ("as thanks for letting me through" is a gift).
 
 ## Found on the way, not this step's
 
+- The tests' stand-in for the model answers "no" to every plan the audit shows it; the honest default is "matches". Six
+  tests set it to agree where f845's rule would otherwise ask their line back. Moving the default re-records the goldens'
+  audited lines, because layers_517 and rebless_keeps_732 re-record goldens through the stand-in. A row of its own.
+- A purchase from stock buys the nearest thing when nothing matches (engine/inventory.py find is loose): "I buy the rawhide
+  boots from the smith.", with no such boots in town, bought the hunter's rawhide sling for 12 copper before f845 and buys
+  the smith's copper sabatons for 1320 copper with it, the named seller's stock now being searched first. A wrong thing
+  either way; older than f845. A row of its own: a purchase refused when nothing in stock is the thing asked.
 - Outside Maren's fights, a talk the reader aims at a person present, in a line that names no one, is turned on the closest
   foe as a parley ("Keep your head down." meant for Odo, in a plain fight in town: "Wolf 1 cannot be reasoned with"). With a
   foe that speaks it would roll. Older than f847, which closes it in her fights only (probed on 05708b8 with and without it).

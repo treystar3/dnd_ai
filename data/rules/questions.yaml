@@ -32,6 +32,7 @@ deed:
   sale_buyer: let_go
   wait_long: let_go
   wait_hours: let_go
+  coin_for: let_go
   mentor:
     first: answer
     proof: answer
@@ -40,6 +41,9 @@ deed:
     lecture: let_go
     waiting: let_go
 # (f844) The dropped lines that fit a question that is not yes or no (the wait's): one of these is read when such a question is let go.
+# (f845) Which questions those are, by kind: the line read when one of these is let go is drawn from dropped_open, chosen once by the
+# turn's rule (scenes/world.py take_line); every other kind asks a yes or a no and draws from dropped.
+open_questions: [coin_for, sale_buyer, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, mentor, orenna_name]
 dropped_open:
   - "Never mind the question, then."
   - "You let the question pass."
@@ -52,6 +56,10 @@ wait_lines:
   asks: ["That's {hours} hours. Sleep or wait?", "{hours} hours. Sleep, or stay up?"]
   how_long: ["How many hours?", "How long?"]
   too_long: ["Too long. {max} hours at most.", "The most you can wait is {max} hours."]
+# (f845) The coin question's own lines, the two wordings the owner approved (2026-11-25), drawn by the turn: coin handed to someone with
+# nothing to book it against and no word of a gift ({name}: the person as the character knows them; {amount}: the sum as the game writes one).
+coin_lines:
+  what_for: ["Pay {name} {amount} for what?", "What's the {amount} for?"]
 # (f844) The answers to "Sleep or wait?", whichever line asked it: once the words of wait_lead are set aside from the start and those of
 # wait_tail from the end, the line's stops aside, what is left is one of wait_sleep (it sleeps) or wait_awake (it waits awake).
 wait_sleep: ["sleep", "go to sleep", "get some sleep", "turn in", "bed down", "lie down", "sleep it is"]

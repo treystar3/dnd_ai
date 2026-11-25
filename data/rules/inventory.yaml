@@ -19,3 +19,28 @@ good_forms: [leaf, leaves, flower, blossom, bloom, bulb, clove, sprig, bunch, bu
              string, bolt, roll, steak, jerky, ham, haunch, joint, loaf, measure, pouch, handful, basket, crate, barrel, load, slab,
              cut, side, brace, root, stalk, head, mug, bowl]
 trifles: [scrap, length, stub, shred, strip, splinter, sliver, fragment, thread, twist, swatch]
+
+# (f845) gift_words: coin handed to someone with nothing to book it against (no ware, fee or bribe) is a gift at once, with no question,
+# only when the line holds one of these, whole, case blind (engine/inventory.py gift_said; checked at startup by word_problems); else
+# the game asks what it is for (questions.yaml coin_lines). Only forms that give in themselves: a word that could also be a deposit, a
+# loan or a bribe ("keep", "for free", "no need to", a bare "tip") is left out, since a miss costs one question and a false hit moves
+# coin the line held back. A debt against the one reader (the purpose belongs in the reader's step, doc 46 4f), as is the next list.
+gift_words: [as a gift, "it's a gift", it is a gift, as a tip, as alms, as charity, as a donation, as thanks, in thanks]
+# (f845) The answer to the coin question (scenes/inventory_actions.py on_answer_coin_for; engine/inventory.py answer_gives, negated;
+# checked at startup by word_problems; a debt against the one reader, for doc 46 4f). The coin is given only when every clause of the
+# answer is one of answer_gives whole, or one of answer_fillers, with at least one giving form and one leading no allowed ("No, it's a
+# gift"); a ware, a fee or a bribe takes it by its own road; anything else lets the question go with nothing moved.
+#   answer_gives    forms that give the coin, each a whole clause ("Keep it safe for me" is no giving form)
+#   answer_fillers  words that may stand before or after a giving form in its clause, or as a clause alone; alone they give nothing
+#   negations       a word of these in any clause of an answer lets the question go; before a gift word in a first line, within two
+#                   words, it undoes it ("not as a gift")
+answer_gives: [as a gift, "it's a gift", it is a gift, as a tip, as alms, as charity, as a donation, as thanks, in thanks, keep it,
+               keep the coin, keep the coins, keep the change, take it, "it's yours", it is yours, yours, he earned it, she earned it,
+               they earned it, for nothing, nothing, not for anything, none, no reason, no strings, just because]
+answer_fillers: ["yes", yeah, yep, sure, okay, ok, alright, all right, fine, well, oh, ah, just, here, please, there, friend]
+negations: [not, "no", never, "don't", do not, "isn't", "wasn't", "won't", "can't", nor]
+# (f845) no_price_words: the words the ware and fee roads read, as they did before f845, for coin that pays no ware at its exact price and
+# no fee (engine/inventory.py no_price_said). A miss there buys a ware nobody asked for, so this list stays as it was; it never skips the
+# question (gift_words does that).
+no_price_words: [keep it, keep the change, for your trouble, for her trouble, for his trouble, for their trouble, a gift, as a gift, a tip,
+                 for luck, for the children, for nothing, no need to]

@@ -343,7 +343,7 @@ check("...and a room asked for once is theirs", got["paid"] == unit("room") and 
 
 blade = items.make(next(iter(items.CATALOG))).model_copy(update={"name": "blade of seven stars"})
 sold = []
-ws.stock_here = lambda: [(keeper, blade, 100)]
+ws.stock_here = lambda people=None: [(keeper, blade, 100)] if people is None or keeper.id in {n.id for n in people} else []   # (f845) one seller's stock too
 ws.buy_stock_item = lambda npc, item, price, text="", quiet=False: (sold.append(item.uid), True)[1]
 got = buy(blade.name, f"I buy two of the {blade.name}.", count=2)
 check("a piece of gear asked for twice: refused in a line, and none is sold", refused(got, *SINGLY) and not sold, (got, sold))

@@ -120,14 +120,14 @@ CENSUS = {
     "engine/intent_audit.py": 3, "engine/inventory.py": 2, "engine/lessons.py": 2,
     "engine/locks.py": 1, "engine/mentor.py": 9, "engine/mounts.py": 1,
     "engine/objects.py": 1, "engine/orenna.py": 1, "engine/partings.py": 2,
-    "engine/party_director.py": 1, "engine/property.py": 1, "engine/questions.py": 1,
+    "engine/party_director.py": 1, "engine/property.py": 0, "engine/questions.py": 1,
     "engine/severity.py": 3, "engine/situation_parts.py": 2, "engine/taming.py": 2,
     "engine/world_improv.py": 7, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 16, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
-    "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 8, "scenes/law_actions.py": 3,
+    "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
     "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 17,
     "scenes/part_actions.py": 5, "scenes/party_actions.py": 27, "scenes/passive_hooks.py": 3,
-    "scenes/plan_repairs.py": 21, "scenes/property_actions.py": 2, "scenes/quirk_actions.py": 5,
+    "scenes/plan_repairs.py": 21, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,
     "scenes/road_actions.py": 1, "scenes/spell_actions.py": 6, "scenes/training_actions.py": 7,
     "scenes/trial_actions.py": 5, "scenes/world.py": 36,
 }
@@ -144,7 +144,8 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                    "a speech tag is not one); f708: a place walked to, its whole name after to / toward / for, in a line "
                                    "that is no question, is a step and never a reply to a hire (named or the one who spoke last); "
                                    "f841: one more, a tending asked in a line read by f841's forms, taken only where it opens the words to the hire"),
-    "scenes/inventory_actions.py": (2, "f660: coin handed over read for the deed with a price it is for (the words that name the fee)"),
+    "scenes/inventory_actions.py": (4, "f660: coin handed over read for the deed with a price it is for (the words that name the fee); "
+                                       "f845: the answer to the coin question read for a sentence that asks, every sentence"),
     "scenes/pastime_actions.py": (3, "f660: a haggle that only asks (a question with no word of buying) is a word with the seller, not a purchase"),
     "engine/clock.py": (4, "f687: the clock hour a wait is asked until ('until eight in the morning'), read once for the wait; "
                            "f844: whether the line states a length at all, by kind (clock.backs: a quantity and a unit, a part of the "
@@ -167,6 +168,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "scenes/guild_actions.py": (1, "f691: the listener a hand-in's line names by name, kept as the one handed to (else the one who pays)"),
     "scenes/combat_scene.py": (6, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
                                   "the player's words name, kept as the target"),
+    "engine/inventory.py": (2, "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
+                               "after a negation; the answer to the coin question read as clauses whole; the two searches of the gift "
+                               "words it took over in inventory_actions are gone"),
     "scenes/mentor_actions.py": (6, "f833: Maren's claim on a deed typed at her lecture or wait (a new door the census reads, claim:mentor), "
                                     "so that line stays hers: a going word and her hall's words (mentor_going), 'go on' within a going line, "
                                     "and talk and gesture (PartyActions.SAYING, Listening.SPEAKING and GESTURE)"),

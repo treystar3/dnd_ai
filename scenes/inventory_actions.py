@@ -165,17 +165,27 @@ class InventoryActions:
         head, of, rest = name.partition(" of ")                         # "three tomes of the second circle"
         return f"{word} {head if head.endswith('s') else quests.plural(head)}{of}{rest}"
 
-    def delivery_for(self, key):
-        """(f545's review) The delivery a key item is carried for, when it is one of the player's jobs."""
-        return next((q for q in self.player.quests if q.get("kind") == "deliver" and key.id == f"quest_{q['id']}"), None)
+    def delivery_for(self, key, actor_id: str):
+        """(f545's review) The delivery a key item is carried for, when it is one of the character's jobs (f845: the character's, by id)."""
+        return next((q for q in self.player_of(actor_id).quests if q.get("kind") == "deliver" and key.id == f"quest_{q['id']}"), None)
 
-    def meant_for(self, npc, key) -> bool:
+    def meant_for(self, npc, key, actor_id: str) -> bool:
         """Is this the one a carried item is meant for: by who they are when the job names one person (to_id), else as is_recipient
-        reads its words. (f545's review) The giving and the job's progress decide it alike."""
-        q = self.delivery_for(key)
+        reads its words. (f545's review) The giving and the job's progress decide it alike. (f845) Words that give only a trade name
+        the one person of that trade here, when exactly one is here; else no one, and the item is shown."""
+        from engine import quests
+        q = self.delivery_for(key, actor_id)
         if q is not None and q.get("to_id"):
             return npc.id == q["to_id"]
-        return key.kind == "quest" and self.is_recipient(npc, key.for_whom)
+        if key.kind != "quest" or not self.is_recipient(npc, key.for_whom):
+            return False
+        return quests.names_person(npc, key.for_whom, by_trade=False) or \
+            sum(1 for n in self.present if self.is_recipient(n, key.for_whom)) == 1
+
+    def delivers(self, actor_id: str, npc, key) -> bool:
+        """(f845) A key item given to this person is delivered: they are the one its own data names (meant_for: the character's delivery
+        job, else the item's for_whom), with any word of giving, job or no job."""
+        return self.meant_for(npc, key, actor_id)
 
     def is_recipient(self, npc, for_whom: str) -> bool:
         """Does this person match who a quest item was meant for - by name, first name or role?"""
@@ -434,13 +444,17 @@ class InventoryActions:
                if amount and amount % money.to_smallest(**{coin: 1}) == 0}
         return 1 if n > 1 and n in own else n
 
-    def pay_with_coins(self, intent, text: str, npc) -> None:
-        """Handing over money: pays for what's being discussed, or is a gift of that amount."""
+    def pay_with_coins(self, intent, text: str, npc, answer: str = "", amount: int | None = None, gives: bool = False) -> bool:
+        """Handing over money: pays for what's being discussed, or is a gift of that amount. (f845) With nothing to book it against it is a
+        gift only when the line's own words call it one; else the game asks what it is for. `answer` is the line typed at that question,
+        read for the ware, the fee or the bribe in place of the line; `gives`, the answer gives it (on_answer_coin_for): then it is given
+        as the step would have before; else nothing moves and False."""
         c = self.player.character
-        amount = self.coin_amount(intent.item or "") or self.coin_amount(text)
+        amount = amount or self.coin_amount(intent.item or "") or self.coin_amount(text)
         wares = self.wares_of(npc)                            # (f545) their trade's and what they hold
         recent = " ".join(line for _, line in self.convo[-4:]).lower()
-        ware = self.ware_paid_for(npc, wares, amount, f"{intent.item or ''} {text}".lower(), recent, intent)
+        said = (f"{intent.item or ''} {answer}" if answer else f"{intent.item or ''} {text}").lower()
+        ware = self.ware_paid_for(npc, wares, amount, said, recent, intent)
         if ware:
             intent.target, intent.ware = npc.id, ware.id
             if amount:                                        # (f796) never the coin's own number as the count
@@ -450,24 +464,28 @@ class InventoryActions:
                 self.on_buy(intent, text)
             finally:
                 self._coin_ceiling = None
-            return
-        fee = self.fee_asked(npc, amount, f"{intent.item or ''} {text}".lower(), recent, intent)
+            return True
+        fee = self.fee_asked(npc, amount, said, recent, intent)
         if fee:                                               # (f660) coin for a deed with a price pays for it, or is refused: never a gift
             kind, why = fee
             if kind:
                 getattr(self, f"on_{kind}")(intent.model_copy(update={"kind": kind, "target": npc.id, "item": "", "ware": ""}), text)
             else:
                 self.refuse(why)
-            return
+            return True
         if not amount:
             self.refuse("How much? Say an amount, or what you're paying for.")
-            return
+            return True
         if c.coins < amount:
             self.refuse(f"You only have {money.words(c.coins)}.")
-            return
-        if self.is_bribe(intent, text):
+            return True
+        if (self.answer_bribe(answer) if answer else self.is_bribe(intent, text)):
             self.offer_bribe(intent, text, npc, amount)
-            return
+            return True
+        if not answer and not inv.gift_said(text):        # (f845) coin for nothing is asked what it is for
+            return self.ask_coin_for(self.acting, npc, amount, intent, text)
+        if answer and not gives:                          # (f845) an answer that does not give it, past the roads, moves nothing
+            return False
         from engine import purse
         sum_, who = money.words(amount), npc.label(self.acting)
         intent.target = npc.id
@@ -487,12 +505,51 @@ class InventoryActions:
         console.ledger(f"Gave {money.fmt(amount)} to {who}. Purse: {money.fmt(c.coins)}")
         self.pending_check = f"[THE GAME HAS DECIDED: they hand you {sum_} as a gift, and you take it. Act on this.]"
         self.on_talk(intent, text)
+        return True
+
+    def ask_coin_for(self, giver_id: str, npc, amount: int, intent, text: str) -> bool:
+        """(f845) Coin handed to someone with nothing to book it against and no word of a gift: nothing moves, and the character who
+        holds it out is asked what it is for (questions.yaml coin_lines), the person as they know them; the next line answers
+        (on_answer_coin_for). True when asked (or refused for want of the coin)."""
+        from engine import operation, questions
+        me = self.player_of(giver_id)
+        if me.character.coins < amount:
+            self.refuse(f"You only have {money.words(me.character.coins)}.")
+            return True
+        operation.not_done("asked what the coin is for")
+        self.ask_next("coin_for", questions.coin_line("what_for", self.store.meta.turn, name=npc.label(giver_id), amount=money.words(amount)),
+                      actor=giver_id, npc=npc.id, amount=amount, step=intent.model_dump(exclude_defaults=True), text=text)
+        return True
+
+    def on_answer_coin_for(self, asked: dict, text: str):
+        """(f845) The answer to "what is the coin for?". The coin is given when every clause is a giving form whole or a filler
+        (inventory.yaml answer_gives, answer_fillers; one leading no allowed); a ware the person sells, a fee or a bribe takes it by its
+        own road. Anything else lets the question go, nothing moved: any sentence that asks, any clause that is a no (questions.yaml no,
+        read before any road), any negation, a line not read (a deed of the player's own is let go before it reaches here)."""
+        from engine import convo, questions
+        from llm.contracts import ActionIntent
+        d = asked["data"]
+        npc = next((n for n in self.present if n.id == d.get("npc")), None)
+        if d.get("actor") != self.acting or npc is None:
+            return None
+        if "?" in text or any(convo.is_question(s) for s in re.findall(r"[^.!?;]+", text)):
+            return None
+        gives = inv.answer_gives(text, questions.Q["no"])
+        if not gives and (any(questions.yes_no(c) is False for c in inv.said_clauses(text)) or inv.negated(text)):
+            return None
+        intent = ActionIntent(**{**(d.get("step") or {}), "kind": "give", "target": npc.id})
+        return True if self.pay_with_coins(intent, d.get("text") or text, npc, answer=text, amount=int(d.get("amount") or 0),
+                                           gives=gives) else None
+
+    def answer_bribe(self, answer: str) -> bool:
+        """(f845) The answer to the coin question makes it a bribe: the bribe words without those a take-back says ("forget")."""
+        low = answer.lower()
+        return any(w in low for w in self.BRIBE_WORDS if w not in self.TAKE_BACK_WORDS)
+
+    TAKE_BACK_WORDS = ("forget", "overlook")              # (f845) bribe words that are also how a player takes coin back
 
     BRIBE_WORDS = ("bribe", "look the other way", "blind eye", "let me through", "let me pass", "let me in", "keep quiet", "say nothing",
                    "forget", "overlook", "in exchange", "for your silence", "slip ", "grease", "so that you", "if you will", "to let")
-
-    GIFT_WORDS = ("keep it", "keep the change", "for your trouble", "for her trouble", "for his trouble", "for their trouble", "a gift",
-                  "as a gift", "a tip", "for luck", "for the children", "for nothing", "no need to")
 
     def ware_paid_for(self, npc, wares, amount: int, said: str, recent: str, intent):
         """(f545's review) The ware coin handed over pays for, or None (then it is a bribe or a gift). A ware named in the words that
@@ -504,7 +561,7 @@ class InventoryActions:
         now = [w for w in wares if named(w, said)]
         if now:
             return next((w for w in now if priced(w)), now[0])
-        if self.is_bribe(intent, said) or any(g in said for g in self.GIFT_WORDS):
+        if self.is_bribe(intent, said) or inv.no_price_said(said) or inv.gift_said(said):   # (f845) the words read before, and the gift's
             return None
         before = [w for w in wares if named(w, recent)]
         at_price = [w for w in wares if priced(w)]
@@ -519,7 +576,7 @@ class InventoryActions:
         """(f660) Coin handed to someone who takes coin for a deed with a price (each scene part's FEES: the clerk's joining fee): the
         deed's kind when the coin meets its price and is said to be for it, or is that price exactly; else ("", why) to refuse it, the
         coin kept. None when they take coin for nothing, or the words make it a gift or a bribe."""
-        if self.is_bribe(intent, said) or any(g in said for g in self.GIFT_WORDS):
+        if self.is_bribe(intent, said) or inv.no_price_said(said) or inv.gift_said(said):
             return None
         fees = [(kind, got) for cls in type(self).__mro__ for kind, fn in cls.__dict__.get("FEES", ()) if (got := getattr(self, fn)(npc))]
         if not fees:
@@ -672,7 +729,7 @@ class InventoryActions:
         if not npc:
             key = self.find_key(intent.item or text)
             if key and key.for_whom:
-                npc = next((n for n in self.present if self.meant_for(n, key)), None)
+                npc = next((n for n in self.present if self.meant_for(n, key, self.acting)), None)
         if not npc or npc not in self.present:
             self.refuse("There's no one here to give that to.")
             return
@@ -681,22 +738,20 @@ class InventoryActions:
             self.pay_with_coins(intent, text, npc)
             return
         key = None if inv.find(self.pack, intent.item or text) else self.find_key(intent.item or text)
+        if key and not self.delivers(self.acting, npc, key):   # (f845) a key item is shown to anyone it is not meant for, never lost on a word
+            intent.kind, intent.target = "show", npc.id
+            self.on_show(intent, text)
+            return
         if key:
             c = self.player.character
             c.key_items.remove(key)
             day = clock.day(self.minutes)
-            delivered = self.meant_for(npc, key)
-            if delivered:
-                regard.step(npc, self.acting, R["gift_trust"] + 1, cause="a gift", minute=self.minutes)   # (f480)
-                c.item_history.append(f"Delivered {key.name} to {npc.name}, as {key.source} asked (day {day}).")
-                console.ledger(f"Delivered: {key.name}.")
-            else:
-                meant = f", though it was meant for {key.for_whom}" if key.for_whom else ""
-                c.item_history.append(f"Gave {key.name} to {npc.name}{meant} (day {day}).")
-                console.ledger(f"Handed over: {key.name}{meant}.")
+            regard.step(npc, self.acting, R["gift_trust"] + 1, cause="a gift", minute=self.minutes)   # (f480) (f845) only ever delivered
+            c.item_history.append(f"Delivered {key.name} to {npc.name}, as {key.source} asked (day {day}).")
+            console.ledger(f"Delivered: {key.name}.")
             from engine.domain_events import Delivered
             self.notice(Delivered(minute=self.minutes, place=self.player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(self.acting),
-                                  item=key.name, asked_by=key.source, meant=delivered), npc)
+                                  item=key.name, asked_by=key.source, meant=True), npc)
             self.record_delivery(key, npc)
             self.store.save_player(self.player)
             intent.target = npc.id
@@ -1048,10 +1103,10 @@ class InventoryActions:
             else:
                 self.store.save_npc_later(npc)            # (f470) read during the understanding, outside any operation: the next operation saves it
 
-    def stock_here(self) -> list[tuple]:
-        """(npc, item, price) for every piece of gear on sale from merchants present."""
+    def stock_here(self, people=None) -> list[tuple]:
+        """(npc, item, price) for every piece of gear on sale from merchants present (or from `people` among them, f845)."""
         out = []
-        for n in self.present:                                    # (f418) priced as everything else is (scenes/shop_actions.py price_of)
+        for n in (self.present if people is None else people):   # (f418) priced as everything else is (scenes/shop_actions.py price_of)
             if self.world.roles[n.role].stock:
                 self.ensure_stock(n)
                 out += [(n, i, self.price_of(items.price(i) * self.stock_multiplier(n, i), n)) for i in crafting.stock_items(n)]
@@ -1101,15 +1156,12 @@ class InventoryActions:
         self.show_stable()
         console.note(f"Your purse: {data['purse']}")
 
-    def buy_from_stock(self, intent, text: str) -> bool:
-        """Buy a piece of gear from a merchant's stock. Returns False if nothing in stock matches."""
-        offers = self.stock_here()
-        if not offers:
+    def buy_from_stock(self, intent, text: str, chosen=None) -> bool:
+        """Buy a piece of gear from a merchant's stock. Returns False if the seller chosen (seller_of, f845) sells none from stock."""
+        chosen = chosen or self.seller_of(self.acting, intent.ware, intent.target, intent.item, text, self.target_hint(intent))
+        if chosen.stock is None:
             return False
-        named = inv.find([i for _, i, _ in offers], intent.ware or intent.item or text)
-        if not named:
-            return False
-        npc, item, price = next(o for o in offers if o[1].uid == named.uid)
+        npc, item, price = chosen.stock
         if not self.one_only(intent):                                 # (f646)
             self.buy_stock_item(npc, item, price, text)
         return True

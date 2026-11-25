@@ -353,6 +353,7 @@ ws.enter("tilted_plough")
 seller = next((n for n in ws.present if any(w.kind == "room" for w in ws.wares_of(n))), None)
 at(13)
 set_me(coins=500, health=1)
+stub.a_AuditVerdict = lambda u, k: {"matches": True, "reason": "it matches"}   # (f845) the stand-in agrees: its default no to every plan now stands on a repeated purchase
 took = play("I take a room and sleep.", [{"kind": "buy", "target": seller.id, "ware": "room"}, {"kind": "wait", "wait_minutes": 480}])
 check("a room taken at one in the afternoon and a bare sleep: the room paid for, then asked how long", me().coins < 500
       and asked().get("kind") == "wait_hours" and took == 0, (me().coins, asked(), play.shown))

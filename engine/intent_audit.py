@@ -28,6 +28,40 @@ for _w in _law.L["words"]["steal"]:
 for _w in _law.L["words"]["unlock"]:
     VERB_KINDS.setdefault(_w, ("unlock", "steal"))
 FORCE_WORDS = set(_law.L["words"]["force"])
+from engine import actions as _actions
+TAKES = frozenset(a.kind for a in _actions.ACTIONS if a.takes)     # (f845) declared on the action table: a step that takes coin or goods
+NO_STANDS = "the audit's no stands"                  # (f845) the reasons a count searches for
+REPEATED = "the second reading repeated the first"
+ADDS = "the second reading kept what the plan takes and added what the line asks for"   # (f845) a reason a count searches for
+
+
+def taking(plan: list, sit=None) -> list[tuple]:
+    """(f845) The steps of a plan that take coin or goods, as what they take: kind, the thing as the engine resolves it (sit.resolve:
+    the ware a purchase would buy, the loot a theft would reach for), else the step's own words, and the count."""
+    norm = lambda v: " ".join(str(v or "").lower().split())
+    out = []
+    for s in plan:
+        if s.kind in TAKES:
+            got = sit.resolve(s) if sit is not None and callable(getattr(sit, "resolve", None)) else None
+            out.append((s.kind, got if got is not None else (norm(s.target), norm(s.ware or s.item)), max(1, int(s.count or 1))))
+    return out
+
+
+def adds_only(plan: list, proposal: list) -> bool:
+    """(f845) The proposal is the plan's own steps, by _key, and more: what it adds is all it changes."""
+    from collections import Counter
+    mine, theirs = Counter(_key(s) for s in plan), Counter(_key(s) for s in proposal)
+    return not (mine - theirs) and bool(theirs - mine)
+
+
+def keeps_taking(plan: list, proposal: list, sit=None) -> bool:
+    """(f845) The proposal keeps every taking of the plan: the same kind and thing, at the same count or more."""
+    now = taking(proposal, sit)
+    return bool(taking(plan, sit)) and all(any(k == k2 and t == t2 and c2 >= c for k2, t2, c2 in now) for k, t, c in taking(plan, sit))
+
+
+class RepairFault(RuntimeError):
+    """(f845) The world's repairs threw on the audit's second reading: the game's fault, never the model's, so audit() lets it through."""
 
 
 @dataclass
@@ -42,6 +76,7 @@ class Situation:
     lines: list[str] = field(default_factory=list)            # plain scene facts shown to the model
     people_at: object = None                                  # (f384) place -> the ids, names and roles of who is found there, or None
     hunts: object = None                                      # (f698) target -> whether it names a creature this place holds, or None
+    resolve: object = None                                    # (f845) step -> what a taking step takes, as the engine resolves it, or None
 
     def knows_target(self, target: str) -> bool:
         t = target.strip().lower()
@@ -60,7 +95,7 @@ class AuditAsk(Protocol):
 
 @dataclass
 class Result:
-    status: str                       # skipped | unchanged | changed | failed | unsure (f332: flagged, and the audit could not be made)
+    status: str                       # skipped | unchanged | changed | failed | unsure (f332: flagged, and the audit could not be made) | repeated (f845)
     plan: list
     reason: str = ""
     risk: list[str] = field(default_factory=list)
@@ -69,6 +104,7 @@ class Result:
     verdict: str = ""
     dropped: list = field(default_factory=list)   # (f707) the audit's own unasked additions, dropped
     calls: int = 0
+    read: list | None = None                      # (f845) the last second reading as the reader gave it, before the world's repairs
 
 
 def _key(step) -> tuple:
@@ -257,10 +293,13 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
 LONE_LOOK = "a repair ended at a lone look"         # (f843) the reason a count searches for
 
 
-def fell_to_look(first: list, shown: list, final: list) -> bool:
+def fell_to_look(first: list, shown: list, final: list, read: list | None = None) -> bool:
     """(f843) The plan that would run is one look, and neither the reader's first reading nor the plan the audit was shown held a look:
-    the audit's repair lost the deed the line asked for. Steps or their dicts."""
+    the audit's repair lost the deed the line asked for. Steps or their dicts. (f845) `read`, the second reading as the reader gave it:
+    a look only the world's repairs made of it (a move within the place) is the world's own road, as it would be for a first reading."""
     kind = lambda s: s.get("kind", "") if isinstance(s, dict) else getattr(s, "kind", "")
+    if read is not None and not any(kind(s) == "look" for s in read):
+        return False
     return len(final) == 1 and kind(final[0]) == "look" and not any(kind(s) == "look" for s in [*first, *shown])
 
 
@@ -289,6 +328,7 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
         for attempt in range(2):
             proposal = fix(ask.propose(text, hint))
             res.calls += 1
+            res.read = getattr(ask, "read", None)
             still, res.dropped = problems(proposal, sit), []
             if not still and len(proposal) > len(plan):
                 added = unasked(text, plan, proposal, sit)       # (f699) what the player's own words ask for may be added, nothing else
@@ -298,7 +338,23 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
                     proposal = [p for p in proposal if not any(p is s for s, _, _ in added)]
                     still = problems(proposal, sit)
             if not still:
+                if not bad and taking(plan, sit):                # (f845) a no on a plan that takes: the first plan never runs
+                    kinds = ", ".join(sorted({t[0] for t in taking(plan, sit)}))
+                    if keeps_taking(plan, proposal, sit) and adds_only(plan, proposal):    # (f845) what the no was about is seen: run
+                        res.status, res.plan, res.reason = "changed", proposal, f"{ADDS} ({kinds})"
+                        return res
+                    if keeps_taking(plan, proposal, sit) or not why.strip():
+                        kept = keeps_taking(plan, proposal, sit)
+                        res.status, res.reason = "failed", (
+                            f"{NO_STANDS}: the compare said no and the second reading kept what the plan takes ({kinds})"
+                            + (f"; {REPEATED}" if [_key(s) for s in proposal] == [_key(s) for s in plan] else "") if kept
+                            else f"{NO_STANDS}: the compare said no, with no reason, on a plan that takes ({kinds})")
+                        return res
+                    res.status, res.plan = "changed", proposal
+                    return res
                 if [_key(s) for s in proposal] == [_key(s) for s in plan]:
+                    if not bad:                                  # (f845) the compare said no: never recorded as agreeing
+                        res.status, res.reason = "repeated", f"the compare said no and {REPEATED}; it runs"
                     return res
                 if not why.strip() and not bad:
                     res.verdict = "audit change with no reason ignored"
@@ -308,7 +364,7 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
             hint += " Your last try also failed: " + "; ".join(still) + "."
         res.reason = "; ".join(still)
     except Exception as e:                      # the model is down or rambling
-        if getattr(e, "budget", False):         # (f468) the turn's budget refused a call of the understanding: the line is not taken, not asked back
+        if getattr(e, "budget", False) or isinstance(e, RepairFault):   # (f468) the turn's budget refused a call; (f845) a repair's own fault
             raise
         res.reason = f"{type(e).__name__}: {e}"
         if not bad:                             # (f332) a flagged plan nobody could check does not run on a shrug: the world asks instead

@@ -8,9 +8,20 @@ from engine import clock, crafting, inventory as inv, items, money, needs, pools
 from engine import regard                                   # (f480)
 from engine.names import cap_first
 from scenes.inventory_actions import quality_name
+from typing import NamedTuple
 from ui import console
 
 R = inv.RULES
+
+
+class Seller(NamedTuple):
+    """(f845) Who sells the thing a purchase names (ShopActions.seller_of): the person and their listed ware, or their stock's offer
+    (npc, item, price); or no one, and the refusal that says so."""
+    npc: object = None
+    ware: object = None
+    stock: tuple | None = None
+    why: str = ""
+    settled: bool = False                   # decided by the person named or the step's own ware: before a mount or a house is read
 
 
 class ShopActions:
@@ -56,6 +67,63 @@ class ShopActions:
             next((w for w in wares if head and head in inv.ware_words(w)
                   and head in {inv._head(w.name), inv.asked_head(w.name), inv._head(w.id.replace("_", " "))}
                   | ({inv._head(inv.GOODS[w.item].name)} if w.kind == "item" and w.item in inv.GOODS else set())), None)
+
+    @staticmethod
+    def step_words(ware: str, item: str, line: str) -> str:
+        """(f845) What a purchase is read for: the step's ware and item, and the typed line only when the step names neither."""
+        return f"{ware or ''} {item or ''}".strip() or (line or "")
+
+    @staticmethod
+    def target_hint(intent) -> bool:
+        """(f845) The step's target is one the repairs filled in (f824 `_named`, the reader's own), so a hint, never the person named."""
+        said = getattr(intent, "_named", None)
+        return isinstance(said, str) and said != (intent.target or "")
+
+    def seller_of(self, actor_id: str, ware: str, target: str = "", item: str = "", line: str = "", hint: bool = False) -> Seller:
+        """(f845) Who sells the thing a purchase names, chosen once for the haggle, the purchase and the stock alike (on_haggle, on_buy,
+        buy_from_stock), for the character `actor_id`, in this order: the person named, when they sell it; a person the reader named who
+        sells other things, refused with what they sell, never swapped for another (a target the repairs filled, `hint`, is only
+        honoured when they sell it); the first here who lists the step's ware, or who holds its ware or item in stock; then a mount
+        (mount_asked: no person sells it, the stable does) or a house (house_terms: the land agent, or why none is sold here), read from
+        the line only when the step names no ware or item; last, a stock piece the line names. `ware`, `item` and `target` are the
+        step's, `line` the typed line."""
+        wanted = (ware or "").lower().strip()
+        names_thing = bool(f"{ware or ''} {item or ''}".strip())
+        listing = [n for n in self.present if self.wares_of(n)]
+        lists = {n.id: w for n in listing if (w := self.ware_asked(self.wares_of(n), wanted))}
+        named = next((n for n in self.present if target and n.id == target), None)
+
+        def held(offers):
+            hit = inv.find([i for _, i, _ in offers], ware or item or line) if offers else None
+            return next((o for o in offers if o[1].uid == hit.uid), None) if hit else None
+        if named is not None:
+            mine = self.stock_here([named])
+            if named.id in lists:
+                return Seller(named, lists[named.id], settled=True)
+            if (got := held(mine)) is not None:
+                return Seller(named, stock=got, settled=True)
+            if not hint and (named in listing or mine):
+                return Seller(why=self.sells_line(actor_id, named, mine), settled=True)
+        no_one = lambda: self.sells_line(actor_id, listing[0]) if listing else "No one here is selling anything."
+        if names_thing and lists:
+            first = next(n for n in listing if n.id in lists)
+            return Seller(first, lists[first.id], settled=True)
+        if names_thing and (got := held(self.stock_here())) is not None:
+            return Seller(got[0], stock=got, settled=True)
+        if (mount := self.mount_asked(actor_id, ware, item, line)) is not None:
+            return Seller(why=no_one() if mount[2] else self.MOUNTS_AWAY)
+        if (house := self.house_terms(actor_id, self.step_words(ware, item, line), target)) is not None:
+            return Seller(why=house[1]) if house[1] else Seller(house[0])
+        if not names_thing and (got := held(self.stock_here())) is not None:
+            return Seller(got[0], stock=got)
+        return Seller(why=no_one())
+
+    def sells_line(self, actor_id: str, npc, stock=()) -> str:
+        """(f845) The purchase's refusal that says what this person does sell: their listed wares, else what they hold in stock."""
+        wares = self.wares_of(npc)
+        sold = ([f"{w.name} ({money.words(self.quote_ware(npc, w).price)})" for w in wares] if wares
+                else [f"{i.name} ({money.words(p)})" for _, i, p in stock])
+        return f"{npc.label(actor_id)} sells: " + ", ".join(sold)
 
     def quote_ware(self, seller, ware, announce: bool = False):
         """The ware with its price after haggling, guild discount, the town's prices and your heat (price_of)."""

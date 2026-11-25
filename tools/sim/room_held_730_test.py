@@ -12,6 +12,7 @@ sys.path.insert(0, ".")
 import simlib
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
+stub.a_AuditVerdict = lambda u, k: {"matches": True, "reason": "it matches"}   # (f845) the stand-in agrees: its default no to every plan now stands on a repeated purchase
 simlib.quiet_console()
 import ui.console as uc
 from engine import ledger

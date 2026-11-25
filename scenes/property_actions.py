@@ -59,6 +59,26 @@ class PropertyActions:
             console.note("Say 'buy a garden' (or workshop, strongroom, hearth) to build one.")
         console.note(f"Your purse: {money.fmt(c.coins)}")
 
+    AGENT_AWAY = "The land agent isn't here right now."
+    OWNED = "You already own a house here. Walk over to it to build."
+
+    def house_terms(self, actor_id: str, words: str, prefer: str = ""):
+        """(f845) A house these words buy where the character `actor_id` stands, read as property_buy reads it, for the purchase and the
+        haggle alike: None when they buy no house; else (the land agent present who sells it, `prefer` when that is one, or None; why it
+        cannot be bought here, or ''; the town)."""
+        me = self.player_of(actor_id)
+        if getattr(self.world.places.get(me.location), "type", "") == "home" or not BUY_WORDS.search(words.lower()):
+            return None
+        town = prop.town_of(self.world, me.location)
+        if town in me.homes:
+            return None, self.OWNED, town
+        if not prop.for_sale(town):
+            return None, ("No houses are for sale here. Land is sold only in the far lands, to those who have earned a place there."
+                          if town in P["homes"] else "No houses are for sale here."), town
+        agents = [n for n in self.present if n.role == P["agent_role"]]
+        agent = next((n for n in agents if n.id == prefer), agents[0] if agents else None)    # (f845) the one the line names, of two
+        return agent, "" if agent is not None else self.AGENT_AWAY, town
+
     def property_buy(self, intent, text: str) -> bool:
         """Handles buying a deed, or an upgrade when standing in your own home. True if it was a property purchase."""
         words = f"{intent.ware} {intent.item} {text}".lower()
@@ -83,7 +103,7 @@ class PropertyActions:
                                  "door hung back on its hinges.", text)
                 self.halted = True
                 return True
-            uid = prop.find_upgrade(words)
+            uid = prop.find_upgrade(self.step_words(intent.ware, intent.item, text).lower())   # (f845) the line only when the step names nothing
             if not uid:
                 return False
             h = self.home_here()
@@ -109,19 +129,15 @@ class PropertyActions:
                 return True
             self.halted = True
             return True
-        if not BUY_WORDS.search(words):
+        terms = self.house_terms(self.acting, self.step_words(intent.ware, intent.item, text), intent.target)   # (f845) as seller_of reads it
+        if terms is None:
             return False
-        town = prop.town_of(self.world, self.player.location)
-        if town in self.player.homes:
-            console.note("You already own a house here. Walk over to it to build.")   # (f730) theirs already: no refusal, the line goes on
+        agent, why, town = terms
+        if why == self.OWNED:
+            console.note(why)                                         # (f730) theirs already: no refusal, the line goes on
             return True
-        if not prop.for_sale(town):
-            self.refuse("No houses are for sale here. Land is sold only in the far lands, to those who have earned a place there."
-                         if town in P["homes"] else "No houses are for sale here.")
-            return True
-        agent = next((n for n in self.present if n.role == P["agent_role"]), None)
-        if not agent:
-            self.refuse("The land agent isn't here right now.")
+        if why:
+            self.refuse(why)
             return True
         if self.one_only(intent):                                     # (f646)
             return True

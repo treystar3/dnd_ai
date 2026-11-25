@@ -331,7 +331,7 @@ ws.record_delivery(key, namesake)
 check("(the review) the load is for the one named: not anyone of their trade, nor one who shares their first name",
       next(x for x in ws.player.quests if x["id"] == q["id"])["progress"] == 0)
 check("(the second review) ...and the giving reads it so too: the namesake is not who it is meant for, the one named is",
-      not ws.meant_for(namesake, key) and ws.meant_for(to, key))
+      not ws.meant_for(namesake, key, ws.acting) and ws.meant_for(to, key, ws.acting))
 from engine import quests as Q
 from llm.contracts import QuestOffer
 for to_said, want_name, want_role in (("Rhosethe Holhurst", "Rhosethe Holhurst", "rhosethe holhurst"), ("the chandler", "chandler", "chandler")):

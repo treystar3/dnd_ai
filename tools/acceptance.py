@@ -104,6 +104,9 @@ class Table:
             n = NPC(id=p["id"], name=p.get("name", p["id"]), gender=p.get("gender", "male"), people=p.get("people", "human"),
                     role=p.get("role", "merchant"), location=self.ws.player.location, traits=[])     # (f480) a stranger: no view yet
             self.store.save_npc(n)
+            place = self.store.load_place(self.ws.player.location)            # (f845) a resident of the place, so they stay past one turn
+            place.residents = list(place.residents or []) + [n.id]
+            self.store.save_place(place)
             self.ws.residents = self.ws.residents + [n]
             self.ws.present = self.ws.present + [n]
 

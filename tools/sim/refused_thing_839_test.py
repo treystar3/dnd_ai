@@ -16,6 +16,7 @@ sys.path.insert(0, ".")
 import simlib
 stub = simlib.Stub("warrior", 839)
 simlib.install(stub)
+stub.a_AuditVerdict = lambda u, k: {"matches": True, "reason": "it matches"}   # (f845) the stand-in agrees: its default no to every plan now stands on a repeated purchase
 shown = simlib.quiet_console()
 from engine import act, checks, law, ledger, objects, operation, pulse, targets
 from llm.contracts import ActionIntent as A

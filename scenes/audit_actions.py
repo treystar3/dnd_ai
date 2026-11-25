@@ -35,11 +35,39 @@ class AuditActions:
             place=self.place.name, wildlife=bool(self.wildlife),
             partner=self.partner.label(self.acting) if self.partner else "",
             workers={n.id for n in self.present if offer_open(self.store, n, self.acting)}, people_at=self.people_at,
-            hunts=self.hunted_here)
+            hunts=self.hunted_here, resolve=self.taken_thing)
         sit.lines = [f"Place: {sit.place}.", "People here: " + (", ".join(sit.present.values()) or "no one") + ".",
                      "Talking with: " + (sit.partner or "no one") + ".",
                      "Pack: " + (", ".join(self.pack_names()) or "empty") + "."]
         return sit
+
+    def taken_thing(self, step):
+        """(f845) What a step that takes takes, as the engine resolves it, for the audit's compare (intent_audit.taking): a purchase's
+        ware or stock piece by seller_of, a theft's loot by find_loot, else the head word of what the step names. A fault here is the
+        game's (RepairFault), never the model's."""
+        from core.interrupts import Interrupt
+        from engine import inventory as inv
+        text = getattr(self, "last_text", "") or ""
+        try:
+            if step.kind in ("buy", "haggle"):
+                chosen = self.seller_of(self.acting, step.ware, step.target, step.item, text)
+                if chosen.ware is not None:
+                    return ("ware", chosen.ware.id)
+                if chosen.stock is not None:
+                    return ("stock", chosen.stock[1].uid)
+            if step.kind == "steal":
+                owner = next((n for n in self.present if n.id == step.target), None)
+                loot = self.find_loot(owner, (step.item or step.ware or "").strip(), text)
+                if loot["mode"] == "stock":
+                    return ("stock", loot["item"].uid)
+                if loot["mode"] == "ware":
+                    return ("ware", loot["ware"].id)
+                return ("thing", inv.asked_head(loot["label"]))
+            return ("thing", inv.asked_head(step.ware or step.item or ""))
+        except Interrupt:
+            raise
+        except Exception as e:
+            raise ia.RepairFault(f"the audit could not resolve what a step takes: {type(e).__name__}: {e}") from e
 
     def hunted_here(self, target: str) -> bool:
         """(f698) Does a target name a creature the acting character's place holds (its roster, read and never written)?"""
@@ -74,7 +102,7 @@ class AuditActions:
 
     # --- the three model calls the gate is handed ---
     def audit_asker(self):
-        scene = self
+        scene, kept = self, {"n": 1, "read": None}                 # (f845) this asker's readings: how many, and the last as given
 
         class Ask:
             def meaning(self, text, sit):
@@ -87,8 +115,25 @@ class AuditActions:
                              AuditVerdict, temperature=0.1, retries=1, max_tokens=160)
                 return v.matches, v.reason
 
+            @property
+            def read(self):
+                return kept["read"]
+
             def propose(self, text, hint):
-                return scene.interpret(text, hint)
+                """(f845) The second reading read as the first was: through the world's repairs, its rows kept beside the first
+                reading's and told apart by `reading`; what the reader gave is kept in `read`. A repair that throws is the game's fault."""
+                from core.interrupts import Interrupt
+                plan = scene.interpret(text, hint)
+                kept["read"], kept["n"] = [a.model_dump(exclude_defaults=True) for a in plan], kept["n"] + 1
+                first = list(getattr(scene, "repairs", None) or [])
+                try:
+                    return scene.repair(text, plan)
+                except Interrupt:
+                    raise
+                except Exception as e:
+                    raise ia.RepairFault(f"a repair of the audit's second reading failed: {type(e).__name__}: {e}") from e
+                finally:                                                # repair() began the rows again: these are this reading's
+                    scene.repairs = first + [{**r, "reading": kept["n"]} for r in (getattr(scene, "repairs", None) or [])]
         return Ask()
 
     def audit_plan(self, text: str, plan: list, raw_plan: list | None = None) -> list | None:
@@ -110,11 +155,11 @@ class AuditActions:
             res = ia.audit(text, plan, sit, self.audit_asker())
         else:
             res = ia.Result("skipped", ia.fix(plan))              # the model calls are off; the plain repairs (repeats, an 'other' restating a step) still run
-        if res.status in ("skipped", "unchanged") and len(res.plan) != len(plan):   # the audit's own repair (intent_audit.fix) is recorded like the others
+        if res.status in ("skipped", "unchanged", "repeated") and len(res.plan) != len(plan):   # the audit's own repair (intent_audit.fix) is recorded like the others
             from scenes import plan_repairs
             self.__dict__.setdefault("repairs", []).append({"rule": "audit_fix", "before": plan_repairs.brief(plan), "after": plan_repairs.brief(res.plan)})
-        told = ""
-        if res.status not in ("failed", "unsure") and ia.fell_to_look(raw_plan or [], plan, res.plan):     # (f843) a repair that lost the deed is a failed reading
+        told = UNSURE_WHY if res.status == "failed" and res.reason.startswith(ia.NO_STANDS) else ""     # (f845) never the verdict, never a kind
+        if res.status not in ("failed", "unsure") and ia.fell_to_look(raw_plan or [], plan, res.plan, res.read):     # (f843) a repair that lost the deed is a failed reading
             kinds = ", ".join(s.get("kind", "?") if isinstance(s, dict) else s.kind for s in (raw_plan or plan))
             res.status, res.reason = "failed", f"{ia.LONE_LOOK}: the line was first read as {kinds}, and the second reading kept none of it"
             told = "; ".join(ia.problems(ia.fix(plan), sit)) or UNSURE_WHY       # (f843) the step that could not happen; never the verdict on the first plan
@@ -123,6 +168,8 @@ class AuditActions:
             console.debug(f"audit dropped its own unasked additions: {'; '.join(res.dropped)}")    # (f707)
         if res.status == "changed":
             console.debug(f"audit changed the plan: {res.verdict or res.reason}")
+        if res.status == "repeated":
+            console.debug(f"audit said no and the second reading repeated the plan: {res.verdict}")
         if res.status == "failed":
             console.debug(f"audit could not make sense of the plan: {res.reason}")
             self.ask_back("audit_failed", text, res.reason, res.meaning, told=told)     # (f321) the world asks; no system note

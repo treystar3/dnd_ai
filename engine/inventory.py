@@ -345,3 +345,102 @@ def pick_up(state, name: str, now: int) -> Item | None:
             state.ground.remove(g)
             break
     return found
+
+
+WORD_LISTS = ("gift_words", "no_price_words", "answer_gives", "answer_fillers", "negations")
+
+
+def _said(text: str) -> str:
+    """(f845) The typed words as the lists are matched against them: case blind, curly quotes made plain, spaces single."""
+    return " ".join((text or "").lower().replace("\u2019", "'").replace("\u2018", "'").split())
+
+
+def _holds(text: str, key: str, rules: dict | None = None) -> bool:
+    low = _said(text)
+    return any(re.search(rf"(?<![\w']){re.escape(_said(w))}(?![\w'])", low) for w in (rules or RULES).get(key) or ())
+
+
+def said_clauses(text: str) -> list[str]:
+    """(f845) The typed words as clauses: split at stops, commas and "but"."""
+    return [c.strip() for c in re.split(r"[,.;!?:]+|\s+but\s+", _said(text)) if c.strip()]
+
+
+def _unnegated(clause: str, form: str) -> bool:
+    """(f845) The form stands in the clause, whole, with none of inventory.yaml negations in the two words before it."""
+    nots = {_said(w) for w in RULES.get("negations") or ()}
+    for m in re.finditer(rf"(?<![\w']){re.escape(_said(form))}(?![\w'])", clause):
+        before = clause[:m.start()].split()[-2:]
+        if not any(w in nots or w.endswith("n't") or " ".join(before[i:]) in nots for i, w in enumerate(before)):
+            return True
+    return False
+
+
+def gift_said(text: str) -> bool:
+    """(f845) The line's own words call coin a gift (inventory.yaml gift_words), never in a negation ("not as a gift")."""
+    return any(_unnegated(c, w) for c in said_clauses(text) for w in RULES.get("gift_words") or ())
+
+
+def _strip_fillers(clause: str) -> str:
+    """(f845) A clause with the fillers (inventory.yaml answer_fillers) taken off both ends."""
+    fills = sorted((_said(w) for w in RULES.get("answer_fillers") or ()), key=len, reverse=True)
+    c, last = clause.strip(), None
+    while c != last:
+        last = c
+        for f in fills:
+            if c == f:
+                return ""
+            if c.startswith(f + " "):
+                c = c[len(f):].strip()
+            if c.endswith(" " + f):
+                c = c[:-len(f)].strip()
+    return c
+
+
+def answer_gives(text: str, nos=()) -> bool:
+    """(f845) An answer to the coin question that gives it: every clause one of inventory.yaml answer_gives whole, or a filler, at least
+    one giving form, and one leading no allowed (a clause of `nos`' single words: "No, it's a gift", "Nah, he earned it")."""
+    forms = {_said(w) for w in RULES.get("answer_gives") or ()}
+    single_no = {_said(w) for w in nos if _said(w) and " " not in _said(w)}
+    gave = seen = False
+    for whole in said_clauses(text):
+        c = _strip_fillers(whole)
+        if whole in forms or c in forms:
+            gave = seen = True
+            continue
+        if not c:
+            continue
+        if c in forms:
+            gave = seen = True
+        elif not seen and set(c.split()) <= single_no:
+            seen = True
+        else:
+            return False
+    return gave
+
+
+def negated(text: str) -> bool:
+    """(f845) A clause of the answer holds one of inventory.yaml negations, or a word ending in n't."""
+    nots = {_said(w) for w in RULES.get("negations") or ()}
+    return any(w in nots or w.endswith("n't") or f"{p} {w}" in nots for c in said_clauses(text)
+               for p, w in zip([""] + c.split(), c.split()))
+
+
+def no_price_said(text: str) -> bool:
+    """(f845) The words make coin no payment for a ware at its price nor a fee (inventory.yaml no_price_words), as before f845."""
+    return _holds(text, "no_price_words")
+
+
+def word_problems(rules: dict | None = None) -> list[str]:
+    """(f845) For engine/data_check.py: each list is there, words of text, none twice, none with a dash."""
+    from engine.failures import DASH
+    d = RULES if rules is None else rules
+    bad = []
+    for key in WORD_LISTS:
+        words = d.get(key)
+        if not isinstance(words, list) or not words or not all(isinstance(w, str) and w.strip() for w in words):
+            bad.append(f"inventory.yaml {key}: needs a list of words or phrases")
+            continue
+        if len({_said(w) for w in words}) != len(words):
+            bad.append(f"inventory.yaml {key}: a word is there twice")
+        bad += [f"inventory.yaml {key}: '{w}' carries a dash" for w in words if DASH.search(w)]
+    return bad

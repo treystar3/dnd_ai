@@ -2638,7 +2638,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
                 taken = handler(asked, text) if handler else None
             if taken is None:
-                console.note(questions.dropped(self.rng))              # not an answer: the question is let go, said so, and the line read as new
+                console.note(questions.dropped(self.rng, open_=questions.is_open(asked.get("kind", ""))))   # (f845) let go: a line of its kind
             if taken:
                 self.took(text, f"answer:{asked['kind']}")
                 return True
@@ -4357,25 +4357,18 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             (self.place.type == "home" and not self.home_ruined())
 
     def on_buy(self, intent: ActionIntent, text: str) -> None:
-        if self.mount_buy(intent, text):
+        chosen = self.seller_of(self.acting, intent.ware, intent.target, intent.item, text, self.target_hint(intent))   # (f845) one choice
+        if not chosen.settled:                           # (f845) the person named, or the step's own ware, before a mount or a house
+            if self.mount_buy(intent, text):
+                return
+            if self.property_buy(intent, text):
+                return
+        if self.buy_from_stock(intent, text, chosen):
             return
-        if self.property_buy(intent, text):
+        if chosen.npc is None:
+            self.refuse(chosen.why)
             return
-        sellers = [n for n in self.present if self.wares_of(n)]
-        wanted = intent.ware.lower().strip()
-        listed = any(self.ware_asked(self.wares_of(n), wanted) for n in sellers)     # (f655) as the ware is found below
-        if not listed and self.buy_from_stock(intent, text):
-            return
-        seller = next((n for n in sellers if n.id == intent.target), None) or \
-            next((n for n in sellers if self.ware_asked(self.wares_of(n), wanted)), None) or (sellers[0] if sellers else None)   # (f545's review)
-        if not seller:
-            self.refuse("No one here is selling anything.")
-            return
-        wares = self.wares_of(seller)
-        ware = self.ware_asked(wares, wanted)
-        if not ware:
-            self.refuse(f"{seller.label(self.acting)} sells: " + ", ".join(f"{w.name} ({money.words(self.quote_ware(seller, w).price)})" for w in wares))
-            return
+        seller, ware = chosen.npc, chosen.ware
         bought = self.buy_ware(seller, ware, text, count=self.count_asked(intent))
         from engine import world_improv
         if bought and ware.kind == "room" and world_improv.is_rest(text) and not any(a.kind == "wait" for a in (self.plan_now or ())):
@@ -4890,11 +4883,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.step = None
         return True
 
-    def wait_unanswered(self) -> bool:
-        """(f844) The wait's question let go, said in a line that fits a question that is not yes or no (questions.yaml dropped_open)."""
-        console.note(questions.dropped(self.rng, open_=True))
-        return False
-
     def hours_answered(self, text: str) -> int | None:
         """(f844) The length a line gives "How many hours?": a bare answer ("three hours, I guess", "until dawn", "1.5"), or a line
         that opens on a wait or a sleep and states one ("I wait three hours", "I'll sleep until dawn"). None for anything else."""
@@ -4918,12 +4906,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         as a deed of its own."""
         return bool(questions.wait_answer(text))
 
-    def on_let_go_wait_hours(self, asked: dict) -> bool:
-        return self.wait_unanswered()
-
-    def on_let_go_wait_long(self, asked: dict) -> bool:
-        return self.wait_unanswered()
-
     def on_answer_wait_hours(self, asked: dict, text: str):
         """(f844) The answer to "How many hours?": a figure or a counting word, alone or with a unit, or a length the line states
         (clock.said_hours); the wait then meets its bounds and its own question. Anything else is no answer: let go, read as new."""
@@ -4933,7 +4915,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if minutes is None and self.no_length_wait(text):    # (f844) the same question, asked once: no let-go line before it
             self.ask_next("wait_hours", asked.get("question") or questions.wait_line("how_long", self.store.meta.turn), data=asked["data"])
             return True
-        return self.wait_unanswered() if minutes is None else self.answered_wait(asked, minutes)
+        return None if minutes is None else self.answered_wait(asked, minutes)
 
     def on_answer_wait_long(self, asked: dict, text: str):
         """(f844) The answer to "Sleep or wait?": a word of sleep sleeps the span, a word of waiting waits it awake (questions.py
@@ -4942,7 +4924,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if d.get("actor") != self.acting:
             return None
         how = questions.wait_answer(text)
-        return self.answered_wait(asked, int(d["minutes"]), how) if how else self.wait_unanswered()
+        return self.answered_wait(asked, int(d["minutes"]), how) if how else None
 
     def told(self, kind: str, **facts) -> None:
         """(f661) A line for the player of what the engine decided beside what they asked (engine/told.py), drawn by the turn."""

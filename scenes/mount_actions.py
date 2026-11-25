@@ -7,9 +7,9 @@ from engine.names import cap_first                      # (f422) a capital first
 
 class MountActions:
 
-    def stable_stock(self) -> list[tuple[dict, int]]:
-        """(mount, price) for every mount the stable here has, or [] outside a city."""
-        town = mounts.stable_town(self.world, self.player.location)
+    def stable_stock(self, location: str = "") -> list[tuple[dict, int]]:
+        """(mount, price) for every mount the stable here has (or at `location`, f845), or [] outside a city."""
+        town = mounts.stable_town(self.world, location or self.player.location)
         if not town:
             return []
         return [(m, self.price_of(m["price"])) for m in mounts.stock(self.world, self.store.meta.seed, town)]      # (f418) as everything else
@@ -58,18 +58,30 @@ class MountActions:
         self.store.save_player(self.player)
         console.note(f"You will ride {pick['name']}.")
 
+    MOUNTS_AWAY = "Mounts are sold at the stables of the great cities."
+
+    def mount_asked(self, actor_id: str, ware: str, item: str, text: str):
+        """(f845) A mount these words buy, read as mount_buy reads them, for the purchase and the haggle alike, where the character
+        `actor_id` stands: None when they buy none; else (the mount of the stable there they name, or None; the stable's offers; the
+        stable's city, or ''; the words). The line is read only when the step names no ware or item (step_words)."""
+        where = self.player_of(actor_id).location
+        words = self.step_words(ware, item, text).lower()
+        offers = self.stable_stock(where)
+        named = mounts.find([m for m, _ in offers], words)
+        if not named and not mounts.WORDS.search(f"{ware} {item}"):
+            return None
+        return named, offers, mounts.stable_town(self.world, where), words
+
     def mount_buy(self, intent, text: str) -> bool:
         """Buying a mount at a city stable. True if the purchase was about a mount."""
-        words = f"{intent.ware} {intent.item} {text}".lower()
-        offers = self.stable_stock()
-        town = mounts.stable_town(self.world, self.player.location)
-        everything = list(mounts.CATALOG.values())
-        named = mounts.find([m for m, _ in offers], words)
-        if not named and not mounts.WORDS.search(f"{intent.ware} {intent.item}"):
+        asked = self.mount_asked(self.acting, intent.ware, intent.item, text)
+        if asked is None:
             return False
+        named, offers, town, words = asked
+        everything = list(mounts.CATALOG.values())
         if not town:
             if mounts.find(everything, words) or mounts.WORDS.search(f"{intent.ware} {intent.item}"):
-                self.refuse("Mounts are sold at the stables of the great cities.")
+                self.refuse(self.MOUNTS_AWAY)
                 return True
             return False
         self.halted = True

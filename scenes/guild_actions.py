@@ -534,8 +534,8 @@ class GuildActions:
 
     def record_delivery(self, key, npc) -> None:
         """A key item handed over counts for a delivery contract. (The deed itself is published by the giving, scenes/inventory_actions.py.)"""
-        q = self.delivery_for(key)                                       # (f545's review) the job this very item is carried for, and
-        if q is not None and self.meant_for(npc, key):                   # the one it is meant for read as the giving reads it
+        q = self.delivery_for(key, self.acting)                          # (f545's review) the job this very item is carried for, and
+        if q is not None and self.meant_for(npc, key, self.acting):      # the one it is meant for read as the giving reads it
             q["progress"] = 1
             console.note(f"{q['title']}: delivered" + (". Collect your pay from the guild clerk." if q["guild"] else "."))
             self.store.save_player(self.player)

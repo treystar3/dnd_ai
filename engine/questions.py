@@ -91,6 +91,20 @@ def dropped(rng: random.Random | None = None, open_: bool = False) -> str:
     return mine.said_question
 
 
+def is_open(kind: str) -> bool:
+    """(f845) Is a question of this kind one that is not yes or no (questions.yaml open_questions): its let-go line is dropped_open's."""
+    return kind in (Q.get("open_questions") or ())
+
+
+def open_problems(d: dict) -> list[str]:
+    """(f845) For the startup check: open_questions is a list of the question kinds deed rows name, each once."""
+    kinds, rows = d.get("open_questions"), d.get("deed") or {}
+    if not isinstance(kinds, list) or not kinds or not all(isinstance(k, str) for k in kinds):
+        return ["questions.yaml open_questions: needs a list of the kinds of question that are not yes or no"]
+    bad = [f"questions.yaml open_questions: '{k}' is no question's kind (deed has no row for it)" for k in kinds if k not in rows]
+    return bad + (["questions.yaml open_questions: a kind is there twice"] if len(set(kinds)) != len(kinds) else [])
+
+
 def wait_answer(text: str) -> str:
     """(f844) The answer to "Sleep or wait?" in a line: "sleep", "wait" (awake), or "" when the line is neither (questions.yaml
     wait_lead, wait_tail, wait_sleep, wait_awake): "I'll sleep", "I'll stay up", "sleep, please"."""
@@ -120,6 +134,12 @@ def opens_on_wait(text: str) -> bool:
 def wait_line(key: str, n: int = 0, **facts) -> str:
     """(f844) One of the wait's lines (questions.yaml wait_lines): asks, how_long or too_long, the n-th of its pool, facts filled in."""
     pool = Q["wait_lines"][key]
+    return pool[n % len(pool)].format(**facts)
+
+
+def coin_line(key: str, n: int = 0, **facts) -> str:
+    """(f845) One of the coin question's lines (questions.yaml coin_lines): what_for, the n-th of its pool, facts filled in."""
+    pool = Q["coin_lines"][key]
     return pool[n % len(pool)].format(**facts)
 
 
@@ -206,6 +226,7 @@ def problems(data: dict | None = None, scene=None) -> list[str]:
     if not isinstance(d, dict):
         return ["questions.yaml: needs a mapping"]
     bad += deed_problems(d, scene)
+    bad += open_problems(d)                                            # (f845)
     t = d.get("tries")
     if not isinstance(t, int) or isinstance(t, bool) or t < 1:
         bad.append("questions.yaml tries: needs a whole number of 1 or more")
