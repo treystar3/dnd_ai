@@ -620,7 +620,7 @@ for mode in modes:
 
     # Maren after the hire
     mentor.set_stage(w.player, "board")
-    w.player.mentor["last_voice"] = True
+    mentor.talked_to(w.player)
     orig_with = w.mentor_with_you
     w.mentor_with_you = lambda: True
     for q in ("Why are you helping me?", "What is your rank?", "Are you worried about the wolves?", "Do you have family?"):

@@ -298,6 +298,19 @@ def _v17_tables(store) -> None:
     playerstable.adopt(store)
 
 
+def _v18_maren_talked(store) -> None:
+    """(f840) Maren's mark `last_voice` (she had spoken last) gives way to one of the player's own talk to her (engine/mentor.py TALKED):
+    the old mark is dropped from every character's record and the new one starts unset, so nothing she said of her own accord is read
+    as the player's talk. No player, a record with no mentor, or a second run: nothing to do."""
+    import json
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        if isinstance(body, dict) and isinstance(body.get("mentor"), dict) and "last_voice" in body["mentor"]:
+            body["mentor"].pop("last_voice")
+            store._players.put(body, who)
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -316,6 +329,8 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
     (15, "a fight's statuses, buffs, curses and ground as rows of its record; a fight saved under the old shape is let go", _v15_effect_rows),   # (f507)
     (16, "the world's own count of what happens: deeds numbered, and how far each person has answered each character", _v16_world_count),   # (f547)
     (17, "the world's matters, deeds, news and effects, and the player's record, kept in tables of their own", _v17_tables),   # (f640)
+    (18, "Maren's older mark last_voice is dropped from every player's mentor record; the player's talk to her is a mark of its own, "
+         "and starts unset", _v18_maren_talked),   # (f840)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

@@ -133,7 +133,12 @@ check("the clerk is here to record it", ws.clerk_here() is not None)
 SAID.clear()
 for _ in range(4):
     ws.mentor_tick()
+check("she waits, and does not remind them in the guild hall", mentor.stage(player) == "board" and not any(t in M["board_step"]["waiting"] for _, t in SAID), SAID)
+ws.enter("parth")
+for _ in range(4):
+    ws.mentor_tick()
 check("she waits, and reminds them now and then", mentor.stage(player) == "board" and any(t in M["board_step"]["waiting"] for _, t in SAID), SAID)
+ws.enter("guild_house"); ws.refresh_present()
 ws.on_accept_quest(ActionIntent(kind="accept_quest", item="the other contract"), "take the other contract")
 check("nothing else can be taken", not player.quests or all(x.get("mentor") for x in player.quests))
 check("she is not in the party before she is hired", not any(m.get("story") == "maren" for m in player.party))
@@ -347,8 +352,11 @@ check("she says the world is getting more dangerous", "getting worse" in spoken 
 check("she does not send you to skin them again", "skin the wolves" not in spoken, spoken[:300])
 check("she waits in the Greywood for the walk back", player.location == "greywood" and mentor.stage(player) == "harvest" and player.mentor.get("troll_done") and ws.combat is None and ws.mentor_with_you())
 SAID.clear()
+stub.plan = [{"kind": "talk", "target": "", "speech": "you saved my ass back there maren, thank you"}]
 ws.handle("you saved my ass back there maren, thank you")
-check("thanking her by name in the harvest is said to her, not misread", any(sp == mentor.NAME for sp, _ in SAID), SAID[-2:])
+stub.plan = None
+check("thanking her by name in the harvest (no call to her, so the reader's), read as talk, is said to her, not misread",
+      any(sp == mentor.NAME for sp, _ in SAID), SAID[-2:])
 SAID.clear()
 ws.mentor_tick()
 check("she does not walk you home herself", player.location == "greywood" and not SAID)
@@ -461,7 +469,10 @@ check("she sees they have it, and does not send them to the board", mentor.stage
 npc = next((n for n in w6.present if n.id), None)
 if npc:
     check("naming the person says it to them", not w6.mentor_wants_talk(ActionIntent(kind="talk", target=npc.id, speech="hi"), f"hello {npc.role.replace('_', ' ')}"))
-    check("...and anything else goes to her", w6.mentor_wants_talk(ActionIntent(kind="talk", target=npc.id, speech="I have it"), "I have it"))
+    check("...and the one the reader names stands though the words name no one", not w6.mentor_wants_talk(ActionIntent(kind="talk", target=npc.id, speech="I have it"), "I have it"))
+    check("...while a talk the reader aims at no one, with others here and the player not yet talking to her, is not hers", not w6.mentor_wants_talk(ActionIntent(kind="talk", target="", speech="I have it"), "I have it"))
+    mentor.remember_chat(p6, "We took it already.", "")
+    check("...and once the player has talked to her, it is hers", w6.mentor_wants_talk(ActionIntent(kind="talk", target="", speech="I have it"), "I have it"))
 SAID.clear()
 w6.mentor_go_hunt("Okay, let's go maren")
 check("'let's go' sets out for the Greywood", w6.player.location == "greywood", w6.player.location)
@@ -493,8 +504,13 @@ mentor.set_stage(w10.player, "harvest")
 TALKED = []
 w10.mentor_talk = lambda t: TALKED.append(t)
 w10.advance = lambda *a, **k: None
+w10.handle('"Maren, tell me about yourself while we gather our strength"')
+check("a line wholly in quotes said to her is hers", TALKED == ["Maren, tell me about yourself while we gather our strength"], TALKED)
+TALKED.clear()
+stub.plan = [{"kind": "talk", "target": "", "speech": "so, tell me about yourself while we gather our strength"}]
 w10.handle('"so, tell me about yourself while we gather our strength"')
-check("a line wholly in quotes, with her beside you, is said to her", TALKED == ["so, tell me about yourself while we gather our strength"], TALKED)
+stub.plan = None
+check("...one said to no one is the reader's, and read as talk with nobody else here, it is hers", TALKED == ["so, tell me about yourself while we gather our strength"], TALKED)
 
 # ---- her first appearance is narrated by the model from the facts about her, with the written passage as the fallback
 s9, w9 = fresh("mentor_look")

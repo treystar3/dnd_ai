@@ -505,12 +505,12 @@ class PartyActions:
     def _plain(s: str) -> str:
         return " ".join(re.sub(r"[^a-z ]", " ", re.sub(r"'s\b", "", s.lower().replace("’", "'"))).split())
 
-    def goes_to_place(self, low: str) -> bool:
+    def goes_to_place(self, low: str, who: str = "") -> bool:
         """(f708) Does the line name a place walked to, other than here, right after to / toward / for / into? The place's whole name
         opens the words that follow ("to Parth's gate", "toward the Greyhollow foothills"), so 'for the great help' is never the Great
         River reaches. Only whole places, and the parts of this town: another town's chapel is not walked to by its name alone."""
         from engine import mapview
-        here = self.player_of(self.acting).location
+        here = self.player_of(who or self.acting).location             # (f840) the character the line is of
         here_top = mapview.top_of(self.world, here)
         names = set()
         for pid, p in self.world.places.items():
@@ -550,35 +550,40 @@ class PartyActions:
         found = [a for a in addressing.addressed(text, {m["id"]: [m["name"].lower(), first]}) if m["id"] in a.who]
         if not found and not re.fullmatch(rf"\W*{re.escape(first)}\W*", low):
             return None                                  # (f654) named, not spoken to: "Raerei is still white as a sheet. We sit..."
-        if any(self.pack_thing_in(a.said or a.clause) for a in found) or any(a.mine for a in found):
-            return None                                  # (f654) something handed over, or the player's own deed: the interpreter reads it
-        if "?" not in text and self.goes_to_place(low):
-            return None                                  # (f708) "Morm, start the trek to Greyhollow.": a step, read with Morm as the one spoken to
+        return m if self.words_only(text, found) else None
+
+    def words_only(self, text: str, found: list, who: str = "") -> bool:
+        """Are the clauses said to someone (found, engine/addressing.py) all the line of the character `who` (the acting one when none is
+        named) does? Asked of a line to a hire, and (f840) of a line to Maren, before either takes it ahead of the reader."""
+        from engine import addressing
+        who = who or self.acting
+        if any(self.pack_thing_in(a.said or a.clause, who) for a in found) or any(a.mine for a in found):
+            return False                                 # (f654) something handed over, or the player's own deed: the interpreter reads it
+        if "?" not in text and self.goes_to_place(text.strip().lower(), who):
+            return False                                 # (f708) "Morm, start the trek to Greyhollow.": a step, read with Morm as the one spoken to
         spoken = {a.clause for a in found}
-        if any(self.own_deed(c) for c in addressing.clauses(text) if c not in spoken):
-            return None                                  # (f674) '"Pae, hold it off!" I cast Chilling Touch': the cast is the player's
-        return m
+        return not any(self.own_deed(c, who) for c in addressing.clauses(text) if c not in spoken)   # (f674) '"Pae, hold it off!" I cast ...'
 
     SAYING = re.compile(r"^(?:and\s+)?i\s+(?:ask|say|said|tell|told|whisper|call|shout|yell|reply|answer|add|mutter|murmur|laugh|sigh|grin|smile|nod)\b")
 
-    def own_deed(self, clause: str) -> bool:
+    def own_deed(self, clause: str, who: str = "") -> bool:
         """(f674) A sentence of the player's own deed, said to no one: one that starts with what the player does ("I cast", "we go"), or
         names one of the acting character's abilities; never the words that only tag speech ("I ask", "I say")."""
         low = " ".join((clause or "").lower().split()).strip(" .!?,;:\"'")
         if not low or self.SAYING.match(low):
             return False
-        names = [a.name.lower() for a in getattr(self.player_of(self.acting).character, "actives", []) or [] if a.name]
+        names = [a.name.lower() for a in getattr(self.player_of(who or self.acting).character, "actives", []) or [] if a.name]
         return bool(re.match(r"(?:and\s+|then\s+)?(?:i|we|let's|let us)\b", low)) or any(re.search(rf"\b{re.escape(n)}\b", low) for n in names)
 
     HANDING = re.compile(r"\b(give|hand|take|here|toss|throw|pass|offer|feed|share|lend|drink|use|pour|apply|tip|eat|wear)\b")
 
-    def pack_thing_in(self, words: str) -> bool:
+    def pack_thing_in(self, words: str, who: str = "") -> bool:
         """(f654) Is a thing from the pack handed over or used ("take this healing draught", "I make Odly drink it")? Then it is a deed. The thing is
         named as a given thing is named everywhere (listening.said)."""
         from engine import inventory as inv
         from scenes.listening import said
         low = (words or "").lower()
-        return bool(self.HANDING.search(low)) and any(said(inv.label(i), low) for i in self.player_of(self.acting).character.inventory)
+        return bool(self.HANDING.search(low)) and any(said(inv.label(i), low) for i in self.player_of(who or self.acting).character.inventory)
 
     @staticmethod
     def hurt_words(h: float) -> str:
@@ -753,6 +758,8 @@ class PartyActions:
         and what they remember. Anything worth keeping from the exchange is kept, on the same call."""
         from engine import banter
         self._hire_last = (m.get("name"), self.store.meta.turn)       # the next line may go on with them (hire_followup)
+        from engine import mentor as _mentor
+        _mentor.talked_elsewhere(self.player_of(self.acting))         # (f840) the player's last talk is to the hire, not to Maren
         console.debug(f"talk -> {m['name']} (hire, {m.get('role')}, rank {m.get('rank')}): mood={rules.mood_now(m, self.minutes)!r} "
                       f"relation={self.hire_relation(m)[:120]!r}")
         console.debug(f"  memories used: {rules.pick_memories(m, text, day=self.minutes // 1440)}")

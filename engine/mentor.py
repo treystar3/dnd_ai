@@ -487,6 +487,12 @@ def _chat_cap() -> int:
     return int((memory.caps().get("maren") or {}).get("chat") or 24)
 
 
+def reminded_cap() -> int:
+    """(f840) How many places a character's record keeps her reminder of the hunt as said in (data/rules/memory.yaml maren.reminded)."""
+    from engine import memory
+    return int((memory.caps().get("maren") or {}).get("reminded") or 8)
+
+
 DEED = "Player (no words)"         # (f825) a line of theirs that said nothing: in her talk, never among what they told her
 
 
@@ -495,8 +501,25 @@ def remember_chat(player, text: str, reply: str) -> None:
     log = player.mentor.setdefault("chat", [])
     log += [[DEED if operation.wordless() else "Player", text[:300]]] + ([[NAME.split()[0], reply[:400]]] if reply else [])
     del log[:-_chat_cap()]                                   # (f479) one cap, in data
-    if reply:
-        player.mentor["last_voice"] = True
+    talked_to(player)
+
+
+TALKED = "talked_to_her"           # (f840) the key of the mark: the player's last talk was to her (an older save's last_voice is dropped, v18)
+
+
+def talked_to(player) -> None:
+    """(f840) The player's last talk is to her: their line logged to her, or their own "hire Maren"."""
+    player.mentor[TALKED] = True
+
+
+def talked_elsewhere(player) -> None:
+    """(f840) The player has talked to someone else: their last talk is no longer to her."""
+    player.mentor.pop(TALKED, None)
+
+
+def talked_last(player) -> bool:
+    """(f840) Was the player's last talk to her?"""
+    return bool(player.mentor.get(TALKED))
 
 
 def make_npc(player, minutes: int, turn: int, place_id: str):
@@ -591,12 +614,13 @@ def troll_fight(seed, level_mentor: int | None = None) -> dict:
     return {"max": troll.max_hp, "blows": blows, "left": left}
 
 
-def remember_said(player, text: str) -> None:
-    """What she has just said goes into the lately-said log, so the next thing she says follows from it."""
+def remember_said(player, text: str, at: int | None = None) -> None:
+    """What she has just said goes into the lately-said log, so the next thing she says follows from it. at: the line it was said on."""
     log = player.mentor.setdefault("chat", [])
     log.append([NAME.split()[0], text[:400]])
     del log[:-_chat_cap()]                                   # (f479) one cap, in data
-    player.mentor["last_voice"] = True
+    if at is not None:
+        player.mentor["spoke_at"] = int(at)                  # (f840) her own words claim the next line only, as a hire's do (f291)
 
 
 # ---------- her words, from the model, inside limits ----------

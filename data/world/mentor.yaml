@@ -318,6 +318,7 @@ guild_talk:
 # You take the hunt from the board yourself; she waits until you have
 # ---------------------------------------------------------------------------------------------------------------------------
 board_step:
+  remind_after: 4          # (f840) lines in a place, from arriving, before she reminds them there of the hunt on the board
   explain:
     - "Right, your first contract. That's the board over there. Everything the guild's got going is pinned to it. You can open the Board pane, or type #board and read it."
     - "There's a wolf hunt on it. Wolves have been at the woodcutters' flocks at the edge of the Greywood, three of them. Most people start with something like that. Take it, and I'll come along."

@@ -83,16 +83,17 @@ class Listening:
             if who and not who.startswith("hire:") and who != a.target:
                 a.target = who
 
-    def addressees_here(self) -> dict:
-        """(f650) Everyone here the line can speak to, with the forms of their name: a person by their trade, and by name once the acting
-        character knows it; a companion by name, and as "my companion" when there is one."""
+    def addressees_here(self, who: str = "") -> dict:
+        """(f650) Everyone here the line can speak to, with the forms of their name: a person by their trade, and by name once the
+        character `who` (the acting one when none is named, f840) knows it; a companion by name, and as "my companion" when there is one."""
         from engine import regard
+        who = who or self.acting
         out = {}
         for n in self.present:
             role = n.role.replace("_", " ")
-            known = regard.of(n, self.acting).name_known and n.name
+            known = regard.of(n, who).name_known and n.name
             out[n.id] = [f"the {role}", f"~{role}"] + ([n.name.lower(), n.name.split()[0].lower()] if known else [])   # "~": only when called
-        hires = [m for m in self.player_of(self.acting).party if m.get("permanent") and m.get("name")]
+        hires = [m for m in self.player_of(who).party if m.get("permanent") and m.get("name")]
         for m in hires:
             out[f"hire:{m['id']}"] = [m["name"].lower(), m["name"].split()[0].lower()] + (["my companion", "my friend"] if len(hires) == 1 else [])
         return out

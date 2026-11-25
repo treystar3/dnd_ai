@@ -143,7 +143,7 @@ class BanterActions:
             if severity.is_silent(text):                         # a gesture or silence: nothing was said to remember saying
                 continue
             if who == mentor.NAME:
-                mentor.remember_said(self.player, text)
+                mentor.remember_said(self.player_of(self.acting), text, at=self.mentor_at())
             elif who in by_name:
                 rules.said(by_name[who], text)
         if after:

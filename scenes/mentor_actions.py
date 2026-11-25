@@ -19,8 +19,8 @@ NAME = mentor.NAME
 class MentorActions:
     from scenes.intercepts import Intercept as _I
     INTERCEPTS = (_I("mentor_intercept", 20, "mentor_intercept", "her stepping in on a newcomer's first move in Parth"),
-                  _I("mentor_quoted", 60, "mentor_quoted_turn", "a line wholly in quotes with her beside you"),
-                  _I("mentor_named", 70, "mentor_named_turn", "her name in the line and no action in it, or a question"),
+                  _I("mentor_quoted", 60, "mentor_quoted_turn", "a line wholly in quotes said to her, as engine/addressing.py reads it"),
+                  _I("mentor_named", 70, "mentor_named_turn", "any other line said to her, as engine/addressing.py reads it"),
                   _I("mentor_hunt", 90, "mentor_go_hunt", "setting out for the hunt with her"))
 
     def mentor_view(self, text: str = ""):
@@ -116,7 +116,7 @@ class MentorActions:
                 said.append(voiced[n])
                 n += 1
         self.mentor_show("\n".join(said), reply_to)
-        mentor.remember_said(self.player_of(who or self.acting), " ".join(said))
+        mentor.remember_said(self.player_of(who or self.acting), " ".join(said), at=self.mentor_at())
 
     def mentor_speak(self, points: list[str], beat: str, must=(), reply_to: str = "", ends: str = "", ends_question: bool = False,
                      ranks=None, who: str = "") -> bool:
@@ -134,7 +134,7 @@ class MentorActions:
         except LLMError:
             return False
         self.mentor_show("\n\n".join(r.paragraphs), reply_to)
-        mentor.remember_said(me, " ".join(r.paragraphs))
+        mentor.remember_said(me, " ".join(r.paragraphs), at=self.mentor_at())
         return True
 
     def mentor_voice(self, source: list[str], beat: str, reply_to: str = "", who: str = "") -> tuple[str, list[str] | None]:
@@ -240,6 +240,7 @@ class MentorActions:
         if not (mentor.named(text) or re.search(r"\b(you|me)\b", low)):
             return False
         self.mentor_join_party("You hire Maren Holt, free of charge. She joins your party.")
+        mentor.talked_to(self.player_of(self.acting))                 # (f840) the player's own "hire Maren": their last talk was to her
         taken = "they have already taken the wolf hunt from the board, so there is nothing left to take" if mentor.has_contract(self.player) else "they have not yet taken the wolf hunt from the board"
         self.mentor_say(M["board_step"]["hired"], beat=f"the player has hired you as practice for how hiring works, and you are in their party for the hunt; {taken}")
         return True
@@ -257,19 +258,25 @@ class MentorActions:
             else:
                 console.narrate(p)
 
-    def mentor_in_town(self) -> bool:
-        p = self.place
-        parent = p.parent
-        return not self.combat and not self.player.delve and not p.danger and (p.id == M["gate"]["place"] or parent == M["gate"]["place"])
+    def mentor_in_town(self, who: str = "") -> bool:
+        """In Parth or one of its parts, out of a fight and a delve: the character `who` (the acting one when none is named, f840)."""
+        me = self.player_of(who or self.acting)
+        p = self.world.places.get(me.location)
+        return not self.combat and not me.delve and p is not None and not p.danger and M["gate"]["place"] in (p.id, p.parent)
 
     def mentor_with_you(self) -> bool:
         """Is she close enough to talk to? On the road with you, or at her table in Parth while she waits for you to join."""
-        st = mentor.stage(self.player)
-        if self.player.delve:
+        return self.mentor_with(self.acting)
+
+    def mentor_with(self, who: str) -> bool:
+        """(f840) mentor_with_you for the character `who`, read from their record alone: their stage, their delve, where they stand."""
+        me = self.player_of(who)
+        st = mentor.stage(me)
+        if me.delve:
             return False
         if st in ("hunt", "harvest"):
             return True
-        return st in ("invite", "sign", "board") and (self.combat is None) and self.mentor_in_town()
+        return st in ("invite", "sign", "board") and self.mentor_in_town(who)
 
     def mentor_seed(self):
         return self.store.meta.seed
@@ -344,17 +351,53 @@ class MentorActions:
         foes = "; ".join(line(e) for e in f.fighters if e.side == "enemy" and e.alive) or "none left"
         return f"round {f.round}. You: {line(f.player)}. Enemies: {foes}."
 
+    FORMS = [NAME.lower(), NAME.split()[0].lower()]           # her name, whole and first, as addressing reads a name
+
+    def mentor_addresses(self, text: str, who: str = "") -> list:
+        """(f840) The clauses of the line said to someone, read by engine/addressing.py over the people here as the character `who` (the
+        acting one when none is named) knows them, with her among them as "maren"."""
+        from engine import addressing
+        if (text or "").lstrip().startswith(("#", "/")):
+            return []
+        return addressing.addressed(text or "", {**self.addressees_here(who or self.acting), "maren": self.FORMS})
+
+    def mentor_addressed(self, text: str, who: str = "") -> bool:
+        """(f840) Is this line said to her? The one question, asked as the fight, the party, hiring and the leaving ask it: every clause
+        the line says to someone is said to her alone. Never her name anywhere in the line, nor the shape of a quote. Whether she is here
+        to hear it is the caller's (mentor_with)."""
+        found = self.mentor_addresses(text, who)
+        return bool(found) and all(a.who == ("maren",) for a in found)
+
+    def mentor_at(self) -> int:
+        """(f840) The line her words are said on, to tell the next line from a later one: in the tail the turn is already counted."""
+        from engine import operation
+        op = operation.current()
+        # (f840) her words are said inside a line; said outside any, they would be stamped with the next line's number
+        return self.store.meta.turn - (1 if op is not None and op.kind == "tail" else 0)
+
     def mentor_wants_talk(self, intent, text: str) -> bool:
-        """Is this line, said as talk, meant for her? Yes unless it plainly goes to someone else who is here."""
+        """Is this line, said as talk, meant for her? (f840) The one the reader names stands, she among them. Else the line is hers when
+        all it says to anyone it says to her. A talk that names no one and says nothing to anyone: hers when the player's last talk was
+        to her; else the open partner's; else hers when she spoke on the line just before; else the talk's own rule (on_talk: the one
+        last spoken to, else the first one here), she one of those here and first only when nobody else is."""
         if not self.mentor_with_you():
             return False
-        if mentor.named(text):
-            return True
         target = intent.target if intent.target not in ("", "none", "null") else ""
-        npc = next((n for n in self.present if n.id == target), None) if target else None
-        if npc and mentor.addresses(text, npc):               # they said who they mean
+        if target == "maren":
+            return True
+        if target and (any(n.id == target for n in self.present) or self.hire_by_id(target) or self.store.npc_exists(target)):
             return False
-        return not self.partner or bool(self.player.mentor.get("last_voice"))   # otherwise, with her beside them, it is her they are talking to
+        found = self.mentor_addresses(text, self.acting)
+        if found:
+            return all(a.who == ("maren",) for a in found)
+        m = self.player_of(self.acting).mentor
+        if mentor.talked_last(self.player_of(self.acting)):
+            return True
+        if self.partner:
+            return False
+        if m.get("spoke_at") == self.store.meta.turn - 1:
+            return True
+        return not self.present
 
     # ---------- the steps ----------
 
@@ -383,9 +426,7 @@ class MentorActions:
             if mentor.has_contract(self.player):
                 self.mentor_taken()
             elif self.mentor_in_town() and not self.partner:
-                m["waited"] = m.get("waited", 0) + 1
-                if m["waited"] % 4 == 0:
-                    self.mentor_say(mentor.line_from(self.player_of(self.acting), M["board_step"]["waiting"], self.minutes), beat="the player has not yet taken the wolf hunt from the board; nudge them to do so")
+                self.mentor_remind(self.acting)
             return
         if st == "harvest":
             if self.mentor_in_town() and not self.partner:
@@ -393,6 +434,25 @@ class MentorActions:
             return
         if st == "hunt" and here == M["hunt"]["place"] and not m.get("briefed") and not m.get("found"):
             self.mentor_brief()
+
+    def mentor_remind(self, who: str) -> None:
+        """(f840) Her reminder that the hunt is on the board, for the character `who`: once in a place, after the lines she waits there
+        (mentor.yaml board_step.remind_after, counted from arriving), and never in the guild hall, where the board is. The places she has
+        said it in are that character's own (mentor.reminded), capped from data; at the cap she says it no more this stage."""
+        me = self.player_of(who)
+        m = me.mentor
+        told = m.setdefault("reminded", [])
+        place = self.world.places.get(me.location)
+        if m.get("waited_at") != me.location:                # (f840) the wait is the place's: arriving anywhere begins it again
+            m["waited_at"], m["waited"] = me.location, 0
+        if me.location in told or len(told) >= mentor.reminded_cap() or (place is not None and place.type == "guild"):
+            return
+        m["waited"] = m.get("waited", 0) + 1
+        if m["waited"] < int(M["board_step"]["remind_after"]):
+            return
+        told.append(me.location)
+        self.mentor_say(mentor.line_from(me, M["board_step"]["waiting"], self.minutes), who=who,
+                        beat="the player has not yet taken the wolf hunt from the board; nudge them to do so")
 
     def mentor_intercept(self, text: str) -> bool:
         """The first thing the player does in Parth: she steps into their path and whatever they meant to do waits. True if she did."""
@@ -676,13 +736,25 @@ class MentorActions:
         mentor.set_stage(self.player, "invite")
         self.store.save_player(self.player)
 
-    def mentor_quoted_turn(self, text: str) -> bool:
-        """A line wholly in quotes, with her beside them, is said to her - unless, at the clerk's desk, it is about the fee: that is the clerk's."""
-        said = text.strip()
-        if not (self.mentor_with_you() and not self.partner and len(said) > 2 and said[0] in "\"\u201c" and said[-1] in "\"\u201d"
-                and said.count(chr(34)) + said.count("\u201c") + said.count("\u201d") == 2):
+    def mentor_spoken_to(self, text: str, who: str) -> bool:
+        """(f840) Is the line of the character `who` hers to take ahead of the reader? She is with them (mentor_with), it is said to her
+        (mentor_addressed), and it is only words, as a line to a hire is (words_only), with no step put to her; setting out on the hunt
+        is the hunt's, and the fee at the clerk's desk the clerk's. Its handlers hand it the acting character."""
+        if not self.mentor_with(who) or self.combat or not self.mentor_addressed(text, who):
             return False
-        if mentor.stage(self.player) == "sign" and JOIN_WORDS.search(said.lower()):
+        found = self.mentor_addresses(text, who)
+        if not self.words_only(text, found, who) or self.mentor_sets_out(text, who):
+            return False
+        said = " ".join(a.said for a in found)
+        if "?" not in said and self.TALK_ACTIONS.search(said):
+            return False                                     # (f840) a step put to her ("Maren, let's search for wolves"): the reader reads it
+        return not (mentor.stage(self.player_of(who)) == "sign" and JOIN_WORDS.search(text.lower()))
+
+    def mentor_quoted_turn(self, text: str) -> bool:
+        """A line said to her (mentor_spoken_to) that is wholly in quotes: she is told the words inside them."""
+        said = text.strip()
+        if not (len(said) > 2 and said[0] in "\"\u201c" and said[-1] in "\"\u201d"
+                and said.count(chr(34)) + said.count("\u201c") + said.count("\u201d") == 2 and self.mentor_spoken_to(said, self.acting)):
             return False
         from engine import clock
         self.advance(clock.TALK_MINUTES)
@@ -691,10 +763,8 @@ class MentorActions:
         return True
 
     def mentor_named_turn(self, text: str) -> bool:
-        """Her name in the line and no action in it (or a question): said to her. An action with her name in it is an action."""
-        low = text.strip().lower()
-        from engine import actions as _actions
-        if not (self.mentor_with_you() and mentor.named(text) and ("?" in text or not (self.TALK_ACTIONS.search(low) or _actions.first_person_action(text)))):
+        """Any other line said to her (mentor_spoken_to): she is told the line."""
+        if not self.mentor_spoken_to(text, self.acting):
             return False
         from engine import clock
         self.advance(clock.TALK_MINUTES)
@@ -704,25 +774,35 @@ class MentorActions:
 
     def mentor_go_hunt(self, text: str) -> bool:
         """With the hunt taken, 'let's go' (or naming the Greywood and a going word) sets out, whatever the interpreter makes of it."""
-        import re
         from llm.contracts import ActionIntent
-        if mentor.stage(self.player) != "hunt" or self.combat or self.player.location == M["hunt"]["place"] or not self.mentor_in_town():
+        if not self.mentor_sets_out(text, self.acting):
+            return False
+        self.on_move(ActionIntent(kind="move", destination=M["hunt"]["place"], summary=text), text)
+        return True
+
+    def mentor_sets_out(self, text: str, who: str) -> bool:
+        """Does the line of the character `who` set out on the hunt with her (mentor_go_hunt)? Read only, from their record (f840)."""
+        import re
+        from engine import addressing
+        me = self.player_of(who)
+        if mentor.stage(me) != "hunt" or self.combat or me.location == M["hunt"]["place"] or not self.mentor_in_town(who):
             return False
         low = text.lower()
         going = re.search(r"\b(head|go|walk|travel|set (out|off)|off to|let'?s go|lets go|let us go|get going|(i am|i'm|im|we are|we're|am i|are we|are you) ready)\b", low)
         if not going or not ("greywood" in low or (mentor.named(text) or re.search(r"\blet'?s\b|\bready\b", low))):
             return False
+        if any(a.who != (addressing.PARTY,) and "maren" not in a.who for a in self.mentor_addresses(text, who)):
+            return False                                             # (f840) said to someone else here: theirs, as the reader reads it
         if re.search(r"\bwhen\b|\bwill (it|he|she|they)\b|\bready (yet|by|for)\b", low) and "greywood" not in low and "let" not in low:
             return False
         if "greywood" not in low:
             if re.search(r"\b(first|before|later|not yet|afterwards|after that)\b", low):      # "let's go to the market first" is not the hunt
                 return False
             from engine import candidates, mapview
-            town = mapview.top_of(self.world, self.player.location)
+            town = mapview.top_of(self.world, me.location)
             if any(candidates.names_in(low, p.name) for pid, p in self.world.places.items()          # a line naming another place is a trip there
                    if pid != M["hunt"]["place"] and mapview.top_of(self.world, pid) != town):
                 return False
-        self.on_move(ActionIntent(kind="move", destination=M["hunt"]["place"], summary=text), text)
         return True
 
     def mentor_joined(self, announce: bool = True, lead=None) -> None:
@@ -740,7 +820,7 @@ class MentorActions:
             return
         self.mentor_say(J["speech"][0] if announce else [], lead or [], B["explain"], beat="they have signed into the guild; you tell them to take the wolf hunt from the board, which is the only contract on it, and that you will wait until they have")
         self.player.mentor["posting"] = mentor.make_contract(self.minutes)
-        self.player.mentor["waited"] = 0
+        self.player_of(self.acting).mentor.update({"waited": 0, "waited_at": "", "reminded": []})     # (f840) no place told yet this stage
         mentor.set_stage(self.player, "board")
         self.store.save_player(self.player)
 
@@ -748,6 +828,8 @@ class MentorActions:
         """The hunt is in their hands: now she walks with them."""
         B = M["board_step"]
         self.player.mentor.pop("posting", None)
+        for k in ("reminded", "waited_at"):
+            self.player_of(self.acting).mentor.pop(k, None)                  # (f840) the places told go with the stage
         mentor.set_stage(self.player, "hunt")
         self.player.mentor.update({"briefed": False, "found": False})
         self.store.save_player(self.player)

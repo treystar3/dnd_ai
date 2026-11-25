@@ -1689,7 +1689,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f485) Before the talk's own operation: the walk to someone of this town who is elsewhere (action:go) and the work handed in by
         speaking to who pays it (action:handin), each its own operation, so a reply that fails leaves them standing. The talk itself then
         finds them here, with what was handed in (on_talk)."""
-        if (self.hire_by_id(intent.target) and not self.mentor_with_you()) or self.mentor_wants_talk(intent, text):
+        if self.hire_by_id(intent.target) or self.mentor_wants_talk(intent, text):     # (f840) a hire the reader names stands beside her too
             return
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
@@ -3945,12 +3945,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         said = self.said_aloud(intent, text)               # (f825) the words said aloud, "" when none: what a claim is read from
         words = said or text                               # (f824) what they are asked to answer: the line when nothing was said
-        hire = self.hire_by_id(intent.target)
-        if hire and not self.mentor_with_you():
-            self.hire_talk(hire, words)
-            return
         if self.mentor_wants_talk(intent, text):
             self.mentor_talk(words)
+            return
+        hire = self.hire_by_id(intent.target)
+        if hire:                                           # (f840) the hire the reader names, with her beside the player too
+            self.hire_talk(hire, words)
             return
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
@@ -4006,7 +4006,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if self.stance:
                 console.debug(f"{npc.name} is, this talk: {self.stance}")
         self.last_spoken = npc.id
-        self.player.mentor["last_voice"] = False
+        mentor.talked_elsewhere(self.player_of(self.acting))         # (f840) the player's last talk is to this person, not to Maren
         promote(npc, self.store, self.world, self.catalog)
 
         speech = words

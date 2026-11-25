@@ -67,8 +67,9 @@ through). engine/addressing.py was run over sixteen recorded lines, the twelve a
 test of words alone, it answers nobody when no one is named, and it answers Maren for none of the sixteen. It names the right
 person on four and is silent on ten. So the rule: Maren takes a line ahead of the reader only when addressing answers her; every
 other line goes on to the reader, and the person the reader names stands (today her handler overrides it, mentor_actions.py:
-340-341). That frees all sixteen. For five of the ten silent lines the record holds the reader's answer and it was right; for the
-other five no reading was recorded, because she took the line first, and they go in the corpus. Addressing misses three forms for
+340-341). That frees all sixteen. *Corrected 2026-11-25 (f840):* the record holds the reader's answer for five of the sixteen (t1 #8
+and #10, t3 #11, t6 #13 and #15); for the other eleven no reading was recorded, because she took the line first. This doc
+first said five. The eleven are in the corpus as of f840, each with the people who stood there. Addressing misses three forms for
 every caller, not hers alone: a name with no comma ("Thanks Maren", "Maren help me"), a role's head word ("Clerk," for the guild
 clerk), and a line that is a name and nothing more. They are mended in addressing, for the fight, the party, hiring and the
 leaving alike. A person meant by a description ("you with the dented kettle") stays the reader's to find.
@@ -302,9 +303,24 @@ first hunt played blind again by two testers, their claims checked against the r
 9. *Answered 2026-11-25:* the stranger can be met again eventually, not in this step (item 15).
 10. Three tests write into the checkout's own saves folder ("Found on the way", below). Whether to mend them now as a
     small feature of its own. Not answered.
+11. A talk that names no one, while Maren is with the player (f840). The owner's words take away her test that turned such a
+    talk back to her; they do not say whose it then is. Built, as my rule: it is hers when the player's last talk was to
+    her; else it is the open talk's partner's; else hers when she spoke on the line just before; else it goes on as any talk
+    does. What it costs: a question plainly meant for her, two or more lines after her own remark and with no talk to her
+    before it, is answered by whoever the talk's own rule finds (in the review's play the tinker answered "Where would I
+    find wolves?"). Whether the live reader names her for such lines is not measured, and no corpus case holds one. For
+    the owner to keep or change.
 
 ## Found on the way, not this step's
 
+- Her setting out for the hunt takes a line whole: "I use Lightfoot Trek and then head for the Greywood" (t5 #27) became one
+  move, because the test of setting out (scenes/mentor_actions.py mentor_sets_out) reads the line for a going word and the
+  wood's name and nothing in it sees another step in the same line. The ability was never read.
+- None of the three goldens reaches Maren: her name and "An armored woman" are in none of their replays. Her intercepts rest
+  on their own tests and the corpus, and "every golden input matched" says nothing of her. A recording through the first hour
+  would be a new golden.
+- "The next line only" is now kept in two places: the hire who spoke last (f291) and Maren's own remark (f840). She is in no
+  party while she waits in town, so the hire's register could not carry her. One register for both would be a row of its own.
 - A failed theft, pick_up or unlock is still named as done in a line that stood in part ("You took the breastplate, but you
   never got to ..."): the step's done clause is said whatever came of the step. Since f839 the turn's record marks such a
   step, so it could be named truly. The owner, 2026-11-25: "this is going to need a larger pass on how stealing gear works".

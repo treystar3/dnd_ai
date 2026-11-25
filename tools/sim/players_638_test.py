@@ -73,8 +73,9 @@ plain = scratch("players_638_plain")
 shutil.rmtree(simlib.saves_path("players_638_live"), ignore_errors=True)
 MADE.append("players_638_live")
 live = CampaignStore.open_or_create("players_638_live")
-check("a save is version 17 and its players are the table's; one put back is version 16, its players the row's, with no players table",
-      migrations.CURRENT == 17 and live.version == 17 and type(live._players) is playerstable.TablePlayers and "players" in tables(live)
+check("a save is at the current version, the tables' step (17) or later, and its players are the table's; one put back is version 16, "
+      "its players the row's, with no players table",
+      migrations.CURRENT >= migrations.TABLED == 17 and live.version == migrations.CURRENT and type(live._players) is playerstable.TablePlayers and "players" in tables(live)
       and plain.version == 16 and type(plain._players) is playerstable.RowPlayers and "players" not in tables(plain),
       (type(live._players).__name__, type(plain._players).__name__, tables(plain)))
 live.close()

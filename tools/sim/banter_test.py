@@ -143,14 +143,18 @@ from llm.contracts import ActionIntent
 w.player.party = []
 mentor.set_stage(w.player, "board")
 w.partner = clerk("Plain.")
-w.player.mentor["last_voice"] = False
+mentor.talked_elsewhere(w.player)
 it = ActionIntent(kind="talk", target="clerk1", speech="Why are you helping me?")
 w.present = []
 orig = w.mentor_with_you
 w.mentor_with_you = lambda: True
 check("with the clerk last spoken to, a bare question is not hers", not w.mentor_wants_talk(it, "Why are you helping me?"))
 mentor.remember_said(w.player, "Hold on to that badge.")
-check("once Maren has spoken, a bare question is for her", w.mentor_wants_talk(it, "Why are you helping me?"))
+bare = ActionIntent(kind="talk", target="", speech="Why are you helping me?")
+check("once Maren has spoken of her own accord, a bare question with the clerk's talk open is the clerk's", not w.mentor_wants_talk(bare, "Why are you helping me?"))
+mentor.remember_chat(w.player, "Is the badge worth it?", "It is.")
+check("once the player has talked to her, a bare question is for her, the clerk's talk open or not", w.mentor_wants_talk(bare, "Why are you helping me?"))
+check("...while one the reader aims at the clerk stays the clerk's", not w.mentor_wants_talk(it, "Why are you helping me?"))
 w.mentor_with_you = orig
 check("asked why she helps, her facts carry her motivation, not a line to say", "MOTIVATION" in mentor.facts(w.player, "Parth", "Why are you helping me?") and "die in their first month" not in mentor.facts(w.player, "Parth", "Why are you helping me?"))
 check("...and asked something else, they do not", "MOTIVATION" not in mentor.facts(w.player, "Parth", "Do you have family?"))
