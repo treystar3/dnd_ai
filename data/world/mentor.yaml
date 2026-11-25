@@ -78,6 +78,9 @@ troll_sheet:
 # ---------------------------------------------------------------------------------------------------------------------------
 # Her lessons. Same advice, said to suit the build: melee | ranged | caster | support. She rotates through the phrasings.
 # ---------------------------------------------------------------------------------------------------------------------------
+# (f836) a build whose lines all hold a slot a character cannot fill says the lines of this build instead (one that names no ability)
+slot_fallback: {caster: melee}
+
 lessons:
   track:                    # on arriving in the Greywood: how to find what you are hunting
     melee:
@@ -116,10 +119,10 @@ lessons:
       - "Three of them. Don't freeze. Just tell me what you're doing: 'shoot the nearest wolf', name an ability, 'guard', 'step back'. Keep your distance as long as you can and drop the closest one."
       - "Three. Say it and do it: 'shoot the nearest wolf', or name an ability, or 'step back' when they get close. Your abilities and the wolves are in the fight panel. Closest first."
     caster:
-      - "Three of them. Don't freeze. Name the spell and who it's for, like 'cast fireball at the nearest wolf'. Or 'guard', or 'step back'. Your spells and the wolves are in the fight panel. Closest first, and watch your mana."
+      - "Three of them. Don't freeze. Name the spell and who it's for, like 'cast [spell] at the nearest wolf'. Or 'guard', or 'step back'. Your spells and the wolves are in the fight panel. Closest first, and watch your mana."
       - "Three. Name the spell and the target: 'cast [spell] at the nearest wolf'. 'guard' if they get close. Your spells and your mana are in the fight panel. Closest first, and don't blow everything on the first one."
     support:
-      - "Three of them. Don't freeze. Name an ability and who it's for: 'use [ability] on the nearest wolf', 'use [ability] on myself'. Or 'guard', or 'step back'. It's all in the fight panel. Keep yourself standing and take the closest one down."
+      - "Three of them. Don't freeze. Name an ability and who it's for: 'use [foeability] on the nearest wolf', 'use [selfability] on myself'. Or 'guard', or 'step back'. It's all in the fight panel. Keep yourself standing and take the closest one down."
       - "Three. Say it and do it: an ability on the nearest wolf or on yourself, 'guard' when it gets crowded, 'attack the nearest wolf' if nothing else works. Your abilities are in the fight panel. You stay up first."
   first_blood:              # the first time you are hurt: the draught is thrown to you
     melee:
@@ -491,7 +494,8 @@ chat:
     - "#character: the player's sheet, abilities and gear."
     - "#map: the map."
     - "To hunt a creature in a wild place, the player says what they are after and searches, for example 'search for wolves'. A search takes a little while."
-    - "In a fight the player says what they do in plain words: 'attack the nearest wolf', 'use [ability name]', 'guard', 'step back', 'drink the healing draught'. Using a draught or other item does not use up the player's action, but only one item can be used each turn. Any item they carry is used the same way: they say what they are using, or press its button in the 'Items' list of the fight panel."
+    - "In a fight the player says what they do in plain words: 'attack the nearest wolf', 'guard', 'step back', 'drink the healing draught'. Using a draught or other item does not use up the player's action, but only one item can be used each turn. Any item they carry is used the same way: they say what they are using, or press its button in the 'Items' list of the fight panel."
+    - "In a fight the player can also use an ability by name, for example 'use [ability]'."      # (f836) a slot: filled from the character's own record, left out when they bring none
     - "A fight cannot be left once it is joined on this hunt, and wolves cannot be talked to."
   fallback: "Hm. Give me a second with that one. Ask me again."
 

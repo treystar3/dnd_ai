@@ -266,10 +266,7 @@ class FightService:
         mes = []
         for i, ch in enumerate(self.characters):          # (f508) a player fighter a character; the first is "player"
             me = combat.fighter_from_character(ch, "player" if i == 0 else ch.id)
-            for m in me.moves:                            # (f397) a named spell cast within its days is not ready this fight
-                a = next((x for x in ch.actives if x.id == m.id), None)
-                if a is not None and spells.day_locked(ch, a, now):
-                    me.cooldowns[m.id] = 10 ** 6
+            spells.lock_days(me, ch, now)                 # (f397) a named spell cast within its days is not ready this fight
             mes.append(me)
         fight = combat.Combat(fighters=mes + list(spec.allies) + list(spec.enemies), players=[m.id for m in mes], place=spec.place,
                               conditions=list(spec.conditions), purpose=spec.purpose)
@@ -459,7 +456,7 @@ class FightService:
             combat.act_interpose(f, p, ward)
         elif intent.kind == "flee":
             if f.mentor_troll:                             # the scripted troll: the attempt is made, and it fails, in her words
-                combat.act_flee_blocked(f, mentor_rules.line_from(self.player, mentor_rules.M["troll_combat"]["run_fail"]), p)
+                combat.act_flee_blocked(f, mentor_rules.line_from(self.player, mentor_rules.M["troll_combat"]["run_fail"], self.now()), p)
             else:
                 combat.act_flee(f, self.dice, p)
         elif intent.kind == "tame":

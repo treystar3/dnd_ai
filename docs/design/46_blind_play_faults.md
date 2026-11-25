@@ -208,6 +208,34 @@ typed at her lecture) lets her question go. A command whose verb is in no list s
 that is words to her and a deed of going to her hall stays hers, and she takes the player there. These are the cost of no model
 read, and each can be counted from the records once built.
 
+**H7 against the records, before it is built (2026-11-24).** Each of the row's three parts was run over the six games' own
+records (docs/play/2026-11-24_blind_six/h7_counts.md): 140 lines read by the reader, 99 of them audited, 31 where the audit said
+the plan did not match the line, 7 where a step could not happen. Whether stopping a line would have served the player better
+than what ran is one reader's judgment of each case, listed there with the line and what the player was shown.
+- *A repaired plan tested for the line's verbs again:* it would have stopped 12 lines, rightly 2. The test reads words, and
+  ten of the twelve were a noun or a word inside the player's own speech ("a hand on his chest", "the rest", "the forge",
+  "what gear do you sell").
+- *A plan fallen to `look` is a failed repair:* 2 lines, rightly 1. "I look for the other mender" is a look. Worded as "a
+  repair that puts a lone `look` where the first reading held none", it stops the one it should (the shutter and the
+  shortsword) and leaves the other.
+- *The audit's "no" stands when the repair repeats the plan:* 16 lines where the second reading was the first again (5 the
+  record calls unchanged; 11 it calls changed though every field it shows is the same, which is not yet explained), rightly 3.
+  The three are the three whose plan held a purchase or a theft the line did not ask for: "borrow his brass wrench" read as
+  theft, "I take the gauntlets" and "he pays on delivery" read as buying. In the other thirteen the plan was a talk, a move
+  or a wait, and it did what the line meant.
+- *Found on the way.* Eleven of the audit's 31 "no"s say the plan "cuts off mid-sentence". The plan does not: the description
+  the audit is shown cuts the player's speech at 80 characters (engine/intent_audit.py:243). Each cost a second reading for
+  nothing. And three deeds fell to a lone `look` by the world's own plan rules with the audit never run ("I walk over to the
+  quartermaster and ask what he has for sale" lost its talk): the same class by another road, which the row as worded does
+  not reach.
+
+**Proposed in H7's place, for the owner.** The row stands as written until answered, and nothing is built against it. (1) The
+audit is shown the plan whole. (2) A repair, the audit's or the world's own, that leaves a lone `look` where the first reading
+held none is a failed repair, and the player is asked to put it another way in the words the game already has. (3) The audit's
+"no" stands on a repeated plan only where the plan takes the player's coin or another's goods, which is H9's own rule and is
+built there. (4) The verb test is not run again on a repair. Part 1 changes what the audit is asked, so it needs the owner's
+word to ship on, as H5, H6 and H10 have, or a key and a keep bar.
+
 **Gate proposed:** the suite green; each fault's own typed line and one other of its kind held by a test; the opening and the
 first hunt played blind again by two testers, their claims checked against the records; the owner's read of the new lines.
 
@@ -233,3 +261,17 @@ first hunt played blind again by two testers, their claims checked against the r
 5. Whether a row is added so that the turn's record keeps what the page was given, and the three ways onto the page that skip
    the screen's gate go through it (section E, the correction). Every check of a play against its records rests on this, the
    blind play at this step's gate among them.
+6. H7's wording. Run over the six games' records, the row as approved would have stopped 25 lines and been right on 5 (its
+   three parts stop 12, 2 and 16, five lines twice; "H7 against the records", above). A narrower wording is proposed there.
+7. The owner's read of Maren's lines that f836 changed (data/world/mentor.yaml). No sentence of hers is new; a name is now put
+   where a bracket or a fixed spell stood. The caster's first lesson line: 'cast fireball at the nearest wolf' is now 'cast
+   [spell] at the nearest wolf', filled with the character's own spell. The support's first lesson line: its two "[ability]"
+   are now one ability aimed at a foe and one aimed at oneself. A caster with no spell to aim at a foe hears the fighter's
+   lesson lines. And one sentence the model is given as a fact when asked about commands, which she then says in her own
+   words: "In a fight the player can also use an ability by name, for example 'use [ability]'."
+
+## Found on the way, not this step's
+
+- Three tests write into the checkout's own saves folder whatever folder they are told to use: card_profile_443_test,
+  failure_kinds_516_test and layers_517_test hold paths that begin "saves/". A suite run in the owner's folder leaves their
+  folders in the owner's saves. A small fix of its own.

@@ -1,0 +1,39 @@
+# (f836) A bracket in an authored line is a slot: the engine fills it from a character's own record, by id, before the model or the
+# player reads the line (engine/slots.py). A bracket that is no slot named here is refused at startup (engine/data_check.py slot_problems).
+#
+# resource  which of the abilities the character brings (the fight panel's order, engine/loadout.py) may fill it: the first that does
+#           and that the fight would take from them at its first round (engine/combat.py refusal)
+# in_fight  an ability whose context is one of these can be used in a fight and so may fill it (core/models.py UseContext)
+# aim       what the ability must be able to be aimed at: foe or self (aims below); none says nothing of it
+# empty     what a line does when nothing fills a slot of it: drop_line leaves the line out (a list of lines that all hold slots falls
+#           back to another build's list: slot_fallback in the file that holds them)
+fills:
+  ability: {resource: [stamina, mana], in_fight: [combat, both], empty: drop_line}
+  spell: {resource: [mana], in_fight: [combat, both], aim: foe, empty: drop_line}
+  foeability: {resource: [stamina, mana], in_fight: [combat, both], aim: foe, empty: drop_line}
+  selfability: {resource: [stamina, mana], in_fight: [combat, both], aim: self, empty: drop_line}
+
+# The effects an ability can be aimed by, each the fight's own and held to it at startup. foe: the abilities that need a foe to land on
+# (engine/combat.py FOE_EFFECTS). self: what lands on its user when no one else is named, a heal, a blessing or a stance (SELF_EFFECTS).
+aims:
+  foe: [damage, control, influence]
+  self: [healing, buff, defense]
+
+# Where a slot may stand: the keys whose lines are read through engine/slots.py, by file under data/ (a key covers what stands under it).
+# A slot anywhere else would reach its reader as a bracket, and the startup check refuses it there.
+filled_at:
+  world/mentor.yaml:
+    - lessons.track                 # engine/mentor.py line: her lessons, by build
+    - lessons.found
+    - lessons.start
+    - lessons.first_blood
+    - lessons.steady
+    - lessons.floor
+    - lessons.no_run
+    - lessons.no_talk
+    - chat.commands                 # engine/mentor.py facts: the commands she knows
+    - board_step.waiting            # engine/mentor.py line_from
+    - board_step.no_abandon
+    - troll_combat.no_run
+    - troll_combat.no_talk
+    - troll_combat.run_fail

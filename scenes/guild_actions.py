@@ -462,7 +462,7 @@ class GuildActions:
             return
         if q.get("mentor"):
             from engine import mentor
-            self.mentor_say(mentor.line_from(self.player, mentor.M["board_step"]["no_abandon"]))
+            self.mentor_say(mentor.line_from(self.player_of(self.acting), mentor.M["board_step"]["no_abandon"], self.minutes))
             self.halted = True
             return
         self.player.quests.remove(q)

@@ -3,7 +3,7 @@ tracking and the fight, can be talked to throughout, and a troll that should not
 engine/mentor.py; the fixed words are in data/world/mentor.yaml. Her free answers come from the model with a locked fact sheet, so
 she can't invent a rule. The first hunt can't be lost: the player's health holds at 1."""
 from engine import entities
-from engine import actor, combat, encounters, inventory, mentor, money, pools, voice_rules
+from engine import actor, combat, encounters, inventory, mentor, money, pools, slots, voice_rules
 import config
 import re
 from llm.contracts import MentorLines, MentorReply, MentorSpeech
@@ -85,24 +85,29 @@ class MentorActions:
                 pass
         console.say(speech, label)
 
-    def mentor_say(self, *parts, beat: str = "", reply_to: str = "") -> None:
+    def mentor_say(self, *parts, beat: str = "", reply_to: str = "", who: str = "") -> None:
         """Everything she says without being interrupted, as one block under one name: a line, a list of lines, or several of either.
         What she says is written for her; the model puts it in her own words for the moment, inside the limits the engine checks.
-        Lines marked Fixed (the guild's rules and figures) and very short ones are said exactly as written."""
-        out = []
+        Lines marked Fixed (the guild's rules and figures) and very short ones are said exactly as written. who: the character she says
+        it to (the acting one when none is named), whose record her facts are read from."""
+        out, written, words = [], [], {}
         for part in parts:
             for x in ([part] if isinstance(part, str) else list(part)):
                 if x and str(x).strip():
                     out.append((str(x), isinstance(part, mentor.Fixed) or len(str(x).split()) < 5))
+                    written.append(getattr(x, "source", "") or str(x))      # (f836) the line as written: a filled name never breaks a quote
+                    words.update(getattr(x, "words", {}))
         if not out:
             return
         if getattr(config, "FREE_MENTOR", True) and not any(isinstance(part, mentor.Fixed) for part in parts) and sum(len(x.split()) for x, _ in out) >= 12:
             lines = [x for x, _ in out]
-            keep = list(dict.fromkeys(re.findall(r"#\w+", " ".join(lines)) + re.findall(r"(?<![A-Za-z])'([^']{3,60})'(?![A-Za-z])", " ".join(lines))))
-            if self.mentor_speak(lines, beat, must=keep, reply_to=reply_to):          # (f375) as many paragraphs, as long, as she needs
+            as_written = " ".join(written)
+            keep = list(dict.fromkeys(re.findall(r"#\w+", as_written) +
+                                      [slots.put(q, words) for q in re.findall(r"(?<![A-Za-z])'([^']{3,60})'(?![A-Za-z])", as_written)]))
+            if self.mentor_speak(lines, beat, must=keep, reply_to=reply_to, who=who):          # (f375) as many paragraphs, as long, as she needs
                 return
         source = [x for x, fixed in out if not fixed]
-        reply, voiced = self.mentor_voice(source, beat, reply_to) if source else ("", None)
+        reply, voiced = self.mentor_voice(source, beat, reply_to, who) if source else ("", None)
         said, n = ([reply] if reply and voiced is not None else []), 0
         for x, fixed in out:
             if fixed or voiced is None:
@@ -111,35 +116,37 @@ class MentorActions:
                 said.append(voiced[n])
                 n += 1
         self.mentor_show("\n".join(said), reply_to)
-        mentor.remember_said(self.player, " ".join(said))
+        mentor.remember_said(self.player_of(who or self.acting), " ".join(said))
 
     def mentor_speak(self, points: list[str], beat: str, must=(), reply_to: str = "", ends: str = "", ends_question: bool = False,
-                     ranks=None) -> bool:
+                     ranks=None, who: str = "") -> bool:
         """She says this in her own paragraphs, not line by line: the points are what to cover, the must lines are said word for word, and
         the engine checks the facts. True if the model's speech was used; False means nothing was said and the written lines should be."""
         if not getattr(config, "VOICED_MENTOR", True):
             return False
         points = [str(x) for x in points if x and str(x).strip()]
+        me = self.player_of(who or self.acting)                 # (f836) her facts are of the character she speaks to
         try:
-            r = generate("mentor_speech", mentor.speech_system(self.player),
-                         mentor.speech_request(self.player, self.place.name, beat, points, list(must), (reply_to or "").strip(), ends),
+            r = generate("mentor_speech", mentor.speech_system(me),
+                         mentor.speech_request(me, self.place.name, beat, points, list(must), (reply_to or "").strip(), ends, minute=self.minutes),
                          MentorSpeech, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1,
                          validation_context={"material": points, "must": list(must), "ends_question": ends_question, "ranks": ranks})
         except LLMError:
             return False
         self.mentor_show("\n\n".join(r.paragraphs), reply_to)
-        mentor.remember_said(self.player, " ".join(r.paragraphs))
+        mentor.remember_said(me, " ".join(r.paragraphs))
         return True
 
-    def mentor_voice(self, source: list[str], beat: str, reply_to: str = "") -> tuple[str, list[str] | None]:
+    def mentor_voice(self, source: list[str], beat: str, reply_to: str = "", who: str = "") -> tuple[str, list[str] | None]:
         """(her answer to what the player just said, the written lines in her words), or ("", None) to say them as written (a failed or
         refused answer never stops the scene)."""
         if not getattr(config, "VOICED_MENTOR", True):
             return "", None
         reply_to = (reply_to or "").strip()
+        me = self.player_of(who or self.acting)                 # (f836) her facts are of the character she speaks to
         try:
-            r = generate("mentor_voice", mentor.voice_system(self.player),
-                         mentor.voice_request(self.player, self.place.name, beat, source, reply_to),
+            r = generate("mentor_voice", mentor.voice_system(me),
+                         mentor.voice_request(me, self.place.name, beat, source, reply_to, minute=self.minutes),
                          MentorLines, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1,
                          validation_context={"source": source, "want_reply": bool(reply_to)})
         except LLMError:
@@ -267,16 +274,21 @@ class MentorActions:
     def mentor_seed(self):
         return self.store.meta.seed
 
+    def mentor_line(self, key: str, seed, who: str = "") -> str:
+        """(f836) A lesson's line for the character `who` (the acting one when none is named), its slots filled from their own record."""
+        return mentor.line(self.player_of(who or self.acting), key, seed, minute=self.minutes)
+
     # ---------- talking to her ----------
 
-    def mentor_talk(self, text: str) -> bool:
+    def mentor_talk(self, text: str, who: str = "") -> bool:
         """Anything the player says to her: the model answers as Maren from the engine's fact sheet. True if what they said meant they are
-        ready to move on (the model's reading of it)."""
+        ready to move on (the model's reading of it). who: the character speaking (the acting one when none is named)."""
+        me = self.player_of(who or self.acting)                 # (f836) her facts, and what she remembers, are this character's
         text = (text or "").strip()
         reply, moves_on = "", False
         from engine import banter, quirks
-        mine = [t for w, t in self.player.mentor.get("chat", []) if w == "Maren"]
-        pm = self.player.mentor
+        mine = [t for w, t in me.mentor.get("chat", []) if w == "Maren"]
+        pm = me.mentor
         gesture = ""
         from engine import convo
         before = convo.find(pm, text)
@@ -287,11 +299,12 @@ class MentorActions:
             ctx = {"recent": convo.others_lately(mine, before), "gesture_state": quirks.gesture_state(pm, self.gesturers(pm)), "known": view.scene.known_words()}
             try:
                 r = generate("mentor_chat", mentor.chat_system(),
-                             mentor.chat_prompt(self.player, self.place.name, text, self.mentor_fight_facts(),
+                             mentor.chat_prompt(me, self.place.name, text, self.mentor_fight_facts(),
                                                 unsaid=banter.unsaid_rule(mine, text) if not before else "",
                                                 props=quirks.scene_props(None, self.place), leaned=quirks.leaned_on(pm),
                                                 again=convo.again_fact(before) if before else "",
-                                                again_how=convo.again_rule(manner) if before else "", fix=fix, truth_text=view.text()),
+                                                again_how=convo.again_rule(manner) if before else "", fix=fix, truth_text=view.text(),
+                                                minute=self.minutes),
                              MentorReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, validation_context=ctx, relaxed_context=dict(ctx, recent=[] if before else mine[-1:]))
             except LLMError:
                 topic = mentor.pick_topic(text)
@@ -299,8 +312,8 @@ class MentorActions:
                     reply = " ".join(mentor.topic_text(topic))
                 break
             from engine import canon
-            fix = canon.settle(mentor.read_claims(self.player, r.speech, text, self.minutes // 1440), attempt) or mentor.check_figures(text, r.speech)
-            console.debug(f"talk -> Maren (stage {mentor.stage(self.player)!r}): moves_on={r.moves_on} topics={sorted(mentor.topics_in(text))}" + (f" redraft: {fix}" if fix else ""))
+            fix = canon.settle(mentor.read_claims(me, r.speech, text, self.minutes // 1440), attempt) or mentor.check_figures(text, r.speech)
+            console.debug(f"talk -> Maren (stage {mentor.stage(me)!r}): moves_on={r.moves_on} topics={sorted(mentor.topics_in(text))}" + (f" redraft: {fix}" if fix else ""))
             if fix:
                 if attempt == 1 and mentor.check_figures(text, r.speech):      # a rule she keeps getting wrong: the rule itself, as written
                     reply = " ".join(mentor.topic_text(mentor.pick_topic(text)))
@@ -313,8 +326,11 @@ class MentorActions:
         reply = reply or M["chat"]["fallback"]
         self.mentor_show(reply, text, quirks.bare_gesture(" ".join((gesture or "").split()).rstrip("."), NAME))
         quirks.note_line(pm, gesture)
-        mentor.remember_chat(self.player, text, reply)
-        self.store.save_player(self.player)
+        mentor.remember_chat(me, text, reply)
+        if (who or self.acting) == self.acting:
+            self.store.save_player(me)
+        else:
+            self.store.save_player(me, who)                     # (f836) another character's record, under their own id (f736)
         return bool(moves_on)
 
     def mentor_fight_facts(self) -> str:
@@ -369,7 +385,7 @@ class MentorActions:
             elif self.mentor_in_town() and not self.partner:
                 m["waited"] = m.get("waited", 0) + 1
                 if m["waited"] % 4 == 0:
-                    self.mentor_say(mentor.line_from(self.player, M["board_step"]["waiting"]), beat="the player has not yet taken the wolf hunt from the board; nudge them to do so")
+                    self.mentor_say(mentor.line_from(self.player_of(self.acting), M["board_step"]["waiting"], self.minutes), beat="the player has not yet taken the wolf hunt from the board; nudge them to do so")
             return
         if st == "harvest":
             if self.mentor_in_town() and not self.partner:
@@ -744,7 +760,7 @@ class MentorActions:
     def mentor_brief(self) -> None:
         """Arriving in the Greywood: how to find what you are hunting."""
         console.narrate(M["arrive"]["narrate"].strip())
-        self.mentor_say(mentor.line(self.player, "track", self.mentor_seed()), beat="you teach them to track wolves by searching the ground")
+        self.mentor_say(self.mentor_line("track", self.mentor_seed()), beat="you teach them to track wolves by searching the ground")
         self.player.mentor["briefed"] = True
         self.store.save_player(self.player)
 
@@ -769,7 +785,7 @@ class MentorActions:
             from engine import obligations                                  # (f481) Maren's contract, held like any other
             obligations.open_(self.store, "contract", "maren", self.acting, q["title"], self.minutes, terms={"quest": q["id"]}, key=str(q["id"]))
         console.narrate(M["arrive"]["found_narrate"].strip())
-        self.mentor_say(mentor.line(self.player, "found", self.mentor_seed()), beat="the wolves have been found and are coming")
+        self.mentor_say(self.mentor_line("found", self.mentor_seed()), beat="the wolves have been found and are coming")
         creature = self.world.bestiary[H["creature"]]
         level = max(1, self.player.character.level)
         foes = [combat.fighter_from_creature(creature, level, "normal", f"e{i}", name=f"wolf {i + 1}") for i in range(H["count"])]
@@ -780,7 +796,7 @@ class MentorActions:
         self.combat = scene
         scene.fight.mentor = True
         self.store.save_combat(scene.to_json())
-        self.mentor_say(mentor.line(self.player, "start", self.mentor_seed()), beat="the wolves are on them; you tell them how to fight")
+        self.mentor_say(self.mentor_line("start", self.mentor_seed()), beat="the wolves are on them; you tell them how to fight")
 
     def mentor_round(self, scene) -> None:
         """After each round of the scripted fight: the draught, the floor, and the lessons."""
@@ -807,7 +823,7 @@ class MentorActions:
         seed = self.mentor_seed()
         if f.mentor_saved and "floor" not in f.mentor_beats:
             f.mentor_beats.append("floor")
-            self.mentor_say(mentor.line(self.player, "floor", seed), beat="the player was nearly killed; you caught them before they fell and give them a draught")
+            self.mentor_say(self.mentor_line("floor", seed), beat="the player was nearly killed; you caught them before they fell and give them a draught")
             if not any(i.good == M["hunt"]["potion"] for i in self.player.character.inventory):
                 self.to_pack(inventory.make_good(M["hunt"]["potion"]))
                 console.note(M["lessons"]["floor_potion"])
@@ -816,17 +832,20 @@ class MentorActions:
             f.mentor_beats.append("first_blood")
             self.to_pack(inventory.make_good(M["hunt"]["potion"]))
             console.note("Maren tosses you a healing draught.")
-            self.mentor_say(mentor.line(self.player, "first_blood", seed), beat="the player has been hurt; you tossed them a healing draught and tell them to drink it")
+            self.mentor_say(self.mentor_line("first_blood", seed), beat="the player has been hurt; you tossed them a healing draught and tell them to drink it")
         elif "steady" not in f.mentor_beats and "first_blood" in f.mentor_beats and f.round >= 3 and len(f.enemies()) >= 2:
             f.mentor_beats.append("steady")
-            self.mentor_say(mentor.line(self.player, "steady", seed), beat="the fight is going on; you steady them")
+            self.mentor_say(self.mentor_line("steady", seed), beat="the fight is going on; you steady them")
 
-    def mentor_refuse(self, kind: str) -> None:
-        """Running and taming are not on offer in the first hunt, and neither is talking to the wolves."""
+    def mentor_refuse(self, kind: str, who: str = "") -> None:
+        """Running and taming are not on offer in the first hunt, and neither is talking to the wolves. who: the character who tried (the
+        acting one when none is named)."""
         if self.combat and self.combat.fight.mentor_troll:
-            self.mentor_say(mentor.line_from(self.player, M["troll_combat"]["no_talk" if kind in ("talk", "tame") else "no_run"]), beat="the player tried something that cannot be done against the troll")
+            self.mentor_say(mentor.line_from(self.player_of(who or self.acting), M["troll_combat"]["no_talk" if kind in ("talk", "tame") else "no_run"], self.minutes),
+                            beat="the player tried something that cannot be done against the troll", who=who)
             return
-        self.mentor_say(mentor.line(self.player, "no_talk" if kind in ("talk", "tame") else "no_run", self.mentor_seed()), beat="the player tried to run from or talk to the wolves; you tell them it cannot be done on this hunt")
+        self.mentor_say(self.mentor_line("no_talk" if kind in ("talk", "tame") else "no_run", self.mentor_seed(), who),
+                        beat="the player tried to run from or talk to the wolves; you tell them it cannot be done on this hunt", who=who)
 
     # ---------- after the fight ----------
 

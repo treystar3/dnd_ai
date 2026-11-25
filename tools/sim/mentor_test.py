@@ -536,7 +536,7 @@ for no in ("no", "I don't", "not really", "sort of", "I don't understand", "mayb
 # ---- wording by build
 seen = {}
 for arch, expect in ((Archetype.WARRIOR, "melee"), (Archetype.MAGE, "caster"), (Archetype.SUPPORT, "support")):
-    ch, _ = simlib.make_character("warrior", random.Random(2)); ch.archetype = arch
+    ch, _ = simlib.make_character("mage" if arch == Archetype.MAGE else "warrior", random.Random(2)); ch.archetype = arch      # (f836) a caster brings a spell, or her lines are the fallback build's
     check(f"{arch.value} reads as {expect}", mentor.build_of(ch) == expect, mentor.build_of(ch))
     seen[expect] = mentor.line(NS(character=ch, mentor={}), "start", 5)
 ch, _ = simlib.make_character("ranger", random.Random(2))

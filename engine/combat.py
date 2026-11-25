@@ -1132,6 +1132,7 @@ def leave(combat: Combat, f: Fighter, how: str, line: str = "", by: Fighter | No
 
 
 FOE_EFFECTS = ("damage", "control", "influence")       # (f763) the abilities that need a foe to land on
+SELF_EFFECTS = ("healing", "buff", "defense")           # (f836) what lands on its user when no one else is named (_act_ability)
 
 
 def aim(combat: Combat, att: Fighter, move: Move, target: Fighter | None) -> Fighter | None:
@@ -2504,6 +2505,21 @@ def apply_rider(combat: Combat, att: Fighter, t: Fighter, move: Move, rng: rando
             tell(combat, f"{who(t)} {vb(t, 'are', 'is')} hauled out of {'the back' if t.row != 'front' else 'position'} and into the fight ({r['label']})")
 
 
+def refusal(combat: Combat | None, att: Fighter, move: Move, give: list[Fighter] | None = None, echo: bool = False,
+            released: dict | None = None) -> str | None:
+    """(f836) Why the fight will not take this ability from this fighter whoever it is aimed at, or None: can_use (unless it is a
+    perk's repeat or a gathering's landing, asked already) and a blessing a Selfless fighter would keep (give: who it is put on).
+    act_ability asks it first; engine/slots.py asks it before an authored line names the ability (combat None: a first round)."""
+    from engine import combat_perks
+    problem = None if (echo or released is not None) else can_use(att, move, combat)
+    if problem:
+        return problem
+    if move.effect == "buff" and move.buff != "manashield" and combat_perks.has(att, "selfless", combat) \
+            and not [r for r in (give or []) if r is not att] and released is None:
+        return f"{move.name} is for others: your blessings are not yours to keep (Selfless). Name who it is for."
+    return None
+
+
 @one_action
 def act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | None, rng: random.Random,
                 give: list[Fighter] | None = None, echo: bool = False, released: dict | None = None) -> str | None:
@@ -2513,15 +2529,12 @@ def act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | None
     that payment settled lands with it."""
     from engine import combat_perks
     again = echo or released is not None                # (f767) asked and paid already: a perk's repeat, or a gathering's landing
-    problem = None if again else can_use(att, move, combat)
+    problem = refusal(combat, att, move, give, echo, released)
     if problem:
         return problem
     named, target = target, aim(combat, att, move, target)
     if target is None and ((move.effect in FOE_EFFECTS and not combat.enemies()) or (echo and named is not None)):
         return f"You have no one left to aim {move.name} at."     # (f763) before the cost; a perk's repeat is dropped by it
-    if move.effect == "buff" and move.buff != "manashield" and combat_perks.has(att, "selfless", combat) \
-            and not [r for r in (give or []) if r is not att] and released is None:
-        return f"{move.name} is for others: your blessings are not yours to keep (Selfless). Name who it is for."
     if move.effect == "summon" and not again:
         from engine import summons
         why = summons.refuse(combat, att, move)

@@ -406,6 +406,18 @@ def day_locked(c, a, minutes: int) -> int:
     return max(0, int(last) + days * 1440 - int(minutes))
 
 
+def lock_days(me, c, minutes: int | None) -> None:
+    """(f836) A named spell cast within its days is not ready in a fight begun now: the fighter's cooldown holds it (the fight's begin and
+    an authored line's slot ask the same). minutes None: no hour is known, and a spell with a day on record is held (the safe side)."""
+    for m in me.moves:
+        a = next((x for x in c.actives if x.id == m.id), None)
+        if a is None:
+            continue
+        if (day_locked(c, a, minutes) if minutes is not None else
+                getattr(a, "cooldown_days", 0) and (getattr(c, "spell_days", None) or {}).get(a.id) is not None):
+            me.cooldowns[m.id] = 10 ** 6
+
+
 RANK_WORDS = re.compile(r"\b(rank|ranks|circle|stronger version|greater version|next level of|deepen|improve my|strengthen my|upgrade|"
                         r"higher form|more powerful version|advanced version)\b", re.I)
 

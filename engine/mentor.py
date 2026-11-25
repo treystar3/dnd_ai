@@ -19,7 +19,7 @@ from core import yamlio
 
 import config
 
-from engine import combat, money, quests
+from engine import combat, money, quests, slots
 
 M = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "mentor.yaml").read_text(encoding="utf-8"))
 NAME = M["name"]
@@ -230,17 +230,24 @@ def empty_handed(character) -> bool:
         return weapon is None
 
 
-def line(player, key: str, seed=0) -> str:
-    """One of the phrasings of a lesson, for this build. The same advice each time, said a little differently on a retry."""
+def line(player, key: str, seed=0, minute: int | None = None) -> str:
+    """One of the phrasings of a lesson, for this build. The same advice each time, said a little differently on a retry. minute: the game
+    minute, for what a slot may name (engine/slots.py)."""
     L = M["lessons"][key]
     build = build_of(player.character)
     if build == "melee" and isinstance(L, dict) and L.get("unarmed") and empty_handed(player.character):
         build = "unarmed"                                   # (f385) "Draw. Now." to someone with nothing to draw
     options = L[build] if isinstance(L, dict) else L
+    options = slots.fit(options, player.character, minute)     # (f836) the slots filled from their own record; a line nothing fills is not said
+    seen = {build}
+    while not options and isinstance(L, dict) and M["slot_fallback"].get(build) not in (None, *seen):    # (f836) none left: another build's lines
+        build = M["slot_fallback"][build]
+        seen.add(build)
+        options = slots.fit(L[build], player.character, minute)
     said = player.mentor.setdefault("said", {})
     n = said.get(key, 0)
     said[key] = n + 1
-    return options[(n + zlib.crc32(f"{seed}:{key}".encode())) % len(options)]
+    return slots.pick(options, n + zlib.crc32(f"{seed}:{key}".encode()), f"mentor.yaml lessons.{key}.{build}")
 
 
 def text(x) -> str:
@@ -248,12 +255,12 @@ def text(x) -> str:
     return x if isinstance(x, str) else x[0]
 
 
-def line_from(player, options: list[str]) -> str:
-    """One of a few phrasings, rotating so a repeat is not word for word."""
+def line_from(player, options: list[str], minute: int | None = None) -> str:
+    """One of a few phrasings, rotating so a repeat is not word for word, its slots filled like a lesson's (f836)."""
     said = player.mentor.setdefault("said", {})
     n = said.get("_from", 0)
     said["_from"] = n + 1
-    return options[n % len(options)]
+    return slots.pick(slots.fit(options, player.character, minute), n, "mentor.yaml, a line said by line_from")
 
 
 YES_WORDS = {"yes", "yeah", "yep", "yup", "sure", "certain", "understand", "know", "do", "ok", "okay", "aye", "absolutely", "definitely", "totally"}
@@ -329,7 +336,7 @@ def topics_by_words(text: str) -> set[str]:
     return out
 
 
-def facts(player, where: str, about: str = "", objective: bool = False) -> str:
+def facts(player, where: str, about: str = "", objective: bool = False, minute: int | None = None) -> str:
     """The fact sheet for her replies: who she is, where things stand, how she feels about the player, and a compact index of what she knows.
     Only the subjects `about` touches (what the player said, or the lines she is about to say) are given in full, so a personal question is
     not buried under the hit-chance table."""
@@ -360,8 +367,9 @@ def facts(player, where: str, about: str = "", objective: bool = False) -> str:
         "joining": f"JOINING: {A['topic_joining'].format(fee=money.words(G['joining_fee']))}",
         "combat": combat_facts(),
         "status": status_facts(),
-        "commands": "COMMANDS:\n" + "\n".join(f"  - {x}" for x in M["chat"]["commands"]),
     }
+    if "commands" in want:                              # (f836) filled only when asked for: each slotted line builds a fighter
+        full["commands"] = "COMMANDS:\n" + "\n".join(f"  - {x}" for x in slots.fit(M["chat"]["commands"], c, minute))
     index = ("YOU KNOW EXACTLY, and are given in full only when asked: the ranks, the board, joining, how a fight's hits work, the conditions, "
              "the commands. Asked about one not given here, say you will explain it properly if they ask plainly; never guess a figure.")
     told_you = [t for who, t in player.mentor.get("chat", []) if who == "Player" and len(t.split()) >= 5][-3:]
@@ -442,14 +450,14 @@ def wants_objective(about: str) -> bool:
 
 
 def chat_prompt(player, where: str, text: str, scene: str = "", unsaid: str = "", props: str = "", leaned: str = "", again: str = "",
-                again_how: str = "", fix: str = "", truth_text: str = ""):
+                again_how: str = "", fix: str = "", truth_text: str = "", minute: int | None = None):
     """Her request in typed parts (engine/prompt.py), like every other speaker's. truth_text is her view of the moment from the truth layer
     (engine/truth.py, f315): where she is, who is here, what the town has, the board as it really is."""
     from engine.prompt import Prompt
     recent = player.mentor.get("chat", [])[-8:]
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
     p = Prompt()
-    p.fact(facts(player, where, text + " " + scene), "FACTS")
+    p.fact(facts(player, where, text + " " + scene, minute=minute), "FACTS")
     p.fact(truth_text)
     p.instruction(rules_for(text + " " + scene), "FOR THIS QUESTION")
     p.fact(scene, "RIGHT NOW IN THE FIGHT")
@@ -712,14 +720,14 @@ def chat_system_persona() -> str:
     return M["chat"]["persona"].strip() + "\n\n" + WORLD_RULES
 
 
-def voice_request(player, where: str, beat: str, lines: list[str], reply_to: str = "") -> str:
+def voice_request(player, where: str, beat: str, lines: list[str], reply_to: str = "", minute: int | None = None) -> str:
     recent = player.mentor.get("chat", [])[-6:]
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
     numbered = "\n".join(f"{n}. {x}" for n, x in enumerate(lines, 1))
     ask = ""
     if reply_to:
         ask = (f"\n\nTHE PLAYER JUST SAID: \"{reply_to[:300]}\"\n{M['voice']['reply_rule']}")
-    return (f"FACTS:\n{facts(player, where, ' '.join(lines) + ' ' + reply_to, objective=True)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\n"
+    return (f"FACTS:\n{facts(player, where, ' '.join(lines) + ' ' + reply_to, objective=True, minute=minute)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\n"
             f"WHAT THIS IS: {beat or 'what Maren says next'}{ask}\n\nLINES TO SAY ({len(lines)}):\n{numbered}")
 
 
@@ -766,14 +774,15 @@ def speech_system(player) -> str:
             "\n\nRespond only with JSON matching the schema: {\"paragraphs\": [\"first paragraph\", \"second paragraph\"]}.")
 
 
-def speech_request(player, where: str, beat: str, points: list[str], must: list[str], reply_to: str = "", ends: str = "") -> str:
+def speech_request(player, where: str, beat: str, points: list[str], must: list[str], reply_to: str = "", ends: str = "",
+                   minute: int | None = None) -> str:
     recent = player.mentor.get("chat", [])[-6:]
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
     pts = "\n".join(f"{n}. {x}" for n, x in enumerate(points, 1))
     musts = "\n".join(f"  - {x}" for x in must) or "  (none)"
     heard = f"\n\nTHE PLAYER JUST SAID: \"{reply_to[:300]}\"\n{V_REPLY()}" if reply_to else ""
     end = f"\n\nHOW IT ENDS: {ends}" if ends else ""
-    return (f"FACTS:\n{facts(player, where, ' '.join(points) + ' ' + ' '.join(must) + ' ' + reply_to, objective=True)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\nWHAT THIS IS: {beat}{heard}\n\n"
+    return (f"FACTS:\n{facts(player, where, ' '.join(points) + ' ' + ' '.join(must) + ' ' + reply_to, objective=True, minute=minute)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\nWHAT THIS IS: {beat}{heard}\n\n"
             f"POINTS TO COVER, in this order. They are how Maren might put it; say it in your own words and your own order of sentences, "
             f"but cover every point:\n{pts}\n\nWORD FOR WORD: these must appear exactly as written, inside your own sentences:\n{musts}{end}")
 

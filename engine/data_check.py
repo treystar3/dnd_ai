@@ -1084,6 +1084,7 @@ def check() -> list[str]:
     from engine import ground_words
     bad += ground_words.problems()                                     # (f816) the pane's sentences, held to the code that fills them
     bad += data_words_problems()                                       # (f621) no dash in any word of data/ that is told as true
+    bad += slot_problems()                                             # (f836) no bracket in an authored line but a slot the engine fills
     from engine import voice_rules as _vr
     bad += _vr.pool_problems()                                         # (f583) the exemplar pools: enough lines, none dashed, worn or stock
     bad += tables_problems()                                           # (f504) the fight's tables, both ways
@@ -1250,12 +1251,26 @@ DASHED = re.compile(r"—|–|--|\S[ \t]+-[ \t]+\S")            # (f621) a dash 
 NOT_TOLD = ("label", "rule", "structure", "note")                     # (f621) what a string in data/ can be other than told as true
 
 
+def data_docs(root: Path, skip: tuple = ()):
+    """(f836) Every data file under root as (file, what it parses to), the folders in skip left out: the one reader of data/ that
+    data_strings and slot_problems share."""
+    import json
+    from core import yamlio
+    for f in sorted(root.rglob("*")):
+        rel = f.relative_to(root).as_posix()
+        if not f.is_file() or rel.split("/")[0] in skip or f.suffix not in DATA_KINDS:
+            continue
+        if f.suffix == ".yaml" and root == ROOT / "data":
+            doc = _load(f"data/{rel}")                                 # (f776) the check's own parse of the file, not a second one
+        else:
+            text = f.read_text(encoding="utf-8")
+            doc = json.loads(text) if f.suffix == ".json" else yamlio.safe_load(text)
+        yield rel, doc
+
+
 def data_strings(root: Path, skip: tuple = ()):
     """(f621) Every string that stands in a data file under root, the keys too: (file, the keys down to it, the string). A list adds no
     key, so a line in a list stands under the list's own."""
-    import json
-    from core import yamlio
-
     def walk(x, path):
         if isinstance(x, str):
             yield path, x
@@ -1268,15 +1283,7 @@ def data_strings(root: Path, skip: tuple = ()):
             for v in x:
                 yield from walk(v, path)
 
-    for f in sorted(root.rglob("*")):
-        rel = f.relative_to(root).as_posix()
-        if not f.is_file() or rel.split("/")[0] in skip or f.suffix not in DATA_KINDS:
-            continue
-        if f.suffix == ".yaml" and root == ROOT / "data":
-            doc = _load(f"data/{rel}")                                 # (f776) the check's own parse of the file, not a second one
-        else:
-            text = f.read_text(encoding="utf-8")
-            doc = json.loads(text) if f.suffix == ".json" else yamlio.safe_load(text)
+    for rel, doc in data_docs(root, skip):
         for path, s in walk(doc, ()):
             yield rel, path, s
 
@@ -1322,6 +1329,132 @@ def data_words_problems(root: Path | None = None, table: dict | None = None) -> 
             shown = s if len(s) <= 140 else "..." + s[max(0, m.start() - 60):m.end() + 60] + "..."
             out.append(f"data/{rel} {'.'.join(path)}: a dash in words the game tells (owner's rule). Reword it; a label, a rule for a model, "
                        f"structure or a note is declared in hygiene.yaml data_words.not_told: {' '.join(shown.split())!r}")
+    return out
+
+
+PATTERN = re.compile(r"\\[AbBdDsSwWZ]|\(\?[:=!<]|\[\^|\]\{\d+(?:,\d*)?\}")   # (f836) regex syntax no prose writes: a pattern the engine compiles
+JSON_BRACKET = re.compile(r"\[\s*(?:\"[^\]\n]*)?\]")                    # (f836) [] or ["...", ...]: the answer's shape in a brief for a model
+ANY_BRACKET = re.compile(r"\[(?!\s*h\d+\s*\])[^\]\n]*\]")               # (f836) any bracket but a blow's tag; hygiene.NOTE also needs the marks of a note
+
+
+NAMED_COMMAND = re.compile(r"(?<![A-Za-z])'(?:cast|use)\s+(?!(?:a|an|the|your|my|it|this|that|one|some|any)\b)[A-Za-z][^']*'(?![A-Za-z])",
+                           re.I)   # (f836) only 'cast X' and 'use X' in single quotes: see slot_problems
+
+
+def slot_problems(root: Path | None = None, table: dict | None = None, aims: dict | None = None, where: dict | None = None) -> list[str]:
+    """(f836) An authored line holds no bracket the output gate would refuse unless it is a slot declared in data/rules/slots.yaml (which
+    engine/slots.py fills from a character's record), and a slot stands only under a key that slots.yaml filled_at says is read through
+    the filler (a slot anywhere else would reach its reader as a bracket); a list that holds a slotted line holds one with no slot to say
+    when nothing fills it, or its build falls back (slot_fallback beside it) to a list that does; and aims.foe and aims.self are the
+    fight's own (engine/combat.py FOE_EFFECTS, SELF_EFFECTS).
+    A command the player is told to type should not name an ability outright ('cast fireball ...': abilities are made per character,
+    so a line says [spell] and the engine fills it). That check sees only 'cast X' and 'use X' in single quotes:
+    a command in double quotes, other verbs ('shoot', 'throw') and unquoted commands are not seen, and an item is not told from an
+    ability ('use rope').
+    Every string in data/ is read but the folders storage/statehash.py NOT_GAME names (recordings, measurements, what only the tools
+    read), by two rules and no list: a string with regex syntax no prose writes (an escape, a group's (?:, a negated class, a counted
+    repeat after a class) is a pattern the engine compiles, and a bracket of JSON ([] or one opening with a quote) is the shape of a
+    model's answer. The gate's own test (hygiene.NOTE) judges what is left with the slots taken out, and so does any other bracket:
+    NOTE wants the marks of a note, and a bare [thing] would otherwise pass."""
+    from engine import hygiene
+    from storage import statehash
+    F = _load("data/rules/slots.yaml") if table is None else {}
+    T = (F.get("fills") or {}) if table is None else table
+    A = (F.get("aims") or {}) if aims is None else aims
+    W = (F.get("filled_at") or {}) if where is None else where
+    out = []
+    if not isinstance(T, dict) or not T:
+        return ["slots.yaml fills: needs the slots (name: {resource, in_fight, aim, empty})"]
+    from core.models import Effect, Resource, UseContext
+    from engine.combat import FOE_EFFECTS, SELF_EFFECTS
+    for k, code, name in (("foe", FOE_EFFECTS, "FOE_EFFECTS"), ("self", SELF_EFFECTS, "SELF_EFFECTS")):
+        if set(A.get(k) or ()) != set(code):
+            out.append(f"slots.yaml aims.{k}: is the fight's own, {', '.join(code)} (engine/combat.py {name})")
+    for k, v in A.items():
+        if not v or not set(v) <= {e.value for e in Effect}:
+            out.append(f"slots.yaml aims.{k}: needs some of the effects, {', '.join(e.value for e in Effect)}")
+    for name, s in T.items():
+        s = s if isinstance(s, dict) else {}
+        if not re.fullmatch(r"[A-Za-z]+", str(name)):
+            out.append(f"slots.yaml fills.{name}: a slot is one word of letters")
+        if not s.get("resource") or not set(s["resource"]) <= {r.value for r in Resource}:
+            out.append(f"slots.yaml fills.{name}.resource: needs some of {', '.join(r.value for r in Resource)}")
+        if not s.get("in_fight") or not set(s["in_fight"]) <= {c.value for c in UseContext}:
+            out.append(f"slots.yaml fills.{name}.in_fight: needs some of {', '.join(c.value for c in UseContext)}")
+        if s.get("aim") is not None and s["aim"] not in A:
+            out.append(f"slots.yaml fills.{name}.aim: is one of {', '.join(A)} or left out")
+        if s.get("empty") != "drop_line":
+            out.append(f"slots.yaml fills.{name}.empty: needs drop_line (a line nothing fills is left out)")
+    slot = re.compile(r"\[\s*(?:" + "|".join(re.escape(str(n)) for n in T) + r")\s*\]")
+    base = ROOT / "data" if root is None else root
+    skip = tuple(statehash.NOT_GAME)
+
+    def words(s: str) -> bool:
+        return not PATTERN.search(s)
+
+    if not isinstance(W, dict):
+        out.append("slots.yaml filled_at: needs the files and keys read through engine/slots.py (file: [key, ...])")
+        W = {}
+    docs = dict(data_docs(base, skip))
+    for f, keys in W.items():
+        for key in keys or ():
+            node = docs.get(f)
+            for k in str(key).split("."):
+                node = node.get(k) if isinstance(node, dict) else None
+            if node is None:
+                out.append(f"slots.yaml filled_at.{f}: {key} is not in data/{f}: name a key that stands there")
+    filled = {(f, tuple(str(key).split("."))) for f, keys in W.items() for key in (keys or ())}
+
+    for rel, path, s in data_strings(base, skip):
+        if not words(s):
+            continue
+        left = JSON_BRACKET.sub("", slot.sub("", s))
+        m = hygiene.NOTE.search(left) or ANY_BRACKET.search(left)
+        if m:
+            out.append(f"data/{rel} {'.'.join(path)}: a bracket the output gate would refuse, and no slot in data/rules/slots.yaml is it "
+                       f"({m.group(0).strip()!r}): write the words, or declare the slot")
+        m = slot.search(s)
+        if m and not any(f == rel and path[:len(k)] == k for f, k in filled):
+            out.append(f"data/{rel} {'.'.join(path)}: a slot ({m.group(0)}) where no reader fills it (data/rules/slots.yaml filled_at): it would "
+                       f"reach the page as a bracket; write the words, or read this key through engine/slots.py and add it there")
+        m = NAMED_COMMAND.search(s)
+        if m:
+            out.append(f"data/{rel} {'.'.join(path)}: a command that may name an ability outright ({m.group(0)}): an ability is a character's "
+                       f"own, so if it is one, say it through a slot; if it is an item or a thing of the world, put it another way, as this "
+                       f"check cannot tell the two apart")
+
+    def lists(x, path):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if isinstance(v, str) and words(v) and slot.search(v):
+                    yield path + (str(k),), None, x                   # a line on its own: there is no other to say
+                yield from lists(v, path + (str(k),))
+        elif isinstance(x, list):
+            mine = [v for v in x if isinstance(v, str) and words(v)]
+            yield path, [bool(slot.search(v)) for v in mine], None
+            for v in x:
+                yield from lists(v, path)
+
+    def plain(folder, build, seen=()):
+        """Does this build's list, or the one it falls back to, hold a line with no slot?"""
+        held = [isinstance(v, str) and words(v) and not slot.search(v) for v in (folder.get(build) or [])]
+        if any(held):
+            return True
+        nxt = (fall or {}).get(build)
+        return nxt is not None and nxt not in seen and plain(folder, nxt, seen + (build,))
+
+    for rel, doc in docs.items():
+        fall = doc.get("slot_fallback") if isinstance(doc, dict) else None
+        for path, held, alone in lists(doc, ()):
+            if held is not None and not (any(held) and all(held)):
+                continue
+            folder = doc
+            for k in path[:-1]:
+                folder = folder[k] if isinstance(folder, dict) else {}
+            if held is not None and isinstance(folder, dict) and (fall or {}).get(path[-1]) and plain(folder, path[-1]):
+                continue                                              # every line holds a slot, and the fallback has one that does not
+            out.append(f"data/{rel} {'.'.join(path)}: a slotted line with no line without a slot beside it in its list, and no slot_fallback "
+                       f"to a list that has one: a character who brings nothing to fill the slot would have nothing to be told")
     return out
 
 
