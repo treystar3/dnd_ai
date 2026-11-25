@@ -187,7 +187,8 @@ class Captive:
 
 
 class FightService:
-    def __init__(self, store, bus, party, dice, actor, world, now: Callable[[], int], characters: list | None = None):
+    def __init__(self, store, bus, party, dice, actor, world, now: Callable[[], int], characters: list | None = None,
+                 mentor_label: Callable[[str], str] | None = None):
         self.store = store
         self._bus = bus                      # the session's bus; the current one when none is given
         self.party = party                   # PartyService: a hire going down is its decision (decide_down)
@@ -196,6 +197,7 @@ class FightService:
         self.world = world                   # read for the bestiary and a place's peoples
         self.now = now                       # the game's minute
         self.given = list(characters) if characters else None   # (f508) who fights as a player, when the caller or the fight's spec says
+        self.mentor_label = mentor_label     # (f842) the mentor as a character knows her, by the character's id (the scene's mentor_label)
 
     @property
     def player(self):
@@ -322,6 +324,8 @@ class FightService:
             data.pop("rounds_fought", None)                 # (f813) and a fight not over, the row it wrote before the figure
         if not data.get("shown_from"):
             data.pop("shown_from", None)                    # (f817) and a fight with no opening fact, the row it wrote before
+        if not data.get("mentor_known"):
+            data.pop("mentor_known", None)                  # (f842) and a fight with no mentor in it, the row it wrote before
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod
@@ -412,6 +416,8 @@ class FightService:
         why = self.refused(f, intent)
         if why:                                           # (f814) a move the fighter cannot make: said, and no round is played
             return RoundOutcome("refused", [why], [])
+        if f.mentor and self.mentor_label is not None:    # (f842) every round's door: who she is to each one fighting, by the cast
+            f.mentor_known = {fi.id: self.mentor_label(c.id) for c, fi in self.cast(f)}
         notes: list[str] = []
         f.log, f.story, f.hits, f.told = [], [], [], []
         facts.trim(f)                                      # (f809) the fight's facts held to their cap, at the turn's start only

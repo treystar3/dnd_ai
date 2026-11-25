@@ -31,9 +31,11 @@ class MentorActions:
         console.debug("truth view for Maren: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
         return view
 
-    def mentor_label(self) -> str:
-        """What her lines are shown under: her name once she has given it, and until then what you can see of her (f273)."""
-        return NAME if self.player.mentor.get("introduced") else M["unnamed"]
+    def mentor_label(self, who: str = "") -> str:
+        """What her lines are shown under: her name once she has given it, and until then what you can see of her (f273). (f842) who:
+        the character whose knowing it is, by id; none, the scene's own."""
+        rec = self.player_of(who) if who else self.player
+        return NAME if rec.mentor.get("introduced") else M["unnamed"]
 
     def mentor_show(self, speech: str, reply_to: str = "", gesture: str = "") -> None:
         """Her words on the page the way anyone else's are (f274): the narrator frames them with what she is doing as she speaks, a

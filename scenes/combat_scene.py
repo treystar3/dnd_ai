@@ -127,7 +127,8 @@ def service_of(ws, dice=None) -> FightService:
     session = getattr(ws, "session", None)
     held = getattr(ws, "actor", None) or actor.ActorContext(player=getattr(ws, "player", None))   # a stand-in scene: its record as given
     return FightService(getattr(ws, "store", None), session.bus if session is not None else None, getattr(ws, "party_service", None),
-                        dice or streams.get("combat"), held, getattr(ws, "world", None), lambda: ws.minutes)
+                        dice or streams.get("combat"), held, getattr(ws, "world", None), lambda: ws.minutes,
+                        mentor_label=getattr(ws, "mentor_label", None))     # (f842) who she is to each character, by its id
 
 
 def read_effect(words: str) -> str:

@@ -431,6 +431,7 @@ class Combat(BaseModel):
     mentor_hurt_line: str = ""     # the blow that lands on her, told to the narrator
     mentor_guard_line: str = ""    # how she guards the player, told to the narrator
     mentor_saved: int = 0          # how many times the floor has held
+    mentor_known: dict[str, str] = {}   # (f842) the mentor as each player fighter's character knows her, by fighter id: her floor's line
     mentor_beats: list[str] = []   # lessons already given
     burn_told: bool = False        # (f349) the element on the player's blade has been told to the narrator once; after that it is a figure, not a sentence
     effects: list[ActiveEffect] = []   # (f499) what the fight remembers between rounds (the quarry, a withering's placer, the last heal), on the row
@@ -1572,11 +1573,13 @@ def side_damage(combat: Combat, dfn: Fighter, amount: float, source: Fighter | N
     from engine import facts
     at, log_at, n0 = len(combat.story), len(combat.log), combat.fact_seq
     dealt = take_damage(combat, dfn, amount, source, rng, damage_type, cause=cause, harm=harm)
-    line = logged(dealt) if callable(logged) else logged
+    from engine import damage
+    seen = damage.shown(combat, n0, dfn, dealt)          # (f842) its words show what it took; what it sets off reads what was dealt
+    line = logged(seen) if callable(logged) else logged
     if line:                                               # (f809) the caller's line is the terminal's words of the harm's own fact
         facts.say(combat, facts.last(combat, n0, "harm", dfn) or facts.last(combat, n0, "held", dfn)
                   or facts.write(combat, "harm", source, dfn, "dealt", what=harm or "", why="side"), line, log_at)   # (f817) nothing dealt: a harm fact with no figures
-    line = told(dealt) if callable(told) else told
+    line = told(seen) if callable(told) else told
     if line:
         tell(combat, line, at=at)
     return dealt
@@ -1944,6 +1947,7 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         if rec is not None:
             rec["extras"].append(["Deflect: half turned aside", "×0.5"])
         tell(combat, f"{who(dfn)} {vb(dfn, 'turn', 'turns')} the worst of it aside (Deflect)")
+    from engine import damage
     if "guarded" in D and dfn.side == "player":
         guard = next((a for a in combat.allies() if fights_for_you(a)), None)
         if guard:
@@ -1951,11 +1955,15 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
             taken -= moved
             if rec is not None:
                 rec["extras"].append(["Guardian takes a share", f"-{round(moved)}"])
-            side_damage(combat, guard, moved, att, rng, att.damage_type, told=f"{who(guard)} throws itself in the way and takes {round(moved)} of it",
+            k = combat.fact_seq
+            side_damage(combat, guard, moved, att, rng, att.damage_type,           # (f842) a floor on the guard: what it took
+                        told=lambda d: f"{who(guard)} throws itself in the way and takes {d if damage.held_fact(combat, k, guard) else round(moved)} of it",
                         harm="blow")
     pre_shield = taken
     landed: dict = {}
+    n0 = combat.fact_seq                                 # (f842) a floor that holds the blow writes its fact after this
     taken = take_damage(combat, dfn, taken, att, rng, att.damage_type, rec=rec, out=landed)
+    floored, shown = damage.held_fact(combat, n0, dfn), damage.shown(combat, n0, dfn, taken)    # (f842) what every reader of the blow shows
     att.counters["last_hit"] = int(taken)               # what this blow dealt, for an ignite it sets (engine/afflictions.py)
     from engine import spellcraft
     spellcraft.on_hit(combat, att, dfn, taken, rng)      # the element of the ability being used does its work (engine/spellcraft.py)
@@ -1963,14 +1971,18 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
     if open_wound and att.damage_type == "physical" and "bleeding" in dfn.statuses:
         from engine import afflictions
         deep = combat_perks.P["open_wound"]["deep"] if "open_wound" in A else 1.0     # Open Wound (f311): your blows tear it twice as deep
+        n1 = combat.fact_seq
         lost = afflictions.tear(combat, dfn, deep, "(Open Wound)" if deep > 1 else "",   # any physical blow on an open wound tears it again;
                                 cause=att)                                                # (f768) a death by it is the striker's kill
+        lost = damage.shown(combat, n1, dfn, lost)       # (f842) a tear a floor held shows what it took
         if rec is not None and lost:
             rec["bleed"] = lost                          # shown on the blow's line and in its working (f286)
             rec["extras"].append(["Open wound tears" + (" twice as deep (Open Wound)" if deep > 1 else "") + " (after defence, not in the figure above)", f"+{lost}"])
     if rec is not None:
-        rec["final"] = round(taken)
-        rest = (round(taken) - round(pre_shield)) - rec.pop("named_total", 0)
+        rec["final"] = shown
+        if shown != round(taken):
+            rec["dealt"] = round(taken)                  # (f842) the blow's force, for a flurry's words; the figure is what it took
+        rest = (shown - round(pre_shield)) - rec.pop("named_total", 0)
         if rest:
             rec["extras"].append(["Other last-moment effects", f"{rest:+d}"])
         rec["figure"] = figure(rec)
@@ -1992,8 +2004,10 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
                     logged=lambda d: f"{att.name} is hurt by {dfn.name}'s thorns: {d}", harm="thorns")
     note = {"graze": " (graze)", "crit": " (critical)"}.get(outcome, "")
     soak = f", {round(absorbed)} absorbed" if absorbed >= 1 else ""
+    noun = att.weapon_name if how == weapon_phrase(att) else ""      # (f842) the blow's noun, when it is its weapon's own
     facts.write(combat, "blow", att, dfn, outcome, what=label, ref=rec["id"] if rec else "",            # (f809) the blow's fact
-                figures={"damage": taken, "absorbed": round(absorbed), **landed}, line=f"{att.name} {label} {dfn.name}: {taken} damage{note}{soak}",
+                figures={"damage": shown, "absorbed": round(absorbed), **landed},
+                line=damage.held_line(combat, floored, att, dfn, f"{att.name} {label} {dfn.name}: {shown} damage{note}{soak}", shown, noun),
                 at=mark)
     quality = {"graze": "only a glancing blow", "crit": "a perfect strike, " + severity(taken, dfn.max_hp)}.get(outcome, severity(taken, dfn.max_hp))
     turned = f"; {whose(dfn)} {cover(dfn)} turns part of it" if absorbed > taken * 0.4 else ""
@@ -2004,7 +2018,7 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         flat = flat_bonus(att, f"{el}_damage", {"always"})
         if flat > 0 and reaches(combat, dfn):
             part, _ = mitigate(dfn, flat * emult, "magical", att.level, combat, att)
-            held, att.hit_element = att.hit_element, el
+            held, att.hit_element, k = att.hit_element, el, combat.fact_seq
             dealt = side_damage(combat, dfn, part, att, rng, "magical",          # (f349) told once a fight (lightning was narrated 56 rounds running); a kill by it is always told
                                 told=lambda d: (f"{el} damage follows the {'spell' if att.spell_kind == 'spell' else 'blow'} into {who(dfn)}"
                                                 + (f" - {who(dfn)} {vb(dfn, 'are', 'is')} {condition(dfn)}" if dfn.alive else ""))
@@ -2013,7 +2027,7 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
             att.hit_element = held
             taken += dealt
             if rec is not None:
-                rec["extras"].append([f"{el.capitalize()} damage from gear", f"+{round(dealt)}"])
+                rec["extras"].append([f"{el.capitalize()} damage from gear", f"+{damage.shown(combat, k, dfn, dealt)}"])    # (f842) what it took
             combat.burn_told = True
     if "acid_weapon" in A and reaches(combat, dfn) and taken > 0 and att.spell_kind != "spell" and not warded(dfn, "acid"):
         cap = AT.BUFFS.get("acidcoat", {}).get("cap", 75)
@@ -2027,13 +2041,13 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         buff = next((b for b in att.buffs.values() if b.get("kind") == "imbue"), {})
         el = buff.get("element") or "fire"
         part, _ = mitigate(dfn, dmg * A["elemental_weapon"] / 100, "magical", att.level, combat, att)
-        held, att.hit_element = att.hit_element, el
+        held, att.hit_element, k = att.hit_element, el, combat.fact_seq
         extra = side_damage(combat, dfn, part, att, rng, "magical",
                             told=f"{el} flares along the blow and bites into {who(dfn)} ({buff.get('name') or 'Elemental Weapon'})",
                             logged=lambda d: f"{att.name}'s {el} weapon hits {dfn.name}: {d}")
         att.hit_element = held
         if rec is not None:
-            rec["extras"].append([f"{el.capitalize()} weapon", f"+{round(extra)}"])
+            rec["extras"].append([f"{el.capitalize()} weapon", f"+{damage.shown(combat, k, dfn, extra)}"])    # (f842) what it took
         if buff.get("exprs"):
             from engine import spellcraft
             spellcraft.carried(combat, att, dfn, buff["exprs"], buff.get("etier", "light"), buff.get("name", ""), taken, rng)

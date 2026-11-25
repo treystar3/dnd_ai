@@ -61,3 +61,7 @@ coming_escapable: "Take a move that escapes it and it misses."
 coming_trapped: "No move listed here makes it miss."
 mark_flanked: "Flanked, so these hit harder: {moves}."
 mark_pack: "Pack: its blows are {percent} percent stronger with company."
+# (f842) The recap's words for a blow the mentor's floor held (engine/damage.py held_line), the owner's of 2026-11-25: after the
+# blow's own line when some of it landed; in its place when none did and the blow is its weapon's.
+floor_rest: "{mentor} blocks the rest."
+floor_aside: "{mentor} knocks the {attacker}'s {bite} aside."

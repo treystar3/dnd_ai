@@ -310,9 +310,34 @@ first hunt played blind again by two testers, their claims checked against the r
     before it, is answered by whoever the talk's own rule finds (in the review's play the tinker answered "Where would I
     find wolves?"). Whether the live reader names her for such lines is not measured, and no corpus case holds one. For
     the owner to keep or change.
+12. The floor's lines as they really print (f842). Neither line was reworded; each of these is the owner's to keep or change.
+    - `{attacker}` is the plain name, so the wolf's number is gone, and each held bite of a round says the sentence again. A
+      round late in a hunt that is going badly reads "Maren Holt knocks the wolf's bite aside." three times running. Before,
+      each line named its wolf, with a figure the health bar contradicted. The blind readers read the line once, alone.
+      Keep it, say it once a round, or name the wolf.
+    - The partial line is added to the recap's own, so it reads "wolf 1 attacks (bite) Ironbound Vanguard: 8 damage, 12
+      absorbed. Maren Holt blocks the rest." The readers saw it without "(bite)" and "absorbed". The aside form names
+      neither the one struck nor a graze, a critical or what was absorbed.
+    - A heal an attacker takes from a blow (Vampiric's "drinks 24 health from the wound") still reads the blow's force, so
+      it can stand beside "0 damage" where a floor held the blow: a boss's last stand, a trial of rank's deciding blow, a
+      Deathless or Deathward foe; never in the first hunt. Changing it changes health, which item 20 of "What the owner
+      decided" rules out for this step.
+    - A blow held whole that is not its weapon's own (an ability's) keeps its own line with 0 and no sentence: no line was
+      approved for it. No attacker her floor meets today strikes so.
 
 ## Found on the way, not this step's
 
+- A held flurry's strikes are folded into one line (engine/martial.py, facts.fold), and the fold drops the sentence that says
+  who held them. No attacker the mentor's floor meets has a flurry (f842).
+- The fight's recap is one record for everyone in the fight (doc 45 section 2, rule 6), and a held blow's line now carries what
+  the struck fighter's character calls Maren. A second player who knows her by name would read "An armored woman" on another's
+  line. Debt for doc 45's scenes for several (f842).
+- Nothing checks the narrator's prose against the figure placed after it. A held blow is still told to the narrator by its force
+  ("a solid hit"), the floor's own event tells the catch, and the figure after the passage says 0 (f842; section E counts such
+  mismatches and nothing enforces them).
+- The check that keeps a new printer of a harm's figure honest (tools/sim/floor_figures_842_test.py) is a tripwire: it runs
+  thirteen paths under a floor and flags a figure worked out inside a side harm's words, but a figure computed on the line
+  before and passed in by name is not seen.
 - Her setting out for the hunt takes a line whole: "I use Lightfoot Trek and then head for the Greywood" (t5 #27) became one
   move, because the test of setting out (scenes/mentor_actions.py mentor_sets_out) reads the line for a going word and the
   wood's name and nothing in it sees another step in the same line. The ability was never read.

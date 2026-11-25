@@ -346,6 +346,10 @@ try:
     reached.update(re.findall(r"\[([a-z_.]+)\]", GW.worded(g, 3)["unsure"]))
     reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(GW.mark_lines({"flanked": ["Pincer"], "pack": {"percent": 15}}))))
     reached.update(k for k in GW.PLAIN if k.startswith("titles."))
+    from engine import damage                                       # (f842) the recap's lines for a blow the mentor's floor held
+    on, held = types.SimpleNamespace(mentor_known={"player": "Maren Holt"}), types.SimpleNamespace(what="mentor_floor")
+    wolf, me = types.SimpleNamespace(name="wolf 1"), types.SimpleNamespace(id="player")
+    reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(damage.held_line(on, held, wolf, me, "a bite", n, "bite") for n in (4, 0))))
 finally:
     GW.P = REAL_P
 missing = sorted((set(GW.SLOTS) - reached))

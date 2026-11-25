@@ -29,6 +29,7 @@ SLOTS: dict[str, frozenset] = {
     "now.taken": frozenset({"taker", "meant"}), "now.moved": frozenset({"taker"}), "now.out_of_reach": frozenset({"taker"}),
     "now.gone": frozenset(), "coming_cover": frozenset({"cover", "outcome"}), "coming_escapable": frozenset(),
     "coming_trapped": frozenset(), "mark_flanked": frozenset({"moves"}), "mark_pack": frozenset({"percent"}),
+    "floor_rest": frozenset({"mentor"}), "floor_aside": frozenset({"mentor", "attacker", "bite"}),     # (f842) the recap's, engine/damage.py
     **{f"cannot_move.{k}": frozenset() for k in (*CANNOT, "other")},
 }
 PLAIN = ("list_sep", "note_sep", "you", *(f"titles.{t}" for t in TITLES))        # words with no slot

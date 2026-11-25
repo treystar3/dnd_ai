@@ -251,7 +251,7 @@ def one_attack(combat, att, t, move, strikes: list[dict], planned: int, s0: int,
         how += ", only glancing"
     line = f"{C.who(att)} {C.vb(att, 'use', 'uses')} {move.name} on {C.who(t)}, {num(made)} strikes in one motion: {how}"
     if landed:
-        line += f" - together {C.severity(total, t.max_hp)}"
+        line += f" - together {C.severity(sum(int(r.get('dealt', r.get('final')) or 0) for r in landed), t.max_hp)}"    # (f842) its force
     if t.alive:
         line += f" - {C.who(t)} {C.vb(t, 'are', 'is')} {C.condition(t)}"
     elif made < planned:

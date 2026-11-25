@@ -301,6 +301,45 @@ def _held(b: Blow, line: str = "", at=None) -> bool:
     return False
 
 
+def held_fact(combat: C.Combat | None, since: int, f: C.Fighter):
+    """(f842) The fact of the floor that held this fighter among the facts written after fact `since`, or None."""
+    if combat is None:
+        return None
+    from engine import facts
+    return facts.last(combat, since, "held", f)
+
+
+def shown(combat: C.Combat | None, since: int, f: C.Fighter, dealt: float) -> int:
+    """(f842) The figure a harm on this fighter shows (its line, its working, its marker, any sum of them): the health it took when a
+    floor held it (the floor's fact, so 0 when the fighter was already at the floor or was raised), else what was dealt. What the
+    harm sets off still reads what was dealt: only what is shown changes."""
+    got = held_fact(combat, since, f)
+    return round(dealt) if got is None else max(0, round(-float(got.figures.get("hp", 0) or 0)))
+
+
+def held_line(combat: C.Combat, held, att: C.Fighter, dfn: C.Fighter, line: str, took: int, noun: str) -> str:
+    """(f842) A held blow's line in the recap. The mentor's floor says who turned it, in pane.yaml's words: the blow's own line and
+    floor_rest when some of it landed, or floor_aside in its place when none did and the blow is its weapon's own; a blow of its own
+    phrase that landed none keeps its line alone. Every other floor's blow keeps its line, and the floor its own words."""
+    if held is None or held.what != "mentor_floor" or (took == 0 and not noun):
+        return line
+    from engine import ground_words
+    her = mentor_name(combat, dfn)
+    if took == 0:
+        return ground_words.say("floor_aside", mentor=her, attacker=C.plain_name(att.name), bite=noun)
+    return f"{line}. " + ground_words.say("floor_rest", mentor=her)
+
+
+def mentor_name(combat: C.Combat, f: C.Fighter) -> str:
+    """(f842) The mentor as the character behind this fighter knows her (Combat.mentor_known, rewritten by services/fight.py round);
+    with no entry, what anyone can see of her: never a name the player was not given."""
+    known = (combat.mentor_known or {}).get(f.id)
+    if known:
+        return known
+    from engine import mentor
+    return mentor.M["unnamed"]
+
+
 def _changed(b: Blow, before: float) -> dict:
     """(f809) The health a stage took (or a floor gave) and the mana the path moved, as a fact's figures."""
     out = {"hp": b.dfn.hp - before}
@@ -512,7 +551,7 @@ def rebound(b: Blow) -> bool:
             resolve("rebound", combat, source, back, b.dfn, None, cause=b.dfn)     # (f768) a death by it is the wearer's kill
             facts.say(combat, facts.last(combat, n0, "harm", source) or facts.last(combat, n0, "held", source)
                       or facts.write(combat, "harm", b.dfn, source, "dealt", what="rebound", why="rebound"),    # (f817) nothing dealt: no figures
-                      f"{effect.capitalize()} returns {back} damage to {source.name}", at)
+                      f"{effect.capitalize()} returns {shown(combat, n0, source, back)} damage to {source.name}", at)    # (f842) what it took
     return True
 
 
