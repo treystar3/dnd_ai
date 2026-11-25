@@ -342,6 +342,10 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 result = _plain.wrap(schema, pf, raw, validation_context)
             else:
                 result = schema.model_validate_json(raw, context=validation_context)
+            from engine import hygiene
+            as_written = result
+            if any("\\" in s for s in hygiene.prose_of(result)):           # (f837) before any check reads it: an escape never costs the passage
+                result = _mended(task, result, "escapes", lambda r: hygiene.unescape_answer(task, r))
             reason = ""
             if hasattr(result, "spoken"):
                 from engine import truth
@@ -402,6 +406,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 _log(task, attempt, elapsed, messages, raw, None, usage, shape=form)
                 audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL)
                 from engine import guard, hygiene, names
+                if as_written is not result:                             # (f837) the escapes counted on an answer taken, as dashes are
+                    hygiene.REPAIRS["backslash"] += sum(a != b for a, b in zip(hygiene.prose_of(as_written), hygiene.prose_of(result)))
                 result = _mended(task, result, "dashes", lambda r: hygiene.undash_answer(task, r))   # (f396, f403) no dashes in the story
                 try:
                     if guard.guarded(task):                              # (f412) a name it was told, written wrong ('Zorra' for Zurra)

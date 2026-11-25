@@ -464,12 +464,12 @@ def dotted(node) -> str | None:
     return None
 
 
-MENDS = {"hygiene": {"undash_answer", "undash", "unwrap"}, "names": {"mend_answer", "mend_text"}}   # what mends an answer's words
+MENDS = {"hygiene": {"undash_answer", "undash", "unwrap", "unescape_answer", "unescape"}, "names": {"mend_answer", "mend_text"}}   # what mends an answer's words
 
 
 def mends_outside(text: str) -> list[int]:
-    """Each line of the gateway that mends an answer's words outside the one way: a call of engine.hygiene's undash_answer, undash or
-    unwrap, or engine.names' mend_answer or mend_text (by the module's name, any alias, a dotted path, or a name imported from it)
+    """Each line of the gateway that mends an answer's words outside the one way: a call of engine.hygiene's undash_answer, undash,
+    unwrap, unescape_answer or unescape, or engine.names' mend_answer or mend_text (by the module's name, any alias, a dotted path, or a name imported from it)
     anywhere but in the mend handed to _mended(); and a _mended() whose mend is not a lambda of one answer that mends that answer, its
     own parameter, and nothing else."""
     tree = ast.parse(text)

@@ -799,7 +799,7 @@ STORY = ("say", "narrate", "npc_says", "dialogue")      # (f403) the story's own
 def _gate(name: str, fn):
     """(f391) The output behind the gate (engine/hygiene.py): no JSON tail, code, placeholder, escape or 'the player' reaches the page."""
     from engine import hygiene
-    mend = (lambda s: hygiene.undash(hygiene.unstage(hygiene.unnote(hygiene.clean(s))))) if name in STORY else hygiene.clean   # (f396, f403) no dashes in the story; (f404) no notes; (f449) no stage directions
+    mend = (lambda s: hygiene.undash(hygiene.unstage(hygiene.unnote(hygiene.clean(s, story=True))))) if name in STORY else hygiene.clean   # (f396, f403) no dashes in the story; (f404) no notes; (f449) no stage directions; (f837) no backslash
 
     def gated(*args, _fn=fn, _mend=mend, **kwargs):
         return _fn(*(_mend(a) if isinstance(a, str) else a for a in args),

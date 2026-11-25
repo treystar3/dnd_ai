@@ -94,8 +94,9 @@ def problem(task: str, value) -> tuple[str, str]:
     for t in prose_of(value):
         if not t:
             continue
-        if "\\n" in t:
-            return "escape", "\\n"
+        i = t.find("\\")
+        if i >= 0:                                          # (f837) any backslash: the gateway mends them first, so one here came round the mend
+            return "escape", t[i:i + 2].strip() or "\\"
         m = CONTROL.search(t)                               # (f407) a stray escape in the model's JSON: "still\\but" read as backspace + "ut"
         if m:
             return "broken", t[max(0, m.start() - 12):m.start() + 12]
@@ -175,9 +176,10 @@ def unstage(text: str) -> str:
     return t
 
 
-def clean(text: str) -> str:
+def clean(text: str, story: bool = False) -> str:
     """The line as the player should see it: escapes made real, a JSON tail cut off, codes and placeholders made words, 'the player'
-    made 'you'. What was mended is counted in REPAIRS."""
+    made 'you'. What was mended is counted in REPAIRS. (f837) story=True: a line of the story's own, narration or speech, keeps no
+    backslash at all; the game's notes keep a file's path as it is written."""
     if not isinstance(text, str) or not text:
         return text
     t = text
@@ -192,7 +194,7 @@ def clean(text: str) -> str:
         t = t.replace("\\n", "\n")
         REPAIRS["escape"] += 1
     if "\\" in t:                                          # (f411) a stray backslash before punctuation: "iron shears.\, nearby"
-        t2 = re.sub(r"\\+(?=[\s,.;:!?'\"]|$)", "", t)
+        t2 = _unescaped(t) if story else re.sub(r"\\+(?=[\s,.;:!?'\"]|$)", "", t)
         if t2 != t:
             REPAIRS["escape"] += 1
             t = t2
@@ -319,23 +321,64 @@ def unwrap(text: str) -> str:
     return t
 
 
-def undash_answer(task: str, value) -> None:
-    """(f396) An answer from the model, mended in place: its prose fields carry no dashes. (f403) Every task's, speech and gestures too:
-    the narrator was held to it and the people it voices were not, and their dashes showed as often as the narrator's had."""
+def _each_prose(value, mend) -> None:
+    """An answer from the model, each string of its prose fields put through mend, in place: the one walk the dash mend and the
+    escape mend share (f837), so the two never differ in what they reach."""
     if value is None:
         return
     for key in list(getattr(type(value), "model_fields", {}) or {}):
         v = getattr(value, key, None)
         if isinstance(v, str) and key in PROSE:
-            setattr(value, key, undash(unwrap(v)))
+            setattr(value, key, mend(v))
         elif isinstance(v, list):
             for j, x in enumerate(v):
                 if isinstance(x, str) and key in PROSE:
-                    v[j] = undash(unwrap(x))
+                    v[j] = mend(x)
                 elif hasattr(x, "model_fields"):
-                    undash_answer(task, x)
+                    _each_prose(x, mend)
         elif hasattr(v, "model_fields"):
-            undash_answer(task, v)
+            _each_prose(v, mend)
+
+
+def undash_answer(task: str, value) -> None:
+    """(f396) An answer from the model, mended in place: its prose fields carry no dashes. (f403) Every task's, speech and gestures too:
+    the narrator was held to it and the people it voices were not, and their dashes showed as often as the narrator's had."""
+    _each_prose(value, lambda s: undash(unwrap(s)))
+
+
+# (f837) An escape the model wrote as characters is what it stood for: a unicode escape its character (first, so a written dash meets
+# the dash mend), n a break; r and t only before no lowercase letter; between two letters a space, never two words joined; else nothing.
+UNICODE = re.compile(r"\\+u([dD][89abAB][0-9a-fA-F]{2})\\+u([dD][c-fC-F][0-9a-fA-F]{2})|\\+u([0-9a-fA-F]{4})")
+ESCAPED = re.compile(r"(?P<br>[ \t]*\\+(?:r\\+n|n|r(?![a-z])))|(?P<tab>[ \t]*\\+t(?![a-z])[ \t]*)"
+                     r"|(?P<gap>(?<=[^\W\d_])\\+(?=[^\W\d_]))|\\+")
+
+
+def _character(m: re.Match) -> str:
+    if m.group(1):
+        return chr(0x10000 + ((int(m.group(1), 16) - 0xD800) << 10) + (int(m.group(2), 16) - 0xDC00))
+    c = chr(int(m.group(3), 16))
+    if "\ud800" <= c <= "\udfff":
+        return ""                                     # half a pair is no character
+    return "\n" if c == "\n" else " " if c == "\t" else "" if CONTROL.match(c) else c
+
+
+def _unescaped(text: str) -> str:
+    t = UNICODE.sub(_character, text)
+    t = ESCAPED.sub(lambda m: "\n" if m.group("br") else " " if m.group("tab") or m.group("gap") else "", t)
+    return re.sub(r"[ \t]+\n", "\n", re.sub(r"(?<=\S)[ \t]{2,}", " ", t))
+
+
+def unescape(text: str) -> str:
+    """(f837) A passage without the escapes the model wrote into it: each is what it stood for, and no backslash is left. Counted by
+    the gateway on an answer it takes (REPAIRS 'backslash'), as a dash is."""
+    if not isinstance(text, str) or "\\" not in text:
+        return text
+    return _unescaped(text)
+
+
+def unescape_answer(task: str, value) -> None:
+    """(f837) An answer from the model, mended in place: its prose fields carry no backslash, over the fields the dash mend walks."""
+    _each_prose(value, lambda s: unescape(s))
 
 
 def problems() -> list[str]:

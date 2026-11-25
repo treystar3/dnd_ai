@@ -137,8 +137,14 @@ owner. (6) The haggle and the sale take one counterpart.
   (doc 42 4d covers part).
 - **Out of place words.** A sentry's manner "salt" was given with no home, so a landlocked guard spoke of hulls; "floorboards" in a
   forest. Fix: tell the speaker where they live; a per-place list of words that do not belong.
-- **Leaks.** A literal "[ability]" from an authored mentor line no code fills (data/world/mentor.yaml:122) shown twice; a lone
-  backslash passes both gates (engine/hygiene.py:92-117); a narration with a written "\n" was thrown away for "You get it done."
+- **Leaks.** A literal "[ability]" from an authored mentor line no code fills (data/world/mentor.yaml:122) shown twice; a narration
+  with a written "\n" was thrown away for "You get it done." *Corrected 2026-11-24 (f837's review):* this doc first said a lone
+  backslash had passed both gates and been read by a tester. It was never on the page. The screen's gate had removed it; the
+  turn's record keeps the words as they were before that gate (engine/turnlog.py:241-245, scenes/world.py:1476-1479), and the
+  check of the testers' claims read the record. So the record is not "the words as the player read them" for any rule the
+  screen applies, and three ways onto the page skip the screen's gate altogether: a legendary item's description
+  (ui/console.py:692), the journal (console.py:703 and the window's journal panel, scenes/world.py:2457-2461), and the data of
+  a panel or a fight's pane (ui/gui/bridge.py:155-200). Not mended by f837; for the owner.
   Fix: fill the slot from the character's abilities, a data check that no shipped line holds a bare "[...]", mend "\n" instead of
   discarding the passage.
 - **Prices nobody listed.** The narrator is never given the stall's wares; a chandler said thirty silver for a 6 copper candle.
@@ -224,3 +230,6 @@ first hunt played blind again by two testers, their claims checked against the r
 4. How "later" is built for the stranger who was walked away from (H4). Proposed: she stops the player again the next time they
    arrive at a place in town where she would approach by today's rule, never twice in one place, and her first two questions
    are asked again from the start.
+5. Whether a row is added so that the turn's record keeps what the page was given, and the three ways onto the page that skip
+   the screen's gate go through it (section E, the correction). Every check of a play against its records rests on this, the
+   blind play at this step's gate among them.
