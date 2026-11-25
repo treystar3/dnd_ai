@@ -34,6 +34,8 @@ ws.on_wait(A(kind="wait", wait_until="dawn"), "We wait here until eight in the m
 check("a wait until eight in the morning lasts until eight, not dawn", clock.hour(ws.minutes) == 8.0, clock.clock_time(ws.minutes))
 ws.store.meta.minutes += (21 * 60 - clock.absolute(ws.store.meta.minutes) % 1440) % 1440
 ws.on_wait(A(kind="wait", wait_until="morning"), "We wait until seven.")
+check("(f844) ten hours by a line that does not say sleep: asked, sleep or wait", (ws.store.load_question() or {}).get("kind") == "wait_long")
+ws.take_line("wait")
 check("a bare hour at night is the nearer seven, in the morning", clock.hour(ws.minutes) == 7.0, clock.clock_time(ws.minutes))
 before = ws.minutes
 ws.on_wait(A(kind="wait", wait_minutes=60), "I wait an hour.")

@@ -420,7 +420,7 @@ def progress_line(q: dict, pack: list, now: int, among: list = ()) -> str:
 def map_offer(world, store, offer, issuer: str, issuer_name: str, now: int, guild: bool = False) -> dict | None:
     """Turn a request (hunt / gather / deliver) into a quest the engine can track, or None if nothing real fits."""
     what = offer.what.lower()
-    count = max(1, min(10, offer.count or 1))
+    count = max(1, min(int(G["request_count_most"]), offer.count or 1))   # (f844) cut, as before: no line yet tells the player
     common = {"guild": guild, "issuer": issuer, "issuer_name": issuer_name}
     if offer.kind == "hunt":
         for p in (pl for pl in world.places.values() if pl.danger):

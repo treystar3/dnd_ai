@@ -93,7 +93,7 @@ class ShopActions:
 
     SINGLY = "That is sold one at a time. Ask for one."
     ROOM_SINGLY = "Rooms go one at a time, for one night. Ask for a room."
-    MOST_AT_ONCE = 99                                         # (f646) how_many's own most (scenes/inventory_actions.py)
+    MOST_AT_ONCE = int(R["most_at_once"])                     # (f844) inventory.yaml: how_many's own most too (scenes/inventory_actions.py)
 
     @staticmethod
     def count_asked(intent) -> int:

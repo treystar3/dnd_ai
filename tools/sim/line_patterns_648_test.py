@@ -144,7 +144,16 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                    "that is no question, is a step and never a reply to a hire (named or the one who spoke last)"),
     "scenes/inventory_actions.py": (2, "f660: coin handed over read for the deed with a price it is for (the words that name the fee)"),
     "scenes/pastime_actions.py": (3, "f660: a haggle that only asks (a question with no word of buying) is a word with the seller, not a purchase"),
-    "engine/clock.py": (1, "f687: the clock hour a wait is asked until ('until eight in the morning'), read once for the wait"),
+    "engine/clock.py": (4, "f687: the clock hour a wait is asked until ('until eight in the morning'), read once for the wait; "
+                           "f844: whether the line states a length at all, by kind (clock.backs: a quantity and a unit, a part of the "
+                           "day in a time phrase, an until), so the reader's number is used only where the words back it; the "
+                           "engine's own value of the same words (clock.stated, clock.exact), noted beside the reader's and used "
+                           "when the line backs a length the reader returned none of; and the answer to 'How many hours?' "
+                           "(clock.said_hours). The census counts three of these whole-line searches (two in said_hours, one in _time_phrase); it "
+                           "does not see the others, reached through the file's own helpers: backs, stated and exact (and _length and "
+                           "_no_rates beneath them)"),
+    "engine/questions.py": (2, "f844: the answer to 'Sleep or wait?' (wait_answer): the lead and tail words set aside, then the sleep or "
+                               "wait words, read once so that 'I'll sleep' answers the question before f833's rule reads it as a deed"),
     "scenes/plan_repairs.py": (1, "f683: a social act said of the player's own deed, outside what they say aloud ('I try to persuade him: ...'), "
                                   "read once for the check a talk rolls"),
     "engine/intent_audit.py": (1, "f699: the line's own words, read once, for what a longer correction may add (a step the words name)"),

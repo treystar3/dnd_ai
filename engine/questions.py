@@ -81,13 +81,46 @@ def lets_go(asked: dict, text: str, acting: str, claims=None) -> bool:
     return deed_row(asked) == "let_go" and own_deed(text) and not (claims is not None and claims(asked, text))
 
 
-def dropped(rng: random.Random | None = None) -> str:
-    """The line read when a yes-or-no question was met with something else: the question is let go. Never the one shown last."""
+def dropped(rng: random.Random | None = None, open_: bool = False) -> str:
+    """The line read when a yes-or-no question was met with something else: the question is let go. Never the one shown last. (f844)
+    `open_`: one of those that fit a question that is not yes or no (questions.yaml dropped_open)."""
     mine = actor.caches()
-    lines_ = Q["dropped"]
+    lines_ = Q["dropped_open"] if open_ else Q["dropped"]
     pick = [l for l in lines_ if l != mine.said_question] or lines_
     mine.said_question = (rng or streams.get("scene")).choice(pick)
     return mine.said_question
+
+
+def wait_answer(text: str) -> str:
+    """(f844) The answer to "Sleep or wait?" in a line: "sleep", "wait" (awake), or "" when the line is neither (questions.yaml
+    wait_lead, wait_tail, wait_sleep, wait_awake): "I'll sleep", "I'll stay up", "sleep, please"."""
+    t = _norm(text)
+    for _ in range(4):
+        lead = next((w for w in sorted(Q["wait_lead"], key=len, reverse=True) if _opens_with(t, _norm(w))), "")
+        tail = next((w for w in sorted(Q["wait_tail"], key=len, reverse=True) if t.endswith(" " + _norm(w))), "")
+        if not lead and not tail:
+            break
+        t = t[len(_norm(lead)):].strip() if lead else t
+        t = t[: -len(_norm(tail))].strip() if tail and t.endswith(_norm(tail)) else t
+    return "sleep" if t in {_norm(w) for w in Q["wait_sleep"]} else "wait" if t in {_norm(w) for w in Q["wait_awake"]} else ""
+
+
+def opens_on_wait(text: str) -> bool:
+    """(f844) Does this line, its lead words set aside (questions.yaml wait_lead), open on a word of waiting or sleeping (wait_sleep,
+    wait_awake): "I wait three hours", "I'll sleep until dawn"? Never a line of another deed ("I walk for three hours")."""
+    t = _norm(text)
+    for _ in range(4):
+        lead = next((w for w in sorted(Q["wait_lead"], key=len, reverse=True) if _opens_with(t, _norm(w))), "")
+        if not lead:
+            break
+        t = t[len(_norm(lead)):].strip()
+    return any(_opens_with(t, _norm(w)) for w in Q["wait_sleep"] + Q["wait_awake"])
+
+
+def wait_line(key: str, n: int = 0, **facts) -> str:
+    """(f844) One of the wait's lines (questions.yaml wait_lines): asks, how_long or too_long, the n-th of its pool, facts filled in."""
+    pool = Q["wait_lines"][key]
+    return pool[n % len(pool)].format(**facts)
 
 
 class AskedInsideTurn(RuntimeError):

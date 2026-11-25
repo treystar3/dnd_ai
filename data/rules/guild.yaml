@@ -13,6 +13,7 @@ rank_focus: {below: 2, keep: 0.1}   # postings more than this many letters under
 far_lands: [ashen_reach, stormcrown, deep_roads, drowned_coast, jade_maw, sepulchre]   # halls elsewhere reach these only by expedition
 hall_reach_minutes: 1440    # a hall's board posts work for wild places and dungeons within this walk (24 h)
 base_active: 2              # contracts a member can hold at once (perks can add more)
+request_count_most: 10      # (f844) the most of a thing a person's request asks for (engine/quests.py map_offer)
 personal_share: 0.5         # personal requests from NPCs pay this share of the guild rate (and don't count for rank)
 
 # Ranks, lowest first. levels: the creature levels contracts of this letter involve.

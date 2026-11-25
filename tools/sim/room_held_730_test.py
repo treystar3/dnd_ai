@@ -40,7 +40,7 @@ uc.put("dialogue", lambda before, who, speech, after="": TALKS.append((who, spee
 uc.put("say", lambda t, s="": TALKS.append((s, t)))
 
 
-def play(line, plan, room=True, coins=500, held=None):
+def play(line, plan, room=True, coins=500, held=None, hour=21):
     """One typed line through the real turn, the room held or not: (minutes passed, coins spent, the notes shown). REFUSED: what
     the turn's record says the game said no to."""
     c = ws.player.character
@@ -51,6 +51,9 @@ def play(line, plan, room=True, coins=500, held=None):
     store.save_player(ws.player)
     NOTES.clear()
     TALKS.clear()
+    if hour is not None and (any(p.get("kind") == "wait" for p in plan) or "sleep" in line):   # (f844) at nine unless said: "until
+        from engine import clock                                                                  # morning" from a morning is refused
+        store.meta.minutes += (hour * 60 - clock.absolute(store.meta.minutes) % 1440) % 1440
     before = ws.minutes
     stub.plan = [dict(p) for p in plan]
     ws.turn(line)
@@ -99,6 +102,21 @@ check("a room whose night is over is theirs no longer: one is paid for", spent >
 passed, spent, notes = play("I take two rooms for the night and sleep until morning.", [dict(BUY, count=2), WAIT], room=False)
 check("a step the game does say no to still stops the steps that rest on it: two rooms are refused and nobody sleeps",
       spent == 0 and passed < 360 and len(REFUSED) == 1, (passed, spent, notes, REFUSED))
+
+# ---- (f844) by day: "until morning" from one in the afternoon is longer than any wait, refused before anything is paid for what is
+# already theirs; a bare sleep with a room taken by day asks how long, and the answer is slept in the room, the full rest
+passed, spent, notes = play("I sleep until morning.", [BUY, WAIT], hour=13)
+check("by day, a sleep until morning with the room held: refused as too long, nothing charged, no time passing",
+      passed == 0 and spent == 0 and any("16 hours" in n for n in notes) and len(REFUSED) == 1, (passed, spent, notes, REFUSED))
+ws.player.character.health = 1
+passed, spent, notes = play("I take a room and sleep.", [BUY, {"kind": "wait", "wait_minutes": 480, "summary": "sleep"}], room=False, hour=13)
+asked = store.load_question() or {}
+check("by day, a room taken and a bare sleep: the room is paid for, then asked how long", spent > 0 and passed == 0
+      and asked.get("kind") == "wait_hours", (passed, spent, notes, asked))
+from engine import pools
+passed, spent, notes = play("eight hours", [{"kind": "look"}], room=True, hour=None)
+check("...answered, the eight hours are slept in the room: the full rest", passed == 480 and not store.load_question()
+      and abs(pools.current(ws.player.character, "health") - pools.maximum(ws.player.character, "health")) < 1e-6, (passed, notes))
 
 # ---- another case of the kind: a house already theirs
 town = "cinderhold"

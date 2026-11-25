@@ -72,6 +72,15 @@ def record(turn: int, text: str, handled_by: str, **fields) -> None:
     _write(entry)
 
 
+def repair_noted(note: dict) -> None:
+    """(f844) A note a step makes of the line's reading while it runs, put with the repairs of the line's interpreted row (written
+    before its steps run), so a later count finds it there."""
+    playing = actor.registers().open_turn
+    rows = [r for r in (playing or {}).get("rows", []) if isinstance(r.get("repairs"), list)]
+    if rows:
+        rows[-1]["repairs"] = [*rows[-1]["repairs"], note]
+
+
 def _write(entry: dict) -> None:
     global _writes
     try:

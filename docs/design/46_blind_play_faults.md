@@ -344,6 +344,28 @@ first hunt played blind again by two testers, their claims checked against the r
       let through.
     - *The key's keep bar* (doc 42) was written against the corpus, and the corpus cannot reach the key: the bench turns the
       audit off. The bar is amended there to what the gate script's lines can count. To confirm before its session.
+14. H8 as it was built (f844), and what the reader's numbers still do. The whole list, with a line for each, is in
+    docs/play/2026-11-24_blind_six/h8_counts.md, "Left, for the owner". The ones that want a decision:
+    - *A job's length is not refused.* My reading in item 13, that H8 says the approved limit line for a job's hours too, is
+      not built. A job's length comes from the villager's own line, so there is no line of the player's to refuse, and the
+      approved line says "wait". "Nine hours of hauling" still runs eight without a word, and a job under its shortest is
+      raised the same way. The player is still shown neither the pay nor the length before agreeing.
+    - *Counts are still cut silently* to what is held (drop, store, take out, give, hand over), a purchase of 0 is read as
+      one, and a request's count is cut after the speaker was told the uncut one. The row says "never clamped"; for
+      these counts that is not yet so.
+    - *A question in a line of several steps drops the rest.* "I wait six hours and then walk to the guild house" asks
+      sleep or wait and the walk never happens; "I wait three hours, then walk to the guild house", typed as the answer,
+      waits and drops the walk. The question rule holds one line's question, not the steps after it.
+    - *The same typed line read two ways.* Read as a rest of its own (f656), "sleep until morning" by day is cut to the
+      longest wait and slept; read as a wait step it is refused as too long. A bare rest by day is an hour on the first road
+      and a question on the second. Which the player meets depends on what the reader returned.
+    - *A room and a wait in one line.* The room is paid for before the wait's length is checked, so by day the player pays
+      and is then asked how long, or refused.
+    - *While "How many hours?" is open:* a deed with a sleep word in it is asked again and never runs ("I go to the inn and
+      sleep"), and speech that opens on "wait" is an answer ("Wait for me, Maren, I'll be an hour" waits an hour).
+    - *Six to sixteen hours awake by "wait"* heal at the rest rate; before, every span that long was a sleep.
+    - *The second character's case* in the test is a pin, not doc 45 rule 8's form (the turn takes no other character's
+      line yet), and the scene still holds one question slot, so the first character's line lets the second's question go.
 
 ## Found on the way, not this step's
 

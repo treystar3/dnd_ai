@@ -30,6 +30,8 @@ deed:
   law: answer
   yield: answer
   sale_buyer: let_go
+  wait_long: let_go
+  wait_hours: let_go
   mentor:
     first: answer
     proof: answer
@@ -37,6 +39,26 @@ deed:
     sure: answer
     lecture: let_go
     waiting: let_go
+# (f844) The dropped lines that fit a question that is not yes or no (the wait's): one of these is read when such a question is let go.
+dropped_open:
+  - "Never mind the question, then."
+  - "You let the question pass."
+  - "We'll leave it there."
+  - "All right, we'll leave that question."
+# (f844) The wait's own lines, two wordings each as the owner approved them (2026-11-25), drawn by the turn: the wait of six hours or
+# more asked ({hours}: the span to the nearest whole hour), the length the game could not read asked, the wait over the longest
+# refused ({max}: time_words.yaml wait longest_minutes, in hours).
+wait_lines:
+  asks: ["That's {hours} hours. Sleep or wait?", "{hours} hours. Sleep, or stay up?"]
+  how_long: ["How many hours?", "How long?"]
+  too_long: ["Too long. {max} hours at most.", "The most you can wait is {max} hours."]
+# (f844) The answers to "Sleep or wait?", whichever line asked it: once the words of wait_lead are set aside from the start and those of
+# wait_tail from the end, the line's stops aside, what is left is one of wait_sleep (it sleeps) or wait_awake (it waits awake).
+wait_sleep: ["sleep", "go to sleep", "get some sleep", "turn in", "bed down", "lie down", "sleep it is"]
+wait_awake: ["wait", "stay up", "stay awake", "keep watch", "wait it out", "wait awake", "keep waiting", "wait it is", "stay up it is"]
+wait_lead: ["i", "i'll", "i will", "we", "we'll", "we will", "let's", "let me", "i'd rather", "i'd", "i think i'll", "just", "i want to",
+            "i'd like to", "i'll just", "i guess i'll", "rather"]
+wait_tail: ["please", "then", "thanks", "thank you", "i think", "for now", "i guess", "instead"]
 # (f822) What may come before the name in the answer to "who do you sell to?": "to the smith", "I sell it to the smith".
 sale_lead: ["to", "sell to", "sell it to", "i sell it to", "i sell them to", "sell them to"]
 # (f822) What may follow the name in that answer: "the smith, please".

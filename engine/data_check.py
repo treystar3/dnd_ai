@@ -1076,6 +1076,7 @@ def check() -> list[str]:
     need("zone_not_near" in (_load("data/rules/told.yaml") or {}), "told.yaml zone_not_near: the words for a place not within a move")
     need({"sale_not_buyer", "sale_not_here", "sale_no_such", "sale_unlike", "sale_who", "sale_short", "sale_declined"} <= set(_load("data/rules/told.yaml") or {}),
          "told.yaml: the words for a sale refused (sale_not_buyer, sale_not_here, sale_no_such, sale_unlike, sale_short), asked (sale_who) and declined (sale_declined)")
+    bad += reader_number_problems()                                    # (f844) the reader's numbers: their bounds and their lines
     bad += improv_problems()                                           # (f567) the fight's improvisations, held to the resolver
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
     from engine import purse as _purse
@@ -1515,6 +1516,43 @@ def plain_problems(P: dict | None = None) -> list[str]:
     if not P.get("plain_line") or not P.get("json_lines"):
         out.append("prose.yaml: needs json_lines and the plain_line that stands in their place")
     return out
+
+
+def reader_number_problems() -> list[str]:
+    """(f844) Each bound on a number the reader returns, once, in data: a job's shortest, default and longest (work.yaml), the most of
+    a thing bought at once (inventory.yaml), a request's most (guild.yaml), the six hours from which a wait asks (needs.yaml
+    sleep_after_minutes, between the default wait and the longest); the wait's lines with the figures they say, the answers to "Sleep
+    or wait?" and the let-go lines that fit an open question (questions.yaml). The wait's own numbers and the words a length is read in
+    are time_words.yaml's (clock.reading_problems)."""
+    bad = []
+    whole = lambda v: isinstance(v, int) and not isinstance(v, bool) and v > 0
+    W = _load("data/rules/work.yaml") or {}
+    if not all(whole(W.get(k)) for k in ("min_minutes", "default_minutes", "max_minutes")) or \
+            not W["min_minutes"] <= W["default_minutes"] <= W["max_minutes"]:
+        bad.append("work.yaml: min_minutes, default_minutes and max_minutes, whole minutes, in that order")
+    if not whole((_load("data/rules/inventory.yaml") or {}).get("most_at_once")):
+        bad.append("inventory.yaml most_at_once: the most of a thing bought at once, a whole number")
+    if not whole((_load("data/rules/guild.yaml") or {}).get("request_count_most")):
+        bad.append("guild.yaml request_count_most: the most of a thing a person's request asks for, a whole number")
+    T = (_load("data/rules/time_words.yaml") or {}).get("wait") or {}
+    asks = (_load("data/rules/needs.yaml") or {}).get("sleep_after_minutes")
+    if not whole(asks) or not whole(T.get("default_minutes")) or not whole(T.get("longest_minutes")) or \
+            not T["default_minutes"] < asks <= T["longest_minutes"]:
+        bad.append("needs.yaml sleep_after_minutes: whole minutes, over the default wait and at most the longest (time_words.yaml wait)")
+    Q = _load("data/rules/questions.yaml") or {}
+    L = Q.get("wait_lines") or {}
+    for key, says in (("asks", ("{hours}",)), ("how_long", ()), ("too_long", ("{max}",))):
+        pool = L.get(key)
+        if not isinstance(pool, list) or not pool or not all(isinstance(l, str) and l.strip() and all(f in l for f in says)
+                                                          and not re.search(r"[–—]| - ", l) for l in pool):
+            bad.append(f"questions.yaml wait_lines {key}: its lines, each saying {', '.join(says) or 'its question'}, no dash")
+    for key in ("wait_sleep", "wait_awake", "wait_lead", "wait_tail", "dropped_open"):
+        if not isinstance(Q.get(key), list) or not Q[key] or not all(isinstance(w, str) and w.strip() for w in Q[key]):
+            bad.append(f"questions.yaml {key}: a list of words or lines")
+    if set(Q.get("wait_sleep") or []) & set(Q.get("wait_awake") or []):
+        bad.append("questions.yaml: an answer both sleeps and waits awake")
+    bad += [f"questions.yaml dropped_open: '{l}' is none of the dropped lines" for l in Q.get("dropped_open") or [] if l not in (Q.get("dropped") or [])]
+    return bad
 
 
 def improv_problems(I: dict | None = None) -> list[str]:

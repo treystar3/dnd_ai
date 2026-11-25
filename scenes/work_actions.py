@@ -33,13 +33,15 @@ def offer_open(store, npc, who: str) -> dict | None:
     return dict(e.data.get("terms") or {}) if e is not None else None
 
 
-def settled(offer) -> WorkOffer | None:
+def settled(offer, said: str = "") -> WorkOffer | None:
     """(f726) An offer of work held to honest wages, or None when it names no real task (empty, 'none', a template echo). The one
-    rule, for an offer recorded and for one a person is about to speak of (engine/reply.py take)."""
+    rule, for an offer recorded and for one a person is about to speak of (engine/reply.py take). (f844) Its length is the reader's
+    only when `said`, the person's own line, states one (clock.backs); else the job's default, whatever the reader made up."""
     task = offer.task.strip()
     if not task or task.lower() in PLACEHOLDER_TASKS or "with the work described" in task.lower():
         return None
-    minutes = max(15, min(W["max_minutes"], offer.minutes or 60))
+    stated = offer.minutes if clock.backs(said) == "length" and offer.minutes > 0 else W["default_minutes"]
+    minutes = max(W["min_minutes"], min(W["max_minutes"], stated))      # (f844) a stated length past the job's bounds: no one to refuse
     fair = W["wage_per_hour"] * minutes / 60
     pay = round(max(fair * (1 - W["wage_spread"]), min(fair * (1 + W["wage_spread"]), offer.pay or fair)))
     return WorkOffer(task=task, pay=max(1, pay), minutes=minutes)
@@ -107,9 +109,12 @@ class WorkActions:
             return None
         return got
 
-    def record_work_offer(self, offer, npc) -> None:
-        """Keep an NPC's job offer, held to honest wages. An offer with no real task (empty, 'none', a template echo) is not an offer."""
-        got = settled(offer)
+    def record_work_offer(self, offer, npc, said: str | None = None) -> None:
+        """Keep an NPC's job offer, held to honest wages. An offer with no real task (empty, 'none', a template echo) is not an offer.
+        (f844) `said`: the line the offer was read from; by default the person's last line in the conversation."""
+        if said is None:
+            said = next((line for who, line in reversed(self.convo) if who == npc.name), "")
+        got = settled(offer, said)
         if got is None:
             console.debug(f"work offer thrown out: task '{offer.task.strip()}' is not a real job")
             return

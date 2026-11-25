@@ -3,6 +3,8 @@
 wage_per_hour: 20        # copper; what honest village labor pays
 wage_spread: 0.5         # an offer may be this much above or below the going rate
 max_minutes: 480         # the longest job someone will offer
+min_minutes: 15          # (f844) the shortest
+default_minutes: 60      # (f844) a job whose offer states no length (the villager's line names none)
 stamina_per_hour: 15     # percent of stamina the work costs, per hour
 trust_on_finish: 2       # trust gained by doing the work well
 unpaid_trust: 2          # trust gained for helping when nothing was offered

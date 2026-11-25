@@ -143,11 +143,11 @@ class InventoryActions:
         from engine import mentor
         n = int(getattr(intent, "count", 1) or 1)
         if n > 1:
-            return min(99, n)
+            return min(int(R["most_at_once"]), n)
         for w in re.findall(r"\d+|[a-z]+", re.sub(r"\s+x\d+\s*$", "", (intent.item or "").lower())):   # "draught x3" is what is carried
             k = int(w) if w.isdigit() else mentor.WORD_NUM.get(w)
             if k:
-                return max(1, min(99, k))
+                return max(1, min(int(R["most_at_once"]), k))
         return 1
 
     @staticmethod

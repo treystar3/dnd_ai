@@ -2263,7 +2263,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if not needs.collapsing(c) or self.combat:
             return
         console.note("You can't stay on your feet. Your legs give out and you sleep where you fall.")
-        self.on_wait(ActionIntent(kind="wait", wait_minutes=needs.N["collapse_hours"] * 60), "I collapse from exhaustion")
+        self.on_wait(ActionIntent(kind="wait"), "I collapse from exhaustion", length=needs.N["collapse_hours"] * 60, how="sleep")   # (f844) the engine's own
         if needs.collapsing(c):                       # nowhere safe to fall: you wake at once, barely upright
             c.fatigue = needs.N["collapse_unslept"]
 
@@ -4368,7 +4368,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         bought = self.buy_ware(seller, ware, text, count=self.count_asked(intent))
         from engine import world_improv
         if bought and ware.kind == "room" and world_improv.is_rest(text) and not any(a.kind == "wait" for a in (self.plan_now or ())):
-            self.on_wait(self.rest_asked(text), text)       # (f656) the buy claims the sleep: the room bought to sleep in is slept in
+            self.rest(text)                                 # (f656) the buy claims the sleep: the room bought to sleep in is slept in
 
     def on_ability(self, intent: ActionIntent, text: str) -> None:
         c = self.player.character
@@ -4698,7 +4698,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from llm.contracts import CombatIntent
             self.combat.turn(text, forced=CombatIntent(kind="ability", ability=ability_id))
 
-    def on_wait(self, intent: ActionIntent, text: str) -> None:
+    def on_wait(self, intent: ActionIntent, text: str, length: int | None = None, how: str = "") -> None:
+        """A wait, a rest or a sleep of the acting character. (f844) `length`: minutes the engine has decided (a rest the line asks
+        for, a collapse, an answer to the wait's own question), never read again; else the line's (wait_length). Over the longest it
+        is refused; a length the game could not read asks "How many hours?"; a long one by a line that does not say sleep asks "Sleep
+        or wait?" (`how`, once answered: "sleep" or "wait", awake for the whole span). Each question is the acting character's."""
         barrow = (self.dungeon_here() or {}).get("theme") == "barrow"
         camped = self.camp_active()
         if self.place.type == "dungeon" and self.player.delve and not self.player.delve.get("rest") and not camped \
@@ -4706,18 +4710,24 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.refuse("It's too dangerous to rest here. Find a quiet chamber, or climb back out.")
             return
         from engine import world_improv
+        minutes = self.wait_length(intent, text) if length is None else length
+        turn = self.store.meta.turn
+        if minutes is None:                                # (f844) a length the game could not read: asked, nothing happens yet
+            self.ask_next("wait_hours", questions.wait_line("how_long", turn), actor=self.acting, text=text)
+            return
+        if minutes > clock.wait_rule("longest_minutes"):   # (f844) never cut to fit: refused, and no time passes
+            self.refuse(questions.wait_line("too_long", turn, max=clock.wait_rule("longest_minutes") // 60))
+            return
+        minutes = max(1, minutes)
+        asks = int(needs.N["sleep_after_minutes"])
+        if not how and minutes >= asks and not world_improv.is_rest(text):   # (f844) a long wait is a sleep only when the player says so
+            self.ask_next("wait_long", questions.wait_line("asks", turn, hours=round(minutes / 60)), actor=self.acting, minutes=minutes,
+                          text=text)
+            return
         if self.camp_asked(text):
             self.make_plain_camp()                                 # (f716) the camp the line asks for, anyone's to make; the wait is measured after it
             camped = True
-        named = clock.hour_named(text)
-        if named:                                          # (f687) "until eight in the morning": the hour named, not the period's start
-            minutes = clock.minutes_until_hour(self.minutes, *named)
-        elif intent.wait_until:
-            minutes = clock.minutes_until(self.minutes, intent.wait_until)
-        else:
-            minutes = intent.wait_minutes or clock.DEFAULT_WAIT_MINUTES
-        minutes = max(1, min(minutes, clock.MAX_WAIT_MINUTES))
-        sleeping = minutes >= 360
+        sleeping = how == "sleep" or (not how and minutes >= asks)
         if sleeping and not self.has_room() and not camped and world_improv.asks_room(text):     # (f695) the room the sleep asks for
             seller = next((n for n in self.present if any(w.kind == "room" for w in self.wares_of(n))), None)
             if seller is not None:
@@ -4818,19 +4828,124 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     e.starts_far = True
             self.combat = CombatScene.begin(self, creature, enemies, "While you wait,")
 
+    def wait_length(self, intent: ActionIntent, text: str) -> int | None:
+        """(f844) A wait's length in minutes from the reader's step, used only as far as the line's own words back it (clock.backs):
+        a clock hour named is waited to (f687); a length stated, the reader's (a note when the engine values the words otherwise, never
+        in their place), or the engine's own value of them when the reader gave none; a wait until something that is no length, None
+        (asked). No length stated: a line that only sleeps sleeps until morning at evening or night, and by day is asked how long; any
+        other wait is the default, whatever the reader said."""
+        from engine import world_improv
+        named = clock.hour_named(text)
+        if named:                                          # (f687) "until eight in the morning": the hour named, not the period's start
+            return clock.minutes_until_hour(self.minutes, *named)
+        kind = clock.backs(text)
+        if kind == "until":
+            return None
+        if kind == "length":
+            given = clock.minutes_until(self.minutes, intent.wait_until) if intent.wait_until else int(intent.wait_minutes or 0)
+            own = clock.exact(text, self.minutes)
+            if given > 0 and own is not None and own != given:   # (f844) counted later, never put in the reader's place
+                note = {"rule": "length_read_otherwise", "before": f"reader {given}", "after": f"words {own}"}
+                self.__dict__.setdefault("repairs", []).append(note)
+                turnlog.repair_noted(note)
+            return given if given > 0 else clock.stated(text, self.minutes)
+        if world_improv.is_rest(text):
+            late = clock.period(self.minutes) in ("evening", "night", "deep night")
+            return clock.minutes_until(self.minutes, "morning") if late else None       # (f844) a sleep by day: asked how long
+        return clock.wait_rule("default_minutes")
+
+    def rest_length(self, text: str) -> int:
+        """(f844) The engine's own length of a rest a line asks for, as f656 had it (rest_asked): until the hour or the time of day it
+        names, else at night until morning, else time_words.yaml wait rest_minutes; at most the longest wait, as before."""
+        named = clock.hour_named(text)
+        if named:
+            got = clock.minutes_until_hour(self.minutes, *named)
+        else:
+            asked = self.rest_asked(text)
+            got = clock.minutes_until(self.minutes, asked.wait_until) if asked.wait_until else asked.wait_minutes
+        return max(1, min(got, clock.wait_rule("longest_minutes")))
+
+    def rest(self, text: str) -> None:
+        """(f844) The rest a line asks for, read as an act of its own or claimed by a room bought (f656): the engine's length, as before."""
+        self.on_wait(ActionIntent(kind="wait"), text, length=self.rest_length(text))
+
+    def answered_wait(self, asked: dict, length: int, how: str = "") -> bool:
+        """(f844) The wait the question was about, run once answered, as a step of its own (what a refusal names)."""
+        step = ActionIntent(kind="wait", summary="wait")
+        self.step, self.plan_now = step, [step]
+        try:
+            self.on_wait(step, asked["data"].get("text") or "", length=length, how=how)
+        finally:
+            self.step = None
+        return True
+
+    def wait_unanswered(self) -> bool:
+        """(f844) The wait's question let go, said in a line that fits a question that is not yes or no (questions.yaml dropped_open)."""
+        console.note(questions.dropped(self.rng, open_=True))
+        return False
+
+    def hours_answered(self, text: str) -> int | None:
+        """(f844) The length a line gives "How many hours?": a bare answer ("three hours, I guess", "until dawn", "1.5"), or a line
+        that opens on a wait or a sleep and states one ("I wait three hours", "I'll sleep until dawn"). None for anything else."""
+        got = clock.said_hours(text, self.minutes)
+        return got if got is not None or not questions.opens_on_wait(text) else clock.stated(text, self.minutes)
+
+    def no_length_wait(self, text: str) -> bool:
+        """(f844) A line that only waits or sleeps and gives no length ("I sleep", "I go upstairs to sleep"): at "How many hours?" it
+        keeps the question as it is, asked once, rather than letting it go and asking it again."""
+        from engine import world_improv
+        return self.hours_answered(text) is None and (questions.opens_on_wait(text) or world_improv.is_rest(text)) \
+            and clock.backs(text) != "length"
+
+    def claims_wait_hours(self, asked: dict, text: str) -> bool:
+        """(f844) The question's own claim before f833's rule: a line that answers it (hours_answered), or a wait or a sleep with no
+        length (no_length_wait). Every other line, a deed that names a length among them ("I walk for three hours"), is the rule's."""
+        return self.hours_answered(text) is not None or self.no_length_wait(text)
+
+    def claims_wait_long(self, asked: dict, text: str) -> bool:
+        """(f844) A line that only sleeps or waits ("I'll sleep", "I'll stay up") answers "Sleep or wait?" before f833's rule reads it
+        as a deed of its own."""
+        return bool(questions.wait_answer(text))
+
+    def on_let_go_wait_hours(self, asked: dict) -> bool:
+        return self.wait_unanswered()
+
+    def on_let_go_wait_long(self, asked: dict) -> bool:
+        return self.wait_unanswered()
+
+    def on_answer_wait_hours(self, asked: dict, text: str):
+        """(f844) The answer to "How many hours?": a figure or a counting word, alone or with a unit, or a length the line states
+        (clock.said_hours); the wait then meets its bounds and its own question. Anything else is no answer: let go, read as new."""
+        if asked["data"].get("actor") != self.acting:
+            return None
+        minutes = self.hours_answered(text)
+        if minutes is None and self.no_length_wait(text):    # (f844) the same question, asked once: no let-go line before it
+            self.ask_next("wait_hours", asked.get("question") or questions.wait_line("how_long", self.store.meta.turn), data=asked["data"])
+            return True
+        return self.wait_unanswered() if minutes is None else self.answered_wait(asked, minutes)
+
+    def on_answer_wait_long(self, asked: dict, text: str):
+        """(f844) The answer to "Sleep or wait?": a word of sleep sleeps the span, a word of waiting waits it awake (questions.py
+        wait_answer); anything else is no answer: let go, read as new."""
+        d = asked["data"]
+        if d.get("actor") != self.acting:
+            return None
+        how = questions.wait_answer(text)
+        return self.answered_wait(asked, int(d["minutes"]), how) if how else self.wait_unanswered()
+
     def told(self, kind: str, **facts) -> None:
         """(f661) A line for the player of what the engine decided beside what they asked (engine/told.py), drawn by the turn."""
         from engine import told
         console.note(told.say(kind, self.store.meta.turn, **facts))
 
     def rest_asked(self, text: str) -> ActionIntent:
-        """(f656) The rest a line asks for: until the time of day it names, else at night until morning, else an hour."""
+        """(f656) The rest a line asks for: until the time of day it names, else at night until morning, else (f844) an hour's rest by day (time_words.yaml wait rest_minutes)."""
         labels = sorted({label for _, label in clock.PERIODS}, key=len, reverse=True)
         m = re.search(r"\b(?:until|till|til)\s+(?:the\s+)?(" + "|".join(map(re.escape, labels)) + r")\b", (text or "").lower())
         if m:
             return ActionIntent(kind="wait", wait_until=m.group(1))
         late = clock.period(self.minutes) in ("evening", "night", "deep night")
-        return ActionIntent(kind="wait", wait_until="morning" if late else "", wait_minutes=0 if late else 60)
+        return ActionIntent(kind="wait", wait_until="morning" if late else "", wait_minutes=0 if late else clock.wait_rule("rest_minutes"))
 
     def on_other(self, intent: ActionIntent, text: str) -> None:
         """(f321) What the interpreter could not name is an improvisation: read for what it is after, rolled, and made true either way."""
@@ -4839,10 +4954,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.make_plain_camp()                         # (f716) "We make camp.": anyone's to make in the wilds, never a gamble
             return
         if self.camp_asked(text):
-            self.on_wait(self.rest_asked(text), text)      # (f716) "...and sleep": the sleep makes the camp first
+            self.rest(text)                                # (f716) "...and sleep": the sleep makes the camp first
             return
         if world_improv.is_rest(text) and len(re.findall(r"[a-z']+", text.lower())) <= 12:
-            self.on_wait(self.rest_asked(text), text)
+            self.rest(text)
             return                                          # (f386) a line that only goes to sleep is a rest, not a gamble rolled as hiding
         spot = features.spot_of(self)
         if spot is not None and spot.data.get("clue") and not spot.data.get("read") and \

@@ -93,6 +93,7 @@ def parth(reopened: bool) -> dict:
     g.store.save_player(ws.player)
     out = {"arrived": g.store.load_place("parth").moment_roll}
     play(ws, "I wait until morning.", WAIT_MORNING)
+    play(ws, "sleep", LOOK)                                               # (f844) a night's wait asks sleep or wait: slept, as before
     out["waited"], out["key"] = g.store.load_place("parth").moment_roll, key(ws)
     out["opened"] = {}
     if reopened:
@@ -138,7 +139,7 @@ quiet(ws.enter, inn)                                                      # the 
 g.store.save_player(ws.player)
 moments.M["chance"]["inn"] = 1.0                                          # from here every roll made at the inn hits
 rolled = g.store.load_place(inn).moment_roll
-play(ws, "I wait a while.", [{"kind": "wait", "wait_minutes": 240}])
+play(ws, "I wait four hours.", [{"kind": "wait", "wait_minutes": 240}])          # (f844) a length the line states
 check("(at the inn, rolled in the afternoon, waited into the evening with people about)",
       rolled.endswith(":afternoon") and key(ws).endswith(":evening") and len(ws.present) >= 2, (rolled, key(ws), len(ws.present)))
 check("...where staying put rolls nothing", g.store.load_place(inn).moment_roll == rolled and not g.store.load_place(inn).moment,
@@ -211,6 +212,7 @@ quiet(ws.enter, hall)                                                     # the 
 g.store.save_player(ws.player)
 check("(walking into the guild hall with a rank earned on paper tells the trial)", any(TRIAL in t for _, t in SHOWN), SHOWN[-3:])
 play(ws, "I wait until morning.", WAIT_MORNING)
+play(ws, "sleep", LOOK)                                                   # (f844) asked sleep or wait: slept, as before
 ws, opened, said = reopen(g)
 check("closed on day 1 and opened in the hall on day 2: the trial is not told again at the open",
       clock.day(ws.minutes) == 2 and not [t for t in said if TRIAL in t], (clock.day(ws.minutes), [t for t in said if TRIAL in t]))
