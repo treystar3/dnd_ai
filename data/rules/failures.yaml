@@ -181,7 +181,7 @@ stood:
     - "You come back with {what}."
     - "You stow {what} in your pack."
     - "A bit of searching, and you have {what}."
-  refused:
+  refused: &refused_lines
     - "That part didn't happen: {what}."
     - "Everything else went through, but not this: {what}."
     - "No luck with {what}. The rest is done."
@@ -195,6 +195,7 @@ stood:
     - "You stop short of {what}."
     - "You never got as far as {what}."
     - "Still to do: {what}."
+  failed: *refused_lines     # (f839) the refusal's own lines: no new words (its rows carry no facts, so none is shown today)
 # A line of several actions in which some committed and a later one did not (decision 13): what stood is named in {done}.
 # (f715) A line that stood in part: what stood, as finished clauses ({done}: "walked to the guild hall and handed in the contract
 # 'Bounty: ...' and were paid 27 silver"), then what did not, as the clause its step set out to do ({missed}: "speak with the clerk");

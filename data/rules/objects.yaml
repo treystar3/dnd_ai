@@ -18,3 +18,8 @@ tags:
 per_place: 6          # unowned things the world made at one place before the oldest unremarked goes
 carried_most: 4       # things carried that are no item of the pack, per character
 fade_days: 30         # an unowned thing nobody touched lies this long, then is gone
+# (f839) the words after which a name says what its thing is of, from or for ("a breastplate of steel"): its head is the word before
+name_joins: ["of", "from", "for", "to", "with", "in", "on", "at", "by", "under", "behind", "beside", "near", "without"]
+# (f839) words that only hold or count a thing ("a pair of boots" is boots): a container or a quantity, nothing else
+name_measures: [handful, jar, bottle, pair, suit, set, cup, piece, bit, coil, length, bundle, roll, sack, pouch, flask, cask, keg, barrel,
+                crate, bag, basket, mug, bowl, loaf, measure, string, bunch, heap, pile, stack, sheaf, dozen, pinch, vial]

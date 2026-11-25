@@ -49,6 +49,15 @@ carried_goods: [rope, torch, candles, bandage, lamp_oil]
 # (f706) The words that may stand beside a kit good's own name and leave it that good ("a coil of rope", "some spare candles"); any
 # other word makes it a thing of the place ("the bell rope", "the torch in the wall bracket").
 good_filler: [a, an, the, some, my, your, own, spare, coil, length, bundle, roll, stick, few, pair, piece, bit, of, little, short, long, good, new, old, fresh]
+# (f839) What a step of the same line tried for and did not get, refused or failed (the turn's record, engine/ledger.py), handed the
+# ruling as the place and the targets are, and never made for it: the heading of its rows in the request, the word for each kind of
+# row, and the reason kept on the act's own refusal (the narrator reads it, never the page: the first step told the player why).
+earlier:
+  heading: "EARLIER IN THIS LINE, NOT DONE:"
+  refused: "the game refused it"
+  failed: "tried, and it failed"
+  not_made: "it needs {thing}, which was not to be had a moment ago"
+  not_found: "it needs {who}, who was not to be found a moment ago"
 
 # (f596) An act whose ruling could not be made (the model down, a timeout, the turn's budget) waits for it (the owner, 2026-11-11, and
 # 2026-11-08: "every consequential act persists as an event, including those awaiting interpretation"). The attempt is told beginning,

@@ -333,6 +333,8 @@ class InventoryActions:
             self.narrate(f"The player picks up {obj.name}.", text)
             return True
         why = objects.take(self.store, obj, self.acting, self.minutes)
+        if why:
+            self.failed(self.acting, why=why)   # (f839) not got: its mark on the turn's record
         if why == "heavy":
             self.narrate(f"The player tries to lift {obj.name}, but it is far too heavy to carry off; it stays where it lies.", text)
         elif why == "full":

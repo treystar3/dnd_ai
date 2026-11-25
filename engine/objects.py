@@ -25,6 +25,43 @@ def _words(text: str) -> set[str]:
     return {w.rstrip("s") if len(w) > 3 else w for w in re.findall(r"[a-z]+", (text or "").lower()) if w not in _STOP}
 
 
+def _own_words(name: str) -> str:
+    """(f839) A name with its possessors dropped: "the miller's boy" is a boy."""
+    return re.sub("[a-z]+['\u2019]s\\b", " ", (name or "").lower())
+
+
+def _head(name: str) -> str:
+    """(f839) The word a name is a name of: its last word, or its last before a join ("a breastplate of steel" is a breastplate),
+    unless that word is a measure (objects.yaml name_measures): then the last word before the next join ("a bottle of wine from the
+    cellar" is wine)."""
+    joins = set(O.get("name_joins") or ())
+    measures = {w for m in O.get("name_measures") or () for w in _words(m)}
+    said = [w for w in re.findall(r"[a-z]+", _own_words(name)) if w not in _STOP or w in joins]
+    parts, part = [], []
+    for w in said:
+        if w in joins and part:
+            parts.append(part)
+            part = []
+        elif w not in joins:
+            part.append(w)
+    parts += [part] if part else []
+    if not parts:
+        return ""
+    word = parts[0][-1]
+    if next(iter(_words(word)), "") in measures and len(parts) > 1:
+        word = parts[1][-1]
+    return next(iter(_words(word)), "")
+
+
+def same_thing(a: str, b: str, head: bool = True) -> bool:
+    """(f839) Whether two names are one thing, by the game's own words (_words): every word of the shorter is among the longer's, and
+    (head) both name the same kind of thing ("the breastplate" is "a steel breastplate"; "steel ingot", "steel" and "sword belt" are
+    not). head=False for a person's own name, where "Bea" is "Bea Lockhope". Stricter than find(), which takes one shared word."""
+    x, y = _words(_own_words(a)), _words(_own_words(b))
+    small, big = (x, y) if len(x) <= len(y) else (y, x)
+    return bool(small) and small <= big and (not head or _head(a) == _head(b))
+
+
 def tags_for(name: str, what: str = "") -> list[str]:
     """What a thing can be used as or for, by the words of its name and what it is (objects.yaml tags)."""
     words = _words(f"{name} {what}")
@@ -174,6 +211,10 @@ def problems() -> list[str]:
         v = O.get(k)
         if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
             bad.append(f"objects.yaml {k}: needs a whole number above 0")
+    for k in ("name_joins", "name_measures"):                     # (f839) what same_thing reads a name's head by
+        J = O.get(k)
+        if not (isinstance(J, list) and J and all(isinstance(w, str) and re.fullmatch(r"[a-z]+", w) for w in J)):
+            bad.append(f"objects.yaml {k}: needs a list of plain words")
     if "heavy" not in (O.get("tags") or {}):
         bad.append("objects.yaml tags: needs 'heavy' (a heavy thing is never carried off)")
     spec = entities.L.get("object") or {}

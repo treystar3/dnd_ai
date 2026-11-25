@@ -21,6 +21,7 @@ from engine import purse                                    # (f797) a ruling mo
 
 A = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "act.yaml").read_text(encoding="utf-8"))
 _STOP = set(A.get("filler") or ())
+EARLIER_KINDS = ("refused", "failed")           # (f839) the rows of a step not done that the ruling is told of and never makes
 
 
 SYSTEM = """You are the dungeon master of a fantasy role-playing game. A player has said what their character tries. You rule on it the
@@ -89,8 +90,56 @@ def request(ws, actor_id: str, T, words: str, text: str) -> str:
             f"BECOMES (a part's state): {', '.join(features.F['becomes'])}\n"
             f"FAIL: {', '.join(A['fails'])}\n"
             f"ROLES: {', '.join(sorted(ws.world.roles))}\n"
-            f"THE LAST PASSAGE: {last}\n\n"
+            f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
             f"THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
+
+
+def earlier(ws, actor_id: str) -> list[dict]:
+    """(f839) The steps of this character's line so far that the game refused or that failed (the turn's record, engine/ledger.py),
+    each with what it was after: `things` (names), `names` (a person's own name, as the character knows it), `looks` (a person known
+    by look or trade), and `told`, False when any of it could not be named as the character knows it (an id is never a model's)."""
+    from engine import ledger
+    out = []
+    for r in ledger.this_turn():
+        if r.get("kind") not in EARLIER_KINDS or r.get("of") != actor_id:
+            continue
+        after = r.get("after") or {}
+        row = {"row": r, "things": [], "names": [], "looks": [], "told": True}
+        for k in ("item", "ware"):
+            x = after.get(k) or ""
+            if x:
+                row["things"].append(x.replace("_", " "))
+                row["told"] = row["told"] and not re.search(r"[_:]", x)
+        t = after.get("target") or ""
+        if t:
+            n = next((p for p in ws.present if p.id == t), None)
+            n = n if n is not None or not ws.store.npc_exists(t) else ws.store.load_npc(t)
+            if n is not None:
+                label = n.label(actor_id)
+                row["names" if label == n.name else "looks"].append(label)
+                row["looks"] += [n.epithet] if n.epithet and n.epithet != label else []
+            else:                                    # words or an id the game cannot name: the guard's, never the request's
+                row["things"].append(t.replace("_", " "))
+                row["looks"].append(t.replace("_", " "))
+                row["told"] = False
+        out.append(row)
+    return out
+
+
+def earlier_block(ws, actor_id: str) -> str:
+    """(f839) The request's rows of the line's earlier steps not done, under their heading (act.yaml earlier); '' when none, so a line
+    with none asks what it asked before. A row whose thing or person cannot be named as the character knows it is left out."""
+    rows = [x for x in earlier(ws, actor_id) if x["told"]]
+    if not rows:
+        return ""
+    E = A["earlier"]
+    out = []
+    for x in rows:
+        r = x["row"]
+        what = r.get("what") if r.get("what") and not re.search(r"[_:]", r["what"]) else (r.get("step") or "a step").replace("_", " ")
+        named = [w for w in dict.fromkeys(x["things"] or x["names"] or x["looks"]) if w.lower() not in what.lower()]
+        out.append(f"  {what}" + (f" ({', '.join(named)})" if named else "") + f": {E[r['kind']]}")
+    return E["heading"] + "\n" + "\n".join(out) + "\n"
 
 
 def means(ws, actor_id: str) -> set[str]:
@@ -208,6 +257,13 @@ def words_key(text: str) -> str:
     return " ".join(w for w in re.findall(r"[a-z0-9']+", (text or "").lower()) if w not in _STOP)
 
 
+def ruled_key(ws, actor_id: str, text: str) -> str:
+    """(f839) The act as a kept ruling is found by: its words, and what the request told of the line's earlier steps not done, when it
+    told any (a line with none keys as it did before)."""
+    told = earlier_block(ws, actor_id)
+    return words_key(text) + (f"|{hashlib.sha1(told.encode('utf-8')).hexdigest()[:12]}" if told else "")
+
+
 def _means_key(ws, actor_id: str) -> str:
     return hashlib.sha1("|".join(sorted(means(ws, actor_id))).encode("utf-8")).hexdigest()[:12]
 
@@ -264,7 +320,7 @@ def kept(ws, actor_id: str, T, text: str):
     """The ruling this character was given for the same act here, if all it read is as it was; else None. Reads only: the act that
     stands on it marks it used (use)."""
     rows = ws.store.load_act_rulings().get(actor_id) or []
-    key, place, m, scene = words_key(text), ws.player_of(actor_id).location, _means_key(ws, actor_id), _scene_key(ws, actor_id, T)
+    key, place, m, scene = ruled_key(ws, actor_id, text), ws.player_of(actor_id).location, _means_key(ws, actor_id), _scene_key(ws, actor_id, T)
     states = {t.ref: t.state for t in T.rows}
     for row in reversed(rows):
         if (row["key"], row["place"], row["means"], row["scene"]) != (key, place, m, scene):
@@ -280,7 +336,7 @@ def kept(ws, actor_id: str, T, text: str):
 def use(ws, actor_id: str, text: str) -> None:
     """A kept ruling stood for an act again: its days unused start over (within the act's operation)."""
     data = ws.store.load_act_rulings()
-    key, place = words_key(text), ws.player_of(actor_id).location
+    key, place = ruled_key(ws, actor_id, text), ws.player_of(actor_id).location
     for row in data.get(actor_id) or []:
         if row["key"] == key and row["place"] == place:
             row["used"] = int(ws.minutes)
@@ -291,7 +347,7 @@ def keep(ws, actor_id: str, T, text: str, r) -> None:
     """Keep a ruling for this character with all it read, in place of an older one for the same act here; past per_character, or
     after days unused, the oldest go."""
     data = ws.store.load_act_rulings()
-    key, place, now = words_key(text), ws.player_of(actor_id).location, int(ws.minutes)
+    key, place, now = ruled_key(ws, actor_id, text), ws.player_of(actor_id).location, int(ws.minutes)
     read = {T.get(c).ref: T.get(c).state for c in _named(r) if T.get(c)}
     rows = [x for x in data.get(actor_id) or [] if not (x["key"] == key and x["place"] == place)
             and now - int(x.get("used", x["minute"])) < int(A["kept"]["days"]) * 1440]
@@ -580,6 +636,12 @@ def problems() -> list[str]:
                    "requires, each a whole number above 0")
     if not (isinstance(A.get("filler"), list) and all(isinstance(x, str) and x for x in A["filler"])):
         bad.append("act.yaml filler: needs a list of words")
+    E = A.get("earlier") or {}                                                  # (f839) the line's earlier steps not done
+    if not (isinstance(E, dict) and all(isinstance(E.get(k), str) and E[k].strip() for k in ("heading",) + EARLIER_KINDS)
+            and "{thing}" in str(E.get("not_made") or "") and "{who}" in str(E.get("not_found") or "")):
+        bad.append(f"act.yaml earlier: needs heading, {', '.join(EARLIER_KINDS)}, not_made (with {{thing}}) and not_found (with {{who}}), each words")
+    elif any(chr(0x2014) in str(v) or chr(0x2013) in str(v) for v in E.values()):
+        bad.append("act.yaml earlier: a dash in its words")
     return bad
 
 
@@ -626,7 +688,12 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
     good = good_lacking(ws, actor_id, v.ruling)
     if good:                                         # (f706) a catalogued good is carried, never conjured (Q34)
         from engine import told
-        ws.refuse(told.say("lacks_good", ws.store.meta.turn, thing=good))
+        ws.refuse_for(actor_id, told.say("lacks_good", ws.store.meta.turn, thing=good))
+        return ""
+    gone = not_got(ws, actor_id, v.ruling)
+    if gone is not None:                             # (f839) never made what the line was refused; the page was told why, and the rest goes on
+        why = A["earlier"]["not_found"].format(who=gone.name) if gone.kind == "person" else A["earlier"]["not_made"].format(thing=gone.name)
+        ws.refuse_for(actor_id, why, needed_by_rest=False, shown=False)
         return ""
     made = make_needs(ws, actor_id, v.ruling)
     return resolve(ws, actor_id, T, v, words, text, made, own)
@@ -748,10 +815,10 @@ def _end(ws, actor_id: str, data: dict, row: dict, why: str, telling: str) -> No
     ws.narrate(telling, row["text"])
 
 
-def make_needs(ws, actor_id: str, r) -> list[str]:
-    """What the world must hold for the act and does not yet (engine/ruling.py make_room), never made twice: a thing already lying
-    here, or someone of that kind already here, is what was called for."""
-    from engine import objects, ruling
+def _to_make(ws, actor_id: str, r) -> list:
+    """The ruling's needs the world does not hold yet, never made twice: a thing already lying here, or someone of that kind already
+    here, is what was called for."""
+    from engine import objects
     fresh = []
     carried = kit_held(ws, actor_id)
     for n in r.needs:
@@ -762,6 +829,35 @@ def make_needs(ws, actor_id: str, r) -> list[str]:
         if n.kind == "person" and any(getattr(p, "epithet", "") == objects.name_of(n.name) for p in ws.present):
             continue
         fresh.append(n)
+    return fresh
+
+
+def denied(ws, actor_id: str, n) -> bool:
+    """(f839) Whether a need (a thing or a person) is what a step of this line was refused or failed to get, by the game's own test
+    that two names are one thing (engine/objects.py same_thing): a person's own name by its words alone, a look or a trade and a
+    thing by their head word too."""
+    if n.kind not in ("thing", "person"):
+        return False
+    from engine import objects
+    for x in earlier(ws, actor_id):
+        if n.kind == "thing" and any(objects.same_thing(w, n.name) for w in x["things"]):
+            return True
+        if n.kind == "person" and (any(objects.same_thing(w, n.name, head=False) for w in x["names"])
+                                   or any(objects.same_thing(w, n.name) for w in x["looks"])):
+            return True
+    return False
+
+
+def not_got(ws, actor_id: str, r):
+    """(f839) A need the act would make that this line already tried for and did not get; None when none."""
+    return next((n for n in _to_make(ws, actor_id, r) if denied(ws, actor_id, n)), None)
+
+
+def make_needs(ws, actor_id: str, r) -> list[str]:
+    """What the world must hold for the act and does not yet (engine/ruling.py make_room), never made twice (_to_make), and never what a
+    step of this line was refused or failed to get (f839)."""
+    from engine import ruling
+    fresh = [n for n in _to_make(ws, actor_id, r) if not denied(ws, actor_id, n)]
     return ruling.make_room(ws, actor_id, r.model_copy(update={"needs": fresh})) if fresh else []
 
 

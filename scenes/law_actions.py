@@ -121,6 +121,7 @@ class LawActions:
         if loot["mode"] == "hidden" and not nothing and loot["record"].get("lock"):
             blocked = self.lock_blocks(loot["record"]["lock"], text)
             if blocked:
+                self.failed(self.acting, intent, after=self.loot_sought(intent, loot), why="locked")   # (f839) not got
                 self.narrate(blocked, text)
                 return
         holder = owner.label(self.acting) if owner else f"the {self.place.name}"
@@ -150,11 +151,20 @@ class LawActions:
         took = (not nothing) and degree != "failure"
         if took:
             self.take_loot(loot, owner, holder)
+        else:
+            self.failed(self.acting, intent, after=self.loot_sought(intent, loot), why=nothing or degree)   # (f839) not got
         self.record_theft(loot, owner, noticed, took, degree, nothing, day, turn)
         if took and loot["mode"] == "hidden" and loot["record"].get("opens"):
             self.key_taken(loot["record"]["opens"], day, bool(noticed))
         self.narrate(self.theft_event(loot, holder, degree, took, nothing, res["hopeless"], owner, noticed), text)
         self.store.save_player(self.player)
+
+    def loot_sought(self, intent, loot: dict) -> dict:
+        """(f839) What a theft was after: the step's item or ware, else the loot it chose by the line's words (never its holder);
+        nothing named when it chose none."""
+        if (intent.item or intent.ware or "").strip():
+            return self.after_of(intent)
+        return {"item": loot["label"]} if loot["mode"] != "new" and loot.get("label") else {}
 
     def take_loot(self, loot: dict, owner, holder: str) -> None:
         mode = loot["mode"]
@@ -251,7 +261,9 @@ class LawActions:
         name = verdict.name.strip()
         if not (verdict.plausible and name and self.story_object(name)
                 and not any(k.name.lower() == name.lower() for k in c.key_items)):
-            return (verdict.reason.strip() or "nothing of the kind is here") if not verdict.plausible else "nothing of the kind is here"
+            if not verdict.plausible and verdict.reason.strip():
+                console.debug(f"steal: not plausible ({verdict.reason.strip()})")   # (f839) the model's reason is the record's, never the brief's
+            return "nothing of the kind is here"
         rec = {"name": name, "description": verdict.description.strip(), "worth": verdict.worth, "taken": False}
         behind = verdict.behind.strip()
         if verdict.is_key:
@@ -388,6 +400,7 @@ class LawActions:
             lock["state"] = "open"
         else:
             locks.jam(lock)
+            self.failed(self.acting, intent, why=degree)   # (f839) not opened: nothing later in the line makes it
         self.save_lock(lock)
         self.record_break_in(lock, lock_owner, noticed, opened, day, turn)
         self.narrate(self.unlock_event(lock, degree, opened, res["hopeless"], tool, changed, noticed), text)

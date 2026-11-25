@@ -21,6 +21,7 @@ from engine import actor
 KINDS = {                                     # what each row means; add() refuses any other kind
     "made": "an addition to the world, real from now on",
     "refused": "a step the game said no to: what did not happen, and why",
+    "failed": "(f839) a step that tried for a thing and did not get it: what it was after; told by its handler, so no telling of its own",
     "not_done": "steps the game did not get to this turn",
     "changed": "a part of the place made different by an attempt",
     "moved": "the player went to a part of the place",

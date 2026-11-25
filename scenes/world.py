@@ -2179,15 +2179,23 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         the rest of the line never shows it done (a whetstone the player did not have rasped along their blade, a dungeon they were not
         at was walked into); the refusal log keeps it, so the night's count of refusals is every one the page shows; and the steps after
         it are not done only when they rest on this one (engine/actions.py needed_by_rest), unless the handler says otherwise."""
+        self.refuse_for(self.acting, say, needed_by_rest)
+
+    def refuse_for(self, actor_id: str, say: str, needed_by_rest: bool | None = None, shown: bool = True) -> None:
+        """(f839) refuse() for this character's step: its row keeps what the step was after and whose it was (engine/act.py reads them);
+        `shown` False when the page has already been told why, so the reason is not read twice: a ledger row alone, never the refusal log
+        (which keeps the refusals the page shows)."""
         from engine import actions, refusals
-        console.note(say)
         st = self.step
-        kind = st.kind if st is not None else ""
+        kind = getattr(st, "kind", "") if st is not None else ""
         what = (getattr(st, "summary", "") or "").strip() if st is not None else ""
         reason = hygiene.undash(" ".join(say.split())).rstrip(".")
-        ledger.add("refused", step=kind, what=what, why=reason,
+        ledger.add("refused", step=kind, what=what, why=reason, after=self.after_of(st), of=actor_id,
                    say=(f"NOT DONE, never show it done: {what} ({reason})." if what else f"NOT DONE, never show it done: {reason}."))
-        refusals.note("refused", self.last_text or "", f"{kind or 'outside a plan'}: {reason}", self.player.location, self.store.meta.turn)
+        if shown:
+            console.note(say)
+            refusals.note("refused", self.last_text or "", f"{kind or 'outside a plan'}: {reason}", self.player_of(actor_id).location,
+                          self.store.meta.turn)
         if needed_by_rest is None:
             needed_by_rest = actions.BY_KIND[kind].needed_by_rest if kind in actions.BY_KIND else True
         plan = list(self.plan_now or ())
@@ -2196,6 +2204,24 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             needed_by_rest = False                      # (f662) a walk on never needs a thing not picked up
         if needed_by_rest:
             self.halted = True
+
+    @staticmethod
+    def after_of(step) -> dict:
+        """(f839) What a step was after, as the step holds it: its item or ware; its target only when it was after no item and no ware
+        (a theft's, a sale's or a gift's target holds the thing, and is not what was sought). Kept on its row when it is refused or
+        fails, so nothing later in the line makes it (engine/act.py)."""
+        held = {k: v.strip() for k in ("item", "ware", "target") if (v := getattr(step, k, "") or "") and isinstance(v, str) and v.strip()} \
+            if step is not None else {}
+        return {k: v for k, v in held.items() if k != "target"} if ("item" in held or "ware" in held) else held
+
+    def failed(self, actor_id: str, step=None, after: dict | None = None, why: str = "") -> None:
+        """(f839) This character's step tried for a thing and did not get it, with no refusal: its mark on the turn's record beside
+        refuse_for's, with what it was after. No telling of its own: the handler that ran it has told it. `step`: the live one when
+        not given."""
+        st = step if step is not None else self.step
+        ledger.add("failed", step=getattr(st, "kind", "") if st is not None else "",
+                   what=(getattr(st, "summary", "") or "").strip() if st is not None else "", why=why,
+                   after=after if after is not None else self.after_of(st), of=actor_id)
 
     def reload_after_rollback(self) -> None:
         """The database was rolled back to before the turn; what the scene holds in memory must match it again. (f455) First the session
@@ -3954,6 +3980,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 console.note(f"{away.label(self.acting)} isn't here. You last saw them at {self.where_name(away.location)}.")
                 from engine import operation
                 operation.not_done("the one spoken to is not here")      # (f824) the talk did not happen
+                self.failed(self.acting, intent, after={"target": away.id}, why="not here")   # (f839) never made to appear later
                 return
             self.travel_route(away.location, text)                 # (f342) someone of this town: walk to where they work
             if self.halted:
@@ -4511,6 +4538,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             console.note(f"{o.name} isn't here. " + (f"You can find {o.name.split()[0]} at {self.where_name(o.location)}." if o.location
                                                       else "Nobody here knows where to find them."))
+        self.failed(self.acting, after={"target": o.id}, why="not here")   # (f839) the one sought, not found
         self.halted = True
         return True
 

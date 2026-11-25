@@ -293,6 +293,12 @@ first hunt played blind again by two testers, their claims checked against the r
 
 ## Found on the way, not this step's
 
+- A scenery pick_up of a thing the law's check would refuse (armor lifted off a rack) leaves no mark for H6's guard, because a
+  place may supply a small thing (a stone to throw, by the owner's Q34) and the pick_up cannot tell the two apart. Two rules
+  decide what a place supplies, the theft's (plausible_object) and the act ruling's needs. They should be one rule.
+- A thread's title is kept as a closure's text when its effect gives none (engine/pulse.py), and is then spoken as a clause
+  on the road (scenes/road_actions.py) and in the closed road's refusal. Mending it touches the world's tick and the test of
+  whether a way is closed.
 - An improvisation whose effect does not take (a "disable" the foe's ward or resistance refuses, engine/combat_improv.py)
   costs the round and tells no line for the player's own step, so the narrator is handed the player's words with no result
   of theirs. It belongs to doc 42's row 4c, the result rows.
