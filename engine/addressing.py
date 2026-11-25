@@ -58,7 +58,7 @@ class Part(NamedTuple):
     quoted: bool                                     # it was words in quotes
 
 
-def _parts(text: str) -> list[Part]:
+def parts(text: str) -> list[Part]:
     """The sentences of a line and the words said in it, each its own, saying which were in quotes."""
     out = []
     for k, part in enumerate(re.split(f"[{QUOTES}]", (text or "").replace(APOS, "'"))):
@@ -68,7 +68,7 @@ def _parts(text: str) -> list[Part]:
 
 def clauses(text: str) -> list[str]:
     """The sentences of a line and the words said in it, each its own: a quote is cut out of the narration around it."""
-    return [c for c, _quoted in _parts(text)]
+    return [c for c, _quoted in parts(text)]
 
 
 def without(text: str, names) -> str:
@@ -187,7 +187,7 @@ def addressed(text: str, people: dict, others=(), asks=None, more=None) -> list[
 
     whole = (text or "").replace(APOS, "'").strip().strip(QUOTES).strip()
     out, waiting, carry, last_quote = Reading(), None, None, None
-    for clause, quoted in _parts(text):
+    for clause, quoted in parts(text):
         low = " ".join(clause.lower().split())
         foe_first = bool(not_them and re.match(rf"^{LEAD}(?:{not_them})(?![\w'])", low))    # "Wolf 1 is on me": the foe, not a companion
         low = low if foe_first or not more else _set_off(low, names, every, hcalls, not_them)

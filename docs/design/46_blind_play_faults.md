@@ -482,9 +482,55 @@ first hunt played blind again by two testers, their claims checked against the r
       turn's row does not say which ran (item 14's class). It needs a line.
     - *Word lists this adds,* against the one-reader decision, as debt for 4f: gift_words, answer_gives, answer_fillers,
       negations, no_price_words, and the bribe words' known misses ("as thanks for letting me through" is a gift).
+19. H4 as it was built (f846): what a player now meets at Maren's questions. Each is the owner's to keep or change.
+    - *A walk-off against "the tutorial should be forced to go through the motions"* (the owner, 2026-11-25, of the
+      first hunt). H4 was approved the day before with "she will stay a stranger" and "Don't have maren stop the player
+      again", and is built so. A player who walks off at her first two questions has the town, the guild (joined
+      alone), the board as any member sees it (no hunt guaranteed) and its fights; they lack her lesson, her hunt, her
+      draughts and the first hunt's floor, so their first fight can kill them, and they never learn her name. Two yeses
+      at her third and fourth questions already skip the tutorial; the walk-off is a second way out. Whether the
+      meeting too is forced is the owner's to settle; nothing is built against either answer.
+    - *What a walk-off needs.* The player truly left (after the line they stand somewhere else) or said so of her ("I
+      shoulder past her toward the middle of town": let by on the words, though the move then fails). A leaving with
+      nowhere to go ("I leave.", "I keep walking", "I walk away") is taken on its words. A going that was refused,
+      failed or rolled back leaves her question standing, asked again.
+    - *A going told now walks the player off if they truly leave, an answer of that shape included:* "I go to the
+      inn.", "I walk to the temple.", "I walk the north road". With anything after the way it is her answer ("I head
+      to the inn most nights", "I go to the market and sell furs", "I ride south come winter"): the way is compared
+      whole against the roads and places the engine knows, and no list says what may follow.
+    - *Known misses on the safe side* (her question is asked again, nothing is lost): a plain going that names a second
+      place or thing ("I go to the market and the temple", "I walk to the market and the notice board") is her
+      answer; typed as a leaving ("I walk on to the market and the stalls") it goes. *Known leak:* a leaving with a way
+      whose second thing carries a time in its two words ("I head out to the market and the stalls daily") walks the
+      player off if they truly leave.
+    - *A bare command goes through at her first two only when what it names is here* (a way out, a place, someone or
+      something present, something carried, "my pack"), my reading of "bare commands should go through" beside the
+      GOALS row's "I mend things" being her answer. "Sell swords, mostly" and "Hunt beasts for coin" are answers.
+      After a command that ran and left the player where she stands she asks her question again, in her own words.
+    - *The habit test is a new rule with a known error:* a deed told with a bare object ("I buy rations") is read as a
+      habit and kept as her answer, one line.
+    - *From her third stage on the rule is generous,* since a wrong let-go there only means she waits: any deed of the
+      player's own, a gesture her list does not know included ("I scratch my head", "I look away"), and f833's "I
+      listen". Whether a gesture is a deed there is the owner's.
+    - *A lone gesture beside a going is let through at her first two* ("I nod and walk on toward the market"), whole
+      only; a clause that does more than gesture ("and bow to the gods every morning") is her answer.
+    - *"sell my hide" at her first question runs,* the sale's question replaces hers, and she approaches again once,
+      from the start.
+    - *Still missed of the six plays' lines:* the four that are words to her and then a going to her hall (t2#7, t2#9,
+      t4#4, t4#7); she takes those players to the hall.
+    - *The coin question's row* (item 18) is written in this form too: a bare command anchored here or a deed of the
+      player's own lets it go, as at the sale's and the wait's questions.
+    - *Word lists this adds,* against the one-reader decision, as debt for 4f: the command words (one list now, the
+      hire's 61 and seven more), the habit markers and determiners, the prepositions, the going words and their pasts.
 
 ## Found on the way, not this step's
 
+- engine/truth.py lets Maren's name pass every speech check, so a narrator or a townsperson naming her to a player who
+  walked off from her (to whom she is a stranger) would not be caught. Nothing the engine writes names her to them; what the
+  model writes is unchecked. A row of its own.
+- data/rules/truth.yaml building_words had no word for a town's square, so "go to the market" named no place the engine
+  knew. f846 adds the row (market, marketplace, market square, square), which the reader's repair reads too: a move to "the
+  market" with no town named now goes to this town's square. Parth's is the world's only square, so no plan moves today.
 - The tests' stand-in for the model answers "no" to every plan the audit shows it; the honest default is "matches". Six
   tests set it to agree where f845's rule would otherwise ask their line back. Moving the default re-records the goldens'
   audited lines, because layers_517 and rebless_keeps_732 re-record goldens through the stand-in. A row of its own.

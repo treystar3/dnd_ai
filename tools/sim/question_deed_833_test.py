@@ -17,7 +17,7 @@ Held here:
   is left waiting at "invite" and does not step in again at "first"; a member is not told to sign in, and she does not find them
   again in the same turn, only on a later line), and the sale's who-question (the dropped line, once);
 - at her lecture, a deed she claims is hers as before: "I head inside to the guild hall" and "I go with her to the hall" take her
-  escort to the hall, "I'm ready, lead the way" her next piece; a bare command is still hers (the known limit, below);
+  escort to the hall, "I'm ready, lead the way" her next piece; a bare command now lets it go (f846, below);
 - the stranger's question in the quest Orenna keeps a deed as its answer: "I learned the name from an old priest" is how the name was
   come by, and nothing in the code tells such a line from a deed without the model;
 - the turn log's row says which question was let go and what then took the line;
@@ -111,10 +111,11 @@ p = broken(lambda d: d.setdefault("deed", {}).__setitem__("mentor", {k: "answer"
 check("...and a claim (claims_mentor) for a kind whose row now lets nothing go", "claims_mentor" in p, p)
 p = broken(lambda d: d.pop("deed", None))
 check("...and no table at all: no kind has a default", "deed" in p, p)
-check("the kinds this feature lets go, and Maren's other stages kept as answers",
-      deed.get("sale_buyer") == "let_go" and deed.get("orenna_name") == "answer"
-      and (deed.get("mentor") or {}).get("lecture") == "let_go" and (deed.get("mentor") or {}).get("waiting") == "let_go"
-      and all((deed.get("mentor") or {}).get(s) == "answer" for s in ("first", "proof", "know", "sure"))
+# (f846) the rows list what lets a question go; a deed of the player's own lets these go, and her first two only a going (its own test)
+check("the kinds this feature lets go, and Maren's first two kept as answers to a deed of no going",
+      "deed" in (deed.get("sale_buyer") or ()) and deed.get("orenna_name") == "answer"
+      and all("deed" in ((deed.get("mentor") or {}).get(s) or ()) for s in ("lecture", "waiting"))
+      and all("deed" not in ((deed.get("mentor") or {}).get(s) or ()) for s in ("first", "proof"))
       and deed.get("fork") == "answer", deed)
 
 
@@ -258,14 +259,14 @@ said, logged = play(ws, "I'm ready, lead the way")
 check("at her lecture, \"I'm ready, lead the way\" is hers, as before: her next piece", ws.player.location == "parth"
       and (store.load_question() or {}).get("data", {}).get("stage") == "waiting", (ws.player.location, store.load_question()))
 g.close()
-# (f833) THE KNOWN LIMIT: the deed test knows "I ..." and "we ..." lines only, and nothing in the code tells a bare command from an
-# answer without the model; a bare command at her lecture is still taken as her answer. A fix for it must change this check knowingly.
+# (f833) THE KNOWN LIMIT was a bare command at her lecture taken as her answer. (f846) Changed knowingly, by the owner's "bare commands
+# should go through": the rows let a bare command go (tools/sim/question_lets_go_846_test.py holds every stage).
 g, ws = game("question_deed_833_bare", never_mentor=False)
 store = g.store
 check("(Maren's meeting reaches her lecture for a bare command)", to_stage(ws, store, "lecture"))
 said, logged = play(ws, "walk to the trading square")
-check("a bare command at her lecture is still her answer: not let go, not done (the known limit)", ws.player.location == "parth"
-      and any(r.get("handled_by") == "answer:mentor" and not r.get("let_go") for r in logged),
+check("a bare command at her lecture lets it go and is done (f846)", ws.player.location == SQUARE
+      and any(r.get("let_go") == "mentor" for r in logged),
       (ws.player.location, [(r.get("handled_by"), r.get("let_go")) for r in logged]))
 g.close()
 # (f833) THE KNOWN LIMIT, beside it: "I listen" and "I'm listening" open on the player's own doing and none of the code's own tests of talk

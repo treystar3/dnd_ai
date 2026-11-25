@@ -148,8 +148,10 @@ class AuditActions:
             if _op.current() is None and self.store._armed:                        # (f470) during the understanding: the walk is an operation of its own
                 with self.operation("action:go", text):
                     self.go_to_person(row, text)
+                    self.said_first(self.let_go_spent)       # (f846) the walk left her: settled in its own operation
             else:
                 self.go_to_person(row, text)
+                self.said_first(self.let_go_spent)
             return None
         if getattr(config, "AUDIT_ENABLED", True):
             res = ia.audit(text, plan, sit, self.audit_asker())

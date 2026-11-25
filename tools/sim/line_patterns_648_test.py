@@ -118,7 +118,7 @@ CENSUS = {
     "engine/crafting.py": 2, "engine/discovery.py": 2, "engine/elements.py": 1,
     "engine/encounters.py": 4, "engine/exits.py": 15, "engine/features.py": 3,
     "engine/intent_audit.py": 3, "engine/inventory.py": 2, "engine/lessons.py": 2,
-    "engine/locks.py": 1, "engine/mentor.py": 9, "engine/mounts.py": 1,
+    "engine/locks.py": 1, "engine/mentor.py": 7, "engine/mounts.py": 1,
     "engine/objects.py": 1, "engine/orenna.py": 1, "engine/partings.py": 2,
     "engine/party_director.py": 1, "engine/property.py": 0, "engine/questions.py": 1,
     "engine/severity.py": 3, "engine/situation_parts.py": 2, "engine/taming.py": 2,
@@ -126,7 +126,7 @@ CENSUS = {
     "scenes/combat_scene.py": 16, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
     "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 17,
-    "scenes/part_actions.py": 5, "scenes/party_actions.py": 27, "scenes/passive_hooks.py": 3,
+    "scenes/part_actions.py": 5, "scenes/party_actions.py": 26, "scenes/passive_hooks.py": 3,
     "scenes/plan_repairs.py": 21, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,
     "scenes/road_actions.py": 1, "scenes/spell_actions.py": 6, "scenes/training_actions.py": 7,
     "scenes/trial_actions.py": 5, "scenes/world.py": 36,
@@ -155,8 +155,11 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                            "(clock.said_hours). The census counts three of these whole-line searches (two in said_hours, one in _time_phrase); it "
                            "does not see the others, reached through the file's own helpers: backs, stated and exact (and _length and "
                            "_no_rates beneath them)"),
-    "engine/questions.py": (2, "f844: the answer to 'Sleep or wait?' (wait_answer): the lead and tail words set aside, then the sleep or "
-                               "wait words, read once so that 'I'll sleep' answers the question before f833's rule reads it as a deed"),
+    "engine/questions.py": (8, "f844: the answer to 'Sleep or wait?' (wait_answer): the lead and tail words set aside, then the sleep or "
+                               "wait words, read once so that 'I'll sleep' answers the question before f833's rule reads it as a deed; "
+                               "f846: what lets a question go, read once by the turn's rule: a #command is none, a sentence that asks keeps the line "
+                               "an answer (asks), a command's opening (command), a habit (habit), a going toward the asker, and a "
+                               "leaving with nowhere to go (leaves_alone)"),
     "scenes/plan_repairs.py": (1, "f683: a social act said of the player's own deed, outside what they say aloud ('I try to persuade him: ...'), "
                                   "read once for the check a talk rolls"),
     "engine/intent_audit.py": (1, "f699: the line's own words, read once, for what a longer correction may add (a step the words name)"),
@@ -171,9 +174,10 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/inventory.py": (2, "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
                                "after a negation; the answer to the coin question read as clauses whole; the two searches of the gift "
                                "words it took over in inventory_actions are gone"),
-    "scenes/mentor_actions.py": (6, "f833: Maren's claim on a deed typed at her lecture or wait (a new door the census reads, claim:mentor), "
+    "scenes/mentor_actions.py": (8, "f833: Maren's claim on a deed typed at her lecture or wait (a new door the census reads, claim:mentor), "
                                     "so that line stays hers: a going word and her hall's words (mentor_going), 'go on' within a going line, "
-                                    "and talk and gesture (PartyActions.SAYING, Listening.SPEAKING and GESTURE)"),
+                                    "and talk and gesture (PartyActions.SAYING, Listening.SPEAKING and GESTURE); f846: two more, following "
+                                    "her or going with her is on with her, and so hers"),
 }
 now = line_census.by_file(found)
 allowed = {f: CENSUS.get(f, 0) + RAISED.get(f, (0, ""))[0] for f in set(CENSUS) | set(RAISED)}

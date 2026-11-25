@@ -1178,9 +1178,9 @@ class InventoryActions:
 
     def on_answer_sale_buyer(self, asked: dict, text: str):
         """(f822) The answer to 'who do you sell it to?': a line that, once its lead and tail words are set aside, IS the name of one of those
-        asked (their trade, a name the player knows, or the label shown), compared exactly and whole, settles it through settle_sale; a no keeps the
-        goods. A line that is more than a name ("not the hunter"), or names none or two, is not an answer; (f833) a deed of the player's own is let
-        go before it reaches here, by the turn's rule (questions.yaml deed)."""
+        asked (sale_named), settles it through settle_sale; a no keeps the goods. A line that is more than a name ("not the hunter"), or names
+        none or two, is not an answer; (f833) a deed of the player's own, and (f846) a bare command, is let go before it reaches here, by the
+        turn's rule (questions.yaml deed)."""
         from engine import questions, told
         d = asked["data"]
         if d.get("actor") != self.acting:
@@ -1188,6 +1188,17 @@ class InventoryActions:
         if questions.yes_no(text) is False:
             console.note(told.say("sale_declined", self.store.meta.turn))
             return True
+        named = self.sale_named(asked, text)
+        if len(named) != 1:
+            return None
+        self.settle_sale(self.acting, d["uid"], d["count"], named.pop(), d.get("text") or text)
+        return True
+
+    def sale_named(self, asked: dict, text: str) -> set:
+        """(f822) The ids of those asked whose name the line IS, once its lead and tail words are set aside (questions.yaml sale_lead,
+        sale_tail): their trade, a first name the player knows, the label the question showed, or the full name once known; compared whole,
+        never searched or near."""
+        from engine import questions
         Q = questions.Q
         words = lambda ws_: "|".join(re.escape(w) for w in sorted(ws_, key=len, reverse=True))
         said = re.sub(r"[.!,?\s]+$", "", text.strip().lower())
@@ -1195,15 +1206,17 @@ class InventoryActions:
         said = re.sub(rf"[\s,]+(?:{words(Q['sale_tail'])})$", "", said)                  # "..., please"
         said = re.sub(r"[.!,?\s]+$", "", said)
         bare = lambda w: re.sub(r"^(?:the|a|an)\s+", "", w.strip().lower())
-        asked_of = [n for n in self.present if n.id in d.get("buyers", ())]
         named = set()
-        for n in asked_of:                                                               # what is left IS one name of one person: compared whole, never searched or near
-            forms = {bare(f) for f in self.name_forms(n)} | {bare(n.label(self.acting))}  # their trade and known first name (name_forms), and the label the question showed
+        for n in [n for n in self.present if n.id in asked["data"].get("buyers", ())]:
+            forms = {bare(f) for f in self.name_forms(n)} | {bare(n.label(self.acting))}
             if regard.of(n, self.acting).name_known and n.name:
-                forms.add(n.name.lower())                                                 # ...and the full name once the player knows it
+                forms.add(n.name.lower())
             if bare(said) in forms:
                 named.add(n.id)
-        if len(named) != 1:
-            return None
-        self.settle_sale(self.acting, d["uid"], d["count"], named.pop(), d.get("text") or text)
-        return True
+        return named
+
+    def claims_sale_buyer(self, asked: dict, text: str) -> bool:
+        """(f846) The sale's own claim before the turn's rule: a no, or a line that names one of those asked ("sell it to the hunter" opens
+        on a command word, and is the answer)."""
+        from engine import questions
+        return questions.yes_no(text) is False or len(self.sale_named(asked, text)) == 1

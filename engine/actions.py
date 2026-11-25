@@ -220,6 +220,15 @@ def action_re(extra: tuple[str, ...] = ()) -> re.Pattern:
 
 ACTION_RE: re.Pattern = action_re()
 
+# (f373) set phrases of assent that carry an action word ('go ahead', 'go for it'): an answer, not a step. (f846) Here, read by the party
+# and by the question rule's bare command (engine/questions.py)
+ASSENT = re.compile(r"\b(go ahead|go for it|go on then|go on(?=\s*[,.!]|\s*$)|do it|do so|do that|sounds good|good to go)\b")
+# (f386) the words of going in a proposal to the party. (f846) Here, the one list: read by the party, by Maren's claim on a going
+# (scenes/mentor_actions.py mentor_going) and by the question rule's deed of going
+GO_WORDS = re.compile(r"\b(go|going|head|heading|move|moving|move out|push on|push ahead|pushing|press on|set out|set off|make (?:our|my) way|"
+                      r"travel|travell?ing|walk|walking|return|returning|get back|get going|keep going|carry on|continue|march|ride|riding|"
+                      r"leave|leaving|cross|onward|onwards|forward)\b", re.I)
+
 
 def prompt_block() -> str:
     """The kinds block of the interpreter's instructions, one entry per action in this table, in the exact layout actions.problems

@@ -124,7 +124,7 @@ _AGREE = {"are": "is", "were": "was", "have": "has", "do": "does", "go": "goes",
           "haven't": "hasn't", "'re": "'s", "'ve": "'s"}
 _MODAL = {"can", "could", "will", "would", "shall", "should", "may", "might", "must", "used", "can't", "won't", "wouldn't", "couldn't",
           "shouldn't", "did", "didn't", "had", "hadn't", "'d", "'ll"}
-_ADVERB = {"always", "never", "often", "sometimes", "still", "also", "only", "just", "rarely", "ever", "even", "once", "now", "already",
+ADVERBS = {"always", "never", "often", "sometimes", "still", "also", "only", "just", "rarely", "ever", "even", "once", "now", "already",
            "seldom", "usually", "really", "nearly", "almost", "quietly", "openly"}
 _NOT_VERB = {"him", "her", "his", "hers", "himself", "herself", "it", "its", "itself", "and", "or", "but", "who", "that", "all", "both",
              "too", "is", "was", "has", "does", "goes", "the", "a", "an", "not"}
@@ -161,7 +161,7 @@ def gendered(text: str, pronoun: str) -> str:
     out = re.sub(r"\b(they|them|their|theirs|themselves)\b", word, text, flags=re.I)
     subj = w["they"]
     out = re.sub(rf"\b({subj})'(re|ve)\b", r"\1's", out, flags=re.I)              # they're, they've
-    out = re.sub(rf"\b({subj})(\s+)((?:(?:{'|'.join(_ADVERB)})\s+)*)([A-Za-z']+)",
+    out = re.sub(rf"\b({subj})(\s+)((?:(?:{'|'.join(ADVERBS)})\s+)*)([A-Za-z']+)",
                  lambda m: m.group(1) + m.group(2) + m.group(3) + (m.group(4) if m.group(4).lower() in _NOT_VERB else _agree(m.group(4))),
                  out, flags=re.I)
     return out

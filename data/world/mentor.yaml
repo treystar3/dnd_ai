@@ -298,6 +298,10 @@ approach:
   member_close:
     - "You're already signed in? Good. No reason to wait, then. Let's find you a first contract."
   leave: "She nods once and walks off, back to waiting for the rest of her party."
+  # (f846) the player walks off at her first two questions: she stays a stranger and says nothing; one of these, as narration (the owner, 2026-11-25)
+  let_by:
+    - "She doesn't stop you."
+    - "She lets you by."
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # After the explanation she walks you to the guild hall herself, gets you signed in, and shows you the board there

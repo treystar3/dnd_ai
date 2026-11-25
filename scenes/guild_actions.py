@@ -237,7 +237,8 @@ class GuildActions:
         elif cmd == "#boardhire" and len(parts) >= 2:
             if parts[1] == "maren":
                 if not self.mentor_hire("hire Maren"):
-                    console.note("Maren is not here to hire right now.")
+                    knows = self.player_of(self.acting).mentor.get("introduced")          # (f846) her name only to one she gave it
+                    console.note("Maren is not here to hire right now." if knows else "That adventurer has moved on. The roster has changed.")
             else:
                 offered = self.party_roster()
                 m = next((x for x in offered if x["id"] == parts[1]), None)

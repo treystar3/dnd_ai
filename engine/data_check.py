@@ -682,6 +682,10 @@ def check() -> list[str]:
     need(bool(ch.get("objective_about")), "mentor.yaml chat.objective_about: needs what talk about the next step sounds like, for the meaning check")
     for st, spec in (ch.get("stages") or {}).items():
         need(bool((spec or {}).get("state")) and bool((spec or {}).get("objective")), f"mentor.yaml chat.stages.{st}: needs a state and an objective")
+    let_by = (MT.get("approach") or {}).get("let_by")
+    need(isinstance(let_by, list) and len(let_by) >= 2 and len(set(let_by)) == len(let_by) and all(isinstance(x, str) and x.strip() for x in let_by)
+         and not any(n in x for x in let_by for n in {str(MT.get("name") or "-"), str(MT.get("name") or "-").split()[0]}),   # (f846) never her name (mentor.NAME)
+         "mentor.yaml approach.let_by: at least two different lines for a walk-off at her first two questions, none naming her")
 
     # ---- banter
     hooks = B.get("banter", {}).get("hooks", {})

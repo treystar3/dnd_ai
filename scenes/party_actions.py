@@ -15,7 +15,7 @@ from engine.party import P
 from llm.contracts import ActionIntent, CompanionReply, PartyIntent
 from llm.gateway import LLMError, generate
 from scenes import party_prompts as ppr
-from engine import actions, actor, clock, ledger, money, pulse, telling
+from engine import actions, actor, clock, ledger, money, pulse, questions, telling
 from ui import console
 
 G = quests.G
@@ -352,8 +352,7 @@ class PartyActions:
 
     # a line with an action word in it is not said to a hire or to Maren, whatever name it carries: the one list is the action table's
     TALK_ACTIONS = actions.action_re(PARTY_WORDS)
-    # (f373) set phrases of assent that carry an action word ('go ahead', 'go for it'): an answer, not a step
-    ASSENT = re.compile(r"\b(go ahead|go for it|go on then|go on(?=\s*[,.!]|\s*$)|do it|do so|do that|sounds good|good to go)\b")
+    ASSENT = actions.ASSENT                              # (f846) one pattern, the question rule's too
 
     def action_line(self, text: str) -> bool:
         """A line that does something rather than answering someone: an action word outside the set phrases of assent, the player doing
@@ -368,9 +367,7 @@ class PartyActions:
                           r"(?:let'?s|let us|we(?:'ll| will|'re| are)? ?(?:need to|have to|must|should|ought to|can|could|better|got to|gotta)?|"
                           r"time to|i'?m ready to|i am ready to|ready to|can we|could we|shall we|should we|may i|can i|could i|may we|"
                           r"keep|move|push|press)\b(?P<rest>.*)$", re.I)
-    GO_WORDS = re.compile(r"\b(go|going|head|heading|move|moving|move out|push on|push ahead|pushing|press on|set out|set off|make (?:our|my) way|"
-                          r"travel|travell?ing|walk|walking|return|returning|get back|get going|keep going|carry on|continue|march|ride|riding|"
-                          r"leave|leaving|cross|onward|onwards|forward)\b", re.I)
+    GO_WORDS = actions.GO_WORDS                          # (f846) one pattern, the question rule's deed of going too
     SEEK_WORDS = re.compile(r"\b(search|searching|look for|looking for|hunt|hunting|track|tracking|find|seek)\b", re.I)
     REST_WORDS = re.compile(r"\b(rest|resting|make camp|camp|sleep|bed down|turn in for the night)\b", re.I)
 
@@ -477,10 +474,7 @@ class PartyActions:
             return None
         return next((m for m in self.player.party if m.get("permanent") and m.get("name") == last[0]), None)
 
-    COMMAND = re.compile(r"^\s*(?:please\s+)?(follow|execute|kill|slap|punch|kick|throw|pee|poop|fart|spit|rub|turn in|hand in|report|"
-                         r"pick up|grab|push|pull|climb|jump|run|flee|hide|sneak|steal|open|close|light|burn|break|smash|destroy|dig|eat|"
-                         r"drink|sleep|kneel|pray|sing|dance|play|loot|skin|harvest|search|track|hunt|explore|leave|enter|attack|fight|"
-                         r"buy|sell|use|cast|go|head|walk|look)\b(?!,)")
+    COMMAND = questions.COMMAND                          # (f846) the one list of command words, questions.yaml's, the question rule's too
     TO_SOMEONE = re.compile(r"^\s*(?:\*\s*)?(?:ask|tell|talk to|speak to|say to|call to)\s+(?:the\s+)?([a-z']+)")
 
     def not_to_them(self, text: str, name: str) -> bool:
@@ -495,8 +489,9 @@ class PartyActions:
             return True
         if "?" not in text and self.goes_to_place(low):     # (f708) "Start the trek to Ironvein.": a step, in any wording
             return True
-        if self.COMMAND.match(low) and "?" not in text and not low.startswith(("go on", "go ahead", "look,")):
-            return True
+        said = questions.command(low) if "?" not in text and not low.startswith(("go on", "go ahead", "look,")) else None
+        if said is not None and (said[0] not in questions.HERE_WORDS or questions.bare_command(text, self.line_here)):
+            return True                                     # (f846) one opening test; the words f846 added only where anchored here
         m = self.TO_SOMEONE.match(low)
         return bool(m) and m.group(1) not in (first, "me", "us", "him", "her", "them", "you")
 

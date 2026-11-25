@@ -111,10 +111,18 @@ def pick_topic(text: str) -> str:
 
 
 def is_question(text: str) -> bool:
-    """Is this line asking her something, rather than nodding along or saying what they do next?"""
-    low = (text or "").strip().lower()
-    return "?" in low or low.startswith(("how", "what", "where", "why", "when", "who", "which", "can ", "could ", "do ", "does ", "did ", "is ", "are ",
-                                         "will ", "would ", "should ", "tell me", "explain"))
+    """Is this line asking her something, rather than nodding along or saying what they do next? (f846) The line read as one sentence
+    by the one reading of a question (engine/questions.py asks): her lecture answers it first (f270)."""
+    from engine import questions
+    return questions.asks(text)
+
+
+def asks_back(text: str) -> bool:
+    """(f846) Does this line answer her question with a question of its own? Only when the whole line asks: every sentence of it, said
+    or told, asks (engine/questions.py asks); "Caravan guard and pit fights. Where's the board?" is an answer."""
+    from engine import addressing, questions
+    parts = addressing.clauses(text or "")
+    return all(questions.asks(p) for p in parts) if parts else questions.asks(text or "")
 
 
 def wants_to_go_on(text: str) -> bool:
