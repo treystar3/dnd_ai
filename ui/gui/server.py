@@ -11,6 +11,7 @@ from html import escape as html_escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from core import paths
+from core.typed import LINE_MAX
 from core.version import VERSION
 from urllib.parse import parse_qs, urlparse
 
@@ -216,7 +217,7 @@ def make_server(bridge, token: str | None = None):
                     return self._json(400, {"error": "text"})
                 if text.startswith("#") and not bridge.at_main and not (bridge.at_menu and text.strip().lower() in MENU):
                     return self._json(409, {"error": "not at the main prompt"})
-                return self._json(200, {"ok": True}) if bridge.submit(text[:2000]) else self._json(409, {"error": "not waiting"})
+                return self._json(200, {"ok": True}) if bridge.submit(text[:LINE_MAX]) else self._json(409, {"error": "not waiting"})
             if u.path == "/update":
                 from core import updates
                 if not updates.enabled():                  # (f780) an offer already on the bridge installs nothing once the switch is off

@@ -5,6 +5,8 @@ surrogate pair: an emoji the page split, or cut at its box's length. No seed, fi
 never be shown broken text (pillar 5), so the half is dropped where the line comes in. A pair sent in two halves is its one character."""
 from __future__ import annotations
 
+LINE_MAX = 2000                  # (f849) the longest typed line the game takes, at the terminal and at the page alike
+
 
 def whole(text: str) -> str:
     """The text with every half surrogate pair dropped and every pair sent in two halves made its one character."""

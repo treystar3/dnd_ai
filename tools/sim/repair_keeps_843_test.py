@@ -1,9 +1,7 @@
 """(f843) The repair keeps the deed (docs/design/42 step 1h, row H7; doc 46, "H7 as the owner approved it").
 
-Part 1, behind data/rules/interpret.yaml audit_sees_whole_plan, shipped off: the audit's description of the plan cut a step's speech
-and its summary at 80 characters, and the compare call then said the plan "cuts off mid-sentence". Off, the description and the
-compare request are byte for byte what they were; on, both are whole. The fields the description never shows (seek, wait_until,
-count, checks) are not this row's and stay unshown in both arms.
+Part 1: the key audit_sees_whole_plan (on as shipped): off, the audit's description cuts a step's speech and summary at 80
+characters; on, both are whole; the fields it never shows stay unshown in both arms. Part 2 runs as shipped, one line on the key off.
 
 Part 2, the audit's road only (the half of the approved rule the six games' records and the corpus support): at the one place the plan
 that will run is settled (scenes/audit_actions.py audit_plan, after the world's repairs and the audit), a plan that is a single
@@ -43,8 +41,8 @@ def key(on: bool) -> None:
 
 
 # ---------------------------------------------------------------- part 1: the key
-check("the key ships off, read through its accessor", candidates.I.get(KEY, "absent") is False and hasattr(ia, "sees_whole_plan")
-      and ia.sees_whole_plan() is False, candidates.I.get(KEY, "absent"))
+check("the key ships on (f849), read through its accessor", candidates.I.get(KEY, "absent") is True and hasattr(ia, "sees_whole_plan")
+      and ia.sees_whole_plan() is True, candidates.I.get(KEY, "absent"))
 SPEECH = ("Then amend it on your own authority. I walked past the Greywood edge this morning and counted tracks of at least nine "
           "wolves, not three. Raise the pay.")
 SUMMARY = "Demanding the clerk amend the contract and raise the pay, citing the wolves counted at the Greywood edge this morning."
@@ -71,7 +69,7 @@ with hour_run.flipped(SWITCH, True):
 check("...flipped on for an arm, the audit is shown the plan whole, and the key is back off after it",
       inside[0] is True and f'saying "{SPEECH}"' in inside[1] and ia.sees_whole_plan() is False and ia.describe(SAMPLE, SIT) == TODAY)
 from pathlib import Path                                            # noqa: E402
-check("the data file itself ships the key off", "\naudit_sees_whole_plan: false" in Path("data/rules/interpret.yaml").read_text(encoding="utf-8"))
+check("the data file itself ships the key on (f849)", "\naudit_sees_whole_plan: true" in Path("data/rules/interpret.yaml").read_text(encoding="utf-8"))
 
 # ---------------------------------------------------------------- the turn, with the reader and the audit answered as scripted
 PLANS: list = []
@@ -160,7 +158,7 @@ for on in (False, True):
               and f"({SUMMARY[:80]})" in req, req)
     check(f"key {'on' if on else 'off'}: the turn row's `described` is what the compare call was shown",
           got["row"].get("described") and got["row"]["described"] in req, got["row"].get("described"))
-key(False)
+key(True)                                                           # (f849) part 2 runs as shipped
 
 # ---------------------------------------------------------------- part 2, the audit's road: the shutter line (5.16, the invalid-step branch)
 SHUTTER = "I ease the crooked shutter open on its good hinge, wriggle through, and take a shortsword from the rack inside."
@@ -179,6 +177,10 @@ check("...the clarify call is asked on the invalid step, as that branch's failed
       told_as_today(got, "step 1 (unlock) is aimed at 'the door', who is not here"), (got["why"], got["row"].get("reason"), got["refused"]))
 check("...and a question is pending: the next line is read with this one, as after any failed reading",
       (ws.pending_clarify or {}).get("text") == SHUTTER, ws.pending_clarify)
+key(False)
+got = line(ws, SHUTTER, FIRST_516, [{"kind": "look", "summary": "looking inside"}])
+check("with the key off by hand (the control), the same line is stopped the same way", stopped(got), got["row"].get("audit"))
+key(True)
 CLARIFY[0] = "The shutter, or the rack inside?"
 got = line(ws, SHUTTER, FIRST_516, [{"kind": "look", "summary": "looking inside"}])
 check("with the clarify call's question, the question is shown in its place, as for any failed reading",
