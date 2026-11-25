@@ -190,6 +190,26 @@ owner. (6) The haggle and the sale take one counterpart.
     of new lines is reviewed blind, revised, and read blind again by readers who have seen none of it, and only then goes to
     the owner. Done for this step's lines: docs/measure/2026-11-24_blind_read_first_hour_lines.md.
 
+The owner, 2026-11-25, on the list put to them after f839, one answer to each item in its order:
+
+13. "These new readings are good": the lines of docs/measure/2026-11-24_blind_read_first_hour_lines.md that both fresh readers
+    marked human are approved, for H1, H2, H4, H8 and H9. *My reading:* the two messages that file lists as not settled are not
+    approved. H1 keeps every other floor's own line as it is, and H8 says the approved limit line for a job's hours too.
+14. "that's fine": row H11 holds the three ways onto the page as well as the record.
+15. "yes eventually but that's outside the scope of today we're just focusing on the first hour": a player who walked off from
+    Maren may meet her again one day. Nothing is built for it in this step; H4 builds the walking off only.
+16. "yes approved": H7 is built to the narrower wording below. *Not asked, so not answered:* whether its first part, which
+    changes what the audit is asked, ships on. By doc 42's rule it ships behind a key, off, with its keep bar written there.
+17. "let's keep it as an attack for now but leave room to change this in the future": a refused ability, taming, binding or
+    whole-turn movement still attacks in the player's name. H5 is whole as f838 built it. The choice is made in one place in
+    the fight's round, so it can be changed there.
+18. "this is going to need a larger pass on how stealing gear works": a failed theft named as done in a line that stood in part
+    is not mended with two words now. It waits for that pass, which is not in doc 42.
+19. "okay": the two rows drafted for GOALS.md are in it, entered 2026-11-25.
+20. "the health floor is so the tutorial isn't failable": the floor stays and holds what it holds. H1 makes it honest.
+21. "no the tutorial should be forced to go through the motions (think like a pokemon tutorial where you can't run)": the first
+    hunt cannot be fled or talked out of. H2 refuses both before the attempt.
+
 ## The first hour: the rows
 
 A step of its own in doc 42 (1h), ahead of card session 1 and Phase 2. One feature a row, built in the order below, each tested on
@@ -203,7 +223,7 @@ blind again, and then goes to the owner, before it ships.
 | H1 | The floor honest: a blow a floor holds lands 0 in the line, the recap and the hover, and one line says who turned it | Every floor in engine/damage.py, not the mentor's alone | `complex-builder` (the fight's recordings) | none |
 | H5 | No narration of a round in which nothing happened: a refused move costs no round and shows its reason, and a free round with no events asks the model for nothing | Every refused step in a fight | `complex-builder` (the fight's round) | 4c, 4d give the general check; this removes one cause |
 | H6 | A ruling never makes the thing the same line's refused step was after; the refusal's reason is told once, not the wish beside it | Every line that holds a refused step and an act the ruling reads | `complex-builder` (the ruling, operations) | 4c, 5a; this removes one cause |
-| H7 | The repair keeps the deed: a repaired plan is tested for the line's verbs again, a plan fallen to `look` is a failed repair, and the audit's "no" stands when the repair repeats the plan (the step is dropped or asked) | Every repaired reading | `complex-builder` (the one reader) | 4f rebuilds the reader later; this is its audit, kept |
+| H7 | The repair keeps the deed, as narrowed by the six games' records (the owner, 2026-11-25): the audit is shown the plan whole (behind a key, off); a repair, the audit's or the world's own, that leaves a lone `look` where the first reading held none is a failed repair, and the player is asked to put it another way in words the game already has; the verb test is not run again on a repair; the audit's "no" on a repeated plan stands only where the plan takes the player's coin or another's goods, which is H9's rule | Every repaired reading, the audit's and the world's own | `complex-builder` (the one reader) | 4f rebuilds the reader later; this is its audit, kept |
 | H8 | The reader's numbers bounded from data, each once: out of bounds is asked or refused, never clamped; a length the line never gave is the engine's own; a wait of six hours or more asks sleep or wait | Every number the reader returns (minutes, hours, counts, coin) | `complex-builder` (the reader's contracts) | none |
 | H9 | Goods and coin move only on the line's own words: coin for nothing is refused unless the line gives it; a key item is shown, not given, unless the line gives it; the haggle and the sale take one counterpart | Every step that moves the player's goods or coin | `builder` (`complex-builder` if the sale's operation changes) | 4h builds the quote; a deposit is not built here |
 | H3 | Maren takes a line ahead of the reader only when engine/addressing.py answers her; any other line goes to the reader, and the person it names stands. Her tests of a quoted line, of her name anywhere and of a talk that names no one go. Her reminder is said once a place and never in the guild hall, kept in the acting character's record. The lines addressing is silent on go in the corpus | Every line typed while she is beside the player; every intercept that asks who is spoken to | `complex-builder` (the turn; her intercepts' recordings) | 4f, 4g: the reader will feed the same one answer |
@@ -242,12 +262,12 @@ than what ran is one reader's judgment of each case, listed there with the line 
   quartermaster and ask what he has for sale" lost its talk): the same class by another road, which the row as worded does
   not reach.
 
-**Proposed in H7's place, for the owner.** The row stands as written until answered, and nothing is built against it. (1) The
+**H7 as the owner approved it on 2026-11-25 ("yes approved"), in place of the row's first wording.** (1) The
 audit is shown the plan whole. (2) A repair, the audit's or the world's own, that leaves a lone `look` where the first reading
 held none is a failed repair, and the player is asked to put it another way in the words the game already has. (3) The audit's
 "no" stands on a repeated plan only where the plan takes the player's coin or another's goods, which is H9's own rule and is
-built there. (4) The verb test is not run again on a repair. Part 1 changes what the audit is asked, so it needs the owner's
-word to ship on, as H5, H6 and H10 have, or a key and a keep bar.
+built there. (4) The verb test is not run again on a repair. Part 1 changes what the audit is asked. The owner was not asked
+whether it ships on, so it ships behind a key, off, with its keep bar in doc 42.
 
 **Gate proposed:** the suite green; each fault's own typed line and one other of its kind held by a test; the opening and the
 first hunt played blind again by two testers, their claims checked against the records; the owner's read of the new lines.
@@ -265,34 +285,30 @@ first hunt played blind again by two testers, their claims checked against the r
 
 ## Still for the owner
 
-1. What the floor is for. H1 only makes it honest; whether a first hunt can be lost is a separate decision.
-2. Whether the first hunt may be fled or parleyed. H2 refuses both before the attempt unless told otherwise.
-3. Whether a deposit or credit is a rule the game should have.
-4. *Answered 2026-11-24:* she does not stop the player again ("What the owner decided", item 10). The proposal that stood
-   here, a second stop at the next place in town, is withdrawn.
-5. *Answered 2026-11-24:* yes, row H11 ("What the owner decided", item 11).
-6. H7's wording. Run over the six games' records, the row as approved would have stopped 25 lines and been right on 5 (its
-   three parts stop 12, 2 and 16, five lines twice; "H7 against the records", above). A narrower wording is proposed there.
+1. *Answered 2026-11-25:* the floor is there so the tutorial cannot be failed ("What the owner decided", item 20).
+2. *Answered 2026-11-25:* no. The first hunt goes through its motions (item 21).
+3. Whether a deposit or credit is a rule the game should have. Not answered. H9 builds none.
+4. *Answered 2026-11-24:* she does not stop the player again (item 10).
+5. *Answered 2026-11-24:* yes, row H11 (item 11), and the three ways onto the page are in it (item 14).
+6. *Answered 2026-11-25:* H7's narrower wording is approved (item 16).
 7. The owner's read of Maren's lines that f836 changed (data/world/mentor.yaml). No sentence of hers is new; a name is now put
    where a bracket or a fixed spell stood. The caster's first lesson line: 'cast fireball at the nearest wolf' is now 'cast
    [spell] at the nearest wolf', filled with the character's own spell. The support's first lesson line: its two "[ability]"
    are now one ability aimed at a foe and one aimed at oneself. A caster with no spell to aim at a foe hears the fighter's
    lesson lines. And one sentence the model is given as a fact when asked about commands, which she then says in her own
    words: "In a fight the player can also use an ability by name, for example 'use [ability]'."
-8. "You attack instead." Row H5 says a refused move costs no round. An ability, a taming, a binding or a whole-turn movement
-   (Shield Ally, Rally to Me) that the fight refuses shows its reason, then attacks in the player's name, and that attack is
-   the round (docs/design/33_audit_fix_plan/fight_abilities.md keeps this on purpose). f838 left it. Handing the turn back
-   would make every refusal in a fight cost nothing and leave the choice with the player; it is a rule change and it would
-   move the fight's recordings.
-9. Whether the stranger can still be met. With no second stop, a player who walks off at Maren's first two questions may
-   have no mentor for that game: no lessons in the first hunt, no draughts, no troll fight beside her. Proposed: she
-   stays where the game already puts her, and a player who speaks to her is asked her first question again. That is the
-   player's choice, not a stop. H4 builds the walking off either way; this decides whether it also builds the way back.
-   Not checked yet: whether today's game lets a player speak to her after she has walked off. H4's builder reads that
-   first.
+   Not answered.
+8. *Answered 2026-11-25:* "You attack instead." stays for now (item 17).
+9. *Answered 2026-11-25:* the stranger can be met again eventually, not in this step (item 15).
+10. Three tests write into the checkout's own saves folder ("Found on the way", below). Whether to mend them now as a
+    small feature of its own. Not answered.
 
 ## Found on the way, not this step's
 
+- A failed theft, pick_up or unlock is still named as done in a line that stood in part ("You took the breastplate, but you
+  never got to ..."): the step's done clause is said whatever came of the step. Since f839 the turn's record marks such a
+  step, so it could be named truly. The owner, 2026-11-25: "this is going to need a larger pass on how stealing gear works".
+  With that pass, not before.
 - A scenery pick_up of a thing the law's check would refuse (armor lifted off a rack) leaves no mark for H6's guard, because a
   place may supply a small thing (a stone to throw, by the owner's Q34) and the pick_up cannot tell the two apart. Two rules
   decide what a place supplies, the theft's (plausible_object) and the act ruling's needs. They should be one rule.

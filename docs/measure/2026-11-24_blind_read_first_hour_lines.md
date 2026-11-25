@@ -1,7 +1,9 @@
 # A blind read of the new lines for doc 42's step 1h (the first hour), 2026-11-24
 
-**For the owner's read. None of these lines is in the game.** Doc 46's rows H1, H2, H4, H8 and H9 need short lines the player
-reads that the game does not have. They were drafted in the voice of the lines the owner chose in f835, mixed with lines
+**Approved by the owner on 2026-11-25 ("These new readings are good"): the lines under "The lines as they now stand".
+None is in the game until its row is built; the two messages listed as not settled are not approved.**
+
+Doc 46's rows H1, H2, H4, H8 and H9 need short lines the player reads that the game does not have. They were drafted in the voice of the lines the owner chose in f835, mixed with lines
 already in the game, and given to readers who saw one sheet and nothing else, were not told which lines were new, and marked
 each H (reads human), A (reads AI) or U (cannot tell) with a reason. Maren's lines were shown with her character, as the owner
 asked for speech.
