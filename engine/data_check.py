@@ -908,6 +908,9 @@ def check() -> list[str]:
     need(all(isinstance(w, str) and len(w) >= 4 and w == w.lower() for w in _cd.I.get("function_words", [])),
          "interpret.yaml: function_words are lower case words of four letters or more (f709: shorter ones never count)")
     need(isinstance(_cd.I.get("audit_sees_whole_plan"), bool), "interpret.yaml audit_sees_whole_plan: true or false")   # (f843) the key
+    need(isinstance(_cd.I.get("before_a_called_name"), list) and _cd.I["before_a_called_name"]
+         and all(isinstance(w, str) and re.fullmatch(r"[a-z']+(?: [a-z']+)*", w) for w in _cd.I["before_a_called_name"]),
+         "interpret.yaml: before_a_called_name is a list of lower case words, the ones that may open a sentence before a called name (f841)")
     from engine import severity as _sv
     SVD = _sv.SV
     need(set(SVD.get("level") or {}) == {"light", "personal", "heavy"} and all(set(row) == {"self", "close", "known", "distant"}

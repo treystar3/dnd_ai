@@ -38,6 +38,13 @@ act_person_swap: {i: you, me: you, my: your, mine: yours, myself: yourself, we: 
 not_act_first: "^[a-z]*[^su']s$|^[a-z]{2,}ing$"
 answer_back_words: [there, that way, this way, that one, this one, the one, the other, the far one, the near one, either, both, it,
                     them, him, her, "yes", "no"]
+# (f841) Words that may open a sentence before a name called with no comma (engine/addressing.py): a greeting, thanks, apology, assent
+# or pause. The name counts only when it is set off after (the sentence ends, or a comma, colon, "!" or "?" follows), and the sentence
+# is then read as if the comma before the name were typed: "Thanks Maren" as "Thanks, Maren". No negation: "No Kennard, Raerei!" corrects.
+before_a_called_name: [hey, hi, hello, hullo, greetings, good morning, good evening, good afternoon, good day, good night, morning, evening,
+                       welcome, thanks, thank you, many thanks, cheers, sorry, apologies, my apologies, forgive me, pardon me, excuse me,
+                       please, goodbye, farewell, bye, "yes", yeah, yep, aye, ok, okay, alright, all right, right, sure, fine, very well,
+                       well, oh, ah, look, listen, wait, hold on]
 function_words: [with, from, into, onto, down, over, back, toward, towards, there, where, here, under, along, upon, about, above, below,
                  behind, beside, between, through, across, around, near, past, away, then, than, they, them, their, these, those, this,
                  that, what, when, while, which, your, yours, have, been, were, will, would, could, should, just, still, some, more,

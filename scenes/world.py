@@ -2645,7 +2645,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.resume_road()
             return True
         for ic in self.INTERCEPT_TABLE:                     # the intercepts, in their declared order (scenes/intercepts.py)
-            if getattr(self, ic.method)(text):
+            if getattr(self, ic.method)(text, **dict(ic.kw)):
                 if ic.after:
                     getattr(self, ic.after)()
                 console.debug(f"intercept: {ic.name} took the line")

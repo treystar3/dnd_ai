@@ -19,8 +19,12 @@ NAME = mentor.NAME
 class MentorActions:
     from scenes.intercepts import Intercept as _I
     INTERCEPTS = (_I("mentor_intercept", 20, "mentor_intercept", "her stepping in on a newcomer's first move in Parth"),
-                  _I("mentor_quoted", 60, "mentor_quoted_turn", "a line wholly in quotes said to her, as engine/addressing.py reads it"),
-                  _I("mentor_named", 70, "mentor_named_turn", "any other line said to her, as engine/addressing.py reads it"),
+                  _I("mentor_quoted", 60, "mentor_quoted_turn", "a line wholly in quotes said to her, as engine/addressing.py reads it",
+                     kw=(("forms", False),)),
+                  _I("mentor_named", 70, "mentor_named_turn", "any other line said to her, as engine/addressing.py reads it", kw=(("forms", False),)),
+                  # (f841) said to her only by f841's forms: taken after every rule that took lines before, the leaving last of those
+                  _I("mentor_quoted_late", 106, "mentor_quoted_turn", "a line wholly in quotes said to her only by f841's forms", kw=(("forms", True),)),
+                  _I("mentor_named_late", 107, "mentor_named_turn", "any other line said to her only by f841's forms", kw=(("forms", True),)),
                   _I("mentor_hunt", 90, "mentor_go_hunt", "setting out for the hunt with her"))
 
     def mentor_view(self, text: str = ""):
@@ -738,13 +742,15 @@ class MentorActions:
         mentor.set_stage(self.player, "invite")
         self.store.save_player(self.player)
 
-    def mentor_spoken_to(self, text: str, who: str) -> bool:
+    def mentor_spoken_to(self, text: str, who: str, forms: bool = True) -> bool:
         """(f840) Is the line of the character `who` hers to take ahead of the reader? She is with them (mentor_with), it is said to her
         (mentor_addressed), and it is only words, as a line to a hire is (words_only), with no step put to her; setting out on the hunt
         is the hunt's, and the fee at the clerk's desk the clerk's. Its handlers hand it the acting character."""
         if not self.mentor_with(who) or self.combat or not self.mentor_addressed(text, who):
             return False
         found = self.mentor_addresses(text, who)
+        if found.by_forms and not forms:
+            return False                                     # (f841) said to her only by f841's forms: taken after every rule that took lines before
         if not self.words_only(text, found, who) or self.mentor_sets_out(text, who):
             return False
         said = " ".join(a.said for a in found)
@@ -752,11 +758,11 @@ class MentorActions:
             return False                                     # (f840) a step put to her ("Maren, let's search for wolves"): the reader reads it
         return not (mentor.stage(self.player_of(who)) == "sign" and JOIN_WORDS.search(text.lower()))
 
-    def mentor_quoted_turn(self, text: str) -> bool:
+    def mentor_quoted_turn(self, text: str, forms: bool = True) -> bool:
         """A line said to her (mentor_spoken_to) that is wholly in quotes: she is told the words inside them."""
         said = text.strip()
         if not (len(said) > 2 and said[0] in "\"\u201c" and said[-1] in "\"\u201d"
-                and said.count(chr(34)) + said.count("\u201c") + said.count("\u201d") == 2 and self.mentor_spoken_to(said, self.acting)):
+                and said.count(chr(34)) + said.count("\u201c") + said.count("\u201d") == 2 and self.mentor_spoken_to(said, self.acting, forms)):
             return False
         from engine import clock
         self.advance(clock.TALK_MINUTES)
@@ -764,9 +770,9 @@ class MentorActions:
         self.mentor_talk(said[1:-1].strip())
         return True
 
-    def mentor_named_turn(self, text: str) -> bool:
+    def mentor_named_turn(self, text: str, forms: bool = True) -> bool:
         """Any other line said to her (mentor_spoken_to): she is told the line."""
-        if not self.mentor_spoken_to(text, self.acting):
+        if not self.mentor_spoken_to(text, self.acting, forms):
             return False
         from engine import clock
         self.advance(clock.TALK_MINUTES)
@@ -793,7 +799,8 @@ class MentorActions:
         going = re.search(r"\b(head|go|walk|travel|set (out|off)|off to|let'?s go|lets go|let us go|get going|(i am|i'm|im|we are|we're|am i|are we|are you) ready)\b", low)
         if not going or not ("greywood" in low or (mentor.named(text) or re.search(r"\blet'?s\b|\bready\b", low))):
             return False
-        if any(a.who != (addressing.PARTY,) and "maren" not in a.who for a in self.mentor_addresses(text, who)):
+        forms = self.mentor_addresses(text, who).by_forms           # (f841) said to another only by f841's forms: the hunt keeps the line
+        if not forms and any(a.who != (addressing.PARTY,) and "maren" not in a.who for a in self.mentor_addresses(text, who)):
             return False                                             # (f840) said to someone else here: theirs, as the reader reads it
         if re.search(r"\bwhen\b|\bwill (it|he|she|they)\b|\bready (yet|by|for)\b", low) and "greywood" not in low and "let" not in low:
             return False

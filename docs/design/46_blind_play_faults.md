@@ -366,9 +366,41 @@ first hunt played blind again by two testers, their claims checked against the r
     - *Six to sixteen hours awake by "wait"* heal at the rest rate; before, every span that long was a sleep.
     - *The second character's case* in the test is a pin, not doc 45 rule 8's form (the turn takes no other character's
       line yet), and the scene still holds one question slot, so the first character's line lets the second's question go.
+15. H3b as it was built (f841): what the three forms still read wrongly. Each is known, counted in
+    docs/play/2026-11-24_blind_six/h3b_counts.md, and left for the owner to accept or send back.
+    - "Thanks Raerei, heal received" gives a heal order: the order's word opens what is said, and nothing in the words
+      tells it from "heal me". So do "Thanks Raerei, healing me was great" and "Ok Raerei, heal received, now take wolf
+      1": one class, an order word opening the words but used as a noun or a gerund. Every other thanks or apology that
+      only mentions what a companion did gives none.
+    - The hire's talk is asked about the hire alone, so "Thanks Bram, Odly, let's go" is talk with Bram, where before it
+      was the reader's. And a deed in a line said to a hire is talk, as its typed-comma twin always was: "Sorry Bram, give
+      me the rope", "Thanks Bram, here is your share".
+    - "Hey Maren, clerk, listen" goes to the clerk alone. "Hey Maren what now", with nothing setting her name off, is not
+      said to her: the reader reads it.
+    - "Please guard!" is said to a guard standing there. "Stay on your toes, guard." is said to a royal guard when no
+      plain guard is present. A name that is also a word speaks to a person so named when one is there ("Will.",
+      "Thanks frank", "Oh grace!"). "Maren Holt." beside someone known only as "Holt" speaks to both.
+    - She is reached by her name by a character she never gave it to, as f840 reads her name ("Thanks Maren" from a
+      player who walked off).
+    - An order to a hire that opens on a word of the list and is not one of the party's own phrases is talk with the
+      hire, and no hold is made: "Okay Bram, wait here" and "Okay Bram, you stay here" are taken as talk with Bram, as
+      "Bram, wait here" always was. "Hey Bram, hold back here" is the party's order still. A hire's full name alone
+      ("Bram Voss.") is talk with him, where before it was the reader's.
 
 ## Found on the way, not this step's
 
+- An order is read from an order word anywhere in what is said to a companion, where the name is set off by a typed comma:
+  "Thanks, Kennard, you guarded me well" gives a guard order and "Sorry, Kennard, for not covering you" orders an attack. So
+  it was before f841, which keeps its own forms from doing the same and leaves the typed comma as it was. The opening-word
+  rule f841 uses could be the fight's for every addressed line; that changes lines read today and is a row of its own (f841).
+- The count of where the typed line is searched (tools/line_census.py) cannot follow a reading held in a variable, so two
+  callers ask addressing twice to stay counted (the fight's orders, the leaving). The census following the reading would let
+  each ask once (f841).
+- Words in quotes that tell someone the player is going walk the player out: '"Thanks Maren, I head out the north gate"' is
+  the leaving's, as it was before f841. Whether a quoted announcement is the deed or only talk about it is not settled (f841).
+- The intercept table's check at start-up (scenes/intercepts.py problems) does not check an entry's keyword arguments
+  (`kw`, f841) against its method, so a misspelt one fails only at the first line that reaches it. One line against the
+  method's signature would catch it at start-up (f841's fifth review).
 - tools/sim/gui_test.py failed in three of the last six full runs of the suite (f836's, f840's, f842's) and passed each time
   run again alone. Each time it is the same request, not a failing check: the oversize body sent to /prefs ("an oversize body
   is 413") dies with an aborted connection (WinError 10053) while the reply's status is being read. Most likely the window's

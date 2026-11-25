@@ -22,6 +22,7 @@ class Intercept:
     method: str                # the scene method: fn(text) -> bool, True when the line was taken and acted on
     note: str = ""             # what it takes, for anyone reading the table
     after: str = ""            # a scene method to run once it took the line
+    kw: tuple = ()             # (f841) keyword arguments the method is called with, as (name, value) pairs: ("forms", True)
 
 
 def gather(scene_class) -> tuple[Intercept, ...]:
@@ -51,4 +52,5 @@ def problems(scene_class) -> list[str]:
 
 
 def describe(scene_class) -> list[str]:
-    return [f"{i.order:>4}  {i.name:<18} {i.method}{(' -> ' + i.after) if i.after else ''}  {i.note}" for i in gather(scene_class)]
+    return [f"{i.order:>4}  {i.name:<18} {i.method}{''.join(f' {k}={v}' for k, v in i.kw)}{(' -> ' + i.after) if i.after else ''}  {i.note}"
+            for i in gather(scene_class)]

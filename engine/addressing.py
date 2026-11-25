@@ -9,12 +9,20 @@ begins with the whole party ("Everyone, hold back"). A name followed by how they
 is any name elsewhere ("behind Kennard's shield"). What the player says they do themself in the same words ("Kennard, take wolf 1 and
 I'll take wolf 0", "Kennard, I'll take wolf 1!") is cut off what is said to them and kept as the player's own (Address.mine).
 The names of the player's own abilities and gear are taken out of a line before a word in it is read for what it asks (without):
-"Guard Breaker" is a blow, "Shield Wall" a stance, never an order to guard (docs/design/21_play_faults_plan.md, B1)."""
+"Guard Breaker" is a blow, "Shield Wall" a stance, never an order to guard (docs/design/21_play_faults_plan.md, B1).
+(f841) A sentence that opens on a greeting, thanks, apology, assent or pause and then a name set off after it ("Thanks Maren", "Hey
+Maren, what now?") is read as if the comma before the name were typed; a role of more than one word is called by its last word
+set off by a comma ("Clerk, two rooms", "Thank you, Captain."), never alone; and a line that is a name and nothing more ("Smith.")
+is said to them, with nothing said."""
 from __future__ import annotations
 
 import re
 from typing import NamedTuple
 
+from engine import candidates
+
+BEFORE = "|".join(r"\s+".join(map(re.escape, w.split()))                       # (f841) words that may open a sentence before a called name
+                   for w in sorted(candidates.I.get("before_a_called_name") or [], key=len, reverse=True)) or "(?!x)x"
 PARTY = "*"                                          # who a line speaks to when it speaks to the whole party
 APOS, DASH, QUOTES = chr(0x2019), chr(0x2014), '"' + chr(0x201C) + chr(0x201D)
 GROUP = r"everyone|everybody|all of you|you all|y'all|party|team|you two|you both|you three|both of you|the both of you"
@@ -27,8 +35,8 @@ ASKED_OF = r"(?:who|what|where|when|why|how|if|whether|about|that|of)"   # (f650
 STATE = re.compile(r"^(?:is|was|isn't|wasn't|has|had|hasn't|looks|seems|lies|lay|stands there|sits|sat|stays down|groans|gasps|bleeds|'s)\b")
 FIRST = (r"(?:i'll|i will|i shall|let me|myself|i(?!'m|'d|'ve)\s+(?!need\b|want\b|would\b|am\b|was\b|have\b|had\b|can'?t\b|cannot\b|"
          r"must\b|think\b|know\b|see\b|hope\b|beg\b|told\b|said\b|mean\b)\w+)")     # the player doing a thing; "I'm done for", "I need you to" are said
-MINE = re.compile(rf"\s*(?:,\s*)?\b(?:and|while|then|so|but|as)\s+(?=(?:then\s+)?{FIRST})|,\s*(?=(?:then\s+)?{FIRST})")
-BACK = re.compile(rf",\s*(?!(?:and\s+|then\s+)?{FIRST})")             # where the words to the companion start again after the player's part
+MINE = re.compile(rf"\s*(?:,\s*)?\b(?:and|while|then|so|now|but|as)\s+(?=(?:then\s+)?{FIRST})|,\s*(?=(?:then\s+|now\s+)?{FIRST})")   # (f841) "now I" too
+BACK = re.compile(rf",\s*(?!(?:and\s+|then\s+|now\s+)?{FIRST})")             # where the words to the companion start again after the player's part
 
 
 class Address(NamedTuple):
@@ -36,6 +44,13 @@ class Address(NamedTuple):
     said: str                                        # what is said to them, lowered
     clause: str                                      # the clause it is said in, as typed
     mine: str                                        # what the player says they do themself in it ('' when nothing)
+
+
+class Reading(list):
+    """(f841) The addresses of a line, in order. by_forms: read only through f841's forms (as typed it spoke to no one). A caller that
+    gives an order or an instruction from what is said gives it then only where its word opens the words said (opened): "Thanks
+    Kennard, guard me" orders, "Thanks Raerei, that heal saved me" does not."""
+    by_forms = False                                 # (f841) it rides on the list returned: a caller that filters into a new list loses it
 
 
 class Part(NamedTuple):
@@ -71,6 +86,53 @@ def _alt(forms, called: bool = False) -> str:
     return "|".join(re.escape(f) for f in sorted({f.lower().replace(APOS, "'") for f in pick}, key=len, reverse=True))
 
 
+def _heads(people: dict) -> dict:
+    """(f841) {id: [the last word of a role of theirs]}: a role of more than one word ("~guild clerk"), when that word fits no one else
+    here (no other role's last word, no other's form). Called only when a comma sets it off ("Clerk, two rooms", "Thank you, Captain.")."""
+    heads, owned = {}, {}
+    for pid, forms in people.items():
+        for f in forms:
+            low = (f or "").lower().replace(APOS, "'")
+            owned.setdefault(re.sub(r"^(?:~|the\s+)", "", low), set()).add(pid)
+            if low.startswith("~") and len(low[1:].split()) > 1:
+                heads.setdefault(low[1:].split()[-1], set()).add(pid)
+    out = {}
+    for word, pids in heads.items():
+        if len(pids) == 1 and not owned.get(word, set()) - pids:
+            out.setdefault(next(iter(pids)), []).append(word)
+    return out
+
+
+def _set_off(low: str, names: str, every: str, heads: str, not_them: str) -> str:
+    """(f841) A word of the list, then a name set off after it (the sentence ends, or a comma, "!" or "?" follows): the same words with
+    the comma before the name typed ("thanks maren" as "thanks, maren"); after a colon, the words after it said to them as "Kennard:
+    hold back" is ("hey kennard: hold back" as "hey, kennard, hold back"). A role's last word only when a comma and more words follow.
+    Never when another part of the sentence opens on someone here ("Thanks Raerei, Kennard guard her"; a word only called counts there
+    when it is set off, "..., guard!"): two people spoken to in one sentence are the reader's. Anything else is left as typed: "Thanks Maren for the help" and "Sorry Kennard got hurt" are no one's."""
+    foe = rf"(?!(?:{not_them})(?![\w']))" if not_them else ""
+    called = "|".join(x for x in (every, heads) if x)
+    alone = rf"(?!.*[,:;]\s*{LEAD}(?:(?:{names}|{GROUP})(?![\w'])|(?:{called})\s*(?:[,:;!?.]|$)))"     # no other part opens on someone here
+    role = rf"|(?:{heads}){alone}\s*,\s*\S.*" if heads else ""
+    m = re.match(rf"^({LEAD}(?:{BEFORE}))\s+(?:{foe}((?:{every})(?:\s*(?:,|and|,\s*and)\s*(?:{every}))*)(?![\w']){alone}(\s*[,:!?].*|[\s.!?]*){role})$", low)
+    if not m:
+        return low
+    if (m.group(3) or "").lstrip().startswith(":"):
+        return f"{m.group(1)}, {m.group(2)}, {m.group(3).lstrip()[1:].strip()}"
+    return f"{m.group(1)},{low[m.end(1):]}"
+
+
+BEFORE_WORDS = {" ".join(w.split()) for w in candidates.I.get("before_a_called_name") or []}
+
+
+def opened(said: str) -> str:
+    """(f841) The words said to someone with an opening word of the list set aside, as f841's forms put it before them ("thanks, ...")."""
+    head, comma, rest = said.partition(",")
+    lead = " ".join(head.split())
+    for w in ("and ", "now ", "then ", "so "):
+        lead = lead[len(w):] if lead.startswith(w) else lead
+    return rest.strip() if comma and lead in BEFORE_WORDS else ("" if lead in BEFORE_WORDS and not comma else said)
+
+
 def _split_mine(said: str) -> tuple[str, str]:
     """What is said to them, and what the player says they do themself in the same words: from "and I", "while I" or a comma before
     an "I", up to where the words to them start again ("Kennard, while I strike wolf 0, take wolf 1")."""
@@ -86,15 +148,30 @@ def _split_mine(said: str) -> tuple[str, str]:
     return (said[:said_end] + (", " if said[:said_end].strip() and rest else "") + rest).strip(" ,"), said[start:end]
 
 
-def addressed(text: str, people: dict, others=(), asks=None) -> list[Address]:
+def as_typed(text: str, people: dict, others=(), asks=None) -> list[Address]:
+    """(f841) Who the line speaks to read as typed, without the forms f841 adds."""
+    return addressed(text, people, others, asks, more=False)
+
+
+def addressed(text: str, people: dict, others=(), asks=None, more=None) -> list[Address]:
     """Each clause of the line that speaks to someone. people: {id: [the forms of their name, the full name first]}. others: names
     that are not these people however they begin ("Wolf 1" when a companion is called Wolf). asks: whether words ask a companion
     something (the fight's order words); a sentence that asks, after one said to someone, is said to them too ("Kennard, I'm hurt.
-    Cover me!")."""
+    Cover me!"). (f841) Read as typed first; only when as typed it speaks to no one, by the forms f841 reads (more): a name set off
+    after a greeting with no comma, a role's last word, a line that is a name and nothing more."""
+    if more is None:
+        found = addressed(text, people, others, asks, more=False)
+        if found:
+            return found
+        found = addressed(text, people, others, asks, more=True)
+        found.by_forms = bool(found)
+        return found
+    roles = _heads(people) if more else {}
+    hcalls = "|".join(re.escape(w) for w in sorted({w for ws in roles.values() for w in ws}, key=len, reverse=True))
     names = "|".join(f"(?:{_alt(f)})" for f in people.values() if _alt(f))
     calls = "|".join(f"(?:{_alt(f, True)})" for f in people.values() if _alt(f, True))
     if not names and not calls:
-        return []
+        return Reading()
     names = names or "(?!x)x"
     every = "|".join(x for x in (names, calls) if x)                    # a name, or one only called
     many = rf"(?:{every})(?:\s*(?:,|and|,\s*and)\s*(?:{every}))*"
@@ -105,13 +182,20 @@ def addressed(text: str, people: dict, others=(), asks=None) -> list[Address]:
         alt = lambda forms: "|".join(x for x in (_alt(forms), _alt(forms, True)) if x)
         return tuple(pid for pid, forms in people.items() if alt(forms) and re.search(rf"(?<![\w'])(?:{alt(forms)})(?![\w'])", s))
 
-    out, waiting, carry, last_quote = [], None, None, None
+    def head_of(s: str) -> tuple:
+        return tuple(pid for pid, ws in roles.items() if s in ws)
+
+    whole = (text or "").replace(APOS, "'").strip().strip(QUOTES).strip()
+    out, waiting, carry, last_quote = Reading(), None, None, None
     for clause, quoted in _parts(text):
         low = " ".join(clause.lower().split())
         foe_first = bool(not_them and re.match(rf"^{LEAD}(?:{not_them})(?![\w'])", low))    # "Wolf 1 is on me": the foe, not a companion
+        low = low if foe_first or not more else _set_off(low, names, every, hcalls, not_them)
         alone = None if foe_first else (re.match(rf"^{LEAD}({many})[\s,:;!.{DASH}-]*$", low) or re.match(rf"^{LEAD}({GROUP})[\s,:;!.]*$", low))
         if alone:                                         # a name said alone: the words that follow are to them
             waiting = who_in(alone.group(1)) or (PARTY,)
+            if more and clause == whole and waiting != (PARTY,) and alone.start(1) == 0:
+                out.append(Address(waiting, "", clause, ""))   # (f841) a line that is a name and nothing more ("Smith."): said to them
             continue
         found, quote = None, None
         m = None if foe_first else re.match(rf"^{LEAD}((?:{names}))(?![\w'])([\s,:;!{DASH}-]*)(.*)$", low)
@@ -128,9 +212,10 @@ def addressed(text: str, people: dict, others=(), asks=None) -> list[Address]:
                 said = joined.group(2)
             found = (who_in(" , ".join(heads)), said)
         if found is None and calls and not foe_first:     # (f650) a name only called: "Guard, who do you serve?", never "Guard the gate"
-            m = re.match(rf"^{LEAD}((?:{calls}))\s*[,:;!]\s*(.+)$", low)
+            role = rf"|((?:{hcalls}))\s*,(?=\s*\S)" if hcalls else ""     # (f841) a role's last word, a comma and more words: "Clerk, two rooms"
+            m = re.match(rf"^{LEAD}(?:((?:{calls}))\s*[,:;!]{role})\s*(.+)$", low)
             if m:
-                found = (who_in(m.group(1)), m.group(2))
+                found = (who_in(m.group(1)) if m.group(1) else head_of(m.group(2)), m.group(m.re.groups))
         if found is None:
             telling = rf"^{TELLING}({told})(?![\w'])\s*(?:(?:to\b|:|,)\s*(.*?)|({ASKED_OF}\b.*?|(?!to\b)\w.*?))?[\s.!;?]*$"
             lead = next((x for x in re.finditer(r"\s*,?\s+and\s+", low) if re.match(r"^i\s", low) and re.match(telling, low[x.end():])), None)
@@ -145,13 +230,16 @@ def addressed(text: str, people: dict, others=(), asks=None) -> list[Address]:
                 asked = m.group(3) if m.re.groups >= 3 else None
                 found = (who_in(m.group(1)), said, asked, before)     # asked of ("if she is hurt"): nothing to do, the player's part kept
         if found is None:
-            m = re.match(rf"^(.*?\S)\s*,\s*({many})\s*,\s*(.*)$", low)
-            if m and not STATE.match(m.group(3)):
-                found = (who_in(m.group(2)), f"{m.group(1)}, {m.group(3)}")
+            role = rf"|({hcalls})\s*,\s*(\S.*)" if hcalls else ""         # (f841) ...or in the middle: "Hey, clerk, two rooms"
+            m = re.match(rf"^(.*?\S)\s*,\s*(?:({many})\s*,\s*(.*){role})$", low)
+            rest = m and (m.group(3) if m.group(2) is not None else m.group(5))
+            if m and not STATE.match(rest):
+                found = (who_in(m.group(2)) if m.group(2) is not None else head_of(m.group(4)), f"{m.group(1)}, {rest}")
         if found is None:
-            m = re.match(rf"^(.*\S)\s*,\s*({many})\s*[.!?]*$", low)
+            role = rf"|{hcalls}" if hcalls else ""         # (f841) ...or ending it after a comma: "Thank you, Captain."
+            m = re.match(rf"^(.*\S)\s*,\s*((?:{many}){role})\s*[.!?]*$", low)
             if m:
-                found = (who_in(m.group(2)), m.group(1))
+                found = (who_in(m.group(2)) or head_of(m.group(2)), m.group(1))
         if found is None:
             m = re.match(rf"^{LEAD}(?:{GROUP})\b[\s,:;!]*(.*)$", low)
             if m and m.group(1):

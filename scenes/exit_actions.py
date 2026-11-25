@@ -66,7 +66,10 @@ class ExitActions:
         """(f654) The line less the words said to someone here ("I tell the guard the road north is clear"): the clauses said to no one,
         and the player's own part of those said to someone ("I tell Hollis goodbye and head out the north gate")."""
         from engine import addressing
+        forms = addressing.addressed(text or "", self.addressees_here()).by_forms       # (f841) asked apart: the line census follows clauses only from a call looped directly
         spoken = {a.clause: a.mine for a in addressing.addressed(text or "", self.addressees_here())}
+        if forms:
+            spoken = {}                                  # (f841) said to someone only by f841's forms: the line whole, as the leaving read it before
         return " . ".join(spoken.get(c, c) for c in addressing.clauses(text or "") if spoken.get(c, c))
 
     def goroad_click(self, text: str, back_to: str = "places") -> None:

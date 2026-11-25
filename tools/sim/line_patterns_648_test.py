@@ -132,16 +132,18 @@ CENSUS = {
     "scenes/trial_actions.py": 5, "scenes/world.py": 36,
 }
 RAISED = {                 # {file: (how many more, "fNNN: the guard it adds over the line, and why")}
-    "engine/addressing.py": (24, "f649: who a line speaks to, read from where a name stands: it replaces the fight's searches for a name "
+    "engine/addressing.py": (25, "f649: who a line speaks to, read from where a name stands: it replaces the fight's searches for a name "
                                  "anywhere (combat_scene 21 to 18), and what the orders read is now only what is said to someone; "
                                  "f650: one more, a trade only when called; f653's reader sees seven more of its own places (a list or a "
-                                 "choice holding the line); f654: four more, the player's own deed before a telling ('I charge and tell')"),
+                                 "choice holding the line); f654: four more, the player's own deed before a telling ('I charge and tell'); "
+                                 "f841: one more, a name set off after a greeting or assent with no comma ('Thanks Maren')"),
     "scenes/world.py": (2, "f656: the time of day a rest is asked until ('till dawn'), read once for the rest a line or a room asks for; "
                            "f685: the creature a blow or a spell is aimed at, read from the line's words when the reading's target names none"),
     "scenes/arc_actions.py": (1, "f657: a blow at a foe who yielded, by the action table's verbs and the acting character's own abilities"),
-    "scenes/party_actions.py": (6, "f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "
+    "scenes/party_actions.py": (7, "f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "
                                    "a speech tag is not one); f708: a place walked to, its whole name after to / toward / for, in a line "
-                                   "that is no question, is a step and never a reply to a hire (named or the one who spoke last)"),
+                                   "that is no question, is a step and never a reply to a hire (named or the one who spoke last); "
+                                   "f841: one more, a tending asked in a line read by f841's forms, taken only where it opens the words to the hire"),
     "scenes/inventory_actions.py": (2, "f660: coin handed over read for the deed with a price it is for (the words that name the fee)"),
     "scenes/pastime_actions.py": (3, "f660: a haggle that only asks (a question with no word of buying) is a word with the seller, not a purchase"),
     "engine/clock.py": (4, "f687: the clock hour a wait is asked until ('until eight in the morning'), read once for the wait; "

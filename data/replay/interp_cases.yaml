@@ -1717,3 +1717,37 @@
   plan: [{kind: talk, target: mald_marhurst, speech: "Hey, you with the dented kettle! What's the best piece of gear on your cart and what do you want for it?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: mald_marhurst}, not_by: [mentor_quoted, mentor_named]}
   note: "t6 #14: handled_by mentor_quoted, Maren answered; for the tinker, meant by a description (the reader's to find)"
+
+# ---- (f841) a line said to someone only by f841's forms (a name set off after a greeting or an assent, no comma before it) is taken
+# by a late entry of its own, after every intercept that took lines before: here each acts, and each is held off by the rule that
+# took the line before f841 (scenes/intercepts.py; doc 46 row H3b)
+- name: a_hire_thanked_without_a_comma_is_theirs_late
+  text: "Thanks Bram, that was close"
+  scene: {place: trading_square, party: [{name: Bram Voss}]}
+  expect: {handled_by: hire_late}
+  note: "(f841) a thanks to the hire, the name set off: the hire's talk, in its late entry (before f841 the reader's)"
+- name: a_hire_thanked_on_the_way_out_is_the_leaving
+  text: "Thanks Bram, off to the north gate"
+  scene: {place: trading_square, party: [{name: Bram Voss}]}
+  expect: {handled_by: exit, not_by: [hire_late]}
+  note: "(f841) the leaving took it before f841 and takes it still: the late entry never takes a line from a rule that took it"
+- name: maren_thanked_without_a_comma_is_hers_late
+  text: "Thanks Maren!"
+  scene: {place: trading_square, mentor_stage: invite}
+  expect: {handled_by: mentor_named_late}
+  note: "(f841) her name set off after a thanks: hers, in her late entry (before f841 the reader's)"
+- name: maren_thanked_on_the_way_out_is_the_leaving
+  text: "Thanks Maren, off to the north gate"
+  scene: {place: trading_square, mentor_stage: invite}
+  expect: {handled_by: exit, not_by: [mentor_named_late]}
+  note: "(f841) the leaving took it before f841 and takes it still"
+- name: maren_thanked_in_quotes_without_a_comma_is_hers_late
+  text: '"Thanks Maren!"'
+  scene: {place: trading_square, mentor_stage: invite}
+  expect: {handled_by: mentor_quoted_late}
+  note: "(f841) words in quotes, her name set off after a thanks: hers, in her late entry (before f841 the reader's)"
+- name: maren_thanked_in_quotes_setting_out_is_the_hunt
+  text: '"Thanks Maren, let''s go"'
+  scene: {place: trading_square, mentor_stage: hunt}
+  expect: {handled_by: mentor_hunt, moves: [greywood], not_by: [mentor_quoted_late]}
+  note: "(f841) on the hunt, setting out with her: the hunt took it before f841 and takes it still"

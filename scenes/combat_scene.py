@@ -556,8 +556,9 @@ class CombatScene:
         not given; of the rest the first in the line is. A line that only says what not to do gives the other thing (stop healing: fight)."""
         return self.order_at(low)[0]
 
-    def order_at(self, low: str) -> tuple[str, int]:
-        """(f649) The order the words give (order_kind) and where its word ends, so whom it is for is read from what follows the word."""
+    def order_at(self, low: str, opening: bool = False) -> tuple[str, int]:
+        """(f649) The order the words give (order_kind) and where its word ends, so whom it is for is read from what follows the word.
+        (f841) opening: only an order whose word opens the words ("guard me", never "you guarded me well")."""
         import re
         hits = []
         for k, pat in self.ORDER_WORDS:
@@ -565,6 +566,8 @@ class CombatScene:
                 start = max(low.rfind(c, 0, m.start()) for c in (",", ";", ".", " but ", " then ", " and ", " instead"))
                 ends = [i for i in (low.find(c, m.end()) for c in (",", ";", ".", " but ", " then ", " and ")) if i >= 0]
                 before, after = low[max(0, start):m.start()], low[m.end():min(ends) if ends else len(low)]
+                if opening and low[:m.start()].strip():
+                    continue
                 hits.append((m.start(), k, bool(re.search(self.NOT, before)) or bool(re.search(r"\b(anymore|any more|no longer)\b", after)), m.end()))
         plain = sorted(h for h in hits if not h[2])
         if plain:                                            # whom: after the last word of that order ("needs healing, heal him")
@@ -589,12 +592,15 @@ class CombatScene:
         people = self.addressees(allies)
         line = addressing.without(text, self.own_names()).replace(addressing.APOS, "'")
         out = []
-        for who, said, clause, _mine in addressing.addressed(line, people, others=[e.name for e in self.fight.enemies()],
-                                                             asks=lambda s: bool(self.order_kind(f" {s} "))):
+        foes, asks = [e.name for e in self.fight.enemies()], (lambda s: bool(self.order_kind(f" {s} ")))
+        forms = addressing.addressed(line, people, others=foes, asks=asks).by_forms     # (f841) asked apart: the line census follows said only from a call looped directly
+        for who, said, clause, _mine in addressing.addressed(line, people, others=foes, asks=asks):
             if "?" in clause:                                # a question is for talking, not an order
                 continue
+            if forms:                                        # (f841) read by f841's forms: only an order its word opens
+                said = addressing.opened(said)
             low = " " + said + " "
-            kind, end = self.order_at(low)
+            kind, end = self.order_at(low, opening=forms)
             if not kind:
                 continue
             told = allies if who == (addressing.PARTY,) else [a for a in allies if a.id in who]

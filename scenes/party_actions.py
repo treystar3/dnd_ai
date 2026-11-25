@@ -49,7 +49,8 @@ def keyword_party(text: str) -> str | None:
 class PartyActions:
     from scenes.intercepts import Intercept as _I
     INTERCEPTS = (_I("party", 40, "party_turn", "hiring and directing the party, and a friend asked along"),
-                  _I("hire", 80, "hire_turn", "a line said to a hire by name, or going on with the one who spoke last"))
+                  _I("hire", 80, "hire_turn", "a line said to a hire by name, or going on with the one who spoke last", kw=(("forms", False),)),
+                  _I("hire_late", 108, "hire_turn", "a line said to a hire only by f841's forms", kw=(("forms", True),)))
 
     # ---------- when the guild will send help ----------
 
@@ -527,9 +528,9 @@ class PartyActions:
         from engine import mentor
         return mentor.addresses(text, npc)
 
-    def hire_turn(self, text: str) -> bool:
+    def hire_turn(self, text: str, forms: bool = True) -> bool:
         """A line said to one of the hires: named with no action in it, or going on with the one who spoke last turn."""
-        m = self.hire_wants_talk(text)
+        m = self.hire_wants_talk(text, forms)
         if not m:
             return False
         self.advance(clock.TALK_MINUTES)
@@ -538,7 +539,7 @@ class PartyActions:
         self.hire_talk(m, text)
         return True
 
-    def hire_wants_talk(self, text: str) -> dict | None:
+    def hire_wants_talk(self, text: str, forms: bool = True) -> dict | None:
         if self.combat or text.lstrip().startswith(("#", "/")):
             return None
         m = self.hire_named(text)
@@ -547,9 +548,16 @@ class PartyActions:
         from engine import addressing
         first = m["name"].split()[0].lower()
         low = text.strip().lower()
-        found = [a for a in addressing.addressed(text, {m["id"]: [m["name"].lower(), first]}) if m["id"] in a.who]
-        if not found and not re.fullmatch(rf"\W*{re.escape(first)}\W*", low):
+        reading = addressing.addressed(text, {m["id"]: [m["name"].lower(), first]})
+        found = [a for a in reading if m["id"] in a.who]
+        bare = re.fullmatch(rf"\W*{re.escape(first)}\W*", low)
+        if reading.by_forms and not forms and not bare:
+            return None                                  # (f841) said to them only by f841's forms: taken after every rule that took lines before
+        if not found and not bare:
             return None                                  # (f654) named, not spoken to: "Raerei is still white as a sheet. We sit..."
+        ask = self.HEAL_ASK.search(text) if reading.by_forms else None
+        if ask and not any(self.HEAL_ASK.match(addressing.opened(a.said)) for a in found):
+            return None                                  # (f841) read by f841's forms, a tending asked only where its words open what is said
         return m if self.words_only(text, found) else None
 
     def words_only(self, text: str, found: list, who: str = "") -> bool:
@@ -911,7 +919,8 @@ class PartyActions:
         party = [m for m in self.player_of(self.acting).party if m.get("name") and m.get("active", True) and not m.get("tutorial")]
         people = {m["id"]: [m["name"].lower(), m["name"].split()[0].lower()] for m in party}
         found = addressing.addressed(text or "", people)
-        said = {w for a in found for w in a.who if w != addressing.PARTY}
+        said = {w for a in found for w in a.who if w != addressing.PARTY      # (f841) read by f841's forms: only where a party order opens the words
+                and (not found.by_forms or any(addressing.opened(a.said).startswith(k) for _, ks in KEYWORDS for k in ks))}
         if said:
             return [m for m in party if m["id"] in said]
         if any(a.who == (addressing.PARTY,) and not re.search(r"\b(else|rest|others)\b", a.clause.lower()) for a in found):

@@ -27,6 +27,11 @@ Held here, for every line typed while she is with the player, not the sixteen al
   told to the other;
 - the second character made the scene's own (not a rule 8 case): typed lines through the real intercepts and on_talk, to her, to the
   clerk by a name only they know, and an unaddressed talk under the rule above, each kept on that record and not the first's;
+- (f841) addressing's forms with no comma, through her caller in the square with the tinker there: "thanks maren", "Thanks Maren!",
+  "Hey Maren, what now?", "Okay Maren. What's next?" are hers ahead of the reader; "Hey Maren what now" is not (the reader's, and
+  the talk's own rule); a line that only speaks of her is not, nor a step told to her ("I tell Maren to wait") ahead of the reader; "Thanks Maren, tinker, ..." is the tinker's;
+  "Thanks Maren, now I head for the board" is the reader's, she thanked and the walk made; her name is hers while she is a stranger;
+  a line the leaving took before ("Thanks Maren, off to the north gate") stays the leaving's; and for the second character beside the first, "Thanks Maren!" is hers for the one she is with and not for the other;
 - the mark of the player's talk to her is one key behind one constant (mentor.TALKED); a save holding the older mark last_voice
   is brought to version 18 by the step v18 (storage/migrations.py), with a backup, the key gone and the mark unset.
 Run: python tools/sim/mentor_addressed_840_test.py"""
@@ -312,6 +317,71 @@ stand(ws, "street")
 quiet(ws)
 took, told, partner = play(ws, "Where next?", [A(kind="talk", target="maren", speech="Where next?")])
 check("a talk the reader aims at her is hers", told == ["Where next?"], (told, partner))
+
+# ---- (f841) the forms addressing reads with no comma, through her caller: the tinker here, no talk to her before
+TINKER = [A(kind="talk", target="mald_marhurst", speech="x")]        # the reader, stubbed, naming the tinker, as the probe of f840 found
+for text in ("thanks maren", "Thanks Maren!", "Hey Maren, what now?", "Okay Maren. What's next?"):
+    stand(ws, "square")
+    quiet(ws)
+    check(f"(f841) {text!r} is said to her", asked(text, ws.acting) is True)
+    took, told, partner = play(ws, text, TINKER)
+    check("...and she takes it ahead of the reader (her late entry, mentor_named_late), told the line; the tinker does not answer",
+          took == "mentor_named_late" and told == [text]
+          and partner != "mald_marhurst", (took, told, partner))
+stand(ws, "square")
+quiet(ws)
+first = ws.present[0].id
+text = "Hey Maren what now"
+check("(f841) 'Hey Maren what now', nothing setting her name off, is not said to her", asked(text, ws.acting) is False)
+took, told, partner = play(ws, text, [A(kind="talk", target="", speech=text)])
+check("...the reader reads it; naming no one, the talk's own rule gives it to the first one here, not to her", took == "interpret" and not told
+      and partner == first, (took, told, partner))
+took, told, partner = play(ws, text, [A(kind="talk", target="maren", speech=text)])
+check("...and when the reader names her, she answers", took == "interpret" and told == [text], (took, told))
+stand(ws, "square")
+quiet(ws)
+text = "Thanks to Maren we lived"
+took, told, partner = play(ws, text, [A(kind="talk", target="", speech=text)])
+check(f"(f841) a line that only speaks of her is not hers: {text!r}", asked(text, ws.acting) is False and took == "interpret" and not told,
+      (took, told, partner))
+stand(ws, "square")
+quiet(ws)
+text = "I tell Maren to wait"
+check("(f841) 'I tell Maren to wait' is said to her as typed, as before f841 (a telling), with a step put to her",
+      [(a.who, a.said) for a in ws.mentor_addresses(text, ws.acting)] == [(("maren",), "wait")])
+took, told, partner = play(ws, text, [A(kind="wait", summary="waiting")])
+check("...so not taken by her ahead of the reader: the reader reads the step", took == "interpret" and not told, (took, told, partner))
+stand(ws, "square")
+quiet(ws)
+text = "Thanks Maren, tinker, how much for the kettle?"
+check("(f841) a line that calls her and the tinker reads as typed: the tinker's, not hers", asked(text, ws.acting) is False
+      and [a.who for a in ws.mentor_addresses(text, ws.acting)] == [("mald_marhurst",)], ws.mentor_addresses(text, ws.acting))
+took, told, partner = play(ws, text, [A(kind="talk", target="mald_marhurst", speech="how much for the kettle?")])
+check("...the reader reads it and the tinker answers; she is told nothing", took == "interpret" and not told and partner == "mald_marhurst",
+      (took, told, partner))
+stand(ws, "square")
+quiet(ws)
+text = "Thanks Maren, now I head for the board"
+got = [(a.who, a.said, a.mine) for a in ws.mentor_addresses(text, ws.acting)]
+check("(f841) 'Thanks Maren, now I head for the board': the thanks is hers, the going the player's own", got == [(("maren",), "thanks", "I head for the board")], got)
+took, told, partner = play(ws, text, [A(kind="talk", target="maren", speech="Thanks Maren"), A(kind="move", destination="guild_house", summary="heading for the board")])
+check("...not taken by her ahead of the reader: the reader reads both, she is thanked and the walk is made", took == "interpret"
+      and told == ["Thanks Maren"] and ws.player.location == "guild_house", (took, told, ws.player.location))
+stand(ws, "square")
+quiet(ws)
+ws.player.mentor["introduced"] = False                 # she let go before giving her name: a stranger to this character (f833's walk-off)
+check("(f841) while she has not given her name, her forms are her name all the same (mentor_actions FORMS)",
+      ws.FORMS == ["maren holt", "maren"] and ws.mentor_with(ws.acting))
+took, told, partner = play(ws, "Thanks Maren", TINKER)
+check("...so 'Thanks Maren' from one never given it is hers, as f840's rule reads her name", took == "mentor_named_late" and told == ["Thanks Maren"],
+      (took, told, partner))
+ws.player.mentor["introduced"] = True
+stand(ws, "square")
+quiet(ws)
+text = "Thanks Maren, off to the north gate"
+took, told, partner = play(ws, text, TINKER)
+check("(f841) said to her only by the forms, a line the leaving took before f841 is still the leaving's: she takes it after every such rule",
+      took == "exit" and not told, (took, told))
 g.close()
 
 # ---- her reminder: once a place after its wait, never in the guild hall, in the acting character's own record, capped from data
@@ -422,6 +492,8 @@ mentor.set_stage(other, "invite")
 check("rule 8: she is with the second (invite) and not with the first (not met)", ws.mentor_with("vessa") is True and ws.mentor_with(ws.acting) is False)
 check("...so the second's line to her is hers ahead of the reader, and the same line of the first's is not",
       ws.mentor_spoken_to("Maren, what now?", "vessa") is True and ws.mentor_spoken_to("Maren, what now?", ws.acting) is False)
+check("...and so with her name and no comma (f841): 'Thanks Maren!' is hers for the second and not for the first",
+      ws.mentor_spoken_to("Thanks Maren!", "vessa") is True and ws.mentor_spoken_to("Thanks Maren!", ws.acting) is False)
 got = [a.who for a in ws.mentor_addresses(text, "vessa")]
 check("...the clauses of the second's line are read with the names the second knows: the clerk's", got == [("rosalisa_hill",)], got)
 check("...and with the first's, the same line calls no one", [a.who for a in ws.mentor_addresses(text, ws.acting)] == [])
