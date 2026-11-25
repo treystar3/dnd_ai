@@ -450,10 +450,7 @@ class FightService:
         elif intent.kind == "defend":
             combat.act_defend(f, p)
         elif intent.kind == "interpose":
-            ward = next((a for a in f.allies() if a.id == intent.target), None) or \
-                next((a for a in f.allies() if intent.target and intent.target.lower() in a.name.lower()), None) or \
-                min(f.allies(), key=lambda a: a.hp / max(1, a.max_hp), default=None)
-            combat.act_interpose(f, p, ward)
+            combat.act_interpose(f, p, self.ward_for(f, intent, p))
         elif intent.kind == "flee":
             if f.mentor_troll:                             # the scripted troll: the attempt is made, and it fails, in her words
                 combat.act_flee_blocked(f, mentor_rules.line_from(self.player, mentor_rules.M["troll_combat"]["run_fail"], self.now()), p)
@@ -499,9 +496,32 @@ class FightService:
         p = f.get(fid)
         return combat.turn_ahead(f, fid, self.dice, again=bool(p is not None and p.counters.get("acting_again")))
 
+    @staticmethod
+    def ward_for(f: combat.Combat, intent: RoundIntent, p):
+        """The ally fighter p's interpose is for: the one named, by id or name, wherever they stand; else the most hurt of those p can
+        shield; None when there is none."""
+        return next((a for a in f.allies() if a.id == intent.target), None) or \
+            next((a for a in f.allies() if intent.target and intent.target.lower() in a.name.lower()), None) or \
+            min((a for a in f.allies() if combat.can_shield(p, a)), key=lambda a: a.hp / max(1, a.max_hp), default=None)
+
+    def unshielded(self, f: combat.Combat, intent: RoundIntent) -> str:
+        """(f838) Why an interpose cannot be made, asked of the turn as it will begin (Shield Ally's words); '' when it can."""
+        from engine import movement
+        p = (f.get(intent.actor) if intent.actor else None) or f.player
+        if p is None:
+            return ""
+        ahead = self.turn_ahead(f, p.id)
+        begun = ahead.fight if not ahead.lost else None
+        if begun is None:
+            return ""
+        me = begun.get(p.id)
+        return "" if combat.can_shield(me, self.ward_for(begun, intent, me)) else movement.NO_ALLY_NEAR
+
     def refused(self, f: combat.Combat, intent: RoundIntent) -> str:
         """(f814) Why the acting fighter cannot make this move as its action, asked of the turn as it will begin; '' when it can or may."""
         from engine import ways
+        if intent.kind == "interpose":
+            return self.unshielded(f, intent)
         if intent.kind != "move" or intent.movement:
             return ""
         p = (f.get(intent.actor) if intent.actor else None) or f.player

@@ -954,20 +954,23 @@ class CombatScene:
 
     def narrate_round_now(self, text: str, place: str | None = None, when: str | None = None) -> None:
         f = self.fight
+        events = list(f.story)
+        if not events:                                           # (f838) nothing happened: no telling is asked; the notes stand alone
+            return
         p = f.player
         foes, gone = self.foes_now()
         you = combat.condition(p) + (", up on high ground" if "elevated" in p.position_tags else "")
         from engine import battlefield as bfm, voice_rules
-        boss = any(e.boss for e in f.fighters if e.side == "enemy" and e.alive) or any(e.startswith("BOSS") for e in f.story)
+        boss = any(e.boss for e in f.fighters if e.side == "enemy" and e.alive) or any(e.startswith("BOSS") for e in events)
         result = fresh("combat_narrate", cp.NARRATE_SYSTEM,
-                       cp.narrate_request(place or self.ws.place.name, when or self.ws.time_label(), text, f.story,
+                       cp.narrate_request(place or self.ws.place.name, when or self.ws.time_label(), text, events,
                                           p.weapon_name, you, foes, f.round - 1, self.ws.gear_line(),
                                           self.ws.recent_narration, ground=bfm.narrative_snapshot(f, changed_only=True),
                                           shown=self.fight_shown, worn=self.ws.worn_words("prose"),                         # (f349)
                                           looks=self.ability_looks(), allies=self.ally_looks(), gone=gone,                      # (f373, f385, f415)
                                           exemplars=self.ws.exemplars("fight")),
                        Narration, self.ws.recent_narration, max_tokens=config.PROSE_MAX_TOKENS, worn=self.ws.worn_words("prose"), said=text)
-        text_out = place_figures(result.text, f.hits, console.windowed(), f.story)
+        text_out = place_figures(result.text, f.hits, console.windowed(), events)
         console.narrate(text_out)
         self.ws.remember_narration(TAG.sub("", result.text))
         self.note_ground_told()                                  # (f571) the telling stood: what it was given of the ground is told

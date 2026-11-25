@@ -269,9 +269,19 @@ first hunt played blind again by two testers, their claims checked against the r
    are now one ability aimed at a foe and one aimed at oneself. A caster with no spell to aim at a foe hears the fighter's
    lesson lines. And one sentence the model is given as a fact when asked about commands, which she then says in her own
    words: "In a fight the player can also use an ability by name, for example 'use [ability]'."
+8. "You attack instead." Row H5 says a refused move costs no round. An ability, a taming, a binding or a whole-turn movement
+   (Shield Ally, Rally to Me) that the fight refuses shows its reason, then attacks in the player's name, and that attack is
+   the round (docs/design/33_audit_fix_plan/fight_abilities.md keeps this on purpose). f838 left it. Handing the turn back
+   would make every refusal in a fight cost nothing and leave the choice with the player; it is a rule change and it would
+   move the fight's recordings.
 
 ## Found on the way, not this step's
 
+- An improvisation whose effect does not take (a "disable" the foe's ward or resistance refuses, engine/combat_improv.py)
+  costs the round and tells no line for the player's own step, so the narrator is handed the player's words with no result
+  of theirs. It belongs to doc 42's row 4c, the result rows.
+- A poison or bleed tick that does not kill is told in no round: engine/damage.py writes the harm with an empty line, so it
+  is neither in the story nor in the log, and the player meets it only as a number in the pane. Telling it needs a new line.
 - Three tests write into the checkout's own saves folder whatever folder they are told to use: card_profile_443_test,
   failure_kinds_516_test and layers_517_test hold paths that begin "saves/". A suite run in the owner's folder leaves their
   folders in the owner's saves. A small fix of its own.

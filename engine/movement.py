@@ -20,6 +20,7 @@ M = yamlio.safe_load((ROOT / "data" / "rules" / "movement.yaml").read_text(encod
 KINDS: dict = M["kinds"]
 EVERYDAY = [k for k, v in KINDS.items() if v["group"] == "everyday"]
 SIGNATURES = [k for k, v in KINDS.items() if v["group"] == "signature"]
+NO_ALLY_NEAR = "No ally is near enough to shield."     # (f838) Shield Ally's refusal, and a plain interpose's
 
 
 def spec(move) -> dict:
@@ -98,7 +99,7 @@ def refuse(combat, att, move, target, give=None) -> str | None:
             return "Nothing is fighting you, so there's nothing to pull free of."
     elif kind == "shield_ally":
         if _ally_for(combat, att, give) is None:
-            return "No ally is near enough to shield."
+            return NO_ALLY_NEAR
     elif kind == "relentless_advance":
         if "grappled" in att.statuses:
             return "You're held fast. Get free of the grapple first."

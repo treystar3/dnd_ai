@@ -3633,11 +3633,16 @@ def resolve_telegraph(combat: Combat, e: Fighter, rng: random.Random) -> None:
     apply_damage(combat, e, t, RULES["telegraph"]["multiplier"], "brings the great blow down on", rng, can_cleave=False)
 
 
+def can_shield(f: Fighter, ally: Fighter | None) -> bool:
+    """(f838) Whether this fighter can stand between a threat and this ally: the interpose's test, and its refusal before the round."""
+    return ally is not None and ally is not f and ally.zone_id == f.zone_id
+
+
 def act_interpose(combat: Combat, f: Fighter, ally: Fighter | None) -> None:
     """Stand between a declared threat and an ally: until your next turn, blows aimed at them land on you, through your stance."""
     from engine import battlefield as bf
     from engine import facts
-    if ally is None or ally is f or ally.zone_id != f.zone_id:
+    if not can_shield(f, ally):
         facts.write(combat, "guard", f, None, "no_one", line=f"{f.name} looks to cover someone, but there is nobody there to cover")   # (f810)
         tell(combat, f"{who(f)} {vb(f, 'move', 'moves')} to shield an ally, but there is no one in reach to shield")
         return
