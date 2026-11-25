@@ -80,7 +80,7 @@ the 32 lines typed at her questions in the six games, today's game is right on 2
 with her are words to her and a deed in one line, and each says the player is going to her hall, which is where she takes them.
 The fifth, "check my pack", needs "check" among the command words. Walking off at her first two stages needs an ending of its own:
 today's would leave her "An armored woman" for the whole run while the engine's own lines call her Maren Holt (her name is given
-only at mentor_actions.py:484). The owner, 2026-11-24: she stays a stranger there and stops the player again later, so that ending
+only at mentor_actions.py:484). The owner, 2026-11-24: she stays a stranger and does not stop the player again, so that ending
 makes no promise to come along and gives no name. A "?" in an answer is a question back only when the whole line is a question.
 "go" means her hall only by the test f833 already has. Her reminder is said once a place, kept in the acting character's own
 record. complex-builder; the goldens through her intercepts re-blessed with reasons.
@@ -176,15 +176,26 @@ owner. (6) The haggle and the sale take one counterpart.
 7. "that's fine to ship them on": H5, H6 and H10 ship on, with no key and no paired run, though they change what the narrator is
    asked. An exception to doc 42's rule for measured changes, for these three rows only.
 8. "she will stay a stranger": a player who walks off at Maren's first two questions is not given her name. She stays "An armored
-   woman" and stops the player again later.
+   woman". *Changed by item 10:* this item first ended "and stops the player again later".
 9. "agreed she shouldn't repeat herself in the guildhall": her reminder of the hunt is not said inside the guild hall.
+10. "Don't have maren stop the player again they arrive somewhere, but she eventually will be used for another quest line later
+    down the line": the stranger who was walked away from does not stop the player a second time. Nothing is built now for
+    the later quest line; when it is planned it is a row of its own. *Not said by the owner:* whether that player can still
+    meet her by their own choice ("Still for the owner", item 9).
+11. "Yes add one small row for the record keeping correctly": row H11. *My reading:* the question put was one row for two
+    things, the turn's record keeping what the page was given, and the three ways onto the page that skip the screen's gate
+    going through it. The yes names the record, so the record is the row. The three ways are in the row as my reading and
+    come out of it if the owner meant the record alone.
+12. "Have a blind reviewer go over these and then revise them to be more human then try again with a blind reader": a batch
+    of new lines is reviewed blind, revised, and read blind again by readers who have seen none of it, and only then goes to
+    the owner. Done for this step's lines: docs/measure/2026-11-24_blind_read_first_hour_lines.md.
 
 ## The first hour: the rows
 
 A step of its own in doc 42 (1h), ahead of card session 1 and Phase 2. One feature a row, built in the order below, each tested on
 its own typed line and on one other case of its kind. Doc 45's eight rules bind each: a row that hands a character's id to a
-function owes a case run with a second character's id. Every new line the player reads goes to a blind read and to the owner
-before it ships.
+function owes a case run with a second character's id. Every new line the player reads is reviewed blind, revised and read
+blind again, and then goes to the owner, before it ships.
 
 | | What | The class it covers | Who | Beside doc 42 |
 |---|---|---|---|---|
@@ -197,11 +208,13 @@ before it ships.
 | H9 | Goods and coin move only on the line's own words: coin for nothing is refused unless the line gives it; a key item is shown, not given, unless the line gives it; the haggle and the sale take one counterpart | Every step that moves the player's goods or coin | `builder` (`complex-builder` if the sale's operation changes) | 4h builds the quote; a deposit is not built here |
 | H3 | Maren takes a line ahead of the reader only when engine/addressing.py answers her; any other line goes to the reader, and the person it names stands. Her tests of a quoted line, of her name anywhere and of a talk that names no one go. Her reminder is said once a place and never in the guild hall, kept in the acting character's record. The lines addressing is silent on go in the corpus | Every line typed while she is beside the player; every intercept that asks who is spoken to | `complex-builder` (the turn; her intercepts' recordings) | 4f, 4g: the reader will feed the same one answer |
 | H3b | Addressing's three missed forms, mended for every caller: a name with no comma, a role's head word, a line that is a name and nothing more. Held by every line of the six games and the corpus: none gains a wrong addressee | The fight, the party, hiring and the leaving, as well as Maren | `complex-builder` (four callers) | none |
-| H4 | What lets each of Maren's questions go, said in data: a bare command at every stage; any deed of the player's own from her third stage on; a deed of going at her first two, after which she stays a stranger and stops the player again later. One list of command words in data, the hire's test reading the same list, "check" among them. A "?" in an answer is a question back only when the whole line is one. "go" means her hall by f833's test alone | Every stage of her questions; the same test serves the sale's question | `complex-builder` (the turn's question rule) | none; changes f833's row |
+| H4 | What lets each of Maren's questions go, said in data: a bare command at every stage; any deed of the player's own from her third stage on; a deed of going at her first two, after which she stays a stranger and does not stop the player again. One list of command words in data, the hire's test reading the same list, "check" among them. A "?" in an answer is a question back only when the whole line is one. "go" means her hall by f833's test alone | Every stage of her questions; the same test serves the sale's question | `complex-builder` (the turn's question rule) | none; changes f833's row |
 | H2 | The first hunt says its rules before the first blow: Maren says she stands back; flee and parley are refused before the attempt and cost no round, the reason shown. In any fight a line addressed to someone present who is not fighting is theirs to answer and costs no round | Every fight with a bystander; every fight that forbids a way out | `complex-builder` (the fight's reading) | none |
+| H11 | The turn's record keeps the words as the page was given them, after the screen's gate and not before it. The three ways onto the page that skip that gate (a legendary item's description, the journal, the data of a panel or a fight's pane) pass through it | Every passage the page shows, by every way onto it | `complex-builder` (the turn's record; the recordings' shown words) | none; every check of a play against its records rests on it |
 
-**Order:** H10, H1, H5, H6, H7, H8, H9, then H3, H3b, H4, H2. The first seven stand alone. H2's "a line addressed to a
-bystander" reads addressing as H3 and H3b leave it ("Maren help me" has no comma), so it comes last.
+**Order:** H10, H1, H5, H6, H7, H8, H9, then H3, H3b, H4, H2, then H11. The first seven stand alone. H2's "a line addressed to
+a bystander" reads addressing as H3 and H3b leave it ("Maren help me" has no comma), so it comes last of its chain. H11
+stands alone too. It is built before the step's blind play, whose claims are checked against the record.
 
 **What the word rule will get wrong, known beforehand.** A deed told as a habit after her third stage ("I hunt beasts for coin"
 typed at her lecture) lets her question go. A command whose verb is in no list stays her answer until the verb is added. A line
@@ -255,12 +268,9 @@ first hunt played blind again by two testers, their claims checked against the r
 1. What the floor is for. H1 only makes it honest; whether a first hunt can be lost is a separate decision.
 2. Whether the first hunt may be fled or parleyed. H2 refuses both before the attempt unless told otherwise.
 3. Whether a deposit or credit is a rule the game should have.
-4. How "later" is built for the stranger who was walked away from (H4). Proposed: she stops the player again the next time they
-   arrive at a place in town where she would approach by today's rule, never twice in one place, and her first two questions
-   are asked again from the start.
-5. Whether a row is added so that the turn's record keeps what the page was given, and the three ways onto the page that skip
-   the screen's gate go through it (section E, the correction). Every check of a play against its records rests on this, the
-   blind play at this step's gate among them.
+4. *Answered 2026-11-24:* she does not stop the player again ("What the owner decided", item 10). The proposal that stood
+   here, a second stop at the next place in town, is withdrawn.
+5. *Answered 2026-11-24:* yes, row H11 ("What the owner decided", item 11).
 6. H7's wording. Run over the six games' records, the row as approved would have stopped 25 lines and been right on 5 (its
    three parts stop 12, 2 and 16, five lines twice; "H7 against the records", above). A narrower wording is proposed there.
 7. The owner's read of Maren's lines that f836 changed (data/world/mentor.yaml). No sentence of hers is new; a name is now put
@@ -274,6 +284,12 @@ first hunt played blind again by two testers, their claims checked against the r
    the round (docs/design/33_audit_fix_plan/fight_abilities.md keeps this on purpose). f838 left it. Handing the turn back
    would make every refusal in a fight cost nothing and leave the choice with the player; it is a rule change and it would
    move the fight's recordings.
+9. Whether the stranger can still be met. With no second stop, a player who walks off at Maren's first two questions may
+   have no mentor for that game: no lessons in the first hunt, no draughts, no troll fight beside her. Proposed: she
+   stays where the game already puts her, and a player who speaks to her is asked her first question again. That is the
+   player's choice, not a stop. H4 builds the walking off either way; this decides whether it also builds the way back.
+   Not checked yet: whether today's game lets a player speak to her after she has walked off. H4's builder reads that
+   first.
 
 ## Found on the way, not this step's
 
