@@ -591,6 +591,7 @@ doc 41 advises).
 |---|---|---|---|---|
 | 0 | Codex's cold review of this plan; the owner's answers to the five blocking questions (1, 2, 3, 6 and 7); this doc and GOALS.md's row committed | All three done | | |
 | 1, no card | 1a, 1b, 2a to 2f, 3a to 3c, 4i, and the combat plan (3d). *Added after the review:* 3e; 1c once 1b is kept | The suite green; the hour's runner works from a level 1 save. *Added:* 3e's stamp and the fight's reading tried on the stub | | |
+| 1h, the first hour | *Added by the owner on 2026-11-24, after six blind plays (doc 46):* H10, H1, H5, H6, H7, H8, H9, H3, H3b, H4, H2, in that order | The suite green; each fault's own typed line and one other of its kind held by a test; the opening and the first hunt played blind again by two testers, their claims checked against the records; the owner's read of the new lines | 2026-11-24 | |
 | Card session 1 | The reading baseline; two prose baselines; the hour's script with every switch off; the owner's own first hour. *Added:* 1b and 2c, each off against on | The owner's notes. *Added:* 1b and 2c kept or not | | |
 | 2 | 4a to 4e, with 4d counting only | A paired run with the share on the owner's card. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's estimate beside it, deciding nothing | | |
 | 3 | 4f to 4h. *Order changed after the review:* 4h first, then 4f and 4g | Doc 39's bar: the corpus's live pass rate improves and no kind falls by more than two cases. *That bar is the reader's alone;* 4h's is its own paired run | | |
@@ -604,6 +605,12 @@ accepted the additions on 2026-11-23.
 **Phase 1's gate, 2026-11-24:** the gate was reported on 2026-11-24, and the owner answered the report's seven items that day,
 one by one (GOALS.md's owner's decisions, the row "Doc 42's Phase 1 gate"). The owner has not said the gate is passed, or that
 phase 2 may start: the "Gate passed" cell stays empty until the owner says so.
+
+**The first hour, 2026-11-24:** before the gate was called the owner asked for blind testers, and six played the build
+(docs/design/46_blind_play_faults.md). The owner on their faults: "I agree with the first hour fixes coming first but don't let
+Maren fight the wolves she only enters for the troll", and on where the step sits: "Go ahead with the recommended placement". So
+a step of its own, 1h, is built before card session 1 and before phase 2, and phase 2 stays as it is written. The step is new
+scope, added by the owner. The owner has not said phase 1's gate is passed.
 
 ### Measured changes: a control and a keep decision for each
 
@@ -733,6 +740,25 @@ by the owner on 2026-11-24 as a count first; the count said not to build it.
 | R5 | The counting tool: two approaches to one situation, and what witnesses recall after a load | `builder` (tools) | no | built, f826 |
 | R6 | Recall says who told what, behind its key, off | `complex-builder` (the reply's request) | its pair, the session after R5 | built, f827, off; the gate's two writers fixed (f831, f832) |
 | R7 *(added by the owner, 2026-11-24)* | The reader's `speech` as the only source of what was said: the count first, then the build | the main session (a count on the corpus) | yes (the owner's card, 2026-11-24) | counted, not built, f829 |
+
+**Added by the owner on 2026-11-24, after six blind plays (docs/design/46_blind_play_faults.md).** Built in this order. Doc 45's
+eight rules bind each. Every new line the player reads goes to a blind read and to the owner before it ships. H5, H6 and H10
+change what the narrator is asked and ship on, with no key and no paired run: the owner's exception to the rule for measured
+changes, 2026-11-24 ("that's fine to ship them on"), for these three rows only. The baseline of session 1 is taken after them.
+
+| | Feature | Who | Card | Status |
+|---|---|---|---|---|
+| H10 | The leaks: the "[ability]" slot filled from the character's own abilities, and a check at startup that no shipped line holds a bare "[...]"; a lone backslash stripped; a written "\n" mended and the passage kept | `builder` (the slot and its check); `complex-builder` (the escapes: the mend sits in the gateway) | no | planned |
+| H1 | The floor honest: a blow a floor holds lands 0 in the line, the recap and the hover, and one line says who turned it; every floor, not the mentor's alone | `complex-builder` (the fight's recordings) | no | planned |
+| H5 | No narration of a round in which nothing happened: a refused move costs no round and shows its reason; a free round with no events asks the model for nothing | `complex-builder` (the fight's round) | no | planned |
+| H6 | A ruling never makes the thing the same line's refused step was after; the refusal's reason is told once, without the wish beside it | `complex-builder` (the ruling, operations) | no | planned |
+| H7 | The repair keeps the deed: a repaired plan is tested for the line's verbs again; a plan fallen to `look` is a failed repair; the audit's "no" stands when the repair repeats the plan | `complex-builder` (the one reader) | no | planned |
+| H8 | The reader's numbers bounded from data, each once: out of bounds is asked or refused, never clamped; a length the line never gave is the engine's own; a wait of six hours or more asks sleep or wait | `complex-builder` (the reader's contracts) | no | planned |
+| H9 | Goods and coin move only on the line's own words: coin for nothing refused unless the line gives it; a key item shown, not given, unless the line gives it; the haggle and the sale take one counterpart | `builder` (`complex-builder` if the sale's operation changes) | no | planned |
+| H3 | Maren takes a line ahead of the reader only when engine/addressing.py answers her; any other line goes to the reader and the person it names stands; her tests of a quoted line, of her name anywhere and of a talk that names no one go; her reminder said once a place and never in the guild hall, in the acting character's record | `complex-builder` (the turn; her intercepts' recordings) | no | planned |
+| H3b | Addressing's three missed forms, for every caller: a name with no comma, a role's head word, a line that is a name and nothing more | `complex-builder` (the fight, the party, hiring, the leaving) | no | planned |
+| H4 | What lets each of Maren's questions go, in data: a bare command at every stage; any deed of the player's own from her third stage on; a deed of going at her first two, after which she stays a stranger and stops the player again later; one list of command words in data; a "?" in an answer a question back only when the whole line is one | `complex-builder` (the turn's question rule) | no | planned |
+| H2 | The first hunt says its rules before the first blow: Maren says she stands back; flee and parley refused before the attempt, costing no round, the reason shown; in any fight a line addressed to someone present who is not fighting is theirs and costs no round | `complex-builder` (the fight's reading) | no | planned |
 
 **R1, known and left (f812's review).** Three edges the feature does not close, recorded so that none is found twice:
 - On a road and in a dungeon the reader is offered no part, but the scene's lines (engine/features.py's lines) and the targets

@@ -1,0 +1,226 @@
+# Doc 46: what six blind plays found, why, and how to fix it
+
+**Status: the faults and causes are findings; the owner answered on 2026-11-24 (the section "What the owner decided") and
+approved the rows of "The first hour", their order and their place ahead of card session 1. What is built is in doc 42's table,
+not here.** Written 2026-11-24 on
+play/faults at db7fd88, the code the six blind testers played. Each cause below was found in that code and in the games' own
+records (turns, model calls, saves). Doc 42's scope is frozen: everything here is new work unless a line names the doc 42 row it
+already belongs to.
+
+## How it was played
+
+Six Sonnet players saw only the game's page, the real model on the owner's card, saves and logs in scratch folders. The first
+played freely as an impatient newcomer. The other five took the same first character and the same three situations (something
+they cannot afford, someone who refuses them, the first wolf job), each by one assigned way: force, honest talk, trickery,
+stealth, the surroundings. About 45 inputs each. Their claims were then checked against each game's record: about a dozen were
+not borne out and are left out below. Each tester's notes, the two checks against the records, the five reports of causes, the
+testers' brief and the two scripts that started each game are in docs/play/2026-11-24_blind_six/. The games' own logs and saves
+(about 3 MB a game) were kept in a scratch folder only.
+
+**The answer to the owner's question, can a player be creative:** the game understands creative lines and describes them, but
+rarely makes them count. Of 18 situation attempts by an assigned way, about four ended with something real changed by that way
+(a threat that got a sale, an appeal that opened the watchtower, a bleat that lured the wolves, high ground in the fight). Most
+of the rest were told as done and not done, or refused. The classes below are why.
+
+## The faults, by cause
+
+### A. The story says it happened; the engine says it did not (15 lines, the largest class)
+
+- **No common result reaches the narrator.** Each handler writes its own brief (scenes/world.py:3273, 3304-3340); the request
+  ends with the player's whole typed line, including the parts the engine did not do. The only guard is one sentence in the
+  system prompt. Theft and unlock write no ledger row; the fight writes none for a refused move.
+- **Nothing checks the prose against the turn's facts.** No check compares an item claimed held or worn, a foe told dead, or a
+  refused step told as done with what the engine recorded. The planned check is doc 40 part 5 and doc 42 rows 4b, 4c, 4d: all
+  planned, none built, no key in data.
+- **Two engine faults feed it.** (1) Two deciders contradicted each other in one turn: the theft of the breastplate was refused,
+  and the act ruling for the same line made a breastplate object and wrote "the breastplate is here" (engine/ruling.py:224-231).
+  The narrator got both and chose the player's wish. (2) A refused move in a fight ran an empty "free" round, and the narrator,
+  given no events and the player's words, wrote a whole round of bites (services/fight.py:483, scenes/combat_scene.py:794-799).
+- **A repair can drop the deed.** The reading of "ease the shutter open ... take a shortsword" was repaired to a bare `look`
+  and passed, because the repair is not re-tested for the line's verbs (engine/intent_audit.py:84-96). The mentor's intercept
+  also hands the narrator the whole deed it set aside (t5's knife).
+
+**Fix.** In this order: (1) the two engine faults: no narration of a free round with no events; a ruling never makes a thing the
+same line's refused step was after. (2) The repair re-tests the line's verbs, and a plan collapsed to `look` is a failed repair.
+(3) Doc 42 4c: one typed result row per step, written where it is decided (done, refused, failed, not done), and the narrator
+reads results only from those rows; a step with no row is told as not done. (4) Doc 42 4b and 4d: the no-model fact pass,
+counted first behind its key, the 15 lines its first cases. Steps 3 and 4 are already in doc 42's plan; this asks to bring them
+forward.
+
+### B. Lines go to Maren that were meant for someone else (12 lines, four of six testers)
+
+- **She takes the line before anyone decides who it is for, and again after.** In the turn (scenes/world.py:2587-2627) the
+  mentor's intercepts run before the reader: any line wholly in quotes goes to her (scenes/mentor_actions.py:663-675), any line
+  holding "maren" and a "?" goes to her (677-685; engine/mentor.py:284 is a bare substring test, so "I turn away from Maren and
+  ask the smith ...?" is hers), and after the reader names the clerk or baker, a talk that names no one by name or role is turned
+  back to her (331-341). The person addressed was present each time. engine/addressing.py already decides who a line speaks to,
+  and combat, the party and hiring use it. Her handlers do not.
+- **Her questions keep any line, and loop.** Her first four stages take every line as her answer (data/rules/questions.yaml:33-39);
+  f833 lets go only "I ..." deeds at her lecture and wait, so "check my pack" and "go to the market" stayed hers, and "go" is
+  claimed as going to her hall (mentor_actions.py:590). A trailing "?" in an answer counts as a question back, so "Where did you
+  learn to fight?" was asked three times (452-470). Her "The hunt first. It's on the board. I'll wait." is a timer anywhere in
+  town, from a pool of two lines (365-372).
+
+**Fix** (the owner, 2026-11-24: her handlers use the game's own addressing, no model read is added, a bare command goes
+through). engine/addressing.py was run over sixteen recorded lines, the twelve above and four more of the sixth tester's
+(docs/play/2026-11-24_blind_six/rc_addressing.md). It is a
+test of words alone, it answers nobody when no one is named, and it answers Maren for none of the sixteen. It names the right
+person on four and is silent on ten. So the rule: Maren takes a line ahead of the reader only when addressing answers her; every
+other line goes on to the reader, and the person the reader names stands (today her handler overrides it, mentor_actions.py:
+340-341). That frees all sixteen. For five of the ten silent lines the record holds the reader's answer and it was right; for the
+other five no reading was recorded, because she took the line first, and they go in the corpus. Addressing misses three forms for
+every caller, not hers alone: a name with no comma ("Thanks Maren", "Maren help me"), a role's head word ("Clerk," for the guild
+clerk), and a line that is a name and nothing more. They are mended in addressing, for the fight, the party, hiring and the
+leaving alike. A person meant by a description ("you with the dented kettle") stays the reader's to find.
+
+At her questions each stage says in data what lets it go. At her lecture, her wait and the two stages after she has given her name
+(know, sure): a bare command, or any deed of the player's own. At her first two (first, proof), which ask what the player does: a
+bare command or a deed of going, because "I mend things" there is the answer and no test of words tells it from a deed. Run over
+the 32 lines typed at her questions in the six games, today's game is right on 22 and this rule on 27. Four of the five it leaves
+with her are words to her and a deed in one line, and each says the player is going to her hall, which is where she takes them.
+The fifth, "check my pack", needs "check" among the command words. Walking off at her first two stages needs an ending of its own:
+today's would leave her "An armored woman" for the whole run while the engine's own lines call her Maren Holt (her name is given
+only at mentor_actions.py:484). The owner, 2026-11-24: she stays a stranger there and stops the player again later, so that ending
+makes no promise to come along and gives no name. A "?" in an answer is a question back only when the whole line is a question.
+"go" means her hall only by the test f833 already has. Her reminder is said once a place, kept in the acting character's own
+record. complex-builder; the goldens through her intercepts re-blessed with reasons.
+
+### C. The first wolf fight reads as broken (every tester; two would quit over it)
+
+- **Damage prints that does not land.** The floor that keeps a first hunt from killing (engine/damage.py:402-409) runs after the
+  blow's figure is set and never resets it, so the pane and recap print "11 damage" at 1 health, ten rounds running, with no line
+  saying the blow was turned (damage.py:275, 293-301; combat.py:1994-1999).
+- **Maren stands by and the game never says so.** The troll fight enters her as a fighter (mentor_actions.py:878-885); the wolf
+  fight does not (765-783). That is as the owner means it (2026-11-24: "don't let Maren fight the wolves she only enters for the
+  troll"). The fault is what follows from it unsaid: "Maren, attack the wolves!" is read as the player's own attack and spends
+  the turn, and nothing before the first blow tells the player the hunt is theirs alone.
+- **Flee and parley are refused only after trying** (scenes/combat_scene.py:754-763).
+- **Cover only works against ranged blows** (battlefield.py:313-319). Wolves bite, so "fallen timber, Cover" promised nothing.
+  "Crouch behind the timber" is read as defend; choosing a zone by name is off (f828's key, for card session 1).
+- **Ground prepared before a fight is not carried in.** A fight's ground is drawn from the place's family, the clock and a seed
+  (battlefield_builder.py:108-115). t6's wedged log was in the place's record (an object with cover, the gap blocked) and the
+  fight began on a fresh "deep wood".
+
+**Fix.** (1) The floor honest: a held blow shows what would have landed and that she caught it, and lands 0 in the line, recap
+and hover; the same for every floor. Small. (2) Maren stays out of the wolf fight, and the hunt says so before the first blow: a
+line addressed to someone present who is not a fighter is that person's to answer and spends no turn, and she answers that this
+one is the player's. Small to medium. (3) Flee and parley in the first hunt either allowed or refused before the attempt, the
+reason shown. Small. (4) Cover says what it covers against, or gains a melee effect in data. Small. (5) A fight's ground reads
+the place's objects and features. Large; a design note first; nearest plans are doc 42 5a and doc 43 section 4.
+
+### D. The reader moves things nobody chose
+
+- **A number out of all bounds is clamped silently.** The mender gave a rate and no length; the model answered 6000000000000000
+  minutes, clamped to the job's 480 (scenes/work_actions.py:42-44): "work for an hour" became nine. Every wait of six hours or
+  more becomes a sleep (world.py:4692); "wait until the lantern swings away" was read as night.
+- **The audit's "no" is lost when the repair repeats the plan** (engine/intent_audit.py:284-285): the credit con bought two
+  draughts though the audit said it was no purchase; "borrow his wrench" stood as theft.
+- **Coin with no ware becomes a gift** (scenes/inventory_actions.py:480): the 7 silver "deposit" was booked as a gift. Nothing in
+  the engine holds a deposit or credit. "Here is my guild badge" gave the key item away; the catalog has `show`.
+- **The haggle and the sale choose their counterparts apart** (scenes/pastime_actions.py:96-127): the woodsman came down 5% on a
+  sale booked with the smith.
+
+**Fix.** (1) Every number the reader returns has its bounds declared once from data; out of bounds is a misread, asked or
+refused, never clamped; a length the line never gives is left to the engine's default. (2) A long wait asks "sleep or wait?". (3)
+The audit's no stands: an identical repair drops the step or asks. (4) A step that moves the player's goods or coin carries the
+words of the line it stands for, or it is dropped; a key item is given only on a line that gives it, else shown. (5) Coin for
+nothing is refused in the world's words unless the line gives it. A real deposit is a new rule beside doc 42 4h's quote, for the
+owner. (6) The haggle and the sale take one counterpart.
+
+### E. The prose itself
+
+- **Pronouns.** The narrator gets a person's pronoun only inside a label, "(she, dwarf)", and the model copied it: "the baker:
+  she, dwarf leans against his oven door". Who is who lists only the party (scenes/entities.py:87-100). The one pronoun mend
+  covers party members only. Fix: every present person in who is who, the moment prompt given pronouns, one counted check.
+- **Damage tags mid sentence.** The model places the figure's marker; 13 of 168 were mid sentence, 4 on a sentence saying the blow
+  did no harm while the figure showed damage. Fix: a marker only last before its sentence's stop, and a counted hit/miss check
+  (doc 42 4d covers part).
+- **Out of place words.** A sentry's manner "salt" was given with no home, so a landlocked guard spoke of hulls; "floorboards" in a
+  forest. Fix: tell the speaker where they live; a per-place list of words that do not belong.
+- **Leaks.** A literal "[ability]" from an authored mentor line no code fills (data/world/mentor.yaml:122) shown twice; a lone
+  backslash passes both gates (engine/hygiene.py:92-117); a narration with a written "\n" was thrown away for "You get it done."
+  Fix: fill the slot from the character's abilities, a data check that no shipped line holds a bare "[...]", mend "\n" instead of
+  discarding the passage.
+- **Prices nobody listed.** The narrator is never given the stall's wares; a chandler said thirty silver for a 6 copper candle.
+  Fix: the stall's facts in the prompt, every stated sum held to a listed price (doc 42 4d, 4h; f798 never built).
+
+## Not faults, or not as the testers said
+
+- The step back's warning exists in the pane ("a blow from ... as you go"); the floor hid what it cost.
+- "My attacks did 0 damage" were misses and a disarm with nothing to disarm.
+- "Attempt: success" is the roll for the deed, not for the aim.
+- A theft attempt recorded as a crime is the attempt being seen, which is right.
+- Each failed act costing 30 minutes is a rule (act.yaml), and may be worth the owner's look.
+
+## What the owner decided (2026-11-24)
+
+1. "I agree with the first hour fixes coming first": the fixes of the first hour are built before doc 42's Phase 2, and Phase 2
+   stays as it is written.
+2. "don't let Maren fight the wolves she only enters for the troll": this doc's first proposal, Maren a fighter in the hunt, is
+   withdrawn. She is a fighter in the troll fight only.
+3. "you can leave it out for now": no model read is added to every line typed while Maren is with the player. Who a line is for
+   is decided by the code's own tests. *This is my reading of the words:* they answered the question whether a model read should
+   run on every such line (about a second on the 3060) or a word rule only.
+4. "bare commands should go through": a bare command typed at Maren's question ("go to the market", "check my pack") is a deed
+   and lets her question go. This changes the GOALS.md row of f833, which left a bare command uncovered.
+5. "maren should use the same system to see if she's being addressed as the rest of the game": her handlers read the answer of
+   engine/addressing.py, as the fight, the party, hiring and the leaving do. Her own tests go.
+6. "Go ahead with the recommended placement": the step sits before card session 1. *My reading:* the yes covers the rows and
+   their order too, which were put to the owner as one item with the placement.
+7. "that's fine to ship them on": H5, H6 and H10 ship on, with no key and no paired run, though they change what the narrator is
+   asked. An exception to doc 42's rule for measured changes, for these three rows only.
+8. "she will stay a stranger": a player who walks off at Maren's first two questions is not given her name. She stays "An armored
+   woman" and stops the player again later.
+9. "agreed she shouldn't repeat herself in the guildhall": her reminder of the hunt is not said inside the guild hall.
+
+## The first hour: the rows
+
+A step of its own in doc 42 (1h), ahead of card session 1 and Phase 2. One feature a row, built in the order below, each tested on
+its own typed line and on one other case of its kind. Doc 45's eight rules bind each: a row that hands a character's id to a
+function owes a case run with a second character's id. Every new line the player reads goes to a blind read and to the owner
+before it ships.
+
+| | What | The class it covers | Who | Beside doc 42 |
+|---|---|---|---|---|
+| H10 | The leaks: the "[ability]" slot filled from the character's own abilities, and a check at startup that no shipped line holds a bare "[...]"; a lone backslash stripped; a written "\n" mended, the passage kept | Any authored slot no code fills; any stray escape in a passage | `builder` (the slot and its check); `complex-builder` (the escapes: the mend sits in the gateway) | none |
+| H1 | The floor honest: a blow a floor holds lands 0 in the line, the recap and the hover, and one line says who turned it | Every floor in engine/damage.py, not the mentor's alone | `complex-builder` (the fight's recordings) | none |
+| H5 | No narration of a round in which nothing happened: a refused move costs no round and shows its reason, and a free round with no events asks the model for nothing | Every refused step in a fight | `complex-builder` (the fight's round) | 4c, 4d give the general check; this removes one cause |
+| H6 | A ruling never makes the thing the same line's refused step was after; the refusal's reason is told once, not the wish beside it | Every line that holds a refused step and an act the ruling reads | `complex-builder` (the ruling, operations) | 4c, 5a; this removes one cause |
+| H7 | The repair keeps the deed: a repaired plan is tested for the line's verbs again, a plan fallen to `look` is a failed repair, and the audit's "no" stands when the repair repeats the plan (the step is dropped or asked) | Every repaired reading | `complex-builder` (the one reader) | 4f rebuilds the reader later; this is its audit, kept |
+| H8 | The reader's numbers bounded from data, each once: out of bounds is asked or refused, never clamped; a length the line never gave is the engine's own; a wait of six hours or more asks sleep or wait | Every number the reader returns (minutes, hours, counts, coin) | `complex-builder` (the reader's contracts) | none |
+| H9 | Goods and coin move only on the line's own words: coin for nothing is refused unless the line gives it; a key item is shown, not given, unless the line gives it; the haggle and the sale take one counterpart | Every step that moves the player's goods or coin | `builder` (`complex-builder` if the sale's operation changes) | 4h builds the quote; a deposit is not built here |
+| H3 | Maren takes a line ahead of the reader only when engine/addressing.py answers her; any other line goes to the reader, and the person it names stands. Her tests of a quoted line, of her name anywhere and of a talk that names no one go. Her reminder is said once a place and never in the guild hall, kept in the acting character's record. The lines addressing is silent on go in the corpus | Every line typed while she is beside the player; every intercept that asks who is spoken to | `complex-builder` (the turn; her intercepts' recordings) | 4f, 4g: the reader will feed the same one answer |
+| H3b | Addressing's three missed forms, mended for every caller: a name with no comma, a role's head word, a line that is a name and nothing more. Held by every line of the six games and the corpus: none gains a wrong addressee | The fight, the party, hiring and the leaving, as well as Maren | `complex-builder` (four callers) | none |
+| H4 | What lets each of Maren's questions go, said in data: a bare command at every stage; any deed of the player's own from her third stage on; a deed of going at her first two, after which she stays a stranger and stops the player again later. One list of command words in data, the hire's test reading the same list, "check" among them. A "?" in an answer is a question back only when the whole line is one. "go" means her hall by f833's test alone | Every stage of her questions; the same test serves the sale's question | `complex-builder` (the turn's question rule) | none; changes f833's row |
+| H2 | The first hunt says its rules before the first blow: Maren says she stands back; flee and parley are refused before the attempt and cost no round, the reason shown. In any fight a line addressed to someone present who is not fighting is theirs to answer and costs no round | Every fight with a bystander; every fight that forbids a way out | `complex-builder` (the fight's reading) | none |
+
+**Order:** H10, H1, H5, H6, H7, H8, H9, then H3, H3b, H4, H2. The first seven stand alone. H2's "a line addressed to a
+bystander" reads addressing as H3 and H3b leave it ("Maren help me" has no comma), so it comes last.
+
+**What the word rule will get wrong, known beforehand.** A deed told as a habit after her third stage ("I hunt beasts for coin"
+typed at her lecture) lets her question go. A command whose verb is in no list stays her answer until the verb is added. A line
+that is words to her and a deed of going to her hall stays hers, and she takes the player there. These are the cost of no model
+read, and each can be counted from the records once built.
+
+**Gate proposed:** the suite green; each fault's own typed line and one other of its kind held by a test; the opening and the
+first hunt played blind again by two testers, their claims checked against the records; the owner's read of the new lines.
+
+## What stays where doc 42 has it
+
+- **The general cure for class A** (4c's result rows, 4b's fact pass, 4d's protected step) is Phase 2, unchanged. H5 and H6
+  remove two engine faults that feed the class; they are not the check.
+- **The reader's framework and trade slots** (4f, 4g) are Phase 3. H3 puts "who is this line for" in one place, so 4f changes
+  what feeds that place and not each handler again.
+- **The quote** (4h) is Phase 3. H9 only refuses coin for nothing.
+- **Not in the first hour:** a fight's ground read from the place (C5; doc 42 5a, doc 43 section 4); pronouns and words out of
+  place (E); the damage marker's place in a sentence (4d covers part); prices nobody listed (4d, 4h); what cover does against a
+  bite (C4).
+
+## Still for the owner
+
+1. What the floor is for. H1 only makes it honest; whether a first hunt can be lost is a separate decision.
+2. Whether the first hunt may be fled or parleyed. H2 refuses both before the attempt unless told otherwise.
+3. Whether a deposit or credit is a rule the game should have.
+4. How "later" is built for the stranger who was walked away from (H4). Proposed: she stops the player again the next time they
+   arrive at a place in town where she would approach by today's rule, never twice in one place, and her first two questions
+   are asked again from the start.
