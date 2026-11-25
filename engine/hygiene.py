@@ -8,6 +8,8 @@ model writes it again; clean() mends whatever still reaches the screen, on every
 from __future__ import annotations
 
 import collections
+import contextlib
+import contextvars
 import re
 from pathlib import Path
 
@@ -19,6 +21,37 @@ H = yamlio.safe_load((ROOT / "data" / "rules" / "hygiene.yaml").read_text(encodi
 PROSE = set(H["prose_fields"])
 NARRATOR = set(H["narrator_tasks"])
 REPAIRS: collections.Counter = collections.Counter()      # what clean() mended on the way to the screen, by kind
+_TALLY: contextvars.ContextVar = contextvars.ContextVar("hygiene_tally", default=None)   # (f848) where a mend is counted, if not REPAIRS
+
+
+def _count(kind: str) -> None:
+    t = _TALLY.get()
+    (REPAIRS if t is None else t)[kind] += 1
+
+
+@contextlib.contextmanager
+def tallied(into: collections.Counter):
+    """(f848) The mends made in this block are counted in `into`, not REPAIRS: the console books a line's once it reaches the page."""
+    token = _TALLY.set(into)
+    try:
+        yield into
+    finally:
+        _TALLY.reset(token)
+
+
+def tally() -> collections.Counter | None:
+    """(f848) Where a mend made now is counted: a line's own tally on its way to the page, or None for REPAIRS."""
+    return _TALLY.get()
+
+
+def book(tally: collections.Counter) -> None:
+    """(f848) A line's mends, counted now that it reached the page; a name's in engine/names.py's own tally."""
+    from engine import names
+    for kind, n in tally.items():
+        if kind.startswith("names:"):
+            names.REPAIRS[kind[6:]] += n
+        else:
+            REPAIRS[kind] += n
 
 JSON_BITS = re.compile(r'```|^\s*[\{\[]\s*"|"\s*,\s*"?[A-Za-z0-9_%]+"?\s*:\s|\{\s*"[A-Za-z_]+"\s*:|"\s*\}|\}\s*$|\}"\w')
 PLACEHOLDER = re.compile(r"\{[A-Za-z_]+\}")
@@ -156,7 +189,7 @@ def unnote(text: str) -> str:
         return text
     t = NOTE.sub("", text)
     if t != text:
-        REPAIRS["note"] += 1
+        _count("note")
         t = re.sub(r"[ \t]+([.,;:!?])", r"\1", t)
     return t
 
@@ -168,7 +201,7 @@ def unstage(text: str) -> str:
         return text
     t = STAGE.sub(" ", text)
     if t != text:
-        REPAIRS["stage"] += 1
+        _count("stage")
         t = re.sub(r"[ \t]{2,}", " ", t)
         t = re.sub(r"[ \t]+\n|\n[ \t]+", "\n", t)
         t = re.sub(r"\n{3,}", "\n\n", t).strip(" \t")
@@ -185,40 +218,40 @@ def clean(text: str, story: bool = False) -> str:
     t = text
     if "\r" in t:                                         # (f424) a carriage return is a space, before the control characters go: 'the\rgate' was 'thegate'
         t = re.sub(r"\r\n?", lambda m: "\n" if m.group(0) == "\r\n" else " ", t)
-        REPAIRS["escape"] += 1
+        _count("escape")
     if CONTROL.search(t):                                   # (f407) never a box on the page: "still\x08ut" was shown as "still\u25a1ut"
         t = re.sub(r"[ \t]*([\x08\x0c])", lambda m: EATEN[m.group(1)], t)
         t = CONTROL.sub("", t)
-        REPAIRS["broken"] += 1
+        _count("broken")
     if "\\n" in t:
         t = t.replace("\\n", "\n")
-        REPAIRS["escape"] += 1
+        _count("escape")
     if "\\" in t:                                          # (f411) a stray backslash before punctuation: "iron shears.\, nearby"
         t2 = _unescaped(t) if story else re.sub(r"\\+(?=[\s,.;:!?'\"]|$)", "", t)
         if t2 != t:
-            REPAIRS["escape"] += 1
+            _count("escape")
             t = t2
     for pat, rep, kind in ((LABEL, "", "json"), (FIELDS, "", "json"), (DANGLING, "", "json"), (STRAY, " ", "broken")):    # (f431)
         t2 = pat.sub(rep, t)
         if t2 != t:
-            REPAIRS[kind] += 1
+            _count(kind)
             t = t2
     lead = re.match(r'^\s*\{\s*"[A-Za-z_]+"\s*:\s*"', t)
     if lead:
         t = t[lead.end():]
-        REPAIRS["json"] += 1
+        _count("json")
     tail = re.search(r'"\s*,?\s*$', t)
     if tail and (t.count('"') + t.count("“") + t.count("”")) % 2 == 1 and tail.start() > 0:   # (f688) a field's closing quote and comma left on the passage: 'doorframe.",'
         t = t[:tail.start()].rstrip()
-        REPAIRS["json"] += 1
+        _count("json")
     m = JSON_BITS.search(t)
     if m and m.start() > 0:
         t = t[:m.start()].rstrip(' "\'\n,')
-        REPAIRS["json"] += 1
+        _count("json")
     if "{" in t:
         t2 = PLACEHOLDER.sub("", re.sub(r"\b([A-Za-z]+)_\w*\{\w+\}", r"\1", t))
         if t2 != t:
-            REPAIRS["placeholder"] += 1
+            _count("placeholder")
             t = t2
     if "_" in t:
         parts = COMMAND.split(t)                          # a #command and what it takes are typed as they stand: '#goto trading_square'
@@ -226,18 +259,18 @@ def clean(text: str, story: bool = False) -> str:
                                                                     CODED.sub(lambda m: m.group(0).split("_")[0], p)))
                      for i, p in enumerate(parts))
         if t2 != t:
-            REPAIRS["id"] += 1
+            _count("id")
             t = t2
     if "player" in t:
         t2 = second_person(t)
         if t2 != t:
-            REPAIRS["player"] += 1
+            _count("player")
             t = t2
     from engine import names                              # (f412) 'Odly lowers his blade' for a she
     t = names.mend_pronouns(t)
     if "{" in t or "}" in t:                              # (f431) a brace is never the story's: '}"v1_0"' left in a passage
         t = re.sub(r'[{}]+(?:"[\w.]{0,24}")?', "", t)
-        REPAIRS["json"] += 1
+        _count("json")
     if t != text:
         t = re.sub(r"[ \t]{2,}", " ", t).replace(" .", ".").replace(" ,", ",")
         t = re.sub(r"(?<!\.)\.\s?\.(?!\.)", ".", t)          # (f431) a cut field run leaves "ghost.. It"
@@ -301,7 +334,7 @@ def undash(text: str, count: bool = True) -> str:
     s = re.sub(r"\.\.\.\s*([.,])", "...", s)
     s = re.sub(r"[ \t]{2,}", " ", s)
     if s != text and count:
-        REPAIRS["dash"] += 1
+        _count("dash")
     return s
 
 
@@ -317,7 +350,7 @@ def unwrap(text: str) -> str:
         return text
     t = LONE_BREAK.sub(" ", text)
     if t != text:
-        REPAIRS["wrap"] += 1
+        _count("wrap")
     return t
 
 

@@ -386,9 +386,51 @@ first hunt played blind again by two testers, their claims checked against the r
       hire, and no hold is made: "Okay Bram, wait here" and "Okay Bram, you stay here" are taken as talk with Bram, as
       "Bram, wait here" always was. "Hey Bram, hold back here" is the party's order still. A hire's full name alone
       ("Bram Voss.") is talk with him, where before it was the reader's.
+16. H11 as it was built (f848): what a player now sees that they did not, and what it costs. Each is the owner's to
+    keep or change.
+    - *Gestures inside spoken blocks show again.* Since f449 the page deleted what a person does when it came inside a
+      spoken block (an exchange's lines, a companion's line shown unframed, Maren's unframed fallback), while the record
+      said it was shown. They are shown now, said of what the block's header calls the person: "Bram drops his sword.",
+      "The guild clerk leans on the counter.", "An armored woman taps the hilt of her sword."
+    - *"{name} says nothing."* (data/rules/severity.yaml silent_shown) is shown for someone silent in a spoken block who
+      makes no gesture; before, a bare "Name:" with nothing under it. It is one fixed line and will repeat. It reaches a
+      player for the first time, so it is the owner's to read.
+    - *A spoken paragraph wholly in brackets is sent back to the model* with the reason, for every contract that writes
+      someone's speech, Maren's quoted scene lines and a hire's secrets. It also refuses an honest aside written as a
+      paragraph of its own ("We leave at dawn." then "(If the rain lets up.)"), at the cost of a retry; before, a
+      capitalised one was silently deleted and a lowercase one shown as narration with no name. When every try is refused
+      the caller's own failure path stands (nothing shown, a written fallback, "a reply did not come"). Two costs to
+      weigh: a whole thread or cataclysm proposal is written again over one bracketed line, and a hire whose details are
+      refused on every try keeps no details for good (as a secret too long or holding a digit already does). A night run
+      counts these refusals (run.json "checked", key "bracketed").
+    - *The credits read as written.* The window's home page showed one of their lines reworded by the gate ("reads what the
+      player types" as "reads what you type"); the credits file is now shown as it is, in the window and the terminal.
+    - *Not built:* a second character's untold lines, recovered at a load, are shown on the scene's page (a scene has one
+      actor today; doc 45 section 2.3). Ids and classes the page links through `dataset` or builds into a class name are
+      not seen by the handle check (every place type is one word today).
+    - *Measures.* tools/page_measures.py MACHINERY reads the record's shown words, which are now the gated words: nights
+      before and after f848 cannot be compared on it. The night's tally of mends no longer counts an entry recovered at a
+      load.
+    - *What the scan cannot see* is listed in its docstring (an output reached by a name made at run time, a channel
+      handed on or kept under another name, words the page builds in JavaScript, logging). A new way onto the page of one
+      of those kinds would pass unseen. Nor does the handle check see an engine id the window's data carries and the page
+      never reads, or reads only to test it: the gate mended two such (the fight ground's "withdraw_step" to "withdraw step",
+      the places' "ironvein_guild" to "ironvein guild"), nothing a player saw, and two older tests caught it at the first
+      full suite. Those fields are declared by hand (console.HANDLES_OF); a new one would be mended unseen until a test or
+      the page read it.
 
 ## Found on the way, not this step's
 
+- A request to a model carried a broken stage direction for a speaker shown by a label: the clerk exchange's frame read
+  "(the leans on the counter.)" for a clerk with no name. f848 says a gesture of a label whole, so the request now reads "(The
+  guild clerk leans on the counter.)" (f848).
+- Two edges of the bracket rule, known and left: a paragraph of two bracketed groups ("(laughs) (sighs)") is neither read as
+  a gesture nor refused, and shows as spoken words with its brackets, as before; the refusal's reason names the gesture field
+  when the contract's schema holds one anywhere, which no contract has only in an unrelated nested model today (f848).
+- tools/sim/mentor_test.py fails when the folder its saves are put in has "mentor" in its path, and passes otherwise: a test
+  that reads its own path (f848's third round met it).
+- The game's code writes to stderr in one place, the line said when the window cannot open (ui/gui/__init__.py). In the
+  terminal stderr is the page; the scan declares that one write and fails on a new one (f848).
 - An order is read from an order word anywhere in what is said to a companion, where the name is set off by a typed comma:
   "Thanks, Kennard, you guarded me well" gives a guard order and "Sorry, Kennard, for not covering you" orders an attack. So
   it was before f841, which keeps its own forms from doing the same and leaves the typed comma as it was. The opening-word

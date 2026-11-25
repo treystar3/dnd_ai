@@ -62,9 +62,10 @@ def may_be_silent(lvl: str, weight: str = "") -> bool:
     return bool(lvl) and lvl in LEVELS and (at_least(lvl, SV["may_be_silent_from"]) or weight == SV["all_may_be_silent_at"])
 
 
-def silent_line(name: str) -> str:
-    """What is shown for someone who says nothing and makes no gesture that can be shown."""
-    return SV["silent_shown"].format(first=name.split()[0])
+def silent_line(name: str, *, named: bool) -> str:
+    """What is shown for someone who says nothing and makes no gesture that can be shown. (f848) Carried as what they do."""
+    from engine import quirks
+    return quirks.gestured("", SV["silent_shown"][len("{name} "):], name, named=named)
 
 
 def is_silent(shown: str) -> bool:

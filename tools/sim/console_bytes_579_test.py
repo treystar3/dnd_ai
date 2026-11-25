@@ -20,6 +20,7 @@ import simlib
 simlib.install(simlib.Stub("warrior", 3))
 import config
 import ui.console as console
+from core import credits
 from core.models import Archetype
 from engine import actor, items
 from llm.contracts import ClassInterpretation
@@ -80,6 +81,7 @@ PLAIN = {
     "note": lambda: console.note("You are carrying too much to run."),
     "ledger": lambda: console.ledger("12 silver paid"),
     "header": lambda: console.header("The Trading Square"),
+    "credits": lambda: console.credits(credits.text()),        # (f848) the credits, as written
     "_section": lambda: console._section("PEOPLE YOU'VE MET"),
     "show_journal": lambda: console.show_journal([LONG, "The   mill  is  closed."], ["Ost, the smith at the square"], ["a letter, delivered"]),
     "show_journal, empty": lambda: console.show_journal([], []),
@@ -123,6 +125,8 @@ if "--write" in sys.argv:
 kept = json.loads(KEPT.read_text(encoding="utf-8"))
 for name, text in now["plain"].items():
     check(f"{name}: stdout is the kept text", kept["plain"].get(name) == text, (kept["plain"].get(name), text))
+check("the credits reach stdout byte for byte as the credits file holds them (f848: AUTHORED, never mended)",
+      now["plain"]["credits"] == credits.text() + "\n", now["plain"]["credits"][:120])
 check("no kept text is of a call the test no longer makes", set(kept["plain"]) == set(now["plain"]) and set(kept["sheet"]) == set(now["sheet"]),
       (set(kept["plain"]) ^ set(now["plain"]), set(kept["sheet"]) ^ set(now["sheet"])))
 if kept["data"] == now["data"]:

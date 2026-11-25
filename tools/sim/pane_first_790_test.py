@@ -8,6 +8,7 @@ which tells and shows through its own branch); a line of two actions (the line's
 written (its stand-in, the pane still first); and the terminal, whose text panel is a line of the page and keeps its place after
 the telling.
 Run: python tools/sim/pane_first_790_test.py"""
+import collections
 import io
 import sys
 sys.path.insert(0, ".")
@@ -157,7 +158,7 @@ def line_scene():
 
 
 def op_of(*held):
-    return types.SimpleNamespace(held=[("marker", (["line", None, None, [], 1],), {})] + list(held))
+    return types.SimpleNamespace(held=[("marker", (["line", None, None, [], 1],), {})] + list(held), repairs=collections.Counter())   # (f848)
 
 
 sc, out = line_scene()
@@ -190,11 +191,11 @@ check("the terminal: the text panel follows the telling, as before", 0 <= told <
 
 # ---- the owner's reveal (2026-11-21, "Yes, keep the reveal"): a fight's opening is told before its pane shows the foes
 def marked(kind, *held):
-    return types.SimpleNamespace(held=[("marker", ([kind, None, None, [], 1],), {})] + list(held))
+    return types.SimpleNamespace(held=[("marker", ([kind, None, None, [], 1],), {})] + list(held), repairs=collections.Counter())
 
 
 sc, out = line_scene()
-WorldScene.release(sc, types.SimpleNamespace(held=[("marker", (["opening", None, None, [], 1],), {}), ("combat_state", ({"round": 0},), {}),
+WorldScene.release(sc, types.SimpleNamespace(repairs=collections.Counter(), held=[("marker", (["opening", None, None, [], 1],), {}), ("combat_state", ({"round": 0},), {}),
                                                     ("marker", (["round", None, None, [], 1],), {}), ("combat_state", ({"round": 1},), {})]))
 check("a fight's opening: its first pane waits behind the opening's telling, and a round's pane after it waits with it", out == [], out)
 sc, out = line_scene()

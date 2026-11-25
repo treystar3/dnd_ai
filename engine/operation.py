@@ -12,6 +12,7 @@ new_id(stream="ops")), so drawing them moves no other die. (f633) The operation 
 made inside a transaction are the turn's registers (engine/actor.py Registers), read and written through the functions here."""
 from __future__ import annotations
 
+import collections
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -45,6 +46,7 @@ class Operation:
     speech: bool = False            # (f644) it did not stand because someone's spoken words could not be written
     aim: str = ""                   # (f715) what its step set out to do, as a clause ("speak with the clerk"), named if it did not stand
     changed: list = field(default_factory=list)    # (f824) (a person's id, the change) an act's ruling wrote in it, for the law; not saved
+    repairs: collections.Counter = field(default_factory=collections.Counter, repr=False)   # (f848) its held lines' mends, booked when shown
     undone: str = ""                # (f824) why its step was not done though nothing refused it (asked back, nobody there); not saved
     unsaid: bool = False            # (f824) its talk said nothing aloud (the line was all deed); not saved
     settled: bool = False           # (f824) its step's hands laid on someone were judged by the law, once a step; not saved

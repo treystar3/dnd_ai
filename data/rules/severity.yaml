@@ -56,7 +56,7 @@ all_may_be_silent_at: heavy
 silent_rule: >-
   This may be beyond words for them right now: they may say a single word, or nothing at all - then leave what they say empty and give
   only what their body does. Silence is as true an answer as speech; never fill it with something practical.
-silent_shown: "({first} says nothing.)"
+silent_shown: "{name} says nothing."     # the words of what they do; the engine frames them (f848)
 
 # In the middle of a fight there is no time for talk: what they say is one outburst each.
 in_fight: "This is in the middle of the fight, the moment it happens: each says one short outburst - a cry, a name, a curse, an order - and no conversation."

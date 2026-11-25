@@ -89,7 +89,8 @@ class MentorActions:
                 return
             except LLMError:
                 pass
-        console.say(speech, label)
+        from engine import quirks
+        console.say(speech, label, gesture=quirks.gesture_words(gesture, mentor.NAME, "she"), named=introduced)   # (f848) her label before her name
 
     def mentor_say(self, *parts, beat: str = "", reply_to: str = "", who: str = "") -> None:
         """Everything she says without being interrupted, as one block under one name: a line, a list of lines, or several of either.

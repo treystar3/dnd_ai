@@ -56,7 +56,7 @@ store.save_player(ws.player)
 stub.plan = [{"kind": "talk", "target": "hire:h1", "speech": "Where did you learn to fight, Bram?"}]
 ws.turn('I say to Bram, "Where did you learn to fight?"')
 stub.plan = None
-ws.exchange({"Bram": "a scarred sellsword", "Isel": "a quiet healer"}, "They wait out the rain.", [], (2, 3))
+ws.exchange({"Bram": "a scarred sellsword", "Isel": "a quiet healer"}, "They wait out the rain.", [], (2, 3), labelled=())
 rows = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
 built: dict[str, int] = {}
 for r in rows:

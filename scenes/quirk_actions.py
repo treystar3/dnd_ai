@@ -300,9 +300,9 @@ class QuirkActions:
             quirks.note_line(m, r.gesture)
             if r.speech:
                 context.note_spoken(m, r.speech, self.minutes, self.companion_concerns(m))
-                return quirks.shown(r.speech, r.gesture, m["name"], rules.pronoun_of(m))
+                return quirks.shown(r.speech, r.gesture, m["name"], rules.pronoun_of(m), named=True)
             if quiet:                                        # no words: what their body does, or silence, is the answer
-                return quirks.shown("", r.gesture, m["name"], rules.pronoun_of(m)) if r.gesture else severity.silent_line(m["name"])
+                return quirks.shown("", r.gesture, m["name"], rules.pronoun_of(m), named=True) if r.gesture else severity.silent_line(m["name"], named=True)
             return ""
         return ""
 

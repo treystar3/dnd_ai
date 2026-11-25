@@ -24,11 +24,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 WORLD, WORDING = "the world's state", "the wording"
-GATEWAY = ("phantom", "purse", "stiff")                 # (f820) llm/gateway.py CHECKED's send-backs; `told` and `spoken` are what was checked
+GATEWAY = ("phantom", "purse", "stiff", "bracketed")    # (f820) llm/gateway.py CHECKED's send-backs; `told` and `spoken` are what was checked
 DENOMINATORS = ("told", "spoken")
 REWRITE_WHY = {"reused stale phrasing": "stale phrasing", "leaned on words you have worn out": "worn words",
                "put words in someone's mouth": "invented speech"}          # (f820) scenes/voice.py fresh's three reasons, as it names them in turnlog's rewrites
-SEND_BACKS = {"phantom": WORLD, "purse": WORLD, "invented speech": WORLD, "stiff": WORDING, "stale phrasing": WORDING, "worn words": WORDING,
+SEND_BACKS = {"phantom": WORLD, "purse": WORLD, "invented speech": WORLD, "stiff": WORDING, "bracketed": WORDING, "stale phrasing": WORDING, "worn words": WORDING,
               "hygiene": WORDING, "guard": WORDING}
 ENDINGS = {"retry_passed": "Retry passed", "stand_in": "Stand-in told", "rolled_back": "Turn rolled back", "written_fallback": "Written fallback",
            "rewrite_shown": "Rewrite shown", "draft_kept": "Draft kept", "draft_kept_rewrite_failed": "Draft kept, rewrite failed", "not_joined": "Not joined"}
@@ -102,6 +102,9 @@ def refused_by(error) -> str:
         return ""
     if hygiene.stiff_reason() and text.startswith(hygiene.stiff_reason()):
         return "stiff"
+    from llm.contracts import BRACKETED
+    if BRACKETED in text:                                       # (f848) prefixed with the speaker's name, or a contract's own field
+        return "bracketed"
     if _starts(text, (purse.P.get("reasons") or {}).values()):
         return "purse"
     ph = phantoms.reason("\0").split(" (not")[0]

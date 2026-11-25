@@ -550,6 +550,35 @@ def leaned_on(holder: dict) -> str:
     return ("GESTURES ALREADY USED BY THEM (never repeat one of these): " + "; ".join(seen)) if seen else ""
 
 
+def acted(paragraph: str) -> bool:
+    """(f848) A paragraph the page reads as what someone does (f277): wholly inside round brackets, one pair or more."""
+    p = (paragraph or "").strip()
+    if not (p.startswith("(") and p.endswith(")")):
+        return False
+    depth = 0
+    for i, c in enumerate(p):
+        depth += (c == "(") - (c == ")")
+        if depth == 0 and i < len(p) - 1:
+            return False                                     # '(a) and (b)': the first pair closes before the end
+    return depth == 0
+
+
+def acted_words(paragraph: str) -> str:
+    """(f848) What such a paragraph says someone does: inside every pair that wraps it whole."""
+    p = (paragraph or "").strip()
+    while acted(p):
+        p = p[1:-1].strip()
+    return p
+
+
+def acts_in(speech: str) -> bool:
+    """(f848) Spoken words holding a paragraph the page would read as what someone does: never a speech's."""
+    return any(acted(p) for p in (speech or "").split("\n"))
+
+
+NOT_A_GESTURE = re.compile(r"[()\[\]{}<>:\u201c\u201d\u2018]|(?<![A-Za-z])['\u2019]")
+
+
 def keep_gesture(gesture: str, state: dict, name: str = "") -> str:
     """The gesture if it may be shown now, else '': none too soon after the last, none too long or with speech in it, none like one they
     have already made. A bad gesture is dropped, never a reason to throw away the words."""
@@ -557,6 +586,8 @@ def keep_gesture(gesture: str, state: dict, name: str = "") -> str:
     if not g or not state.get("gesture_now", True):
         return ""
     if len(g.split()) > 15 or '"' in g or "*" in g or "\u201c" in g:
+        return ""
+    if NOT_A_GESTURE.search(g):                                   # (f848) a bracket, a colon or a quotation is someone's words, never a gesture
         return ""
     if not re.search(r"[A-Za-z]{3,}", g):                       # 'u.' is not a gesture; 'shrugs' is
         return ""
@@ -612,16 +643,49 @@ def bare_gesture(g: str, name: str = "") -> str:
     return g[m.end():] if m else g
 
 
-def shown(speech: str, gesture: str, name: str, pronoun: str = "") -> str:
-    """Speech with its gesture before it, as one block under the speaker's name. (f412) The gesture is theirs: 'grips their sword hilt'
-    is said with their own pronoun when it is he or she."""
+class Shown(str):
+    """(f848) A line as one block, its gesture's words, its spoken words and how its header names the person kept apart."""
+    gesture: str = ""
+    speech: str = ""
+    named: bool = True
+
+
+def framed(gesture: str) -> str:
+    """(f848) The engine's frame round a gesture: '(Bram drops his sword.)'."""
+    return f"({gesture.strip().rstrip('.')}.)"
+
+
+def called(header: str, *, named: bool) -> str:
+    """(f848) What a block under this header calls the person when it says what they do: a given name's first word, a label whole."""
+    return header.split()[0] if named else header[:1].upper() + header[1:]
+
+
+def gestured(speech: str, gesture: str, header: str, *, named: bool) -> Shown:
+    """(f848) A line of what someone does (its words: 'drops his sword') and says, as one block under `header`, its pieces kept."""
+    g = (gesture or "").strip().rstrip(".")
+    frame = framed(f"{called(header, named=named)} {g}") if g else ""
+    out = Shown(f"{frame}\n{speech}" if frame and speech else frame or speech)
+    out.gesture, out.speech, out.named = g, speech, named
+    return out
+
+
+def gesture_words(gesture: str, name: str, pronoun: str = "") -> str:
+    """(f848) A gesture's own words, its doer taken off and said with their pronoun: 'drops his sword'."""
     from engine import names
     g = bare_gesture(" ".join(names.gesture(gesture or "", pronoun).split()).rstrip("."), name)
-    if not g:
-        return speech
-    first = name.split()[0]
-    g = f"{first} {g[0].lower()}{g[1:]}"
-    return f"({g}.)\n{speech}" if speech else f"({g}.)"
+    return f"{g[0].lower()}{g[1:]}" if g else ""
+
+
+def shown(speech: str, gesture: str, name: str, pronoun: str = "", *, named: bool) -> str:
+    """Speech with its gesture before it, as one block under the speaker's name. (f412) The gesture is theirs: 'grips their sword hilt'
+    is said with their own pronoun when it is he or she. (f848) named: the header is their given name, or else a label."""
+    g = gesture_words(gesture, name, pronoun)
+    return gestured(speech, g, name, named=named) if g else speech
+
+
+def said_with(line: str) -> tuple[str, str, bool | None]:
+    """(f848) (what is said, the gesture's words, whether its header is a given name) of a line: a Shown's pieces, a plain line as it is."""
+    return (line.speech, line.gesture, line.named) if isinstance(line, Shown) and line.gesture else (line, "", None)
 
 
 # ---------- how they speak, as behaviour ----------

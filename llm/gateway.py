@@ -73,7 +73,7 @@ def failed_try(e: BaseException, limit) -> tuple[str, str]:
 FALLBACKS: list[str] = []          # every task that gave up and left its caller to written lines, in order (the live check reads this)
 OUTCOMES: list[tuple[str, bool, int]] = []      # (task, succeeded, attempts used), the most recent few hundred, for anyone measuring
 TALLY: dict[str, dict[str, int]] = {}           # task -> {calls, failed, attempts} for the whole session (engine/turnlog.py writes it out)
-CHECKED: dict[str, int] = {"told": 0, "phantom": 0, "spoken": 0, "stiff": 0, "purse": 0}   # (f719) passages and spoken replies checked, and those sent back once
+CHECKED: dict[str, int] = {"told": 0, "phantom": 0, "spoken": 0, "stiff": 0, "purse": 0, "bracketed": 0}   # (f719) passages and spoken replies checked, and those sent back once
 _TASK = threading.local()                       # (f468) the task the calling thread is making a call for (the recorder files it with the call)
 _SEEN = {"input": None, "count": {}}             # (f585) this input's calls so far, by task: each call's place among its task's
 _SEEN_LOCK = threading.Lock()
@@ -351,7 +351,13 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 from engine import truth
                 given = system + "\n" + messages[1]["content"] + "".join("\n" + str(x) for x in (validation_context or {}).get("given_also", ()))   # (f486)
                 known = (validation_context or {}).get("known", ())
+                from engine import quirks
+                from llm.contracts import bracket_reason
                 for who, text in result.spoken():
+                    if quirks.acts_in(text):                    # (f848) a paragraph wholly in brackets is read on the page as a deed, never said
+                        reason = f"{(who + ': ') if who else ''}{bracket_reason(type(result))}"
+                        _count("bracketed", counted)
+                        break
                     lifted = copied(text, system, typed) if typed is not None else ""
                     if lifted:
                         reason = (f"{(who + ': ') if who else ''}'{lifted}' is the instructions' own wording; they describe how to speak and are "
@@ -425,6 +431,9 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
         except ValidationError as e:
             reason = _summarize(e)
             last_error = LLMError(reason)               # (f738) the words, not the error: a contract's refusal held would pin the line's stack
+            from llm.contracts import BRACKETED
+            if BRACKETED in reason:
+                _count("bracketed", counted)            # (f848) a contract's own refusal of a paragraph wholly in brackets
         _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form)
         audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL)
         _debug(f"rejected {task} (attempt {attempt + 1}): {reason[:200]}")

@@ -654,7 +654,8 @@ class CampaignStore:
         self._put("operations", json.dumps(rec, ensure_ascii=False))
         pres = self._kv("presentation") or {}
         pres[op.id] = {"lines": list(op.lines), "steps": op.steps, "kind": op.kind, "calls": op.presentation(),   # (f467) the calls, to make again
-                       "actor": op.actor}                                                                          # (f629) and whose page they are for
+                       "actor": op.actor,                                                                          # (f629) and whose page they are for
+                       "gated": True}       # (f848) its calls passed the screen's gate as they were held; an entry without it is gated at load
         self._put("presentation", json.dumps(pres, ensure_ascii=False))
         return entry
 

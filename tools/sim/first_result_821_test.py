@@ -12,6 +12,7 @@ that stood in part; an operation that asked the model outside and ran again; a p
 prose too; the fight's opening (the reveal); a stamp older than the harness's zero; a fault in the stamp; the readers (nightrun's row,
 tools/latency.py); and a played line with the stamp and without it, the same in state and on the page.
 Run: python tools/sim/first_result_821_test.py"""
+import collections
 import io
 import sys
 import time
@@ -269,7 +270,7 @@ def scene():
 
 
 def held(*calls):
-    return types.SimpleNamespace(held=list(calls))
+    return types.SimpleNamespace(held=list(calls), repairs=collections.Counter())     # (f848) an operation keeps its lines' mends
 
 
 def release(op, own):

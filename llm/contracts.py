@@ -387,6 +387,9 @@ class GoddessLine(BaseModel):
     def not_as_before(self, info: ValidationInfo):
         """(f349) She has said things on earlier returns (the context's `said`): this line opens on none of their openings. Four of five
         deaths in one run began 'Again...'."""
+        from engine import quirks
+        if quirks.acts_in(self.speech):                       # (f848) a bracketed paragraph is read as what she does, never said
+            raise ValueError(bracket_reason(GoddessLine))
         said = [s for s in (_ctx(info).get("said") or []) if s]
         if not said:
             return self
@@ -950,6 +953,15 @@ def retells(speech: str, retell: dict) -> str:
     return ""
 
 
+def _no_acted_quote(paragraphs: list[str], contract) -> None:
+    """(f848) A paragraph wholly a quotation is said under Maren's name; one whose words are all in brackets would be read as a deed."""
+    from engine import quirks
+    for p in paragraphs:
+        m = re.fullmatch(r'["\u201c](.+)["\u201d]', (p or "").strip())
+        if m and quirks.acts_in(m.group(1)):
+            raise ValueError(bracket_reason(contract))
+
+
 class MentorLines(BaseModel):
     lines: list[str]
     reply: str = ""
@@ -959,6 +971,7 @@ class MentorLines(BaseModel):
         from engine import mentor
         self.lines = [" ".join(x.split()) for x in self.lines]
         self.reply = " ".join(self.reply.split())
+        _no_acted_quote(self.lines + [self.reply], MentorLines)
         ctx = _ctx(info)
         if ctx.get("source") is not None:
             why = mentor.check_voice(ctx["source"], self.lines)
@@ -978,6 +991,7 @@ class MentorSpeech(BaseModel):
     def check(self, info: ValidationInfo):
         from engine import mentor
         self.paragraphs = [" ".join(x.split()) for x in self.paragraphs if x and x.strip()]
+        _no_acted_quote(self.paragraphs, MentorSpeech)
         why = mentor.check_speech(self.paragraphs, _ctx(info))
         if why:
             raise ValueError(why)
@@ -1063,10 +1077,21 @@ def _clean_note(note: str) -> str:
     return "" if "[" in n or "]" in n or re.search(r"\b(I|I'm|I've|I'll|my|me|myself)\b", n) else n
 
 
+SPEECH_IS_WORDS = "say something: speech is the words they say aloud; for an answer with no words, put what they do in gesture"
+BRACKETED = "speech is only the words said aloud, with no paragraph wholly in brackets"     # (f848) the page reads one as a deed
+
+
+def bracket_reason(contract) -> str:
+    """(f848) Why words said aloud were sent back for a paragraph wholly in brackets, naming a gesture field only where the contract has one."""
+    schema = contract.model_json_schema()
+    fields = set(schema.get("properties") or {}) | {k for d in (schema.get("$defs") or {}).values() for k in (d.get("properties") or {})}
+    return f"{BRACKETED}: what they do goes in gesture" if "gesture" in fields else BRACKETED
+
+
 def _speech_checks(speech: str, gesture: str, info: ValidationInfo) -> None:
     """What a townsperson says aloud, checked: for a whole reply (NPCReply) and (f726) for the words alone (NPCSpeech)."""
     if NO_WORDS.fullmatch(speech or "") and not (gesture or "").strip():                      # (f422) "None." was printed under their name
-        raise ValueError("say something: speech is the words they say aloud; for an answer with no words, put what they do in gesture")
+        raise ValueError(SPEECH_IS_WORDS)
     if "*" in speech or "_" in speech:
         raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
     _no_tics(speech, _ctx(info).get("last") or "")
@@ -2243,6 +2268,9 @@ class PersonaDetails(BaseModel):
         for x in self.secrets:
             if len(x.split()) > 45 or _re.search(r"\d", x):
                 raise ValueError("each secret is one or two sentences, with no numbers")
+            from engine import quirks
+            if quirks.acts_in(x):                                  # (f848) a secret is said aloud when it is told (scenes/quirk_actions.py secrets)
+                raise ValueError(bracket_reason(PersonaDetails))
             caps = [w for w in _re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]+", x) if w not in allowed]
             if caps:
                 raise ValueError(f"no names of people in a secret ('{caps[0]}')")

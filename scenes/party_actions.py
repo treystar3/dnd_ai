@@ -712,7 +712,11 @@ class PartyActions:
         quirks.shown's form: an optional (gesture) paragraph, then the speech."""
         import config
         speech, gesture = shown.strip(), ""
-        if speech.startswith("(") and "\n" in speech:
+        from engine import quirks as _quirks
+        said, done, _named = _quirks.said_with(shown)
+        if done:                                                    # (f848) the pieces as they were made, never read back out of the block
+            speech, gesture = said.strip(), _quirks.framed(f"{_quirks.called(m['name'], named=True)} {done}")[1:-1]
+        elif speech.startswith("(") and "\n" in speech:
             g, speech = speech.split("\n", 1)
             gesture, speech = g.strip().strip("()").strip(), speech.strip()
         elif speech.startswith("(") and speech.endswith(")") and speech.count("(") == 1:
@@ -751,7 +755,7 @@ class PartyActions:
                 return
             except LLMError:
                 pass
-        console.say(shown, name)
+        console.say(said, name, gesture=done, named=True)              # (f848) a hire is shown under their given name
 
     def fellow_names(self, m: dict) -> list[str]:
         """(f385) Everyone else in the party a hire might mix the player up with: the other hires, Maren when she is along."""
@@ -841,7 +845,7 @@ class PartyActions:
         if gesture and not reply:
             console.narrate(f"{m['name']} {gesture.rstrip('.')}.")
         elif reply:
-            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m)), text)   # (f325) framed like Maren's and the townsfolk's
+            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m), named=True), text)   # (f325) framed like Maren's and the townsfolk's
             rules.said(m, reply)
         quirks.note_line(m, gesture)
         if move and (reply or gesture):                      # (f728) kept for the next roll, no longer than the rule looks back

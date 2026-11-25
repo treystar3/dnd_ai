@@ -1095,7 +1095,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             untold = not calls or any(c[0] == "marker" and not (c[1] and op_id in told) for c in calls)
             for name, a, k in calls:
                 fn = getattr(console, name, None) if name not in ("marker", "waited") else None
-                if fn is not None:
+                if fn is not None and entry.get("gated"):
+                    with console.passed():                     # (f848) shown as it was held: gated once, a gesture kept
+                        fn(*[mended(x) for x in a], **{kk: mended(v) for kk, v in k.items()})
+                elif fn is not None:
                     fn(*[mended(x) for x in a], **{kk: mended(v) for kk, v in k.items()})
             if untold:
                 rec = self.store.find_operation(op_id) or {}
@@ -1474,6 +1477,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
             def held(*a, _name=name, **k):
                 op.held.append((_name, a, k))
+                op.repairs.update(console.take_tally())            # (f848) counted when it reaches the page, never if rolled back
                 if _name in self.PANE:                             # (f497) the pane's data is no line of the page; and show() takes the
                     return ch.windowed if _name == "combat_state" else None             # same branch held as live (a window's page
                 op.lines.append(turnlog._shown_text(_name, a, k) if _name in turnlog.SHOWN_KINDS else " ".join(str(x) for x in a))   # says True)
@@ -1526,6 +1530,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 turnlog.result_shown(name, a, own)         # (f821) stamped as it is handed
                 self.show([(name, a, k)])
         op.held = []
+        hygiene.book(op.repairs)                            # (f848) what the gate mended in its lines, counted once they are shown
+        op.repairs.clear()
         return segments
 
     def show(self, calls) -> None:
@@ -1536,7 +1542,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 for entry in a[0]:
                     self.show_after(entry)
             else:
-                getattr(console, name)(*a, **k)
+                with console.passed():                     # (f848) gated as it was said and held: not gated twice
+                    getattr(console, name)(*a, **k)
 
     def show_after(self, entry) -> None:
         """(f464) The lines that waited behind a passage, now that it is told or stood in for; (f467) the operation whose lines they
@@ -3213,7 +3220,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.report_content(text.split(" ", 1)[1].strip() if " " in text else "")      # (f364) what the player just saw, kept with the calls behind it
         elif name == "credits":
             from core import credits
-            console.out(credits.text())
+            console.credits(credits.text())                    # (f848) authored, shown as written
         elif name in ("help", "h", "?"):
             console.show_help()
         else:

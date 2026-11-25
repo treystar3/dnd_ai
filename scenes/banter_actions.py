@@ -35,7 +35,8 @@ class BanterActions:
                  hook: str = "", wants: dict[str, str] | None = None, recent: dict[str, list[str]] | None = None,
                  members: dict[str, dict] | None = None, between: str = "", holders: dict[str, dict] | None = None,
                  subtexts: dict[str, str] | None = None, shared: str = "", all_speak: bool = False, interaction: str = "",
-                 first_speaker: str = "", moment: bool = False, silent_ok: tuple = (), must_name: str = "") -> list[tuple[str, str]] | None:
+                 first_speaker: str = "", moment: bool = False, silent_ok: tuple = (), must_name: str = "",
+                 *, labelled: tuple) -> list[tuple[str, str]] | None:
         """The model writes a short exchange between these people (name -> who they are); None if it fails or is turned off."""
         if not getattr(config, "VOICED_MENTOR", True):
             return None
@@ -122,8 +123,9 @@ class BanterActions:
             if l.speaker in holders:
                 quirks.note_line(holders[l.speaker], l.gesture)
         from engine import severity
-        return [(l.speaker, quirks.shown(l.text, l.gesture, l.speaker, rules.pronoun_of(holders[l.speaker]) if l.speaker in holders else "")
-                 if (l.text or l.gesture) else severity.silent_line(l.speaker)) for l in r.lines]
+        return [(l.speaker, quirks.shown(l.text, l.gesture, l.speaker, rules.pronoun_of(holders[l.speaker]) if l.speaker in holders else "",
+                                         named=l.speaker not in labelled)        # (f848) a speaker shown by a label is called by it whole
+                 if (l.text or l.gesture) else severity.silent_line(l.speaker, named=l.speaker not in labelled)) for l in r.lines]
 
     def show_exchange(self, lines: list[tuple[str, str]]) -> None:
         merged: list[list[str]] = []
@@ -138,8 +140,9 @@ class BanterActions:
         if before:
             console.narrate(before)
         self.note_party_said(len(merged))                                    # (f386)
+        for who, named, beats in self.exchange_beats(lines):
+            console.say(beats[0][0], who, gesture=beats[0][1], more=tuple((g, t) for t, g in beats[1:]), named=named)     # (f848) one block
         for who, text in merged:
-            console.say(text, who)
             if severity.is_silent(text):                         # a gesture or silence: nothing was said to remember saying
                 continue
             if who == mentor.NAME:
@@ -148,6 +151,23 @@ class BanterActions:
                 rules.said(by_name[who], text)
         if after:
             console.narrate(after)
+
+    @staticmethod
+    def exchange_beats(lines) -> list[tuple[str, bool | None, list[tuple[str, str]]]]:
+        """(f848) A person's lines that follow each other as one speech (who, named, (words, gesture) beats); words alone join the last."""
+        out: list = []
+        for who, line in lines:
+            text, gesture, named = quirks.said_with(line)
+            if out and out[-1][0] == who:
+                out[-1][1] = out[-1][1] if named is None else named
+                if gesture:
+                    out[-1][2].append((text, gesture))
+                else:
+                    said, g = out[-1][2][-1]
+                    out[-1][2][-1] = ((said + " " + text).strip() if said else text, g)
+            else:
+                out.append([who, named, [(text, gesture)]])
+        return [tuple(x) for x in out]
 
     def exchange_frame(self, merged: list[list[str]]) -> tuple[str, str]:
         """(f325) How the party falls into talking and how it ends, from the narrator - one call for the whole exchange. ('', '') without it."""
@@ -206,8 +226,10 @@ class BanterActions:
                                 f"Maren Holt, an A-rank adventurer. She has known {who} for years and calls them by name."),
                   who: f"The guild clerk, {who}. {clerk_desc}"}
         sit = BN["clerk"]["situation"].format(fee=fee) + " " + BN["clerk"]["manner"][m]
-        recent = {mentor.NAME: [t for w, t in self.player.mentor.get("chat", []) if w == "Maren"]}
-        lines = self.exchange(people, sit, [fee, sit], tuple(BN["clerk"]["lines"]), recent=recent, holders={mentor.NAME: self.player.mentor})
+        recent = {mentor.NAME: [t for w, t in self.player_of(self.acting).mentor.get("chat", []) if w == "Maren"]}
+        lines = self.exchange(people, sit, [fee, sit], tuple(BN["clerk"]["lines"]), recent=recent,
+                              holders={mentor.NAME: self.player_of(self.acting).mentor},
+                              labelled=() if clerk.name else (who,))      # (f848) a clerk with no name is shown, and called, by a label
         if not lines:
             lines = [(mentor.NAME if k == "maren" else who, t) for k, t in banter.clerk_fallback(m, fee)]
         self.show_exchange(lines)
@@ -736,12 +758,12 @@ class BanterActions:
         span = (max(1, span[0] - len(silent_ok)), max(1, span[1]))  # those allowed silence are not counted toward the lines that must be written
         if plan and plan.beat.weight != "light":                  # as it hit each of them, before anything it leaves behind changes their records
             self.last_hits = {m["name"]: self.hit_level(m, plan.beat, present) for m in present}
-        lines = self.exchange(people, sit, [sit], span, **args)
+        lines = self.exchange(people, sit, [sit], span, labelled=(), **args)                 # (f848) the party, by name
         pending = self.read_exchange_claims(pick) if lines else []
         bad = [p for p in pending if p.bad]
         if bad:                                                   # a line contradicted what is true of someone: write it once more, keeping nothing
             rule = " ".join(f"{p.member['name']}: {canon.conflict_rule(p.bad)}" for p in bad)
-            again = self.exchange(people, sit, [sit], span, extra_rules=rule, **args)
+            again = self.exchange(people, sit, [sit], span, extra_rules=rule, labelled=(), **args)
             if again:
                 lines = again
                 pending = self.read_exchange_claims(pick)

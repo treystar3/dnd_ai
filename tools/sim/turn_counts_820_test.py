@@ -98,12 +98,12 @@ try:
     check("...and a check the gateway holds that the table lost is one too", any("purse" in p for p in found), found)
 finally:
     turn_counts.GATEWAY = was
-check("the gateway's send-backs are three and its two denominators are two, by name",
-      set(gateway.CHECKED) == {"told", "phantom", "spoken", "stiff", "purse"} and set(turn_counts.GATEWAY) == {"phantom", "purse", "stiff"}
+check("the gateway's send-backs are four (f848: a speech wholly in brackets) and its two denominators are two, by name",
+      set(gateway.CHECKED) == {"told", "phantom", "spoken", "stiff", "purse", "bracketed"} and set(turn_counts.GATEWAY) == {"phantom", "purse", "stiff", "bracketed"}
       and set(turn_counts.DENOMINATORS) == {"told", "spoken"}, (set(gateway.CHECKED), turn_counts.GATEWAY))
-check("the checks are grouped as the world's state (a creature not there, coin that did not move, words put in a mouth) and the wording (stiff speech, stale phrasing, worn words, the output gate, the content guard)",
+check("the checks are grouped as the world's state (a creature not there, coin that did not move, words put in a mouth) and the wording (stiff speech, speech wholly in brackets, stale phrasing, worn words, the output gate, the content guard)",
       {k for k, v in turn_counts.SEND_BACKS.items() if v == "the world's state"} == {"phantom", "purse", "invented speech"}
-      and {k for k, v in turn_counts.SEND_BACKS.items() if v == "the wording"} == {"stiff", "stale phrasing", "worn words", "hygiene", "guard"}, turn_counts.SEND_BACKS)
+      and {k for k, v in turn_counts.SEND_BACKS.items() if v == "the wording"} == {"stiff", "bracketed", "stale phrasing", "worn words", "hygiene", "guard"}, turn_counts.SEND_BACKS)
 
 was = turn_counts.HARNESS_TASKS
 turn_counts.HARNESS_TASKS = ()

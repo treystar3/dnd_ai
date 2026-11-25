@@ -43,12 +43,11 @@ check("the terminal's own output is gated", "You pull out a map." in out.getvalu
 SEEN = []
 real = console.now("note")
 console.put("note", lambda m, *a, **k: SEEN.append(m))
-console.guard_outputs()
 console.note("Remembered here: The player takes out their journal")
-check("a harness that puts its own output in place is gated once it asks", SEEN == ["Remembered here: You take out their journal"], SEEN)
-console.guard_outputs()
+check("a harness that puts its own output in place is handed the gated words: the gate stands at the console's door (f848)",
+      SEEN == ["Remembered here: You take out their journal"], SEEN)
 console.note("x")
-check("...and gating twice is a no-op", SEEN[-1] == "x" and getattr(console.now("note"), "inner", None) is not None and not getattr(console.now("note").inner, "gated", False))
+check("...and a line the gate leaves alone reaches it as it was", SEEN[-1] == "x", SEEN)
 console.put("note", real)
 check("an improvised act's mark speaks of 'you', not 'the player'", world_improv.what_of("The player takes out their journal and sketches the gate.")
       == "take out your journal and sketches the gate", world_improv.what_of("The player takes out their journal and sketches the gate."))

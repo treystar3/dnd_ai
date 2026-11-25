@@ -15,6 +15,16 @@ import re
 from engine import actor
 
 REPAIRS: collections.Counter = collections.Counter()
+
+
+def _pronoun_mended() -> None:
+    """(f848) Counted where the screen's gate counts: in its tally for a line on its way, else here."""
+    from engine import hygiene
+    t = hygiene.tally()
+    if t is None:
+        REPAIRS["pronoun"] += 1
+    else:
+        t["names:pronoun"] += 1
 BY_TASK: collections.Counter = collections.Counter()     # (f587) names found written wrong, by task (A1 counts them), mend or no mend
 CAP = re.compile(r"\b[A-Z][a-z]{3,}\b")
 WORD = re.compile(r"\b[a-z]+\b")
@@ -147,7 +157,7 @@ def gesture(text: str, pronoun: str) -> str:
     out = re.sub(r"\btheir\b", POSSESSIVE[pronoun], text)
     out = re.sub(r"\bthemsel(?:f|ves)\b", SELF[pronoun], out)
     if out != text:
-        REPAIRS["pronoun"] += 1
+        _pronoun_mended()
     return out
 
 
@@ -172,7 +182,7 @@ def mend_pronouns(text: str) -> str:
             return f"{m.group(1)} {m.group(2)} {right}"
         new = pat.sub(fix, out)
         if new != out:
-            REPAIRS["pronoun"] += 1
+            _pronoun_mended()
             out = new
     return out
 

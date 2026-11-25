@@ -131,8 +131,7 @@ class Run:
         console.put("status_block", lambda *a, **k: None)
         console.put("header", lambda text: None)
         console.put("debug", lambda message: None)
-        console.put("ask", self.ask)
-        console.guard_outputs()                      # (f391) the transcript gets what the player would see, through the output gate
+        console.put("ask", self.ask)                 # (f848) the transcript gets what the player would see: the console's door gates it
 
     def seen(self, who: str, text: str, words: str = "") -> None:
         if self.first_word is None and self.current is not None:

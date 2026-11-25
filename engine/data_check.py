@@ -922,6 +922,8 @@ def check() -> list[str]:
     need(set(SVD.get("register") or {}) == set(_sv.LEVELS) and isinstance(SVD.get("in_fight"), str) and isinstance(SVD.get("memory"), str)
          and all(set(v) == {"mood", "hours"} for v in (SVD.get("after") or {}).values()) and SVD.get("closeness", {}).get("nobody") in ("close", "known", "distant"),
          "severity.yaml: register for every level, in_fight, memory, after (mood and hours) and closeness")
+    need(isinstance(SVD.get("silent_shown"), str) and SVD["silent_shown"].startswith("{name} ") and not set("()[]{}") & set(SVD["silent_shown"][7:]),
+         "severity.yaml silent_shown: {name} and then the words of what someone silent does, no brackets: the engine frames them (f848)")
     from engine import voice_profile as _vp
     need("devastated" in (_vp.S.get("tells") or {}), "speech.yaml tells: needs devastated (how each person breaks)")
     need({"witnessed", "fight_now"} <= set(BB.get("situation") or {}) and isinstance(BB.get("fight_death_chance"), int),
