@@ -18,6 +18,8 @@ about:
   stash:     "putting something into storage or taking it out of the item box"
 # A catalogue this short goes in whole whatever the words are
 always_if_short: 4
+# (f843) The key (docs/design/42 row H7): on, the audit is shown a step's speech and summary uncut (engine/intent_audit.py describe).
+audit_sees_whole_plan: false
 # Words that name nothing on their own: a place is named by its other words ("the Blackpine inn" by "blackpine", not "inn")
 generic_words: [the, of, and, hall, house, guild, guildhall, inn, shop, temple, forge, smithy, market, square, tavern, workshop, yard, trading,
                 village, town, city, road, gate, north, south, east, west]

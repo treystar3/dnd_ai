@@ -226,8 +226,15 @@ def risk_flags(text: str, plan: list, sit: Situation) -> list[str]:
     return flags
 
 
-def describe(plan: list, sit: Situation) -> str:
+def sees_whole_plan() -> bool:
+    """(f843) The key (interpret.yaml audit_sees_whole_plan): on, the audit is shown a step's speech and summary uncut."""
+    from engine import candidates
+    return bool(candidates.I.get("audit_sees_whole_plan"))
+
+
+def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
     """The plan as plain English, so a model can compare it with what the player meant."""
+    cut = (lambda v: v) if (sees_whole_plan() if whole is None else whole) else (lambda v: v[:80])
     parts = []
     for i, s in enumerate(plan, 1):
         who = sit.present.get(s.target, s.target)
@@ -240,11 +247,21 @@ def describe(plan: list, sit: Situation) -> str:
         if getattr(s, "force", False):
             bits.append("using physical force")
         if s.speech:
-            bits.append(f'saying "{s.speech[:80]}"')
+            bits.append(f'saying "{cut(s.speech)}"')
         if s.summary:
-            bits.append(f"({s.summary[:80]})")
+            bits.append(f"({cut(s.summary)})")
         parts.append(f"{i}. " + " ".join(bits))
     return "\n".join(parts)
+
+
+LONE_LOOK = "a repair ended at a lone look"         # (f843) the reason a count searches for
+
+
+def fell_to_look(first: list, shown: list, final: list) -> bool:
+    """(f843) The plan that would run is one look, and neither the reader's first reading nor the plan the audit was shown held a look:
+    the audit's repair lost the deed the line asked for. Steps or their dicts."""
+    kind = lambda s: s.get("kind", "") if isinstance(s, dict) else getattr(s, "kind", "")
+    return len(final) == 1 and kind(final[0]) == "look" and not any(kind(s) == "look" for s in [*first, *shown])
 
 
 def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:

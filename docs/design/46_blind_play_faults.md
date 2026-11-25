@@ -324,9 +324,43 @@ first hunt played blind again by two testers, their claims checked against the r
       decided" rules out for this step.
     - A blow held whole that is not its weapon's own (an ability's) keeps its own line with 0 and no sentence: no line was
       approved for it. No attacker her floor meets today strikes so.
+13. H7 as it was built (f843), and what it leaves. Each is the owner's to keep or change.
+    - *The world's own road is not built.* Run over the corpus, "a repair, the audit's or the world's own" stops six right
+      readings and no lost deed: each is a move within a place that the world reads as a look ("I go upstairs to my room",
+      "I sit by the fire", "I turn in for the night."). What is built is the audit's road, which over the six games and
+      the corpus stops the shutter and the shortsword (5.16) and nothing else. To drop "or the world's own" from the
+      approved wording, or to keep it and say how a move within a place is told from a lost deed.
+    - *Three lines the rule does not reach, because their first reading held a look.* 4.9 "I walk over to the quartermaster
+      and ask what he has for sale" lost its talk to the world's rule for a line that opens on walking (move_to_present);
+      6.11 lost one the same way where the look was what the line meant; 5.22 "I creep to the corner of the alley ... and
+      listen" became two looks and then one. Not this row's; no row holds them.
+    - *A first reading of `other` said in looking words* ("I press my ear to the door and listen"), called wrong by the audit
+      and read again as a lone look, is now asked back where the look would have been right. No recorded line does it
+      (six of the 140 read lines held an `other`; none was re-read to a lone look). Whether such a first reading counts as
+      holding a look.
+    - *A deed the reader keeps misreading.* 5.16's reader read "the door" both times. Typed again after the question, the
+      line meets the question, then "Still not sure what you mean. Try it in different words.", then the question again,
+      for as long as the reader misreads it. The player is no longer told a shortsword is in the hand; they are also not
+      let through.
+    - *The key's keep bar* (doc 42) was written against the corpus, and the corpus cannot reach the key: the bench turns the
+      audit off. The bar is amended there to what the gate script's lines can count. To confirm before its session.
 
 ## Found on the way, not this step's
 
+- tools/sim/gui_test.py failed in three of the last six full runs of the suite (f836's, f840's, f842's) and passed each time
+  run again alone. Each time it is the same request, not a failing check: the oversize body sent to /prefs ("an oversize body
+  is 413") dies with an aborted connection (WinError 10053) while the reply's status is being read. Most likely the window's
+  server refuses the body and closes before the test has finished sending it, which a loaded machine turns into an abort.
+  f840's commit put it down to another worktree running the same test. That was my guess and the traceback does not bear it
+  out. A small fix of its own; until then a full run cannot be trusted to come back green on the first try.
+- The audit's second reading never passes the world's repairs: it is the reader's raw answer. In eleven of the six games' lines
+  the second reading repeated the first, so what ran was the first reading with its repairs undone (a quoted line's trimmed
+  stop back, the deal put after the word again). H9 (f845) builds the seam that sends a second reading through them (f843).
+- With the key on, the audit is still not shown a step's `seek`, `wait_until`, `wait_minutes`, `count`, `checks` or `mark`. Two
+  recorded "no"s had a seek the audit could not see (5.21: a search for the official, described to the audit as a bare
+  "search" and called unasked). What the audit is shown of a step is a row of its own (f843).
+- tools/interp_eval.py turns the audit off, live as well as offline, so no corpus case tells anything about the audit. A bench
+  arm with the audit on would be a tool change of its own (f843).
 - A held flurry's strikes are folded into one line (engine/martial.py, facts.fold), and the fold drops the sentence that says
   who held them. No attacker the mentor's floor meets has a flurry (f842).
 - The fight's recap is one record for everyone in the fight (doc 45 section 2, rule 6), and a held blow's line now carries what

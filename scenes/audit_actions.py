@@ -22,6 +22,8 @@ matches = false only if the plan does something else, adds an action they did no
 Money paid for a service (a fee, a registration, a bribe, a tip) is not the same as buying goods from a shop.
 Give a short reason."""
 
+UNSURE_WHY = "the line looked like it might mean something else, and it could not be checked"   # (f843) one home: audit_unsure's and a lost deed's
+
 
 class AuditActions:
 
@@ -111,6 +113,11 @@ class AuditActions:
         if res.status in ("skipped", "unchanged") and len(res.plan) != len(plan):   # the audit's own repair (intent_audit.fix) is recorded like the others
             from scenes import plan_repairs
             self.__dict__.setdefault("repairs", []).append({"rule": "audit_fix", "before": plan_repairs.brief(plan), "after": plan_repairs.brief(res.plan)})
+        told = ""
+        if res.status not in ("failed", "unsure") and ia.fell_to_look(raw_plan or [], plan, res.plan):     # (f843) a repair that lost the deed is a failed reading
+            kinds = ", ".join(s.get("kind", "?") if isinstance(s, dict) else s.kind for s in (raw_plan or plan))
+            res.status, res.reason = "failed", f"{ia.LONE_LOOK}: the line was first read as {kinds}, and the second reading kept none of it"
+            told = "; ".join(ia.problems(ia.fix(plan), sit)) or UNSURE_WHY       # (f843) the step that could not happen; never the verdict on the first plan
         self.log_turn(text, sit, raw_plan, res, time.perf_counter() - start)
         if res.dropped:
             console.debug(f"audit dropped its own unasked additions: {'; '.join(res.dropped)}")    # (f707)
@@ -118,11 +125,11 @@ class AuditActions:
             console.debug(f"audit changed the plan: {res.verdict or res.reason}")
         if res.status == "failed":
             console.debug(f"audit could not make sense of the plan: {res.reason}")
-            self.ask_back("audit_failed", text, res.reason, res.meaning)                 # (f321) the world asks; no system note
+            self.ask_back("audit_failed", text, res.reason, res.meaning, told=told)     # (f321) the world asks; no system note
             return None
         if res.status == "unsure":                                                      # (f332) flagged, and the check itself could not be made: fail closed
             console.debug(f"audit could not be made on a flagged plan: {res.reason}")
-            self.ask_back("audit_unsure", text, "the line looked like it might mean something else, and it could not be checked", res.meaning)
+            self.ask_back("audit_unsure", text, UNSURE_WHY, res.meaning)
             return None
         return res.plan
 
@@ -178,7 +185,7 @@ class AuditActions:
         console.note(f"Reported. What you just read and your note are saved in {shown}, with the game's records behind them. Nothing is sent anywhere.")
         return str(path)
 
-    def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "") -> None:
+    def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "", told: str = "") -> None:
         """(f321) A line that could not be read is answered with one question in character - from the one being spoken to, or a beat from
         the narrator - and the player's next line is read together with this one. Every one is logged as a refusal."""
         from engine import operation, refusals
@@ -194,7 +201,7 @@ class AuditActions:
         partner = self.partner.id if self.partner else ""
         asked, who = "", None
         try:                                                              # (f470) prepared: the call first, outside any transaction
-            req = (f'PLAYER TYPED: "{text}"\n' + (f"A READING OF IT: {meaning}\n" if meaning else "") + f"WHY IT COULD NOT BE ACTED ON: {why}\n"
+            req = (f'PLAYER TYPED: "{text}"\n' + (f"A READING OF IT: {meaning}\n" if meaning else "") + f"WHY IT COULD NOT BE ACTED ON: {told or why}\n"
                    f"PEOPLE HERE (id: name): {people}\nSPEAKING WITH: {partner or 'nobody'}\nPLACE: {self.place.name}")
             r = generate("clarify", CLARIFY_SYSTEM, req, Clarify, temperature=0.4, retries=1, max_tokens=120)
             asked = " ".join(r.line.split())
