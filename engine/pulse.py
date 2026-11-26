@@ -825,6 +825,9 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
     npc = store.load_npc(e["npc"]) if e.get("npc") and store.npc_exists(e["npc"]) else None
     if npc and npc.gone:
         return "skipped: they are already gone"
+    from engine import along
+    if kind in ("move", "leave") and npc and npc.id in along.kept(store):            # (f852) they are wherever their character is
+        return "skipped: they go along with a character"
     if kind == "relation" and npc and e.get("other") and store.npc_exists(e["other"]):
         r = npc.relations.get(e["other"], {"score": 0, "feeling": ""})
         r["score"] = max(-100, min(100, r["score"] + max(lim["relation"]["min"], min(lim["relation"]["max"], e["value"]))))
@@ -934,6 +937,8 @@ def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool
         obligations.close(store, e, "withdrawn" if fam == "work" else "released", "gone" if fam != "contract" else "issuer_gone", t, npc=npc)
     store.save_npc(npc)
     journal_gone(store, npc, how, t, dead, mourned)
+    from engine import along
+    along.person_gone(store, npc.id, t)                     # (f852) no going-along outlives its person
     ps = store.load_place(npc.location)
     ps.residents = [r for r in ps.residents if r != npc.id]
     store.save_place(ps)

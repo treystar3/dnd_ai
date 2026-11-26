@@ -615,6 +615,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 n = self.store.load_npc(pid)
                 if not n.gone:
                     self.present.append(n)
+        at = self.player_of(self.acting).location
+        for e in entities.walking(self.store):                              # (f852) anyone else walking with a character, standing here: any hour or door
+            nid = e.links.get("npc", "")
+            if nid and nid not in bound and all(p.id != nid for p in self.present) and self.store.npc_exists(nid):
+                n = self.store.load_npc(nid)
+                if not n.gone and n.location == at:
+                    self.present.append(n)
         here = {n.id for n in self.present}
         self.visitors = [v for v in getattr(self, "visitors", []) if v[1] > self.minutes and v[2] == self.player.location and self.store.npc_exists(v[0])]
         for vid, _, _ in self.visitors:
@@ -856,7 +863,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.home_arrival()
         self.arc_enter(place_id)
         self.arrive_parts(place_id, same_place)                             # (f394) its parts, and where in it the player stands
-        self.bring_prisoners(place_id)
+        self.bring_prisoners(self.acting, place_id)
         self.party_notice()
         self.trial_notice(on_arrival=True)
         from engine import stay

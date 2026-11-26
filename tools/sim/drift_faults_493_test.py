@@ -117,7 +117,7 @@ taken = [n for n in ws.escorted()]
 check("the captives walking bound are a list, in the order they were taken", isinstance(ws.escorted(), list)
       and [store.load_npc(i).name for i in taken][-len(names):] == names, [store.load_npc(i).name for i in taken])
 dest = next(pid for pid in ws.world.neighbors(ws.player.location))
-ws.bring_prisoners(dest)
+ws.bring_prisoners(ws.acting, dest)
 rows = [r for r in store.load_place(dest).residents if r in taken]
 check("...and they reach the next place's residents in that order", rows == taken, (rows, taken))
 game.close()

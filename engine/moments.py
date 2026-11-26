@@ -265,6 +265,8 @@ def close(store, world, st, now: int) -> str:
         v = store.load_npc(m["visitor"])
         v.gone = "took the road on"
         store.save_npc(v)
+        from engine import along
+        along.person_gone(store, v.id, now)                 # (f852) no going-along outlives its person
         st.residents = [r for r in st.residents if r != v.id]
         gone = v.id
     st.moment = {}

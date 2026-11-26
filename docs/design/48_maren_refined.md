@@ -718,3 +718,9 @@ reads as an order, and the rule against making up a shop or a craftsman went wit
 character has been shown is kept by their id in one row of the campaign's key/value table, not as a field of the saved
 character. Whose it is does not change. A trial's opening is a fight's opening, so a note hung there is shown in a trial
 unless its reading turns a trial down. The end of a fight is not read on a win by taming alone or when the foes got away.
+
+**M3 (f852).** Machinery 3 does not say how someone set down rejoins. As built: they wait where their own record stands and
+are taken up when the character comes to that place, within the range. Nobody is left at a road stop. A going-along ends
+when its person is removed from the world, by whatever removes them. The arrival step takes the character's id. Captives
+are untouched; a captive is not held off the pulse's "move" or a town's fall today, which is a fault of its own and not
+this row's.

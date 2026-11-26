@@ -765,11 +765,25 @@ class ArcActions:
                 console.note(f"{cap_first(npc.label(self.acting))} has worked {w['their']} bonds loose and slipped away while you were not watching.")
                 self.drop_prisoner(npc, "slipped their bonds and got away", partial_node=True, state="escaped")
 
-    def bring_prisoners(self, place_id: str) -> None:
-        """Bound prisoners you are escorting come with you to the next place, and so does anyone else walking with the character."""
-        from engine import entities
-        bound = self.escorted()
-        walking = [e.links.get("npc", "") for e in entities.walking(self.store) if e.owner == self.acting]   # (f755) any kind, as leave_road spares them
+    def bring_prisoners(self, who: str, place_id: str) -> None:
+        """Bound prisoners you are escorting come with the character `who` to the next place, and so does anyone else walking with them.
+        (f852) One going along within a range is set down outside it; one waiting at this very place is taken up again."""
+        from engine import along, entities
+        bound = self.escorted() if who == self.acting else []            # (f852) escorted() is the scene's own character's
+        along.take_up(self.store, self.world, who, place_id, self.minutes)
+        here = self.player_of(self.acting).location
+        walking = []
+        for e in entities.walking(self.store):                            # (f755) any kind, as leave_road spares them
+            if e.owner != who or (e.kind == along.KIND and along.lost(self.store, e, self.minutes)):
+                continue
+            if e.kind == along.KIND and not along.in_range(self.world, e.data.get("range") or [], place_id):
+                nid = e.links.get("npc", "")
+                if not nid or not self.store.npc_exists(nid):
+                    continue
+                at = along.set_down(self.store, e, self.minutes)
+                self.residents = [r for r in self.residents if r.id != nid] + ([self.store.load_npc(nid)] if at == here else [])
+                continue
+            walking.append(e.links.get("npc", ""))
         for nid in dict.fromkeys(bound + walking):
             if not nid or not self.store.npc_exists(nid):
                 continue
@@ -788,8 +802,32 @@ class ArcActions:
             if nid not in new.residents:
                 new.residents.append(nid)
                 self.store.save_place(new)
-            if all(r.id != nid for r in self.residents):
+            if place_id == here and all(r.id != nid for r in self.residents):
                 self.residents = self.residents + [npc]
+            elif place_id != here:
+                self.residents = [r for r in self.residents if r.id != nid]    # (f852) walked away from where the scene stands
+        self.refresh_present()
+
+    def begin_going_along(self, who: str, npc_id: str, places: list[str], set_down: str):
+        """(f852) A person goes along with the character `who` by their own choice, within `places`, set down at `set_down` when the
+        character goes outside them (engine/along.py). Never the party: no hire, no companion, no party row."""
+        from engine import along
+        self.player_of(who)                                                # an id the scene holds no character for is refused
+        if not self.store.npc_exists(npc_id) or self.store.load_npc(npc_id).gone:
+            raise ValueError(f"no person {npc_id!r} to go along")
+        e = along.begin(self.store, self.world, self.store.load_npc(npc_id), who, places, set_down, self.minutes)
+        self.refresh_present()
+        return e
+
+    def end_going_along(self, who: str, npc_id: str, place: str = "") -> None:
+        """(f852) The going-along of `npc_id` with the character `who` ends: parted, where they stand, or left at `place`."""
+        from engine import along, entities
+        e = self.store.load_entity(along.ref_of(npc_id))
+        if e is None or entities.final(e) or e.owner != who:
+            raise ValueError(f"{npc_id!r} does not go along with {who!r}")
+        along.end(self.store, self.world, e, self.minutes, place)
+        npc, here = self.store.load_npc(npc_id), self.player_of(self.acting).location
+        self.residents = [n for n in self.residents if n.id != npc_id] + ([npc] if npc.location == here and not npc.gone else [])
         self.refresh_present()
 
     def on_hand_over(self, intent, text: str) -> None:

@@ -1275,7 +1275,8 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
     out = {"dead": [], "fled": []}
     base = C["toll"]["falls" if fell else "holds"]
     lost_roles = []
-    from engine import retrieval
+    from engine import along, retrieval
+    kept = along.kept(store)
     for n in store.load_npcs([r.id for r in retrieval.people_in_town(store, world, town)]):
         risk = base * C["role_risk"].get(n.role, 1.0)
         if n.tier != "background":
@@ -1284,7 +1285,10 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
         risk *= 1 - min(0.4, max(0.0, (regard.aggregate(n)["trust"] - 50) * C["trust_shield"]))   # (f480) aggregate: no one is acting
         if rng.random() >= risk:
             continue
-        if refuge and rng.random() < C["flee_share"]:
+        flees = bool(refuge) and rng.random() < C["flee_share"]
+        if n.id in kept:
+            continue                                       # (f852) after their dice, so no later draw shifts: they go with their character
+        if flees:
             from engine import circumstance                # (f483)
             circumstance.set_mood(n, f"shaken, a refugee from {world.places[town].name}", t, f"fell:{town}")
             n.memories.append(_memory(t, f"Fled {world.places[town].name} when {th['title']} came."))

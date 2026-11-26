@@ -261,3 +261,52 @@ review found the two new methods pasted twice; the second copy was deleted and f
 
 **Left for M2b,** which next touches the module: a reading's inputs are keywords that grow with each moment (`worked` is
 handed to every reading). M2b's brief reshapes it to one value before it adds seven readings.
+
+## M3, f852: a person goes along with a character by choice, present wherever they are within a range
+
+**Landed.** A new kind of row in data/rules/lifecycles.yaml, `goes_along` (along, waiting, parted), and engine/along.py. A row
+names the person and the character by id and holds the range (a list of places; a town covers its parts; a road stop counts
+when both its ends do) and the place the person is set down at. While along, the person's record moves with that character
+at every arrival and is present where the character stands, at any hour. Outside the range they are set down and wait. They
+are taken up again when the character comes to the place they wait at. Ending it leaves an ordinary person at a place. While
+along, nothing else in the world moves them: the pulse's "move" and "leave", the drift of travellers and a town's fall each
+skip them, drawing the same dice as before. The arrival step now takes the character's id. Nothing in the game uses it yet.
+
+**Tests.** tools/sim/goes_along_852_test.py, on a made-up guide: begun, refused (a range or place the world does not hold, a
+road stop as the set-down place, someone already going along); present at each arrival within the range and at any hour; set
+down outside it, keeping their trade's hours there, and not taken up there; taken up at the exact place; ended; the four
+movers each held off (and each fails with the guard switched off); rollback and reopen; a second character (the guide moves
+with the one they go along with and not with the other). Captives' tests unchanged. Re-blessed for the data hash alone.
+
+**Written lines added:** none.
+
+**Decisions made for the owner:**
+
+1. *Taken up again only where they wait.* Doc 48 says "present wherever they are within a range" and does not say how
+   someone set down rejoins. I chose the narrowest reading: the character goes to the place the person is at (where
+   their own record stands, so if the world moved them while they waited, there), and that place is within the range.
+   The other reading (rejoining anywhere in the range) would move a person across the map with no walk.
+2. *Nobody is left at a road stop.* A stop cannot be the set-down place, and a going-along ended at a stop with no place
+   named puts the person at the set-down place, because a stop's people are cleared when the stop is left.
+3. *One person goes along with one character at a time;* a second beginning is refused.
+4. *The world's movers are held off by the row, not by `protected`:* `protected` is the story's own flag and means more.
+
+**Critical.** (a) What the builder found and did not fix, because it is not this row's: a captive is not held off the
+pulse's "move" or a town's fall, only off drift and "leave". That is a live fault for prisoners today and wants its own
+feature. (b) A captive's owner is still written as the one player (`escorted()`, services/fight.py). (c) Other things that
+remove people (a situation's cast) do not read the row; if M10a's survey of who can move Maren finds one, M10a guards it.
+(d) The scene still builds one `present`: a person going along with a second character elsewhere is not shown to that
+character. Pinned in the test; doc 45's later stage.
+
+**Review and suite.** The first review found one blocking fault: a person set down and then removed by the world (a town's
+fall, say) was taken up again as if still there. It was fixed as its kind, not as the one case: a going-along row is parted
+wherever a person is removed (`pulse.remove_npc`, and a moment's visitor taking the road), and the arrival step and the
+taking-up part a row whose person is gone by any other way. The second review was clean. Suite: 647 of 647 before the fix
+and 647 of 647 after.
+
+**How the suite is run from here on (a decision).** The `suite-runner` agent cannot wait out a fourteen-minute run: it hands
+back "still running" and its report never arrives. From this row's second run on, the same command is run in the background
+by the main session and read by its failing lines alone. It is the same suite, with the same check for stray save files.
+
+**Owed by M10a:** the old goodbye at the town wall (`mentor.moved_on`) does not go through `remove_npc`. M10a must end her
+going-along there, or the campaign's check finds a row that walks with a gone person.

@@ -235,9 +235,11 @@ def travellers(store, world, state: dict, t: int, rng: random.Random) -> str:
     rows = [r for r in store.npc_rows(role=roles, gone=False, met_player=False) if   # (f480) met by no character (the index's aggregate)
             t - (log.get(r.id) or {}).get("at", -10 ** 9) >= gap]
     rng.shuffle(rows)
+    from engine import along
+    kept = along.kept(store)                                  # (f852) one going along is wherever their character is
     for r in rows[:5]:
         npc = store.load_npc(r.id)
-        if npc.protected or npc.anchor or npc.concern_from:
+        if npc.protected or npc.anchor or npc.concern_from or npc.id in kept:
             continue
         town = pulse.town_of(world, npc.location)
         if town not in world.places:
