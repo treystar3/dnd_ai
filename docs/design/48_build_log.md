@@ -448,3 +448,54 @@ fixed in a commit of its own.
 
 **A stall, for the record.** Between about 05:00 and 10:00 on 2026-11-26 nothing was built: the main session ended a turn
 waiting for a builder's notice that never came. Every wait now has a timer behind it.
+
+## M5, f855: the first contract can be skipped by one choice at character creation
+
+**Landed.** Creation's last page, the attributes, carries the choice. In the window it is a box under the attributes, unticked
+on every new page, sent with the shape only when ticked. In the terminal the advice printed with the attributes tells it, and
+the one word `skip`, answered where the game asks whether the attributes are right, is a yes and the skip together. The choice
+is held by the creation scene for the one character being made, and before the first save it sets on that character's own
+record exactly what the two yeses in the square set today: the lesson marked skipped, its stage done. Nothing is added to a
+character who does not choose it; that character's saved row is byte for byte what it was. The three lines are in
+data/rules/look.yaml and checked at startup.
+
+**Tests.** tools/sim/skip_at_creation_855_test.py: the window's line with the box ticked and unticked; the terminal's word at
+the confirm; the word typed on the page before the confirm, where it is not read and sets nothing; a character made without
+the choice saved as before, and walked up to in the square, where the one who chose is not; the ordinary board from the first
+visit; nothing carried from one made character to the next in one run; a second character's record stood beside the
+first, untouched (a weak check: see Critical). The three goldens and the fight fixtures were re-blessed for the data and words hashes alone; no turn moved.
+
+**Written lines added (drafts for the owner):**
+
+- C1 (the box's label; the terminal's first line): Skip the first contract
+- C2 (under it): For those who have played before. The guild's board is open from the start, and no one sees you through your first fight.
+- C3 (terminal only): To skip it, answer "skip" in place of yes when asked whether these attributes are right.
+
+**Decisions made for the owner:**
+
+1. *Where the choice sits:* on the last page, with the attributes, not a page of its own. One more page for every new player
+   to pass, to serve the few who have played before, seemed the wrong trade.
+2. *What it sets:* the same two things the two yeses set, so there is one kind of skipped character, not two. M7 can then
+   remove the two yeses without anything else changing for a character who skipped.
+3. *The terminal's word.* `skip` is read by the engine, as a whole line, at the one prompt that names it. The reviewer and I
+   both read that as a command word (like `quit` or `#menu`), not a new reading of what a typed line means, so not against
+   the One reader decision. The owner may read it otherwise; the alternative is the model's reader given a third answer at
+   that step, which needs measuring.
+4. *C3 was first written as 'To skip it, type "skip" here.'* and printed a page before the word is read. The review caught
+   it. The line was changed to say when to answer, instead of the engine reading the word in a second place.
+5. *No full suite for this row,* by the owner's change of 2026-11-26: the tests the change could touch (552 of 553 on the
+   first run; the one failure, page_echo_671, was this row's own and fixed), the row's named tests, the tree-wide scans.
+
+**Critical.** (a) C2 promises "no one sees you through your first fight". True today because the floor is hers and she is not
+there. Once M11 to M14 make the floor a thing any guide can hold, the line stays true only while nobody else offers. Read it
+again after M14b. (b) "The guild's board is open from the start" may read as though no badge is needed. The badge still costs
+its fee; N0 says so on the first turn in town. (c) The window's box is checked in the test by reading app.js's text, not by
+running it: Node is not installed on this machine. A fault in the page's script would be found in play, not by the suite.
+(d) In the window, typing `skip` into the box at the confirm step also skips. Harmless, and unadvertised there.
+(e) The second character's case is thin. The pure readers are checked on a second record, and that is real. The check that
+the choice lands on no other record cannot fail short of shared state, because creation makes one character in a campaign
+of its own. The approach and the board still read the scene's own character; they take the id in M7.
+
+**Review.** The first review found one blocking fault (decision 4). The second was clean. Tests: the row's own (28 checks),
+the named tests and scans (126 of 126), the tests the change touches (552 of 553, the one failure this row's own and
+fixed), and eleven again after the fix.

@@ -88,6 +88,7 @@ class ThresholdScene:
         self.last_line = ""                                # her last words, for the page
         self.drawn = False                                 # a window is drawing the pages
         self.session = session                             # (f453) the campaign being made, which waits for the call below if the player leaves
+        self.skip_first = False                            # (f855) the first contract skipped, for the one character being made (main.py carries it)
 
     def run(self) -> Character | None:
         """The character made, or None when the player goes back to the main menu (#menu) before it is finished."""
@@ -106,6 +107,11 @@ class ThresholdScene:
                 console.note("No character was made. Back to the main menu.")
                 return None
             if not text:
+                continue
+            if self.step == Step.CONFIRM_STATS and text.strip().lower() == "skip":    # (f855) the word on the last page: a yes, and the skip
+                self.skip_first = True
+                self.transcript.append(("Player", "Yes."))
+                self.on_confirm_stats(PlayerTurn(kind="confirm"))
                 continue
             if text.startswith("create:"):                  # (f388) a button on the page: read without the model
                 turn = self.structured(text)
@@ -189,7 +195,8 @@ class ThresholdScene:
             return PlayerTurn(kind="answer", picks=picks)
         if head == "create:stats" and self.step in (Step.STATS, Step.CONFIRM_STATS):
             try:
-                values = {k: int(v) for k, v in json.loads(rest).items() if k in stats.STAT_NAMES}
+                sent = json.loads(rest)
+                values = {k: int(v) for k, v in sent.items() if k in stats.STAT_NAMES}
             except (ValueError, TypeError, AttributeError):
                 return None
             error = stats.check_allocation({k: values.get(k, stats.BASE) for k in stats.STAT_NAMES})
@@ -198,6 +205,7 @@ class ThresholdScene:
                 self.show()
                 return None
             self.values = {k: values.get(k, stats.BASE) for k in stats.STAT_NAMES}
+            self.skip_first = sent.get("skip") is True               # (f855) the page's box, sent with the shape
             self.transcript.append(("Player", "This is how I'll be made."))
             self.finish()
             return None
@@ -314,7 +322,7 @@ class ThresholdScene:
         from character import kit
         from character.creation import casting_attribute as class_cast
         from core.models import Trigger
-        from engine import combat, items, mentor, pools
+        from engine import combat, items, look, mentor, pools
         i = self.interp
         uses_mana = any(a.resource.value == "mana" for a in self.actives)
         cast = class_cast(i) if uses_mana else ""
@@ -353,7 +361,8 @@ class ThresholdScene:
         return {"rows": rows, "base": stats.BASE, "cap": stats.CAP, "total": stats.TOTAL, "values": self.values or {a: stats.BASE for a in stats.STAT_NAMES},
                 "suggested": suggest, "suggest_label": f"Suggested for {article} {i.custom_class}", "pools": pool, "weapon": weapon,
                 "weapon_attrs": wattrs, "hit": hit, "blow": blow, "foe": f"a {creature.name.lower()}",
-                "describe": "tough and strong, a little wise", "button": "This is how I'll be made"}
+                "describe": "tough and strong, a little wise", "button": "This is how I'll be made",
+                "skip": {"label": look.L["skip_first"]["label"], "under": look.L["skip_first"]["under"]}}     # (f855) the box, unticked
 
     def opening(self) -> None:
         """The fixed opening: what happened and what comes next, the same every time. The goddess then answers whatever the player says."""
@@ -537,6 +546,9 @@ class ThresholdScene:
         self.guidance = creation.attribute_guidance(self.interp, self.actives)
         self.weapon = self.choose_weapon()
         self.guidance.append(self.weapon_line())
+        if not self.drawn:                                  # (f855) the terminal's last page tells the skip; the window's page has its box
+            from engine import look
+            self.guidance += [look.L["skip_first"][k] for k in ("label", "under", "terminal")]
         console.show_stat_rules(self.guidance)
         self.speak(
             f"The player chose {' and '.join(p.name for p in self.passives)}. Acknowledge it. "

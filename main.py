@@ -161,9 +161,14 @@ def play(args):
         else:
             player = None
             try:
-                character = ThresholdScene(session=session).run()
+                threshold = ThresholdScene(session=session)
+                character = threshold.run()
                 if character is not None:
                     made = PlayerState(character=character, location=world.start_location)
+                    if getattr(threshold, "skip_first", False):     # (f855) skipped at creation: what her two yeses set, on this character
+                        from engine import mentor
+                        made.mentor["skipped"] = True
+                        mentor.set_stage(made, "done")
                     store.save_player(made)
                     player = made
                     saves.touch(name)

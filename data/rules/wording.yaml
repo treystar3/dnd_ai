@@ -24,3 +24,4 @@ wording:
   rules/pane.yaml: ["**"]              # (f816) the fight pane's Ground and recap lines (engine/ground_words.py)
   rules/features.yaml: [refused]       # (f812) why a part chosen by its id cannot be gone to (engine/features.py resolve)
   rules/notes.yaml: ["notes.*.text", "notes.*.text_terminal"]   # (f851) the first-time notes, shown once to each character (engine/notes.py)
+  rules/look.yaml: ["skip_first.*"]    # (f855) the choice to skip the first contract, on creation's last page (scenes/goddess.py)

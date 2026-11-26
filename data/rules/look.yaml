@@ -63,3 +63,9 @@ order: [build, age, hair, scales, element]   # the rows on the page, top to bott
 
 flags:
   braided: {axis: hair, label: braided, word: braided}
+
+# (f855) the choice to skip the first contract, on creation's last page: the window's box and line, and the terminal's word
+skip_first:
+  label: "Skip the first contract"
+  under: "For those who have played before. The guild's board is open from the start, and no one sees you through your first fight."
+  terminal: "To skip it, answer \"skip\" in place of yes when asked whether these attributes are right."

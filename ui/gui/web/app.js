@@ -1587,7 +1587,7 @@ start();
 // ---------- (f388) character creation as pages ----------
 // The game sends each step (scenes/goddess.py show): who you were, your name, your calling, three abilities, three traits, your body
 // and mind. Every choice goes back as a hidden line ("create:picks 1 4 7"); anything typed in the box below is said to the goddess.
-const cr = { d: null, picks: [], filter: "all", who: null, vals: null, step: "" };
+const cr = { d: null, picks: [], filter: "all", who: null, vals: null, step: "", skip: false };
 function crSend(text) {
   if (!state.prompt) return;
   document.querySelectorAll("#crcard button").forEach((b) => (b.disabled = true));
@@ -1596,7 +1596,7 @@ function crSend(text) {
 }
 function crInput() { $("crinput").disabled = !state.prompt; $("crsend").disabled = !state.prompt; }
 function showCreation(d) {
-  if (cr.step !== d.step) { cr.picks = []; cr.filter = "all"; cr.vals = null; }
+  if (cr.step !== d.step) { cr.picks = []; cr.filter = "all"; cr.vals = null; cr.skip = false; }
   cr.step = d.step; cr.d = d;
   if (!$("homepage").hidden) hideHome();                   // a game is being made: the home page has gone
   $("creation").hidden = false;
@@ -1812,6 +1812,9 @@ function crPools(b, v) {
   }
   return out;
 }
+function crStatsShape(v, skip) {                    // (f855) what ends creation: the shape, and the skip when ticked
+  return JSON.stringify(skip ? Object.assign({}, v, { skip: true }) : v);
+}
 function crWeaponBest(b, v) {                       // (f389) the attribute the weapon goes by: the best of those it uses
   return Math.max(...b.weapon_attrs.map((a) => v[a]));
 }
@@ -1857,9 +1860,15 @@ function crBody(card, b) {
     const s = el("span", "dv"); s.append(document.createTextNode(label + " "), el("b", "", String(val))); derived.appendChild(s);
   }
   card.appendChild(derived);
+  if (b.skip) {                                     // (f855) the first contract skipped by one choice, unticked until ticked
+    const sk = el("label", "cr-skip"), box = el("input");
+    box.type = "checkbox"; box.checked = !!cr.skip; box.onchange = () => { cr.skip = box.checked; };
+    sk.append(box, el("span", "", b.skip.label));
+    card.append(el("div", "cr-sep"), sk, el("div", "cr-hint", b.skip.under));
+  }
   card.appendChild(el("div", "cr-sep"));
   const foot = el("div", "cr-foot");
   const go = el("button", "primary", b.button); go.type = "button"; go.disabled = left !== 0;
-  go.onclick = () => crSend("create:stats " + JSON.stringify(v));
+  go.onclick = () => crSend("create:stats " + crStatsShape(v, cr.skip));
   foot.appendChild(go); card.appendChild(foot);
 }

@@ -1109,6 +1109,7 @@ def check() -> list[str]:
     bad += world_caps_problems()                                       # (f589) what the world's state keeps of each list
     bad += mentor_caps_problems()                                      # (f840) the places her reminder is kept as said in
     bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
+    bad += creation_skip_problems()                                    # (f855) the choice to skip the first contract, on creation's last page
     bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
     bad += audit_log_problems()                                        # (f779) the audit folder's window, and a session file's ceiling
     bad += endings_problems()                                          # (f598) how a matter's ending is told and paid
@@ -1192,6 +1193,25 @@ def mentor_caps_problems(MEM: dict | None = None, MT: dict | None = None) -> lis
                      ("mentor.yaml board_step.remind_after", (MT.get("board_step") or {}).get("remind_after"))):
         if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
             out.append(f"{where}: needs a whole number above 0 (got {v!r})")
+    return out
+
+
+SKIP_LINES = ("label", "under", "terminal")
+
+
+def creation_skip_problems(LK: dict | None = None) -> list[str]:
+    """(f855) The words of the choice to skip the first contract (look.yaml skip_first): the box's label and the line under it, and the
+    terminal's line saying what to type; each a line, none empty, none dashed."""
+    LK = _load("data/rules/look.yaml") if LK is None else LK
+    got = (LK or {}).get("skip_first")
+    got = got if isinstance(got, dict) else {}
+    out = []
+    for k in SKIP_LINES:
+        v = got.get(k)
+        if not (isinstance(v, str) and v.strip()):
+            out.append(f"look.yaml skip_first.{k}: needs its words, a line, not empty")
+        elif DASHED.search(v):
+            out.append(f"look.yaml skip_first.{k}: a dash in words the player reads (owner's rule)")
     return out
 
 

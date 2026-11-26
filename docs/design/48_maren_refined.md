@@ -737,3 +737,8 @@ N4 ("use", not "drink"). N0 and N2 are read at the turn's end, since nothing is 
 a town. `{foe}` is a foe's kind and never a person's name, so N3 is not shown in a trial against a person. An order now
 finds a foe by its kind, because N6 teaches that form. N3's "guard" and "step back" and N4's "use the {item}" are read by
 the model and are unmeasured. The build log holds the texts.
+
+**M5, built as f855.** The choice is on creation's last page (the attributes): a box in the window, the word `skip` answered
+at the confirm in the terminal. It sets what the two yeses set (`mentor["skipped"]`, stage `done`) before the first save, so
+M7 removes the two yeses with nothing else to change. Lines C1 to C3 are in data/rules/look.yaml (`skip_first`), drafts. C2's
+"no one sees you through your first fight" is to be read again after M14b.
