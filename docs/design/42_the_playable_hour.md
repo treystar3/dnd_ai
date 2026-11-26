@@ -592,7 +592,9 @@ doc 41 advises).
 | 0 | Codex's cold review of this plan; the owner's answers to the five blocking questions (1, 2, 3, 6 and 7); this doc and GOALS.md's row committed | All three done | | |
 | 1, no card | 1a, 1b, 2a to 2f, 3a to 3c, 4i, and the combat plan (3d). *Added after the review:* 3e; 1c once 1b is kept | The suite green; the hour's runner works from a level 1 save. *Added:* 3e's stamp and the fight's reading tried on the stub | | |
 | 1h, the first hour | *Added by the owner on 2026-11-24, after six blind plays (doc 46):* H10, H1, H5, H6, H7, H8, H9, H3, H3b, H4, H2, H11, in that order | The suite green; each fault's own typed line and one other of its kind held by a test; the opening and the first hunt played blind again by two testers, their claims checked against the records; the owner's read of the new lines | 2026-11-24 | |
+| 1m, Maren refined | *Added by the owner on 2026-11-25, after ten blind plays (docs/play/2026-11-25_blind_five; docs 47 and 48):* M1 to M19 of doc 48 | The suite green; each row's test on a case that is not hers; the written lines read blind twice and by the owner; the opening and the first job played blind by two testers and by one told to ignore her, their claims checked against the records, against the bars of doc 48 | | |
 | Card session 1 | The reading baseline; two prose baselines; the hour's script with every switch off; the owner's own first hour. *Added:* 1b and 2c, each off against on | The owner's notes. *Added:* 1b and 2c kept or not | | |
+| 1m, the rest | *Added by the owner on 2026-11-25:* M20 to M26 of doc 48 | The suite green; each row's test on a case that is not hers | | |
 | 2 | 4a to 4e, with 4d counting only | A paired run with the share on the owner's card. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's estimate beside it, deciding nothing | | |
 | 3 | 4f to 4h. *Order changed after the review:* 4h first, then 4f and 4g | Doc 39's bar: the corpus's live pass rate improves and no kind falls by more than two cases. *That bar is the reader's alone;* 4h's is its own paired run | | |
 | Card session 2 | Paired runs; 4d on or not; the reader kept or not. *Added:* quotes kept or not; the terrain check kept or not | The owner's decisions, one for each | | |
@@ -611,6 +613,16 @@ phase 2 may start: the "Gate passed" cell stays empty until the owner says so.
 Maren fight the wolves she only enters for the troll", and on where the step sits: "Go ahead with the recommended placement". So
 a step of its own, 1h, is built before card session 1 and before phase 2, and phase 2 stays as it is written. The step is new
 scope, added by the owner. The owner has not said phase 1's gate is passed.
+
+**Maren refined, 2026-11-25:** ten blind plays, five with her and five without, found that she is what makes a first job
+winnable and that her cost is the player's typed lines. The owner: "Okay we will keep one maren and refine her", and "Let's
+move the maren design to the top". So a step of its own, 1m, is built after 1h's rows. Rows M1 to M19 of doc 48 come before
+card session 1, whose baseline and whose first hour would otherwise be taken on a first hour about to be replaced, and 1m's
+gate is taken on that build. Rows M20 to M26 follow the session, with a gate of their own. The owner's own hour can reach two
+of them: M20, if she is asked how the board or a hunt is worked, and M23, if the Greywood is left without skinning. The
+session's notes say whether it did. The two blind plays of 1h's gate are played on the build that has M1 to M19. The step is
+new scope, added by the owner. It ships with no key and no control, by the owner's waiver for this step only, against the bars
+written in doc 48. The owner has not said phase 1's gate is passed.
 
 ### Measured changes: a control and a keep decision for each
 
