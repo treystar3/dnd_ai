@@ -588,7 +588,7 @@ def own_voice(npc, player=None):
 def maren_fighter(level_mentor: int | None = None):
     """Her fighting sheet: a veteran far above the troll, with a greatsword worth several plain ones."""
     T = M["troll_sheet"]
-    me = combat.fighter_from_creature(_world().bestiary[T["stand_in"]], level_mentor or T["level_mentor"], "normal", "maren", NAME, "near")
+    me = combat.fighter_from_creature(_world().bestiary[T["stand_in"]], level_mentor or T["level_mentor"], "normal", combat.MENTOR, NAME, "near")
     me.side = "ally"
     me.ally_role = "mentor"                              # not a bonded companion: her gear and passives are her own
     me.weapon_name = T["weapon"]

@@ -310,3 +310,53 @@ by the main session and read by its failing lines alone. It is the same suite, w
 
 **Owed by M10a:** the old goodbye at the town wall (`mentor.moved_on`) does not go through `remove_npc`. M10a must end her
 going-along there, or the campaign's check finds a row that walks with a gone person.
+
+## M4, f853: an ally is ordered, and handed things, by whatever the character knows them as
+
+**Landed.** The fight keeps a map of what each character in it knows each ally as, where the ally has a person behind them
+(`known_as`, by the character's fighter and then the ally; it takes the place of f842's `mentor_known`, which an old save's
+fight is read into). It is written when the fight begins, at each round's door, before an order and before an item is used,
+and when the fight is saved. An ally not named to the character is ordered and handed things by their look ("the aproned
+woman", "aproned woman") or their trade ("the miller"); once the name is given, by the name. The lines that answer (the
+order's acknowledgement, "will have to wait", "You give ...", the three refusals of an order, the pane's row for the ally)
+keep their words and carry the label where the name stood. A look two allies share finds neither.
+
+**Tests.** tools/sim/ally_by_look_853_test.py: a townsperson (Oda) fighting beside the character, never named: ordered by look
+and by trade, with each article and with none; handed a draught by look; the pane shows the look; the first turn of the fight;
+the name given mid-fight (the name then works, and the pane changes); two smiths (neither is ordered by "the blacksmith"); a
+plain hire by name as before; the fight saved and resumed; a second character who was given her name beside one who was not.
+Three older tests restate the map's shape with the same values.
+
+**Written lines added:** none. Existing lines now carry a look where a name stood, and so read, for one known by look:
+"You tell an aproned woman to attack wolf 1." and "An aproned woman has no healing to give." The owner may want to read those.
+
+**Decisions made for the owner:**
+
+1. *The label is the stored look as written, capitalised at a line's head* ("an aproned woman", not "the aproned woman"). It is
+   what the game does for a person known by look everywhere else (`cap_first(npc.label(...))`). The builder thought "the"
+   might read better mid-line; I kept the game's one rule. Changing it is a change to every such line in the game.
+2. *The pack stays the scene's own character's* for the four readers of a hand-over (`ally_for_item`, `item_for`, `use_item`,
+   and the counter of items used). Moving it to the character whose line it is would also move the self-target, a healer's
+   boon, the fact line and Frugal Hands. A second character's hand-over takes from the first's pack; the test pins it, and
+   the commit names the four. Doc 45's debt, not built here.
+3. *Two allies found by the same words: nobody is ordered,* as today, and no line says so. A line that says "which one?" is
+   needed and is the owner's to write.
+
+**Critical.** (a) The narrator's brief of the allies, the reader's list of allies and the fight's facts still carry an ally's
+name. So the page can say "You tell an aproned woman to attack" and the narrator, in the same turn, "Oda swings". That was
+so for Maren before this row; it is now so for any ally known by look, and it is the larger half of the problem this row's
+clause names. It wants a row of its own (the narrator handed each viewer's label), which doc 48 does not have. (b) A
+hand-over reads the ally from any mention in the line: "I drink a draught. The miller, guard me." hands the draught to the
+miller. First names did this before; looks and trades now do too. The ally should be read from who the giving is to. A debt.
+(c) Two smiths: "give the blacksmith a draught" falls back to the character drinking it. Before this row no trade matched
+anyone, so the outcome is unchanged, but it is a wrong outcome and (3) is what would right it.
+
+**Review and suite.** The diff's review found nothing blocking. The first suite was 645 of 648: two real failures
+(`companion_death_test`, `wonder_test`), both from a change the builder had made to how the fight scene finds its service,
+which was outside the row's clause and which the reviewer had flagged; it was put back as it was, and the test hands the
+service its cast instead. With it went a swallowed exception. Also fixed in that round: an id the fight's cast does not hold
+is refused instead of being read as the first character; the map is written when the fight is saved, so a resume changes
+nothing and the watch on a fight out of step with its row stays quiet. The second review was clean. Suite: 648 of 648.
+
+**Owed by M2b,** which next reads it: when the acting character is not in the fight's cast, `viewer` falls back to the first
+player silently; it should record the fault as `acting_fighter` does. In M2b's brief.

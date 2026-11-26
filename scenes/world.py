@@ -1865,6 +1865,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         copy kept from the last write, which a rollback would make untrue. A fight that ended in the operation dropped its row there."""
         if self.combat is None:
             return
+        self.combat.service.know(self.combat.fight)     # (f853) the row holds who each ally is to each as it stands: a resume changes nothing
         row = self.combat.to_json()
         if self.store.load_combat() != row:
             self.store.save_combat(row)

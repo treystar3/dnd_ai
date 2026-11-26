@@ -431,7 +431,7 @@ class Combat(BaseModel):
     mentor_hurt_line: str = ""     # the blow that lands on her, told to the narrator
     mentor_guard_line: str = ""    # how she guards the player, told to the narrator
     mentor_saved: int = 0          # how many times the floor has held
-    mentor_known: dict[str, str] = {}   # (f842) the mentor as each player fighter's character knows her, by fighter id: her floor's line
+    known_as: dict[str, dict[str, str]] = {}   # (f853) by a player fighter's id, then an ally's: what that character knows the ally as
     mentor_beats: list[str] = []   # lessons already given
     burn_told: bool = False        # (f349) the element on the player's blade has been told to the narrator once; after that it is a figure, not a sentence
     effects: list[ActiveEffect] = []   # (f499) what the fight remembers between rounds (the quarry, a withering's placer, the last heal), on the row
@@ -3687,22 +3687,47 @@ def guards_of(combat: Combat, target: Fighter) -> list:
 GUARD_CHANCE = 0.4          # an enemy that would strike the one guarded (the player, or the ally named) strikes the guard instead this often
 
 
-def give_order(combat: Combat, ally: Fighter, kind: str, target_id: str = "", same_command: bool = False) -> str:
+MENTOR = "maren"            # (f853) the mentor's fighter id (engine/mentor.py maren_fighter): her key in Combat.known_as
+
+
+def mentor_id(combat) -> str:
+    """(f853) The mentor's key in Combat.known_as: her fighter's id, or MENTOR while she stands by and is no fighter."""
+    her = getattr(combat, "mentor_ally", None)
+    return her.id if her is not None else MENTOR
+
+
+def label_of(combat: Combat, by: str, ally: Fighter) -> str:
+    """(f853) What the character behind the player fighter `by` knows this ally as (Combat.known_as); the ally's name when the fight
+    holds nothing else for them."""
+    return (combat.known_as.get(by) or {}).get(ally.id) or ally.name
+
+
+def called(combat: Combat, by: str, ally: Fighter, short: bool = False, head: bool = False) -> str:
+    """(f853) The ally as a line names them to the character behind `by`: the name (its first word when short) when that is what they
+    know, else the look, its article lowered in the middle of a line and raised at its head."""
+    label = label_of(combat, by, ally)
+    if label == ally.name:
+        return ally.name.split()[0] if short and ally.name else ally.name
+    label = re.sub(r"^(The|An|A)\b", lambda m: m.group(1).lower(), label)
+    return label[:1].upper() + label[1:] if head else label
+
+
+def give_order(combat: Combat, ally: Fighter, kind: str, target_id: str = "", same_command: bool = False, by: str = "") -> str:
     """The player's one free order a turn to an ally. '' if given; else why not. (f383) The same allies told again this turn is a
     correction and replaces the order (a misread order could not be put right); another ally waits for the next turn. same_command: the
-    rest of the party given one order together."""
+    rest of the party given one order together. (f853) by: the ordering character's fighter, whose knowing of the ally a refusal names."""
     if kind not in ORDERS:
         return "That is not an order they know."
     if not ally.alive or ally.fled or ally not in combat.fighters:
-        return f"{ally.name} is not in the fight."
+        return f"{called(combat, by, ally, head=True)} is not in the fight."
     if combat.order_round != combat.round:
         combat.ordered = []
     if combat.order_round == combat.round and combat.round and ally.id not in combat.ordered and not same_command:
         return "You have already given an order this turn."
     if kind == "heal" and not (ally.ally_role == "priest" or ally.can_heal):
-        return f"{ally.name} has no healing to give."
+        return f"{called(combat, by, ally, head=True)} has no healing to give."
     if kind == "hold" and ally.ally_role == "mentor":
-        return f"{ally.name} is not about to stand back from that."
+        return f"{called(combat, by, ally, head=True)} is not about to stand back from that."
     if kind == "focus":
         t = next((e for e in combat.enemies() if e.id == target_id), None)
         if not t:

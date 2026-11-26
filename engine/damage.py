@@ -331,9 +331,9 @@ def held_line(combat: C.Combat, held, att: C.Fighter, dfn: C.Fighter, line: str,
 
 
 def mentor_name(combat: C.Combat, f: C.Fighter) -> str:
-    """(f842) The mentor as the character behind this fighter knows her (Combat.mentor_known, rewritten by services/fight.py round);
+    """(f842) The mentor as the character behind this fighter knows her (Combat.known_as, rewritten by services/fight.py know);
     with no entry, what anyone can see of her: never a name the player was not given."""
-    known = (combat.mentor_known or {}).get(f.id)
+    known = ((combat.known_as or {}).get(f.id) or {}).get(C.mentor_id(combat))
     if known:
         return known
     from engine import mentor

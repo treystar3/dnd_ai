@@ -724,3 +724,9 @@ are taken up when the character comes to that place, within the range. Nobody is
 when its person is removed from the world, by whatever removes them. The arrival step takes the character's id. Captives
 are untouched; a captive is not held off the pulse's "move" or a town's fall today, which is a fault of its own and not
 this row's.
+
+**M4 (f853).** Machinery 4 as built: the fight's map holds what each character in it knows each ally with a person behind
+them as, and is written at the fight's start, at each round's door, before an order, before an item is used and when the
+fight is saved (not only at the round's door). The pack a hand-over takes from is still the scene's own character's. The
+narrator's brief, the reader's list of allies and the fight's facts still carry an ally's name: this row's lines withhold a
+name the narrator can still say, and no row of this document rights that.

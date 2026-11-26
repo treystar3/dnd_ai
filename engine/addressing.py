@@ -271,6 +271,29 @@ def addressed(text: str, people: dict, others=(), asks=None, more=None) -> list[
     return out
 
 
+ARTICLE = re.compile(r"^(?:the|an|a)\s+")
+
+
+def look_forms(words: str) -> list[str]:
+    """(f853) The forms a look or a trade is called by, its article folded: typed with "the", "a" or "an", or with none when called."""
+    core = ARTICLE.sub("", " ".join((words or "").lower().replace(APOS, "'").split()))
+    return [f"the {core}", f"a {core}", f"an {core}", f"~{core}"] if core else []
+
+
+def called(label: str, name: str = "", trade: str = "") -> list[str]:
+    """(f853) The forms of a person known as `label`: their name's, the full name then the first, when the label is the name; else the
+    look's (look_forms); and the trade's, which anyone can see."""
+    low = " ".join((name or "").lower().split())
+    out = [low, low.split()[0]] if label and label == name and low else look_forms(label)
+    return out + [x for x in look_forms(trade) if x not in out]
+
+
+def forms_of(person, who: str) -> list[str]:
+    """(f853) What the character `who` (an id) may call this person by: what they know them as (npc/models.py NPC.label), and the
+    trade."""
+    return called(person.label(who), person.name, (person.role or "").replace("_", " "))
+
+
 def spoken_of(text: str, people: dict) -> list[str]:
     """The ids of everyone named in a stretch of the line, in the order they are named."""
     low = " " + (text or "").lower().replace(APOS, "'") + " "

@@ -364,7 +364,7 @@ class Bench:
         self.ws.combat = sc
         rec = {"orders": [], "acts": [], "free": [], "refused": []}
         self.notes.clear()
-        sc.give_orders = lambda who, kind, target: rec["orders"].append({"told": [a.id for a in who], "kind": kind, "target": target}) or True
+        sc.give_orders = lambda who, kind, target, by="": rec["orders"].append({"told": [a.id for a in who], "kind": kind, "target": target}) or True
 
         def act(intent, text, who=""):
             """The steps scene.act takes before the round (the power for outside a fight, a consumable, the refusal of a move, the foe the
@@ -379,8 +379,8 @@ class Bench:
             else:
                 rec["acts"].append(sc.aim(intent, text, say=False))
         sc.act = act
-        sc.free_item = lambda intent, text: rec["free"].append(intent)
-        sc.after_free = lambda text: None
+        sc.free_item = lambda intent, text, who="": rec["free"].append(intent)
+        sc.after_free = lambda text, who="": None
         read = []
         interpret = sc.interpret
 

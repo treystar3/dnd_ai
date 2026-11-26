@@ -187,7 +187,7 @@ class Captive:
 
 class FightService:
     def __init__(self, store, bus, party, dice, actor, world, now: Callable[[], int], characters: list | None = None,
-                 mentor_label: Callable[[str], str] | None = None):
+                 mentor_label: Callable[[str], str] | None = None, ally_label: Callable[[str, combat.Fighter], str] | None = None):
         self.store = store
         self._bus = bus                      # the session's bus; the current one when none is given
         self.party = party                   # PartyService: a hire going down is its decision (decide_down)
@@ -197,6 +197,7 @@ class FightService:
         self.now = now                       # the game's minute
         self.given = list(characters) if characters else None   # (f508) who fights as a player, when the caller or the fight's spec says
         self.mentor_label = mentor_label     # (f842) the mentor as a character knows her, by the character's id (the scene's mentor_label)
+        self.ally_label = ally_label         # (f853) an ally as a character knows them, by the character's id; '' for one with no person behind
 
     @property
     def player(self):
@@ -222,6 +223,23 @@ class FightService:
     def fighter_of(self, fight: combat.Combat, character_id: str):
         """(f810) The player fighter of the character with this id, or None: what a fact names as the one acting."""
         return next((f for c, f in self.cast(fight) if getattr(c, "id", None) == character_id), None)
+
+    def know(self, fight: combat.Combat) -> None:
+        """(f853) What each character fighting knows each ally with a person behind them as (Combat.known_as), by the cast: the mentor
+        of a fight that has her as mentor_label gives her, every other ally as ally_label gives them. Written at the fight's start and
+        resume, at every round's door, and before an order or a draught is given, so a line names an ally as they are known now."""
+        f, out = fight, {}
+        for c, fi in self.cast(f):
+            row = {}
+            if f.mentor and self.mentor_label is not None:
+                row[combat.mentor_id(f)] = self.mentor_label(c.id)
+            if self.ally_label is not None:
+                for a in f.fighters:
+                    if a.side == "ally" and a.id not in row and (label := self.ally_label(c.id, a)):
+                        row[a.id] = label
+            if row:
+                out[fi.id] = row
+        f.known_as = out
 
     def _publish(self, event):
         return (self._bus or current()).publish(event)
@@ -304,6 +322,7 @@ class FightService:
         if spec.prepare:                                                                       # an operation run again finds the estimate kept
             spec.prepare(fight)              # a scripted fight sets itself up after the estimate, so the estimate is of the fight as it looks
         fight.shown_from = fight.fact_seq    # (f817) the opening's and a prepare's facts keep their words; their log is never printed: no recap of them
+        self.know(fight)                     # (f853) an order on the fight's first turn names its ally as known
         self.save(fight, spec.creature.name)
         self._publish(FightBegun(minute=now, serial=fight.serial, place=self.player.location,
                                  foes=tuple(e.name for e in spec.enemies), count=len(spec.enemies)))
@@ -323,8 +342,8 @@ class FightService:
             data.pop("rounds_fought", None)                 # (f813) and a fight not over, the row it wrote before the figure
         if not data.get("shown_from"):
             data.pop("shown_from", None)                    # (f817) and a fight with no opening fact, the row it wrote before
-        if not data.get("mentor_known"):
-            data.pop("mentor_known", None)                  # (f842) and a fight with no mentor in it, the row it wrote before
+        if not data.get("known_as"):
+            data.pop("known_as", None)                      # (f842, f853) and a fight with no one known by look or name, the row it wrote before
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod
@@ -386,18 +405,23 @@ class FightService:
             shape = data["fight"].get("version")
             if shape != combat.SHAPE:                      # (f507) an older or stranger shape is never read in part
                 return None, "", f"a fight of another shape ({shape}; this game's is {combat.SHAPE})"
-            return combat.Combat(**data["fight"]), data["creature"], ""
+            row, old = data["fight"], data["fight"].pop("mentor_known", None)
+            if old and not row.get("known_as"):             # (f853) a row from before the map: her names, read into it
+                her = ((row.get("mentor_ally") or {}).get("identity") or {}).get("id") or combat.MENTOR
+                row["known_as"] = {fid: {her: label} for fid, label in old.items()}
+            return combat.Combat(**row), data["creature"], ""
         except Exception as e:                             # a damaged row: a half-written save, a shape an older game wrote
             return None, "", f"{type(e).__name__}: {e}"
 
     # ---------- a round
 
-    def orders(self, fight: combat.Combat, who: list, kind: str, target: str) -> Told:
+    def orders(self, fight: combat.Combat, who: list, kind: str, target: str, by: str = "") -> Told:
         """An order to the party: one order a turn is one command, even to the whole party. Returns who was told and the problems, and
-        whether the line stops there (an order already given this turn)."""
+        whether the line stops there (an order already given this turn). (f853) by: the ordering character's fighter id."""
         told, problems = [], []
+        self.know(fight)                                  # (f853) the line given names each ally as they are known now
         for a in who:
-            problem = combat.give_order(fight, a, kind, target, same_command=bool(told))
+            problem = combat.give_order(fight, a, kind, target, same_command=bool(told), by=by)
             if problem:
                 problems.append(problem)
                 if "already given" in problem:
@@ -418,8 +442,7 @@ class FightService:
         if intent.kind in combat.WAYS_OUT and combat.way_barred(f, intent.kind):   # (f847) a way out the fight forbids is never tried
             from engine import ground_words                    # the flight's reason is the pane's line; words' is the scene's to say (hers)
             return RoundOutcome("refused", [ground_words.say("no_flight")] if intent.kind == "flee" else [], [])
-        if f.mentor and self.mentor_label is not None:    # (f842) every round's door: who she is to each one fighting, by the cast
-            f.mentor_known = {fi.id: self.mentor_label(c.id) for c, fi in self.cast(f)}
+        self.know(f)                                      # (f842, f853) every round's door: who each ally is to each one fighting, by the cast
         notes: list[str] = []
         f.log, f.story, f.hits, f.told = [], [], [], []
         facts.trim(f)                                      # (f809) the fight's facts held to their cap, at the turn's start only
@@ -741,6 +764,7 @@ class FightService:
         """Use a consumable mid-fight, on yourself or on a party member; `frugal` keeps it (Frugal Hands, the scene's roll). Returns the
         figures of what it restored or cured (the records the window explains) and the good."""
         c, f = self.player.character, fight
+        self.know(f)                                      # (f853) the line of the hand-over names its ally as they are known now
         p = target or f.player
         g = inventory.GOODS[item.good]
         if not frugal:

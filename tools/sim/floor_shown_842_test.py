@@ -54,8 +54,8 @@ def fighter(fid, side, hp=10 ** 6, dmg=12, name=None, **kw):
 
 def fight(*fs, known=None, **kw):
     f = combat.Combat(fighters=list(fs), record=True, serial="fs", **kw)
-    if known is not None and "mentor_known" in combat.Combat.model_fields:
-        f.mentor_known = known
+    if known is not None and "known_as" in combat.Combat.model_fields:
+        f.known_as = {fid: {combat.MENTOR: v} for fid, v in known.items()}
     combat.ensure_field(f)
     f.opened = True
     return f
@@ -286,7 +286,7 @@ check("each bite's figure is the health it took, so the round's sum is what the 
 check("the figure placed after the narration for each held bite is what it took", placed_ok and all(ok for _, ok in placed_ok), placed_ok)
 label = w.mentor_label()
 check("the character's id is not the fighter's: the fight maps them through its cast, and her name is the character's to know",
-      w.player.character.id == "vessa" and me.id == "player" and f.mentor_known == {"player": label} and label == mentor.NAME, (f.mentor_known, label))
+      w.player.character.id == "vessa" and me.id == "player" and f.known_as == {"player": {combat.MENTOR: label}} and label == mentor.NAME, (f.known_as, label))
 check("each held bite's line has her name as the player knows her", lines and
       all(s.endswith(f"{label} blocks the rest.") or s.startswith(f"{label} knocks the ") for s in lines), (label, lines))
 recap = [r["line"] for r in facts.recap(f)]
@@ -306,19 +306,19 @@ check("the turn's record shows the held bites' figures as taken: none above the 
 # every round's door (services/fight.py round): a resumed fight's round and one asked of the service rewrite her names too
 if w.combat:
     w.combat = CombatScene.resume(w, w.combat.to_json())
-    w.combat.fight.mentor_known = {}
+    w.combat.fight.known_as = {}
     w.combat.turn("I set my guard")
-    check("a fight resumed from its saved row: the round rewrites who she is to each one", w.combat is None or w.combat.fight.mentor_known == {"player": label},
-          w.combat and w.combat.fight.mentor_known)
+    check("a fight resumed from its saved row: the round rewrites who she is to each one", w.combat is None or w.combat.fight.known_as == {"player": {combat.MENTOR: label}},
+          w.combat and w.combat.fight.known_as)
 if w.combat:
     ft = w.combat.fight
-    ft.mentor_known = {}
+    ft.known_as = {}
     svc = service_of(w, random.Random(3))
     out = svc.round(ft, RoundIntent(kind="talk", target=ft.enemies()[0].id, words="easy now"))
     check("words at the foes in her fight are refused before any round (f847), so they pass no door",
-          out.kind == "refused" and ft.mentor_known == {}, (out.kind, ft.mentor_known))
+          out.kind == "refused" and ft.known_as == {}, (out.kind, ft.known_as))
     svc.round(ft, RoundIntent(kind="defend", words="I set my guard"))
-    check("a round asked of the service goes through the same door", ft.mentor_known == {"player": label}, ft.mentor_known)
+    check("a round asked of the service goes through the same door", ft.known_as == {"player": {combat.MENTOR: label}}, ft.known_as)
 
 # ---- 6. rule 8: a second character beside the first is the one hit and held, named with her as they know her
 second = simlib.stood_beside(w, "second", mentor={})
@@ -334,9 +334,9 @@ if f2 is not None:
     svc = service_of(w, random.Random(5))
     svc.characters = [w.player.character, second.character]
     svc.round(f2, RoundIntent(kind="defend", words="I set my guard"))
-    known = f2.mentor_known
+    known = f2.known_as
     check("rule 8: through the cast, the fight knows her as each character does: the second a stranger, the first by name",
-          known.get("second") == mentor.M["unnamed"] and known.get("player") == mentor.NAME, known)
+          known.get("second", {}).get(combat.MENTOR) == mentor.M["unnamed"] and known.get("player", {}).get(combat.MENTOR) == mentor.NAME, known)
     wolf = next((e for e in f2.enemies() if e.alive), None)
     for hp, want in ((5, rf"{re.escape(wolf.name if wolf else '')} attacks \(bite\) Oswin Hale: 4 damage.*\. {re.escape(mentor.M['unnamed'])} blocks the rest\."),
                      (1, re.escape(f"{mentor.M['unnamed']} knocks the wolf's bite aside."))):
