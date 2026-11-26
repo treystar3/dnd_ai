@@ -414,10 +414,10 @@ the fix is in the check, or the tool is run again.
    what she will not do (L4, machinery 6) lowers it and does not cure it. The review holds that leaving the cure to Phase 2 is
    not consistent with pillar 1, and I agree. Row M13 is a narrow check, general to everyone standing by a fight,
    for replies and remarks alike: the line declares whether it says the speaker will do something in the fight, and where that
-   is not what the game decided for them, it is sent back once and the second answer stands. Catching a killing blow is decided
-   for her, so saying she will is no fault. The declaration is asked only of someone standing by a fight, so no other reply
-   grows. The resend is made only when the budget has room, as the resend for stiff speech is (llm/gateway.py:403 to 406); with
-   no room the first answer stands, logged. Its weakness is that it trusts the model's own declaration, which nobody has
+   is not what the game decided for them, it is sent back once and the second answer stands. What machinery 6 told the speaker the game decided they do is no
+   fault to say, so whoever holds a floor may say they will catch a killing blow. The declaration is asked only of someone standing by a fight, so no other reply
+   grows. The line is sent back once, as the owner's row has it, by the rule the gateway's checks about the world follow
+   and not the wording check's (llm/gateway.py:397 against :403 to 406); M13's survey confirms how those are paid for. Its weakness is that it trusts the model's own declaration, which nobody has
    measured. The
    owner chose to build it now (2026-11-25).
 2. **This is a rebuild of her, not a trim.** Thirty-two rows after two reviews, twenty-five of them before card session 1, most
@@ -474,16 +474,16 @@ own tests, and a row that deletes code lowers `LEFT` in actor_632 by what it rem
 | M3 | A person goes along with a character by choice, present wherever they are within a range | 1 | Anyone who walks along. A made-up guide | `complex-builder` | New. The captive's tests, stop_people_755, rollback_declared_720, reopen_declared_751 |
 | M4 | An ally is ordered, and handed things, by whatever the character knows them as | 7 | Every ally known only by look. A townsperson who fights beside the character and was never named | `complex-builder` (the fight scene, addressing, the fight's map of who knows whom as what) | orders_test, addressing_forms_841, new |
 | M5 | The first contract can be skipped by one choice at character creation | 7 | A choice made at the Threshold, after the weapon's. It sets what the two yeses set today, to confirm | `complex-builder` (four files, the save) | creation_page_test, starts_test, saves tests, new |
-| M6a | A visiting adventurer is a role in data, with the guild's knowledge | 1 | A role. Hers, and her party's if they come | `builder` | tables_live_640, the roles' tests, data_check |
+| M6a | A visiting adventurer is a role in data, with the guild's knowledge | 1 | A role. Hers, and her party's if they come. Tested also on a role of the test's own | `builder` | tables_live_640, the roles' tests, data_check |
 | M6b | Maren's record is authored in data and made when a campaign opens, in no place yet | 1 | An authored person. A second authored person of the test's own | `complex-builder` (the opening, saves, the five readers of her record, her join command closed) | mentor_test, know_again_test, old_player_row_747, tables_live_640, truth_test, players_638; the 71 `never` tests must not change |
 | M7 | Her meeting is one approach, said at the end of the turn that first finds the character in Parth | 2 | A person who comes over. Its other case is a character with a badge | `complex-builder` (the turn, the questions) | mentor_test (a quarter deleted), tutorial_stages_461 and its fixture (deleted, its fence checks kept), question_lets_go_846 (most deleted), question_deed_833, actions_test:41, line_patterns_648:197, safety_test:49, intercept_test, engine/data_check.py:685, questions.py:472, interp_cases, hour_stub_830 |
 | M8 | A line said to her in town is answered as any person's is | 4 | Any person in `present`. The class is tested; this deletes her special case in town | `complex-builder` (the talk step, the intercept table) | mentor_addressed_840, unsaid_825 section 8, prompt_test, context_test, world_facts_test, closing_490, addressing_forms_841:370, misread_818:208, interp_cases |
 | M9 | She says something when the character signs the register | 4 | The second beat, on M1. It ends the board speech and the hiring lesson's words | `builder` | mentor_test:122 to 171, board_click_test:132 to 185 |
 | M10a | From the taking of the hunt she goes along, outside the party | 2 | The third and fourth beats, on M1, M2b, M3. It ends her party row, her own addressing in the hunt, and the reference of her own at engine/entities.py:61 | `complex-builder` (four modules) | mentor_test:122 to 171, board_click_test, intercept_test:83 to 101, banter_test, hunt_rules_847, the fight services' tests that read `tutorial` rows |
 | M10b | The roster is open during the first contract | 6 | The hire list, for every character | `builder` | hire_rows_479, new |
-| M10c | The guild refuses to take her posting back, in its own line | 2 | D1. A refusal the guild says, not a person | `builder` | board tests, new |
+| M10c | The guild refuses to take her posting back, in its own line | 2 | D1. A posting marked in data as one the guild does not take back, the refusal the guild's and not a person's. A posting of the test's own | `builder` | board tests, new |
 | M11 | Anyone who answers a line in a fight they are not fighting in is told how it stands and what the game decided they do in it | 1 | Everyone standing by. A townsperson present at a fight the test builds | `complex-builder` (the talk step) | hunt_rules_847, unsaid_825, new |
-| M12a | The first hunt says, before the first blow, that she will not fight it | 7 | P1. The owner's rule that the game says so, resting on no call that can be dropped | `builder` | hunt_rules_847:88, new |
+| M12a | The first hunt says, before the first blow, that she will not fight it | 7 | P1. The owner's rule that the game says so, resting on no call that can be dropped. Its survey settles whether the class is every fight in which someone who holds a floor stands by (a guard of the test's own); if a floor cannot be read so, the row applies the pane to her and says so | `builder` | hunt_rules_847:88, new |
 | M12b | Her words in the first hunt are remarks | 4 | The hunt's four beats | `complex-builder` (the fight scene) | slots_836:285 to 320, mentor_test:171 to 295, page_words_848:988, reach_test, hunt_rules_847 |
 | M13 | A line from someone standing by a fight that says they will do in it what the game did not decide for them is sent back once | 1 | Replies and remarks of everyone standing by. A townsperson present at a fight the test builds | `complex-builder` (the contract, the gateway) | New. The reply's contract tests |
 | M14a | A floor's telling names who held the blow, for whichever fighter was held | 5 | The held fighter's telling. A hire held by her floor | `complex-builder` (the fight's recordings) | floor_shown_842:110, floor_holds_772:217, 511, 595, carrier_773b:152, outright_kill_773:247 |
@@ -522,7 +522,26 @@ posting (today those hang on stages M7 removes, scenes/mentor_actions.py:877 to 
 M10a moves `hunt` and all that follows. Each of the three rows' tests plays from the approach to the floor's first hold on its
 own build, and counts one of her at every step.
 
-M11 before M12b and M13. M12a no later than M12b. M14b before M12b, which reads its count. M15 needs M1, M2b and M4. M17 needs M1
+*Added after a third review, in the build session of 2026-11-25. What the rule needs so that it holds at every commit:*
+
+- **Her record leaves its place when a stage the old flow carries begins.** At M7 that is the signing (stage `board`), and at
+  M9 the taking of the hunt (stage `hunt`): the old flow then stands her beside that character (scenes/mentor_actions.py:287),
+  so her record goes to no place, and it comes back when no character is at such a stage. M7's and M9's tests count one of
+  her with two characters stood beside each other at different stages.
+- **M8 takes her own answering away only for the stages her record carries** (`met` at M8, `board` from M9). The code itself
+  is deleted by M10a, as the table of what is removed says. So M8 keeps its place in the order.
+- **M6b rewrites the five readers that take her record's existence to mean the lesson is over** (scenes/mentor_actions.py:167
+  and :176, scenes/party_actions.py:136, storage/migrations.py:96 and :106) as readers of the character's stage or `never`.
+  The journal's entry and the old end of the lesson must still run from M6b until M17.
+- **From M10a to M17 the old goodbye at the town wall still ends the lesson.** Until M17 it also ends her going along, and
+  her record goes to no place, as `gone` leaves her today, so the words that say she leaves are backed. M17 replaces it.
+- **M10a changes who is present and not where a stage is set.** The stages after `hunt` stay where the old flow sets them,
+  on each character's own record, and are hung again by M12b, M15 and M17.
+- **M7's survey settles** whether engine/entities.py:61 can give her name to a character who has not been given it, once her
+  record is present. If it can, M7 makes that reference read what the viewer knows her as, and M10a deletes what is left.
+
+M11 before M10a, M12b and M13: M10a removes what tells her of the fight today (scenes/combat_scene.py:837 to 840), and M11
+is what tells everyone standing by. M12a no later than M12b. M14b before M12b, which reads its count. M15 needs M1, M2b and M4. M17 needs M1
 and M3. M18 after every row that still uses her speech path: M7, M8, M9, M10a, M10c, M12b, M15 and M17. M19 last before the
 session.
 
@@ -546,10 +565,11 @@ New code takes `self.acting` and hands the id on. No row adds state to a module.
 | M6a | A role | The world's data | None owed |
 | M6b | The record "maren" | The campaign's. Her regard for each character: that character's | `simlib.two_characters`: one reads "Maren Holt", the other "an armored woman" |
 | M7 | The stage, the beats said | A character's, on `player.mentor`. That she is free: hers | `simlib.stood_beside`, the first carrying `skipped`: the second's stage moves and the first's does not. Then both new: one approach, and each is at `met` on their own record |
-| M8 | Nothing new stored | | The ordinary path's own cases |
+| M8 | Nothing new stored | | `simlib.two_characters`: the second, who has not been given her name, speaks to her by her look and is answered from the second's regard; the first's regard is as it was |
 | M9 | Stage `board`, a beat said | A character's | `simlib.stood_beside`: the second signs and is at `board`; the first, who has not signed, is at `met` |
 | M10a | Whom she goes with; the stage of each one present | The row names the one who took the hunt. The stage: each character's own | `simlib.stood_beside`, both at `board`: the second takes the hunt and both are at `hunt`. Then the first elsewhere: she goes with the second, and the first reads the ordinary board |
-| M10b, M10c, M12a | Nothing stored by character | | None owed. M10c's refusal is told to the one who tried |
+| M10b, M10c | Nothing stored. Each changes what is read for a character (the roster, the contracts held) | A character's | `simlib.stood_beside`, the second at `hunt` and the first at `done`: the roster and the refusal are read for the second. M10c's refusal is told to the one who tried |
+| M12a | Nothing stored | The label in the line: each viewer's | A fight given a second character who has not been given her name: P1 names her as each knows her |
 | M11 | What someone standing by is told | Built for the fight the speaker stands in | A fight given a second character: they are told that character's fight |
 | M12b | Beats said | A character's | A fight given a second character: the remark is about the fighter's own character |
 | M13 | Nothing stored | | A fight given a second character: the line sent back is the one said to them |
@@ -662,4 +682,15 @@ rows later, with two of her in the game meanwhile; and card session 1 was set be
 are answered above (the order's rule that a stage is carried by her record or by the old flow and never both; two gates). Also
 changed: seven rows split so each holds one clause, five rows moved to `complex-builder`, the narrow check widened to her
 remarks and taught that catching a blow is hers to say, three lines corrected where they promised what the engine does not do
-(K1, E11, D1), and the wording proposed for doc 42 and GOALS.md corrected. This draft has not been reviewed a third time.
+(K1, E11, D1), and the wording proposed for doc 42 and GOALS.md corrected. 
+
+A third review, of what the second revision changed, was made by `goals-reviewer` at the start of the build session (2026-11-25,
+commit 59941af), and found sixteen things. Fixed here, none changing a decision of the owner's: the order left two of her at the
+hall from M7 and a line to her unanswered at `board` after M8 (the added list under "Order"); M11 moved before M10a; M13's
+resend made unconditional, as the owner's row has it, and its exception worded for whoever holds a floor; M6a, M10c and M12a
+given a case that is not hers; M8, M10b, M10c and M12a given the second case rule 8 asks. Not taken: splitting M10a's stage
+moves into later rows, because M10a moves no stage (the list says so). Left for the owner, and written in
+docs/design/48_build_log.md: doc 42 does not say the owner's yes to building 1m before 1h's gate, or whether phase 2 waits on
+the gate of M20 to M26; the gate's "each row's test on a case that is not hers" cannot be met by the rows that only apply
+the machinery to her (M2b, M9, M12b, M15, M17, M19); and the bar that would replace M13's declaration with a read may meet
+the owner's rule that no model read is added to each line typed while she is beside the player.
