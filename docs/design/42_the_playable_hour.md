@@ -777,6 +777,38 @@ changes, 2026-11-24 ("that's fine to ship them on"), for these three rows only. 
 | H2 | The first hunt says its rules before the first blow: Maren says she stands back; flee and parley refused before the attempt, costing no round, the reason shown; in any fight a line addressed to someone present who is not fighting is theirs and costs no round | `complex-builder` (the fight's reading) | no | built, f847: as the hunt begins Maren says one of two approved lines, shown as written; a flight or words at the foes in her fights (the hunt and the troll) are refused before they are tried, free, by one rule the pane, the scene and the service all read (engine/combat.py way_barred), and the pane says "You can't run from this one." from its first showing; in any fight a line whose every clause is said to one person present who is not fighting is theirs and costs no round; asked to fight, she refuses in one of two approved lines. For the owner (doc 46, "Still for the owner"): which lines count as asking her to fight, whose a talk said to no one is, what a mid-fight answer can still move, the troll's unread line |
 | H11 *(added by the owner, 2026-11-24: "Yes add one small row for the record keeping correctly")* | The turn's record keeps the words as the page was given them, after the screen's gate and not before it; the three ways onto the page that skip that gate (a legendary item's description, the journal, the data of a panel or a fight's pane) pass through it | `complex-builder` (the turn's record; the recordings' shown words) | no | built, f848: the gate stands at the console's door, so the page, the turn's record, an operation's held lines, the save's untold lines and the recordings are handed the same words; a window's data is gated but for the handles each page declares; the views that lay out a record's words gate what they read; a scan (tools/sim/page_words_848_test.py) holds every way onto the page it can see and lists what it cannot. With it, because the record showed it: what a person does inside a spoken block is shown again, apart from what they say, and a spoken paragraph wholly in brackets is sent back to the model. For the owner (doc 46, "Still for the owner"): what a player now sees that they did not, and what the refusal costs |
 
+**Added by the owner on 2026-11-25: step 1m, Maren refined (docs/design/48_maren_refined.md).** Each row's clause, class,
+builder and tests are doc 48's and are not repeated here: this table holds the rows' status alone, kept as the tables above
+are. Built in doc 48's order; its build log is docs/design/48_build_log.md. M20 to M26 follow card session 1.
+
+| | Feature | Who | Card | Status |
+|---|---|---|---|---|
+| M1 | doc 48, row M1 | doc 48 | no | planned |
+| M2a | doc 48, row M2a | doc 48 | no | planned |
+| M2b | doc 48, row M2b | doc 48 | no | planned |
+| M3 | doc 48, row M3 | doc 48 | no | planned |
+| M4 | doc 48, row M4 | doc 48 | no | planned |
+| M5 | doc 48, row M5 | doc 48 | no | planned |
+| M6a | doc 48, row M6a | doc 48 | no | planned |
+| M6b | doc 48, row M6b | doc 48 | no | planned |
+| M7 | doc 48, row M7 | doc 48 | no | planned |
+| M8 | doc 48, row M8 | doc 48 | no | planned |
+| M9 | doc 48, row M9 | doc 48 | no | planned |
+| M10a | doc 48, row M10a | doc 48 | no | planned |
+| M10b | doc 48, row M10b | doc 48 | no | planned |
+| M10c | doc 48, row M10c | doc 48 | no | planned |
+| M11 | doc 48, row M11 | doc 48 | no | planned |
+| M12a | doc 48, row M12a | doc 48 | no | planned |
+| M12b | doc 48, row M12b | doc 48 | no | planned |
+| M13 | doc 48, row M13 | doc 48 | no | planned |
+| M14a | doc 48, row M14a | doc 48 | no | planned |
+| M14b | doc 48, row M14b | doc 48 | no | planned |
+| M15 | doc 48, row M15 | doc 48 | no | planned |
+| M16 | doc 48, row M16 | doc 48 | no | planned |
+| M17 | doc 48, row M17 | doc 48 | no | planned |
+| M18 | doc 48, row M18 | doc 48 | no | planned |
+| M19 | doc 48, row M19 | doc 48 | no | planned |
+
 **R1, known and left (f812's review).** Three edges the feature does not close, recorded so that none is found twice:
 - On a road and in a dungeon the reader is offered no part, but the scene's lines (engine/features.py's lines) and the targets
   (engine/targets.py) still list a part a ruling made there; a move to one by name is answered "nothing here goes by that name".
