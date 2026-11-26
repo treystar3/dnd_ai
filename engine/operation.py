@@ -41,6 +41,7 @@ class Operation:
     failure: str = ""               # (f466) why it did not stand, for the turn log: the model's failure, or the game's own fault
     crashed: bool = False           # (f466) ...and which of the two
     void: bool = False              # (f470) nothing took the line inside it: ended without a record, nothing written, nothing shown
+    given_back: bool = False        # (f850) void though it wrote: what it wrote is given back as a stand-down's, and nothing is counted
     actor: str = ""                 # (f629) the character whose entry opened it (engine/actor.py who); "" when none was bound
     did: list = field(default_factory=list)        # (f644) what it did, in the player's terms, said as it ran; kept for the line, not saved
     speech: bool = False            # (f644) it did not stand because someone's spoken words could not be written

@@ -7,6 +7,13 @@
 # so (f728: no leaks in the gate's talk lines, talk time within a fifth of before, the owner's blind reading).
 decide_then_speak: false
 
+# (f850) A REMARK: a person present says something about what has just happened, last in the input (scenes/world.py
+# remark_due, say_remarks). per_turn: the most said in one input, the first noted first; the rest are not said, nor kept for a
+# later one. memory_chars: the most of the words said that the speaker's memory of saying them keeps.
+remark:
+  per_turn: 2
+  memory_chars: 240
+
 # (f808) The journal note asked only when one is due (docs/design/42_the_playable_hour.md 1b). false: every reply's answer has a
 # place for the note and the system prompt says when to fill it, as before. true: the place is there only when the scene says a
 # note is due (scenes/world.py note_due), and the request's JOURNAL NOTE DUE line is the whole ask. Off until its pair is measured.

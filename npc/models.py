@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_serializer, model_validator
 
 
 class TraitChange(BaseModel):
@@ -57,6 +57,14 @@ class Regard(BaseModel):
     easy_bonus: int = 0           # Easy Company: trust gained so far
     easy_day: int = -1
     moves: list[dict] = []        # the last trust moves, each {minute, n, cause, about}: why they feel as they do
+    met_by_remark: bool = False   # (f850) met by their remark alone (scenes/world.py remark): their first reply to the character opens their trust
+
+    @model_serializer(mode="wrap")
+    def _rows_as_before(self, handler):
+        out = handler(self)
+        if isinstance(out, dict) and not self.met_by_remark:
+            out.pop("met_by_remark", None)          # (f850) the saved row of someone no remark met is as it always was
+        return out
 
 
 class _Unmet(Regard):

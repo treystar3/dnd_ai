@@ -163,6 +163,12 @@ def _count(name: str, once: set) -> None:
             CHECKED[name] += 1
 
 
+def _names_in(result, name: str) -> bool:
+    """(f850) Whether the answer's speech gives the name (llm/contracts.py says_name)."""
+    from llm.contracts import says_name
+    return says_name(" ".join(text for _, text in result.spoken()), name)
+
+
 def _tally(task: str, ok: bool, attempts: int) -> None:
     """Each task's calls, failures and tries, and the last few hundred calls' outcomes. (f782) Never costs the call it tallies."""
     from engine import crashlog
@@ -254,6 +260,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
     phantom_sent = False                        # (f701) a passage sent back once already for a creature not here
     purse_sent = False                          # (f797) ...or for coin the purse does not show moving
     stiff_sent = False                          # (f714) speech sent back once already for reading stiff
+    name_sent = False                           # (f850) ...or for a name the speaker was told to give
     counted: set = set()                        # (f719) what this call has added to CHECKED
     transport = False                           # (f449) whether the call itself failed (a timeout, the server), as against every answer refused
     failure = ""                                # (f516) the last try's failure kind, '' when it was answered (and the answer refused)
@@ -408,8 +415,15 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                     if any(hygiene.stiff_speech(text) for who, text in result.spoken() if who not in easy):
                         reason, stiff_sent = hygiene.stiff_reason(), True
                         _count("stiff", counted)
+            named = str((validation_context or {}).get("gives_name") or "")        # (f850) the engine told them to give their name
+            bare = bool(named) and not reason and not relaxed and hasattr(result, "spoken") and not _names_in(result, named)
+            if bare and not name_sent and attempt < retries:                          # sent back once; the next answer stands
+                reason, name_sent, bare = f"you were to give them your name, {named.split()[0]}, and what you say does not", True, False
             if not reason:
-                _log(task, attempt, elapsed, messages, raw, None, usage, shape=form)
+                if bare:
+                    _debug(f"{task}: the answer stood without the name {named.split()[0]!r} it was told to give")
+                with tagged(name_stood="without the name") if bare else contextlib.nullcontext():
+                    _log(task, attempt, elapsed, messages, raw, None, usage, shape=form)
                 audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL)
                 from engine import guard, hygiene, names
                 if as_written is not result:                             # (f837) the escapes counted on an answer taken, as dashes are

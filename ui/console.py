@@ -265,6 +265,17 @@ def told(text):
         return hygiene.clean(text)
 
 
+def as_shown(name: str, text: str) -> str:
+    """(f850) Words as the door will hand them to the page under `name`, its mends not counted: what is kept of words said is what
+    is read (a remark's record, scenes/world.py remark), never words the page did not show."""
+    import collections
+    from engine import hygiene
+    if not isinstance(text, str) or name in NO_WORDS or name in UNGATED or name in AUTHORED:
+        return text
+    with hygiene.tallied(collections.Counter()):
+        return _mend(name)(text)
+
+
 def _scope(name: str, a: tuple, k: dict) -> str:
     return f"panel:{a[0] if a else k.get('name', '')}" if name == "panel" else name
 

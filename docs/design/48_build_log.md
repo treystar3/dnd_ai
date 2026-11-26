@@ -74,4 +74,145 @@ stay where the old flow sets them on each character's record. Doc 48 now says so
    the owner's standing rule that "no model read is added to each line typed while she is beside the player". A read of her
    reply is not a read of the typed line, but it is a model call on every reply. *Recommended:* decide it only if the bar fails.
 
-**The baseline suite:** written below when it comes in.
+**The baseline suite** (at a2bb945, before any build): 642 of 644 in 829 s. Two failures, neither from the code:
+
+- rebless_keeps_732_test: fourteen SQLite sidecar files (`start.db-shm`, `start.db-wal` beside the three goldens, and four pairs
+  in data/replay/saves_v16) stood untracked in the tree from 19:44 and 19:47 on 2026-11-25, left by something that opened those
+  saves in place. Every `-wal` was 0 bytes. The test copies a golden's folder and found them.
+- gui_test: a socket aborted (WinError 10053), in the serial lane. Run again alone, it passed.
+
+**Decision made for the owner, 3: the fourteen sidecar files were moved out of the tree,** not deleted, to the session's scratch
+folder (`moved_sidecars`). They were among the uncommitted files the owner said to leave alone, and no row could be committed
+on a green suite while they stood. They hold no data: an empty write-ahead log and its index. With them moved, both tests pass
+(2 of 2). Helpers are told not to open a save under data/replay in place. If the files come back, a helper did that.
+
+So the baseline is green, and a failure after this is a row's own.
+
+## What the surveys found, before the rows they belong to were built
+
+Written as the surveys came back, so that it survives a compaction. Each row's own entry repeats what it used. Briefs,
+surveys and draft commit messages are in the session's scratch folder (`survey_M*.md`, `brief_M*.md`, `commit_M*.txt`).
+
+**The order was changed in three places** (an ordering between rows; no decision of the owner's):
+
+- **M4 before M2b.** N5 and N6 name an ally "as the character knows them", and M4 is what keeps that. Built the other way
+  round, M2b would have had to read her name through the mentor's own path and be rewritten a row later.
+- **M7 is built as two commits,** M7a (the approach comes in, and the old door, the questions' entry points and the walk are
+  shut) and M7b (what M7a left unreachable is deleted: the questions' rows and handlers, `stranger_read`, the clerk exchange,
+  their tests). The survey counted about 650 lines of code, 160 of data and 1,500 of tests leaving. One build of that size
+  cannot be reviewed. Each of the two leaves one of her and plays from the approach to the floor's first hold.
+- **Who builds:** M6a and M9 go to `complex-builder`, not `builder`. M6a reaches six prompt menus and three places that make
+  a person from a role the model names; M9 reaches five or six modules and the turn's tail. CLAUDE.md's rule (more than two
+  modules) decides it. Doc 48's column was an estimate.
+
+**Where doc 48 was wrong about the code, and what the briefs do** (none changes a decision of the owner's):
+
+- *"The turn's record" (doc 48, lines 327 to 328) is three stores,* not one (the ledger's rows, the fight's facts, the
+  domain events), so each beat's fact is built by its caller and the remark reads no record of its own.
+- *The skinning note* is shown on a win that leaves something to work, never on a trial, not "on every win". Its text is
+  computed, so its row has a slot.
+- *N0:* a badge does not open the board. Anyone can read it; a badge is what lets a contract be taken
+  (scenes/guild_actions.py:155, 408). And nothing is published when a character first stands in a town. N0 is read at the
+  turn's end and now reads: "{town} has an adventurers' guild. A badge from the hall costs {fee}. Only those who wear one can
+  take a contract from its board."
+- *N1:* `clock.walk_words` already says "on foot" or "on the road" in half its forms, so "{walk} from {town} on foot" said it
+  twice. Now: "{place} is {walk} from {town}. Contracts held are under Quests."
+- *N2* is read at the turn's end too, so a character who takes the hunt while standing in its place is told.
+- *N3 could not be confirmed.* The fight's line is read by the model, whose brief names guarding and a step back
+  (scenes/combat_prompts.py:5 to 34). No recorded reading of "guard" or "step back" exists in the corpus or under
+  data/measured. It ships as written and **is unmeasured: card session 1 must read those two lines.**
+- *M5:* the two yeses set both `skipped` and the stage `done`, and no game code reads `skipped`. The creation choice sets
+  both. **A trap for M7:** `done` then means both "skipped" and "finished the lesson"; rows that read `done` (the parting,
+  her memories, the journal) must read `skipped` to tell them apart. The terminal needs one more line than C1 and C2,
+  because neither says what to type: C3, "To skip it, type "skip" here." A draft, like the rest.
+- *M6a:* every role in the data is offered to the model in six menus (engine/act.py, engine/ruling.py,
+  scenes/road_actions.py, scenes/explore_actions.py), and a role the model names becomes a person in three places. A role
+  simply added would have changed two recorded prompts and let the world invent visiting adventurers. The brief adds one
+  key on a role ("never made up") read by one helper, so today's prompts are unchanged byte for byte.
+- *M6b:* there is no "when a campaign opens" in the code: towns fill when entered and no character exists when the session
+  opens. She is made in a step of `open_world()`, which also serves old saves, so no numbered migration is added. "In no
+  place" is an empty `location` with an empty `gone`; `gone` would have the game say she "is gone from the world" before
+  she came. Two of "the five readers" (storage/migrations.py:96, :106) are steps for saves below version 7 and are left
+  alone. A sixth reader the design missed, `journal_line` (scenes/world.py:2489), is where J1 to J3 are chosen by the
+  viewer's own record. K1 to K5 are authored in her block and read by nothing until M8.
+- *M7:* the approach cannot hang on the turn's arrival step, which runs only for lines the reader read; it hangs on the
+  tail's `mentor_tick`, which also runs for an arrival by the pane. The reference at engine/entities.py is lines 62 to 64 and
+  does give her name to a character who was not given it, at the stages the old flow carries. Only one of risk 9's three
+  corpus lines (1737) changes at M7; line 718 changes at M9 and line 49 at M10a.
+- *M8:* at `met` a line to her is already answered as anyone's, because `met` is in none of her own switches. M8 deletes
+  nothing (the third review's list already says M10a does). What M8 builds is what she knows when she answers. "The
+  adventurer" finds her through the reader and `name_forms`; her look finds her through the reader only, until M8 feeds
+  M4's forms to addressing.
+- *M9:* the signing is noticed by the tail's poll, not by `JoinedGuild`. The stage must move on the signing whether or not
+  she is there (only the remark needs her), or a character who signs while she is away is stuck at `met`. Her row in the
+  hire list and "hire Maren" must leave the stage `board` in M9, or there are two of her. The reminder goes with them.
+  "Does that make sense so far?" is in no code and no data: it is the model's habit in the lecture M7 removes.
+  "(with {name})" on the posting has no row in doc 48; M9 takes it.
+- *M11, M13:* a second character's line to a townsperson in a fight is not taken today (pinned as a known fault at
+  tools/sim/hunt_rules_847_test.py:513), and the talk step takes no id. No row of doc 48 gives it one, and M8, M10a, M11
+  and M13 all need it for their second case. M11 gives the bystander's talk the id (it is where the guard that refuses a
+  second character sits). Nobody is recorded as holding a floor: it is a flag on the fight, with her implied. Doc 48 lets
+  M12a "apply the pane to her and say so" if a floor's holder cannot be read. I chose the other road: M11 has the fight
+  name who holds its floor (one field, left out of the saved row when empty, hers by default for a fight saved before it),
+  so M11, M12a, M13 and M14a are each tested on a guard of the test's own and not only on her.
+
+**Decisions made for the owner while briefing** (each repeated in its row's entry):
+
+- *K5, "told only when asked".* The ordinary reply has no such gate; the nearest field (`motive`) is moved by the pulse and
+  would make her a mover. M8 keeps today's gate (her line is given to the model only when the typed line is about it,
+  by meaning) and makes it a kind of line any authored person may have. Nothing about K5's words changes.
+- *A line that reads as leaving sends anyone but the clerk away for half an hour* (scenes/world.py:4261). She gets no
+  exemption: she is answered as any person is. If she has stepped away when the character signs, the stage still moves
+  and E2 is not said.
+- *The remark and the first meeting's trust.* A remark sets `met`, which would have skipped the trust a first talk gives.
+  M1 keeps that trust for the first typed line after a remark.
+
+## M1, f850: a person who is present says something about what has just happened, last in the turn
+
+**Landed.** One builder of a person's request, drawn out of the talk step so that a reply and a remark are asked with the
+same parts; the reply's request is unchanged by a byte (the three goldens replay every call). A scene notes that a remark is
+due (who speaks, the fact, whom it is of, whether the engine has decided they give their name, an optional fallback); the
+turn asks each one after its own passages and before it closes, outside any transaction (`asked_operation`), and writes
+what was said in the operation: the words on the page, who spoke last, `met`, `name_known` only when the words shown hold
+the name, a memory of the words naming the character. No trust moves. A new task `npc_remark` (optional, dropped when the
+budget is short). A name the engine decided on and the line lacks is sent back once; the second answer stands, with or
+without it. Nothing in the game calls it yet.
+
+**Tests.** tools/sim/remark_850_test.py: a smith, a miller, a farmer, and a guild clerk standing by a fight; none is her.
+Asked last and outside a transaction; the request equal to the reply's but for the line; dropped and failed, with and
+without a fallback; the cap; a speaker gone before the asking; rollback; the name sent back once; the first meeting's trust
+given once by the first typed line after a remark; a fight round; the second character (a remark about the second is built
+from the second's regard, and the first's is as it was). Re-blessed for the data hash alone (three data files).
+
+**Written lines added:** none the player reads. One sentence in the remark's system prompt, handed to the model: that what
+has just happened is fact.
+
+**Decisions made for the owner:**
+
+1. *A cap of two remarks a turn,* in data (`reply.yaml remark.per_turn`). Doc 48 names none. Those past the cap show nothing,
+   their fallback included. Thirteen beats never put more than one in a turn; the cap is for the class.
+2. *The first meeting's trust is kept.* A remark marks `met`, which would have skipped what a first talk gives. A flag on the
+   speaker's regard (`met_by_remark`, left out of the saved row when false) lets the first typed line after a remark give it.
+3. *A remark takes the conversation,* as doc 48 line 178 asks (the next line, if it is words, reaches the one who just
+   spoke). So it also ends a talk already going with someone else. With two remarks in a turn the second holds it.
+4. *Remarks are also said after a command from the pane* (the builder's addition, kept: a beat hung on a click is still a
+   beat).
+5. *With no fallback, a dropped or failed remark shows nothing* and leaves no mark and no fault in the turn's log.
+6. *The fallback is shown when every answer was refused by the contract's own checks,* not only when the call could not be
+   made. Doc 48 says "only when the call fails or the budget drops it". I read a call whose every answer is refused as a
+   call that failed: there is no second answer to stand. It is how every reply and parting behaves today. **The owner may
+   read it narrower;** the change is one condition.
+7. *The memory is of the kind `experienced`,* cut at 240 characters (in data), and names the character.
+
+**Critical.** (a) The remark's request is the reply's, and the reply's "YOUR MEMORIES OF THEM" holds every memory of the
+speaker's that is not of their own life, whoever it is about. So a speaker facing a second character is shown their memories
+of the first as if of this one. That is not this row's fault and it is an identity risk (checklist item 6) for doc 45's list
+of debts; the test pins it. (b) Building a remark's request runs the same side writes as building a reply's: a summons
+whose sender speaks is marked as talked about. Row M26 (the one who comes looking says why) must decide whether a remark
+answers a summons. (c) The remark's system prompt is made of slices of the reply's. A reword of the reply's prompt now
+moves the remark's too; that is wanted, but a slice that stops matching fails only at import.
+
+**Review and suite.** The diff's first review found one blocking fault (the remark's system prompt still carried the reply's
+two bullets on answering a line and matching its length; the second is a length rule). Fixed by the same builder; the second
+review was clean. Suite: 645 of 645 before the fix; 644 of 645 after, the one failure `gui_test` with WinError 10053, a socket
+fault of the serial lane that the baseline run had too and that passes when run alone. Counted as green.

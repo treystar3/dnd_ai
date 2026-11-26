@@ -133,6 +133,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.silent = False           # (f721) the line showed the player nothing: its close says so
         self.stood = None             # (f721) how the input stood, once settled: True, "part" or False
         self.input_count = None       # (f753) the count new_input gave the input open now: a failed operation does not take it back
+        self.remarks: list = []       # (f850) what someone here is to say at the input's end (remark_due)
         self.crash_after_commit = ""  # (f467) the suite's injection (simlib.Game.crash_after_commit): the game stops right after this kind's commit
         self.last_budget: dict = {}   # (f468) the last input's budget, closed: what it estimated, deferred, dropped, stood in for (the turn log's)
         self.recovered_at_load = 0    # (f471) outcomes told at this load (recover_unshown): the first row after it says so, the night tool too
@@ -412,11 +413,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return True
         return False
 
-    def speech_pool(self, npc, stance: str, news: list[str]) -> str:
+    def speech_pool(self, npc, stance: str, news: list[str], who: str | None = None) -> str:
         """(f583) Which pool a person's exemplars are drawn from: refusal when they are wary or busy or trust the one speaking little,
-        gossip when their brief carries news, else small talk. Never by what the model will say."""
+        gossip when their brief carries news, else small talk. Never by what the model will say. (f850) who: the character spoken to."""
         from engine import regard, voice_rules as vr
-        if vr.stance_kind(stance) in ("wary", "busy") or regard.of(npc, self.acting).trust < int(vr.V["exemplars"]["refusal_trust"]):
+        if vr.stance_kind(stance) in ("wary", "busy") or regard.of(npc, who or self.acting).trust < int(vr.V["exemplars"]["refusal_trust"]):
             return "refusal"
         return "gossip" if news else "small_talk"
 
@@ -1348,6 +1349,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         with self.input(text, "command"):
             op, _ = self.asked_operation(f"command:{name}", text, lambda op: self.command(text), where="command")
             self.run_passages()
+            self.say_remarks(text)                         # (f850) a remark a pane's command made due is said at its end, as a line's is
             self.stood = op is not None and op.state == "committed"
         return self.stood
 
@@ -1489,7 +1491,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     yield op
                 finally:
                     self.unhold(real)                          # symmetric: the real bindings are back before anything is shown or dropped
-                if op.void and self.store._writes == writes0:
+                if op.void and (op.given_back or self.store._writes == writes0):
                     raise _Void()                              # (f470) nothing took the line and nothing was written: no record, nothing kept
                 here = self.player_of(mover).location
                 if not op.did and not world and here != place0:           # (f644) it moved its character and said nothing else: the walk
@@ -1515,9 +1517,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.give_back(op, pending0, fight0)                  # (f485) stood down to ask the model outside: nothing kept, nothing
             op.need = e                                           # counted as failed, nothing halted; asked_operation asks and runs it again
         except _Void:
-            _op.end("void")                                       # (f470) ended without a record and not counted; what the scene changed in
-            self.passages = [p for p in self.passages if p[4] != op.id]    # memory (a yielded foe let go) stands, nothing was written, and
-            self.release(op, own=not world)                       # what it said reaches the page
+            if op.given_back:
+                self.give_back(op, pending0, fight0)              # (f850) what it wrote goes, as a stand-down's: no record, nothing counted
+            else:
+                _op.end("void")                                   # (f470) ended without a record and not counted; what the scene changed in
+                self.passages = [p for p in self.passages if p[4] != op.id]    # memory (a yielded foe let go) stands, nothing was written, and
+                self.release(op, own=not world)                   # what it said reaches the page
         except Interrupt:
             raise                                                 # (f449) stopped on purpose (a replay parted): never a rolled-back fault
         except LLMError as e:
@@ -2213,6 +2218,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if not self.combat:
                 self.take_up_rulings(text)                 # (f597) a deed left waiting on a situation, after the line, as births are
                 self.situation_births(text)                # (f546) a situation born given its parts, each in operations of its own
+            self.say_remarks(text)                         # (f850) last, a fight's round too: what someone here says of what just happened
             self.collecting = False                        # road (resume_road) begins committed, its opening a passage told after it
             ledger.end()                                   # (f633) its rows are the last turn's now
             return self.line_outcome()                     # (f644) by what its operations committed
@@ -4101,6 +4107,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         speech = words
         label_before = npc.label(self.acting)
         first_time = not regard.of(npc, self.acting).met         # (f480) the first meeting is this character's
+        opening = first_time or regard.of(npc, self.acting).met_by_remark     # (f850) met by a remark alone: the first reply opens their trust
         if not self.convo:                                       # (f481) a new conversation: a request left without a yes in the last is let go
             from engine import obligations
             asked = obligations.current(self.store, "request", npc.id, self.acting)
@@ -4112,13 +4119,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import recognition
         back = "" if first_time or self.convo else recognition.line(npc, self.minutes, self.acting)       # (f382) they know the player again
         self._back = npc.id if back else None
-        if first_time:                                       # (f480) seeded from this character's standing: their name, their deeds
+        if opening:                                          # (f480) seeded from this character's standing: their name, their deeds
             regard.step(npc, self.acting, self.opening_trust(npc), cause="first meeting", minute=self.minutes)
+            if regard.of(npc, self.acting).met_by_remark:
+                regard.own(npc, self.acting).met_by_remark = False
         else:
             self.easy_company(npc)
-        if first_time and self.has("oathbound") and set(self.world.roles[npc.role].knowledge_groups) & {"guards", "temple"}:
+        if opening and self.has("oathbound") and set(self.world.roles[npc.role].knowledge_groups) & {"guards", "temple"}:
             regard.step(npc, self.acting, round(self.has("oathbound")), cause="oathbound", minute=self.minutes)
-        if first_time and self.has("trusted_face"):
+        if opening and self.has("trusted_face"):
             regard.step(npc, self.acting, round(self.has("trusted_face")), cause="trusted face", minute=self.minutes)
             console.debug(f"trusted face: {npc.name} starts at trust {regard.of(npc, self.acting).trust}")
         check_note = getattr(self, "pending_check", "")
@@ -4146,12 +4155,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         matters.bind_for(self.store, self.world, npc)                    # (f317) a clue written for their role settles on them
         from engine import situation_parts
         situation_parts.ask(self, npc)                                   # (f545) what they need of their situation, asked of this character
-        core, bears = self.npc_context_parts(npc)
-        places = self.local_knowledge(npc)
-        asks = (matters.talk_lines(self, npc)
-                + court.keeper_lines(self, npc, said) + court.gated_lines(self, npc)    # (f320) the door, and what is behind it; (f825) asked in words
-                + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
-        ctx = core + places + asks
+        asks = self.talk_asks(npc, said)                                 # (f850) here, not in the request: asked in words, the door may open
         note_due = self.note_due(npc)
         note = []
         if note_due:
@@ -4161,52 +4165,26 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                           '("Fenella Reeve, the guild clerk in Parth; fussy about her ledgers and anxious about mistakes"). Never your own '
                           'thought about the stranger, never in your voice, never "I" or "my".'      # (f486) the rule where it is used
                           + (f" The old note was: {old_note} - bring it up to date with what has happened since." if old_note else ""))]
-            ctx = ctx + note
         secret_lines, pending_secret = ([], None) if answer_only else self.secret_lines(npc, said)      # (f825) a deal is struck in words
-        ctx = ([back] if back else []) + ctx + secret_lines
-        bearing = ([back] if back else []) + bears + asks + secret_lines   # (f725) the lines that bear on what they do: the reading's
-        knows = ([back] if back else []) + core + places + asks + secret_lines   # (f726) the speaker's, the decision made: the note is the reading's
-        if decided := ledger.decided():                                  # (f416) what the turn has settled so far: never answered against
-            ctx = ctx + ["WHAT THE GAME HAS DECIDED THIS TURN (true; say nothing against it): " + " ".join(decided)]
-            bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
         if npc.id in self.player.prisoners:
             self.player.prisoners[npc.id]["asked"] = self.player.prisoners[npc.id].get("asked", 0) + 1
-        from engine import voices
-        town = pulse.town_of(self.world, self.player.location)
-        from engine import truth
-        view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked
-        from engine import brief                                        # (f486) the town's list and the board in full only when the line is
-        town_lines = view.lines("town")                                 # about them, or the role's work is them; the checks read the list always
-        view.drop |= {f for f in ("town", "board") if not brief.asked(f, speech, npc.role)}
+        talk = self.talk_request(npc, self.acting, speech, convo=self.convo, stance=getattr(self, "stance", ""), asks=asks, back=back,
+                                 note=note, secret=secret_lines, pending_secret=pending_secret, check_note=check_note, said=said,
+                                 noted=note_due)                  # (f850) the request, drawn out: a remark is asked from the same
+        view, decision = talk.view, talk.decision
         console.debug(f"truth view for {npc.name}: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
         from engine import reply as reply_rules
-        decision = None
-        if reply_rules.on():                                            # (f724) what the engine settles before they are asked to speak
-            opened = bool((pending_secret or {}).get("open"))
-            decision = reply_rules.Decision(npc.id, self.acting, stance=voice_rules.stance_kind(getattr(self, "stance", "") or ""),
-                                            last=tuple(self.moves), forced=reply_rules.must_say([check_note, *ctx]), around=reply_rules.pieces(view, speech),
-                                            candidates=reply_rules.secret(pending_secret, self.secret_text(pending_secret["secret"]) if opened else ""),
-                                            given=tuple(bearing), note=note[0] if note else "")
-            view.hide |= {str(f.id) for part in decision.around for f in part       # (f726) a piece of the town's is told only as decided;
-                          if reply_rules.kind_of(f) != "board"}                     # a posting hangs where anyone reads it
         drawn = lambda d: self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",      # (f726) drawn once decided:
                                                                     [c.text for c in d.candidates if c.kind == "news" and c.id in d.shares]))   # the sound of news only when it is told
-        reply, revealed = converse(npc, self.store, self.world, self.catalog, self.convo,
-                                   f"{speech} {check_note}".strip(), ctx if decision is None else knows, truth_text=view.text(), known=view.scene.known_words(),
-                                   stance=getattr(self, "stance", ""), rng=streams.keyed("voice", npc.id, f"{npc.id}", len(self.convo)),   # (f486)
-                                   worn=self.worn_words("speech"), pronoun=brief.pronoun(self, self.acting), given_also=town_lines,
-                                   house=voices.house_phrases(self, town, npc.id),          # (f350) what everyone else here has been saying
-                                   wares=self.wares_said(npc), who=self.acting,             # (f418) at the prices the game charges; (f480) to whom
-                                   exemplars=drawn if decision is not None else
-                                   self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",
-                                                                             view.lines("news") if "news" in view.facets() else [])),
-                                   decision=decision, story=self.story_object, fair=fair_offer, noted=note_due,   # (f808)
-                                   said=said)                                               # (f825) what a claim is read from
+        a = dict(talk.args)
+        reply, revealed = converse(npc, self.store, self.world, self.catalog, a.pop("convo"), a.pop("player_text"), a.pop("extra"), **a,
+                                   exemplars=drawn if decision is not None else self.exemplars("speech", talk.pool))
         if decision is not None:
             self.decision = decision
             self.moves = (self.moves + [decision.move])[-int(reply_rules.R["moves"]["running"]):]
             console.debug(f"{npc.name} decided: {decision.line()}")
-        voices.heard(self, town, npc.id, reply.speech)
+        from engine import voices
+        voices.heard(self, talk.town, npc.id, reply.speech)
         from engine import presence                                            # (f485) what was said aloud reaches those standing by
         claimed = (getattr(reply, "learned_player_name", "") or "").strip()
         if claimed and claimed.lower() in said.lower():                       # (f825) a name given in the words said, never in a deed
@@ -4266,6 +4244,129 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.store.save_npc(npc)
             self.end_conversation()
             self.refresh_present()
+
+    def talk_asks(self, npc, said: str) -> list[str]:
+        """(f850) What they want of the character and have asked, for their request: a summons they sent, the door they keep (asked
+        in words, the game's answer is given here and the door opens), the audience, the job they put on the board."""
+        from engine import court, matters, stakes
+        return (matters.talk_lines(self, npc)
+                + court.keeper_lines(self, npc, said) + court.gated_lines(self, npc)    # (f320) the door, and what is behind it; (f825) asked in words
+                + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
+
+    def talk_request(self, npc, who: str, speech: str, *, convo, stance, asks=(), back: str = "", note=(), secret=(), pending_secret=None,
+                     check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True):
+        """(f850) What a townsperson is asked to speak from, for the character `who`, drawn out of on_talk so a reply and a remark are
+        asked from one: what they know and how they stand (with `asks`, `back`, the `note` due and the `secret` lines the caller
+        made), what the turn has decided, the truth's view as `speech` asks it, how they talk. It only reads: it writes, shows and
+        draws nothing. Returns args (npc/life.py converse and remark take them, with this call's exemplars), the view, the engine's
+        decision when it decides first (`decide`), and the pool the exemplars are drawn from."""
+        import types
+        from engine import brief, truth, voices
+        from engine import reply as reply_rules
+        core, bears = self.npc_context_parts(npc)
+        places = self.local_knowledge(npc)
+        front = [back] if back else []
+        ctx = front + core + places + list(asks) + list(note) + list(secret)
+        bearing = front + bears + list(asks) + list(secret)               # (f725) the lines that bear on what they do: the reading's
+        knows = front + core + places + list(asks) + list(secret)         # (f726) the speaker's, the decision made: the note is the reading's
+        if decided := ledger.decided():                                  # (f416) what the turn has settled so far: never answered against
+            ctx = ctx + ["WHAT THE GAME HAS DECIDED THIS TURN (true; say nothing against it): " + " ".join(decided)]
+            bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
+        town = pulse.town_of(self.world, self.player.location)
+        view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked
+        town_lines = view.lines("town")                                 # (f486) the town's list and the board in full only when the line is
+        view.drop |= {f for f in ("town", "board") if not brief.asked(f, speech, npc.role)}     # about them; the checks read the list always
+        decision = None
+        if decide and reply_rules.on():                                 # (f724) what the engine settles before they are asked to speak
+            opened = bool((pending_secret or {}).get("open"))
+            decision = reply_rules.Decision(npc.id, who, stance=voice_rules.stance_kind(stance or ""),
+                                            last=tuple(self.moves), forced=reply_rules.must_say([check_note, *ctx]), around=reply_rules.pieces(view, speech),
+                                            candidates=reply_rules.secret(pending_secret, self.secret_text(pending_secret["secret"]) if opened else ""),
+                                            given=tuple(bearing), note=note[0] if note else "")
+            view.hide |= {str(f.id) for part in decision.around for f in part       # (f726) a piece of the town's is told only as decided;
+                          if reply_rules.kind_of(f) != "board"}                     # a posting hangs where anyone reads it
+        args = dict(convo=convo, player_text=f"{speech} {check_note}".strip(), extra=ctx if decision is None else knows, truth_text=view.text(),
+                    known=view.scene.known_words(), stance=stance, rng=streams.keyed("voice", npc.id, f"{npc.id}", len(convo)),   # (f486)
+                    worn=self.worn_words("speech"), pronoun=brief.pronoun(self, who), given_also=town_lines,
+                    house=voices.house_phrases(self, town, npc.id),          # (f350) what everyone else here has been saying
+                    wares=self.wares_said(npc), who=who,                     # (f418) at the prices the game charges; (f480) to whom
+                    decision=decision, story=self.story_object, fair=fair_offer, noted=noted,   # (f808)
+                    said=said)                                               # (f825) what a claim is read from
+        pool = (self.speech_pool(npc, stance or "", view.lines("news") if "news" in view.facets() else [], who)
+                if decision is None else None)                       # (f726) decided first, the pool waits for what is told
+        return types.SimpleNamespace(args=args, view=view, decision=decision, pool=pool, town=town)
+
+    def remark_due(self, speaker: str, fact: str, *, of: str, gives_name: bool = False, fallback: str = "") -> None:
+        """(f850) A person present is to say something about what has just happened, last in the turn (say_remarks): `speaker` their
+        id, `fact` one or two plain sentences to them of what happened, `of` the id of the character it is said to, `gives_name` the
+        engine's decision that they give their name, `fallback` the caller's written words for a call dropped or failed. The turn's
+        own (engine/actor.py `remarks`): an operation that notes one and does not stand takes it back."""
+        if not of:
+            raise ValueError("a remark is said to a character: name them by id")
+        self.remarks = list(self.remarks) + [{"speaker": speaker, "fact": str(fact), "of": of, "gives_name": bool(gives_name),
+                                              "fallback": str(fallback or "")}]
+
+    def say_remarks(self, text: str) -> None:
+        """(f850) The remarks due, last in the input, in the order noted and no more than reply.yaml remark.per_turn (the rest are not
+        said, nor kept for a later turn): each an operation of its own, its call asked outside the transaction."""
+        from engine import reply as reply_rules
+        due, self.remarks = list(self.remarks), []
+        for r in due[:int(reply_rules.R["remark"]["per_turn"])]:
+            self.asked_operation("remark", text, lambda op, r=r: self.remark(r, op), world=True)
+            self.run_passages()
+
+    def remark(self, r: dict, op) -> None:
+        """(f850) One remark, inside its operation: the speaker, if still here, asked from the request their reply would be asked from,
+        with what happened where the line would stand (npc/life.py remark). The words shown, the model's or the fallback's, are kept as
+        a reply's are: who spoke last and the conversation they begin, their said and heard, their meeting of `of` (and the name, when
+        given and said), their memory of saying it. No trust moves. Dropped or failed with no fallback: `op` is void and gives back what it wrote (the
+        profile among it), counted as no failure: the budget's row names a call it dropped."""
+        import types
+        from engine import memory, partings, recognition
+        from engine import reply as reply_rules
+        from llm.contracts import says_name
+        npc = next((n for n in self.present if n.id == r["speaker"]), None)
+        if npc is None:
+            return
+        of = r["of"]
+        promote(npc, self.store, self.world, self.catalog)
+        begun = not self.partner or self.partner.id != npc.id         # (f850) the request is built before anything is written (asked.py Drift)
+        stance = (voice_rules.roll_stance(npc, self.minutes, streams.keyed("stance", npc.id, f"{npc.id}:{self.minutes}"), who=of)
+                  if begun else getattr(self, "stance", ""))
+        convo = [] if begun else list(self.convo)
+        seen = regard.of(npc, of)
+        back = "" if not seen.met or convo else recognition.line(npc, self.minutes, of)
+        talk = self.talk_request(npc, of, r["fact"], convo=convo, stance=stance, asks=self.talk_asks(npc, ""), back=back, said="", decide=False)
+        try:
+            got = life.remark(npc, self.store, self.world, self.catalog, gives_name=r["gives_name"],
+                              **dict(talk.args, exemplars=self.exemplars("speech", talk.pool)))
+            words, gesture = got.speech, got.gesture
+        except LLMError:
+            if not r["fallback"]:
+                op.void = op.given_back = True                         # (f850) nothing said: nothing kept, and no failure (an optional call)
+                return
+            words, gesture = r["fallback"], ""
+        shown = console.as_shown("npc_says", words)
+        if begun:
+            self.end_conversation()
+            self.partner, self.stance = npc, stance
+        self.last_spoken = npc.id
+        self.convo = list(self.convo) + [(npc.name, shown)]
+        partings.remember(npc, r["fact"], shown)
+        from engine import voices
+        voices.heard(self, talk.town, npc.id, shown)                  # (f850) said aloud here: the town's way of talking hears it, as a reply's
+        first = not seen.met
+        mine = regard.meet(npc, of, self.minutes)
+        if first:
+            mine.met_by_remark = True                                  # (f850) until their first reply to this character opens their trust
+        if r["gives_name"] and says_name(shown, npc.name):
+            mine.name_known = True
+        most = int(reply_rules.R["remark"]["memory_chars"])
+        kept = shown if len(shown) <= most else shown[:most].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+        memory.keep(npc, f'I said to {{them}}: "{kept}"', day=clock.day(self.minutes), turn=self.store.meta.turn, subject=of, minute=self.minutes)
+        self.store.save_npc(npc)
+        self.__dict__.setdefault("_framed_here", set()).add(npc.id)   # (f850) their first words here this visit are said
+        self.show_speech(npc.label(self.acting), types.SimpleNamespace(speech=words, gesture=gesture), npc)
 
     def unnamed(self, text: str, *extra) -> str:
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""

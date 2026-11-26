@@ -694,3 +694,22 @@ docs/design/48_build_log.md: doc 42 does not say the owner's yes to building 1m 
 the gate of M20 to M26; the gate's "each row's test on a case that is not hers" cannot be met by the rows that only apply
 the machinery to her (M2b, M9, M12b, M15, M17, M19); and the bar that would replace M13's declaration with a read may meet
 the owner's rule that no model read is added to each line typed while she is beside the player.
+
+## Found while building (the build session of 2026-11-25)
+
+What the surveys and the builds found that this document had wrong about the code, row by row. None changes a
+decision of the owner's; where one might, the row was not built and docs/design/48_build_log.md says why. The log
+holds the evidence and every decision made for the owner.
+
+
+**The order, as built.** M4 is built before M2b (N5 and N6 name an ally as the character knows them, which M4 keeps). M7 is
+built as two commits: M7a brings the approach in and shuts the old entry points, M7b deletes what M7a left unreachable.
+M6a and M9 are built by `complex-builder` (each reaches more than two modules).
+
+**M1 (f850).** "Where the turn's own record already holds one of these as a fact" (above, under the facts of the beats): the
+turn has no one record. A blow held is in the fight's facts, an item given is a ledger row, a contract taken is a domain
+event. So each beat's caller builds the fact it hands over, and the remark reads none itself. The remark's cap per turn
+(two, in data) and the flag that keeps the first meeting's trust for the first typed line after a remark are not in this
+document's machinery and are in the build. With no fallback, a dropped or failed remark is given back whole and counts as no
+fault. Two cuts to the remark's system prompt are owed by M7a, its first caller: "summarise the lesson of the moment" now
+reads as an order, and the rule against making up a shop or a craftsman went with a sentence about answering.

@@ -67,6 +67,7 @@ tasks:
   moment:                "what is going on as the player walks into a place"
   named_spell:           "naming a spell codex"
   npc_parting:           "a person's words as the player leaves them"
+  npc_remark:            "a person present saying something about what has just happened"
   player_line:           "the night bot's own line, written the way a player types (tools/nightbot.py)"
   ruling:                "the dungeon master's ruling on what the player tries"
   act_ruling:            "the dungeon master's ruling on what a character tries, and what it changes if it works"

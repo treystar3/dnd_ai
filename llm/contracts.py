@@ -1193,6 +1193,30 @@ class NPCSpeech(BaseModel):
         return self
 
 
+def says_name(text: str, name: str) -> bool:
+    """(f850) Whether words give this name: its first word, as a word, case not counting (the gateway's name check, and a remark's)."""
+    first = (str(name or "").split() or [""])[0]
+    return bool(first) and bool(re.search(rf"(?<![A-Za-z]){re.escape(first)}(?![A-Za-z])", str(text or ""), re.I))
+
+
+class NPCRemark(BaseModel):
+    """(f850) What a person present says of what has just happened (scenes/world.py remark): the words and a gesture, held to the
+    checks a reply's speech is. No reply to a line typed (SPEAKS, not REPLY), and nothing in it is read by the engine."""
+    SPEAKS: ClassVar[bool] = True
+    speech: str
+    gesture: str = ""
+
+    _blank = blank_placeholders("gesture")
+
+    def spoken(self):
+        return [("", self.speech)]
+
+    @model_validator(mode="after")
+    def said_again(self, info: ValidationInfo):
+        _speech_checks(self.speech, self.gesture, info)
+        return self
+
+
 _PARTING_STOP = {"you", "then", "the", "a", "and", "to", "of", "your", "on", "in", "now", "well", "right", "good", "day", "go", "be", "it", "that",
                  "with", "for", "there", "out", "off", "all", "so", "do", "my", "me", "i"}
 

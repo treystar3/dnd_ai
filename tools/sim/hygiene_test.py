@@ -57,6 +57,9 @@ check("the narrator's 'I' and 'my' outside quotes are found", hygiene.problem("n
 check("...but not inside someone's quoted speech", hygiene.problem("narrate", {"text": 'She says, "I am here, my friend."'}) == ("", ""))
 check("a speaker may say 'I'", hygiene.problem("npc_conversation", {"speech": "I am here, my friend."}) == ("", ""))
 check("ids in an answer's own fields (what it reveals) are not prose", hygiene.problem("npc_conversation", {"speech": "Fair enough.", "reveals": ["parth_on_trade_road"]}) == ("", ""))
+check("(f850) a remark's speaker may say 'I' too, and its words are read for the machinery as a reply's are",
+      hygiene.problem("npc_remark", {"speech": "I am here, my friend."}) == ("", "")
+      and hygiene.problem("npc_remark", {"speech": "Mind the mud_r_{road}."})[0] != "")
 answers = iter(['{"text": "Rain turns the square to slick patches in the mud_r_{road}."}', '{"text": "Rain turns the square to slick patches of mud."}'])
 SENT = []
 def chat(**k):
@@ -89,6 +92,10 @@ reply = NPCReply.model_construct(speech="He's just near enough to see from where
 hygiene.undash_answer("npc_conversation", reply)
 check("a speaker's answer reaches the game without dashes, speech and gesture", "\u2014" not in reply.speech + reply.gesture
       and "standing: he does his trade-work" in reply.speech and reply.gesture == "She smiles, briefly, and turns.", (reply.speech, reply.gesture))
+from llm.contracts import NPCRemark
+remark = NPCRemark.model_construct(speech="That wheel was loose—I said so last week.", gesture="He shrugs — slowly — and turns.")
+hygiene.undash_answer("npc_remark", remark)
+check("(f850) a remark's answer reaches the game without dashes, speech and gesture", "—" not in remark.speech + remark.gesture, (remark.speech, remark.gesture))
 check("a stammer is an ellipsis", hygiene.undash('"I\u2014I don\'t know."') == '"I... I don\'t know."', hygiene.undash('"I\u2014I don\'t know."'))
 check("...and a thought broken off", hygiene.undash("I was going to \u2014 no. Never mind.") == "I was going to... no. Never mind.",
       hygiene.undash("I was going to \u2014 no. Never mind."))

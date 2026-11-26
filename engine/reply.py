@@ -301,6 +301,10 @@ def problems(rules: dict | None = None) -> list[str]:
         bad.append("reply.yaml decide_then_speak: true or false")
     if not isinstance(D.get("note_when_due"), bool):
         bad.append("reply.yaml note_when_due: true or false")
+    RM = D.get("remark") or {}                                              # (f850) remarks a turn, and what a speaker keeps of one
+    for k in ("per_turn", "memory_chars"):
+        if not isinstance(RM.get(k), int) or isinstance(RM.get(k), bool) or RM[k] < 1:
+            bad.append(f"reply.yaml remark.{k}: a whole number above zero")
     M = D.get("moves") or {}
     kinds = M.get("kinds") or {}
     if not isinstance(M.get("running"), int) or isinstance(M.get("running"), bool) or M["running"] < 1:

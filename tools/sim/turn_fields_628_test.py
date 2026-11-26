@@ -24,7 +24,7 @@ def check(n, ok, x=""):
 MISSING = object()
 LINE = {"last_crash", "line_ops", "line_failed", "line_world_failed", "passages", "line_untold", "unshown_ops", "collecting",
         "line_from", "line_log", "line_losses", "line_plan", "own_steps", "silent", "stood", "waiting", "buffering", "decision",
-        "input_count", "let_go", "letting"}
+        "input_count", "let_go", "letting", "remarks"}
 KEPT = ("last_budget", "broken", "last_text", "crash_after_commit", "recovered_at_load")      # a failure leaves these as they stand
 
 
@@ -65,7 +65,7 @@ check("a new line begins clean: no operations, passages or failures of the last 
 check("...it knows where the line began and where the journal stood", fresh["line_from"] == ws.player.location
       and isinstance(fresh["line_log"], int) and not isinstance(fresh["line_log"], bool), (fresh["line_from"], fresh["line_log"]))
 check("...each list its own (none shared with another field)",
-      len({id(getattr(ws, k)) for k in LINE if isinstance(getattr(ws, k), list)}) == 7)
+      len({id(getattr(ws, k)) for k in LINE if isinstance(getattr(ws, k), list)}) == 8)
 
 # ---- what a failed operation keeps, and what it writes itself
 ws.pending = ["a step still to do"]
