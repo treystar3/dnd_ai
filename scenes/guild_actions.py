@@ -29,12 +29,16 @@ class GuildActions:
     def guild_perks(self) -> dict:
         return quests.perks(self.rank)
 
-    GUILD_ROLES = ("guild_clerk", "guild_master", "guild_contractor", "guild_instructor", "quartermaster")
+    @property
+    def GUILD_ROLES(self) -> tuple[str, ...]:
+        """(f856) The roles that know the guild's rules: those whose knowledge groups in data/world/roles.yaml hold the guild."""
+        return tuple(r for r, x in self.world.roles.items() if "guild" in x.knowledge_groups)
 
     def guild_knowledge(self, npc) -> list[str]:
         """What a guild person knows for certain about how the guild works, from its real rules, and (for the clerk and master, who keep the
         register) where this stranger stands. Without it the model has the clerk shrug at a question every clerk could answer."""
-        if npc.role not in self.GUILD_ROLES:
+        role = self.world.roles.get(npc.role)
+        if role is None or "guild" not in role.knowledge_groups:
             return []
         out = [f"THE GUILD'S RULES (you know them well; answer questions about them plainly and exactly, with these numbers): joining costs "
                f"{money.words(G['joining_fee'])} at the clerk's desk and starts you at rank F. Ranks run F, E, D, C, B, A, S. "

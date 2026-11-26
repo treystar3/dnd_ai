@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TRAVEL = yamlio.safe_load((ROOT / "data" / "rules" / "travel.yaml").read_text(encoding="utf-8"))
 
 ARMED_ROLES = {"guard", "watch_captain", "royal_guard", "hunter", "guild_contractor", "elven_warden", "scout",
-               "trapper", "guild_instructor"}
+               "trapper", "guild_instructor", "visiting_adventurer"}
 WILD_FOLK = {"farmer", "shepherd", "hunter", "herbalist", "trapper", "fisher", "lumberjack", "orchard_keeper"}
 GIFTED_ROLES = {"noble", "courtier", "enchanter", "loremaster", "water_priest"}
 HISTORY_WORDS = ("history", "legend", "old", "ancient", "story", "song", "ballad", "ruin", "war", "king", "founded",

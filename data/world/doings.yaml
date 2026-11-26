@@ -175,6 +175,12 @@ by_role:
     - {text: "asleep on a bench", when: [midday, afternoon]}
     - "fixing a pack strap"
     - {text: "sharpening a blade", weight: 0.4}
+  visiting_adventurer:                      # (f856) in a hall for a while, not one of its contractors
+    - "oiling a mail sleeve"
+    - "eyeing the door"
+    - "writing a short letter"
+    - {text: "studying the postings", at: [guild]}
+    - {text: "asking the clerk for news", at: [guild]}
   butcher:
     - "hanging a carcass"
     - {text: "scrubbing the block", when: [evening]}

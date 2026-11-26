@@ -83,7 +83,7 @@ def request(ws, actor_id: str, words: str, text: str) -> str:
             f"CAPABILITIES:\n{caps}\n"
             f"CHECKS: {', '.join(sorted(checks.CHECKS))}, or an attribute ({', '.join(ATTRS)})\n"
             f"BECOMES: {', '.join(features.F['becomes'])}\n"
-            f"ROLES: {', '.join(sorted(ws.world.roles))}\n"
+            f"ROLES: {', '.join(ws.world.invented_roles())}\n"
             f"THE LAST PASSAGE: {last}\n\n"
             f"THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
 
@@ -146,7 +146,7 @@ def ask(ws, actor_id: str, words: str, text: str):
     from llm.gateway import LLMError, generate
     try:
         return generate("ruling", SYSTEM, request(ws, actor_id, words, text), Ruling, temperature=0.3, max_tokens=500,
-                        validation_context={"capabilities": list(C), "checks": sorted(checks.CHECKS) + list(ATTRS), "roles": sorted(ws.world.roles),
+                        validation_context={"capabilities": list(C), "checks": sorted(checks.CHECKS) + list(ATTRS), "roles": ws.world.invented_roles(),
                                             "becomes": list(features.F["becomes"])})
     except LLMError as e:
         console.debug(f"ruling: none ({e})")
@@ -243,14 +243,15 @@ def appear(ws, actor_id: str, n):
     from npc.traits import assign_traits, npc_rng
     pid = ws.player_of(actor_id).location
     rng = random.Random(f"{ws.store.meta.seed}:appear:{pid}:{ws.minutes}:{n.name}")
-    roles = ws.world.roles
+    made = set(ws.world.invented_roles())
+    roles = [r for r in ws.world.roles if r in made]     # (f856) never a role written only in data; in the data's order, as before
     role = n.role if n.role in roles else next((r for r in roles if r in f"{n.name} {n.what}".lower().replace(" ", "_")), "wanderer")
     peoples = ws.world.peoples_at(pid) or {"human": 1}
     people = rng.choices(list(peoples), weights=list(peoples.values()))[0]
     name, gender = names.pick(people, ws.store.npc_names(), rng)
     label = re.sub(r"^(the|a|an)\s+", "", n.name.strip().lower()) or role.replace("_", " ")
     npc = NPC(id=life._unique_id(ws.store, name), name=name, gender=gender, people=people, role=role, location=pid,
-              epithet=f"the {label}", description=(n.what or roles[role].description).strip(), activity="here, as you called for")
+              epithet=f"the {label}", description=(n.what or ws.world.roles[role].description).strip(), activity="here, as you called for")
     if ws.catalog:
         assign_traits(npc, ws.catalog, npc_rng(ws.store.meta.seed, npc.id))
     life.inner_life(npc, ws.store, ws.world)

@@ -742,3 +742,8 @@ the model and are unmeasured. The build log holds the texts.
 at the confirm in the terminal. It sets what the two yeses set (`mentor["skipped"]`, stage `done`) before the first save, so
 M7 removes the two yeses with nothing else to change. Lines C1 to C3 are in data/rules/look.yaml (`skip_first`), drafts. C2's
 "no one sees you through your first fight" is to be read again after M14b.
+
+**M6a, built as f856.** Not routine work: every role was offered to the model in ten places, so the row carries a key on a
+role (`invented: false`, "held only by people written in data") and one helper those places read. The loader refuses such a
+role in a place's `residents`, so M6b and every later row place her through her own record, never through places.yaml or a
+town's anchors. A situation cannot cast a holder of such a role.

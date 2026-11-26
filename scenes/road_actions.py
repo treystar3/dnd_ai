@@ -377,11 +377,11 @@ class RoadActions:
                 "road_event", SYSTEM,
                 user(roads.road_text(self.world, a, b), tier, clock.season(self.minutes), clock.period(self.minutes), sky,
                      "; ".join(threads + [h["text"] for h in state.get("history", [])[-3:]]), lore, must,
-                     sorted(self.world.roles), ", ".join(rkeys.values()), stops,
+                     self.world.invented_roles(), ", ".join(rkeys.values()), stops,
                      self.journey_facts(route, a, b, walked), self.road_company()),
                 RoadEvent, temperature=0.95, max_tokens=900,
                 validation_context={"hostile": hostile, "kind": kind, "want_journey": True,
-                                    "stops": stops, "roles": sorted(self.world.roles)})
+                                    "stops": stops, "roles": self.world.invented_roles()})
         except LLMError as e:
             console.debug(f"road: nothing happened this time ({e})")
             return None
@@ -395,7 +395,7 @@ class RoadActions:
         if kind == "sight" and not deterred:
             self.keep_landmark(ev, a, b, frac)                  # (f702) passed by, never lost: after the world above is saved
         if stops:
-            role = "" if hostile else ev.meets_role if ev.meets_role in self.world.roles else \
+            role = "" if hostile else ev.meets_role if ev.meets_role in self.world.invented_roles() else \
                 R["stop_roles"].get(kind, "") if kind in ("aid", "meeting") else ""      # (f427) someone in need is someone there
             stop = roads.make_stop(self.world, a, b, frac, minutes, ev.scene, role, ev.title, ev.detail, stop_name)
             bound = goal or route[-1]                                # (f734) a kept sight's own id: its stop goes when the walk stops short

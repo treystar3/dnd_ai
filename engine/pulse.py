@@ -850,7 +850,7 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
         from engine import towns
         how = e.get("text") or "gone away"
         remove_npc(store, world, npc, how, t, dead=towns.reads_as_death(how))       # (f664) read once, where it is written
-    elif kind == "arrive" and known(world, e.get("place")) and e.get("role") in world.roles:
+    elif kind == "arrive" and known(world, e.get("place")) and e.get("role") in world.invented_roles():     # (f856)
         if world.places[e["place"]].danger or not world.peoples_at(e["place"]):
             return "skipped: a dangerous or empty place"
         ps = store.load_place(e["place"])

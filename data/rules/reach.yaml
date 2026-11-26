@@ -70,6 +70,7 @@ tools:
   trapper:          [a snare, a pelt, a skinning knife]
   watch_captain:    [a sword at the hip, a roster, a whistle]
   water_priest:     [a bowl of water, a holy symbol, a brass ewer]
+  visiting_adventurer: [a travel pack, a weapon at the hip, a badge from another hall]   # (f856)
 
 places:
   shop:        [the counter, the shelves]

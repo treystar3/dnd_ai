@@ -118,10 +118,10 @@ class ExploreActions:
             prop = generate(
                 "discovery", SYSTEM,
                 user(anchor_text, seek, lead["text"] if lead else "", clock.season(self.minutes), lore, threads, safe, wild,
-                     sorted(world.roles), "; ".join(f"{k}: {world.places[k].name}, {m} min" for k, m in reach.items()) or "none",
+                     world.invented_roles(), "; ".join(f"{k}: {world.places[k].name}, {m} min" for k, m in reach.items()) or "none",
                      discovery.names(world, data)),
                 DiscoveryProposal, temperature=0.9, max_tokens=700,
-                validation_context={"types": safe + wild, "reachable": list(reach), "roles": sorted(world.roles)})
+                validation_context={"types": safe + wild, "reachable": list(reach), "roles": world.invented_roles()})
         except LLMError as e:
             console.debug(f"explore: the model found nothing ({e})")
             return None

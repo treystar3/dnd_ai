@@ -89,7 +89,7 @@ def request(ws, actor_id: str, T, words: str, text: str) -> str:
             f"CHANGES:\n{changes}\n"
             f"BECOMES (a part's state): {', '.join(features.F['becomes'])}\n"
             f"FAIL: {', '.join(A['fails'])}\n"
-            f"ROLES: {', '.join(sorted(ws.world.roles))}\n"
+            f"ROLES: {', '.join(ws.world.invented_roles())}\n"
             f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
             f"THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
 
@@ -156,7 +156,7 @@ def own_body(ws, actor_id: str):
 
 def context(ws, T) -> dict:
     from engine import checks, ruling, targets
-    return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": sorted(ws.world.roles),
+    return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": ws.world.invented_roles(),
             "changes": list(targets.CH["changes"]), "codes": T.codes(), "most": int(A["most_changes"]), "fails": list(A["fails"])}
 
 
@@ -210,7 +210,7 @@ def shape(ws, T):
         changes += [variant(cs, group, how) for how, group in groups.items() if not (how in ("self", "person") and not people)]
     need = {"type": "object", "required": ["kind", "name"], "properties": {
         "kind": {"enum": defs["Need"]["properties"]["kind"]["enum"]}, "name": text("need_name"), "what": text("need_what"),
-        "where": text("need_where"), "role": enum(sorted(ws.world.roles))}}
+        "where": text("need_where"), "role": enum(ws.world.invented_roles())}}
     common = {
         "why": text("why"),
         "uses": {"type": "array", "items": enum(codes, empty=False), "maxItems": int(L["uses"])} if codes else {"type": "array", "maxItems": 0},

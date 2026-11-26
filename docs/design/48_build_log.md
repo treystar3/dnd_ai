@@ -499,3 +499,50 @@ of its own. The approach and the board still read the scene's own character; the
 **Review.** The first review found one blocking fault (decision 4). The second was clean. Tests: the row's own (28 checks),
 the named tests and scans (126 of 126), the tests the change touches (552 of 553, the one failure this row's own and
 fixed), and eleven again after the fix.
+
+## M6a, f856: a visiting adventurer is a role in data, with the guild's knowledge
+
+**Landed.** The role `visiting_adventurer` in data/world/roles.yaml: hours 8 to 22, the guild's knowledge group, armed, its
+own doings and tools, no wares. Nobody holds it yet. With it, one key a role may carry, `invented: false`: the world and the
+model never make up a holder of such a role; it is held only by people written in data. One helper gives the roles that may
+be made up, and every place that offers roles to the model, or takes a role from the model or from chance and makes a
+person of it, reads the helper (six menus, the road meeting, a ruling's person, a discovered resident, the pulse's arrival,
+a camp, refugees, the event menu, a situation's cast). The loader refuses a place that lists such a role among its
+residents. The guild's rules and numbers now go to whoever's role carries the guild group in data, where a hand-kept tuple
+named five roles; the five are the same five.
+
+**Tests.** tools/sim/visiting_role_856_test.py, on the new role and on a role of the test's own: the startup checks; a holder
+on shift 8 to 22 and off outside; the guild's knowledge and lore; doings that are the role's own and none of the
+contractor's; no credit for a settled thread; no vacancy and no replacement when a holder leaves or dies; not offered in any
+of the six menus, the request of each the same string with and without the role in the data; not made when the model names
+it. The three goldens replayed with no request, state, outcome or shown line changed, and were re-blessed for the data hash
+alone.
+
+**Written lines added (drafts for the owner):**
+
+- The role's description: An adventurer from another town, here for a time on business of their own.
+- Its doings: "oiling a mail sleeve", "eyeing the door", "writing a short letter", "studying the postings" (in a guild hall),
+  "asking the clerk for news" (in a guild hall).
+- Its tools: a travel pack, a weapon at the hip, a badge from another hall.
+
+**Decisions made for the owner:**
+
+1. *A key on the role, not more lists.* The brief first had the role added to four hand-kept lists of roles the world must not
+   make up. The brief's review found six more places that offer every role to the model. The class is "a role held only by
+   people written in data", so it is one key and one helper, and the next such role costs a line of data.
+2. *No prompt changed.* No existing role carries the key, so every recorded request is byte for byte what it was.
+3. *"eyeing the door" for "watching the door":* the relic dealer already has "watching the door", and a role's doings may
+   not repeat another's word for word.
+4. *A situation cannot cast a holder of such a role, even one who exists,* as it cannot cast a contractor. So no situation
+   will ever bring Maren in. Doc 48 asks for no situation with her in it, so nothing is lost today; but it is now a property
+   of the role, and a later row that wants her in a situation would have to open it on purpose.
+
+**Critical.** (a) The loader refuses the role in a place's `residents` only. Other lists in data also make people from roles
+(an arc's contacts, a moment's visitors, the road's stop roles, a town's anchors, drift's roles). None names the role, and
+nothing stops one from naming it tomorrow; the refusal should cover them all. Not done here: it is five more readers and
+this row had already outgrown "routine". (b) `ARMED_ROLES` in code is a second copy of law.yaml's `armed_roles`, and this row
+added to both. Older debt. (c) Doc 48 called this row routine work for the Sonnet builder. It was not: it reached ten
+modules. The cost of finding that at the brief's review instead of in the survey was one rewritten brief.
+
+**Review and tests.** The diff's review was clean on the first pass. The run of every test the change touches came to all
+649 of 649, so this row has, in effect, a full suite behind it.

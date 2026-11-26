@@ -93,7 +93,7 @@ def creature_menu(world, place_id: str, limit: int = 28) -> str:
 
 def role_menu(world) -> str:
     skip = {"guild_clerk", "guild_master", "guild_instructor", "guild_contractor", "quartermaster", "land_agent", "relic_dealer"}
-    return ", ".join(sorted(r for r in world.roles if r not in skip))[:900]
+    return ", ".join(r for r in world.invented_roles() if r not in skip)[:900]          # (f856) and never a role written only in data
 
 
 def player_level(store) -> int:
@@ -202,7 +202,7 @@ def on_kills(store, dead, now: int, world=None) -> list[dict]:
 
 
 def add_camp(store, world, state, thread_id: str, place_id: str, role: str, t: int, days: int = 0) -> bool:
-    if role not in world.roles or place_id not in world.places or not world.peoples_at(place_id):
+    if role not in world.invented_roles() or place_id not in world.places or not world.peoples_at(place_id):     # (f856)
         return False
     ps = store.load_place(place_id)
     state.setdefault("camps", []).append({"thread": thread_id, "place": place_id, "role": role,
@@ -1310,7 +1310,7 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
     if refuge and lost_roles:
         ps = store.load_place(refuge)
         for role, _ in lost_roles[:C["refugees"]]:
-            if role in world.roles and not role.startswith("guild"):
+            if role in world.invented_roles() and not role.startswith("guild"):          # (f856) no refugee of a role written only in data
                 ps.extra_roles[role] = ps.extra_roles.get(role, 0) + 1
         store.save_place(ps)
     return out

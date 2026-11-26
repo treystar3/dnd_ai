@@ -59,7 +59,7 @@ lock:
 # When someone you rough up fights back instead of backing down.
 fight_back:
   base: 15
-  armed_roles: [guard, watch_captain, royal_guard, hunter, guild_contractor, elven_warden, scout, trapper, guild_instructor]
+  armed_roles: [guard, watch_captain, royal_guard, hunter, guild_contractor, elven_warden, scout, trapper, guild_instructor, visiting_adventurer]
   armed_bonus: 35
   traits: {brave: 15, hot_tempered: 25, proud: 10, cowardly: -20, anxious: -15}
 
