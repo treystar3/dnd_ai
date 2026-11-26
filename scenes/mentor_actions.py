@@ -161,19 +161,24 @@ class MentorActions:
             return "", None
         return (r.reply if reply_to else ""), r.lines
 
-    def mentor_settle(self) -> None:
-        """The tutorial is over: she keeps a record as a person of the world who remembers the player, and (f382) leaves Parth on the work
-        the capital sent her to do; she is in no place, and the town hears she has gone."""
-        if self.store.npc_exists("maren"):
+    def mentor_settle(self, who: str = "") -> None:
+        """The tutorial is over for the character `who` (the acting one when none): her record, the one the campaign holds (f857), keeps
+        what she remembers of them, and (f382) she leaves Parth on the work the capital sent her to do; she is in no place, and the town
+        hears she has gone. Once she has gone it does nothing."""
+        from npc import authored
+        me = self.player_of(who or self.acting)
+        nid = M["npc"]["id"]
+        npc = self.store.load_npc(nid) if self.store.npc_exists(nid) else authored.make(M["npc"], self.world)   # (f857) a save made before her record
+        if npc.gone:
             return
-        hall = next((p.id for p in self.world.places.values() if p.type == "guild" and p.parent == M["gate"]["place"]), None) or self.player.location
-        npc = mentor.make_npc(self.player, self.minutes, self.store.meta.turn, hall)
+        hall = next((p.id for p in self.world.places.values() if p.type == "guild" and p.parent == M["gate"]["place"]), None) or me.location
+        npc = mentor.lesson_ended(npc, me, self.minutes, self.store.meta.turn, hall)
         self.store.save_npc(npc)
         mentor.moved_on(self.store, self.world, npc, self.minutes)
 
     def mentor_journal_entry(self):
         """While the lesson runs she is not yet a person of the world, but you know her name, so the journal has her: (town, entry) or None."""
-        if mentor.stage(self.player) not in ("invite", "sign", "board", "hunt", "harvest") or self.store.npc_exists("maren"):
+        if mentor.stage(self.player) not in ("invite", "sign", "board", "hunt", "harvest"):      # (f857) the stage alone: her record is there from the opening
             return None
         from engine import pulse
         town = pulse.town_of(self.world, M["gate"]["place"])
@@ -1099,6 +1104,6 @@ class MentorActions:
             self.mentor_say(*([line] if line else []), r["speech"], beat=beat)
         console.narrate(r["leave"])
         self.mentor_leave_party()
-        self.mentor_settle()
+        self.mentor_settle(self.acting)
         mentor.set_stage(self.player, "done")
         self.store.save_player(self.player)

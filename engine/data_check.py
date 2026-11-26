@@ -1108,6 +1108,7 @@ def check() -> list[str]:
     bad += model_problems()                                            # (f527) the model ids name the server's files
     bad += world_caps_problems()                                       # (f589) what the world's state keeps of each list
     bad += mentor_caps_problems()                                      # (f840) the places her reminder is kept as said in
+    bad += authored_problems()                                         # (f857) her record's block, made at a campaign's opening
     bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
     bad += creation_skip_problems()                                    # (f855) the choice to skip the first contract, on creation's last page
     bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
@@ -1193,6 +1194,44 @@ def mentor_caps_problems(MEM: dict | None = None, MT: dict | None = None) -> lis
                      ("mentor.yaml board_step.remind_after", (MT.get("board_step") or {}).get("remind_after"))):
         if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
             out.append(f"{where}: needs a whole number above 0 (got {v!r})")
+    return out
+
+
+def authored_problems(N: dict | None = None) -> list[str]:
+    """(f857) The block a person written in data is made from (mentor.yaml npc, npc/authored.py): its id, a role and a people of the
+    data, a gender and a tier of those allowed, an epithet and a description, no dash in any of its words, and each row of what they
+    know with an id and its text."""
+    from engine.entities import GENDER
+    import typing
+    from npc.models import NPC
+    N = (_load("data/world/mentor.yaml") or {}).get("npc") if N is None else N
+    N = N if isinstance(N, dict) else {}
+    out, at = [], "mentor.yaml npc"
+    roles = {r_["id"] for r_ in _load("data/world/roles.yaml")}
+    peoples = {p_["id"] for p_ in _load("data/world/peoples.yaml")}
+    tiers = typing.get_args(NPC.model_fields["tier"].annotation)
+    if not (isinstance(N.get("id"), str) and N["id"].strip()):
+        out.append(f"{at}: needs an id")
+    if N.get("role") not in roles:
+        out.append(f"{at}: role '{N.get('role')}' is not a role of roles.yaml")
+    if N.get("people") not in peoples:
+        out.append(f"{at}: people '{N.get('people')}' is not a people of peoples.yaml")
+    if N.get("gender") not in GENDER:
+        out.append(f"{at}: gender '{N.get('gender')}' is not one of {sorted(GENDER)}")
+    if N.get("tier") not in tiers:
+        out.append(f"{at}: tier '{N.get('tier')}' is not one of {list(tiers)}")
+    for k in ("name", "epithet", "description"):
+        if not (isinstance(N.get(k), str) and N[k].strip()):
+            out.append(f"{at}: needs its {k}, not empty")
+    rows = N.get("knows") or []
+    if not isinstance(rows, list) or not all(isinstance(r_, dict) and isinstance(r_.get("id"), str) and r_["id"].strip()
+                                             and isinstance(r_.get("text"), str) and r_["text"].strip() for r_ in rows):
+        out.append(f"{at} knows: each row needs an id and its text")
+    words = [(k, N[k]) for k in ("name", "epithet", "description", "personality", "voice", "gone", "news") if isinstance(N.get(k), str)]
+    words += [(f"samples {i}", x) for i, x in enumerate(N.get("samples") or []) if isinstance(x, str)]
+    words += [(f"knows {r_.get('id', i)}", r_.get("text")) for i, r_ in enumerate(rows if isinstance(rows, list) else [])
+              if isinstance(r_, dict) and isinstance(r_.get("text"), str)]
+    out += [f"{at} {k}: a dash in its words (owner's rule)" for k, v in words if DASHED.search(v)]
     return out
 
 

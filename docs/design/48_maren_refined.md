@@ -747,3 +747,10 @@ M7 removes the two yeses with nothing else to change. Lines C1 to C3 are in data
 role (`invented: false`, "held only by people written in data") and one helper those places read. The loader refuses such a
 role in a place's `residents`, so M6b and every later row place her through her own record, never through places.yaml or a
 town's anchors. A situation cannot cast a holder of such a role.
+
+**M6b, built as f857.** "When a campaign opens" is the scene's opening: a step there makes her record when the save holds
+none and some character does not carry `never`, which also serves old saves, so no numbered migration was added. "In no
+place" is an empty `location` with an empty `gone`. Two of "the five readers" (storage/migrations.py:96 and :106) are steps
+for saves below version 7 and were left alone. The journal's lines by viewer (J1 to J3) moved to M7. A record in no place and
+not gone is not found by name (one predicate in npc/authored.py); M7 to M10a rely on it while the old flow carries her. Her
+block's `personality` speaks of the first contract as done: M8 must change it before it is read.

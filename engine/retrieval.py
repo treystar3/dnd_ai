@@ -48,7 +48,8 @@ def named_in(store, text: str, exclude: tuple = ()) -> list:
     text = " ".join((text or "").split())
     if not text:
         return []
-    rows = [r for r in store.npc_rows(exclude=list(exclude)) if r.name]
+    from npc import authored
+    rows = [r for r in store.npc_rows(exclude=list(exclude)) if r.name and not authored.not_yet_come(r)]   # (f857) not yet in the world
     firsts: dict[str, int] = {}
     for r in rows:
         f = r.name.split()[0].lower()

@@ -6,7 +6,7 @@
 # She knows how things work and will tell you exactly what to type, but she never knows she is in a game.
 # Her name, her sword's name and her own errand are placeholders to be settled later.
 
-name: Maren Holt
+name: &name Maren Holt
 unnamed: An armored woman        # what her lines are shown under until she gives her name (f273)
 frame:                           # how the narrator frames her words with what she is doing as she speaks (f274, scenes/world.py narrate_dialogue)
   looks: "A broad-shouldered woman in her middle years in dark plate with gold detailing, a greatsword on her back and an enamelled A on her shoulder."
@@ -33,6 +33,29 @@ journal_after: "A-rank adventurer out of the capital. She took you through your 
 # teased the player through a troll fight answered in six-word lines and harped on 'those boys of yours'. A person written by hand keeps
 # the voice she was written with: no kit habits, no rolled stance, her own way of talking shown by lines she has said.
 npc:
+  # (f857) Who she is before she has met anyone: her record is made from this block when a campaign opens (npc/authored.py), in no place.
+  id: maren
+  name: *name
+  people: human
+  role: visiting_adventurer
+  gender: female
+  tier: significant
+  epithet: an armored woman
+  description: "A broad-shouldered woman in her middle years in dark plate with gold detailing and a greatsword on her back."
+  protected: true
+  # (f857) What she is handed (doc 48 K1 to K5), never shown; nothing reads it until row M8. K5 is a copy of engine/mentor.py's, which row M18 deletes.
+  knows:
+    - id: K1
+      text: "Your party is out of the capital and was due in Parth days ago. They have not come and have sent no word. You are staying some days yet, in case they do."
+    - id: K2
+      text: "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong."
+    - id: K3
+      text: "You have seen more go wrong on the roads these last seasons than you used to, and it is part of why the capital sent you south."
+    - id: K4
+      text: "You will not join anyone's party while you wait for your own."
+    - id: K5
+      text: "MOTIVATION (yours, private): you have seen too many newcomers hurt or killed over things nobody bothered to show them, and helping the capable ones has become a habit you do not make a sentimental thing of. If asked why you help, put it your own way, and wave off thanks."
+      about: "why she is helping the player, what she gets out of it, why she cares or bothers with a newcomer"
   # (f382) Once the lesson is over she leaves Parth and goes on with the work the capital sent her south to do. Her record is kept (what
   # she remembers of the player, her voice) but she is in no place: `gone` says where she went, and Parth hears it as news.
   gone: "left Parth on the work the capital sent her south to do"

@@ -546,3 +546,59 @@ modules. The cost of finding that at the brief's review instead of in the survey
 
 **Review and tests.** The diff's review was clean on the first pass. The run of every test the change touches came to all
 649 of 649, so this row has, in effect, a full suite behind it.
+
+## M6b, f857: Maren's record is authored in data and made when a campaign opens, in no place yet
+
+**Landed.** The `npc` block of data/world/mentor.yaml now holds what code used to hard-code about her before she has met
+anyone: id, name, people, role (the visiting adventurer's), gender, tier, the epithet "an armored woman", her description,
+and K1 to K5 (what she knows and wants, word for word from doc 48; nothing reads them until M8). One maker
+(npc/authored.py) makes a person's record from such a block and knows nothing of her. The scene's opening makes her record
+once, in no place, with no regard and no memories, when the save holds none and at least one character of the campaign does
+not carry `never`; a save from before this gets her at its next opening. The old end of the lesson no longer takes "her
+record exists" to mean "the lesson is over": it fetches the record, adds what the old end adds for the one character whose
+lesson ends (memories appended, that character's regard set, never another's replaced), and she leaves as before. Her join
+command is closed: it takes no line. A record that is in no place and not gone is not found by name: a townsperson's reply
+that names her writes nothing, the journal does not list her as heard of, and a line that names her is read as naming
+nobody.
+
+**Tests.** tools/sim/authored_person_857_test.py: one record at the opening, still one at the next; none when every
+character carries `never`; an old save gets her, a save whose lesson is over is untouched; nothing finds her over some days
+of the world's clock (present, journal, people elsewhere, the pulse, drift, routines, a typed line that names her, a reply
+that names her); the old end run twice for one character and once each for two, the other's regard and memories as they
+were; the join command taking no line; the startup check refusing a bad block; and every one of these on a second authored
+person of the test's own, made by the same maker. The three goldens replayed unchanged and were re-blessed for the data
+hash alone.
+
+**Written lines added:** none a player can read. K1 to K5 are in data and never shown.
+
+**What does change for a player** (all at the old end of the lesson, which M17 replaces): her journal entry's role reads
+"visiting adventurer"; to a viewer without her name she is "an armored woman" where she had her old epithet; her record
+carries the guild's knowledge groups.
+
+**Decisions made for the owner:**
+
+1. *"When a campaign opens" is the scene's opening, not a numbered migration.* There is no one place where a new campaign's
+   people are made, and no character exists when the session opens. The opening's step also serves old saves.
+2. *"In no place" is an empty location and an empty `gone`.* `gone` would have the game say she has left the world before
+   she has come.
+3. *The journal's lines by viewer (J1 to J3) were taken out of this row* at the brief's review: nobody can know her without
+   the lesson until M7, so they land there.
+4. *Hidden by name while in no place.* The first review found that a townsperson saying "Maren" during the lesson would
+   mark her as heard of, and the journal and "where is she" would then show a second her beside the old flow's. The fix is
+   one rule for any record in no place, not a rule for her; M7 to M10a lean on the same rule while the old flow carries her.
+5. *A truthful change was backed out as out of scope.* The builder shortened "X isn't here. You last saw them at Y." to
+   "X isn't here." for a person the character has never met, because the second sentence is false for them. Right, but it
+   changes a line for every such person and is a second clause. The false sentence stands, as it stood before this row, and
+   wants a feature of its own.
+
+**Critical.** (a) Her block's `personality` says "She took the stranger through their first contract" and now sits on her
+record from the first day. Nothing reads a personality for a record in no place, so nothing false is said today. M8, which
+brings her into talk at `met`, must change it or the model is told a thing that has not happened. (b) A ruling can still
+name any existing id the model makes up (engine/events.py:282), hers included. An older gap, noted, not closed. (c) The old
+end still writes its six memories whatever happened, and "fond of the player"; M16 and M17 replace them. (d) Two migration
+steps doc 48 listed among "the five readers" (storage/migrations.py:96 and :106) are steps for saves below version 7 and
+run before any opening; they were left exactly as they are.
+
+**Review and suite.** The first review of the diff found one blocking fault (decision 4) and the out-of-scope change
+(decision 5); the second was clean. The full suite, run as the checkpoint after M6b: 652 of 652, in a little over five
+minutes at the runner's own width. That is the first full run since M2b; M5 and M6a are under it too.

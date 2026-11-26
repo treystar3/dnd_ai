@@ -72,7 +72,7 @@ from engine import crafting
 from engine import clock, equipment, items, leveling, money, pools, voice_rules, weather
 from llm.contracts import ActionIntent, ActionPlan, DialogueFrame, Narration
 from llm.gateway import LLMError, generate
-from npc import backfill, life
+from npc import authored, backfill, life
 from npc.life import converse, has_parting, manner, populate_place, promote
 from npc.models import Memory, NPC
 from npc.traits import TraitCatalog
@@ -1067,6 +1067,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.off_map():
             with self.input("#start", "opening"), self.operation("world:open", "#start", world=True):
                 self.stand_on_map()                                          # (f736) the moves alone, the opening's work not run twice
+        if mentor.record_owed(self.store):                                   # (f857) her record, once per campaign; a save from before gets it here
+            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True):
+                self.store.save_npc(authored.make(mentor.M["npc"], self.world))
         self.stand_read()                                                    # (f736) a failed operation gave the record back from the save
         lines = []
         for cid, lost, at, line in self.__dict__.pop("_stood", ()):
@@ -4071,6 +4074,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
             console.debug(f"'{target_id}' isn't a person - choosing someone present")
             target_id = ""
+        elif target_id and not any(n.id == target_id for n in self.present) and authored.not_yet_come(self.store.load_npc(target_id)):
+            console.debug(f"'{target_id}' has not yet come into the world - choosing someone present")
+            target_id = ""                                 # (f857) a person not yet in the world: as an unknown id
         target_id = target_id or (self.partner.id if self.partner else "") or (self.last_spoken or "")
         if not target_id and self.present and not any(n.id == self.last_spoken for n in self.present):
             target_id = self.present[0].id
@@ -4087,11 +4093,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         if not npc and self.store.npc_exists(target_id):
             away = self.store.load_npc(target_id)
-            from engine import mapview
-            same_town = (away.location in self.world.places and away.location != self.player.location
-                         and mapview.top_of(self.world, away.location) == mapview.top_of(self.world, self.player.location)
-                         and not self.world.places[away.location].danger and away.away_until <= self.minutes)
-            if not same_town:
+            if not self.in_this_town(away):
                 console.note(f"{away.label(self.acting)} isn't here. You last saw them at {self.where_name(away.location)}.")
                 from engine import operation
                 operation.not_done("the one spoken to is not here")      # (f824) the talk did not happen
@@ -4714,6 +4716,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         lines += self.guild_knowledge(npc)
         lines.append(f"The season is {clock.season(self.minutes)}.")
         return lines, bears
+
+    def in_this_town(self, away) -> bool:
+        """A person of the acting character's town, elsewhere in it and about (not in danger, not stepped away): talking to them is a
+        walk to where they are."""
+        from engine import mapview
+        at = self.player_of(self.acting).location
+        return (away.location in self.world.places and away.location != at
+                and mapview.top_of(self.world, away.location) == mapview.top_of(self.world, at)
+                and not self.world.places[away.location].danger and away.away_until <= self.minutes)
 
     def seek_person(self, seek: str, text: str) -> bool:
         """(f404) 'I look for Brokur Durdal': someone the player names is found, or said to be elsewhere. A night's play had the player

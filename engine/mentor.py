@@ -530,10 +530,22 @@ def talked_last(player) -> bool:
     return bool(player.mentor.get(TALKED))
 
 
+def record_owed(store) -> bool:
+    """(f857) Her record is owed to the campaign: it holds none, and at least one of its characters does not carry `never` (none: none owed)."""
+    return not store.npc_exists(M["npc"]["id"]) and any(not c.mentor.get("never") for c in store.characters())
+
+
 def make_npc(player, minutes: int, turn: int, place_id: str):
-    """Her record as a person of the world once the tutorial is over: what she remembers of the player, how she feels, where she is."""
-    from npc.models import NPC, Memory, Regard
-    from engine import clock
+    """Her record as a person of the world once the tutorial is over: made from her block (npc/authored.py), with what the end adds."""
+    from npc import authored
+    return lesson_ended(authored.make(M["npc"], _world()), player, minutes, turn, place_id)
+
+
+def lesson_ended(npc, player, minutes: int, turn: int, place_id: str):
+    """What the old end of the lesson adds to her record for the character `player` whose lesson ends: where she stood, what she remembers
+    of them (added to what she holds), her regard for them alone (another character's is left), how she feels, and that she goes."""
+    from npc.models import Memory
+    from engine import clock, regard
     said = [t for who, t in player.mentor.get("chat", []) if who == "Player" and t.strip()]
     day = clock.day(minutes)
     mem = [Memory(day=day, turn=turn, text="Met a stranger in Parth, armed and with no guild badge. At first I took them for a bandit.")]
@@ -543,14 +555,13 @@ def make_npc(player, minutes: int, turn: int, place_id: str):
             Memory(day=day, turn=turn, text="Let them hire me as practice. Fought a troll beside them in the Greywood, where no troll should be."),
             Memory(day=day, turn=turn, text="They did well."),
             Memory(day=day, turn=turn, text="Left Parth after, on the work the capital sent me south to do. My own party is to catch me up on the road. They are my companions, not the stranger's: the stranger came alone.")]
-    npc = NPC(id="maren", name=NAME, people="human", role="guild_contractor", location=place_id, gender="female", tier="significant",
-              epithet="the A-rank adventurer", description="A broad-shouldered woman in her middle years in dark plate with gold detailing and a greatsword on her back.",
-              concern="Things where they do not belong, and the work the capital sent her south to do.",
-              mood="fond of the player, though she would not say so", mood_source="the lesson", concern_state="active",   # (f483)
-              protected=True, memories=mem,
-              regard={player.character.id: Regard(trust=65, met=True, name_known=True, knows_as=player.character.name,   # (f480) hers of them
-                                                  knows_as_source="self")},
-              gone=M["npc"]["gone"])                                 # (f382) she goes on her way: a record, in no place
+    npc.location = place_id
+    npc.memories = [*npc.memories, *mem]
+    seen = regard.own(npc, player.character.id)                         # (f480) hers of them
+    seen.trust, seen.met, seen.name_known, seen.knows_as, seen.knows_as_source = 65, True, True, player.character.name, "self"
+    npc.concern = "Things where they do not belong, and the work the capital sent her south to do."
+    npc.mood, npc.mood_source, npc.concern_state = "fond of the player, though she would not say so", "the lesson", "active"   # (f483)
+    npc.gone = M["npc"]["gone"]                                          # (f382) she goes on her way: a record, in no place
     return own_voice(npc, player)
 
 

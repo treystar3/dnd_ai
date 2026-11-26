@@ -404,7 +404,23 @@ mn.gone = ""; store.save_npc(mn)                                    # were a lat
 _hp = store.load_place(hall_id); _hp.residents.append("maren"); store.save_place(_hp)
 ws.enter(hall_id); ws.refresh_present()
 check("back at the hall, she is there to talk to", any(n.id == "maren" for n in ws.present), [n.id for n in ws.present])
-check("'Maren, come with me' puts her in the party, unpaid", ws.party_turn("Maren, come with me") and any(m.get("npc") == "maren" for m in player.party), player.party)
+check("(f857) 'Maren, come with me' is not taken by her join command, which is closed, and she stays where she is",
+      ws.companion_join("Maren, come with me") is False and not player.party and "maren" in store.load_place(hall_id).residents, player.party)
+MEMBER = {"id": "npc_maren", "name": mn.name, "role": "fighter", "level": M["troll_sheet"]["level_mentor"], "rank": "A",
+          "blurb": "Maren Holt, an A-rank adventurer", "npc": mn.id, "sheet": "maren", "stay": True}
+
+
+def maren_joins() -> None:
+    """(f857) What the closed command did, by hand: out of the hall's residents, into the party with the same member."""
+    hp = store.load_place(hall_id)
+    hp.residents = [r for r in hp.residents if r != "maren"]
+    store.save_place(hp)
+    ws.party_service.join(dict(MEMBER))
+    store.save_player(player)
+
+
+maren_joins()
+check("'Maren, come with me' puts her in the party, unpaid", any(m.get("npc") == "maren" for m in player.party), player.party)
 check("...and she is no longer waiting at the hall", "maren" not in store.load_place(hall_id).residents)
 near, later = CombatScene.allies(ws)
 check("in a fight she is on your side with her own sheet", any(a.name == mentor.NAME and a.ally_role == "mentor" for a in near), [a.name for a in near])
@@ -412,7 +428,8 @@ ev.release_allies(ws)
 check("event allies going home does not send her home", any(m.get("npc") == "maren" for m in player.party))
 ws.party_turn("dismiss Maren")
 check("dismissed, she is a resident again", not player.party and "maren" in store.load_place(hall_id).residents)
-ws.party_turn("Maren, come with me")
+check("(f857) ...asked along again, the closed command takes no line", ws.companion_join("Maren, come with me") is False and not player.party)
+maren_joins()
 ev.E["allies"]["death_when_down"] = 1.0
 ev.fallen_allies(ws, {"ally_npc_maren"})
 check("if she goes down she can die", store.load_npc("maren").gone, store.load_npc("maren").gone)

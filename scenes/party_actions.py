@@ -130,6 +130,7 @@ class PartyActions:
 
     def companion_join(self, text: str) -> bool:
         """'Maren, come with me': a person of the world who likes you enough joins the party, unpaid, and stays until dismissed."""
+        return False                                        # (f857) closed: "come with me" reaches her as any line; the code is her return's (row M18)
         import re
         from engine import mentor
         low = text.lower()
