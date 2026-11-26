@@ -547,6 +547,41 @@ check("...a bare fight line after it is the fight's: read by the fight, a round 
       and "NPCReply" not in titles and w.combat.fight.round == r1_ + 1, titles)
 g.close()
 
+# ---- 11. (f858) a cut keeps a reply's rule whole: what a remark is told is never a rule turned over by what was taken out
+R = prompts.REMARK_SYSTEM
+C = prompts.CONVERSATION_SYSTEM
+check("11. the style rule keeps its meaning: it ends on a polished conclusion, it no longer orders a summary",
+      "Do not explain your own personality, summarise the lesson of the moment, or end on a polished conclusion." in R
+      and "summarise the lesson of the moment." not in R)
+check("...the tradesman rule keeps its half about making up a shop, and not the half about being asked",
+      "- Never make up a shop, a craftsman or their name.\n" in R and "they ask for a kind of place" not in R)
+check("...what is assumed of a person is what has just happened and the memories, not the memories alone",
+      "beyond what has just happened and what your memories record." in R and "what they have said" not in R
+      and "WHAT HAS JUST HAPPENED is fact" in R)
+check("...a reply keeps all three as it had them (the shared text is not changed)",
+      "summarise the lesson of the moment, or end every reply on a polished conclusion." in C
+      and "there is none here and where the nearest one is. Never make up a shop, a craftsman or their name." in C
+      and "beyond what they have said\n  or done in this conversation and what your memories record." in C)
+import subprocess                                                                                    # noqa: E402
+old_src = subprocess.run(["git", "show", "HEAD:npc/prompts.py"], capture_output=True, text=True, encoding="utf-8").stdout
+old_ns = {"__name__": "npc_prompts_head"}
+exec(compile(old_src, "HEAD:npc/prompts.py", "exec"), old_ns)
+check("...and a reply's whole prompt is byte for byte HEAD's", old_src and old_ns["CONVERSATION_SYSTEM"] == C
+      and old_ns["CONVERSATION_SYSTEM_UNNOTED"] == prompts.CONVERSATION_SYSTEM_UNNOTED)
+try:
+    prompts._without("one two", ["three"])
+    cut_missing = None
+except ValueError as e:
+    cut_missing = str(e)
+try:
+    prompts._without("one two", [("three", "four")])
+    swap_missing = None
+except ValueError as e:
+    swap_missing = str(e)
+check("...a cut or a swap whose stretch is not in the shared text raises, and a swap puts its words where the stretch was",
+      cut_missing and swap_missing and prompts._without("one two", [("two", "three"), "one "]) == "three"
+      and prompts._without("one two", [("one", "1"), "two"]) == "1 ", (cut_missing, swap_missing))
+
 budget.allow, ledger.end, life.reply_request = _allow, _end, _rr
 SPY()
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)

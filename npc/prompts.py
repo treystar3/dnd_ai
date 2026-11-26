@@ -126,25 +126,30 @@ def _part(start: str, end: str) -> str:
 
 
 def _without(text: str, cuts) -> str:
-    """(f850) The shared text less these stretches, each of which must be there (a reply's wording changed fails loudly here)."""
+    """(f850) The shared text less these stretches, each of which must be there (a reply's wording changed fails loudly here).
+    (f858) A cut may be a pair (stretch, words): the stretch becomes the words, so a rule is kept whole where it is cut."""
     for cut in cuts:
-        if cut not in text:
-            raise ValueError(f"REMARK_SYSTEM: the shared text no longer holds {cut[:60]!r}")
-        text = text.replace(cut, "", 1)
+        old, new = cut if isinstance(cut, tuple) else (cut, "")
+        if old not in text:
+            raise ValueError(f"REMARK_SYSTEM: the shared text no longer holds {old[:60]!r}")
+        text = text.replace(old, "", 1) if not new else text.replace(old, new, 1)
     return text
 
 
-ON_ANSWERING = (                                   # (f850) what a reply is told of answering a line and its length: nothing was said to a remark's speaker
+ON_ANSWERING_KNOWLEDGE = (                         # (f850) cut from the voice and knowledge stretch (HOW YOU TALK to Your reply): nothing was said to a remark's speaker
     "\n  If asked about someone not given to you, you have not heard of them.",
     " (given when they ask about the town)",
-    "- If they ask for a kind of place or tradesman (a smith, a healer, an inn), answer from WHAT THIS TOWN HAS: name the one there is, or say\n"
-    "  there is none here and where the nearest one is. Never make up a shop, a craftsman or their name.\n",
+    ("- If they ask for a kind of place or tradesman (a smith, a healer, an inn), answer from WHAT THIS TOWN HAS: name the one there is, or say\n"
+     "  there is none here and where the nearest one is. Never make up a shop, a craftsman or their name.\n",
+     "- Never make up a shop, a craftsman or their name.\n"),                    # (f858) the half about being asked goes, the rule stays
     "If what they ask about is not there, you do not know where it is found - say so. ",
-    " what they have said\n  or done in this conversation and",
+    (" what they have said\n  or done in this conversation and", " what has just happened and"),     # (f858) a remark is handed what has just happened as fact
+)
+ON_ANSWERING_STYLE = (                             # (f850) cut from the shared dialogue style rules (data/rules/quirks.yaml), from DIALOGUE STYLE on
     "- Answer what was just said, first and plainly, the way a person would: a greeting gets a greeting back, a question its answer, thanks "
     "a word or a nod. Then stop, or add the one thing that matters to you.\n",
     "- Match the length of what was said to you: a few words get a few words back; small talk is a sentence or two, never a speech.\n",
-    ", or end every reply on a polished conclusion",
+    " every reply",                                 # (f858) the rule then reads "or end on a polished conclusion", not an order to summarise
     "you are asked or ",
 )
 REMARK_SYSTEM = ("You play one ordinary person in a fantasy role-playing game. Something has just happened in front of you, and you say "
@@ -152,10 +157,10 @@ REMARK_SYSTEM = ("You play one ordinary person in a fantasy role-playing game. S
                  + _part("Stay true to them:", "When THEY SAY")
                  + "RIGHT NOW YOU ARE, when it is given, is how you are for this conversation. WHAT HAS JUST HAPPENED is fact: what you "
                    "say keeps to it.\n"
-                 + _without(_part("HOW YOU TALK, when it is given", "Your reply:"), ON_ANSWERING[:5])
+                 + _without(_part("HOW YOU TALK, when it is given", "Your reply:"), ON_ANSWERING_KNOWLEDGE)
                  + "What you write:\n  speech: what you say aloud, in your voice. "
                  + _part("No narration inside it.", "  intent:")
-                 + _without(_part(__import__("engine.quirks", fromlist=["style_block"]).style_block(), "Respond only with JSON"), ON_ANSWERING[5:])
+                 + _without(_part(__import__("engine.quirks", fromlist=["style_block"]).style_block(), "Respond only with JSON"), ON_ANSWERING_STYLE)
                  + "Respond only with JSON matching the schema.")   # (f850) a remark (npc/life.py remark): voice and knowledge as a reply's, no line to answer
 
 

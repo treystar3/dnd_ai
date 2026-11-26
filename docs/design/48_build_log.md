@@ -602,3 +602,28 @@ run before any opening; they were left exactly as they are.
 **Review and suite.** The first review of the diff found one blocking fault (decision 4) and the out-of-scope change
 (decision 5); the second was clean. The full suite, run as the checkpoint after M6b: 652 of 652, in a little over five
 minutes at the runner's own width. That is the first full run since M2b; M5 and M6a are under it too.
+
+## Owed by M1, f858: what a remark's speaker is told keeps a reply's rules whole
+
+**Landed.** Not a row of doc 48: a debt f850 left, paid before M7 gives the remark its first caller in the game. The remark's
+instructions are the reply's with the sentences about answering cut out, and three cuts left a rule damaged. They now read:
+"Do not explain your own personality, summarise the lesson of the moment, or end on a polished conclusion."; "Never make up a
+shop, a craftsman or their name."; and "... beyond what has just happened and what your memories record". A cut may now be a
+swap, and a stretch that is no longer in the shared text still fails at import. The reply's own instructions are byte for
+byte what they were; no golden moved.
+
+**Tests.** tools/sim/remark_850_test.py gained the three sentences, the reply's text unchanged, and a missing cut or swap
+raising. 23 related tests pass. No full suite (the next is the checkpoint after M10a).
+
+**Written lines added:** none the player reads.
+
+**Decisions made for the owner.** *It is its own commit.* M7a's brief first carried it; the brief's review called it a second
+clause with no tie to the approach, which it is. *The third change is a swap, not a cut:* a remark is handed what has just
+happened and nothing was said to its speaker, so "what they have said or done in this conversation" became "what has just
+happened". The reviewer read that as restating a rule the remark already has, not adding one.
+
+**Critical.** The review found two more sentences in the remark's instructions that f850's cuts did not cause and this did
+not fix: "Stay true to them:" has nothing for "them" to point at, and "is how you are for this conversation" is said to
+someone who is not in one. Small, and every remark carries them. They want a look when the remark is first read on the card.
+One check in the new test ("the reply's text is HEAD's") compares against itself once this is committed; the goldens are what
+really hold that.
