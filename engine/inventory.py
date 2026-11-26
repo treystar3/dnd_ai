@@ -243,6 +243,12 @@ def find(bag: list[Item], name: str) -> Item | None:
     return best
 
 
+def fight_healer(bag: list[Item]) -> Item | None:
+    """(f854) The first thing in the bag usable in a fight that restores health: what a hand-over falls back on, and what the
+    first-time notes name."""
+    return next((i for i in bag if i.good in GOODS and GOODS[i.good].combat and "health" in GOODS[i.good].restores), None)
+
+
 def take(bag: list[Item], name: str, count: int = 1) -> Item | None:
     """Remove up to count of the named item from a bag (across stacks). Returns what was removed."""
     first = find(bag, name)

@@ -74,6 +74,8 @@ T_PRUNE = "A note that writes the row again."
 SKIN_TODAY = "The fallen can be {remains}. Say so if you want to."      # scenes/combat_scene.py before f851, word for word
 
 notes.READINGS["never_851"] = (lambda *a, **k: None, ())
+for _nid in [k for k in notes.NOTES if k != "skinning"]:      # (f854) the table's other notes are first_time_notes_854_test's
+    del notes.NOTES[_nid]
 
 
 def plant(nid, hang, text, reads="always"):

@@ -360,3 +360,91 @@ nothing and the watch on a fight out of step with its row stays quiet. The secon
 
 **Owed by M2b,** which next reads it: when the acting character is not in the fight's cast, `viewer` falls back to the first
 player silently; it should record the fault as `acting_fighter` does. In M2b's brief.
+
+## M2b, f854: the first-time notes N0 to N6 are in the table
+
+**Landed.** Seven rows in data/rules/notes.yaml and a reading for each in engine/notes.py, each handed the character's id.
+A third kind of hang, the turn's end, asked inside the tail's operation and inside a pane command's operation, outside a
+fight and before any remark, so a note and its mark commit or roll back together. A row may hang on more than one moment
+(N6: a fight's opening and a round's end) and may carry a second text for the terminal (N1). The readings share their tests
+with the commands they teach: who takes orders, who can be handed an item, which good heals in a fight, whether a town has a
+hall. An order now finds a foe by its kind as well as by its fighter name, because N6 teaches that form. A reading's inputs
+are one small value the asker builds.
+
+**Tests.** tools/sim/first_time_notes_854_test.py, every character carrying `never`: each note shown word for word where its
+reading holds, once, and not after a reopen; not shown where it does not hold (a village with no hall, a member, a contract
+in the town itself, unhurt, nothing to drink, a trial, nobody who takes orders); each phrase a note gives typed back and doing
+what the note says; `{quarry}` run over the whole bestiary; two allies of one look; a mixed fight; the pane's command path;
+the terminal's wording of N1; the second character's cases. The three goldens were made again and every difference read
+before anything was re-recorded: stub_short shows N0, N3 and N4; stub_fight shows N3, N6, N4 and N5; stub_party moves by its
+hashes alone. In both, the only state that moved is the row of what was shown.
+
+**Written lines added (drafts for the owner):**
+
+- N0: {town} has an adventurers' guild. A badge from the hall costs {fee}. Only those who wear one can take a contract from its board.
+- N1, in the window: {place} is {walk} from {town}. Contracts held are under Quests.
+- N1, in the terminal: {place} is {walk} from {town}. Type #quests to see the contracts held.
+- N2: What a contract hunts has to be found first. Say "search for {quarry}".
+- N3: A fight is played in plain words, such as "attack the nearest {foe}", "guard" or "step back". An ability is used by its name.
+- N4: Using an item does not spend the turn. Say "use the {item}".
+- N5: An item can be handed to someone fighting alongside. Say "give {name} a {item}". It counts as an item used, and does not spend the turn.
+- N6: Someone fighting alongside can be given one order each turn, and it does not spend the turn. Say "{name}, attack the {foe}".
+
+As the goldens now show them: "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one
+can take a contract from its board."; "A fight is played in plain words, such as "attack the nearest mastiff", "guard" or
+"step back". An ability is used by its name."; "Using an item does not spend the turn. Say "use the healing draught"."; "An
+item can be handed to someone fighting alongside. Say "give Ordel a healing draught". It counts as an item used, and does not
+spend the turn."
+
+**Decisions made for the owner** (each changes a draft's words or where it hangs; none changes that the note exists):
+
+1. *N0's words.* Doc 48 had a badge "open its board". Anyone can read the board; what a badge opens is taking a contract. And
+   nothing is published when a character first stands in a town, so N0 is read at the turn's end from where they stand.
+2. *N1's words.* "on foot" dropped: the walk's own words already say "on foot" or "on the road". The terminal has no Quests
+   tab, so there it says to type #quests.
+3. *N4 says "use", not "drink":* a bandage heals and is not drunk.
+4. *N3, N5 and N6 reworded* to plainer sentences with the same facts; N5 no longer says "by naming them", since the ally may be
+   known by a look.
+5. *An order finds a foe by its kind.* N6 teaches "{name}, attack the {foe}" with the foe's kind, and an order used to match
+   only a fighter's own name ("Wolf 1") and otherwise go to the character's last target. The command was made to do what the
+   note says, rather than the note bent round the command.
+6. *`{foe}` is never a person's name.* A named bandit is "bandit captain". So N3 is not shown in a trial against a person, and
+   stays owed until a fight with a creature of a kind.
+7. *Tests that pin a page* were not given the notes' words. One helper marks the notes as shown for a test's character; one
+   test needed it. Notes are on for every other test, so the readings run in every state the suite builds.
+8. *The builder ran the full suite itself for this row,* because every test's page could change.
+
+**Unmeasured.** N3's "guard" and "step back" and N4's "use the {item}" are read by the model, not the engine. The stub answers
+them in tests. Card session 1 must read all three on the real model before 1m's gate.
+
+**Critical.** (a) A personal request taken from a person publishes no contract-taken deed, so it never shows N1, though it is
+held under Quests like any contract. A gap in the class "every first contract"; closing it means a request publishing the
+deed, which other listeners (standing, reputation) would then hear, so it was not done here. (b) N4 and N5 are read only for
+the character whose pack the hand-over's code reads, the scene's own; a second character is never shown them. Honest, and
+doc 45's debt. (c) Until M12b and M15, a character in Maren's old lesson reads these notes beside what she says: her draught
+line, then N4; her search line, then N2. Known, and in doc 48's order. The worst of it is the terminal, where her old line
+speaks of a Board tab and N1 says to type #quests. (d) N6 reads stiff ("Someone fighting alongside can be given one order
+each turn"). The owner's read.
+
+**Decision 5, said plainly, because it pulls against a goal.** The order's matcher finding a foe by its kind is one more place
+the engine reads the typed words, and the One reader decision (GOALS.md, doc 39) says the engine should stop doing that. It
+sits in the orders' existing word matcher (f649), which already reads a foe's name from the line, and doc 39's fights group
+would take the order's target over as a slot. The alternative needs no new reading: N6 names the foe as the fight shows it
+("{name}, attack Wolf 1"), which reads more mechanical and names a person where the kind would say "bandit captain". The
+owner was told on 2026-11-26 and may overrule; the change is one reading and one note.
+
+**Review and suite.** The builder's own suite run: 649 of 649, one test given the helper of decision 7. The first review found
+one blocking fault (N6 named a kind the order would not go to: decision 5). The second review, of that fix, found one more:
+with two kinds of equal length in a line, which won depended on hash order, which replay cannot have. That was the second
+round of findings, so a fresh builder took the fix: the kind named first in the line wins, the plural is the game's own, and
+the orders' test passes under three hash seeds. Suite: 649 of 649 on the tree before that last fix; the fix's 25 related
+tests, the goldens and the fight fixtures after it.
+
+**How rows are checked from here on (the owner, 2026-11-26):** "The full suite seems excessive for each build inside a plan."
+From M5 each row is checked by `run_suite.py --changed` against an export of the commit it started from, its own named
+tests and the tree-wide scans, and the diff review. The full suite runs at checkpoints (after M6b, M10a, M14b and M19) and
+before any push. So a commit between checkpoints may be red without anyone knowing; a failure found at a checkpoint is
+fixed in a commit of its own.
+
+**A stall, for the record.** Between about 05:00 and 10:00 on 2026-11-26 nothing was built: the main session ended a turn
+waiting for a builder's notice that never came. Every wait now has a timer behind it.

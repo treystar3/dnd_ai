@@ -178,6 +178,19 @@ def hall_wilds(world, hall: str | None) -> list:
     return near if len(near) >= 3 else [p for _, p in timed[:max(3, len(near))]]
 
 
+def hall_in(world, place_id: str) -> str | None:
+    """(f854) The guild hall whose board is in reach from this place: the hall itself, or the one in its town; None on the road, in a
+    town without one, or for a place the world does not hold (scenes/guild_actions.py hall_here, and the first-time notes, by id)."""
+    from engine import mapview
+    p = world.places.get(place_id)
+    if p is None:
+        return None
+    if p.type == "guild":
+        return p.id
+    top = mapview.top_of(world, place_id)
+    return next((h.id for h in world.places.values() if h.type == "guild" and mapview.top_of(world, h.id) == top), None)
+
+
 def hall_tier(world, hall: str | None) -> dict:
     """The great-hall bonuses a hall has earned (size, reward_mult, kinds, far reach), or the plain defaults."""
     plain = {"tier": 0, "size": 0, "reward_mult": 1.0, "kinds": None, "far_reach_minutes": 0}

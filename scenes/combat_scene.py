@@ -12,7 +12,7 @@ from core.models import Item
 import config
 from engine import entities
 from engine import ability_traits as AT
-from engine import accessories, inventory, clock, combat, events, failures, items, ledger, loot, mentor, money, party, pools
+from engine import accessories, inventory, clock, combat, events, failures, items, ledger, loot, mentor, money, party, pools, quests
 from llm.contracts import AccessoryName, CombatIntent, LegendaryName, LootName, Narration
 from llm.gateway import LLMError, generate
 from scenes import combat_prompts as cp
@@ -456,7 +456,7 @@ class CombatScene:
         for e in f.enemies():
             marks = ground.marks(f, mine.id, e.id) if mine is not None else {}
             enemies.append({**fighter(e), **marks, "mark_lines": ground_words.mark_lines(marks)})     # (f816) each mark in its words
-        shown, seen = {}, mine.id if mine is not None else self.viewer()     # (f853) the viewer: each ally's row as they know them
+        shown, seen = {}, mine.id if mine is not None else self.viewer(quiet=True)     # (f853) the viewer: each ally's row as they know them
         with crashlog.carried("fight pane ground"):     # (f815) a Ground that cannot be read leaves the pane, never the fight
             shown = ground_words.worded(ground.ground(f, mine.id, ahead), f.round) if mine is not None else {}
         out = {"round": f.round, "rounds_fought": f.rounds_fought, "danger": read, "enemies": enemies, "ground": shown,
@@ -525,7 +525,7 @@ class CombatScene:
             lines += ["    " + s for s in marked.get(e.id, [])]
         if self.fight.reserves:
             lines.append(f"... {len(self.fight.reserves)} more of them are still in the camp")
-        seen = self.viewer()                                  # (f853) each ally as the character the pane is built for knows them
+        seen = self.viewer(quiet=True)                        # (f853) each ally as the character the pane is built for knows them
         for a in self.fight.allies():
             lines.append(f"ally {combat.called(self.fight, seen, a, head=True)} {console.meter(a.hp, a.max_hp)} {round(a.hp)}/{a.max_hp}")
         if self.fight.battlefield and len(self.fight.battlefield.zones) > 1:
@@ -633,7 +633,7 @@ class CombatScene:
         (f853) who: the character whose line it is, by id; an ally is found by whatever they know them as too (known_forms)."""
         import re
         from engine import addressing
-        allies = [a for a in self.fight.allies() if a.alive and (a.ally_role or combat.is_companion(a))]       # (f384) the animal companion too
+        allies = [a for a in self.fight.allies() if combat.takes_orders(a)]       # (f384) the animal companion too
         if people is None:
             if not allies:
                 return []
@@ -675,6 +675,7 @@ class CombatScene:
             if kind == "focus":
                 foes = [e for e in self.fight.enemies() if e.alive and not e.fled]
                 hit = next((e for e in foes if e.name.lower() in low or any(w in low for w in (e.name.lower().split()[-1],))), None)
+                hit = hit or combat.by_kind(getattr(getattr(getattr(self, "ws", None), "world", None), "bestiary", None), foes, low, self.fight.focus, plural=quests.plural)   # (f854)
                 target = (hit or next((e for e in foes if e.id == self.fight.focus), None) or (foes[0] if foes else None))
                 target = target.id if target else ""
             out.append((told, kind, target))
@@ -715,9 +716,10 @@ class CombatScene:
                 held[x] = held.get(x, 0) + 1
         return {i: [x for x in xs if held[x] == 1] for i, xs in extra.items() if xs}
 
-    def viewer(self, who: str = "") -> str:
+    def viewer(self, who: str = "", quiet: bool = False) -> str:
         """(f853) The fighter of the character `who` (the acting one when none), by id: whose knowing of each ally a line names them by.
-        Another id the fight's cast does not hold is refused (docs/design/45 rule 2): never the first character's knowing shown to them."""
+        Another id the fight's cast does not hold is refused (docs/design/45 rule 2): never the first character's knowing shown to them.
+        (f854) quiet: a pane's read, which writes no crash row (f815); an act's fallback for an acting character not in the cast does."""
         f, ws = self.fight, getattr(self, "ws", None)
         acting = getattr(ws, "acting", "")
         found = self.service.fighter_of(f, who or acting) if ws is not None and (who or acting) else None
@@ -725,6 +727,10 @@ class CombatScene:
             return found.id
         if who and who != acting:
             raise LookupError(f"the fight's cast holds no character {who!r}")
+        if acting and not quiet:                             # (f854) only a stand-in scene, or a pane's read, falls back unsaid
+            from engine import crashlog
+            crashlog.record(LookupError(f"the fight holds no fighter for the acting character {acting!r}: the first one's knowing is read"),
+                            "fight viewer")
         return f.players[0] if f.players else f.player.id
 
     def own_names(self) -> list[str]:
@@ -830,7 +836,7 @@ class CombatScene:
         people = self.bystanders(who)
         if not people:
             return False
-        allies = [a for a in self.fight.allies() if a.alive and (a.ally_role or combat.is_companion(a))]
+        allies = [a for a in self.fight.allies() if combat.takes_orders(a)]
         every = {**self.addressees(allies, self.known_forms(allies, who)), **people}
         line = addressing.without(text, self.own_names()).replace(addressing.APOS, "'")
         foes, asks = [e.name for e in self.fight.enemies()], (lambda s: bool(self.order_kind(f" {s} ")))
@@ -859,7 +865,7 @@ class CombatScene:
         night's play had 'Jorn, heal yourself. I use spark bolt' give the order and drop the spell, and the player typed it again."""
         import re
         from engine import addressing
-        allies = [a for a in self.fight.allies() if a.alive and (a.ally_role or combat.is_companion(a))] or list(told)
+        allies = [a for a in self.fight.allies() if combat.takes_orders(a)] or list(told)
         own = self.own_names()
         people = self.addressees(allies, self.known_forms(allies, who)) if people is None else people   # (f847) or whoever the line may be said to
         spoken = {c: m for _who, _said, c, m in addressing.addressed(text, people, others=[e.name for e in self.fight.enemies()],
@@ -1222,7 +1228,7 @@ class CombatScene:
         c = self.ws.player.character
         if not any(i.good and inventory.GOODS[i.good].combat and (inventory.GOODS[i.good].name.lower() in low or re.search(r"\b(draught|draft|potion|elixir|tonic|salve|philtre)\b", low)) for i in c.inventory):
             return None
-        allies = [a for a in self.fight.allies() if a.alive and a.ally_role]
+        allies = [a for a in self.fight.allies() if combat.takes_items(a)]      # (f854) the first-time note's test too
         people = self.addressees(allies, self.known_forms(allies, who))
         found = [i for x in addressing.addressed(text, people) for i in x.who] + addressing.spoken_of(text, people)
         return next((a for i in found for a in allies if a.id == i), None)
@@ -1456,8 +1462,9 @@ class CombatScene:
         be worked is the service's own test (FightService.workable), the one the rewards count by."""
         from engine import notes
         svc, f = self.service, self.fight
+        own = getattr(svc.player, "character", None)          # (f854) whose pack an item's use reads (services/fight.py item_for)
         notes.at_moment(self.ws, moment, f, [(c.id, x) for c, x in svc.cast(f) if not who or c.id == who],
-                        worked=svc.workable(svc.fallen(f)))
+                        worked=svc.workable(svc.fallen(f)), pack_of=getattr(own, "id", ""), pack=list(getattr(own, "inventory", None) or []))
 
     @staticmethod
     def name_of(i) -> str:

@@ -785,7 +785,7 @@ are. Built in doc 48's order; its build log is docs/design/48_build_log.md. M20 
 |---|---|---|---|---|
 | M1 | doc 48, row M1 | doc 48 | no | built, f850 |
 | M2a | doc 48, row M2a | doc 48 | no | built, f851 |
-| M2b | doc 48, row M2b | doc 48 | no | planned |
+| M2b | doc 48, row M2b | doc 48 | no | built, f854 |
 | M3 | doc 48, row M3 | doc 48 | no | built, f852 |
 | M4 | doc 48, row M4 | doc 48 | no | built, f853 |
 | M5 | doc 48, row M5 | doc 48 | no | planned |

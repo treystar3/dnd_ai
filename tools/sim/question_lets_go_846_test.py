@@ -86,6 +86,7 @@ def game(name, fresh=True, **k):
     ws = g.scene
     if fresh:
         ws.enter("parth")
+        simlib.notes_seen(ws)                        # (f854) the page this test pins is hers: the game's first-time notes are told
     ws.narrate = lambda e, t="": None
     ws.narrate_with = lambda *a, **k: None
     ws.show_exits = lambda *a, **k: None

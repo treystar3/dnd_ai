@@ -1110,6 +1110,13 @@ def stood_beside(ws, actor_id: str, **fields):
     return other
 
 
+def notes_seen(ws, who: str = "") -> None:
+    """(f854) Every first-time note of the table marked as shown to the character `who` (the acting one when none), through the store
+    as the game marks them: for a test that pins a page or counts notes, whose subject is not the notes."""
+    from engine import notes
+    notes.mark(ws.store, {who or ws.acting: list(notes.NOTES)})
+
+
 def offer(store, holder: str, family: str, terms: dict, who: str = "player", minute: int | None = None):
     """(f481) An offer in the registry for a test, from the person `holder` to the character `who`: what tests set as npc.work_offer
     ("work") or npc.quest_offer ("request") before offers ended for a reason. An old offer's hour (until) is dropped: nothing ends by age."""

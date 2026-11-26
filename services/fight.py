@@ -754,8 +754,7 @@ class FightService:
         if not item and target is not None:
             low = name.lower()
             usable = [i for i in c.inventory if i.good and inventory.GOODS[i.good].combat]
-            item = next((i for i in usable if inventory.GOODS[i.good].name.lower() in low), None) or \
-                next((i for i in usable if "health" in inventory.GOODS[i.good].restores), None)
+            item = next((i for i in usable if inventory.GOODS[i.good].name.lower() in low), None) or inventory.fight_healer(usable)
         if not item or not item.good or not inventory.GOODS[item.good].combat:
             return None, "You have nothing like that to use in a fight."
         return item, ""

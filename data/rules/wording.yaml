@@ -23,4 +23,4 @@ wording:
   rules/body.yaml: [fall.died, "kinds.*.past", "kinds.*.nearly"]   # a feat past the body, and a fall that kills (engine/body.py, engine/act.py)
   rules/pane.yaml: ["**"]              # (f816) the fight pane's Ground and recap lines (engine/ground_words.py)
   rules/features.yaml: [refused]       # (f812) why a part chosen by its id cannot be gone to (engine/features.py resolve)
-  rules/notes.yaml: ["notes.*.text"]   # (f851) the first-time notes, shown once to each character (engine/notes.py)
+  rules/notes.yaml: ["notes.*.text", "notes.*.text_terminal"]   # (f851) the first-time notes, shown once to each character (engine/notes.py)

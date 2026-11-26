@@ -1213,8 +1213,9 @@ def hunt_lines_problems(MT: dict | None = None) -> list[str]:
 
 
 def notes_problems(T: dict | None = None) -> list[str]:
-    """(f851) The first-time notes (notes.yaml, engine/notes.py): each row hangs on a Deed class that exists or a moment of a fight,
-    names a reading that exists, and holds words, no dash, every {slot} one its reading fills, no two rows the same words."""
+    """(f851) The first-time notes (notes.yaml, engine/notes.py): each row hangs on a Deed class that exists or a moment (f854: or a
+    list of moments, none twice), names a reading that exists, and holds words, no dash, every {slot} one its reading fills, no two
+    rows the same words; (f854) a terminal's text, where a row has one, under the same rules."""
     import string
     from engine import notes
     T = _load("data/rules/notes.yaml") if T is None else T
@@ -1224,28 +1225,35 @@ def notes_problems(T: dict | None = None) -> list[str]:
     out, texts = [], {}
     for nid, r in rows.items():
         r = r if isinstance(r, dict) else {}
-        hang, reads, text = r.get("hangs"), r.get("reads"), r.get("text")
-        if not isinstance(hang, str) or not (hang in notes.HANGS or notes.deed_class(hang)):
-            out.append(f"notes.yaml {nid}.hangs: {hang!r} is no Deed class of engine/domain_events.py and no moment of a fight "
+        hang, reads = r.get("hangs"), r.get("reads")
+        if isinstance(hang, list):                   # (f854) a list names moments only: a deed is read at the deed, for its doer
+            if not hang or len(set(map(str, hang))) != len(hang) or not all(isinstance(h, str) and h in notes.HANGS for h in hang):
+                out.append(f"notes.yaml {nid}.hangs: {hang!r} is no list of moments, each once ({', '.join(notes.HANGS)})")
+        elif not isinstance(hang, str) or not (hang in notes.HANGS or notes.deed_class(hang)):
+            out.append(f"notes.yaml {nid}.hangs: {hang!r} is no Deed class of engine/domain_events.py and no moment "
                        f"({', '.join(notes.HANGS)})")
         if not isinstance(reads, str) or reads not in notes.READINGS:
             out.append(f"notes.yaml {nid}.reads: {reads!r} is no reading of engine/notes.py ({', '.join(notes.READINGS)})")
-        if not (isinstance(text, str) and text.strip()):
-            out.append(f"notes.yaml {nid}.text: needs the note's words, not empty")
-            continue
-        if DASHED.search(text):
-            out.append(f"notes.yaml {nid}.text: a dash in a note's words (owner's rule)")
-        try:
-            slots = {name for _lit, name, _spec, _conv in string.Formatter().parse(text) if name is not None}
-        except ValueError as e:
-            out.append(f"notes.yaml {nid}.text: its braces do not read as slots ({e})")
-            slots = set()
         fills = set(notes.READINGS[reads][1]) if isinstance(reads, str) and reads in notes.READINGS else set()
-        for s in sorted(slots - fills):
-            out.append(f"notes.yaml {nid}.text: the slot {{{s}}} is not one its reading {reads!r} fills ({', '.join(sorted(fills)) or 'none'})")
-        if text.strip() in texts:
-            out.append(f"notes.yaml {nid}.text: the same words as {texts[text.strip()]}; a note is said once, by one row")
-        texts.setdefault(text.strip(), nid)
+        for key in ("text", "text_terminal"):
+            text = r.get(key)
+            if key == "text_terminal" and text is None:
+                continue
+            if not (isinstance(text, str) and text.strip()):
+                out.append(f"notes.yaml {nid}.{key}: needs the note's words, not empty")
+                continue
+            if DASHED.search(text):
+                out.append(f"notes.yaml {nid}.{key}: a dash in a note's words (owner's rule)")
+            try:
+                slots = {name for _lit, name, _spec, _conv in string.Formatter().parse(text) if name is not None}
+            except ValueError as e:
+                out.append(f"notes.yaml {nid}.{key}: its braces do not read as slots ({e})")
+                slots = set()
+            for s in sorted(slots - fills):
+                out.append(f"notes.yaml {nid}.{key}: the slot {{{s}}} is not one its reading {reads!r} fills ({', '.join(sorted(fills)) or 'none'})")
+            if text.strip() in texts:
+                out.append(f"notes.yaml {nid}.{key}: the same words as {texts[text.strip()]}; a note is said once, by one row")
+            texts.setdefault(text.strip(), f"{nid}.{key}")
     return out
 
 

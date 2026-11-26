@@ -171,6 +171,8 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "scenes/guild_actions.py": (1, "f691: the listener a hand-in's line names by name, kept as the one handed to (else the one who pays)"),
     "scenes/combat_scene.py": (6, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
                                   "the player's words name, kept as the target"),
+    "engine/combat.py": (1, "f854: a foe an order names by its kind ('Bram, attack the wolf'), read once in the words said to the ally, "
+                            "after the foe's own name and before the focus, so the kind the first-time note names is the foe the order goes to"),
     "engine/inventory.py": (2, "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
                                "after a negation; the answer to the coin question read as clauses whole; the two searches of the gift "
                                "words it took over in inventory_actions are gone"),

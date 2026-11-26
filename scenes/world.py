@@ -1354,11 +1354,22 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         name = (text[1:].strip().lower().split() or ["command"])[0]
         op = None
         with self.input(text, "command"):
-            op, _ = self.asked_operation(f"command:{name}", text, lambda op: self.command(text), where="command")
+            def _command(op):
+                got = self.command(text)
+                self.turn_notes()
+                return got
+            op, _ = self.asked_operation(f"command:{name}", text, _command, where="command")
             self.run_passages()
             self.say_remarks(text)                         # (f850) a remark a pane's command made due is said at its end, as a line's is
             self.stood = op is not None and op.state == "committed"
         return self.stood
+
+    def turn_notes(self) -> None:
+        """(f854) The first-time notes hung on the turn's end (engine/notes.py), for the acting character, outside a fight: inside the
+        operation that ends the input, after what it told and before a remark is asked."""
+        if not self.combat:
+            from engine import notes
+            notes.at_turn_end(self, self.acting)
 
     SILENT = "Nothing comes of that here. Try it another way, or say plainly what you want to happen."   # (f391) in the world's words
 
@@ -2221,6 +2232,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if plan is not None:
                     self.store.meta.turn += 1              # (f466) the line counted, with its tail
                 self.turn_ticks(text, shown)
+                self.turn_notes()
             self.asked_operation("tail", text, _tail, world=True)
             self.run_passages()                            # (f498) the tail collects too: a road fight walked into as it resumes the
             if not self.combat:

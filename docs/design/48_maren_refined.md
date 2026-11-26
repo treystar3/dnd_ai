@@ -730,3 +730,10 @@ them as, and is written at the fight's start, at each round's door, before an or
 fight is saved (not only at the round's door). The pack a hand-over takes from is still the scene's own character's. The
 narrator's brief, the reader's list of allies and the fight's facts still carry an ally's name: this row's lines withhold a
 name the narrator can still say, and no row of this document rights that.
+
+**M2b (f854).** The notes as shipped differ from the table above in their words: N0 (a badge opens taking a contract, not the
+board, which anyone may read), N1 ("on foot" dropped; the terminal says to type #quests), N3, N5 and N6 (plainer sentences),
+N4 ("use", not "drink"). N0 and N2 are read at the turn's end, since nothing is published when a character first stands in
+a town. `{foe}` is a foe's kind and never a person's name, so N3 is not shown in a trial against a person. An order now
+finds a foe by its kind, because N6 teaches that form. N3's "guard" and "step back" and N4's "use the {item}" are read by
+the model and are unmeasured. The build log holds the texts.

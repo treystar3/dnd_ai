@@ -1155,6 +1155,39 @@ def is_companion(f: Fighter) -> bool:
     return f.side == "ally" and not f.ally_role and not f.id.startswith("thrall") and not f.summon_form
 
 
+def kind_word(bestiary, f: Fighter) -> str:
+    """(f854) A foe's kind as a line names it: its creature's name in lower case ('' for one of no kind the bestiary holds, a person
+    fought by name). What an order is matched by, and what the first-time notes name."""
+    c = bestiary.get(getattr(f, "creature", "") or "") if bestiary else None
+    return c.name.lower() if c is not None else ""
+
+
+def by_kind(bestiary, foes: list, low: str, focus: str = "", *, plural) -> "Fighter | None":
+    """(f854) The foe a line names by its kind: of the kinds standing whose word or plural (the caller's `plural`, quests.plural) the
+    line holds, the one named first, the longest at that place (so 'bandit captain' is not 'bandit'); the focus if it is of that kind,
+    else the first of that kind in the fight's order; None when the line names none."""
+    best = None
+    for k in dict.fromkeys(kind_word(bestiary, e) for e in foes):    # (f854) the fight's order, never a set's: a tie goes the same way each run
+        for w in (k, plural(k)) if k else ():
+            m = re.search(rf"(?<![\w']){re.escape(w)}(?![\w'])", low)
+            if m and (best is None or (m.start(), -len(w)) < best[:2]):
+                best = (m.start(), -len(w), k)
+    if best is None:
+        return None
+    of_kind = [e for e in foes if kind_word(bestiary, e) == best[2]]
+    return next((e for e in of_kind if e.id == focus), of_kind[0])
+
+
+def takes_orders(f: Fighter) -> bool:
+    """(f854) An ally an order can be given to: standing, and a hire or a companion (the orders' test, and the first-time note's)."""
+    return f.alive and bool(f.ally_role or is_companion(f))
+
+
+def takes_items(f: Fighter) -> bool:
+    """(f854) An ally an item can be handed to in a fight: standing, and a hire (the hand-over's test, and the first-time note's)."""
+    return f.alive and bool(f.ally_role)
+
+
 def _still(f: Fighter) -> bool:
     """A summon that neither moves nor strikes (a totem, a decoy)."""
     if not f.summon_form:
