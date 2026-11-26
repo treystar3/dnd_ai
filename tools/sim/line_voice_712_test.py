@@ -2,7 +2,7 @@
 written lines and make them read as human authors and not ai"; docs/design/24_line_pass.md). The first f711 stand-ins ("the telling
 of it slipped away", "the world remembers") read as "very ai and inhuman like".
 Held here: no line of the narrator's fallbacks and the game's told lines (failures.yaml, told.yaml, questions.yaml dropped, voice.yaml
-stand-ins, stay.yaml, moments.yaml endings, doors.yaml endings, body.yaml falls, road.yaml barrier) speaks of the telling, the words,
+stand-ins, stay.yaml, moments.yaml endings, doors.yaml endings, body.yaml falls, road.yaml barrier, notes.yaml) speaks of the telling, the words,
 the story or the passage, says a thing "stands" or "holds", or promises a later telling; and none chains clauses with a semicolon.
 The goddess's own lines are hers and are checked the same way.
 Run: python tools/sim/line_voice_712_test.py"""
@@ -47,6 +47,7 @@ Q = load("questions.yaml")
 D = load("doors.yaml")
 B = load("body.yaml")
 RD = load("road.yaml")
+NT = load("notes.yaml")
 SHOWN = {
     "failures.yaml": list(strings(F)),
     "told.yaml": [s for k, v in T.items() if k != "flight_words" for s in strings(v)],
@@ -57,6 +58,7 @@ SHOWN = {
     "doors.yaml": list(strings((D.get("memory") or {}).get("ended"))),
     "body.yaml": [s for s in strings((B.get("fall") or {})) if isinstance(s, str) and " " in s and s[:1].isupper()],
     "road.yaml": list(strings((RD.get("barrier") or {}))),
+    "notes.yaml": [r.get("text", "") for r in (NT.get("notes") or {}).values()],     # (f851) the first-time notes
 }
 for name, lines in SHOWN.items():
     check(f"{name}: lines to read ({len(lines)})", len(lines) > 0)

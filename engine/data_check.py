@@ -1109,6 +1109,7 @@ def check() -> list[str]:
     bad += world_caps_problems()                                       # (f589) what the world's state keeps of each list
     bad += mentor_caps_problems()                                      # (f840) the places her reminder is kept as said in
     bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
+    bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
     bad += audit_log_problems()                                        # (f779) the audit folder's window, and a session file's ceiling
     bad += endings_problems()                                          # (f598) how a matter's ending is told and paid
     from engine import told
@@ -1208,6 +1209,43 @@ def hunt_lines_problems(MT: dict | None = None) -> list[str]:
             out.append(f"mentor.yaml lessons.{k}: needs her lines, a list of them, none empty")
         elif any(DASHED.search(x) for x in v):
             out.append(f"mentor.yaml lessons.{k}: a dash in words the player reads (owner's rule)")
+    return out
+
+
+def notes_problems(T: dict | None = None) -> list[str]:
+    """(f851) The first-time notes (notes.yaml, engine/notes.py): each row hangs on a Deed class that exists or a moment of a fight,
+    names a reading that exists, and holds words, no dash, every {slot} one its reading fills, no two rows the same words."""
+    import string
+    from engine import notes
+    T = _load("data/rules/notes.yaml") if T is None else T
+    rows = (T or {}).get("notes")
+    if not isinstance(rows, dict):
+        return ["notes.yaml notes: needs the notes, by id"]
+    out, texts = [], {}
+    for nid, r in rows.items():
+        r = r if isinstance(r, dict) else {}
+        hang, reads, text = r.get("hangs"), r.get("reads"), r.get("text")
+        if not isinstance(hang, str) or not (hang in notes.HANGS or notes.deed_class(hang)):
+            out.append(f"notes.yaml {nid}.hangs: {hang!r} is no Deed class of engine/domain_events.py and no moment of a fight "
+                       f"({', '.join(notes.HANGS)})")
+        if not isinstance(reads, str) or reads not in notes.READINGS:
+            out.append(f"notes.yaml {nid}.reads: {reads!r} is no reading of engine/notes.py ({', '.join(notes.READINGS)})")
+        if not (isinstance(text, str) and text.strip()):
+            out.append(f"notes.yaml {nid}.text: needs the note's words, not empty")
+            continue
+        if DASHED.search(text):
+            out.append(f"notes.yaml {nid}.text: a dash in a note's words (owner's rule)")
+        try:
+            slots = {name for _lit, name, _spec, _conv in string.Formatter().parse(text) if name is not None}
+        except ValueError as e:
+            out.append(f"notes.yaml {nid}.text: its braces do not read as slots ({e})")
+            slots = set()
+        fills = set(notes.READINGS[reads][1]) if isinstance(reads, str) and reads in notes.READINGS else set()
+        for s in sorted(slots - fills):
+            out.append(f"notes.yaml {nid}.text: the slot {{{s}}} is not one its reading {reads!r} fills ({', '.join(sorted(fills)) or 'none'})")
+        if text.strip() in texts:
+            out.append(f"notes.yaml {nid}.text: the same words as {texts[text.strip()]}; a note is said once, by one row")
+        texts.setdefault(text.strip(), nid)
     return out
 
 

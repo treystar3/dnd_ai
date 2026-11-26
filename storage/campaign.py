@@ -491,6 +491,13 @@ class CampaignStore:
     def save_fall_warned(self, data: dict) -> None:
         self._put("fall_warned", json.dumps(data))
 
+    def load_notes_shown(self) -> dict:
+        """(f851) The first-time notes each character has been shown (engine/notes.py), by character id: a list of the table's ids."""
+        return self._kv("notes_shown") or {}
+
+    def save_notes_shown(self, data: dict) -> None:
+        self._put("notes_shown", json.dumps(data))
+
     def load_discoveries(self) -> dict:
         base = {"places": [], "tracks": [], "leads": []}
         got = self._kv("discoveries")

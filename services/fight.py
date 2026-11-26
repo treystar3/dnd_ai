@@ -938,6 +938,16 @@ class FightService:
             who.hp, who.surrendered = 1, True
             facts.write(f, "leave", None, who, "yielded", why="spared", figures={"hp": 1.0})   # (f809) the one who lives and yields
 
+    @staticmethod
+    def fallen(fight: combat.Combat) -> list:
+        """(f851) The foes' side's fallen, by what each came as: those a win's rewards are counted on."""
+        return [e for e in fight.fighters if e.side == "enemy" and not e.alive]
+
+    @staticmethod
+    def workable(dead: list) -> list:
+        """(f851) The fallen whose remains can be worked: what the rewards count as skinnable and the first-time note reads, one test."""
+        return [e for e in dead if loot.has_remains(e)]
+
     def rewards(self, fight: combat.Combat, dead: list, yielded: list) -> Rewards:
         """A win's take: the experience the fallen and the yielded are worth, the coin and the drops (a boss's prizes, a codex, a relic;
         a spell book now and then), every piece committed under the engine's own name (fallback_name, spells.plain_codex: the naming
@@ -955,7 +965,7 @@ class FightService:
         coins, found, to_name = 0, [], []
         scavenger = pools.mechanic(c, "scavenger") or 0
         state = self.store.load_place(self.player.location)
-        skinnable = 0
+        skinnable, work = 0, {e.id for e in self.workable(dead)}
         now = self.now()
         bodies = {e.id: {"creature": e.creature, "name": e.name, "level": e.level, "category": e.category, "rank": e.rank,
                          "minute": now, "asked": False} for e in dead}
@@ -982,12 +992,12 @@ class FightService:
                     self.fallback_name(relic, e.name)                              # (f502) the story as the win found it: the naming asks in these words
                     to_name.append((relic, e.name, "relic", e.boss or {"kit": kit, "tier": tier}))
                     found.append(relic)
-                if loot.has_remains(e):
+                if e.id in work:
                     state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
                     skinnable += 1
                 continue
             gained, item = loot.drops(e, self.dice, loot.keeps_companions(c))
-            if loot.has_remains(e):
+            if e.id in work:
                 state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
                 skinnable += 1
             plunder = (pools.mechanic(c, "last_possessions") or 0) if e.category in ("hostile people", "person template") else 0

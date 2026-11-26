@@ -1,0 +1,14 @@
+# (f851) The game's first-time notes: what must be told to play, shown once to each character (engine/notes.py).
+# A row, by its id:
+#   hangs: what it is read at: a deed, by its class name in engine/domain_events.py (read for the character whose deed it is), or
+#          a moment of a fight, read for each fighter's character: fight_opening, round_end (for the character whose line it
+#          was), fight_end (a fight won with someone fallen or yielded and rewards given: not a trial, a taming alone, foes got away)
+#   reads: the reading in engine/notes.py READINGS that must hold for that character, and that fills the text's {slots}
+#   text:  the note, as it is read
+# What a character has been shown is kept by their id in the campaign's row (storage/campaign.py notes_shown); an id taken out of
+# this table is dropped from that row when it is next written. Checked at startup (engine/data_check.py notes_problems).
+notes:
+  skinning:
+    hangs: fight_end
+    reads: can_be_worked
+    text: "The fallen can be {remains}. Say so if you want to."

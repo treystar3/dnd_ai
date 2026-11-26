@@ -323,6 +323,7 @@ class CombatScene:
             # could not be written; fight_begun stands in): the notes and the pane below keep their place on the page behind it
         for line in prep + tether_notes:
             console.note(line)
+        scene.first_notes("fight_opening")
         read = []                                              # (f647) what their own abilities read of the fight, in figures
         if pools.mechanic(c, "keen_judge") is not None:
             read.append(f"you judge your odds at {rate:.0%}")
@@ -884,6 +885,7 @@ class CombatScene:
             self.ws.party_moment(f"{m['name']} has just been killed in front of them.", "heavy", m["id"], f"{m['name']}'s death",
                                  in_fight=True, exclude=down)
         self.ws.mentor_round(self)
+        self.first_notes("round_end", who)
         if f.over:
             self.finish()
         else:
@@ -1327,7 +1329,7 @@ class CombatScene:
         c = ws.player.character
         if not self.__dict__.get("yield_settled"):        # (f663) settled already when the round that won was told
             svc.yields(f, allowed=self.yield_allowed())
-        dead = [e for e in f.fighters if e.side == "enemy" and not e.alive]
+        dead = svc.fallen(f)
         yielded = [e for e in f.fighters if e.side == "enemy" and e.alive and e.surrendered]
         if not dead and not yielded and self.tamed:
             console.note(f"The fight is over. {', '.join(self.tamed)} follows you now.")
@@ -1373,9 +1375,16 @@ class CombatScene:
         if levels:
             console.note(f"LEVEL UP! You are now level {c.level}, with {c.unspent_points} points to spend. Type #allocate.")
             self.ws.ranks_in_reach(c.level - levels)                          # (f397) a new rank of spells, when one comes within reach
-        if skinnable:
-            from engine import loot
-            console.note(f"The fallen can be {loot.remains_words([e for e in dead if loot.has_remains(e)])}. Say so if you want to.")   # (f672)
+        self.first_notes("fight_end")
+
+    def first_notes(self, moment: str, who: str = "") -> None:
+        """(f851) The first-time notes hung on this moment of the fight (engine/notes.py), read for the character `who` with their
+        fighter, or for each fighter's character when none is named; a character with no fighter here is read for nothing. What can
+        be worked is the service's own test (FightService.workable), the one the rewards count by."""
+        from engine import notes
+        svc, f = self.service, self.fight
+        notes.at_moment(self.ws, moment, f, [(c.id, x) for c, x in svc.cast(f) if not who or c.id == who],
+                        worked=svc.workable(svc.fallen(f)))
 
     @staticmethod
     def name_of(i) -> str:

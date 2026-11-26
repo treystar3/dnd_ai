@@ -42,6 +42,8 @@ def register(ws) -> None:
     offs = [bus.subscribe(de.Deed, fn) for fn in (rx.ledger, rx.memories, rx.standing, rx.reputation, rx.heat, rx.hires)]
     offs.append(bus.subscribe(de.MemberDied, rx.fallen))          # (f392) the registry keeps who travelled with the player, and who fell
     offs.append(bus.subscribe(de.MemberLeft, rx.departed))
+    from engine import notes
+    offs.append(bus.subscribe(de.Deed, lambda e: notes.at_deed(ws, e)))   # (f851) a first-time note hung on a deed, for whoever did it
     session.reaction_offs = offs
 
 

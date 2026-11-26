@@ -713,3 +713,8 @@ event. So each beat's caller builds the fact it hands over, and the remark reads
 document's machinery and are in the build. With no fallback, a dropped or failed remark is given back whole and counts as no
 fault. Two cuts to the remark's system prompt are owed by M7a, its first caller: "summarise the lesson of the moment" now
 reads as an order, and the rule against making up a shop or a craftsman went with a sentence about answering.
+
+**M2a (f851).** "The record kept on that character" (machinery 2) and "kept on the second's record" (the doc 45 table): what a
+character has been shown is kept by their id in one row of the campaign's key/value table, not as a field of the saved
+character. Whose it is does not change. A trial's opening is a fight's opening, so a note hung there is shown in a trial
+unless its reading turns a trial down. The end of a fight is not read on a win by taming alone or when the foes got away.

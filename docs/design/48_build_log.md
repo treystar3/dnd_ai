@@ -216,3 +216,48 @@ moves the remark's too; that is wanted, but a slice that stops matching fails on
 two bullets on answering a line and matching its length; the second is a length rule). Fixed by the same builder; the second
 review was clean. Suite: 645 of 645 before the fix; 644 of 645 after, the one failure `gui_test` with WinError 10053, a socket
 fault of the serial lane that the baseline run had too and that passes when run alone. Counted as green.
+
+## M2a, f851: a note that teaches a rule is shown once to each character, from a table in data
+
+**Landed.** A table, data/rules/notes.yaml: a row is what the note hangs on, the reading that must hold, and its text. Two
+kinds of hang: a deed by its class name (read for the character whose deed it is, by one subscriber beside the world's
+reactions), and a moment of a fight (the opening and the end, read for every character fighting; a round's end, read for
+the character whose line it was). A reading is a named function handed the character's id; it says whether the note is due
+and fills the text's slots. What a character has been shown is kept by their id in one row of the campaign's key/value
+table, written in the operation that shows the note, so a rolled-back operation leaves the note owed. Checked at startup.
+The skinning note is the table's one row, its words unchanged, and is from now on shown once to each character.
+
+**Tests.** tools/sim/first_notes_851_test.py: a note of the test's own on a deed and on each of the three moments; a reading
+that does not hold; a rolled-back deed and a rolled-back round; the skinning note (the first win with something to work, not
+the second, not a win with nothing to work, not a trial); what the startup check refuses; an id taken out of the table
+dropped from the row; a deed done by a second character; a fight of two characters at the opening, a round's end and the
+end. Re-blessed for the data hash alone (a new data file).
+
+**Written lines added:** none. The skinning note's text moved to the table word for word.
+
+**Decisions made for the owner:**
+
+1. *Where the record is kept.* Doc 48 says "the record kept on that character". It is kept by the character's id in the
+   campaign's key/value row (as `fall_warned` and `act_rulings` are, the way doc 45's rule 3 names), not as a field of the
+   saved character: a new field there would sit in every saved player and move every golden's state for nothing. Whose it
+   is does not change.
+2. *A trial's opening is a fight's opening.* A note hung on the opening is shown in a trial; a row's reading can turn a
+   trial down. The skinning note is still never shown on a trial (a trial's end leaves before it).
+3. *A note owed to several characters at once is shown once on the page* and marked for each.
+4. *A pinned count moved.* bus_454_test counts the listeners on a session's bus: nine became ten, by the notes' one
+   subscriber. The numbers were changed and nothing else in that test.
+
+**Critical.** (a) The end of a fight is not read on a win by taming alone or when the foes got away, because `victory()`
+leaves before it. No note of N0 to N6 hangs there, but a later note that does would be missed on those wins; the table's
+comment now says so. (b) `first_notes` reads the fight's cast, which holds only the scene's own character unless the service
+is handed more: honest, since the fight's player fighters are built from the same list, but it means a second character's
+notes in a fight wait on doc 45's work on the fight's cast like everything else there.
+
+**Review and suite.** The diff's review was clean. The first suite was 644 of 646: `turned_side_774` (the new reading compared
+a side with "enemy" in the engine, which only the fight's books may) and `bus_454` (decision 4). The builder drew what can be
+worked out into one test in services/fight.py that the rewards, the win and the note's reading all use. A second, narrow
+review found the two new methods pasted twice; the second copy was deleted and fourteen fight and scan tests run again. Suite:
+646 of 646 (before the duplicate was deleted; the deletion changes no behaviour).
+
+**Left for M2b,** which next touches the module: a reading's inputs are keywords that grow with each moment (`worked` is
+handed to every reading). M2b's brief reshapes it to one value before it adds seven readings.
