@@ -783,3 +783,13 @@ deletes what nothing reaches. What the code needed that this doc did not say:
 `leaves`, `away`, `keep`, `verbs` and the "going" way of letting go were hers); and five `approach.topic_*` keys are read by
 her old answering call until M18. `mentor_narrate` stays (one test reads it; no row names it). The nine tests that used
 `stranger_read` as a cheap task use `canon_check`. Row M7 is done with this commit.
+
+**M8, built as f861, in one commit (no M8b).** What this doc had wrong or left open: (1) "by her look": the engine's forms
+of address know a role and a name; the reader's request already lists her by her look with her id for a character not
+given her name, and that is what stands (measured on the card, session 1). (2) K cannot go under WHAT YOU KNOW: what is
+there can be named as revealed and is then saved on the character. It is handed with the lines about the moment. (3) L1 to
+L5 ship word for word and are handed only where true of the listener: L1 not to the empty-handed or the badged; L2 only at
+the first reply after her approach ("spoken to this one once" is false after it, and nothing else counts exchanges), so
+from the second reply at `met` nothing is handed, which the owner may want reworded; nothing at `met` with the badge; L5 at
+`done` only where the lesson ran to its end. (4) A remark is handed the always rows of K and no L line. (5) Her special
+case in town is not deleted here: it still serves `board`, `hunt` and `harvest`, and goes with M9 and M10a.

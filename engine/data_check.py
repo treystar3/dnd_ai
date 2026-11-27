@@ -1107,6 +1107,7 @@ def check() -> list[str]:
     bad += authored_problems()                                         # (f857) her record's block, made at a campaign's opening
     bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
     bad += meeting_problems()                                          # (f859) her approach's lines and her journal's
+    bad += stands_problems()                                           # (f861) where her lesson stands, a line by stage
     bad += creation_skip_problems()                                    # (f855) the choice to skip the first contract, on creation's last page
     bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
     bad += audit_log_problems()                                        # (f779) the audit folder's window, and a session file's ceiling
@@ -1224,6 +1225,9 @@ def authored_problems(N: dict | None = None) -> list[str]:
     if not isinstance(rows, list) or not all(isinstance(r_, dict) and isinstance(r_.get("id"), str) and r_["id"].strip()
                                              and isinstance(r_.get("text"), str) and r_["text"].strip() for r_ in rows):
         out.append(f"{at} knows: each row needs an id and its text")
+    if isinstance(rows, list) and any(isinstance(r_, dict) and "about" in r_ and not (isinstance(r_["about"], str) and r_["about"].strip())
+                                      for r_ in rows):
+        out.append(f"{at} knows: a row's `about` is what a line must be about for it to be handed, words, not empty")   # (f861)
     words = [(k, N[k]) for k in ("name", "epithet", "description", "personality", "voice", "gone", "news") if isinstance(N.get(k), str)]
     words += [(f"samples {i}", x) for i, x in enumerate(N.get("samples") or []) if isinstance(x, str)]
     words += [(f"knows {r_.get('id', i)}", r_.get("text")) for i, r_ in enumerate(rows if isinstance(rows, list) else [])
@@ -1292,6 +1296,25 @@ def meeting_problems(MT: dict | None = None) -> list[str]:
         out.append("mentor.yaml meeting.fact_unarmed: the fact for one empty-handed does not call them armed")
     if "{label}" not in str((MT.get("meeting") or {}).get("arrived") or "{label}"):
         out.append("mentor.yaml meeting.arrived: needs {label}, how the character knows the one who comes over")
+    return out
+
+
+STANDS = ("", "met", "board", "hunt", "harvest")                      # (f861) her stages with a line of their own; `done` reads harvest's
+
+
+def stands_problems(MT: dict | None = None) -> list[str]:
+    """(f861) Where her lesson stands (mentor.yaml stands, engine/mentor.py stands_line): a line for each of her stages that has one
+    and for no other, none empty, none dashed (the owner's rule holds for what the model is handed too)."""
+    MT = _load("data/world/mentor.yaml") if MT is None else MT
+    got = (MT or {}).get("stands")
+    got = got if isinstance(got, dict) else {}
+    out = [f"mentor.yaml stands: '{k}' is not one of her stages with a line {list(STANDS)}" for k in got if k not in STANDS]
+    for k in STANDS:
+        v = got.get(k)
+        if not (isinstance(v, str) and v.strip()):
+            out.append(f"mentor.yaml stands.{k or '(not met)'}: needs its line, not empty")
+        elif DASHED.search(v):
+            out.append(f"mentor.yaml stands.{k or '(not met)'}: a dash in its words (owner's rule)")
     return out
 
 

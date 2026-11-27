@@ -792,7 +792,7 @@ are. Built in doc 48's order; its build log is docs/design/48_build_log.md. M20 
 | M6a | doc 48, row M6a | doc 48 | no | built, f856 |
 | M6b | doc 48, row M6b | doc 48 | no | built, f857 |
 | M7 | doc 48, row M7 | doc 48 | no | built, f859 and f860 |
-| M8 | doc 48, row M8 | doc 48 | no | planned |
+| M8 | doc 48, row M8 | doc 48 | no | built, f861 |
 | M9 | doc 48, row M9 | doc 48 | no | planned |
 | M10a | doc 48, row M10a | doc 48 | no | planned |
 | M10b | doc 48, row M10b | doc 48 | no | planned |

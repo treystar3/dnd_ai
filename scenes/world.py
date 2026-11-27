@@ -4244,16 +4244,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
 
     def talk_request(self, npc, who: str, speech: str, *, convo, stance, asks=(), back: str = "", note=(), secret=(), pending_secret=None,
-                     check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True):
+                     check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True, remark: bool = False):
         """(f850) What a townsperson is asked to speak from, for the character `who`, drawn out of on_talk so a reply and a remark are
         asked from one: what they know and how they stand (with `asks`, `back`, the `note` due and the `secret` lines the caller
         made), what the turn has decided, the truth's view as `speech` asks it, how they talk. It only reads: it writes, shows and
         draws nothing. Returns args (npc/life.py converse and remark take them, with this call's exemplars), the view, the engine's
-        decision when it decides first (`decide`), and the pool the exemplars are drawn from."""
+        decision when it decides first (`decide`), and the pool the exemplars are drawn from. (f861) remark: `speech` is what has just
+        happened, no line to answer."""
         import types
         from engine import brief, truth, voices
         from engine import reply as reply_rules
-        core, bears = self.npc_context_parts(npc)
+        core, bears = self.npc_context_parts(npc, who, answering=None if remark else speech)
         places = self.local_knowledge(npc)
         front = [back] if back else []
         ctx = front + core + places + list(asks) + list(note) + list(secret)
@@ -4346,7 +4347,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         convo = [] if begun else list(self.convo)
         seen = regard.of(npc, of)
         back = "" if not seen.met or convo else recognition.line(npc, self.minutes, of)
-        talk = self.talk_request(npc, of, r["fact"], convo=convo, stance=stance, asks=self.talk_asks(npc, ""), back=back, said="", decide=False)
+        talk = self.talk_request(npc, of, r["fact"], convo=convo, stance=stance, asks=self.talk_asks(npc, ""), back=back, said="", decide=False,
+                                 remark=True)
         try:
             got = life.remark(npc, self.store, self.world, self.catalog, gives_name=r["gives_name"],
                               **dict(talk.args, exemplars=self.exemplars("speech", talk.pool)))
@@ -4657,10 +4659,20 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """What a person should know right now beyond their own life - the guild, offers they've made."""
         return self.npc_context_parts(npc)[0]
 
-    def npc_context_parts(self, npc) -> tuple[list[str], list[str]]:
+    def npc_context_parts(self, npc, who: str | None = None, *, answering: str | None = None) -> tuple[list[str], list[str]]:
         """(f725) (every line, those of them that bear on what they do with a reply): how they stand with this character, what
-        they want and have asked, how they have been. The rest is what they know, for the speech alone."""
+        they want and have asked, how they have been. The rest is what they know, for the speech alone. (f861) A person written in
+        data is handed their own rows (npc/authored.py known_lines, those about the line `answering` among them) and, answering a
+        line, where they stand with the character `who` (the acting one when none); a remark (`answering` None) their rows without
+        `about` alone. What else is read here is still the scene's character's."""
         lines, bears = [], []
+        block, stands = authored.written_as(npc.id)
+        if block is not None:
+            lines += authored.known_lines(block, answering)
+            who = who or self.acting
+            where = stands(self.player_of(who), regard.of(npc, who)) if stands is not None and answering is not None else ""
+            if where:
+                lines.append(where)
 
         def bear(line: str) -> None:
             lines.append(line)

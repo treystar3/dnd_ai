@@ -794,3 +794,89 @@ lines in the sale's sample so the shared machinery keeps the kinds of line the o
 answering call put back at `hunt`, the commit message's counts). The run of every test the change touches: 651 of 652,
 the one a count of sampling rows that had to fall by one; lowered, it passes. No full suite: the next checkpoint is after
 M10a. Goldens replayed unchanged and were re-blessed for the data hash alone.
+
+## M8, f861: an authored person who is spoken to answers from what their record says they know
+
+**Landed.** One commit; there is no M8b (decision 1). A person written in data (npc/authored.py: `written()`, the one list of
+such people; `written_as(id)`; `known_lines`) is handed, with the lines every person is handed about the moment, the rows
+their record says they know: a row without `about` always, a row with `about` only when the line said is about it (the gate
+is engine/relevance.py's, an embedding call, the one her old answering call used). She is also handed where the lesson
+stands with the one speaking (`mentor.stands_line`, data/world/mentor.yaml `stands`, by that character's own stage). None of
+it is shown, revealed or saved. `npc_context_parts` and `talk_request` take the character. Her card's last sentence, "She
+took the stranger through their first contract and thinks they did well.", is cut: it was false for everyone before the
+end. A remark carries the always rows and no line of where the lesson stands.
+
+**What a player meets:** at `met`, a line to her gets an answer from someone who knows why she is in Parth and that this one
+has no badge yet. Nothing else changes: at `board`, `hunt` and `harvest` the old flow still answers for her until M9 and M10a.
+
+**Tests.** tools/sim/authored_knows_861_test.py: a person of the test's own with two always rows and one `about` row; a
+person with no block gets byte for byte the request they got before; her at `met` (K1 to K4 and L2, K5 only when asked why
+she helps; no old answering task, no old handler; a reply that names K1 as revealed writes nothing); the badge at `met`,
+`skipped`, `done`, every stage by the function; her remark at the approach; the reader's request lists her by her look for
+a character not given her name and by name for one who was; the startup check; rule 8 with two records, each handed its
+own line. Under the stand-in no embedder answers, so the `about` checks prove where the gate runs and not what it means.
+
+**Written lines added:** none of mine. L1 to L5 are the owner's, word for word (doc 48, set 2026-11-25), handed to her and
+never shown:
+- L1, stage "": "You watch who comes into Parth. An armed stranger with no guild badge gets taken for a bandit here."
+- L2, `met`: "You have spoken to this one once. They carry no badge yet."
+- L3, `board`: "This one has joined the guild. There is a wolf hunt on the board you would start anyone on, and you mean to go along if they take it."
+- L4, `hunt`: "You are along on this one's first contract, a wolf hunt in the Greywood. It is theirs to do. You do not fight their wolves. You will not let a blow kill them."
+- L5, `harvest` and `done`: "You saw this one through their first contract."
+
+**Decisions made for the owner:**
+
+1. *No M8b.* Doc 48 has M8 make her answer "by her look" for a character not given her name. The engine's forms of address
+   know a role and a name only; a look would be a new word match on a typed line, which the owner steered away from on
+   2026-11-26. The reader's request already lists her by her look with her id for such a character (pinned here), so the
+   reader can aim a line at "the armored woman". Whether it does is unmeasured: card session 1. If it fails there, forms by
+   look are the fallback, and they are word matching.
+2. *An L line is handed only where it is true of the listener; where it is false, or the game cannot know, nothing is
+   handed.* The lines themselves are not touched. What that rule does:
+   - L1 only for a character with no guild rank and a weapon in hand. An empty-handed or badged character at stage "" is
+     handed nothing (f859 gave E1 an unarmed form for the same reason; an unarmed L1 would be new wording, the owner's).
+   - L2 only with no badge and while she has spoken to this character exactly once. Nothing counts exchanges; her regard
+     for the character tells it (met, and no reply of hers to them yet: her approach's remark is the once). So L2 is
+     handed at the first reply after the approach and never again. From the second reply at `met` she is handed nothing
+     about where they stand. **I think the line is wrong for what it is for:** it describes one moment, and most replies
+     at `met` come after it. "You have met this one. They carry no badge yet." would hold for the whole stage. My first
+     build shipped that; the review held, rightly, that rewording a line the owner set is the owner's to approve, so it
+     was taken back out. I recommend the owner take the rewording.
+   - At `met` with the badge already on them (inside the turn that signs): nothing.
+   - L5 at `done` only where the character's record shows the lesson ran to its end (`troll_done`). A character released
+     at `met` or `board` is at `done` and is handed nothing. Until M17 the first kind cannot speak to her at all (the old
+     end sends her away), so this is M17's to revisit with the mark of the end it writes.
+3. *K is handed with the lines about the moment, not under WHAT YOU KNOW.* A reply may name what is under that heading as
+   revealed, and the game then saves it on the character as told. K is hers to use or not; nothing is saved.
+4. *A remark carries the always rows and no L line.* At her approach the stage is already `met` when her words are asked.
+5. *"M8 deletes her special case in town" cannot happen at M8.* Her intercepts still serve `board`, `hunt` and `harvest`. M9
+   and M10a take the stages; M10a's second commit deletes the code.
+6. *A test check re-aimed.* f859's check in playthrough3b_test required the words "armed stranger" once in her data. The
+   owner's L1 holds the same words. The check now requires exactly two, each located (E1's fact, L1), and the new test
+   checks what is handed to an empty-handed character, which is what the count stood in for.
+
+**For the owner's read, beyond the lines:** her two samples that speak of wolves ("You did alright. Don't let it go to your
+head; the next one won't be a wolf." and "They're wolves, kid. They're not going to listen to your chatting.") are shown to
+the model as things she has said, before any hunt; K2's second sentence ("One in the Greywood is wrong.") can be used in a
+reply at `met`; L5 at `harvest` says the contract is seen through while the troll is still to come.
+
+**Critical.** (a) `authored.written()` is a list of one. The seam is real (the talk step tests no id, and the test's own
+person goes through it), but nothing proves a second authored person fits until one exists. (b) The `about` gate is an
+embedding call inside the talk's operation. It is not a model task, so f470's list is untouched, but it is a call to the
+card per reply to an authored person with `about` rows, and its cost on the 3060 is unmeasured. (c) What the gate lets
+through is untested under the stand-in: K5 could be handed when it should not be, or held back when asked. Card session.
+(d) `facts()` in engine/mentor.py keeps its own copy of K5's words until M18. (e) `npc_context_parts` still reads the
+scene's own character for rank, reputation and the place; only the new lines read the request's character. The test pins
+that as a known fault. (f) L4 at `hunt` says "You do not fight their wolves"; in the troll's fight she does fight, and the
+stage is `harvest` by then, so L4 is not handed there, but nothing checks the two against each other.
+
+**Review and suite.** Brief: one review, three blocking faults (K under WHAT YOU KNOW would have been saved as told; a
+rule 8 case that could not be built; L2 false after the first exchange). Diff: three reviews. The first held four things:
+L1 handed to the empty-handed, a missing pin of what still reads the scene's character, false sentences in the commit
+message, and my rewording of the owner's L2 without the owner's yes. The second held one: that pin passed whether or not
+the fault was there (both characters had the same reputation). A fresh builder made it real; the third review was clean.
+The run of every test the change touches: 576 of 576. No full suite: the next checkpoint is after M10a. Goldens replayed
+unchanged and were re-blessed for the data hash alone.
+
+**What this row cost and why.** Two of the three rounds were mine: the brief told the builder to reword L2, and the brief's
+rule 8 case named no fault to pin. The build and its three reviews took about an hour and forty minutes.

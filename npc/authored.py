@@ -13,6 +13,33 @@ def in_no_place(npc) -> bool:
     return not npc.location and not npc.gone
 
 
+def written() -> list[tuple[dict, object]]:
+    """(f861) Every person written in data, each as (their block, the reader of where they stand with a character: a function of
+    that character's record and the person's regard for them, or None): the one list the talk step finds a block by id in. Today
+    one: data/world/mentor.yaml `npc`, with her lesson's reader."""
+    from engine import mentor
+    return [(mentor.M["npc"], mentor.stands_line)]
+
+
+def written_as(npc_id: str) -> tuple[dict, object] | tuple[None, None]:
+    """(f861) The block a person of this id is written from, and their reader; (None, None) for anyone the world made."""
+    return next(((b, s) for b, s in written() if b.get("id") == npc_id), (None, None))
+
+
+def known_lines(block: dict, line: str | None) -> list[str]:
+    """(f861) What a person written in data knows of their own (their block's `knows`), as lines a reply is handed: a row without
+    `about` always; a row with `about` only when `line`, what was said to them, is about it (engine/relevance.py pick); with no
+    line (a remark), never."""
+    from engine import relevance
+    out = []
+    for row in block.get("knows") or []:
+        about = str(row.get("about") or "").strip()
+        if about and not (line and relevance.pick(line, [about], 1)):
+            continue
+        out.append(" ".join(str(row["text"]).split()))
+    return out
+
+
 def make(block: dict, world, npc_id: str | None = None) -> NPC:
     """The record of the person `block` writes (its `id`, or `npc_id` when given): in no place, not gone, no regard, no memories, and the
     knowledge groups a person the world makes is given from their role (npc/life.py inner_life). A block with `voice` or `samples` keeps

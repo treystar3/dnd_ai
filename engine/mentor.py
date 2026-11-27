@@ -87,6 +87,28 @@ def journal_text(player) -> str:
     return J["known"]
 
 
+def stands_line(player, seen) -> str:
+    """(f861) Where her lesson stands with the character `player`, the line her reply is handed (mentor.yaml stands, doc 48 L1 to L5),
+    by their own stage and only where its words are true of them, else none: `seen` is her regard for them (engine/regard.py). L1
+    for one armed and with no rank; L2 while they have no rank and she has spoken to them once (met, by her remark, and no reply of
+    hers to them yet: a reply writes last_talk_at); L3 at `board` while they do not hold her hunt; L5 at `done` only after the troll (troll_done, the old end's mark). None for one
+    who skipped it or carries `never`."""
+    if player.mentor.get("skipped") or player.mentor.get("never"):
+        return ""
+    S, st = M.get("stands") or {}, stage(player)
+    if st == "":
+        true = not player.guild_rank and not empty_handed(player.character)
+    elif st == "met":
+        true = not player.guild_rank and seen.met and seen.last_talk_at < 0
+    elif st == "board":
+        true = not has_contract(player)                          # (f861) L3 says they mean to go along: false once the hunt is taken
+    elif st == "done":
+        st, true = "harvest", bool(player.mentor.get("troll_done"))
+    else:
+        true = True
+    return str(S.get(st) or "") if true else ""
+
+
 def rank_lines() -> list[str]:
     """What it takes to climb the ranks, straight from the guild's rules so it can never drift."""
     out = []

@@ -252,9 +252,10 @@ check("Maren tells an empty-handed player to get their hands up, not to draw", m
 fact, fb = mentor.meeting_lines(ws.player, "square")
 said_y = open("data/world/mentor.yaml", encoding="utf-8").read()
 check("...and nobody is called armed for it (f859): the empty-handed are handed her approach's fact without 'armed', and no fallback; "
-      "the armed, E1; and 'armed stranger' stands in her data only in that one form",
+      "the armed, E1; and 'armed stranger' stands in her data in that one form and in the general sentence about Parth (f861), nowhere else",
       fact == mentor.M["meeting"]["fact_unarmed"] and "armed" not in fact and fb == "" and mentor.meeting_lines(armed_p, "square")[0] == mentor.M["meeting"]["fact"]
-      and said_y.count("armed stranger") == 1 and "armed stranger" in mentor.M["meeting"]["fact"], (fact, fb))
+      and said_y.count("armed stranger") == 2 and "armed stranger" in mentor.M["meeting"]["fact"]
+      and "An armed stranger with no guild badge gets taken" in mentor.M["stands"][""], (fact, fb))
 from character import kit
 check("a beast-master built around a heavy bludgeon carries one", {"club", "mace", "warhammer"} == {b.id for b in kit.weapon_named(
       "Heavy bludgeon and rhythmic intimidation Beast-Breaker Bard", kit.weapon_options())})
