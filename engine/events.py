@@ -1276,7 +1276,7 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
     base = C["toll"]["falls" if fell else "holds"]
     lost_roles = []
     from engine import along, retrieval
-    kept = along.kept(store)
+    kept, held = along.kept(store), along.held(store)
     for n in store.load_npcs([r.id for r in retrieval.people_in_town(store, world, town)]):
         risk = base * C["role_risk"].get(n.role, 1.0)
         if n.tier != "background":
@@ -1286,7 +1286,7 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
         if rng.random() >= risk:
             continue
         flees = bool(refuge) and rng.random() < C["flee_share"]
-        if n.id in kept:
+        if n.id in kept or (flees and n.id in held):          # (f864) one waiting does not flee, so is found where they wait
             continue                                       # (f852) after their dice, so no later draw shifts: they go with their character
         if flees:
             from engine import circumstance                # (f483)

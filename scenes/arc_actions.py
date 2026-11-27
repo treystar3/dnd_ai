@@ -767,7 +767,8 @@ class ArcActions:
 
     def bring_prisoners(self, who: str, place_id: str) -> None:
         """Bound prisoners you are escorting come with the character `who` to the next place, and so does anyone else walking with them.
-        (f852) One going along within a range is set down outside it; one waiting at this very place is taken up again."""
+        (f852) One going along within a range is set down outside it; (f864) one waiting anywhere in this place's town, this place
+        within their range, is taken up again and carried here with the rest."""
         from engine import along, entities
         bound = self.escorted() if who == self.acting else []            # (f852) escorted() is the scene's own character's
         along.take_up(self.store, self.world, who, place_id, self.minutes)

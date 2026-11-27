@@ -828,6 +828,8 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
     from engine import along
     if kind in ("move", "leave") and npc and npc.id in along.kept(store):            # (f852) they are wherever their character is
         return "skipped: they go along with a character"
+    if kind == "move" and npc and npc.id in along.held(store):                       # (f864) one waiting is found where they wait
+        return "skipped: they wait for a character"
     if kind == "relation" and npc and e.get("other") and store.npc_exists(e["other"]):
         r = npc.relations.get(e["other"], {"score": 0, "feeling": ""})
         r["score"] = max(-100, min(100, r["score"] + max(lim["relation"]["min"], min(lim["relation"]["max"], e["value"]))))

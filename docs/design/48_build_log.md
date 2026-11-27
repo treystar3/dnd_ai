@@ -1035,3 +1035,58 @@ No full suite: the next checkpoint is after M10a. Goldens replayed unchanged and
 
 **For later rows.** M13 must count a draught the game had her throw as decided for her. A name a person was given is put
 into a list joined by "; " unchecked; the request's own header has the same gap (a debt of the class, not of this row).
+
+## M10a, in five commits. First: f864, someone set down is found again in the town they were set down in
+
+**Why M10a is five commits.** The brief for the switch (from the taking of the hunt she goes along, outside the party)
+failed its review on five things, and three of them were not hers at all: what happens to anyone who is set down and
+waits; a door of hers that would have stayed live after the switch; her name in the posting's title. Each is cut out as a
+commit of its own before the switch (f864, f865, f866), so the switch (f867) changes one thing, and the deletion of what
+the switch leaves dead is the last (f868). Doc 42's status for M10a is set when the last lands.
+
+**Landed (f864).** A person who goes along and is set down (the character walked outside the range) is taken up again
+when that character is anywhere in the town the person waits in, not only at the exact place. While they wait, what would
+carry them elsewhere leaves them where they are: the world's pulse does not move them, they do not drift off as
+travellers, and a town's fall does not send them fleeing. What would remove them still does: the pulse can take them out
+of the story, and a town's fall can kill them. Nothing is said when they rejoin and no time passes.
+
+**What a player meets:** today, nothing: no one goes along in play until the switch. After it: a character who walks out
+past the Greywood with her and comes back finds her with them again as soon as they are in Parth, wherever in Parth they
+come in, instead of having to go to the hall where she waited.
+
+**Tests.** tools/sim/waits_864_test.py, on a guide of the test's own: taken up across town; waiting at the town's own
+place and taken up at a part of it; not taken up in another town inside the range, outside the range, or at a part of
+the town the range does not name; each mover run against a waiting guide; the pulse's leave still parts her; rule 8 with
+two characters in different towns, proved by a mutation. Three of f852's checks pinned the old rule and were rewritten.
+
+**Written lines added:** none.
+
+**Decisions made for the owner:**
+
+1. *Two decisions f852 logged for the owner are reversed, on my reading of doc 48.* f852 built the narrowest reading of
+   machinery 3: a person set down is taken up only at the exact place they wait at, and while waiting the world may move
+   them like anyone. With her that would have meant a character who came back to Parth by the square never got her back
+   unless they walked to the hall, and a pulse could have moved her to another town meanwhile, where she could never be
+   taken up (her posting stuck, the first hunt unfinishable). The middle reading built here: found again anywhere in the
+   town; held from what relocates. A wider reading (found again anywhere in the range) was not built: it would take her
+   up on the Greywood's path while she waits at the hall, which reads as her appearing from nowhere.
+2. *The move across town costs no time and nothing is said.* She was at the hall, the character comes in at the square,
+   and she is beside them. A line or minutes here would be a new written line and a new rule; neither is in doc 48.
+3. *Still owed:* a character who comes back into the range by a road that does not pass through the town walks on
+   without the person and nothing says so. Pinned in the test.
+4. *In a town's fall a waiting person does not flee.* They stay, alive, in the fallen town, like any survivor the dice
+   missed, and are taken up there if the character returns. If the dice say they die, they die.
+
+5. *Also owed:* a going-along can still be begun with a set-down place outside its own range. Someone set down there is
+   never taken up, and now never moved either. Only a test builds such a row; the switch's brief sets her down inside her
+   range.
+
+**Review and suite.** Brief: one review, amended (A to H; the first draft would have made a waiting person unkillable in
+a town's fall). Diff: one review. The code and tests were clean, proved by the reviewer's own mutations; it held two
+sentences of the commit message (one claimed a failure on the old code that was a knock-on of another; one did not say
+the reversal is logged for the owner), which I corrected, with one docstring. The run of every test the change touches:
+611 of 611. No full suite: the next checkpoint is after the last of M10a's commits. No data, golden or fixture moved.
+
+**Note on the environment.** Another process runs a changed-tree suite in this folder after each commit (its output goes
+to a folder named meravia_quick). It is not mine and I have not touched it. It holds the suite's lock for some minutes at
+a time, which is why two builders and one reviewer ran their named tests as plain scripts.

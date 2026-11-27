@@ -1,8 +1,9 @@
 """(f852) Someone who goes along with a character by their own choice (data/rules/lifecycles.yaml goes_along). A row of the registry
 names the person (links.npc), the character they go with (owner, by id) and, from the caller, the places of the range and the place
 they are set down at (data). Along, they are wherever that character arrives within the range, at any hour, and never in the party;
-arriving outside it, they are set down and wait there as anyone of that place; the character back at that very place, within the
-range, takes them up again. The scene's side is in scenes/arc_actions.py (bring_prisoners, begin_going_along, end_going_along)."""
+arriving outside it, they are set down and wait there, keeping that place's hours as anyone of it; what would carry them elsewhere
+leaves them there (held), what removes a person still removes them, and the character back anywhere in that town, within the range,
+takes them up again. The scene's side is in scenes/arc_actions.py (bring_prisoners, begin_going_along, end_going_along)."""
 from __future__ import annotations
 
 from core.models import Entity
@@ -64,13 +65,14 @@ def person_gone(store, npc_id: str, minute: int) -> None:
 
 
 def take_up(store, world, who: str, place_id: str, minute: int) -> list[str]:
-    """Those waiting for the character `who` where their record says they stand, when that is this place and within their range."""
-    out = []
+    """Those waiting for the character `who` in the town of this place, where their record says they stand, when this place is within
+    their range: along again, for the caller to carry to this place."""
+    out, town = [], pulse.town_of(world, place_id)
     for e in store.find_entities(kind=KIND, state=WAITING, owner=who):
         nid = e.links.get("npc", "")
         if lost(store, e, minute):
             continue
-        if store.load_npc(nid).location == place_id and in_range(world, e.data.get("range") or [], place_id):
+        if pulse.town_of(world, store.load_npc(nid).location) == town and in_range(world, e.data.get("range") or [], place_id):
             entities.move(store, e, ALONG, minute)
             out.append(nid)
     return out
@@ -90,5 +92,12 @@ def end(store, world, e: Entity, minute: int, place: str = "") -> None:
 
 
 def kept(store) -> set[str]:
-    """The people going along with a character now, by id: the world's own movers leave them where they are."""
+    """The people going along with a character now, by id: what would carry them elsewhere or take them out of the story leaves them
+    where they are."""
     return {e.links.get("npc", "") for e in store.find_entities(kind=KIND, state=ALONG)} - {""}
+
+
+def held(store) -> set[str]:
+    """(f864) The people going along with a character or waiting for one, by id: what would carry them elsewhere leaves them where they
+    are, so one waiting is found where they wait. What removes a person reads kept() instead."""
+    return {e.links.get("npc", "") for e in store.find_entities(kind=KIND, state=(ALONG, WAITING))} - {""}

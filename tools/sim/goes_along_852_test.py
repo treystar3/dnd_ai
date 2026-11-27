@@ -8,12 +8,13 @@ Held here:
   no fighter, and present when it ends;
 - walked outside the range, they are set down at the place the caller named, waiting, not present where the character is; one set down
   where the character stands keeps their trade's hours there, and a place outside the range takes nobody up again;
-- the character back at the very place one waits in, within the range, takes them up again, at any hour; anywhere else does not;
+- the character back at the place one waits in, within the range, takes them up again, at any hour; another town does not (f864: any
+  place of that town does, tools/sim/waits_864_test.py);
 - ended, they are parted and stay where they stand; a range or a set-down place the world does not hold is refused;
 - an operation that began a going-along and walked the person on, rolled back, leaves no row, no moved person and no journal line; a
   save closed and opened again keeps the row and has them present;
 - the pulse's move and leave, drift and a town's fall leave one who is along where they are, while drift and the fall still take
-  others;
+  others; (f864) the pulse's move leaves one who waits where they wait;
 - the campaign's check finds nothing wrong with a live one;
 - rule 8: a going-along of a second character ("vessa") is moved by that character's arrival and by no other's, and the scene's present
   (built where its own character stands) holds the guide only while the two stand in one place.
@@ -301,12 +302,13 @@ try:
     along.set_down(store, row(ws, hal), ws.minutes)
     st = {**pulse.empty_state(ws.minutes), **(store.load_world_state() or {})}
     out = pulse.apply_one(store, ws.world, g.catalog, st, {"kind": "move", "npc": hal, "place": NEXT}, "rare", ws.minutes, "a test")
-    check("(a waiting guide is moved elsewhere by the pulse, as anyone of a place may be)", out == "applied" and store.load_npc(hal).location == NEXT,
+    check("a waiting guide is not moved by the pulse: they stay where they wait", out.startswith("skipped") and store.load_npc(hal).location == HOME,
           (out, state(ws, hal)))
     ws.enter(HOME)
-    check("...and is not taken up at the place they were left at", row(ws, hal).state == "waiting" and not here(ws, hal), state(ws, hal))
+    check("...and is taken up again where they wait", row(ws, hal).state == "along" and here(ws, hal), state(ws, hal))
     failed = walk(ws, NEXT, stops=False)
-    check("...but where they now are", not failed and row(ws, hal).state == "along" and here(ws, hal), (failed, state(ws, hal)))
+    check("...and walks on with the character within the range", not failed and row(ws, hal).state == "along" and here(ws, hal)
+          and store.load_npc(hal).location == NEXT, (failed, state(ws, hal)))
     pulse.remove_npc(store, ws.world, store.load_npc(ivo), "killed on the road", ws.minutes, dead=True)
     check("a guide who is along, removed from the story, leaves a parted row and the campaign's check clean",
           row(ws, ivo).state == "parted" and not problems(ws, [ivo]), (state(ws, ivo), problems(ws, [ivo])))
