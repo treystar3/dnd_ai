@@ -480,14 +480,11 @@ if npc:
     mentor.remember_chat(p6, "We took it already.", "")
     check("...and once the player has talked to her, it is hers", w6.mentor_wants_talk(ActionIntent(kind="talk", target="", speech="I have it"), "I have it"))
 SAID.clear()
-w6.mentor_go_hunt("Okay, let's go maren")
-check("'let's go' sets out for the Greywood", w6.player.location == "greywood", w6.player.location)
+w6.on_move(ActionIntent(kind="move", destination="greywood", summary="Okay, let's go maren"), "Okay, let's go maren")      # (f865) an ordinary move
+check("a move to the Greywood walks there", w6.player.location == "greywood", w6.player.location)
 check("no wandering wolves before her lesson", w6.maybe_encounter(1.0, "As you arrive,") is False and w6.combat is None)
 w6.mentor_tick()
 check("then she teaches tracking", p6.mentor.get("briefed") and any("search for wolves" in t for _, t in SAID))
-s7, w7 = fresh("mentor_go")
-p7 = w7.player; p7.guild_rank = "F"; s7.meta.minutes = 1800
-mentor.set_stage(p7, "hunt"); p7.quests.append(mentor.make_contract(s7.meta.minutes)); p7.mentor.update({"briefed": False, "found": False})
 s8, w8 = fresh("mentor_nogo")
 p8 = w8.player; p8.guild_rank = "F"; s8.meta.minutes = 1800
 mentor.set_stage(p8, "hunt"); p8.quests.append(mentor.make_contract(s8.meta.minutes)); p8.mentor.update({"briefed": False, "found": False})
@@ -497,10 +494,18 @@ names = [x["name"] for g in jd["groups"] for x in g["people"]]
 check("while the lesson runs, Maren is in the journal, once, with the lesson's line (J1)", names == [mentor.NAME]
       and jd["groups"][0]["people"][0]["line"] == M["journal"]["lesson"], jd["groups"])
 mentor.set_stage(w8.player, "met"); mentor.set_stage(w8.player, "hunt")
-check("asking someone 'when will it be ready?' does not set out", not w8.mentor_go_hunt("when will it be ready?") and w8.player.location != "greywood")
-check("...nor does 'is it ready yet'", not w8.mentor_go_hunt("is it ready yet") and w8.player.location != "greywood")
-check("'I'm ready' still sets out", w8.mentor_go_hunt("I'm ready") and w8.player.location == "greywood")
-check("'I head to the greywood with Maren' goes", w7.mentor_go_hunt("I head to the greywood with Maren") and w7.player.location == "greywood")
+READ = []
+real_interpret = w8.interpret
+w8.interpret = lambda text, hint="": (READ.append(text), real_interpret(text, hint))[1]
+for line in ("when will it be ready?", "is it ready yet", "I'm ready"):
+    SAID.clear(); READ.clear()
+    stub.plan = [{"kind": "look"}]
+    t0 = w8.minutes
+    w8.handle(line)
+    check(f"(f865) {line!r} reaches the reader and moves no one", READ == [line] and w8.player.location != "greywood" and w8.minutes - t0 < 30,
+          (READ, w8.player.location, w8.minutes - t0))
+del w8.interpret
+stub.plan = None
 
 # ---- while she travels with you she is one of the people here: the narrator and the interpreter both know it, and what you say to her reaches her
 s10, w10 = fresh("mentor_here", location="greywood")

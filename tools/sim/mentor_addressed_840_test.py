@@ -20,8 +20,8 @@ Held here, for every line typed while she is with the player, not the sixteen al
   leaves the next unaddressed talk not hers;
 - doc 45 rule 8, a second character beside the first (simlib.stood_beside), never the scene's own, asked for by id with records that
   differ so that code dropping the id answers wrong: she is with them and not with the first; their line to her is hers ahead of the
-  reader and the first's is not; the clauses of their line are read with the names they know; a line that sets out on the first's
-  hunt is said to her by the second; and a draught from their own pack is a deed;
+  reader and the first's is not; the clauses of their line are read with the names they know; a line of only words to her (f865: setting out is no longer the hunt's) is hers for each she is with;
+  and a draught from their own pack is a deed;
 - the second character made the scene's own (not a rule 8 case): typed lines through the real intercepts and on_talk, to her, to the
   clerk by a name only they know, and an unaddressed talk under the rule above, each kept on that record and not the first's;
 - (f841) addressing's forms with no comma, through her caller in the square with the tinker there: "thanks maren", "Thanks Maren!",
@@ -123,8 +123,8 @@ def play(ws, text, plan):
 
 
 def going(ws, on: bool) -> None:
-    """(f862) A line that names the Greywood or a going with her is the hunt's own at `hunt` (mentor_go_hunt): such a case is held at
-    `harvest`, the other stage the old flow carries, its walk home held still, since the subject here is who the line is said to."""
+    """(f862) A case whose reading walks the character is held at `harvest`, the other stage the old flow carries, its walk home held
+    still, since the subject here is who the line is said to."""
     mentor.set_stage(ws.player, "harvest" if on else "hunt")
     if on:
         ws.mentor_step = lambda who: None
@@ -182,18 +182,10 @@ for tag, where, text, to, plan in SIXTEEN:
     check(f"{tag}: she is with the player as the line is typed", ws.mentor_with_you())
     check(f"{tag}: the line is not said to her", asked(text, ws.acting) is False, text)
     plan = plan or [A(kind="talk", target=to, speech=text.strip('"'))]
-    going(ws, tag == "t3 #24")                        # (f862) "before I go after the wolves", the Greywood named
-    took, told, partner = play(ws, text, plan)
-    going(ws, False)
+    took, told, partner = play(ws, text, plan)      # (f865) t3 #24 names the Greywood at `hunt` and is the reader's too
     check(f"{tag}: not taken by her ahead of the reader: the reader reads it", took == "interpret", (took, text))
     check(f"{tag}: she is told nothing of it", told == [], told)
     check(f"{tag}: the one the reader names answers ({to})", partner == to, (partner, text))
-stand(ws, "tower")
-quiet(ws)
-T24 = next(t for tag, _, t, _, _ in SIXTEEN if tag == "t3 #24")
-check("KNOWN fault, owed to M10a (her doors are deleted before its switch): at hunt, t3 #24, a line meant for the watchwoman and not "
-      "said to her, is one her hunt's door (mentor_go_hunt) sets out on", mentor.stage(ws.player) == "hunt" and asked(T24, ws.acting) is False
-      and ws.mentor_sets_out(T24, ws.acting) is True, (mentor.stage(ws.player), ws.mentor_sets_out(T24, ws.acting)))
 
 # ---- lines that are hers still reach her
 stand(ws, "square")
@@ -433,10 +425,12 @@ check("...the clauses of the second's line are read with the names the second kn
 check("...and with the first's, the same line calls no one", [a.who for a in ws.mentor_addresses(text, ws.acting)] == [])
 READY = "Maren, are you ready?"
 mentor.set_stage(ws.player, "hunt")
-check("the first on the hunt: the line sets out for the first and not for the second (harvest)",
-      ws.mentor_sets_out(READY, ws.acting) is True and ws.mentor_sets_out(READY, "vessa") is False)
-check("...so it is the hunt's for the first and said to her for the second", ws.mentor_spoken_to(READY, ws.acting) is False
+check("(f865) the first on the hunt, the second at harvest: 'Maren, are you ready?' is only words, hers to answer, for each of them",
+      ws.mentor_spoken_to(READY, ws.acting) is True and ws.mentor_spoken_to(READY, "vessa") is True)
+mentor.set_stage(ws.player, "")
+check("...and for a first who is not with her it is not hers, while the second's still is", ws.mentor_spoken_to(READY, ws.acting) is False
       and ws.mentor_spoken_to(READY, "vessa") is True)
+mentor.set_stage(ws.player, "hunt")
 mentor.set_stage(ws.player, "board")
 ws.player.character.inventory = []
 other.character.inventory = [inv.make_good("healing_draught", 1)]

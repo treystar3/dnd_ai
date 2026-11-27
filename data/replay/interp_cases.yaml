@@ -24,19 +24,22 @@
   text: "What do I need for the next rank?"
   scene: {place: guild_house, rank: F, guild_done: {F: 5}, level: 10}
   expect: {handled_by: trial, kinds: []}
-- name: maren_named_with_action_is_the_hunt
+- name: maren_named_with_action_is_a_move_to_the_greywood
   text: "Maren, let's head to the Greywood"
   scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_hunt, moves: [greywood]}
+  plan: [{kind: move, destination: greywood}]
+  expect: {handled_by: interpret, moves: [greywood]}
 - name: market_first_is_not_the_hunt
   text: "Let's go to the market first"
   scene: {place: trading_square, mentor_stage: hunt}
   plan: [{kind: move, destination: trading_square}]
-  expect: {handled_by: interpret, not_by: [mentor_hunt]}
-- name: ready_lets_go_is_the_hunt
+  expect: {handled_by: interpret}
+# (f865) the reading (talk, or a move to the Greywood) is the owner's to rule; only the door is pinned (and for the quoted thanks below)
+- name: ready_lets_go_is_the_readers
   text: "I'm ready, let's go"
   scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_hunt, moves: [greywood]}
+  plan: [{kind: talk, target: "", speech: "I'm ready, let's go"}]
+  expect: {handled_by: interpret}
 - name: thanks_to_maren_by_name
   text: "you saved my ass back there maren, thank you"
   scene: {place: trading_square, mentor_stage: hunt}
@@ -1747,8 +1750,9 @@
   scene: {place: trading_square, mentor_stage: hunt}
   expect: {handled_by: mentor_quoted_late}
   note: "(f841) words in quotes, her name set off after a thanks: hers, in her late entry (before f841 the reader's)"
-- name: maren_thanked_in_quotes_setting_out_is_the_hunt
+- name: maren_thanked_in_quotes_lets_go_is_the_readers
   text: '"Thanks Maren, let''s go"'
   scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_hunt, moves: [greywood], not_by: [mentor_quoted_late]}
-  note: "(f841) on the hunt, setting out with her: the hunt took it before f841 and takes it still"
+  plan: [{kind: talk, target: maren, speech: "Thanks Maren, let's go"}]
+  expect: {handled_by: interpret, not_by: [mentor_quoted_late]}
+  note: "(f865) the hunt's own door is gone and the reader has the line; its reading (talk, or a move to the Greywood) is the owner's to rule, so only the door is pinned"

@@ -125,7 +125,7 @@ CENSUS = {
     "engine/world_improv.py": 7, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 15, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
-    "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 12,
+    "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 4,
     "scenes/part_actions.py": 5, "scenes/party_actions.py": 26, "scenes/passive_hooks.py": 3,
     "scenes/plan_repairs.py": 21, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,
     "scenes/road_actions.py": 1, "scenes/spell_actions.py": 6, "scenes/training_actions.py": 7,

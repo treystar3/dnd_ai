@@ -1,7 +1,7 @@
 """The intercepts: what reads a typed line before the model does, declared in one ordered table.
 
 A few things claim a line before the interpreter sees it: the mentor stepping in on a newcomer's first move, the answer to a companion's
-errand, a word about your own trial, a party order, a camp approached, a line said to Maren or to a hire, the hunt setting out, a way out
+errand, a word about your own trial, a party order, a camp approached, a line said to Maren or to a hire, a way out
 of town. They used to be wired by hand in handle(), in an order nobody could see. Now each mixin declares the intercepts it owns
 (its INTERCEPTS tuple), the scene gathers them in order, handle() tries them one after another, and the first that takes the line ends
 the turn under its name: the turn log says which (engine/turnlog.py), --debug prints it, and data_check refuses to start a game whose

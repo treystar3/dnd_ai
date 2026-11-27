@@ -254,7 +254,7 @@ check("a kind or an intercept name that the game does not have is refused, from 
 check("not_by and repairs name intercepts or plan repairs the scene has: a typo there would make the check always pass",
       any("mentor_hnt" in p for p in problems(script(dict(FIELDS, lines=[{"say": L1, "expect": {"handled_by": "interpret", "not_by": ["mentor_hnt"]}}]))))
       and any("quiet_partng" in p for p in problems(script(dict(FIELDS, lines=[{"say": L1, "expect": {"handled_by": "interpret", "repairs": ["quiet_partng"]}}]))))
-      and not problems(script(dict(FIELDS, lines=[{"say": L1, "expect": {"handled_by": "interpret", "not_by": ["mentor_hunt", "local_building"]}}]))))
+      and not problems(script(dict(FIELDS, lines=[{"say": L1, "expect": {"handled_by": "interpret", "not_by": ["mentor_named", "local_building"]}}]))))
 check("a seed start that names no facts and no hash checks nothing: refused; and so is a kept save with no state beside it and no hash in the script",
       any("checks nothing" in p for p in problems(script(dict(FIELDS, start={"seed": 719})))), problems(script(dict(FIELDS, start={"seed": 719}))))
 (WORK / "nojson").mkdir()
