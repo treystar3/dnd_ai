@@ -1,0 +1,68 @@
+# Working on Meravia (for Codex and other agents)
+
+Meravia is a sandbox RPG narrated by a local model (llama-server, Gemma 4 12B; the RTX 3060 is the minimum card). The engine decides
+every number and state change; the model names, describes and speaks, and what it writes is checked before the player sees it.
+
+**This file is for agents other than Claude Code.** The project's full rules are in CLAUDE.md and GOALS.md: read CLAUDE.md first, then
+GOALS.md's pillars, "How it is built" and "Checking a change", and only the owner's decisions (its table) that touch what you are asked
+about. Claude Code's skills are plain files you can read too: .claude/skills/feature/SKILL.md (how a feature is built) and
+.claude/skills/rebless/SKILL.md (when a recording may be re-recorded).
+
+## Feature IDs and reservations
+
+The `cNNN` series is reserved for Codex and other non-Claude agents across all Meravia branches. Claude Code uses
+`fNNN`. Use this convention wherever CLAUDE.md or the feature skill gives an `fNNN` example.
+
+- Before starting a new feature, check commit subjects across branches, active worktree assignments and the reservation
+  notes in the shared Git directory's `info` folder. Find that directory with `git rev-parse --git-common-dir`.
+- Reserve the next number after the highest assigned or reserved `cNNN` (the series began at `c100`). Create the
+  `info/cNNN.md` reservation note only if it does not already exist. Record the ID, implementer, branch and intended
+  outcome. If another agent claimed it first, recheck the reservations. Keep the same ID through review.
+- Write the failing test first as `tools/sim/<name>_cNNN_test.py`. Use `(cNNN)` in feature comments and, when the
+  owner requests a commit, `cNNN: <what> (pillar N)` in its subject. Cover GOALS.md checklist items 1 to 8 in the body.
+
+### Earlier features created by Codex
+
+Codex originally recorded two uncommitted market features under Claude's numbering. Use the reserved IDs below
+in their code, tests and future commits on `codex/market-purchase-pilot`. Earlier scratch reports retain the
+original IDs so their evidence can still be traced.
+
+| Reserved ID | Original scratch ID | Created by | Feature |
+| --- | --- | --- | --- |
+| `c131` | `f866` | Codex | Shop-button purchases bound to the buyer, item and displayed price. |
+| `c132` | `f867` | Codex | Typed market offers, saved seller quotes, purchase authorization and narration from the trade outcome. |
+
+## Your usual job here: a second opinion
+
+The owner uses you to check work done by another agent, so read it cold and look for what it missed.
+- **Reviewing a design doc** (docs/design/NN_*.md): check it against GOALS.md, the other design docs it could conflict with
+  and the code it describes. Say what conflicts, what is missing,
+  what will have to be rebuilt later, and which claims about the code are wrong (with file:line).
+- **Reviewing a change** (`git diff` or a commit): check behaviour kept, tests that would fail without it, the owner's rules below.
+- Rank findings by severity, give evidence for each, and say plainly what you checked and found sound. No praise.
+- Unless the owner asks for a change, **change nothing**: review in read-only mode.
+
+## The owner's rules (they hold for every agent)
+
+- **Never commit, push, merge, rebase, stash, checkout or restore** unless the owner asks in this session. Never force push. Other
+  agents may have uncommitted work in this folder: if you are asked to change code, work on your own branch or git worktree.
+- **Never write to saves/ or logs/** (the owner's own games). Run tests that open a campaign in a temporary worktree and point
+  MERAVIA_SAVES at a scratch folder. This revision writes logs relative to the application. Never edit data/measured/ by hand.
+- **Never start the model server** (llama-server): the graphics card is shared with the owner's game.
+- **Infrastructure over patches:** fix the class of fault, never one scenario (a special case, a prompt line, a corpus entry so a
+  measure passes), and test it on a case other than the one that found it.
+- **Never re-record a golden recording** (data/replay/sessions) to make a test pass; only when every difference is explained.
+- **Story text never holds the dash character;** no length limits on the narrator or speakers.
+- **Player-facing lines** (anything the player reads) are the owner's to read first: propose them, do not ship them.
+- **Comments:** give one short reason with the feature's ID. Keep its history in the commit.
+- New code takes a character id (`self.acting`), never `self.player`: multiplayer is a goal.
+
+## Running things
+
+- CLAUDE.md names helper agents (code-explorer, suite-runner, goals-reviewer). They exist only in Claude Code: do their steps
+  yourself (read the code, run the suite, review the change against GOALS.md's checklist).
+- Do not run the suite while Claude Code is running one in the same folder: the two runs can collide. If unsure, ask the owner.
+- Python 3.12 or later. On Windows set `PYTHONUTF8=1` first.
+- Tests are plain scripts in tools/sim against a stub model (no card needed): `python tools/run_suite.py` (the whole suite, about four
+  minutes), `--only name1,name2` for some. The whole suite must pass before any commit.
+- Recordings: `python tools/rerun.py --golden stub_short` (also stub_party, stub_fight) replays one and shows any difference.
