@@ -254,7 +254,8 @@ plan = last(n, "ActionPlan")
 people = plan.split("PEOPLE HERE:", 1)[1].split("\nPEOPLE ELSEWHERE", 1)[0] if "PEOPLE HERE:" in plan else ""
 check("...and by her look, with her record's id, and nowhere among the people by her name, for one not given it",
       "maren: an armored woman" in people.lower() and "Maren" not in people and "Holt" not in people, people)
-check("pinned, a debt row M10a owns: her posting's title still names her ('(with {name})')", "(with Maren Holt)" in plan)
+check("...(f867) and neither word of her name is anywhere in the reader's request for one not given it, her posting's title included",
+      "Maren" not in plan and "Holt" not in plan, [x for x in plan.splitlines() if "Maren" in x or "Holt" in x])
 with ws.operation("test", "her name given again"):
     hers = ws.store.load_npc("maren")
     regard.own(hers, ws.acting).name_known = True
