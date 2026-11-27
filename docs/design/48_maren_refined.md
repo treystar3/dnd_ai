@@ -777,3 +777,9 @@ deletes what nothing reaches. What the code needed that this doc did not say:
 - Tests rewritten that the row does not name: hour_stub_830 and hour_run_819 (each used her questions as "a question a
   script answers"), intercept_test, mentor_addressed_840, actions_test, authored_person_857, playthrough3b.
 - Migration 19 for old saves (an open question of hers cleared, `invite` and `sign` to `met`).
+
+**M7b, built as f860.** The deletion. Two things this doc's table of what is removed did not see: `_past_asker`,
+`own_deed_in`, `told_now` and most of the `going:` block are read by the sale's question and the waits, so they stay (only
+`leaves`, `away`, `keep`, `verbs` and the "going" way of letting go were hers); and five `approach.topic_*` keys are read by
+her old answering call until M18. `mentor_narrate` stays (one test reads it; no row names it). The nine tests that used
+`stranger_read` as a cheap task use `canon_check`. Row M7 is done with this commit.

@@ -17,8 +17,6 @@ frame:                           # how the narrator frames her words with what s
   shows: "how she listens and what she does as she speaks - often only a look or a pause, sometimes nothing. She handles her gear only when the moment gives her a reason. She does not touch the player or anything of theirs, hand anything over, go anywhere, or do anything that changes the scene; never her words or their meaning"
   doing:
     meeting: "standing in the player's path in the street, having just crossed to them"
-    invite: "standing with the player in Parth, talking the guild through with them"
-    sign: "standing beside the player at the guild clerk's desk"
     board: "standing with the player in the guild hall, by the contract board"
     hunt: "walking with the player, or standing with them in the Greywood"
     harvest: "standing with the player over the kill in the Greywood"
@@ -87,7 +85,6 @@ npc:
 
 gate:
   max_level: 12            # she only finds someone who is still new
-  wait_minutes: 0          # how long after the first action in Parth she comes over (0: right away)
   place: parth
 
 # the wolves: three of them, at the player's own level (never below 1)
@@ -206,18 +203,7 @@ lessons:
 # Meeting her
 # ---------------------------------------------------------------------------------------------------------------------------
 approach:
-  narrate: >
-    You notice the woman because she has looked your way more than once.
-
-    She'd be hard to miss anyway. She's somewhere in her middle years and broad through the shoulders, in fitted plate. The steel is darkly polished and trimmed with a little gold, and the breastplate is
-    scratched and dented from real use.
-
-    A heavy guild crest is fastened high on one shoulder, with an enamelled A at its center, one rank short of the top.
-
-    A greatsword hangs across her back, in a scabbard worn pale along the edges.
-
-    She looks you over a moment longer, then comes your way.
-  # the facts the narrator may use when it describes her noticing the player (the passage above is the fallback)
+  # (f859) the brief of her coming over (scenes/world.py bring_over): the facts the narrator may use, and her free answer's topics
   look_event: >
     A woman nearby has looked the player's way more than once, and now makes up her mind and crosses to them. Describe her noticing the player
     and coming over, using these facts and no others about her. She is somewhere into her middle years and broad through the shoulders. She
@@ -225,129 +211,14 @@ approach:
     breastplate scratched and dented by real use. A heavy guild crest is fastened high on one shoulder, an enamelled A at its centre, a rank
     only one step below the guild's highest. A greatsword rests across her back in a scabbard worn pale along the edges. Her eyes linger on what
     the player carries before she comes. She has not spoken yet: do not give her any words and do not name her.
-  look_interrupt: >
-    The player has just done or said what PLAYER'S WORDS gives, and she steps into their path to make sure they are not about to cause trouble,
-    because a stranger who looks like a fighter, with no guild badge, draws attention here. Let the narration show she has noticed what they were doing: it
-    registers on her and what they meant to do has to wait. Do not decide how it turns out and do not give her any words.
-  interrupt: "You've barely started when she steps into your path. Whatever you meant to do will have to wait."
-  ask_first: "What brings you to Parth?"
-  weapon_line:
-    - "Thought it might be something like that. You've got a good {weapon}, and you carry it like you've used it before."
-  no_weapon_line:
-    - "Thought it might be something like that. You carry yourself like someone who's seen a fight or two."
-  speech_intro:
-    - "{weapon_line}"
-  speech_unbadged:
-    - "Adventurer, then."
-    - "That clears something up."
-    - "I noticed you didn't have a guild badge. A stranger who looks like they can fight, with no badge, tends to make people wonder."
-    - "Bandits have been enough of a nuisance around here that a stranger who looks handy in a fight gets a little more attention than they used to."
-    - "A guild badge saves everyone the guessing. Lets ordinary folk know you're here looking for work, not looking for trouble."
-  info_weapon: "The stranger carries {weapon}, and holds it like someone who has used it."
-  info_no_weapon: "The stranger carries themselves like someone who has seen a fight or two."
-  info_unbadged:
-    - "The stranger wears no guild badge, and looks like a fighter. Strangers like that draw attention in Parth, because bandits have been a nuisance lately."
-    - "A guild badge would show ordinary folk that they are here looking for work, not trouble."
-  info_badged:
-    - "The stranger wears a guild badge, which spares them the suspicion a fighting stranger draws in Parth, because bandits have made people wary."
-  info_probe_unbadged:
-    - "You are not convinced. The stranger looks like a fighter and wears no guild badge, and bandits have been a nuisance around Parth lately. You are cold with them: no warmth, no teasing, no name of yours, nothing given away."
-    - "React to what they just said as it is, flatly, then ask them one pointed question to find out whether they are a bandit: where they learned to fight, or how they make their living."
-  info_probe_badged:
-    - "The stranger wears a guild badge, which counts for something, but you have been burned by borrowed badges and bandits have been a nuisance lately."
-    - "React to what they just said as it is, in your guarded way, then ask them one pointed question to find out what sort of adventurer they are: where they have worked, or what they were doing out here."
-  info_probe_question:
-    - "They asked you something instead of answering. You do not answer questions from strangers who have not answered yours: a word or two at most, nothing about yourself and not your name, and then your question again, flatly: where they learned to fight, or how they make their living."
-  info_probe_again:
-    - "Their answer did not settle you. React to exactly what they said and press them once more, plainly and a little sharply, on whether they are a bandit. Do not threaten them."
-  info_thaw_unbadged:
-    - "Their answer has settled you: they are no bandit, only a traveller. The cold goes out of you: react to what they just said with your dry warmth, and let them see you were only being careful."
-    - "Introduce yourself as Maren Holt, an adventurer out of the capital, holding the A rank (the crest on your shoulder). Mention that a guild badge would show ordinary folk they are here for honest work, not trouble."
-  info_thaw_badged:
-    - "Their answer has settled you: they are who the badge says. React to what they just said, and let the guard drop a little, dryly."
-    - "Introduce yourself as Maren Holt, an adventurer out of the capital, holding the A rank (the crest on your shoulder)."
-  info_ask_know: "Ask how new they are to the guild: do they know their way around its ranks and the contract board?"
-  info_chunk_ranks:
-    - "You are going to take them through the guild a piece at a time, as a conversation. Start by telling them not to look worried: nobody is born knowing this, and you have time to spare because the rest of your party is late."
-    - "Then the ranks: they go from F to S, everyone starts at F, and higher ranks pay better. Give no levels or contract counts; those are for if they ask."
-  info_chunk_after: "End by asking, in your own way, whether that makes sense so far. You have said nothing yet about where you will go next, so do not mention going anywhere or the board."
-  info_chunk_board:
-    - "Now explain the board, in your own words; the figures and the commands must be right."
-  info_chunk_end:
-    - "Getting your name in the register is the easy part: the clerk at the hall signs you in, and it costs {fee}."
-    - "You have time on your hands anyway, with the rest of your party late, so you will head over to the guild hall with them and help them get registered. Make it sound like it costs you nothing and is no kindness, the way you do; the care shows in the doing, never in the saying."
-    - "If there is anything they want to ask first, they can ask it."
-  info_chunk_end_member:
-    - "That is the shape of it. They already wear the badge, so you will walk over to the hall with them and show them the board. If there is anything they want to ask first, they can ask it."
-  info_not_sure:
-    - "Reassure them that nobody is born knowing this."
-    - "You are waiting for the rest of your party, who are in no hurry, so you have time to spare."
-    - "You are in Parth on business from the capital, and until your party arrives you may as well be useful."
-    - "You have watched many people set off with a decent weapon and no idea how the guild works; some figure it out, some make very educational mistakes, and you would prefer this one learned it first."
-  speech_badged:
-    - "Adventurer, then. I thought so."
-    - "You've got the guild badge to prove it, which saves everyone a bit of unnecessary suspicion around here."
-    - "Bandits have made people understandably wary of strangers who look ready for a fight."
-  ask_know:
-    - "How new are you?"
-    - "To the guild, I mean. You know your way around the ranks and the contract board?"
-  ask_sure:
-    - "You're sure?"
-    - "Ranks, contracts, taking work, turning it back in?"
-    - "I'm not testing you. I've just met enough new adventurers who were too embarrassed to admit nobody ever explained it."
-  skip_leave:
-    - "Fair enough. Then I'll spare you the lecture."
-    - "Keep a draught somewhere you can reach it, and don't let a generous reward talk you into stupid work."
-  skip_narrate: >
-    She gives you a small nod.
-
-    "Good hunting."
-  not_sure:
-    - "Don't look so worried. Nobody's born knowing any of this."
-    - "Besides, I'm waiting on the rest of my party and they're apparently in no hurry to join me. You've caught me with time to spare."
-  speech_walk:
-    - "We're here on business out of the capital. Or we will be, assuming the others eventually remember we're meant to be doing it together."
-    - "Until then, I may as well make myself useful."
-    - "I've watched enough people set off with a decent weapon and no idea how the guild works."
-    - "Some of them figure it out."
-    - "Some of them make very educational mistakes."
-    - "I'd prefer you belonged to the first group."
-  read_system: >
-    You judge one answer a stranger who looks like a fighter gave Maren Holt, an adventurer, when she stopped them in a safe town and asked what brings them
-    there and what they do. settled: true if it is a plain, believable answer of any kind (a traveller, a newcomer, looking for work, lost,
-    even odd but sincere, such as waking in a field with no memory); false if it is evasive, a non-answer, or a joke that dodges the question.
-    hostile: true only for a threat, an admission of banditry or theft, or telling her to mind her own business. Respond only with JSON:
-    {"settled": true, "hostile": false}.
   topic_words:
     ranks: [rank, ranks, promote, promotion, letter, letters]
     board: [board, contract, contracts, quest, quests, job, jobs]
     joining: [join, joining, sign, fee, register, clerk]
   topic_ranks_intro: "There are seven ranks, F at the bottom to S at the top. Everyone starts at F. To move up you need a character level and a number of finished contracts at the rank below or higher:"
   topic_ranks_outro: "Each rank pays better, shows you harder work, and brings small perks: cheaper rooms, discounts, more contracts at once."
-  lesson_ranks: "The guild ranks go from F at the bottom to S at the top, and everyone starts at F. Each rank pays better, shows you harder work, and brings small perks."   # (f293) the lesson: no thresholds unless asked
   topic_board: "Every guild hall keeps a board of contracts: hunts, bounties, gathering, deliveries, delves into dungeons. Each one is marked with the letter of the rank it is written for, so you can see at a glance what is beyond you; those are greyed out. You can hold {active} at a time. Take one at the board, do the work, and bring it back to the clerk for coin and experience. The Board tab shows it, and Quests what you are holding."
   topic_joining: "The clerk at the guild hall signs you into the register. It costs {fee}. That is all. You start at rank F."
-  close:
-    - "Here's what I'll do. Go to the guild hall and get the clerk to sign you in. Then come find me, and I'll come along on your first contract."
-  member_close:
-    - "You're already signed in? Good. No reason to wait, then. Let's find you a first contract."
-  leave: "She nods once and walks off, back to waiting for the rest of her party."
-  # (f846) the player walks off at her first two questions: she stays a stranger and says nothing; one of these, as narration (the owner, 2026-11-25)
-  let_by:
-    - "She doesn't stop you."
-    - "She lets you by."
-
-# ---------------------------------------------------------------------------------------------------------------------------
-# After the explanation she walks you to the guild hall herself, gets you signed in, and shows you the board there
-# ---------------------------------------------------------------------------------------------------------------------------
-escort:
-  say: "Come on. I'll walk you over and get you signed in."
-  member_say: "Then there's nothing to sign. Come on, I'll show you the board."
-  walk: >
-    You walk to the guild hall together, Maren a half step ahead, people shifting out of her way without seeming to notice they have.
-  closed: "Clerk's not in. Come back when the hall's open and get your name in the book, then come find me."
-  short: "You can't cover the fee yet. Earn it and come back, then find me."
-  your_turn: "Your turn. That's {fee}, and then your name in the book. Ask anything you want first, I'm not going anywhere."
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # She explains the guild herself, in this order, and says she is A rank
@@ -356,7 +227,6 @@ guild_talk:
   ranks_lead: "First, the ranks."
   board_lead: "Next, the board."
   joining_lead: "And to join."
-  ask_anything: "Getting your name in the book's the easy part. The clerk signs you in for {fee}. I've got time anyway, so I'll head over with you and help you get registered. Ask me anything first, if you want."
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # You take the hunt from the board yourself; she waits until you have
@@ -494,12 +364,6 @@ chat:
   # Where things stand, split in two: the state is in every reply; what she is waiting for them to do comes in only when the talk is about
   # what to do next (by meaning: objective_about), or when she is saying a scripted beat. A personal question gets a personal answer.
   stages:
-    invite:
-      state: "In Parth. The player has not yet joined the guild."
-      objective: "You have told them to go and sign in at the guild hall and then find you."
-    sign:
-      state: "In the guild hall in Parth, at the clerk's desk. You have spoken for the player; the clerk has the register out and is waiting for the player to pay the joining fee and sign. Nothing happens until they do."
-      objective: "You have told them to pay the fee and put their name in the register."
     board:
       state: "In Parth. The player has joined the guild."
       objective: "You have told them to take the wolf hunt from the guild hall's board (the Board pane, or type #board) and you are waiting for them to take it. The board shows only that hunt."
@@ -513,7 +377,6 @@ chat:
   attitude:
     default: "You are warm to them in your own wry way: gentle teasing, small acts of help, and you notice and remember what they tell you."
     "": "You have just walked up to a stranger who looks like a fighter, with no guild badge, and you are highly sceptical: guarded, sharp, half expecting a bandit, and you do not hide it. If they admit they are only new to all this, you begin to thaw."
-    invite: "You met them as a stranger who looks like a fighter, with no guild badge, and you were highly sceptical, half expecting a bandit. They have since admitted they are new to all this, and you are fairly sure now they are no bandit, only a traveller. You are thawing, but still a little guarded and sharp until they have signed in."
     board: "You are sure by now that they are no bandit, only a new traveller trying their best, and you have warmed to them: gentle teasing, a little dry sarcasm, small acts of help, and you notice and remember what they tell you. You fuss over them quietly and deny it. When they are in real danger you stop joking and turn sharply serious."
     hunt: "You are sure by now that they are no bandit, only a new traveller trying their best, and you have warmed to them: gentle teasing, a little dry sarcasm, small acts of help, and you notice and remember what they tell you. You fuss over them quietly and deny it. When they are in real danger you stop joking and turn sharply serious."
     harvest: "You are sure by now that they are no bandit, only a new traveller trying their best, and you have warmed to them: gentle teasing, a little dry sarcasm, small acts of help, and you notice and remember what they tell you. You fuss over them quietly and deny it. When they are in real danger you stop joking and turn sharply serious."

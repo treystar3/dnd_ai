@@ -173,7 +173,7 @@ REQUIRED_TITLES = {"ActionPlan": "interpret_action", "Narration": "narrate", "Co
                    "NPCProfile": "npc_profile", "ResidentSet": "populate_place", "Ruling": "ruling", "CanonCheck": "canon_check",
                    "Extracted": "canon_extract", "MentorReply": "mentor_chat", "MentorSpeech": "mentor_speech", "MentorLines": "mentor_voice",
                    "RoadEvent": "road_event", "LessonWant": "lesson_want", "LessonNames": "generate_lessons", "DiscoveryProposal": "discovery",
-                   "PartyIntent": "party_intent", "CampIntent": "camp_intent", "StrangerRead": "stranger_read", "GoddessLine": "goddess_line"}
+                   "PartyIntent": "party_intent", "CampIntent": "camp_intent", "GoddessLine": "goddess_line"}
 # (f468) A recording made before its call rows carried the task (f468's recorder): the required tasks by their schema's title, nearly enough.
 
 

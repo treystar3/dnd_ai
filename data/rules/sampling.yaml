@@ -52,6 +52,5 @@ tasks:
   mentor_speech:    {temperature: 0.85, top_p: 0.95, top_k: 64}       # Maren's lessons: warm, but they carry the guild's rules
   pair_dynamic:     {temperature: 0.5, top_p: 0.9}                    # a summary of how two people are with each other
   persona_details:  {temperature: 0.8, top_p: 0.95, top_k: 64}        # a hire's small personal details, written once
-  stranger_read:    {temperature: 0.1}
   live_judge:       {temperature: 0.1}
   canon_check:      {temperature: 0.1}

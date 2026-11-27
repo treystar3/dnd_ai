@@ -336,29 +336,20 @@ maren("*Maren gets a wave from me while I check the snares* Anything out here?",
 check("...and with words in it, read as talk: answered, and the deed is never what they told her",
       any(t == "MentorReply" for t, _ in ASKED) and not any("snares" in t for t in told_maren()), (ASKED, told_maren()))
 
-# ---- 8b. an answer to one of her own questions
+# ---- 8b. (f860) a line that is all deed, answered at `hunt`: kept in her talk under the deed's label
 w2.player.mentor["chat"] = []
-with w2.operation("test", "her question"):
-    w2.mentor_ask("first", "What brings you to Parth?")
+mentor.set_stage(w2.player, "hunt")
 ANSWER = "*I shrug and look past her at the road, saying nothing about it*"
-w2.turn(ANSWER)
+maren(ANSWER)
 chat_rows = w2.player.mentor.get("chat", [])
-check("8b. an answer to her question that is all deed is kept in her talk under the deed's label",
-      [getattr(mentor, "DEED", "Player (no words)"), ANSWER] in [list(r) for r in chat_rows], chat_rows[-3:])   # read so, the parent fails here, not on a name
+check("8b. a line to her that is all deed is kept in her talk under the deed's label",
+      [getattr(mentor, "DEED", "Player (no words)"), ANSWER] in [list(r) for r in chat_rows], chat_rows[-3:])
 check("...and is not among what they told her, nor in her fact sheet's things they have told her",
       not any("shrug" in t for t in told_maren()) and "shrug" not in mentor.facts(w2.player, PLACE), (told_maren(), chat_rows[-3:]))
-w2.player.mentor["chat"] = []
-with w2.operation("test", "her question again"):
-    w2.mentor_ask("first", "What brings you to Parth?")
-SPOKEN = '"I came south looking for honest work with the guild."'
-w2.turn(SPOKEN)
-check("...a spoken answer is what they told her, and in her fact sheet", any("honest work" in t for t in told_maren())
-      and "honest work" in mentor.facts(w2.player, PLACE), (told_maren(), w2.player.mentor.get("chat", [])[-3:]))
+mentor.set_stage(w2.player, "harvest")
 
 # ---- 8c. a word to Maren in a fight
 w2.player.mentor["chat"] = []
-with w2.operation("test", "her next question let go"):        # the spoken answer drew her next question; the fight's lines are not its answer
-    w2.store.clear_question()
 CHOICE[0] = {"kind": "talk", "target": ""}
 wolf = w2.world.bestiary["wolf"]
 w2.combat = CombatScene.begin(w2, wolf, [combat.fighter_from_creature(wolf, 1, "normal", "e0", name="wolf 1")], "Out of the hedge,")

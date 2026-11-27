@@ -1,34 +1,27 @@
 """(f833) A deed of the player's own typed at an open question lets the question go, by one rule in the turn, and each question says in
-data what such a line means (data/rules/questions.yaml deed). Found at doc 42's Phase 1 gate: Maren's lecture and her wait, and the
-stranger's question in the quest Orenna, took every line typed there as their answer, so "I walk to the market" got an answer from her
-and the walk never happened (in her wait for up to eight lines). The test of a deed of its own (f713: a line that opens on the player
-doing something and points back at nothing asked) was copied into two places, the sale's who-question and the clarify question.
-A kind's own claim on a line comes before the rule (claims_<kind>): at Maren's lecture and wait, a line that goes on, goes to her
-hall, names her, speaks, gestures or is about her subjects (joining, ranks, the board) is hers, read by the code's own tests.
+data what such a line means (data/rules/questions.yaml deed). Found at doc 42's Phase 1 gate: Maren's lecture and her wait (deleted with
+her questions, f860), and the stranger's question in the quest Orenna, took every line typed there as their answer, so "I walk to the
+market" got an answer and the walk never happened. The test of a deed of its own (f713: a line that opens on the player doing something
+and points back at nothing asked) was copied into two places, the sale's who-question and the clarify question. A kind's own claim on a
+line comes before the rule (claims_<kind>).
 Held here:
 - one test (engine/questions.py own_deed), called by both former copies, and the forms it knows, as they are: a line opening on "I" or
   "we" doing something ("I walk", "we head", "I'll check") is a deed; a bare command ("walk to the market", "go north", "look around")
   is not one, nor a line that points back ("I go there"), a question, or what the player thinks or is;
-- every on_answer_<kind> the scene defines has a row, every row a handler, a kind with stages a row for each stage the scene reads, and
-  a copy of the data with a row taken out, a row with no handler, a stage left out, a word that is neither, or a claim for a kind
-  that lets nothing go is a startup problem;
-- at each kind whose row lets a deed go, in a whole turn played as the game plays it, the deed is let go AND done in the same turn:
-  Maren's lecture and her wait (she says where to go and walks off, as she does when they walk out on her, once; no dropped line; she
-  is left waiting at "invite" and does not step in again at "first"; a member is not told to sign in, and she does not find them
-  again in the same turn, only on a later line), and the sale's who-question (the dropped line, once);
-- at her lecture, a deed she claims is hers as before: "I head inside to the guild hall" and "I go with her to the hall" take her
-  escort to the hall, "I'm ready, lead the way" her next piece; a bare command now lets it go (f846, below);
+- every on_answer_<kind> the scene defines has a row, every row a handler, and a copy of the data with a row taken out, a row with no
+  handler, a word that is neither, or a claim for a kind that lets nothing go is a startup problem;
+- at the sale's who-question, in a whole turn played as the game plays it, the deed is let go AND done in the same turn (the dropped
+  line, once);
 - the stranger's question in the quest Orenna keeps a deed as its answer: "I learned the name from an old priest" is how the name was
   come by, and nothing in the code tells such a line from a deed without the model;
-- the turn log's row says which question was let go and what then took the line;
-- at the same questions a line that is an answer or a question to her is taken as before ("Go on.", "What does rank F pay?");
+- the turn log's row says which question was let go;
 - at a kind whose row keeps a deed as its answer, the deed still reaches the handler: the fork ("I take the left fork" walks it;
   "I walk to the trading square" is asked again, as today);
 - the clarify question lets a deed go and keeps an answer, as before (f713), and its let-go is in the row too;
 - a question is the character's it was asked of where its data says so (the sale's actor): a second character's deed at the first's
   sale question is not let go by the rule but goes to the handler as before f833 (f822's own check: not the asker's, so it is let go
-  with the dropped line and read as new), no kind's claim or settling is reached for someone else's question, and the first
-  character's own deed still lets it go by the rule.
+  with the dropped line and read as new), no kind's claim is reached for someone else's question, and the first character's own
+  deed still lets it go by the rule.
 Run: python tools/sim/question_deed_833_test.py"""
 import copy
 import json
@@ -90,9 +83,6 @@ deed = Q.get("deed") or {}
 check("every on_answer_<kind> of the scene has a row in questions.yaml deed, and every row a handler", set(deed) == handlers,
       (sorted(handlers - set(deed)), sorted(set(deed) - handlers)))
 check("(the kinds read today: fifteen)", len(handlers) >= 15, sorted(handlers))
-stages = {n[len("mentor_stage_"):] for n in dir(WorldScene) if n.startswith("mentor_stage_")}
-check("Maren's kind has a row for each stage the scene reads", isinstance(deed.get("mentor"), dict) and set(deed["mentor"]) == stages,
-      (deed.get("mentor"), sorted(stages)))
 check("the data is clean at startup", questions.problems() == [], questions.problems())
 check("...and the startup check runs it", "_questions.problems()" in Path("engine/data_check.py").read_text(encoding="utf-8"))
 def broken(edit):
@@ -103,20 +93,15 @@ p = broken(lambda d: d.setdefault("deed", {}).pop("fork", None))
 check("a copy with the fork's row taken out is a startup problem naming it", "fork" in p, p)
 p = broken(lambda d: d.setdefault("deed", {}).__setitem__("riddle", "answer"))
 check("...and a row with no handler", "riddle" in p, p)
-p = broken(lambda d: d.setdefault("deed", {}).get("mentor", {}).pop("waiting", None) if isinstance(d.get("deed", {}).get("mentor"), dict) else None)
-check("...and a stage left out of Maren's row", "waiting" in p, p)
 p = broken(lambda d: d.setdefault("deed", {}).__setitem__("discard", "maybe"))
 check("...and a row that says neither answer nor let go", "discard" in p, p)
-p = broken(lambda d: d.setdefault("deed", {}).__setitem__("mentor", {k: "answer" for k in (d["deed"].get("mentor") or {})}))
-check("...and a claim (claims_mentor) for a kind whose row now lets nothing go", "claims_mentor" in p, p)
+p = broken(lambda d: d.setdefault("deed", {}).__setitem__("sale_buyer", "answer"))
+check("...and a claim (claims_sale_buyer) for a kind whose row now lets nothing go", "claims_sale_buyer" in p, p)
 p = broken(lambda d: d.pop("deed", None))
 check("...and no table at all: no kind has a default", "deed" in p, p)
-# (f846) the rows list what lets a question go; a deed of the player's own lets these go, and her first two only a going (its own test)
-check("the kinds this feature lets go, and Maren's first two kept as answers to a deed of no going",
-      "deed" in (deed.get("sale_buyer") or ()) and deed.get("orenna_name") == "answer"
-      and all("deed" in ((deed.get("mentor") or {}).get(s) or ()) for s in ("lecture", "waiting"))
-      and all("deed" not in ((deed.get("mentor") or {}).get(s) or ()) for s in ("first", "proof"))
-      and deed.get("fork") == "answer", deed)
+# (f846) the rows list what lets a question go; a deed of the player's own lets these go
+check("the kinds this feature lets go, and those that keep a deed as their answer",
+      "deed" in (deed.get("sale_buyer") or ()) and deed.get("orenna_name") == "answer" and deed.get("fork") == "answer", deed)
 
 
 # ---- the game as it plays a line
@@ -145,155 +130,6 @@ def play(ws, text):
     ws.play(text)
     return list(SAID), rows()[n:]
 
-
-def to_stage(ws, store, stage):
-    """Maren's meeting up to `stage`, answered as the f461 fixture's lecture set answers it."""
-    answers = ["I came looking for work", "I hunt for coin and found this lance in the fields", "no, not really", "ok", "ok", "ok"]
-    ws.mentor_intercept("I look around")
-    n = 0
-    while store.load_question() and (store.load_question()["data"].get("stage") != stage) and n < 20:
-        ws.handle(answers.pop(0) if answers else "ok")
-        n += 1
-    q = store.load_question()
-    return bool(q) and q["kind"] == "mentor" and q["data"].get("stage") == stage
-
-
-def her_lines(said):
-    return [t for k, s, t in said if k == "say" and s in (mentor.NAME, M["unnamed"])]
-
-
-LET_GO = ("I walk to the market", "I look around the square", "I go to the smithy", "I check my pack", "I attack the guard", "I leave",
-          "I go north", "I go to the market", "we go to the tavern", "I walk in the square", "I head on to the gate")
-HERS = ("I see.", "I understand.", "I think I get it", "I want to hear about ranks", "I have a question about the board",
-        "I ask her what rank F pays", "I ask Maren about the board", "I ask about the fee", "I tell her I'm ready", "I nod", "I shrug",
-        "I smile", "I wait for her to finish", "I thank her", "I say yes", "I follow her", "we go on", "I want to join",
-        "I'll join the guild", "I'll sign up", "I don't know", "I ask Maren what the board is", "I nod and wait")
-ESCORT = ("I head inside to the guild hall", "I go to the guild hall", "I go with her to the hall", "I go sign in with the clerk")
-for stage in ("lecture", "waiting"):
-    g, ws = game(f"question_deed_833_{stage}_hers", never_mentor=False)
-    store = g.store
-    check(f"(Maren's meeting reaches her {stage})", to_stage(ws, store, stage), store.load_question())
-    asked = store.load_question()
-    let = [l for l in HERS if questions.lets_go(asked, l, ws.acting, ws.claims_mentor)]
-    check(f"at her {stage}, talk, a gesture, her subjects and going on are hers by the turn's own rule (her claim): none let go",
-          not let, let)
-    let = [l for l in LET_GO if not questions.lets_go(asked, l, ws.acting, ws.claims_mentor)]
-    check(f"...and a deed of the player's own of another kind lets her {stage} go", not let, let)
-    EMBEDS = []
-    def spy_embed(**k):
-        EMBEDS.append(k.get("input"))
-        return {"embeddings": [[1.0, 0.0] for _ in (k.get("input") or [])]}
-    from llm import embed as _embed
-    _embed.reset()
-    held = simlib.stand_in(embed=spy_embed, name="a watched embedder")
-    _embed.whole("a line", ["her subjects"])
-    live = bool(EMBEDS)
-    EMBEDS.clear()
-    for l in HERS + LET_GO + ESCORT:
-        ws.claims_mentor(asked, l)
-    held()
-    _embed.reset()
-    check(f"...and her claim asks no embedder for any line of the table (a stand-in embedder, live: {live}, was never asked)",
-          live and not EMBEDS, (live, len(EMBEDS)))
-    g.close()
-    for line in ("I nod", "I ask about the fee", "I'll join the guild"):
-        g, ws = game(f"question_deed_833_{stage}_hers_play", never_mentor=False)
-        store = g.store
-        to_stage(ws, store, stage)
-        said, logged = play(ws, line)
-        check(f"at her {stage}, {line!r} played is hers: not let go, the player stays put", ws.player.location == "parth"
-              and any(r.get("handled_by") == "answer:mentor" for r in logged) and not any(r.get("let_go") for r in logged)
-              and mentor.stage(ws.player) != "invite", (ws.player.location, [(r.get("handled_by"), r.get("let_go")) for r in logged]))
-        g.close()
-    for line in LET_GO:
-        g, ws = game(f"question_deed_833_{stage}", never_mentor=False)
-        store = g.store
-        to_stage(ws, store, stage)
-        said, logged = play(ws, line)
-        q = store.load_question() or {}
-        check(f"at her {stage}, {line!r} is let go and done in the same turn (the plan ran: the trading square; north: the walk to the fork, "
-              "which asks its own road), none of hers stands, she waits at invite",
-              (ws.player.location == SQUARE and not q or q.get("kind") == "fork") and mentor.stage(ws.player) == "invite",
-              (ws.player.location, q, mentor.stage(ws.player)))
-        store.clear_question()
-        check("...she says where to go once and walks off once, and no dropped line on top",
-              len(her_lines(said)) == 1 and sum(1 for k, _, t in said if k == "narrate" and t == M["approach"]["leave"]) == 1
-              and not any(t in DROPPED for _, _, t in said), said)
-        check("...every row of the turn's log says her question was let go, beside what then took the line",
-              logged and all(r.get("let_go") == "mentor" and r.get("handled_by") for r in logged),
-              [(r.get("handled_by"), r.get("let_go")) for r in logged])
-        SAID.clear()
-        check("...and she does not step in again at first", ws.mentor_intercept("I look around") is False and mentor.stage(ws.player) == "invite"
-              and store.load_question() is None, (mentor.stage(ws.player), store.load_question()))
-        g.close()
-    for line in ESCORT:
-        g, ws = game(f"question_deed_833_{stage}_escort", never_mentor=False)
-        store = g.store
-        to_stage(ws, store, stage)
-        said, logged = play(ws, line)
-        check(f"at her {stage}, {line!r} is hers: her escort to the hall", ws.player.location == "guild_house"
-              and any(r.get("handled_by") == "answer:mentor" for r in logged) and not any(r.get("let_go") for r in logged),
-              (ws.player.location, mentor.stage(ws.player), [(r.get("handled_by"), r.get("let_go")) for r in logged]))
-        g.close()
-
-# at the same questions, an answer or a question to her is hers, as before
-g, ws = game("question_deed_833_answers", never_mentor=False)
-store = g.store
-check("(Maren's meeting reaches her lecture)", to_stage(ws, store, "lecture"))
-said, logged = play(ws, "Go on.")
-check("at her lecture, 'Go on.' is her answer: she goes on to her wait, and the player stays put",
-      ws.player.location == "parth" and (store.load_question() or {}).get("data", {}).get("stage") == "waiting"
-      and any(r.get("handled_by") == "answer:mentor" and not r.get("let_go") for r in logged),
-      (ws.player.location, store.load_question(), [(r.get("handled_by"), r.get("let_go")) for r in logged]))
-said, logged = play(ws, "What does rank F pay?")
-check("at her wait, 'What does rank F pay?' is hers to answer: not let go, the player stays put",
-      ws.player.location == "parth" and any(r.get("handled_by") == "answer:mentor" and not r.get("let_go") for r in logged)
-      and mentor.stage(ws.player) != "invite", (ws.player.location, mentor.stage(ws.player), [(r.get("handled_by"), r.get("let_go")) for r in logged]))
-g.close()
-
-# at her lecture, a line that is no deed of its own is hers as before f833: her next piece
-g, ws = game("question_deed_833_ready", never_mentor=False)
-store = g.store
-to_stage(ws, store, "lecture")
-said, logged = play(ws, "I'm ready, lead the way")
-check("at her lecture, \"I'm ready, lead the way\" is hers, as before: her next piece", ws.player.location == "parth"
-      and (store.load_question() or {}).get("data", {}).get("stage") == "waiting", (ws.player.location, store.load_question()))
-g.close()
-# (f833) THE KNOWN LIMIT was a bare command at her lecture taken as her answer. (f846) Changed knowingly, by the owner's "bare commands
-# should go through": the rows let a bare command go (tools/sim/question_lets_go_846_test.py holds every stage).
-g, ws = game("question_deed_833_bare", never_mentor=False)
-store = g.store
-check("(Maren's meeting reaches her lecture for a bare command)", to_stage(ws, store, "lecture"))
-said, logged = play(ws, "walk to the trading square")
-check("a bare command at her lecture lets it go and is done (f846)", ws.player.location == SQUARE
-      and any(r.get("let_go") == "mentor" for r in logged),
-      (ws.player.location, [(r.get("handled_by"), r.get("let_go")) for r in logged]))
-g.close()
-# (f833) THE KNOWN LIMIT, beside it: "I listen" and "I'm listening" open on the player's own doing and none of the code's own tests of talk
-# or gesture knows them, so they let her question go. A fix must change this check knowingly.
-g, ws = game("question_deed_833_listen", never_mentor=False)
-store = g.store
-to_stage(ws, store, "lecture")
-asked = store.load_question()
-check("\"I listen\" and \"I'm listening\" at her lecture let it go (the known limit)",
-      all(questions.lets_go(asked, l, ws.acting, ws.claims_mentor) for l in ("I listen", "I'm listening")))
-g.close()
-
-# a member of the guild at her lecture: walks off, is not told to sign in, and is found on a later line, never in the same turn
-g, ws = game("question_deed_833_member", never_mentor=False)
-store = g.store
-ws.player.guild_rank = "F"
-store.save_player(ws.player)
-check("(a member's meeting reaches her lecture)", to_stage(ws, store, "lecture"))
-said, logged = play(ws, "I walk to the trading square.")
-check("a member's deed at her lecture is done in the same turn", ws.player.location == SQUARE, ws.player.location)
-check("...she walks off, saying nothing of signing in, and does not find them again in that same turn",
-      not her_lines(said) and [t for k, _, t in said if k == "narrate" and t.startswith("Maren")] == []
-      and sum(1 for k, _, t in said if t == M["approach"]["leave"]) == 1 and mentor.stage(ws.player) == "invite", said)
-# (f859) the stage `invite` has no step of the tick any more: the next line no longer finds them there (row M7a)
-check("...and nothing of it is kept on her record: the input's own let go says which input it was", "left_at" not in ws.player.mentor,
-      ws.player.mentor)
-g.close()
 
 # ---- the sale's who-question
 g, ws = game("question_deed_833_sale")
@@ -325,7 +161,7 @@ g, ws = game("question_deed_833_second")
 store = g.store
 other = simlib.stood_beside(ws, "another")
 check("(a second character stands behind the scene's player_of)", ws.player_of("another") is other and ws.acting != "another")
-HANDLED, CLAIMED, SETTLED = [], [], []
+HANDLED, CLAIMED = [], []
 real_sale = type(ws).on_answer_sale_buyer
 ws.on_answer_sale_buyer = lambda asked, text: (HANDLED.append(text), real_sale(ws, asked, text))[1]
 def sale_question(actor_id):
@@ -345,15 +181,14 @@ sale_question(ws.acting)
 taken = ws.take_line(deed)
 check("the asker's own deed at their sale question is still let go by the rule, never reaching the handler", HANDLED == [] and taken is False
       and store.load_question() is None, (HANDLED, taken))
-ws.claims_mentor = lambda asked, text: (CLAIMED.append(text), False)[1]
-ws.on_let_go_mentor = lambda asked: (SETTLED.append(asked), False)[1]
-check("no kind's claim nor settling is asked for someone else's question (a staged kind carrying another's actor)",
-      questions.lets_go({"kind": "mentor", "data": {"stage": "lecture", "actor": "another"}}, deed, ws.acting, ws.claims_mentor) is False
+ws.claims_sale_buyer = lambda asked, text: (CLAIMED.append(text), False)[1]      # (f860) the sale's claim, her question's gone
+check("no kind's claim is asked for someone else's question (the sale's, carrying another's actor)",
+      questions.lets_go({"kind": "sale_buyer", "data": {"actor": "another"}}, deed, ws.acting, ws.claims_sale_buyer) is False
       and not CLAIMED, CLAIMED)
-store.save_question({"kind": "mentor", "question": "", "speaker": "", "turn": store.meta.turn, "data": {"stage": "lecture", "actor": "another"}})
-ws.on_answer_mentor = lambda asked, text: True
+sale_question("another")
 ws.take_line(deed)
-check("...and in the turn, someone else's question reaches neither", not CLAIMED and not SETTLED, (CLAIMED, SETTLED))
+check("...and in the turn, someone else's question reaches no claim", not CLAIMED, CLAIMED)
+del ws.claims_sale_buyer
 check("...while a question that says no one's is the rule's as before", questions.lets_go({"kind": "sale_buyer", "data": {}}, deed, ws.acting))
 # (f833) rule 8's own form: lets_go run for the second character, its id handed in (the id stood_beside made real)
 theirs = {"kind": "sale_buyer", "data": {"actor": "another"}}

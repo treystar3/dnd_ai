@@ -1,4 +1,4 @@
-"""People of the world talking to each other: Maren and the guild clerk at the register, and the party's hired companions among themselves.
+"""People of the world talking to each other: the party's hired companions among themselves.
 
 The engine decides when they talk and what brought it up, from the real state of the party and the place; the model writes the lines;
 the engine checks them. A temperament says how someone takes a thing, never what they talk about."""
@@ -7,13 +7,11 @@ from __future__ import annotations
 import random
 
 import config
-from engine import regard                                   # (f480)
 from engine import entities
-from engine import actor, banter, clock, money, mentor, pulse, quirks, voice_profile, weather
+from engine import actor, banter, clock, mentor, pulse, quirks, voice_profile, weather
 from engine import party as rules
 from llm.contracts import Exchange, PairDynamic
 from llm.gateway import generate, LLMError
-from npc.models import Memory
 from ui import console
 
 BN = banter.B
@@ -207,39 +205,6 @@ class BanterActions:
             return frame.before, after
         except LLMError:
             return "", ""
-
-    # ---------- Maren and the clerk ----------
-
-    def mentor_clerk_exchange(self, clerk) -> None:
-        """Maren and the clerk talk about signing the newcomer up. The clerk's manner decides how it goes: kindness is teased back,
-        rudeness is met with something drier and sharper. Maren uses the clerk's name, so the player learns it; her word counts for
-        something with the clerk."""
-        fee = money.words(mentor.G["joining_fee"])
-        from npc.life import promote
-        promote(clerk, self.store, self.world, self.catalog)        # (f299) the clerk becomes a person before Maren meets her: her personality sets how it goes
-        m = banter.manner(clerk)
-        console.debug(f"clerk exchange: {clerk.name} reads as {m}")
-        who = clerk.name or clerk.label(self.acting)
-        clerk_desc = (f"{clerk.description or 'the guild clerk'} Personality: {clerk.personality or 'businesslike'}. Voice: {clerk.voice or 'plain'}. "
-                      f"Mood lately: {clerk.mood or 'ordinary'}.")
-        people = {mentor.NAME: (mentor.chat_system_persona() + " " + " ".join(quirks.Q["maren"]["blueprint"]),
-                                f"Maren Holt, an A-rank adventurer. She has known {who} for years and calls them by name."),
-                  who: f"The guild clerk, {who}. {clerk_desc}"}
-        sit = BN["clerk"]["situation"].format(fee=fee) + " " + BN["clerk"]["manner"][m]
-        recent = {mentor.NAME: [t for w, t in self.player_of(self.acting).mentor.get("chat", []) if w == "Maren"]}
-        lines = self.exchange(people, sit, [fee, sit], tuple(BN["clerk"]["lines"]), recent=recent,
-                              holders={mentor.NAME: self.player_of(self.acting).mentor},
-                              labelled=() if clerk.name else (who,))      # (f848) a clerk with no name is shown, and called, by a label
-        if not lines:
-            lines = [(mentor.NAME if k == "maren" else who, t) for k, t in banter.clerk_fallback(m, fee)]
-        self.show_exchange(lines)
-        day = clock.day(self.minutes)
-        clerk.memories.append(Memory(day=day, turn=self.store.meta.turn, text="Maren Holt brought a newcomer in to be signed into the register and spoke for them."))
-        regard.step(clerk, self.acting, BN["clerk"].get("vouch_trust", 10), cause="vouched for", minute=self.minutes)   # (f480)
-        seen = regard.meet(clerk, self.acting, self.minutes)
-        if clerk.name:
-            seen.name_known = True
-        self.store.save_npc(clerk)
 
     # ---------- the party among themselves ----------
 

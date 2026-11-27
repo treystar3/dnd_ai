@@ -1,6 +1,6 @@
 """(f461) No question is read inside a turn: the fence (engine/questions.py) makes any console.ask inside a turn a fault the turn
 survives, it stands over every input, and the ratchet is zero. (f859) Maren's meeting, which this test once held to a fixture as six
-questions, is one approach that holds none (tools/sim/approach_859_test.py); the fixture file is row M7b's to delete."""
+questions, is one approach that holds none (tools/sim/approach_859_test.py)."""
 import json
 import re
 import shutil
@@ -42,7 +42,7 @@ GAMES = []
 
 
 def fresh(save):
-    """The campaign the fixture was recorded on: seed 5, a warrior of the second seed, Parth at the eighteen-hundredth minute, Maren due."""
+    """A campaign of seed 5, a warrior of the second seed, Parth at the eighteen-hundredth minute, Maren due."""
     g = simlib.campaign(save, cls="warrior", seed=5, minutes=1800, turn=1, location="parth", never_mentor=False, char_seed=2)
     GAMES.append(g)
     st, w = g.store, g.scene
@@ -50,7 +50,6 @@ def fresh(save):
     w.narrate = lambda e, t="": None
     w.narrate_with = lambda *a, **k: None
     w.show_exits = lambda *a, **k: None
-    w.mentor_escort = lambda: SAID.append(["escort", "", ""])
     return st, w
 
 

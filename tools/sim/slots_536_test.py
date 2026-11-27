@@ -37,7 +37,7 @@ class Read(BaseModel):
 
 def req(text="hello"):
     return backend.ChatRequest(messages=[{"role": "system", "content": "sys"}, {"role": "user", "content": text}], schema=Read,
-                               sampling=sampling.resolve("stranger_read", 0.1).at(0), max_tokens=60)
+                               sampling=sampling.resolve("canon_check", 0.1).at(0), max_tokens=60)
 
 
 # ---- 1. the settings: the map, read and checked

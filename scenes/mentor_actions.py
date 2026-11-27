@@ -1,17 +1,15 @@
-"""The mentor in play: she comes over in Parth, finds out what you know of the guild, takes the player on a first contract, teaches
+"""The mentor in play: she comes over in Parth, takes the player on a first contract, teaches
 tracking and the fight, can be talked to throughout, and a troll that should not be there turns up. The rules and the state are in
 engine/mentor.py; the fixed words are in data/world/mentor.yaml. Her free answers come from the model with a locked fact sheet, so
 she can't invent a rule. The first hunt can't be lost: the player's health holds at 1."""
 from engine import entities
-from engine import actor, combat, encounters, inventory, mentor, money, pools, pulse, questions, regard, slots, voice_rules
+from engine import actor, combat, encounters, inventory, mentor, pools, pulse, regard, slots, voice_rules
 from npc import authored
 import config
 import re
 from llm.contracts import MentorLines, MentorReply, MentorSpeech
 from llm.gateway import LLMError, generate
 from ui import console
-
-JOIN_WORDS = re.compile(r"\b(fee|pay|sign|register|join|enrol|enroll|silver|coin|coins)\b")      # at the clerk's desk, the player's business
 
 M = mentor.M
 NAME = mentor.NAME
@@ -144,7 +142,7 @@ class MentorActions:
         mentor.remember_said(self.player_of(who or self.acting), " ".join(said), at=self.mentor_at())
 
     def mentor_speak(self, points: list[str], beat: str, must=(), reply_to: str = "", ends: str = "", ends_question: bool = False,
-                     ranks=None, who: str = "") -> bool:
+                     who: str = "") -> bool:
         """She says this in her own paragraphs, not line by line: the points are what to cover, the must lines are said word for word, and
         the engine checks the facts. True if the model's speech was used; False means nothing was said and the written lines should be."""
         if not getattr(config, "VOICED_MENTOR", True):
@@ -155,7 +153,7 @@ class MentorActions:
             r = generate("mentor_speech", mentor.speech_system(me),
                          mentor.speech_request(me, self.place.name, beat, points, list(must), (reply_to or "").strip(), ends, minute=self.minutes),
                          MentorSpeech, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1,
-                         validation_context={"material": points, "must": list(must), "ends_question": ends_question, "ranks": ranks})
+                         validation_context={"material": points, "must": list(must), "ends_question": ends_question})
         except LLMError:
             return False
         self.mentor_show("\n\n".join(r.paragraphs), reply_to, who=who)
@@ -208,37 +206,6 @@ class MentorActions:
         from engine import pulse
         town = pulse.town_of(self.world, M["gate"]["place"])
         return town, {"name": mentor.NAME, "role": "A-rank adventurer", "place": self.where_name(town) if town else "", "line": mentor.journal_text(me)}
-
-    def mentor_look(self, interrupt: bool, said: str = "") -> None:
-        """She notices the player and crosses to them. The narrator describes it from the facts about her; if the model fails or leaves out what
-        matters (the sword, the crest), the written passage is used instead."""
-        A = M["approach"]
-        text = ""
-        if getattr(config, "VOICED_MENTOR", True):
-            from llm.contracts import Narration
-            from scenes import world_prompts as wp
-            from scenes.voice import fresh
-            event = A["look_event"] + (" " + A["look_interrupt"] if interrupt else "")
-            try:
-                self.flush(self.last_text)
-                r = fresh("narrate", wp.NARRATOR_SYSTEM,
-                          wp.narration_request(self.time_label(), self.place, self.people_view(), event, (said or "").strip(), self.recent_narration, self.gear_line(),
-                                               self.store.load_place(self.player.location).marks,
-                                               exemplars=self.exemplars("narration"), in_view=self.in_view()),     # (f700)
-                          Narration, self.recent_narration)
-                text = r.text.strip()
-            except LLMError:
-                text = ""
-            low = text.lower()
-            if not (text and "greatsword" in low and ("crest" in low or "badge" in low) and " a " in f" {low} " and "maren" not in low):
-                text = ""
-        if text:
-            self.mentor_narrate(text)
-            self.remember_narration(text)
-            return
-        self.mentor_narrate(A["narrate"])
-        if interrupt:
-            console.narrate(A["interrupt"])
 
     def mentor_person(self):
         """She as one of the people here while the lesson runs (she is not an NPC of the world yet): (label, description, what she is doing) or None."""
@@ -645,338 +612,6 @@ class MentorActions:
         told.append(me.location)
         self.mentor_say(mentor.line_from(me, M["board_step"]["waiting"], self.minutes), who=who,
                         beat="the player has not yet taken the wolf hunt from the board; nudge them to do so")
-
-    def mentor_intercept(self, text: str) -> bool:
-        """The first thing the player does in Parth: she steps into their path and whatever they meant to do waits. True if she did."""
-        if text.lstrip().startswith(("#", "/")) or self.combat or self.player.delve or mentor.stage(self.player):
-            return False
-        asked = self.store.load_question() or {}
-        if asked.get("kind") == "mentor" and (asked.get("data") or {}).get("actor", self.acting) == self.acting:
-            return False                                     # (f846) her question to this character stands: she is there already
-        if self.partner or not self.mentor_in_town() or not mentor.may_appear(self.player, self.minutes, self.player.location, self.place.parent):
-            return False
-        self.mentor_approach(interrupt=True, said=text)
-        return True
-
-    def mentor_approach(self, interrupt: bool = False, said: str = "") -> None:
-        """(f461) She steps over and asks what brings them to Parth, and the question ends the line. The meeting goes on from answer to
-        answer (on_answer_mentor: the stages first, proof, know, sure, lecture and waiting), each of her questions ending the line it is
-        asked in, until she walks them to the hall (mentor_escort) or lets them go. Her words at every stage are the ones the meeting had
-        when it read the keyboard in the middle of a turn (f273, f279, f276); only the turns are new, so a player can quit on any of her
-        questions and find it asked again when they come back, and a recording of the meeting is main inputs only."""
-        A = M["approach"]
-        self.mentor_look(interrupt, said)
-        self.mentor_say(A["ask_first"], beat="you have just walked up to an armed stranger with no guild badge, and you ask what brings them to Parth", )                     # her first words are spoken, in her colour, under her name
-        self.mentor_ask("first", A["ask_first"])
-
-    PROOF_QUESTION = "So tell me: where did you come by that, and what do you do for a living?"
-
-    def mentor_ask(self, stage: str, question, **data) -> None:
-        """(f461) One of her questions ends the line; the next line is its answer, read by on_answer_mentor at `stage`. The question is kept
-        under her label for the re-ask when a save opens on it (scenes/world.py run); "" when her last paragraph was the question."""
-        q = question if isinstance(question, str) else " ".join(str(x) for x in question)
-        self.ask_next("mentor", q, show=False, speaker=self.mentor_label(), stage=stage, actor=self.acting, **data)   # (f846) whose it is
-
-    def on_answer_mentor(self, asked: dict, text: str):
-        """(f461) The line after one of her questions is hers, whatever it says, as every line of the meeting was when it read the keyboard:
-        the stage it answers carries her on. True always: the meeting takes the line."""
-        d = asked["data"]
-        if d.get("actor", self.acting) != self.acting:          # (f846) her question to another character: theirs still, the line read as new
-            self.store.save_question({**asked, "data": {k: v for k, v in d.items() if k != "letting"}})
-            return False
-        row = questions.deed_row(asked)
-        leaves = questions.leaves_alone(text) if isinstance(row, list) and "deed" not in row else ""
-        if leaves:
-            self.store.clear_question()                     # (f846) a leaving said of her: she lets them by on the words
-            self.mentor_let_by(asked, self.acting)
-            self.let_go = "mentor"                          # (f846) her question went: the row says so
-            return leaves == "alone"                        # (f846) with a way after it, the line goes on to the turn and the going is tried
-        self.said_aloud(None, text or "")                        # (f825) what the answer said aloud, decided once for what she keeps
-        getattr(self, f"mentor_stage_{d['stage']}")((text or "").strip(), d)
-        return True
-
-    def claims_mentor(self, asked: dict, text: str) -> bool:
-        """(f833) A line that opens on the player's own doing that is still hers, before the turn's rule lets her question go: going on,
-        going to her hall, her name, talk (PartyActions.SAYING, Listening.SPEAKING), a gesture (Listening.GESTURE), or her subjects
-        by their words (mentor.topics_by_words: joining, ranks, the board). The code's own word tests: no model, no embedder."""
-        low = " ".join((text or "").lower().split()).strip(" .!?,;:\"'")
-        if self.mentor_addressed(text, self.acting):
-            return True                                               # (f846) a line she is called in ("go to the market, Maren") is hers first
-        if re.search(r"\bfollow", low) or re.search(r"\bwith (?:you|her|me|us)\b", low):
-            return True                                               # (f846) following her, or going with her: on with her, hers
-        going, to_hall = self.mentor_going(text)
-        if going:                                                     # (f833) going is hers only to her hall, or on with her: never "I go north"
-            return to_hall or "go on" in low or (len(low.split()) <= 3 and low.endswith("go"))   # (f846) "Fine, go"
-        return (mentor.wants_to_go_on(text) or mentor.named(text) or bool(self.SAYING.match(low))
-                or bool(self.SPEAKING.search(text or "")) or bool(self.GESTURE.search(text or ""))
-                or bool(mentor.topics_by_words(text) & {"joining", "ranks", "board"}))
-
-    def on_let_go_mentor(self, asked: dict):
-        """(f833) A line that lets her question go (questions.yaml deed): she lets them go as she does when they walk out on her (_mentor_wait),
-        and the line is read in the same turn. A member is not told to get signed in: she only walks off, and finds them on a later line
-        (mentor_tick). (f846) At a stage whose row lets only a going and a command go (her first two, which ask what the player does): a
-        going is a walk-off (mentor_let_by); a command that goes nowhere ("check my pack") lets that line go only, and her question stands
-        for the next. False: no dropped line."""
-        row = questions.deed_row(asked)
-        first_two = isinstance(row, list) and "deed" not in row
-        self.store.save_question({**asked, "data": {**(asked.get("data") or {}), **({"letting": ""} if first_two else {})}})   # (f846) she stands
-        self.letting = {"text": self.last_text, "asked": asked, "at": self.player_of(self.acting).location}   # (f846) settled by the turn
-        return False
-
-    def settle_mentor(self, asked: dict, due: dict) -> bool:
-        """(f846) Her question let go, settled by the turn (scenes/world.py let_go_spent), inside the operation in hand. At her first two,
-        by what happened: the acting character stands in another place than the one she asked in, so she lets them by (mentor_let_by);
-        else nothing, and her question stands, asked again after the line (mentor_tick). From her third on she lets them go as when they
-        walk out on her (_mentor_wait, f833). True when settled."""
-        row = questions.deed_row(asked)
-        first_two = isinstance(row, list) and "deed" not in row
-        if first_two and self.player_of(self.acting).location == due.get("at"):
-            return False                                    # (f846) nobody left: she is still standing there
-        now = self.store.load_question() or {}
-        if now.get("kind") == "mentor" and (now.get("data") or {}).get("actor", self.acting) == self.acting:
-            self.store.clear_question()                     # (f846) hers, still standing; a question the line itself asked since is left
-        if first_two:
-            self.mentor_let_by(asked, self.acting)
-            return True
-        self._mentor_wait(M["approach"], say=not self.rank)
-        return True
-
-    def mentor_let_by(self, asked: dict, who: str) -> None:
-        """(f846) The character `who` walked off at her first two questions (the owner, 2026-11-25: "she will stay a stranger", and she
-        does not stop them again): one line of narration (mentor.yaml approach.let_by), nothing said by her, no name given. Her lesson is
-        over for them (stage done: no second stop, no lesson, no hunt with her), and the mark is in their own record for a later way back."""
-        me = self.player_of(who)
-        console.narrate(mentor.line_from(me, M["approach"]["let_by"], self.minutes))
-        me.mentor["walked_off"] = (asked.get("data") or {}).get("stage", "")
-        mentor.set_stage(me, "done")
-        if who == self.acting:
-            self.store.save_player(me)
-        else:
-            self.store.save_player(me, who)                  # (f846) another character's record, under their own id (f736)
-
-    def mentor_stage_first(self, answer: str, d: dict) -> None:
-        """What brings them to Parth: whatever they say, an armed stranger with no badge gets her cold, pointed question first (f273)."""
-        A = M["approach"]
-        c = self.player.character
-        if answer:
-            mentor.remember_chat(self.player, answer, "")
-        from engine import items
-        weapon = c.equipment.get("main_hand")
-        wname = items.base_of(weapon).name.lower() if weapon else ""
-        gear = A["info_weapon"].format(weapon=wname) if weapon else A["info_no_weapon"]
-        beat_p = "you are sizing up an armed stranger; you are cold and guarded, giving nothing away, and whatever they said about why they are in Parth has not yet shown you whether they are a bandit"
-        probe = [gear, *(A["info_probe_badged"] if self.rank else A["info_probe_unbadged"])]
-        if not self.mentor_speak(probe, beat_p, reply_to=answer, ends_question=True, ends="the last paragraph asks the one pointed question"):
-            self.mentor_say(A["speech_unbadged"][2:4] if not self.rank else A["speech_badged"], self.PROOF_QUESTION, reply_to=answer, beat=beat_p)
-        self.mentor_ask("proof", self.PROOF_QUESTION, pressed=0)
-
-    def mentor_stage_proof(self, proof: str, d: dict) -> None:
-        """Where they came by the weapon and what they do. A question back, a hostile word or nothing at all is no answer: still cold, she
-        presses, up to three times (f279); then, or on an answer that settles her, the cold goes out of her (mentor_thaw)."""
-        A = M["approach"]
-        if proof:
-            mentor.remember_chat(self.player, proof, "")
-        pressed = d.get("pressed", 0)
-        if pressed < 3:
-            if mentor.asks_back(proof):                         # (f846) a question back only when the whole line asks
-                beat_q = "the stranger answered your question with a question of their own; you are still cold: give them a word or two, no name and nothing about yourself, and put your question to them again"
-                if not self.mentor_speak(A["info_probe_question"], beat_q, reply_to=proof, ends_question=True, ends="the last paragraph puts your question again"):
-                    self.mentor_say("Someone who asks the questions in this town. I asked first: where did you come by that, and what do you do?", beat=beat_q, reply_to=proof)
-                return self.mentor_ask("proof", self.PROOF_QUESTION, pressed=pressed + 1)
-            if self.mentor_read(proof)[1] or not proof:
-                beat_q = "the stranger's answer did not settle you; still cold, press them once more"
-                if not self.mentor_speak(A["info_probe_again"], beat_q, reply_to=proof, ends_question=True, ends="the last paragraph presses them once more"):
-                    self.mentor_say("That is not much of an answer. Are you a bandit, or not?", beat=beat_q, reply_to=proof)
-                return self.mentor_ask("proof", self.PROOF_QUESTION, pressed=pressed + 1)
-        self.mentor_thaw(proof)
-
-    def mentor_thaw(self, proof: str) -> None:
-        """Satisfied they are no bandit: the cold goes out of her, she gives her name, and asks how well they know the guild."""
-        A = M["approach"]
-        c = self.player.character
-        from engine import items
-        weapon = c.equipment.get("main_hand")
-        if weapon:
-            weapon_line = mentor.text(A["weapon_line"]).format(weapon=items.base_of(weapon).name.lower())     # "a lute", not "a crude ash lute"
-        else:
-            weapon_line = mentor.text(A["no_weapon_line"])
-        beat_a = ("the stranger has answered you and you are satisfied they are no bandit; the cold goes out of you, you react to what they said with your dry warmth, introduce yourself, and ask how well they know the guild")
-        info = [*(A["info_thaw_badged"] if self.rank else A["info_thaw_unbadged"]), A["info_ask_know"]]
-        self.player.mentor["introduced"] = True                 # from here her lines carry her name (f273)
-        if not self.mentor_speak(info, beat_a, reply_to=proof, ends_question=True, ends="the last paragraph asks how well they know the guild (its ranks and the contract board)"):
-            intro = [line.format(weapon_line=weapon_line) for line in A["speech_intro"] if line.strip() != "{weapon_line}" or weapon_line]
-            badge = A["speech_badged"] if self.rank else A["speech_unbadged"]
-            self.mentor_say(intro, badge, A["ask_know"], reply_to=proof, beat=beat_a)
-        self.store.save_player(self.player)
-        self.mentor_ask("know", A["ask_know"])
-
-    def mentor_stage_know(self, know: str, d: dict) -> None:
-        """How new they are to the guild: a yes is checked once more; anything else gets the walkthrough."""
-        A = M["approach"]
-        if know:
-            mentor.remember_chat(self.player, know, "")
-        if mentor.says_yes(know):
-            self.mentor_say(A["ask_sure"], beat="they say they know the guild; you check once more", reply_to=know)
-            return self.mentor_ask("sure", A["ask_sure"], know=know)
-        self.mentor_lecture_chunk(0, know)
-
-    def mentor_stage_sure(self, sure: str, d: dict) -> None:
-        """Two yeses skip the tutorial and she leaves them to it; a doubt after a yes gets the walkthrough all the same."""
-        A = M["approach"]
-        if sure:
-            mentor.remember_chat(self.player, sure, "")
-        if mentor.says_yes(sure):
-            self.mentor_say(A["skip_leave"], beat="they know the guild, so you wish them well and leave them to it", reply_to=sure)
-            self.mentor_narrate(A["skip_narrate"])
-            self.player.mentor["skipped"] = True
-            mentor.set_stage(self.player, "done")
-            self.store.save_player(self.player)
-            return
-        self.mentor_lecture_chunk(0, d.get("know", sure))
-
-    HOSTILE = r"\b(i am|i'm|im|yes)\b.*\bbandit|\brob(bed|bing)?\b|\bkill you\b|\bmind your own\b|\bnone of your\b|\bsteal|\bthreat|\bshut up\b|\bget lost\b|\bback off\b"
-
-    def mentor_read(self, said: str) -> tuple[bool, bool]:
-        """(settled, hostile): does what the stranger said put her at ease, and is it hostile. The model reads it; if it cannot, a plain
-        fallback: hostile words are hostile, a word or two is not an answer, anything else settles her."""
-        said = (said or "").strip()
-        if not said:
-            return False, False
-        if getattr(config, "VOICED_MENTOR", True):
-            from llm.contracts import StrangerRead
-            try:
-                r = generate("stranger_read", M["approach"]["read_system"], f'MAREN ASKED: what brings you to Parth, and what do you do?\nTHE STRANGER SAID: "{said[:300]}"',
-                             StrangerRead, temperature=0.1, max_tokens=60, retries=1)
-                return (r.settled and not r.hostile), r.hostile
-            except LLMError:
-                pass
-        hostile = bool(re.search(self.HOSTILE, said.lower()))
-        return (not hostile and len(said.split()) > 2), hostile
-
-    def mentor_lecture_steps(self) -> list:
-        """The guild, a piece at a time: (facts, beat, must, ends) for each piece. (f302) The board is shown at the hall itself (board_step),
-        not lectured on in the street; (f294) joining is no lesson of its own: she takes them to sign in."""
-        A = M["approach"]
-        return [([*A["info_chunk_ranks"], A["lesson_ranks"]], "you tell a newcomer, warmly, how the guild's ranks go", [], A["info_chunk_after"])]
-
-    def mentor_lecture_chunk(self, k: int, reply: str) -> None:
-        """(f461) Piece k of the lecture, in her words, ending the line on her question (mentor_stage_lecture reads the answer); past the
-        last piece, the closing: she will take them to the hall and help them get registered, and they may ask anything first, and she
-        waits (mentor_stage_waiting). The ranks are checked rank by rank (engine/mentor.py check_speech ranks:) rather than recited word
-        for word (f275)."""
-        A = M["approach"]
-        steps = self.mentor_lecture_steps()
-        if k < len(steps):
-            facts, beat, must, ends = steps[k]
-            flat = [str(x) for part in facts for x in ([part] if isinstance(part, str) else part) if str(x).strip()]
-            if not self.mentor_speak(flat, beat, must=must, reply_to=reply, ends=ends):
-                self.mentor_say(*facts, reply_to=reply, beat=beat)
-            return self.mentor_ask("lecture", "", k=k)
-        fee = money.words(mentor.G["joining_fee"])
-        flat = [x.format(fee=fee) for x in (A["info_chunk_end"] if not self.rank else A["info_chunk_end_member"])]
-        if not self.mentor_speak(flat, "you have finished explaining the guild; you will take them to the hall and help them get registered, and they may ask you anything first",
-                                 must=[fee] if not self.rank else [], reply_to=reply,
-                                 ends="invites questions; it does not tell them what to say or type"):
-            self.mentor_say(M["guild_talk"]["ask_anything"].format(fee=fee) if not self.rank else flat, beat="you have finished explaining the guild and will take them to the hall", reply_to=reply)
-        self.mentor_ask("waiting", "", tries=0)
-
-    def mentor_stage_lecture(self, text: str, d: dict) -> None:
-        """The answer to a piece of the lecture: 'go on' and the like take the next piece; a question is answered before she goes on (f270);
-        anything else (a nod, a remark, a move) is answered inside the next piece (f276); a line that means they are making for the hall
-        cuts the rest short, and she goes with them."""
-        k = d.get("k", 0)
-        if text:
-            mentor.remember_chat(self.player, text, "")
-        if mentor.wants_to_go_on(text):
-            return self.mentor_lecture_chunk(k + 1, "")
-        if mentor.is_question(text):
-            if self.mentor_talk(text):
-                return self.mentor_escort()
-            return self.mentor_lecture_chunk(k + 1, "")
-        if self.mentor_talk_means_go(text):
-            return self.mentor_escort()
-        self.mentor_lecture_chunk(k + 1, text)
-
-    def mentor_stage_waiting(self, text: str, d: dict) -> None:
-        """The lesson has run its course and she waits for them to ask, or to make a move (f276): 'go on', or a line that means they are
-        ready, takes them to the hall; a question or a remark she answers in her own voice (f270), up to eight lines, then she takes them."""
-        tries = d.get("tries", 0) + 1
-        if mentor.wants_to_go_on(text) or self.mentor_goes_to_hall(text) or self.mentor_talk(text) or tries >= 8:   # (f833) her hall, as claimed
-            return self.mentor_escort()
-        self.mentor_ask("waiting", "", tries=tries)
-
-    READY_WORDS = r"step|let'?s go|lets go|get going|i'?m ready|lead the way|take me"   # (f846) her own beside GO_WORDS, f833's "step" kept
-    HALL_WORDS = r"inside|hall|guild|clerk|register|sign"        # (f833) the hall's own words, apart from the filler (in, on, go) below
-
-    def mentor_talk_means_go(self, text: str) -> bool:
-        """Does this line, said while she is explaining the guild, mean they are making for the hall? (f488) No second whole call to read
-        it: anything else she answers (mentor_lecture_chunk), as one call does. (f846) By f833's test alone (mentor_goes_to_hall): a going
-        word with the hall's own words or name; "go to the market" never took to her hall."""
-        return self.mentor_goes_to_hall(text)
-
-    def mentor_going(self, text: str) -> tuple[bool, bool]:
-        """(f833) (a line of going, going to her hall): a going word; and the hall's own words or the hall's name (the gate place's guild hall)."""
-        import re as _re
-        from engine import candidates
-        low = (text or "").lower()
-        from engine import actions
-        if not (actions.GO_WORDS.search(low) or _re.search(rf"\b({self.READY_WORDS})\b", low)):    # (f846) the one list of going words
-            return False, False
-        hall = self.world.places.get(mentor.hall_of(self.world) or "")
-        return True, bool(_re.search(rf"\b({self.HALL_WORDS})\b", low)) or (hall is not None and candidates.names_in(low, hall.name))
-
-    def mentor_goes_to_hall(self, text: str) -> bool:
-        """(f833) Plainly going to her hall (mentor_going)."""
-        return self.mentor_going(text)[1]
-
-    def mentor_escort(self) -> None:
-        """She walks them to the guild hall herself, sees them signed into the register, and shows them the board there."""
-        from llm.contracts import ActionIntent
-        E = M["escort"]
-        A = M["approach"]
-        G = mentor.G
-        was_member = bool(self.rank)
-        self.mentor_say(E["member_say"] if was_member else E["say"], beat="you say you will walk them to the guild hall yourself")
-        hall = mentor.hall_of(self.world)
-        found = self.world.path(self.player.location, hall) if hall else None
-        if not found:
-            self._mentor_wait(A)
-            return
-        console.narrate(E["walk"].strip())
-        self.advance_quiet(max(1, found[1]))
-        self.enter(hall)
-        self.narrate(f"The player walks into {self.place.name} with Maren Holt, a broad woman in plate with a greatsword on her back, at their "
-                     "side. Describe the hall and the people in it. Maren does not speak in this passage.")
-        if not self.rank:
-            if not self.clerk_here():
-                self.mentor_say(E["closed"], beat="the guild hall clerk is not in, so you tell them to come back when it is open and sign in then")
-                self._mentor_wait(A, say=False)
-                return
-            if self.player.character.coins < G["joining_fee"]:
-                self.mentor_say(E["short"], beat="they cannot afford the joining fee, so you tell them to earn it and come back")
-                self._mentor_wait(A, say=False)
-                return
-            clerk = self.clerk_here()
-            self.mentor_clerk_exchange(clerk)
-            from engine import banter as _bn
-            manner = {"warm": "the clerk was kind to them", "cold": "the clerk was cold and rude to them and you put the clerk in their place",
-                      "neutral": "the clerk was businesslike"}[_bn.manner(clerk)]
-            fee = money.words(G["joining_fee"])
-            beat = f"{manner}; now the register is out and you turn to the newcomer: it is their turn to pay the fee of {fee} and sign, and they may ask you anything first"
-            if not self.mentor_speak([E["your_turn"].format(fee=fee)], beat, must=[fee]):
-                self.mentor_say(E["your_turn"].format(fee=fee), beat=beat)
-            mentor.set_stage(self.player, "sign")         # (f271) the player pays and signs themselves, or asks first; mentor_tick carries on
-            self.store.save_player(self.player)
-            return
-        self.mentor_joined(announce=False, lead=[] if was_member else M["joined"]["speech"][0])
-
-    def _mentor_wait(self, A, say: bool = True) -> None:
-        """Could not do it today: she says where to go and waits in town."""
-        if say:
-            self.mentor_say(A["close"], beat="you tell them where to go to sign in at the guild hall, and that you will wait")
-        console.narrate(A["leave"])
-        mentor.set_stage(self.player, "invite")
-        self.store.save_player(self.player)
 
     def mentor_spoken_to(self, text: str, who: str, forms: bool = True) -> bool:
         """(f840) Is the line of the character `who` hers to take ahead of the reader? She is with them (mentor_with), it is said to her

@@ -46,7 +46,6 @@ tasks:
   camp_intent:              {need: required, answer_tokens: 60}
   lesson_want:              {need: required, answer_tokens: 60}
   work_offer_read:          {need: required, answer_tokens: 50}
-  stranger_read:            {need: required, answer_tokens: 20}
   # ---- the outcome: what people say and what the world is asked to decide
   npc_conversation:         {need: required, answer_tokens: 120}
   npc_decide:               {need: required, answer_tokens: 80}      # (f725) the reading before they speak: a first estimate, to measure

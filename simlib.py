@@ -209,12 +209,6 @@ class Stub:
                 "first_wants": "to get a rise out of the other", "second_wants": "to see the other eats",
                 "first_thinks": f"thinks {b} fusses, and is secretly glad of it", "second_thinks": f"thinks {a} is kinder than he lets on"}
 
-    def a_StrangerRead(self, u, k):
-        said = u.split("THE STRANGER SAID:", 1)[-1].lower()
-        import re as _re
-        hostile = bool(_re.search(r"bandit|rob|kill you|mind your own|none of your|steal|threat", said))
-        return {"settled": not hostile and len(said.split()) > 3, "hostile": hostile}
-
     def a_MentorReply(self, u, k):
         return {"speech": "Keep your eyes on the ground and your hand near your weapon."}
 

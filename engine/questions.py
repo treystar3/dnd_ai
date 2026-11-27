@@ -11,9 +11,8 @@ meanwhile runs and leaves it standing. scenes/world.py handle() hands the next l
 handler returns True when the line was the answer (the turn is spent on it), False when it was not and the handler has said so in the
 world's words, None when it was not and nothing was said: then handle() lets the question go with one of the lines here (dropped), and
 either way the line is read as new. A question that needs a particular answer (a fork, a roll, the watch) is asked again instead, up to
-TRIES lines, and then its own default applies, as the loops it replaces did. (f461) Maren's meeting, which read seven answers in one turn,
-is stages of the same kind (scenes/mentor_actions.py on_answer_mentor), and fence() keeps every site honest: while a turn is open, any
-console.ask that is not the game loop's own raises AskedInsideTurn, so the turn rolls back and the fault is in logs/crash.log.
+TRIES lines, and then its own default applies, as the loops it replaces did. (f461) fence() keeps every site honest: while a turn is
+open, any console.ask that is not the game loop's own raises AskedInsideTurn, so the turn rolls back and the fault is in logs/crash.log.
 
 The words that count as yes or no, TRIES and the dropped lines are in data/rules/questions.yaml, checked at startup (problems)."""
 from __future__ import annotations
@@ -63,7 +62,7 @@ def own_deed(text: str) -> bool:
     return bool(actions.first_person_action(text) and not candidates.points_back(text))
 
 
-LETS_GO = ("command", "deed", "going")           # (f846) what a question's row may say lets it go (questions.yaml deed)
+LETS_GO = ("command", "deed")                   # (f846) what a question's row may say lets it go (questions.yaml deed)
 HERE_WORDS = frozenset(Q.get("command_words_here") or [])     # (f846) the words f846 added: the hire's test takes them only anchored
 _WORDS = "|".join(re.escape(w) for w in sorted([*(Q.get("command_words") or []), *HERE_WORDS], key=len, reverse=True)) or "(?!x)x"
 COMMAND = re.compile(rf"^\s*(?:please\s+)?({_WORDS})\b(?!,)")      # (f846) a bare command's opening word, the hire's test's too
@@ -81,8 +80,8 @@ PREPS = _alt(Q.get("preps"))                     # (f846) questions.yaml preps
 
 
 def asks(sentence: str) -> bool:
-    """(f846) The one reading of a question: a sentence asks when it holds a "?" or opens on a word that asks. A line answers a question
-    back when every sentence asks (mentor.asks_back); a line in which any sentence asks lets no question go (it is said to the asker)."""
+    """(f846) The one reading of a question: a sentence asks when it holds a "?" or opens on a word that asks. A line in which any
+    sentence asks lets no question go (it is said to the asker)."""
     low = (sentence or "").strip().lower()
     return "?" in low or low.startswith(ASKS)
 
@@ -221,108 +220,14 @@ def moving(piece: str) -> bool:
     return bool(actions.GO_WORDS.match(said[0]) or re.search(r"\b(?:and|then)\s+" + actions.GO_WORDS.pattern, said[1]))
 
 
-PARTICLES = r"(?:(?:on|off|out|over|up|down|back|straight|ahead|away)\s+)*"
-
-
-def _ends_at_way(clause: str, rest: str, here) -> bool:
-    """(f846) A going's words after its verb are its way and nothing more, compared whole as sale_named compares a name (the scene's
-    line_here): a way out's own words ("north", "out the north gate", "the north road"), or to, toward, into or for a place's whole name
-    other than here ("to the market"); the asker after it at most. A leaving with a way (a word of going, then one of going.away: "I walk
-    on toward the market") may name a second thing after the place ("and the notice board"). Anything else after the way (a time, a
-    season, a purpose, a reason, a second thing after a plain going) makes the line an answer."""
-    from engine import actions
-    said = told_now(clause)
-    verb = said[0] if said else ""
-    leaving = bool(re.match(rf"^(?:{_alt(GOING.get('away'))})\b", rest)) and (bool(actions.GO_WORDS.fullmatch(verb))
-                                                                          or verb in (GOING.get("verbs") or ()))
-    m = re.match(rf"^{PARTICLES}(?:(to|toward|towards|into|for)\s+)?(.*)$", rest)
-    lead, way = m.group(1), re.sub(rf"\s+(?:past|by)\s+(?:{_alt(GOING.get('asker'))})$", "", m.group(2).strip(" ,."))
-    if not way:
-        return False
-    if not lead:
-        return bool(here("exit", way))
-    if here("place", f"{lead} {way}"):
-        return True
-    second = re.fullmatch(r"(.+?)\s+and\s+the\s+[a-z']+(?:\s+[a-z']+)?", way) if leaving else None   # (f846) a leaving with a way may name a second thing
-    return bool(second and here("place", f"{lead} {second.group(1)}"))
-
-
-def _clause_ok(clause: str, subject: str, here) -> bool:
-    """(f846) One clause of a line she lets through: an anchored bare command, a going told now that ends at its way (the subject of the
-    sentence lent to a clause after "and" or a comma), or a gesture the engine's own list knows ("I nod")."""
-    if _one_command(clause, here):
-        return True
-    full = clause if re.match(r"^(?:i|we)\b", clause) or not subject else f"{subject} {clause}"
-    said = told_now(full)
-    if said and not habit(full) and not _toward_asker(full) and _ends_at_way(full, said[1], here):
-        return True
-    return bool(here("gesture", full))
-
-
-def _going_somewhere(p: str, here) -> bool:
-    """A sentence let through at her first two (R3): every clause of it (split at commas and at "and" before a verb) an anchored bare
-    command, a going told now that ends at its way (a way out, or a place other than here), or a gesture. "I go to the market and sell
-    furs", "I go to the temple, I'm a priest", "I head south in spring" are answers."""
-    if here is None:
-        return False
-    det = _alt(HABIT.get("determiners"))
-    clauses = [c.strip(" ,") for c in re.split(rf",|\band\b(?!\s+(?:{det})\b)", p) if c.strip(" ,")]
-    subj = re.match(r"^((?:i|we)(?:'m|'re|\s+am|\s+are)?)\b", p)
-    return bool(clauses) and all(_clause_ok(c, subj.group(1) if subj else "", here) for c in clauses)
-
-
-def through(text: str, here=None) -> str:
-    """(f846) At her first two, the line she lets go to the turn with her question kept: every sentence outside quotes (or what follows
-    its opener) an anchored bare command or a going to somewhere anchored, none asking. "going" when one sentence goes somewhere, else
-    "command"; "" for her answer ("Trading. I head to the market most days." is an answer: the going is typed alone). Whether she lets
-    the player by is the turn's outcome: they stand in another place (scenes/mentor_actions.py settle_mentor)."""
-    if (text or "").lstrip().startswith(("#", "/")) or _any_asks(text):
-        return ""
-    pieces = sentences(text)
-    if not pieces or not all(_going_somewhere(s, here) or (t and _going_somewhere(t, here)) for s, t in pieces):
-        return ""
-    return "command" if bare_command(text, here) else "going"
-
-
 def _past_asker(piece: str) -> bool:
     """(f846) A deed told now that goes past, by or around the asker, whatever the verb and whatever follows ("I brush past her toward
     the market")."""
     return bool(told_now(piece)) and bool(re.search(rf"\b(?:{_alt(GOING.get('past'))})\s+(?:{_alt(GOING.get('asker'))})\b", piece))
 
 
-def leaves_alone(text: str) -> str:
-    """(f846) A leaving with nowhere to go (questions.yaml going), the line's last sentence outside quotes told now, no habit, no
-    sentence asking: past, by or around the asker whatever the verb ("I shoulder past her"); keeping on ("I keep walking"); a word of
-    going then away, on, off or out ("I walk away", "I head off"); or a leaving word ("I leave.", "I turn and leave"); after it nothing,
-    or the asker. "I leave the fighting to others", "I walk away from fights", "I step out of the way" are answers. Past, by or around
-    the asker may have a way after it ("I shoulder past her toward the middle of town"): "way", the line then goes on to the turn;
-    else "alone", the line is spent on it; "" for none."""
-    from engine import actions
-    if (text or "").lstrip().startswith(("#", "/")) or _any_asks(text):
-        return ""
-    pieces = sentences(text)
-    if not pieces:
-        return ""
-    last = pieces[-1][1] or pieces[-1][0]
-    said = told_now(last)
-    if not said or habit(last):
-        return ""
-    verb, rest = said
-    asker = _alt(GOING.get("asker"))
-    whole = f"{verb} {rest}".strip()
-    going_ = rf"(?:{actions.GO_WORDS.pattern}|{_alt(GOING.get('verbs'))})"
-    lead = rf"(?:[a-z']+(?:\s+(?:{asker}))?\s+and\s+)?"
-    past = rf"(?:.+?\s+and\s+)?[a-z']+\s+(?:{_alt(GOING.get('past'))})\s+(?:{asker})"
-    if re.fullmatch(rf"{past}\s+(?:toward|towards|to|into|through)\b.*", whole):
-        return "way"                                 # (f846) said of her, with where to after it: she lets them by, the going is tried
-    return "alone" if (re.fullmatch(past, whole)
-                       or re.fullmatch(rf"(?:{_alt(GOING.get('keep'))})\s+[a-z]+ing", whole)
-                       or re.fullmatch(rf"{lead}{going_}\s+(?:{_alt(GOING.get('away'))})(?:\s+from\s+(?:{asker}))?", whole)
-                       or re.fullmatch(rf"{lead}(?:{_alt(GOING.get('leaves'))})(?:\s+(?:{asker}))?", whole)) else ""
-
-
 def own_deed_in(text: str, here=None) -> bool:
-    """(f846) Any deed of the player's own in the line, from her third stage on: f833's test (own_deed) a sentence at a time, outside
+    """(f846) Any deed of the player's own in the line: f833's test (own_deed) a sentence at a time, outside
     quotes, after an opener, its adverb set aside, never a habit and never to or with the asker; or a deed of going (moving: "I walk past
     her" points back at nothing asked, though "her" is in it). No sentence of the line asks."""
     from engine import candidates
@@ -342,22 +247,17 @@ def deed_row(asked: dict, data: dict | None = None):
 
 
 def letting(asked: dict, text: str, acting: str, claims=None, here=None) -> str:
-    """(f846) What in this line, typed by the character `acting`, lets the open question go, as its row says: at a row of "going" (her
-    first two) the line let through (through: "going" or "command", her question kept until the turn's outcome); else "deed" (any deed
-    of the player's own) or "command" (a bare command); "" for none. A line the kind claims as its answer first (`claims`) lets nothing
-    go. Never for a question whose data names another character (the sale's actor, her questions' actor). `here(what, words)`: the
-    scene's reading of what is here (a way out, a place, someone or something present, something carried)."""
+    """(f846) What in this line, typed by the character `acting`, lets the open question go, as its row says: "deed" (any deed of the
+    player's own) or "command" (a bare command); "" for none. A line the kind claims as its answer first (`claims`) lets nothing go.
+    Never for a question whose data names another character (the sale's actor, the wait's). `here(what, words)`: the scene's reading of
+    what is here (a way out, a place, someone or something present, something carried)."""
     who = ((asked or {}).get("data") or {}).get("actor")
     if who and who != acting:
         return ""
     row = deed_row(asked)
     things = set(row) if isinstance(row, list) else set()
-    if "going" in things:
-        found = through(text, here)
-        found = found if found == "going" or "command" in things else ""
-    else:
-        found = ("deed" if "deed" in things and own_deed_in(text, here) else "command" if "command" in things and bare_command(text, here)
-                 else "")
+    found = ("deed" if "deed" in things and own_deed_in(text, here) else "command" if "command" in things and bare_command(text, here)
+             else "")
     return "" if not found or (claims is not None and claims(asked, text)) else found
 
 
@@ -472,8 +372,7 @@ def _row_problem(row) -> str:
 def deed_problems(d: dict, scene=None) -> list[str]:
     """(f833) Every on_answer_<kind> the scene defines has a row in deed, and every row a handler; a kind whose handler reads stages
     (<kind>_stage_<stage> on the scene) has a row for each, and no other; every row says answer or (f846) lists what lets it go; a kind's
-    settling (on_let_go_<kind>) and its claim on a line as its answer (claims_<kind>) belong to a kind that lets something go. No default:
-    a kind with no row is a problem."""
+    claim on a line as its answer (claims_<kind>) belongs to a kind that lets something go. No default: a kind with no row is a problem."""
     if scene is None:
         from core.interrupts import Interrupt
         from engine import crashlog
@@ -505,25 +404,23 @@ def deed_problems(d: dict, scene=None) -> list[str]:
             words_ = [("", row)]
         bad += [f"questions.yaml deed {k}{' ' + s if s else ''}: {_row_problem(w)}" for s, w in words_ if _row_problem(w)]
     for n in names:
-        for head, what in (("on_let_go_", "settles a let go question of it"), ("claims_", "claims a line as its answer")):
-            if n.startswith(head):
-                k = n[len(head):]
-                row = rows.get(k)
-                if not any(isinstance(r, list) and r for r in (row.values() if isinstance(row, dict) else [row])):
-                    bad.append(f"questions.yaml deed {k}: the scene {what} ({n}) but its row never lets one go")
+        if n.startswith("claims_"):
+            k = n[len("claims_"):]
+            row = rows.get(k)
+            if not any(isinstance(r, list) and r for r in (row.values() if isinstance(row, dict) else [row])):
+                bad.append(f"questions.yaml deed {k}: the scene claims a line as its answer ({n}) but its row never lets one go")
     return bad
 
 
 def past_problems(gw: dict) -> list[str]:
-    """(f846) going.past_tense holds every verb the leaving governs (GO_WORDS' single words, going.verbs' base forms) with its past, so a
-    verb added to either list without its past stops the game: the reading of "told now" never falls behind them."""
+    """(f846) going.past_tense holds every verb of going (GO_WORDS' single words) with its past, so a verb added there without its past
+    stops the game: the reading of "told now" never falls behind them."""
     from engine import actions
     pt = gw.get("past_tense")
     if not isinstance(pt, dict):
         return ["questions.yaml going.past_tense: needs each governed verb with its past ({verb: past}, null for a word that is no verb)"]
     governed = {w for w in actions.GO_WORDS.pattern.removeprefix("\\b(").removesuffix(")\\b").split("|") if re.fullmatch(r"[a-z]+", w)
                 and not w.endswith("ing")}
-    governed |= {w for w in (gw.get("verbs") or []) if isinstance(w, str) and not w.endswith("s")}
     return [f"questions.yaml going.past_tense: no past for '{w}' (a verb the leaving reads)" for w in sorted(governed - set(pt))]
 
 
@@ -552,7 +449,7 @@ def problems(data: dict | None = None, scene=None) -> list[str]:
     elif len(set(cw)) != len(cw):
         bad.append("questions.yaml command_words: a word is there twice")
     gw = d.get("going")
-    for key in ("asker", "past", "leaves", "away", "keep", "toward", "closer", "verbs"):   # (f846) what a leaving is read by
+    for key in ("asker", "past", "toward", "closer"):              # (f846) what a deed toward or past the asker is read by
         ws_ = (gw or {}).get(key) if isinstance(gw, dict) else None
         if not isinstance(ws_, list) or not ws_ or not all(isinstance(w, str) and w.strip() and w == w.lower() for w in ws_):
             bad.append(f"questions.yaml going.{key}: needs a list of lowercase words")

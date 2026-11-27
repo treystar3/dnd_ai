@@ -16,8 +16,7 @@ dropped:
   - "All right, we'll leave that question."
 # (f833) What lets each question go, per kind and stage (engine/questions.py lets_go): `answer`, every line is its answer; or a list of
 # what lets it go, the line then read as new in the same turn. (f846) command: a bare command ("check my pack", "go north"); deed: any
-# deed of the player's own, a going among them ("I look around", "I walk past her"); going: a deed of going only, where the question
-# asks what the player does and "I mend things" is its answer (her first two). A line the kind claims as its answer comes first.
+# deed of the player's own, a going among them ("I look around", "I walk past her"). A line the kind claims as its answer comes first.
 deed:
   discard: answer
   give_wanted: answer
@@ -36,13 +35,6 @@ deed:
   wait_long: [command, deed]
   wait_hours: [command, deed]
   coin_for: [command, deed]
-  mentor:
-    first: [command, going]
-    proof: [command, going]
-    know: [command, deed]
-    sure: [command, deed]
-    lecture: [command, deed]
-    waiting: [command, deed]
 # (f846) The words a bare command opens on, one list read through one test (engine/questions.py command), not followed by a comma
 # ("look, ...") nor by "me" or "us". command_words: the hire's own, read by the hire's test of a line plainly not for the hire who spoke
 # last (scenes/party_actions.py not_to_them) as they stood; command_words_here: those f846 added, which the hire's test takes only where
@@ -68,23 +60,17 @@ habit:
   purposes: [for coin, for pay, for a living, for money, for work, for a drink]
   determiners: [the, a, an, my, our, your, his, her, their, its, this, that, these, those, some, any, "no", one, all, both, it, them, him,
                 me, us, you, myself, herself, himself, and, or, but, so, then, there, here]
-# (f846) A leaving with nowhere to go, at her first two (engine/questions.py leaves_alone): told in the present ("I walk", "I'm leaving";
-# never past, never "I'll"), and after the leaving word nothing, or the asker:
-#   asker:  how a line speaks of the one asking; going to or with them is no leaving ("I walk over to her", "I walk with her");
-#   past:   before the asker, a leaving whatever the verb ("I shoulder past her", "I step around her");
-#   leaves: words that are a leaving by themselves ("I leave", "I turn and leave");
-#   away:   after a word of going, a leaving ("I walk away", "I walk on", "I head off");
-#   keep:   before a word of going ("I keep walking");
+# (f846) A deed of the player's own read at a question (engine/questions.py own_deed_in, told_now): told in the present ("I walk",
+# "I'm leaving"; never past, never "I'll"), and how it stands to the one asking:
+#   asker:  how a line speaks of the one asking; going to or with them is no deed of its own ("I walk over to her", "I walk with her");
+#   past:   before the asker, a deed whatever the verb ("I shoulder past her", "I step around her");
 #   toward: before the asker, a going to or with them; closer: a going to them by itself ("I step closer");
-#   past_tense: each governed verb (GO_WORDS' and verbs' own) with its past, so a past is never read as a leaving now ("I left",
-#               "I walked past you"; null for a word of going that is no verb); the startup check holds it to both lists; any past
-#               of another verb beside them; words ending in -ed are past besides.
+#   past_tense: each verb of going (GO_WORDS' own) with its past, so a past is never read as a deed now ("I left", "I ran past
+#               her"; null for a word of going that is no verb); the startup check holds it to GO_WORDS; any past of another verb
+#               beside them; words ending in -ed are past besides.
 going:
   asker: [her, him, you, them]
   past: [past, by, around]
-  leaves: [leave, leaves, leaving, depart, departs, departing]
-  away: [away, "on", "off", out]
-  keep: [keep, keeps, keep on, carry on, carries on]
   toward: [to, toward, towards, over to, up to, with, beside, after, behind, at, near]
   closer: [closer, nearer]
   past_tense: {go: went, head: headed, move: moved, push: pushed, press: pressed, set: set, make: made, travel: travelled, walk: walked,
@@ -92,11 +78,10 @@ going:
                cross: crossed, onward: null, onwards: null, forward: null, step: stepped, stride: strode, stroll: strolled,
                wander: wandered, run: ran, storm: stormed, stalk: stalked, come: came, take: took, stand: stood, see: saw, meet: met,
                pass: passed}
-  verbs: [step, steps, stride, strides, stroll, strolls, wander, wanders, run, runs, storm, storms, stalk, stalks]   # beside GO_WORDS: "I run off"
 # (f844) The dropped lines that fit a question that is not yes or no (the wait's): one of these is read when such a question is let go.
 # (f845) Which questions those are, by kind: the line read when one of these is let go is drawn from dropped_open, chosen once by the
 # turn's rule (scenes/world.py take_line); every other kind asks a yes or a no and draws from dropped.
-open_questions: [coin_for, sale_buyer, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, mentor, orenna_name]
+open_questions: [coin_for, sale_buyer, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, orenna_name]
 dropped_open:
   - "Never mind the question, then."
   - "You let the question pass."

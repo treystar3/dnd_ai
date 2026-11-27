@@ -141,7 +141,7 @@ check("the source of a reading is named from what took the line, by the game's o
       and hour_run.reading_source("interpret", False, True) == "stand-in" and hour_run.reading_source("interpret", False, False) == "model"
       and hour_run.reading_source("interpret", True, True, given=False) == "stand-in" and hour_run.reading_source("fight", True, True, given=False) == "stand-in"
       and hour_run.reading_source("trial", True, True) == "intercept" and hour_run.reading_source("exit", False, False) == "intercept"
-      and hour_run.reading_source("answer:mentor", True, True) == "answer" and hour_run.reading_source("nothing", True, True) == "none", "")
+      and hour_run.reading_source("answer:fork", True, True) == "answer" and hour_run.reading_source("nothing", True, True) == "none", "")
 # (f859) her questions are gone: the way out east of Parth forks and asks which road; seed 722 walks to the fork with nothing on the road
 FORK_START = {"seed": 722, "tutorial": False, "facts": {"level": 1, "place": "south_fields"}}
 FORK_LINE = "I head out of town to the east."

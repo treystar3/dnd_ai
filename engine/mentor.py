@@ -97,31 +97,6 @@ def rank_lines() -> list[str]:
     return out
 
 
-def rank_table() -> list[tuple[str, int, int]]:
-    """(letter, level, contracts) for every rank that must be earned, from the guild's rules."""
-    return [(letter, int(r["requires"]["level"]), int(r["requires"]["completed"])) for letter, r in G["ranks"].items() if r.get("requires")]
-
-
-def check_ranks(text: str, table: list[tuple[str, int, int]]) -> str:
-    """Why a speech about the ranks has them wrong, or '': every rank is named, and the level and contract count that follow its letter
-    (within a few words) are the guild's own. Said her own way, but never wrong."""
-    words = re.findall(r"[A-Za-z0-9#']+", text)
-    for letter, level, contracts in table:
-        spots = [i for i, w in enumerate(words) if w == letter]
-        if not spots:
-            return f"you left out rank {letter}: it needs level {level} and {contracts} contracts"
-        ok = False
-        for i in spots:
-            window = {w.lower() for w in words[i + 1:i + 14]}
-            nums = {str(WORD_NUM[w]) if w in WORD_NUM else w for w in window}
-            if str(level) in nums and str(contracts) in nums:
-                ok = True
-                break
-        if not ok:
-            return f"rank {letter} is wrong or unclear: it needs level {level} and {contracts} contracts, said together right after the letter"
-    return ""
-
-
 def topic_text(topic: str) -> list[str]:
     if topic == "ranks":
         return [f"{M['approach']['topic_ranks_intro']}\n" + "; ".join(rank_lines()) + ".", M["approach"]["topic_ranks_outro"]]
@@ -145,28 +120,6 @@ def pick_topic(text: str) -> str:
         if words & set(keys):
             return topic
     return ""
-
-
-def is_question(text: str) -> bool:
-    """Is this line asking her something, rather than nodding along or saying what they do next? (f846) The line read as one sentence
-    by the one reading of a question (engine/questions.py asks): her lecture answers it first (f270)."""
-    from engine import questions
-    return questions.asks(text)
-
-
-def asks_back(text: str) -> bool:
-    """(f846) Does this line answer her question with a question of its own? Only when the whole line asks: every sentence of it, said
-    or told, asks (engine/questions.py asks); "Caravan guard and pit fights. Where's the board?" is an answer."""
-    from engine import addressing, questions
-    parts = addressing.clauses(text or "")
-    return all(questions.asks(p) for p in parts) if parts else questions.asks(text or "")
-
-
-def wants_to_go_on(text: str) -> bool:
-    """Plainly done: nothing said, 'go on', or a word or two of assent. Anything longer is read by the model (MentorReply.moves_on)."""
-    low = (text or "").strip().lower()
-    words = set(w.strip(".,!?'\"") for w in low.split())
-    return not low or "go on" in low or (len(words) <= 3 and bool(words & {"continue", "next", "done", "ready", "enough", "no", "nothing", "thanks", "ok", "okay", "skip", "go"}))
 
 
 def make_contract(now: int) -> dict:
@@ -311,17 +264,6 @@ def line_from(player, options: list[str], minute: int | None = None) -> str:
     n = said.get("_from", 0)
     said["_from"] = n + 1
     return slots.pick(slots.fit(options, player.character, minute), n, "mentor.yaml, a line said by line_from")
-
-
-YES_WORDS = {"yes", "yeah", "yep", "yup", "sure", "certain", "understand", "know", "do", "ok", "okay", "aye", "absolutely", "definitely", "totally"}
-NO_WORDS = {"no", "nope", "nah", "not", "dont", "don't", "unsure", "explain", "teach", "show", "tell", "learn", "little", "bit", "help", "maybe", "unclear"}
-
-
-def says_yes(text: str) -> bool:
-    """Is this a yes? Any doubt at all ('not really', 'sort of', 'I don't know') counts as no, so the walkthrough is the safe default."""
-    low = (text or "").lower().replace("n't", " not")
-    words = {w.strip(".,!?'\"*") for w in low.split()}
-    return bool(words & YES_WORDS) and not (words & NO_WORDS) and "sort of" not in low and "kind of" not in low
 
 
 _STOP = {"the", "and", "his", "her", "with", "small", "tall", "old", "young", "big", "little"}
@@ -848,10 +790,6 @@ def check_speech(paragraphs: list[str], ctx: dict) -> str:
         return "do not begin by saying your own name"
     if ctx.get("ends_question") and not paragraphs[-1].rstrip().endswith("?"):
         return "end with the question"
-    if ctx.get("ranks"):
-        why = check_ranks(whole, ctx["ranks"])
-        if why:
-            return why
     return ""
 
 

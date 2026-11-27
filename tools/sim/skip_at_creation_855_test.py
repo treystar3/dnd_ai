@@ -243,7 +243,8 @@ console.put("ask", lambda *a, **k: "quit")
 g = simlib.campaign(skipped_name, fresh=False)
 ws = g.scene
 ws.enter("parth")
-check("in Parth, she does not walk up to the character who skipped", ws.mentor_intercept("I look around") is False
+ws.mentor_tick()                                             # (f860) her approach is the tick's, at a turn's end
+check("in Parth, she does not walk up to the character who skipped", not ws.remarks and not any(n.id == "maren" for n in ws.present)
       and mentor.stage(ws.player) == "done" and ws.store.load_question() is None, (mentor.stage(ws.player), ws.store.load_question()))
 ws.enter("guild_house")
 board = ws.ensure_board()
@@ -262,9 +263,9 @@ g.close()
 g2 = simlib.campaign(plain_name, fresh=False)
 w2 = g2.scene
 w2.enter("parth")
-came = w2.mentor_intercept("I look around")
-check("a character who did not skip is approached as today: she steps up and her first question stands", came is True
-      and (w2.store.load_question() or {}).get("kind") == "mentor", (came, w2.store.load_question()))
+w2.mentor_tick()                                             # (f860) her approach is the tick's, at a turn's end
+check("a character who did not skip is approached as today: she comes over, and no question stands", mentor.stage(w2.player) == "met"
+      and any(n.id == "maren" for n in w2.present) and w2.store.load_question() is None, (mentor.stage(w2.player), w2.store.load_question()))
 g2.close()
 
 # ---- 4. the words: the startup check

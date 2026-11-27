@@ -2227,12 +2227,6 @@ class CanonCheck(BaseModel):
     which: int = 0
 
 
-class StrangerRead(BaseModel):
-    """Maren's read of what an armed stranger just said to her: does it settle her, or is it hostile."""
-    settled: bool                   # a plain, believable answer: they are a traveller or newcomer, not a bandit
-    hostile: bool = False           # a threat, an admission of banditry, or telling her to mind her own business
-
-
 def _one_off(a: str, b: str) -> bool:
     """One letter added, dropped or changed, or two side by side swapped (a misspelling, not another word)."""
     if a == b or abs(len(a) - len(b)) > 1:

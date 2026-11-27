@@ -762,10 +762,9 @@ class Arm:
         return "" if nxt is not None else "the script's last line is done"
 
     def prompt(self, asked: dict, answer, scripted: bool) -> dict:
-        """(f830) A question left open: its words (empty for one asked with no words of its own, inside a passage), the stage its data names
-        if any, and the last words shown, which is where such a question is."""
+        """(f830) A question left open: its words, its kind, and the last words shown, where it was asked."""
         shown = str(self.run.passage[-1] if self.run.passage else "")
-        return {"question": asked.get("question", ""), "kind": asked.get("kind", ""), "stage": (asked.get("data") or {}).get("stage", ""), "shown_last": shown[:300],
+        return {"question": asked.get("question", ""), "kind": asked.get("kind", ""), "shown_last": shown[:300],
                 "answer": answer, "scripted": scripted}
 
     def answered(self, arow: dict, logs: list, p: dict) -> None:

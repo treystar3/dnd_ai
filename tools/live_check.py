@@ -129,7 +129,6 @@ def timed(op, req, call):
 import simlib
 from engine import banter, mentor, quirks
 from engine import party as rules
-from npc.models import NPC
 from engine.session import CampaignSession
 from npc.traits import load_traits
 from scenes.banter_actions import BanterActions
@@ -412,15 +411,6 @@ def scenario(mode, title, fn, speakers_temper=None, maren_q=False, fixed=False):
             JUDGE_LATER.append((len(out) - 1, mode, title, run, spoken, (voices, selves), maren_q))
         out.append("")
 
-def clerk(personality, voice, mood="", name="Odo"):
-    n = NPC(id="clerk_live", name=name, people="human", role="guild_clerk", location="parth", personality=personality, voice=voice, mood=mood,
-            description="A tidy clerk behind a worn desk.", trust=50)
-    store.save_npc(n)
-    return n
-
-CLERKS = {"warm clerk": clerk("Kind, cheerful and welcoming to newcomers.", "Friendly and quick to smile."),
-          "cold clerk": clerk("Curt, dismissive and bored by newcomers.", "Clipped and rude.", "sour"),
-          "neutral clerk": clerk("Methodical and precise.", "Plain and businesslike.")}
 crew = [{"id": "h1", "name": "Bram Voss", "role": "fighter", "level": 3, "rank": "F", "permanent": True, "temper": ["blunt", "dry"], "blurb": "a scarred sellsword",
          "motive": "rank", "line": "will not strike a foe who has yielded", "bond": 20, "capped": True, "memories": [], "said": [], "talk": []},
         {"id": "h2", "name": "Isel Quill", "role": "priest", "level": 3, "rank": "F", "permanent": True, "temper": ["gentle", "devout"], "blurb": "a quiet healer of the old faith",
@@ -432,10 +422,6 @@ crew[0]["impression"] = "Thinks the player is green but does not pretend otherwi
 
 modes = ["independent", "continuity"] if args.mode == "both" else [args.mode]
 for mode in modes:
-    # Maren and the clerk
-    for label, c in CLERKS.items():
-        scenario(mode, f"Maren and the {label} at the register", lambda c=c: w.mentor_clerk_exchange(c))
-
     # the party: quiet road, hurt companion, after a hard fight, resting, with and without a relation line
     w.player.party = [dict(m) for m in crew]; w.player.party_mode = "with"
     live = w.player.party
@@ -583,11 +569,7 @@ for mode in modes:
                                     "what was in the cellar"))
     def _rock():
         w._banter_due = ""; w._banter_last = w.minutes
-        w.mentor_intercept = lambda t: False                # the check's game never met Maren: her first meeting would wait on the keyboard
-        try:
-            w.handle("I pick up a smooth grey rock from the side of the road and turn it over in my hand.")
-        finally:
-            del w.mentor_intercept
+        w.handle("I pick up a smooth grey rock from the side of the road and turn it over in my hand.")
     scenario(mode, "Three companions: the player picks up a rock - nobody should react", _rock)
     vary_to(1)
     out.append(f"- Bram's details: {live[0].get('details', [])}")
@@ -626,7 +608,6 @@ for mode in modes:
     for q in ("Why are you helping me?", "What is your rank?", "Are you worried about the wolves?", "Do you have family?"):
         scenario(mode, f"Maren in Parth answers: {q}", lambda q=q: w.mentor_talk(q), maren_q=True)
     scenario(mode, "Maren in Parth answers a rules question: how does hit chance work?", lambda: w.mentor_talk("How does hit chance work?"))
-    scenario(mode, "Maren in Parth: the walk to the hall", lambda: w.mentor_say(mentor.M["escort"]["say"], beat="you say you will walk them to the guild hall yourself"), fixed=True)
     w.mentor_with_you = orig_with
 
 MISSING = re.compile(r"\b(fail(ed|s)? to use|did not use|didn't use|does not use|doesn't use|without (using|any)|no (curse|oath)|lack(s|ed)?|never uses?)\b.*\b(curses?|oaths?|swear\w*|native|home tongue|tongue words?)\b", re.I)

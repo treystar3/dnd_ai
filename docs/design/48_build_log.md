@@ -741,3 +741,56 @@ from before f381; I left it.
 second two, the third one, the fourth none. The run of every test the change touches, after the last fix: 632 of 632. No
 full suite: the next checkpoint is after M10a. Goldens replayed unchanged and were re-blessed for the data hash alone
 (mentor.yaml, wording.yaml); each start save was brought on by migration 19 and no turn or call moved.
+
+## M7b, f860: the six questions, the reading of a stranger, the walk she led and the old approach's words are deleted
+
+**Landed.** A deletion: about 2,650 lines out, 180 in, across 57 files. Nothing a player meets changes; f859 had already
+shut every way in. Gone: the six questions' handlers and their rows in data/rules/questions.yaml; `stranger_read` (its
+contract, its rows in the budget, the audit log, sampling and the guard, the stand-in's answer, and its entry in
+prepared_470's list of model calls allowed inside a transaction, which shrinks by one); the walk to the hall and the
+clerk's exchange with its data; the old approach's text in data/world/mentor.yaml (138 lines); the yes and no word lists
+and `check_ranks` in engine/mentor.py; the parts of the questions' machinery only she used (`through`, `leaves_alone`,
+the "going" way of letting go, `going.leaves`, `away`, `keep`, `verbs`); the let-go protocol only she used (the actor's
+`letting` field, `let_go_spent`, `said_first`).
+
+**Kept, because something that stays reads it:** everything the sale's question and the waits use (`own_deed_in`,
+`_past_asker`, `told_now`, `moving`, `going.asker`, `past`, `toward`, `closer` and `past_tense` whole); `mentor_narrate`
+(one test of the method itself reads it; doc 48 does not name it); the five `approach.topic_*` keys her old answering
+call still reads at `board`, `hunt` and `harvest`; `knows_her_name`'s fallback for old saves; migration 19.
+
+**Tests.** tools/sim/questions_gone_860_test.py: the names, rows and keys are gone (14 of its checks failed on the tree
+before the deletion); a save at the version before 19 with an open question of hers opens with the question gone and a
+typed line read as what it says; the sale's question still lets go on a bare command and still claims its buyer; rule 8's
+second case on the sale's question; f859's play still passes unchanged. question_lets_go_846 keeps a 16-line sample of her
+old battery, played at the sale's question, for the shared machinery (commands, deeds, past the asker, toward the asker).
+The nine tests that used `stranger_read` as a convenient cheap task now use `canon_check`, the name alone changed.
+
+**Written lines added:** none.
+
+**Decisions made for the owner:**
+
+1. *The brief was wrong twice and the review caught both before anything was built.* The survey had marked `_past_asker`
+   and half the `going:` block as hers; the sale and the waits read them. And it had marked all of `approach` but one key
+   for deletion; her old answering call still reads five. As briefed, the deletion would have changed how the sale's
+   question reads a line and broken her answers at `board`.
+2. *Checks deleted in tests doc 48 does not name for this row,* only where the check called a deleted thing directly:
+   banter_test (the clerk exchange, `wants_to_go_on`), unsaid_825 (her question asked directly), prepared_party_488
+   (`mentor_talk_means_go`). skip_at_creation_855's two checks were re-pointed at the tick, not deleted: a skipped
+   character is still never approached.
+3. *`mentor_narrate` stays* with its one test.
+4. *The hour runner's record of an open question with no words* lost its `stage` field: only her lecture and waiting
+   stages ever set it.
+
+**Critical.** (a) `deed_row` and `deed_problems` in engine/questions.py still accept a row keyed by stage though no kind
+has stages now: dead generality, left because the brief did not name it. (b) tools/live_check.py lost its clerk scenarios
+and walk line and was only parsed, not run: it is a live-model tool. (c) data/world/mentor.yaml still carries the old
+flow's `chat`, `frame`, `board_step`, `joined` and lesson text; those go with M9, M10a and M18.
+(d) scenes/inventory_actions.py still reads the stage `sign`, which nothing can be in since migration 19: f859's leftover,
+not this row's, noted for a later cleanup.
+
+**Review and suite.** Brief: one review, four blocking faults, all in the brief's list of what to delete. Diff: one
+review, clean, with notes; four were fixed before the commit (a dead line in safety_test that doc 48 names, seven more
+lines in the sale's sample so the shared machinery keeps the kinds of line the old battery covered, one pin of her old
+answering call put back at `hunt`, the commit message's counts). The run of every test the change touches: 651 of 652,
+the one a count of sampling rows that had to fall by one; lowered, it passes. No full suite: the next checkpoint is after
+M10a. Goldens replayed unchanged and were re-blessed for the data hash alone.

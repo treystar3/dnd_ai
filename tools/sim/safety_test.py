@@ -46,7 +46,6 @@ WorldScene.take_line = _h
 check("a turn in which the model fails after a save is rolled back: nothing kept", ok is False and st.load_player().character.coins == coins0
       and CampaignStore.open_or_create("safety").meta.turn == turn0, (ok, st.load_player().character.coins, coins0))
 check("...and what the scene holds in memory is put back too", w.player.character.coins == coins0, w.player.character.coins)
-w.mentor_intercept = lambda t: False                  # a new game in Parth: Maren's first meeting would wait on the keyboard
 ok = w.turn("look around")
 check("an ordinary turn commits", ok and CampaignStore.open_or_create("safety").meta.turn > turn0, (ok, st.meta.turn))
 

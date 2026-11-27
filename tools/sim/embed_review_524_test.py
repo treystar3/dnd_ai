@@ -53,7 +53,7 @@ class Read(BaseModel):
 
 def chat():
     try:
-        backend.chat([{"role": "user", "content": "u"}], Read, sampling.resolve("stranger_read", 0.1).at(0), 40)
+        backend.chat([{"role": "user", "content": "u"}], Read, sampling.resolve("canon_check", 0.1).at(0), 40)
     except Exception as ex:
         return type(ex).__name__
     return "answered"

@@ -1228,33 +1228,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         stands = (self.store.load_question() or {}).get("kind") == self.let_go
         return {"kept": self.let_go} if stands else {"let_go": self.let_go}
 
-    def let_go_spent(self) -> None:
-        """(f846) A question the line let go, settled by the turn inside the operation in hand: an intercept's (took), and each step's,
-        before it and after it (run_step), so a line that is not taken, or a step that does not stand, leaves the question standing and
-        nothing said. Its on_let_go_<kind> keeps it standing and names it in `letting` (a field of the line, rolled back with it); its
-        settle_<kind>(asked, due) says whether it is settled now (her first two: only once the character stands somewhere else)."""
-        due = self.letting
-        if not due or due.get("text") != self.last_text:
-            return
-        settle = getattr(self, f"settle_{due['asked'].get('kind', '')}", None)
-        if settle is None or settle(due["asked"], due):
-            self.letting = None
-
-    def said_first(self, fn) -> None:
-        """(f846) What fn says, put before all the operation in hand has said so far: a question settled where an intercept took the line
-        is told before what took it."""
-        from engine import operation as _op
-        op = _op.current()
-        held, lines = (getattr(op, "held", None), getattr(op, "lines", None)) if op is not None else (None, None)
-        n, k = (len(held), len(lines)) if held is not None and lines is not None else (0, 0)
-        fn()
-        if held is not None and lines is not None and len(held) > n:
-            held[:] = held[n:] + held[:n]
-            lines[:] = lines[k:] + lines[:k]
-
     def line_here(self, what: str, words: str) -> bool:
-        """(f846) What a typed line's words name here, by the engine's own readings, for the question rule (engine/questions.py anchored,
-        leaving), of the acting character: `exit` a way out of here (engine/exits.py match); `place` a place the engine knows other than
+        """(f846) What a typed line's words name here, by the engine's own readings, for the question rule (engine/questions.py anchored),
+        of the acting character: `exit` a way out of here (engine/exits.py match); `place` a place the engine knows other than
         here (goes_to_place, or a building of this town by its kind, truth.yaml building_words); `present` someone here (mentor.addresses)
         or a thing lying here; `carried` a thing carried or worn (named as listening.said names one). Reads only."""
         from engine import exits, mapview, mentor as _mentor, truth
@@ -1284,10 +1260,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if what == "carried":
             c = me.character
             return any(said(_inv.label(i), low) for i in [*c.inventory, *[x for x in (c.equipment or {}).values() if x]])
-        if what == "gesture":                            # (f846) a lone gesture, whole: "I nod", "I nod politely", "I nod at her"
-            from scenes.listening import Listening
-            return bool(re.fullmatch(rf"(?:i|we)\s+(?:[a-z]+ly\s+)?(?:{Listening.GESTURE.pattern})(?:\s+(?:at|to)\s+(?:her|him|you|them))?"
-                                     rf"(?:\s+[a-z]+ly)?", low.strip(" .!"), re.I))
         return False
 
     def let_go_purpose(self, purpose) -> None:
@@ -1813,8 +1785,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if (away.location in self.world.places and away.location != self.player.location
                     and mapview.top_of(self.world, away.location) == mapview.top_of(self.world, self.player.location)
                     and not self.world.places[away.location].danger and away.away_until <= self.minutes):
-                self.asked_operation("action:go", text, lambda op: (self.travel_route(away.location, text),       # (f846) left her: settled here
-                                                                    self.said_first(self.let_go_spent)))
+                self.asked_operation("action:go", text, lambda op: self.travel_route(away.location, text))
                 if self.halted:
                     return
         npc = next((n for n in self.present if n.id == target_id), None)
@@ -2660,9 +2631,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def took(self, text: str, by: str) -> None:
         """An intercept took the line before the model saw it: logged under its name, and the turn passes. A question the world had
-        asked (f321) is spent too: the next line is not glued to a question the player has moved past. (f846) A question the line let go
-        is settled here, where the line is taken, and told before what took it."""
-        self.said_first(self.let_go_spent)
+        asked (f321) is spent too: the next line is not glued to a question the player has moved past."""
         self.handled(text, by)
         self.pending_clarify = None
         self.store.meta.turn += 1
@@ -2738,9 +2707,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if asked and asked.get("kind") != "clarify":                   # (f460) the world asked something last turn: this line answers it, before anything else reads it
             self.store.clear_question()
             claims = getattr(self, f"claims_{asked['kind']}", None)    # (f833) the kind's own claim on a line comes before the rule
-            if questions.lets_go(asked, text, self.acting, claims, self.line_here):   # (f833) where the row lets the line go: settled, read as new
-                settle = getattr(self, f"on_let_go_{asked['kind']}", None)
-                taken = settle(asked) if settle else None
+            if questions.lets_go(asked, text, self.acting, claims, self.line_here):   # (f833) where the row lets the line go: read as new
+                taken = None
             else:
                 handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
                 taken = handler(asked, text) if handler else None
@@ -2804,8 +2772,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         commissions and quests it touched, its time)."""
         intent = plan[i]
         text = getattr(self, "line_text", text) or text
-        if i == 0:
-            self.let_go_spent()                        # (f846) a question the line let go is settled in its first step's operation
         console.debug(f"intent {i + 1}/{len(plan)}: {intent.model_dump(exclude_defaults=True)}")
         from engine import operation as _op0
         if _op0.current() is not None:
@@ -2824,7 +2790,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             actor.turn_of(self).add("ran", intent.kind)
             refused_before = sum(1 for r in ledger.this_turn() if r.get("kind") == "refused")
             getattr(self, f"on_{intent.kind}")(intent, text)
-            self.said_first(self.let_go_spent)         # (f846) the step moved them: settled in its operation, told before the move
             if self.player.road:                       # (f427) a hand for someone in need at a stop, or a way past what blocks it
                 self.stop_step(intent, sum(1 for r in ledger.this_turn() if r.get("kind") == "refused") > refused_before)
             if intent.force and intent.kind != "attack":
