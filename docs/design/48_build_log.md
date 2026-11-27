@@ -627,3 +627,117 @@ not fix: "Stay true to them:" has nothing for "them" to point at, and "is how yo
 someone who is not in one. Small, and every remark carries them. They want a look when the remark is first read on the card.
 One check in the new test ("the reply's text is HEAD's") compares against itself once this is committed; the goldens are what
 really hold that.
+
+## M7a, f859: her meeting is one approach, said at the end of the turn that first finds the character in Parth
+
+**Landed.** She holds no question and takes no typed line. At the end of a typed turn that leaves a character in Parth, if
+she may come to them (not skipped, not `never`, not met, level 12 or under, no contract ever handed in) and she is about
+(her record in a place, not gone, in her role's hours, the character not mid-talk), her record is put where they stand,
+the narrator is given one passage of her coming over, and she speaks once: a remark, written by the model from the fact E1
+alone. The engine decides she gives her name. The character's stage becomes `met`, or `board` if they already carry a
+badge. The step that brings her over (`bring_over`, beside the remark in scenes/world.py) knows nothing of her and is tested
+on a person of the test's own. The old first-line intercept is out of the table and the tick no longer carries `invite` or
+`sign`; the signing is read at `met` from the badge. Migration 19 clears an open question of hers on an old save and moves
+`invite` and `sign` to `met`. Her name, her journal entry, the narrator's row for her and the hire list are now by viewer.
+The six questions' handlers, `stranger_read`, the walk and the clerk's exchange are still in the tree, reached by nothing:
+M7b deletes them.
+
+**One of her at every commit.** The rule this commit keeps, and M8 to M10a lean on: the old flow's her stands beside a
+character only while her record stands in no place. While any character is at `board`, `hunt` or `harvest` her record is
+out of its place; when none is, it is back at the hall. The test counts her, for each viewer, at every step from the
+approach to the floor's first hold.
+
+**Tests.** tools/sim/approach_859_test.py, 74 checks in 13 parts: the first typed line in Parth read as what it says, then
+her coming over and one remark; the fallback; who is not approached (skipped, `never`, met, over level 12, a contract
+handed in, mid-talk, outside her hours, a pane's tail); the play from the approach to the floor's first hold with her
+counted at each step; the journal, her label and what finds her, by viewer; a person of the test's own brought over by the
+same step; the join by the pane and the hunt taken at `met` before the tick; migration 19; rule 8's second case (two
+characters standing together: one passage, one remark, both regards marked, each stage on its own record); the fact by
+what they carry; one she has already met never approached as a stranger; her record dead; the remark's `also=` ids checked
+and an old save's journal at `met`. The changed-tree run after the fix round: 632 of 632.
+
+**Written lines added (all drafts for the owner):**
+- F1, shown only when the model's call fails, and only to a character with no badge, a weapon in hand, outside the hall:
+  "You carry that like you know how, and there's no badge on you. People here notice that lately. I'm Maren Holt. The guild
+  hall's up past the square, and {fee} puts your name in the book. I'm stuck in Parth till my own people turn up, so if you
+  want company on a first contract, I'll be at the hall."
+- J1 "A-rank adventurer out of the capital, waiting in Parth for a party that is late. She is seeing you through your first
+  contract."
+- J2 "A-rank adventurer out of the capital. She saw you through your first contract and fought a troll beside you in the
+  Greywood."
+- J3 "An adventurer out of the capital, waiting in Parth for a party that is late."
+- The line shown when the narrator's call fails: "{label} comes over to you."
+- Never shown, handed to the model: E1 "You have crossed over to an armed stranger who has just come into Parth. You have
+  not met." and its form for the empty-handed, "You have crossed over to a stranger who has just come into Parth. You have
+  not met."
+
+**Decisions made for the owner, most consequential first:**
+
+1. *E1 has a second form.* E1 is the owner's sentence and says "armed". An older rule (f385) is that nobody empty-handed is
+   called armed, and the builder's first pass loosened the test that pins it to let E1 through. I had that undone: an
+   empty-handed character's fact is E1 without the one word, and F1 ("You carry that like you know how") is not handed to
+   them at all. The owner may prefer one sentence that does not say "armed" for anyone.
+2. *She comes over only at the end of a typed line.* A remark noted in a pane command's tail would wait for the next input
+   before it is said. That is a gap in f850's remark for any remark, not hers alone. A character who arrives by the map is
+   approached at the end of their next typed line.
+3. *No fallback where F1 would be false:* with a badge, in the hall, or empty-handed, a failed call shows her walk up and
+   nothing more.
+4. *The desk rule is kept, read at `met` where it was read at `sign`.* The old `sign` stage had a rule that at the clerk's
+   desk "here's the joining fee" or "I hand over the three silver" is joining (f271, f282). With the stage gone the first
+   builder removed the rule, then kept the line alive by adding "joining fee" to a word list and bending a corpus case; I
+   had that undone. Recording the misreading as owed in the corpus was the next try, and two tests say the owed list never
+   grows (line_patterns_648, misread_818), rightly. So the rule stands as it stood, keyed to the stage that replaced
+   `sign`: no new word matching, no case bent. One thing differs: `sign` was a moment at the desk and `met` lasts from her
+   approach to the badge, so the rule is narrowed to a line aimed at the clerk or at nobody (paying someone else in the
+   hall is not joining; at `sign` it was). **This is for the owner, with the open
+   question on the order-by-kind match:** the rule is word matching on a typed line, keyed on her stage. A character
+   without the lesson who pays the clerk without naming the guild is read as talk, today and before. Keep it, widen it to
+   anyone without a badge speaking to the clerk, or drop it and leave the line to the reader: I would drop it once the
+   reader is measured on such lines on the card, and not before, because the hour's first step is the join.
+5. *One she already knows is not approached as a stranger.* A character who reaches her in the hall by the pane and talks
+   to her before any approach is moved to `met` silently.
+6. *Her record gone.* Dead before the approach: never approached. Dead at `met`: the character is released to `done` with
+   the ordinary board and no line. Doc 48 has no line for it.
+7. *The journal:* J3 at `met`, J1 while the old flow carries the lesson, J2 only when the troll was fought. A lesson ended
+   without the troll reads J3, though she has moved on by then: doc 48 has no line for that case.
+8. *The approach waits while the character is mid-talk,* and the `met` step does not.
+9. *The page's order on her turn* is the line's passage, her passage, the note N0, her words. Left as it falls.
+10. *Migration 19 touches player records only;* `introduced` is still read as a fallback for "knows her name".
+11. *A second character beside one at `board` sees none of her* until M9 and M10a: the old flow's her is per character and
+    was not given a second view, since M10a deletes it.
+
+**Critical.**
+(a) E1 says "who has just come into Parth". For a character approached the next morning, or on an old save, that is not
+true. It is the owner's sentence and I left it; I would cut the clause.
+(b) Three lines of the old flow still print her name to a viewer who was not given it: the party row, the gesture words in
+`mentor_show`, the pane's floor line. Owed to M10a and M14a.
+(c) The board holds her posting from `met` on, also while she is out with someone else. M9's.
+(d) This row was two rounds of brief review and one of diff review, and each found things that would have shown a player a
+false line. The design's "the approach is a remark at the turn's end" hid a good deal: where her record is at each moment,
+who else is standing there, what the old flow shows meanwhile. The class (`bring_over`) is right; the caller is still her
+own tick with her own stages, and stays so until M10a.
+(e) Two tests doc 48 does not name for this row used her questions as "a question a script answers" (hour_stub_830,
+hour_run_819). The first builder's rewrite left hour_stub_830 checking nothing (an `all()` over no rows); the second review
+caught it. It now pins the same things on the fork question on the way out east of Parth (seed 722: other seeds meet a
+road event first), and adds what was not pinned before: a question left unanswered throws the run out with the question's
+words and what was last shown. hour_run_819's case was already covered there by the `discard` question.
+(f) "She left alive" against "she died" was told by comparing her record's `gone` words with a line in data. Reword the
+line and old saves break. It is now a key in the world's state written when she moves on (`mentor_moved_on`), stamped on
+old saves by migration 19 when her record is gone (in a save from before this commit only the old end could make it so).
+The first form of that stamp read a character's stage `done` and would have marked a save where the player had only
+walked off at her questions; the third review caught it. M17 replaces the old end and must keep or replace that key.
+(g) The fact is chosen for all standing together: one empty-handed among them and nobody is called armed.
+(h) Four reviews went to this row's diff, and after the third I changed the plan for the two things still failing (the
+stamp, the desk rule) instead of patching them again. The first builder's fixes each solved the named case and left a neighbour (a
+word list widened, a test narrowed, a check emptied). I gave the second round to a fresh builder, as the rule says, and it
+stopped and asked when an instruction of mine collided with a test. That is the behaviour I want and did not get from the
+first.
+(i) hour_stub_830's held-question pin leans on seed 722 meeting no road event on the way east of Parth. It fails loudly,
+with a hint, when the dice change; it does not go quiet.
+(j) A save old enough that she died before migration 7 would be marked as "moved on" by migration 19. Those saves are
+from before f381; I left it.
+
+**Review and suite.** Brief: two reviews before the build. Diff: four reviews. The first found five blocking faults, the
+second two, the third one, the fourth none. The run of every test the change touches, after the last fix: 632 of 632. No
+full suite: the next checkpoint is after M10a. Goldens replayed unchanged and were re-blessed for the data hash alone
+(mentor.yaml, wording.yaml); each start save was brought on by migration 19 and no turn or call moved.

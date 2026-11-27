@@ -245,7 +245,8 @@ def with_record(ws, store, world):
         ws.mentor_settle(c2.id)
     del ws.player_of
     check("...run for the second once she is gone, nothing changes either", store.load_npc("maren").model_dump() == kept)
-    check("...her journal entry while the lesson runs is decided by the stage alone", ws.mentor_journal_entry() is not None)
+    check("(f859) ...her journal lists her once: her record's own entry, so the lesson's extra entry is not added", ws.mentor_journal_entry() is None
+          and [p["name"] for grp in ws.journal_data()["groups"] for p in grp["people"]].count(mentor.NAME) == 1)
 
     # her label, by viewer
     fresh_rec = maker(N, world)

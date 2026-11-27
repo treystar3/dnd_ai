@@ -24,8 +24,19 @@ frame:                           # how the narrator frames her words with what s
     harvest: "standing with the player over the kill in the Greywood"
     done: "standing with the player"
 
-journal_line: "A-rank adventurer out of the capital, waiting in Parth for a late party. Dry, watchful, and she is looking after you on your first contract."
-journal_after: "A-rank adventurer out of the capital. She took you through your first contract, fought a troll beside you in the Greywood, and has gone on her way on the capital's business."   # (f299) once the lesson is over
+# (f859) Her journal line, chosen by the viewer's own lesson (engine/mentor.py journal_text): doc 48 J1 to J3, drafts for the owner.
+journal:
+  lesson: "A-rank adventurer out of the capital, waiting in Parth for a party that is late. She is seeing you through your first contract."
+  after: "A-rank adventurer out of the capital. She saw you through your first contract and fought a troll beside you in the Greywood."
+  known: "An adventurer out of the capital, waiting in Parth for a party that is late."
+
+# (f859) Her approach (doc 48 beat 1): E1, the fact her remark is written from (never shown), without "armed" for one empty-handed; F1,
+# shown only when that call fails and its words are true (no badge, not in the hall, a weapon in hand); the row's line, read if the passage is lost. F1 and the row's line are drafts for the owner.
+meeting:
+  fact: "You have crossed over to an armed stranger who has just come into Parth. You have not met."
+  fact_unarmed: "You have crossed over to a stranger who has just come into Parth. You have not met."   # (f859) for one empty-handed: a draft
+  fallback: "You carry that like you know how, and there's no badge on you. People here notice that lately. I'm Maren Holt. The guild hall's up past the square, and {fee} puts your name in the book. I'm stuck in Parth till my own people turn up, so if you want company on a first contract, I'll be at the hall."
+  arrived: "{label} comes over to you."
 
 # (f374) Who she is once the lesson is over and she is a person of the world (engine/mentor.py make_npc). The first playthrough met her
 # at the hall afterwards as a stranger: the engine had drawn her a townsperson's voice kit (short sentences, never asks back, says

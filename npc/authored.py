@@ -8,9 +8,8 @@ from npc.models import NPC
 TEXTS = ("name", "people", "role", "gender", "tier", "rank", "epithet", "description", "personality", "voice")
 
 
-def not_yet_come(npc) -> bool:
-    """A record (or an index row) not yet come into the world: in no place and not gone. Only a record made here is; every other living
-    person is made at a place and moved from place to place. Nothing finds such a person by name or id until they have a place."""
+def in_no_place(npc) -> bool:
+    """A record (or an index row) in no place and not gone: nothing finds them by name or id until they stand somewhere."""
     return not npc.location and not npc.gone
 
 

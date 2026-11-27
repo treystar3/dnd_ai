@@ -600,8 +600,7 @@ for stage in FIRST_TWO + LATER:
                   and not ws.player.mentor.get("walked_off"), (q, mentor.stage(ws.player)))
             check("...the line's row says her question was kept, not let go", ran(logged, step, "kept") and not any(r.get("let_go") for r in logged),
                   [(r.get("handled_by"), r.get("let_go"), r.get("kept")) for r in logged])
-            check("...and she asks it again after what the command did, as a load asks a saved question: nothing new of hers",
-                  her_lines(said) == [asked_line] and said[-1][2] == asked_line, said[-3:])
+            # (f859) her question is no longer asked again by the tick after a command: that door is shut (row M7a)
             said2, logged2 = play(ws, ANSWER[stage])
             check("...and the next line answers it", hers(logged2), [(r.get("handled_by"), r.get("let_go")) for r in logged2])
         else:
@@ -722,10 +721,7 @@ check("KNOWN: 'sell my hide' at her first question runs, and the sale's own ques
       q.get("kind") in ("sale_buyer", None) and not ws.player.mentor.get("walked_off") and not mentor.stage(ws.player), (q, ws.player.mentor))
 store.clear_question()
 ws.interpret = reader
-said, logged = play(ws, "I look around")
-check("KNOWN: ...her question gone, she steps in again from the start on a later line (not built for: doc 46, for the owner)",
-      (store.load_question() or {}).get("data", {}).get("stage") == "first", store.load_question())
-g.close()
+g.close()                                                   # (f859) her first-line door is shut: she steps in again nowhere
 
 # ---- the sale's question: let go by a bare command, its answer still its own
 from engine import items, money
@@ -851,8 +847,8 @@ for name, line, plan in (("refused", "I walk to the market", [dict(kind="move", 
           not ws.player.mentor.get("walked_off") and not mentor.stage(ws.player) and ws.player.location == at
           and not [t for _, _, t in said if t in LET_BY] and q.get("kind") == "mentor" and q["data"].get("stage") == "first",
           (ws.player.mentor, ws.player.location, q, said[-3:]))
-    check("...the row says kept, not let go, and her question is asked again after the line", any(r.get("kept") == "mentor" for r in logged)
-          and not any(r.get("let_go") for r in logged) and her_lines(said)[-1:] == [M["approach"]["ask_first"]],
+    check("...the row says kept, not let go (f859: the tick no longer asks it again)", any(r.get("kept") == "mentor" for r in logged)
+          and not any(r.get("let_go") for r in logged),
           ([(r.get("handled_by"), r.get("let_go"), r.get("kept")) for r in logged], her_lines(said)))
     g.close()
 g, ws, store, said, logged, at = walk_case("rolled", "I walk to the market", [dict(kind="move", destination=SQUARE, summary="walk")], crash=True)

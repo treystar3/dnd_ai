@@ -38,7 +38,7 @@ check("a kind added to the table is described without a hand edit", "  other    
 from scenes import intercepts
 check("the intercepts the mixins declare make a consistent table", intercepts.problems(WorldScene) == [], intercepts.problems(WorldScene))
 check("they run in their declared order, the errand first and the way out of town last of those that read a line as typed; after it (f841) "
-      "only those that take a line said to someone by f841's forms alone", [i.name for i in WorldScene.INTERCEPT_TABLE][:2] == ["errand", "mentor_intercept"]
+      "only those that take a line said to someone by f841's forms alone", [i.name for i in WorldScene.INTERCEPT_TABLE][:2] == ["errand", "trial"]
       and [i.name for i in WorldScene.INTERCEPT_TABLE][-4:] == ["exit", "mentor_quoted_late", "mentor_named_late", "hire_late"], [i.name for i in WorldScene.INTERCEPT_TABLE])
 from scenes import plan_repairs
 check("the plan repairs the mixins declare make a consistent table", plan_repairs.problems(WorldScene) == [], plan_repairs.problems(WorldScene))

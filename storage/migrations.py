@@ -311,6 +311,38 @@ def _v18_maren_talked(store) -> None:
             store._players.put(body, who)
 
 
+def _v19_maren_approach(store) -> None:
+    """(f859) Her meeting is one approach that holds no question: an open question of hers is cleared, a character at the old stages
+    `invite` or `sign` is at `met` (the signing then moves them on as it does from `met`), and the keys only those stages kept (`since`,
+    `walked_off`) are dropped. Her leaving alive is the campaign's mark now (engine/mentor.py MOVED_ON), never her `gone` words: a save
+    whose record of her is gone is marked (before this commit only the old end could make it gone: before f857 it was made only
+    there, and since f857 it stood in no place, where nothing reaches it). A second run: nothing to do."""
+    import json
+    from engine import mentor
+    asked = store.load_question() or {}
+    if asked.get("kind") == "mentor":
+        store.clear_question()
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        m = body.get("mentor") if isinstance(body, dict) else None
+        if not isinstance(m, dict):
+            continue
+        was = dict(m)
+        if m.get("stage") in ("invite", "sign"):
+            m["stage"] = "met"
+        for k in ("since", "walked_off"):
+            m.pop(k, None)
+        if m != was:
+            store._players.put(body, who)
+    nid = mentor.M["npc"]["id"]
+    ended = store.npc_exists(nid) and bool(store.load_npc(nid).gone)        # (f859) her record, never a character's stage
+    state = store.load_world_state() if ended else {}
+    if ended and mentor.MOVED_ON not in state:
+        state[mentor.MOVED_ON] = getattr(store.meta, "minutes", 0) or 0
+        store.save_world_state(state)
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -331,6 +363,7 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
     (17, "the world's matters, deeds, news and effects, and the player's record, kept in tables of their own", _v17_tables),   # (f640)
     (18, "Maren's older mark last_voice is dropped from every player's mentor record; the player's talk to her is a mark of its own, "
          "and starts unset", _v18_maren_talked),   # (f840)
+    (19, "Maren's meeting holds no question: hers is cleared, the stages invite and sign are met, and their keys go; her record gone marks her as moved on", _v19_maren_approach),   # (f859)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

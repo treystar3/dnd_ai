@@ -407,15 +407,16 @@ finally:
 check("a seed start's character is the one tools/nightrun.py's begin_player makes (turn 0 and level 1 here, turn 1 and a start's level in the night run): the same players table",
       made["players"] == head["start"]["digest"]["players"], (made["players"], head["start"]["digest"]["players"]))
 
-# ---- the tutorial plays from a level 1 start: Maren's intercept takes the line said where she meets the player
+# ---- the tutorial plays from a level 1 start: (f859) Maren comes over at a turn's end and takes no line
 tut = {"id": "tutorial", "start": {"seed": 719, "cls": "warrior", "facts": {"level": 1, "place": "south_fields"}},
-       "lines": [say(L4, "move", after={"place": "trading_square"}), {"say": L3, "expect": {"handled_by": "mentor_intercept"}}]}
+       "lines": [say(L4, "move", after={"place": "trading_square"}), say(L3, "move", after={"place": "guild_house"})]}
 res = play(script(tut), "tutorial")
 rows = rec(res["runs"][0])
 t_lines = [r for r in rows if r["row"] == "line"]
-check("a level 1 start plays the tutorial: on, in the record's head, and at the trading square the tutorial takes the line the model would otherwise have read; it leaves a question open, which a script must answer (here it does not: the run says so)",
-      rows[0]["tutorial"] is True and [r["got"]["handled_by"] for r in t_lines] == ["interpret", "mentor_intercept"] and t_lines[1]["misread"] is False
-      and res["runs"][0]["thrown_out"]["why"] == "prompt" and res["runs"][0]["thrown_out"]["found"]["question"] == "What brings you to Parth?", (res["runs"][0]["thrown_out"], [(r["got"]["handled_by"], r["misread"]) for r in t_lines]))
+check("a level 1 start plays the tutorial: on, in the record's head; at the trading square the next line is the reader's as the script said, and no question is "
+      "left open for a script to answer",
+      rows[0]["tutorial"] is True and [r["got"]["handled_by"] for r in t_lines] == ["interpret", "interpret"] and t_lines[1]["misread"] is False
+      and res["runs"][0]["thrown_out"] is None, (res["runs"][0]["thrown_out"], [(r["got"]["handled_by"], r["misread"]) for r in t_lines]))
 
 # ---- a misread counted under its kind (the stand-in reads L1 as a search)
 SAYS[L1] = [{"kind": "search"}]

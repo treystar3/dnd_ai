@@ -244,11 +244,17 @@ check("the Greywood is where the map puts it: northwest of Parth", way == "north
 said = open("data/world/mentor.yaml").read() + open("data/world/towns/parth.yaml").read() + open("data/world/places.yaml").read()
 check("...Maren, the town and the place agree with it", "half an hour west of" not in said and "To the north, the dark edge" not in said
       and "conversation about the north" not in said and said.count("half an hour northwest of Parth") == 2)
+armed_p = ws.player.model_copy(deep=True)                  # (f859) before the hands are emptied
 ws.player.character.equipment.pop("main_hand", None)
 ws.player.mentor["said"] = {}
 check("Maren tells an empty-handed player to get their hands up, not to draw", mentor.empty_handed(ws.player.character)
       and all("Draw" not in mentor.line(ws.player, "found", s) for s in range(4)))
-check("...and nobody is called armed for it", "armed stranger" not in open("data/world/mentor.yaml").read())
+fact, fb = mentor.meeting_lines(ws.player, "square")
+said_y = open("data/world/mentor.yaml", encoding="utf-8").read()
+check("...and nobody is called armed for it (f859): the empty-handed are handed her approach's fact without 'armed', and no fallback; "
+      "the armed, E1; and 'armed stranger' stands in her data only in that one form",
+      fact == mentor.M["meeting"]["fact_unarmed"] and "armed" not in fact and fb == "" and mentor.meeting_lines(armed_p, "square")[0] == mentor.M["meeting"]["fact"]
+      and said_y.count("armed stranger") == 1 and "armed stranger" in mentor.M["meeting"]["fact"], (fact, fb))
 from character import kit
 check("a beast-master built around a heavy bludgeon carries one", {"club", "mace", "warhammer"} == {b.id for b in kit.weapon_named(
       "Heavy bludgeon and rhythmic intimidation Beast-Breaker Bard", kit.weapon_options())})

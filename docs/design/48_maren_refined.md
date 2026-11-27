@@ -754,3 +754,26 @@ place" is an empty `location` with an empty `gone`. Two of "the five readers" (s
 for saves below version 7 and were left alone. The journal's lines by viewer (J1 to J3) moved to M7. A record in no place and
 not gone is not found by name (one predicate in npc/authored.py); M7 to M10a rely on it while the old flow carries her. Her
 block's `personality` speaks of the first contract as done: M8 must change it before it is read.
+
+**M7a, built as f859** (before it, f858: three sentences of the remark's system prompt that f850's cuts had left damaged,
+its own commit). The row is two commits: f859 shuts every way into the old approach and builds the new one; f860 (M7b)
+deletes what nothing reaches. What the code needed that this doc did not say:
+- The approach is its own step, `bring_over`, not going along (M3) and not the remark alone: it places a record, reads the
+  people here again, adds a row to the turn's record, queues the narrator's passage and notes the remark.
+- It runs in a typed line's tail only. A remark noted in a pane command's tail waits for the next input (true of any
+  remark, f850).
+- One of her at every commit needs a rule the "Order" paragraph does not give: the old flow's her stands beside a character
+  only while her record stands in no place; her record is taken out while any character is at `board`, `hunt` or `harvest`
+  and put back at the hall when none is. Taking a record out of its place ends the scene's talk with it, silently.
+- One remark for all standing together: `remark_due` takes the others it is also said to (`also=`).
+- E1 says "armed"; f385 says nobody empty-handed is called armed. The fact has a second form without the word, used when
+  any of those it is said to is empty-handed, and F1 is not handed to them. F1 is also not handed to a character with a
+  badge or in the hall (its words would be false).
+- The old `sign` stage carried a desk rule that reads "here's the joining fee" as joining. It is read at `met` now,
+  otherwise unchanged; whether it stays is the owner's (the build log, M7a, decision 4).
+- "She left alive" is a key in the world's state (`mentor_moved_on`), written by the old end, not her record's `gone`
+  words. M17 keeps or replaces it.
+- The journal by viewer has a case this doc does not name: a lesson ended without the troll (reads J3).
+- Tests rewritten that the row does not name: hour_stub_830 and hour_run_819 (each used her questions as "a question a
+  script answers"), intercept_test, mentor_addressed_840, actions_test, authored_person_857, playthrough3b.
+- Migration 19 for old saves (an open question of hers cleared, `invite` and `sign` to `met`).

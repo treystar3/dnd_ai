@@ -25,3 +25,4 @@ wording:
   rules/features.yaml: [refused]       # (f812) why a part chosen by its id cannot be gone to (engine/features.py resolve)
   rules/notes.yaml: ["notes.*.text", "notes.*.text_terminal"]   # (f851) the first-time notes, shown once to each character (engine/notes.py)
   rules/look.yaml: ["skip_first.*"]    # (f855) the choice to skip the first contract, on creation's last page (scenes/goddess.py)
+  world/mentor.yaml: ["meeting.*", "journal.*"]   # (f859) her approach's fact, fallback and arrival, and her journal lines (scenes/mentor_actions.py)

@@ -96,7 +96,7 @@ class GuildActions:
         if not gid:
             return []
         from engine import mentor
-        if mentor.tutorial_on(self.player):
+        if mentor.board_hers(self.player):                                # (f859) from the approach on
             return mentor.tutorial_board(self.player, self.minutes)       # during the lesson the board holds one posting: her hunt
         state = self.store.load_place(gid)
         day = clock.day(self.minutes)
@@ -189,8 +189,8 @@ class GuildActions:
         away = "" if inside else "Hire them in person, at the guild hall."
         out = []
         if mentor.stage(self.player) in ("board", "hunt") and not self.combat and not self.mentor_in_party() and self.mentor_in_town():
-            out.append({"id": "maren", "name": mentor.NAME, "who": "human fighter", "rank": "A", "level": M_LEVEL(), "blurb": "an A-rank adventurer, showing you how hiring works",
-                        "temper": "warm and wry", "fee": "free", "ok": not full and inside, "why": "Your party is full." if full else away})
+            out.append({"id": "maren", "name": self.mentor_label(self.acting), "who": "human fighter",          # (f859) as they know her
+                        "rank": "A", "level": M_LEVEL(), "blurb": "an A-rank adventurer, showing you how hiring works", "temper": "warm and wry", "fee": "free", "ok": not full and inside, "why": "Your party is full." if full else away})
         if not self.rank or mentor.tutorial_on(self.player):
             return out                                        # her lesson: Maren or no one (f283)
         for m in self.party_roster():
@@ -235,7 +235,7 @@ class GuildActions:
         elif cmd == "#boardhire" and len(parts) >= 2:
             if parts[1] == "maren":
                 if not self.mentor_hire("hire Maren"):
-                    knows = self.player_of(self.acting).mentor.get("introduced")          # (f846) her name only to one she gave it
+                    knows = self.knows_her_name(self.acting)                              # (f846) her name only to one she gave it
                     console.note("Maren is not here to hire right now." if knows else "That adventurer has moved on. The roster has changed.")
             else:
                 offered = self.party_roster()

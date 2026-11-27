@@ -2360,7 +2360,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             with questions.fence(), self.operation("tail", f"arrival at {self.player.location}", world=True):   # (f463) rolled back on its own when a call fails
                 self.sync_heard()
                 self.orenna_tick()
-                self.mentor_tick()
+                self.mentor_tick(approach=False)        # (f859) a remark noted here would wait for the next input: she comes then
                 self.quirk_tick()
                 self.banter_tick()
                 self.heard_flush()
@@ -2515,8 +2515,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         note = regard.of(n, self.acting).journal_note        # (f480)
         if note and not ("[" in note or _re.search(r"\b(I|I'm|I've|my|me)\b", note)):
             return note                                      # (f299) a note written in their own voice, from an older save, is passed over
-        if n.id == "maren":
-            return mentor.M["journal_after"]
+        if n.id == mentor.M["npc"]["id"]:
+            return mentor.journal_text(self.player_of(self.acting))      # (f859) the viewer's own lesson chooses the line
         role = n.role.replace("_", " ")
         first = (n.description or "").split(". ")[0].strip().rstrip(".")
         return f"{role.capitalize()} of {town or 'the road'}" + (f" - {first[0].lower() + first[1:]}." if len(first) > 12 else ".")
@@ -2526,7 +2526,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         here = pulse.town_of(self.world, self.player.location)
         last = self.town_behind(self.acting)
         groups: dict[str, list] = {}
-        for n in self.store.load_npcs([r.id for r in self.store.npc_rows(met_player=True) if r.name_known_to_player]):
+        for n in self.store.load_npcs([r.id for r in self.store.npc_rows(met_player=True) if r.name_known_to_player
+                                       and not authored.in_no_place(r)]):     # (f859) one in no place stands in no town's list
             if not (regard.of(n, self.acting).met and regard.of(n, self.acting).name_known):
                 continue                                     # (f480) known by name to another character, not to this one
             town = pulse.town_of(self.world, n.location) if n.location in self.world.places else ""
@@ -2973,7 +2974,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         asking = text.strip().lower().startswith(("how", "what", "where", "can ", "could ", "do ", "does ", "is ", "are ")) or "?" in text
         for a in plan:
             low = f"{text} {a.summary}".lower()
-            at_desk = mentor.stage(self.player) == "sign"   # at the clerk's desk with Maren, 'I pay' can only mean one thing (f271)
+            # (f859) at the desk at `met`, as at `sign` before it: paying the clerk can only mean one thing (f271, f282)
+            at_desk = (mentor.stage(self.player_of(self.acting)) == "met"
+                       and a.target in ("", self.clerk_here().id))   # (f859) aimed at the clerk or at nobody: `met` lasts to the badge
             about_guild = at_desk or any(w in low for w in ("guild", "registry", "register", "registration", "membership"))
             if about_guild and (at_desk or a.kind in ("talk", "buy", "give", "other")) and not asking \
                     and (any(w in low for w in ("join", "fee", "pay", "sign", "enrol", "enroll", "register"))
@@ -4074,9 +4077,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
             console.debug(f"'{target_id}' isn't a person - choosing someone present")
             target_id = ""
-        elif target_id and not any(n.id == target_id for n in self.present) and authored.not_yet_come(self.store.load_npc(target_id)):
-            console.debug(f"'{target_id}' has not yet come into the world - choosing someone present")
-            target_id = ""                                 # (f857) a person not yet in the world: as an unknown id
+        elif target_id and not any(n.id == target_id for n in self.present) and authored.in_no_place(self.store.load_npc(target_id)):
+            console.debug(f"'{target_id}' is in no place - choosing someone present")
+            target_id = ""                                 # (f857) a person in no place: as an unknown id
         target_id = target_id or (self.partner.id if self.partner else "") or (self.last_spoken or "")
         if not target_id and self.present and not any(n.id == self.last_spoken for n in self.present):
             target_id = self.present[0].id
@@ -4318,15 +4321,35 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if decision is None else None)                       # (f726) decided first, the pool waits for what is told
         return types.SimpleNamespace(args=args, view=view, decision=decision, pool=pool, town=town)
 
-    def remark_due(self, speaker: str, fact: str, *, of: str, gives_name: bool = False, fallback: str = "") -> None:
+    def remark_due(self, speaker: str, fact: str, *, of: str, gives_name: bool = False, fallback: str = "", also=()) -> None:
         """(f850) A person present is to say something about what has just happened, last in the turn (say_remarks): `speaker` their
         id, `fact` one or two plain sentences to them of what happened, `of` the id of the character it is said to, `gives_name` the
-        engine's decision that they give their name, `fallback` the caller's written words for a call dropped or failed. The turn's
-        own (engine/actor.py `remarks`): an operation that notes one and does not stand takes it back."""
+        engine's decision that they give their name, `fallback` the caller's written words for a call dropped or failed, `also`
+        (f859) the ids of the others present it is said to as well: asked once, for `of`, and marked for each. The turn's own
+        (engine/actor.py `remarks`): an operation that notes one and does not stand takes it back."""
         if not of:
             raise ValueError("a remark is said to a character: name them by id")
+        mine = {c.id for c in self.characters()}
+        if any(a not in mine for a in also):
+            raise ValueError(f"a remark is said to the scene's characters: {[a for a in also if a not in mine]} are none of them")   # (f859)
         self.remarks = list(self.remarks) + [{"speaker": speaker, "fact": str(fact), "of": of, "gives_name": bool(gives_name),
-                                              "fallback": str(fallback or "")}]
+                                              "fallback": str(fallback or ""), **({"also": [a for a in also if a and a != of]} if also else {})}]
+
+    def bring_over(self, npc_id: str, who: str, *, brief: str, fact: str, say: str, gives_name: bool = False, fallback: str = "",
+                   also=()) -> None:
+        """(f859) A person comes over to the character `who` at the end of a turn, inside its operation: their record placed where that
+        character stands and the people here read again, a row of the turn's record (`say`, its {label} as that character knows them,
+        told plainly if the passage is lost), one passage from `brief`, and one remark from `fact` (remark_due, with `gives_name`,
+        `fallback` and the `also` it is said to as well). Who may be approached, and when, is the caller's."""
+        npc = self.store.load_npc(npc_id)
+        at = self.player_of(who).location
+        if npc.location != at:
+            pulse.move_npc(self.store, npc, at)
+        self.reread_here()
+        label = npc.label(who)
+        ledger.add("arrived", facts={"who": label}, say=say.format(label=cap_first(label)), of=who)
+        self.narrate(brief)
+        self.remark_due(npc_id, fact, of=who, gives_name=gives_name, fallback=fallback, also=also)
 
     def say_remarks(self, text: str) -> None:
         """(f850) The remarks due, last in the input, in the order noted and no more than reply.yaml remark.per_turn (the rest are not
@@ -4377,12 +4400,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         partings.remember(npc, r["fact"], shown)
         from engine import voices
         voices.heard(self, talk.town, npc.id, shown)                  # (f850) said aloud here: the town's way of talking hears it, as a reply's
-        first = not seen.met
-        mine = regard.meet(npc, of, self.minutes)
-        if first:
-            mine.met_by_remark = True                                  # (f850) until their first reply to this character opens their trust
-        if r["gives_name"] and says_name(shown, npc.name):
-            mine.name_known = True
+        for to in [of, *r.get("also", ())]:                           # (f859) one remark for the scene, marked for each it was said to
+            first = not regard.of(npc, to).met
+            mine = regard.meet(npc, to, self.minutes)
+            if first:
+                mine.met_by_remark = True                              # (f850) until their first reply to this character opens their trust
+            if r["gives_name"] and says_name(shown, npc.name):
+                mine.name_known = True
         most = int(reply_rules.R["remark"]["memory_chars"])
         kept = shown if len(shown) <= most else shown[:most].rsplit(" ", 1)[0].rstrip(",;:") + "..."
         memory.keep(npc, f'I said to {{them}}: "{kept}"', day=clock.day(self.minutes), turn=self.store.meta.turn, subject=of, minute=self.minutes)

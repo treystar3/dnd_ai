@@ -5,8 +5,8 @@ The engine owns every part of it: when she appears, the order of the steps, the 
 troll's death (worked out with the same damage code as any fight). The words the player reads are fixed in data/world/mentor.yaml.
 Nothing the model says can add a step or change what is true.
 
-Stages, in order: "" -> invite (waiting for the player to join the guild) -> board (waiting for them to take the hunt from the board)
--> hunt -> done."""
+Stages, in order: "" -> met (she came over once, f859) -> board (waiting for them to take the hunt from the board) -> hunt ->
+harvest -> done."""
 from __future__ import annotations
 
 import random
@@ -39,15 +39,52 @@ def set_stage(player, name: str) -> None:
 
 
 def may_appear(player, minutes: int, location: str, parent: str | None) -> bool:
-    """Is it time for her to come over? Only in Parth, only for someone still new, only once."""
-    if stage(player) or player.mentor.get("never"):
+    """May she come over to this character? Neither skipped nor `never`, not met yet, still new (no higher than the gate's level, no
+    contract ever handed in), and in Parth or a part of it. (f859) Whether she is about and free is hers (about_and_free)."""
+    if player.mentor.get("skipped") or player.mentor.get("never") or stage(player):
         return False
     if player.character.level > M["gate"]["max_level"] or player.guild_done:
         return False
-    if M["gate"]["place"] not in (location, parent):
-        return False
-    since = player.mentor.setdefault("since", minutes)
-    return minutes >= since + M["gate"]["wait_minutes"]
+    return M["gate"]["place"] in (location, parent)
+
+
+OLD_FLOW = ("board", "hunt", "harvest")      # (f859) the stages the old flow carries her through (doc 48 "Order"), her record in no place
+MOVED_ON = "mentor_moved_on"                 # (f859) the world state's key: set when her record left alive at the lesson's end (moved_on); read as set or not
+
+
+def about_and_free(npc, minutes: int, world) -> bool:
+    """(f859) Her record's own reading: she stands in a place (free: the placing takes her out while any character is at a stage the old
+    flow carries), not gone, not stepped away, and within her role's hours."""
+    from engine import clock
+    return (npc is not None and bool(npc.location) and not npc.gone and npc.away_until <= minutes
+            and clock.in_hours(minutes, world.roles[npc.role].hours))
+
+
+def meeting_lines(player, place_type: str, others=()) -> tuple[str, str]:
+    """(f859) What her approach hands the remark for the character `player` (with `others`, the rest she comes over to): E1, or its
+    form without "armed" when any of them is empty-handed (one remark is said to all); and F1 with the fee, only where its words are
+    true for all of them (no badge, a weapon in hand, not in the hall), else no fallback."""
+    T = M["meeting"]
+    them = [player, *others]
+    fact = T["fact_unarmed"] if any(empty_handed(p.character) for p in them) else T["fact"]
+    true = place_type != "guild" and not any(p.guild_rank or empty_handed(p.character) for p in them)
+    return fact, (T["fallback"].format(fee=money.words(G["joining_fee"])) if true else "")
+
+
+def hall_of(world) -> str | None:
+    """(f859) The guild hall of her town: the one place she goes back to (the guild-type place whose parent is the gate's place)."""
+    return next((p.id for p in world.places.values() if p.type == "guild" and p.parent == M["gate"]["place"]), None)
+
+
+def journal_text(player) -> str:
+    """(f859) Her journal line for this character, from their own record: the lesson running (the old flow's stages), the lesson run
+    to its end with the troll, or a character who knows her and took no lesson."""
+    J = M["journal"]
+    if stage(player) in OLD_FLOW:
+        return J["lesson"]
+    if stage(player) == "done" and player.mentor.get("troll_done"):
+        return J["after"]
+    return J["known"]
 
 
 def rank_lines() -> list[str]:
@@ -145,12 +182,17 @@ def has_contract(player) -> bool:
     return any(q.get("mentor") for q in player.quests)
 
 
-TUTORIAL_STAGES = ("invite", "sign", "board", "hunt")
+TUTORIAL_STAGES = ("board", "hunt")
 
 
 def tutorial_on(player) -> bool:
     """While she is teaching, the guild's board shows only her hunt, and the hunt cannot be put down."""
     return stage(player) in TUTORIAL_STAGES
+
+
+def board_hers(player) -> bool:
+    """(f859) The board holds her one posting from the approach on (doc 48 beat 1): at `met` as well as while she teaches."""
+    return stage(player) == "met" or tutorial_on(player)
 
 
 def tutorial_board(player, minutes: int) -> list[dict]:
@@ -576,7 +618,13 @@ def moved_on(store, world, npc, t: int) -> None:
     pulse.journal_gone(store, npc, npc.gone, t, dead=False)                  # (f664) she left alive: said, not read from words
     state = store.load_world_state()
     pulse.add_news(state, M["npc"]["news"], pulse.town_of(world, M["gate"]["place"]), t, ["everyone"])
+    state[MOVED_ON] = t                                                      # (f859) the campaign's mark that she left alive, never read from `gone`
     store.save_world_state(state)
+
+
+def moved_on_at(store) -> int | None:
+    """(f859) The minute her record moved on at the lesson's end, alive, or None: she has not (or her record has died)."""
+    return store.load_world_state().get(MOVED_ON)
 
 
 def own_voice(npc, player=None):

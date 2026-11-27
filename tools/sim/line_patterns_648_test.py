@@ -125,7 +125,7 @@ CENSUS = {
     "engine/world_improv.py": 7, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 15, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
-    "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 17,
+    "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 15,
     "scenes/part_actions.py": 5, "scenes/party_actions.py": 26, "scenes/passive_hooks.py": 3,
     "scenes/plan_repairs.py": 21, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,
     "scenes/road_actions.py": 1, "scenes/spell_actions.py": 6, "scenes/training_actions.py": 7,
@@ -196,7 +196,7 @@ by_name = {c["name"]: c for c in cases}
 out = interp_eval.evaluate(cases, quiet=True, save="line_patterns_648")
 rules = {d.split(":", 1)[1] for d in by_door if d.startswith(("intercept:", "repair:"))}
 reading = {d.split(":", 1)[1] for d, n in by_door.items() if n and d.startswith(("intercept:", "repair:"))}
-UNSTAGED = {"camp": "the bench has no arc's camp to stand at", "mentor_intercept": "the bench keeps Maren away; it reads only a command's mark"}
+UNSTAGED = {"camp": "the bench has no arc's camp to stand at"}      # (f859) her first-line door is gone
 OWED_ONLY: dict = {}       # rules held off today only by a case they get wrong
 check("every intercept and repair that reads the line's words is seen acting on a case it gets right",
       not (reading - set(out["acted"]) - set(UNSTAGED)), sorted(reading - set(out["acted"]) - set(UNSTAGED)))

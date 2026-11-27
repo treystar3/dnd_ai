@@ -40,7 +40,8 @@ def community(store, world, group: str, exclude: tuple = ()) -> list:
 
 def met_elsewhere(store, present_ids: list[str]) -> list:
     """Everyone the player has met who is not here: (f480) met by any character, the index's aggregate."""
-    return store.npc_rows(met_player=True, exclude=list(present_ids))
+    from npc import authored
+    return [r for r in store.npc_rows(met_player=True, exclude=list(present_ids)) if not authored.in_no_place(r)]   # (f859) not elsewhere: nowhere
 
 
 def named_in(store, text: str, exclude: tuple = ()) -> list:
@@ -49,7 +50,7 @@ def named_in(store, text: str, exclude: tuple = ()) -> list:
     if not text:
         return []
     from npc import authored
-    rows = [r for r in store.npc_rows(exclude=list(exclude)) if r.name and not authored.not_yet_come(r)]   # (f857) not yet in the world
+    rows = [r for r in store.npc_rows(exclude=list(exclude)) if r.name and not authored.in_no_place(r)]   # (f857) in no place
     firsts: dict[str, int] = {}
     for r in rows:
         f = r.name.split()[0].lower()

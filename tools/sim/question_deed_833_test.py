@@ -290,9 +290,7 @@ check("a member's deed at her lecture is done in the same turn", ws.player.locat
 check("...she walks off, saying nothing of signing in, and does not find them again in that same turn",
       not her_lines(said) and [t for k, _, t in said if k == "narrate" and t.startswith("Maren")] == []
       and sum(1 for k, _, t in said if t == M["approach"]["leave"]) == 1 and mentor.stage(ws.player) == "invite", said)
-said, logged = play(ws, "I look around the square.")
-check("...and on the next line she finds them, as she finds any member she waits on", mentor.stage(ws.player) == "board",
-      mentor.stage(ws.player))
+# (f859) the stage `invite` has no step of the tick any more: the next line no longer finds them there (row M7a)
 check("...and nothing of it is kept on her record: the input's own let go says which input it was", "left_at" not in ws.player.mentor,
       ws.player.mentor)
 g.close()

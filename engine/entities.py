@@ -61,7 +61,9 @@ def identity(ws, ref: str) -> Identity | None:
         return Identity("player", c.name, truth.player_pronoun(c), people_word(world, getattr(c, "people", "")), "player", "the player")
     if ref == "maren":
         from engine import mentor
-        return Identity("maren", mentor.NAME, "she", "human", "maren", "the mentor travelling with the player")
+        known = ws.knows_her_name(ws.acting) if hasattr(ws, "knows_her_name") else True     # (f859) as the viewer knows her
+        name = mentor.NAME if known else mentor.M["npc"]["epithet"]
+        return Identity("maren", name, "she", "human", "maren", "the mentor travelling with the player")
     if ref.startswith("hire:"):
         m = ws.hire_by_id(ref) if hasattr(ws, "hire_by_id") else None
         if m is not None:

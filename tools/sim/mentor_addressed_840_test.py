@@ -135,7 +135,7 @@ def quiet(ws):
 g, ws = game("mentor_addressed_840")
 real_talk = type(ws).mentor_talk
 ws.mentor_talk = lambda text, who="": (TALKED.append(text), real_talk(ws, text, who))[1]
-mentor.set_stage(ws.player, "invite")                 # she is with the player in town, not yet a member: no reminder, no lesson
+mentor.set_stage(ws.player, "board")                  # (f859) the old flow carries her in town from the signing on
 
 # ---- one question: is this line said to her
 asked = getattr(ws, "mentor_addressed", None)
@@ -453,7 +453,7 @@ g.close()
 
 # ---- doc 45 rule 8: a second character beside the first (simlib.stood_beside), never the scene's own, asked for by id
 g, ws = game("mentor_addressed_840_second")
-mentor.set_stage(ws.player, "invite")
+mentor.set_stage(ws.player, "board")
 folk = stand(ws, "guild")
 other = simlib.stood_beside(ws, "vessa")
 check("(a second character stands behind the scene's player_of)", ws.player_of("vessa") is other and ws.acting != "vessa")
@@ -488,8 +488,8 @@ if callable(remind):
 from engine import inventory as inv
 ws.player.location = other.location = "guild_house"
 mentor.set_stage(ws.player, "")
-mentor.set_stage(other, "invite")
-check("rule 8: she is with the second (invite) and not with the first (not met)", ws.mentor_with("vessa") is True and ws.mentor_with(ws.acting) is False)
+mentor.set_stage(other, "board")
+check("rule 8: she is with the second (board) and not with the first (not met)", ws.mentor_with("vessa") is True and ws.mentor_with(ws.acting) is False)
 check("...so the second's line to her is hers ahead of the reader, and the same line of the first's is not",
       ws.mentor_spoken_to("Maren, what now?", "vessa") is True and ws.mentor_spoken_to("Maren, what now?", ws.acting) is False)
 check("...and so with her name and no comma (f841): 'Thanks Maren!' is hers for the second and not for the first",
@@ -499,11 +499,11 @@ check("...the clauses of the second's line are read with the names the second kn
 check("...and with the first's, the same line calls no one", [a.who for a in ws.mentor_addresses(text, ws.acting)] == [])
 READY = "Maren, are you ready?"
 mentor.set_stage(ws.player, "hunt")
-check("the first on the hunt: the line sets out for the first and not for the second (invite)",
+check("the first on the hunt: the line sets out for the first and not for the second (board)",
       ws.mentor_sets_out(READY, ws.acting) is True and ws.mentor_sets_out(READY, "vessa") is False)
 check("...so it is the hunt's for the first and said to her for the second", ws.mentor_spoken_to(READY, ws.acting) is False
       and ws.mentor_spoken_to(READY, "vessa") is True)
-mentor.set_stage(ws.player, "invite")
+mentor.set_stage(ws.player, "board")
 ws.player.character.inventory = []
 other.character.inventory = [inv.make_good("healing_draught", 1)]
 TAKE = "Maren, take this healing draught"
@@ -517,7 +517,7 @@ g.close()
 # intercepts and on_talk, each kept on that character's record and not the first's. Not a rule 8 case: the code reads the acting one.
 g, ws = game("mentor_addressed_840_acting")
 ws.mentor_talk = lambda text, who="": (TALKED.append(text), real_talk(ws, text, who))[1]
-mentor.set_stage(ws.player, "invite")
+mentor.set_stage(ws.player, "board")
 first_rec = ws.player
 quiet(ws)
 second_rec = first_rec.model_copy(deep=True)
@@ -581,7 +581,7 @@ backs = sorted(b.name for b in (path.parent / "backups").glob("*.db"))
 check("opened, it is brought to the current version, with a backup of it at 17 as for any step", st.version == migrations.CURRENT and len(backs) == 1 and "v17" in backs[0], (st.version, backs))
 check("...the key is gone from the stored record and the mark of the player's talk to her is unset",
       "last_voice" not in json.loads(st.player_text())["mentor"] and "last_voice" not in back.mentor and not mentor.talked_last(back)
-      and mentor.stage(back) == "invite", back.mentor)
+      and mentor.stage(back) == "met", back.mentor)
 st.close()
 was = raw_player(path)
 st = CampaignStore.open_or_create("mentor_addressed_840_old")

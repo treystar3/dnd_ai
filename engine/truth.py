@@ -303,7 +303,9 @@ def _present_people(ws) -> list[Present]:
                            local=ws.world.locals_group(n.location) or ""))
     her = ws.mentor_person()
     if her:
-        out.append(Present(id="maren", name=her[0], label=her[0], desc=her[1].replace("(human)", "(she, human)", 1), doing=her[2], kind="maren",
+        from engine import mentor as _mentor
+        out.append(Present(id="maren", name=_mentor.NAME, label=her[0],   # (f859) her label as the viewer knows her
+                           desc=her[1].replace("(human)", "(she, human)", 1), doing=her[2], kind="maren",
                            note="travelling with the player; speech to her is talk with target maren"))
     for hid, name, desc, doing in ws.hire_people():
         out.append(Present(id=hid, name=name, label=name, desc=desc, doing=doing, kind="hire",

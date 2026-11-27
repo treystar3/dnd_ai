@@ -10,8 +10,9 @@ with that line's own expected reading (the corpus's `expect`): a move walks, a f
   run refuses; a run whose stand-in is not following the script (a test's own) still counts misreads and says reading_from "stand-in";
 - a scripted line whose expect leaves open a field the stand-in's answer needs (a move with no destination, an attack with no target) is named, and its
   arm is thrown out as unanswerable before a line is played;
-- the tutorial: after the scripted answers Maren's last question has no words kept, because the game asks it in her last paragraph (the lecture and waiting stages,
-  scenes/mentor_actions.py mentor_ask("lecture", "")): the record names the stage and the words last shown.
+- a question a line brings up (the fork on the way out east of Parth) is answered from the line's `answers`, each answer's row saying so; with no answers
+  the run is thrown out as a prompt with the question's words and the words last shown;
+- the tutorial: Maren comes over at a turn's end and holds no question (f859), so the line after the walk to Parth is the reader's as scripted.
 Run: python tools/sim/hour_stub_830_test.py"""
 import json
 import os
@@ -139,26 +140,50 @@ check("the source of a reading is named from what took the line, by the game's o
       hour_run.reading_source("interpret", True, True) == "script" and hour_run.reading_source("fight", True, True) == "script"
       and hour_run.reading_source("interpret", False, True) == "stand-in" and hour_run.reading_source("interpret", False, False) == "model"
       and hour_run.reading_source("interpret", True, True, given=False) == "stand-in" and hour_run.reading_source("fight", True, True, given=False) == "stand-in"
-      and hour_run.reading_source("mentor_intercept", True, True) == "intercept" and hour_run.reading_source("exit", False, False) == "intercept"
+      and hour_run.reading_source("trial", True, True) == "intercept" and hour_run.reading_source("exit", False, False) == "intercept"
       and hour_run.reading_source("answer:mentor", True, True) == "answer" and hour_run.reading_source("nothing", True, True) == "none", "")
-mixed = {"segments": [{"id": "mix", "start": {"seed": 719, "facts": {"level": 1, "place": "south_fields"}}, "lines": [
+# (f859) her questions are gone: the way out east of Parth forks and asks which road; seed 722 walks to the fork with nothing on the road
+FORK_START = {"seed": 722, "tutorial": False, "facts": {"level": 1, "place": "south_fields"}}
+FORK_LINE = "I head out of town to the east."
+FORK_HINT = "(no fork asked? seed 722 may have met a road event before the fork: the walk out rolls them)"
+mixed = {"segments": [{"id": "mix", "start": FORK_START, "lines": [
     {"say": "I head to Parth.", "expect": MOVE("parth")},
-    {"say": "I walk over to the herb woman and ask about work.", "expect": {"handled_by": "interpret", "kinds": ["look"]},
-     "answers": ["I woke up in a ditch.", "Years on the road fixing wagons.", "Nothing to it, lead on.", "Just a wandering tinker.", "go on", "go on"]}]}]}
+    {"say": FORK_LINE, "expect": {"handled_by": "interpret", "kinds": ["look"]}, "answers": ["I turn back."]}]}]}
 p = WORK / "mixed.yaml"
 p.write_text(yaml.safe_dump(mixed), encoding="utf-8")
 ran = tool(str(p), "--out", str(WORK / "mixed_out"), "--kept", str(KEPT))
 mrows = rows_of(WORK / "mixed_out", "mix")
 ml = [r for r in mrows if r["row"] == "line"]
 msummary = json.loads((WORK / "mixed_out" / "summary.json").read_text(encoding="utf-8"))
-check("a line scripted as one the reader reads, that the mentor's intercept took: the record says the reader was not asked (intercept), counts it apart as taken by "
-      "something else than the script said, and holds nothing in a form that reads as a misread",
-      ml[1]["reading_from"] == "intercept" and ml[1]["outcome"] == "taken_by_other" and ml[1]["problems"] == [] and "mentor_intercept" in " ".join(ml[1]["game_differs"])
+check("a line scripted as one the reader reads, that an intercept took and asked on (the way out, at the fork): the record says the reader was not asked "
+      "(intercept), counts it apart as taken by something else than the script said, and holds nothing in a form that reads as a misread",
+      ml[1]["reading_from"] == "intercept" and ml[1]["outcome"] == "taken_by_other" and ml[1]["problems"] == [] and "exit" in " ".join(ml[1]["game_differs"])
       and ml[0]["reading_from"] == "script" and ml[0]["outcome"] == "scripted", [(r["reading_from"], r["outcome"], r.get("game_differs")) for r in ml])
+arows = [r for r in mrows if r["row"] == "answer"]
+mp = ml[1]["prompts"] if len(ml) > 1 else []
+check("...the fork's question was asked and the script's answer typed and taken as its answer (answer:fork); the run is not thrown out",
+      msummary["runs"][0]["thrown_out"] is None and len(mp) == 1 and mp[0]["kind"] == "fork" and mp[0]["answer"] == "I turn back."
+      and mp[0]["scripted"] is True and mp[0]["handled_by"] == "answer:fork", (FORK_HINT, msummary["runs"][0]["thrown_out"], mp))
 check("...the answers' rows say they were answers, and the summary and the report print the line and what took it, apart from the lines the script said",
-      all(r["reading_from"] == "answer" for r in mrows if r["row"] == "answer") and msummary["runs"][0]["differs"][0]["was"] == "mentor_intercept"
-      and "taken by something other than the script said" in ran.stdout and "mentor_intercept" in ran.stdout and "walk over to the herb woman" in ran.stdout, ran.stdout[:700])
-reverse = {"segments": [{"id": "rev", "start": START, "lines": [{"say": "I look around.", "expect": {"handled_by": "mentor_intercept"}}]}]}
+      len(arows) >= 1 and all(r["reading_from"] == "answer" for r in arows)
+      and msummary["runs"][0]["differs"][0]["was"] == "exit"
+      and "taken by something other than the script said" in ran.stdout and "exit" in ran.stdout and "out of town to the east" in ran.stdout, ran.stdout[:700])
+unans = {"segments": [{"id": "una", "start": FORK_START, "lines": [
+    {"say": "I head to Parth.", "expect": MOVE("parth")},
+    {"say": FORK_LINE, "expect": {"handled_by": "exit"}},
+    {"say": "I look around.", "expect": {"handled_by": "interpret", "kinds": ["look"]}}]}]}
+p = WORK / "unanswered.yaml"
+p.write_text(yaml.safe_dump(unans), encoding="utf-8")
+tool(str(p), "--out", str(WORK / "una_out"), "--kept", str(KEPT))
+usummary = json.loads((WORK / "una_out" / "summary.json").read_text(encoding="utf-8"))
+ut = usummary["runs"][0]["thrown_out"] or {}
+ul = [r for r in rows_of(WORK / "una_out", "una") if r["row"] == "line"]
+up = ul[1]["prompts"] if len(ul) > 1 else []
+check("the same question with no answer in the script throws the run out as a prompt, with the question's words and the words last shown kept; the next line is not played",
+      ut.get("why") == "prompt" and ut.get("line") == 2 and "The road forks" in (ut.get("found") or {}).get("question", "") and len(ul) == 2
+      and len(up) == 1 and up[0]["scripted"] is False and up[0]["answer"] is None and up[0]["question"] == ut["found"]["question"] and "Which way?" in up[0]["shown_last"],
+      (FORK_HINT, ut, up))
+reverse = {"segments": [{"id": "rev", "start": START, "lines": [{"say": "I look around.", "expect": {"handled_by": "exit"}}]}]}
 p = WORK / "reverse.yaml"
 p.write_text(yaml.safe_dump(reverse), encoding="utf-8")
 ran = tool(str(p), "--out", str(WORK / "rev_out"), "--kept", str(KEPT))
@@ -204,7 +229,7 @@ check("a fight move naming a zone is given with the key on (the zone variant of 
 # one of each kind the draft script uses (its file is not in the tree: the cases are the test's own)
 DRAFT_KINDS = ["look", "search", "talk", "buy", "sell", "haggle", "give", "steal", "ability", "board", "accept_quest", "hand_over", "join_guild"]
 cases = [{"handled_by": "interpret", "kinds": [k]} for k in DRAFT_KINDS] + [MOVE("parth"), {"handled_by": "interpret", "kinds": ["move", "talk"], "moves": ["tilted_plough"]},
-         {"handled_by": "mentor_intercept"}, {"handled_by": "hire"},
+         {"handled_by": "exit"}, {"handled_by": "hire"},
          {"handled_by": "fight", "kinds": ["move"]}, {"handled_by": "fight", "kinds": ["defend"]}, {"handled_by": "fight", "kinds": ["ability"]}]
 check("a line of each kind the hour's draft uses (a look to a join, a move, an intercept's, a hire's, a fight's move, guard and ability) passes the check",
       all(hour_run.unanswerable({"id": "s", "lines": [{"say": "x", "expect": e}]}) is None for e in cases), [e for e in cases if hour_run.unanswerable({"id": "s", "lines": [{"say": "x", "expect": e}]})])
@@ -240,19 +265,17 @@ check("a night run played on the stand-in (its run.json says so) is marked as th
       (judge_sheet.run_note(night_stub), judge_sheet.run_note(night_real), judge_sheet.run_note(none_file)))
 check("...an hour's summary from before the mark (no made_on) is read from its first record's head, and marked", "played on the stand-in model" in judge_sheet.run_note(old_hour).get("words", ""), judge_sheet.run_note(old_hour))
 
-# ---------------------------------------------------------------- the tutorial: the question left open at the end has no words kept, and the record says why
+# ---------------------------------------------------------------- (f859) the tutorial: she comes over at a turn's end and holds no question
 tut = {"segments": [{"id": "tut", "start": {"seed": 719, "facts": {"level": 1, "place": "south_fields"}}, "lines": [
     {"say": "I head to Parth.", "expect": MOVE("parth")},
-    {"say": "I walk over to the herb woman.", "expect": {"handled_by": "mentor_intercept"},
-     "answers": ["I woke up in a ditch.", "Years on the road fixing wagons.", "Nothing to it, lead on.", "Just a wandering tinker."]}]}]}
+    {"say": "I look around.", "expect": {"handled_by": "interpret", "kinds": ["look"]}}]}]}
 p = WORK / "tut.yaml"
 p.write_text(yaml.safe_dump(tut), encoding="utf-8")
 ran = tool(str(p), "--out", str(WORK / "tut_out"), "--kept", str(KEPT))
 trows = [r for r in rows_of(WORK / "tut_out", "tut") if r["row"] == "line"]
-last = trows[-1]["prompts"][-1] if trows else {}
-check("on the stand-in the tutorial walks to Parth and Maren's questions are answered from the script; the last open question has no words because the game asks it in her "
-      "last paragraph (the lecture or waiting stage: she waits for the player to act), and the record names the stage and shows the words last shown",
-      trows and trows[0]["facts"]["place"] == "parth" and last.get("stage") in ("lecture", "waiting") and last.get("question") == "" and last.get("shown_last"), last)
+check("on the stand-in the tutorial walks to Parth and the next line there is the reader's, as the script said: no question is left open for a script to answer",
+      len(trows) == 2 and trows[0]["facts"]["place"] == "parth" and trows[1]["outcome"] == "scripted" and not trows[-1].get("prompts"),
+      [(r.get("outcome"), r.get("prompts")) for r in trows])
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

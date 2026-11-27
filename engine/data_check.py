@@ -1110,6 +1110,7 @@ def check() -> list[str]:
     bad += mentor_caps_problems()                                      # (f840) the places her reminder is kept as said in
     bad += authored_problems()                                         # (f857) her record's block, made at a campaign's opening
     bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
+    bad += meeting_problems()                                          # (f859) her approach's lines and her journal's
     bad += creation_skip_problems()                                    # (f855) the choice to skip the first contract, on creation's last page
     bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
     bad += audit_log_problems()                                        # (f779) the audit folder's window, and a session file's ceiling
@@ -1268,6 +1269,33 @@ def hunt_lines_problems(MT: dict | None = None) -> list[str]:
             out.append(f"mentor.yaml lessons.{k}: needs her lines, a list of them, none empty")
         elif any(DASHED.search(x) for x in v):
             out.append(f"mentor.yaml lessons.{k}: a dash in words the player reads (owner's rule)")
+    return out
+
+
+MEETING_LINES = (("meeting", "fact"), ("meeting", "fact_unarmed"), ("meeting", "fallback"), ("meeting", "arrived"), ("journal", "lesson"), ("journal", "after"),
+                 ("journal", "known"))
+
+
+def meeting_problems(MT: dict | None = None) -> list[str]:
+    """(f859) Her approach and her journal (mentor.yaml meeting, journal): each a line, none empty, none dashed; the fallback (F1) gives
+    her first name as a word and the fee's {fee}, and the arrival's line names the {label} she is known by."""
+    import re
+    MT = _load("data/world/mentor.yaml") if MT is None else MT
+    out = []
+    for block, k in MEETING_LINES:
+        v = (MT.get(block) or {}).get(k)
+        if not (isinstance(v, str) and v.strip()):
+            out.append(f"mentor.yaml {block}.{k}: needs its words, a line, not empty")
+        elif DASHED.search(v):
+            out.append(f"mentor.yaml {block}.{k}: a dash in words the player reads (owner's rule)")
+    first = str(MT.get("name") or "").split()[0] if str(MT.get("name") or "").split() else "-"
+    fb = str((MT.get("meeting") or {}).get("fallback") or "")
+    if fb and not (re.search(rf"\b{re.escape(first)}\b", fb) and "{fee}" in fb):
+        out.append(f"mentor.yaml meeting.fallback: needs her first name ({first}) as a word, so it gives her name, and the fee as {{fee}}")
+    if re.search(r"\barmed\b", str((MT.get("meeting") or {}).get("fact_unarmed") or "")):
+        out.append("mentor.yaml meeting.fact_unarmed: the fact for one empty-handed does not call them armed")
+    if "{label}" not in str((MT.get("meeting") or {}).get("arrived") or "{label}"):
+        out.append("mentor.yaml meeting.arrived: needs {label}, how the character knows the one who comes over")
     return out
 
 

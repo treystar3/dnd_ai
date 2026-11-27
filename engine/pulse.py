@@ -909,14 +909,30 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
 
 
 def move_npc(store, npc, place_id: str) -> None:
-    old = store.load_place(npc.location)
-    old.residents = [r for r in old.residents if r != npc.id]
-    store.save_place(old)
+    _leave_place(store, npc)
     new = store.load_place(place_id)
     if npc.id not in new.residents:
         new.residents.append(npc.id)
         store.save_place(new)
     npc.location = place_id
+    store.save_npc(npc)
+
+
+def _leave_place(store, npc) -> None:
+    """(f859) Out of the residents of the place they stand in; from no place, or one that does not hold them, no place's row is written."""
+    if not npc.location:
+        return
+    old = store.load_place(npc.location)
+    if npc.id in old.residents:
+        old.residents = [r for r in old.residents if r != npc.id]
+        store.save_place(old)
+
+
+def take_out(store, npc) -> None:
+    """(f859) A person taken out of their place for a while, not gone: out of its residents, in no place (npc/authored.py in_no_place),
+    saved. The scene's own lists are the caller's to make right in the same operation."""
+    _leave_place(store, npc)
+    npc.location = ""
     store.save_npc(npc)
 
 

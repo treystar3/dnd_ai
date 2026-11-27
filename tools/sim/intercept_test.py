@@ -103,7 +103,7 @@ check("a line wholly in quotes beside her and said to no one is the reader's", w
 clerk = NPC(id="c1", name="Ida Marrow", people="human", role="guild_clerk", location="guild_house", traits=[], trust=50); store.save_npc(clerk)
 ws.player.location = "guild_house"; ws.player.guild_rank = ""
 ws.residents = ws.present = [clerk]                 # residents too: the clock moving re-reads who is present from them
-mentor.set_stage(ws.player, "sign")
+mentor.set_stage(ws.player, "met")                  # (f859) `met` is where `sign` stood at the desk
 PLAN[:] = [A(kind="talk", target="c1", speech="here you are")]
 check("'\"Here's the joining fee.\"' quoted at the desk pays the clerk, not Maren", who('"Here\'s the joining fee."') == "interpret" and RAN and RAN[0][0] == "join_guild" and not TALKED, (RAN, TALKED))
 check("'I hand over the three silver' at the desk still joins", who("I hand over the three silver") == "interpret" and RAN and RAN[0][0] == "join_guild", RAN)
