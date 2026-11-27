@@ -104,7 +104,7 @@ check("in Parth her facts say nothing threatens right now (a state, not a ban)",
 # hired Maren: after she has spoken, a bare question goes to her even though the clerk was the last person spoken to
 from llm.contracts import ActionIntent
 w.player.party = []
-mentor.set_stage(w.player, "board")
+mentor.set_stage(w.player, "hunt")                    # (f862) the old flow carries her from the taking
 w.partner = clerk("Plain.")
 mentor.talked_elsewhere(w.player)
 it = ActionIntent(kind="talk", target="clerk1", speech="Why are you helping me?")

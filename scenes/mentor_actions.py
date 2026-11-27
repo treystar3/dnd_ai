@@ -195,7 +195,7 @@ class MentorActions:
         """While the old flow carries the viewer's lesson her record is in no place, so the journal has her here, for a viewer given her
         name and only when her record's own entry is not listed for them (f859: one entry): (town, entry) or None."""
         me = self.player_of(self.acting)
-        if mentor.stage(me) not in (*mentor.OLD_FLOW, "met") or not self.knows_her_name(self.acting):
+        if mentor.stage(me) not in ("board", *mentor.OLD_FLOW, "met") or not self.knows_her_name(self.acting):   # (f862) `board` kept
             return None                                      # (f859) at `met` too: a save from before, her name kept by `introduced`
         nid = M["npc"]["id"]
         if self.store.npc_exists(nid):
@@ -211,10 +211,9 @@ class MentorActions:
         """She as one of the people here while the lesson runs (she is not an NPC of the world yet): (label, description, what she is doing) or None."""
         if not self.mentor_with_you() or self.combat:
             return None
-        at_table = mentor.stage(self.player) == "board"
         return (self.mentor_label(self.acting), "(human) A broad-shouldered woman in her middle years in dark plate with gold detailing and a greatsword on her back, "
                              "an A-rank adventurer. Manner: warm and wry, self-assured, observant, gently teasing, with an obvious soft spot for newcomers.",
-                "waiting at her table in the guild town" if at_table else "travelling with the player, keeping watch beside them")
+                "travelling with the player, keeping watch beside them")
 
     def mentor_in_party(self) -> bool:
         return any(m.get("story") == "maren" for m in self.player.party)
@@ -233,22 +232,6 @@ class MentorActions:
         if self.mentor_in_party():
             self.party_service.dismiss([m for m in self.player.party if m.get("story") == "maren"], how="home")
             self.store.save_player(self.player)
-
-    def mentor_hire(self, text: str) -> bool:
-        """'Hire Maren' at the guild hall, as practice: it costs nothing. True if this line was that."""
-        import re
-        if mentor.stage(self.player) not in ("board", "hunt") or self.combat or self.mentor_in_party():
-            return False
-        low = text.lower()
-        if not re.search(r"\b(hire|recruit|take on|sign up|join (me|my party)|come with me|bring)\b", low):
-            return False
-        if not (mentor.named(text) or re.search(r"\b(you|me)\b", low)):
-            return False
-        self.mentor_join_party(f"You hire {self.mentor_label(self.acting)}, free of charge. She joins your party.")        # (f859) as they know her
-        mentor.talked_to(self.player_of(self.acting))                 # (f840) the player's own "hire Maren": their last talk was to her
-        taken = "they have already taken the wolf hunt from the board, so there is nothing left to take" if mentor.has_contract(self.player) else "they have not yet taken the wolf hunt from the board"
-        self.mentor_say(M["board_step"]["hired"], beat=f"the player has hired you as practice for how hiring works, and you are in their party for the hunt; {taken}")
-        return True
 
     def mentor_narrate(self, text: str) -> None:
         """Scene text written in several paragraphs: each is narrated on its own, so the window spaces them like any other passage. (f406)
@@ -270,7 +253,7 @@ class MentorActions:
         return not self.combat and not me.delve and p is not None and not p.danger and M["gate"]["place"] in (p.id, p.parent)
 
     def mentor_with_you(self) -> bool:
-        """Is she close enough to talk to? On the road with you, or at her table in Parth while she waits for you to join."""
+        """Is the old flow's her close enough to talk to? On the road with you, from the taking of the hunt."""
         return self.mentor_with(self.acting)
 
     def mentor_with(self, who: str) -> bool:
@@ -279,9 +262,7 @@ class MentorActions:
         st = mentor.stage(me)
         if me.delve:
             return False
-        if st in ("hunt", "harvest"):
-            return self.mentor_unplaced()                  # (f859) one of her: only while her record stands nowhere
-        return st == "board" and self.mentor_in_town(who) and self.mentor_unplaced()
+        return st in mentor.OLD_FLOW and self.mentor_unplaced()     # (f859) one of her: only while her record stands nowhere; (f862) not at `board`
 
     def mentor_seed(self):
         return self.store.meta.seed
@@ -420,8 +401,8 @@ class MentorActions:
             self.mentor_step(self.acting)
 
     def mentor_step(self, who: str) -> None:
-        """The old flow's next step for the character `who`, from `met` on. (f859) At `met`, the badge: her record out of its place and
-        the old flow carries her from the signing (mentor_joined), or from the hunt already taken (mentor_taken)."""
+        """The old flow's next step for the character `who`, from `met` on. (f862) At `met`, a badge gained other than by signing (the
+        signing is mentor_signing's): the engine's half, no words (mentor_signed), or the hunt already taken (mentor_taken)."""
         me = self.player_of(who)
         st = mentor.stage(me)
         if st in ("", "done") or self.combat or me.delve:
@@ -429,17 +410,15 @@ class MentorActions:
         m = me.mentor
         if st == "met":
             if me.guild_rank and self.mentor_in_town(who):
-                self.mentor_take_out()
                 if mentor.has_contract(me):
                     self.mentor_taken()                    # (f859) the posting taken at `met`: she is put in the party as at `board`
                 else:
-                    self.mentor_joined(announce=False, lead=M["joined"]["speech"][0])
+                    self.mentor_signed(who)
+                    self.mentor_save(who)
             return
         if st == "board":
             if mentor.has_contract(me):
                 self.mentor_taken()
-            elif self.mentor_in_town(who) and not self.partner:
-                self.mentor_remind(who)
             return
         if st == "harvest":
             if self.mentor_in_town(who) and not self.partner:
@@ -582,8 +561,8 @@ class MentorActions:
         return them
 
     def mentor_signed(self, who: str) -> None:
-        """(f859) What the signing does for the engine, without her words (mentor_joined): the hunt posted for the character `who`, the
-        places she reminded them in cleared, stage `board`; or `hunt` when they hold it already."""
+        """(f859) What the signing does for the engine, without her words: the hunt posted for the character `who`, stage `board`; or
+        `hunt` when they hold it already."""
         me = self.player_of(who)
         if mentor.has_contract(me):
             me.mentor.pop("posting", None)
@@ -591,27 +570,29 @@ class MentorActions:
             me.mentor.update({"briefed": False, "found": False})
             return
         me.mentor["posting"] = mentor.make_contract(self.minutes)
-        me.mentor.update({"waited": 0, "waited_at": "", "reminded": []})
         mentor.set_stage(me, "board")
 
-    def mentor_remind(self, who: str) -> None:
-        """(f840) Her reminder that the hunt is on the board, for the character `who`: once in a place, after the lines she waits there
-        (mentor.yaml board_step.remind_after, counted from arriving), and never in the guild hall, where the board is. The places she has
-        said it in are that character's own (mentor.reminded), capped from data; at the cap she says it no more this stage."""
+    def mentor_signing(self, who: str) -> None:
+        """(f862) The character `who` has signed the register (doc 48 beat 2): at `met`, the engine's half (mentor_signed) and, where her
+        record stands beside them, one remark noted for them from E2, F2 only while its words are true (mentor.signed_lines); said at the
+        end of the input that signed. With her away the stage moves all the same and nothing is said; signed outside her town, the
+        stage stays `met` and the tick's poll moves it, without words, once they are back in it."""
         me = self.player_of(who)
-        m = me.mentor
-        told = m.setdefault("reminded", [])
-        place = self.world.places.get(me.location)
-        if m.get("waited_at") != me.location:                # (f840) the wait is the place's: arriving anywhere begins it again
-            m["waited_at"], m["waited"] = me.location, 0
-        if me.location in told or len(told) >= mentor.reminded_cap() or (place is not None and place.type == "guild"):
-            return
-        m["waited"] = m.get("waited", 0) + 1
-        if m["waited"] < int(M["board_step"]["remind_after"]):
-            return
-        told.append(me.location)
-        self.mentor_say(mentor.line_from(me, M["board_step"]["waiting"], self.minutes), who=who,
-                        beat="the player has not yet taken the wolf hunt from the board; nudge them to do so")
+        if mentor.stage(me) != "met" or mentor.has_contract(me) or not self.mentor_in_town(who):
+            return                                                 # (f862) only where the poll at `met` would move them
+        self.mentor_signed(who)
+        self.mentor_save(who)
+        if self.mentor_beside(who):
+            fact, fallback = mentor.signed_lines(me)
+            self.remark_due(M["npc"]["id"], fact, of=who, fallback=fallback)
+
+    def mentor_beside(self, who: str) -> bool:
+        """(f862) Does her record stand where the character `who` stands, about and free (mentor.about_and_free), read from the records?"""
+        nid = M["npc"]["id"]
+        if not self.store.npc_exists(nid):
+            return False
+        npc = self.store.load_npc(nid)
+        return npc.location == self.player_of(who).location and mentor.about_and_free(npc, self.minutes, self.world)
 
     def mentor_spoken_to(self, text: str, who: str, forms: bool = True) -> bool:
         """(f840) Is the line of the character `who` hers to take ahead of the reader? She is with them (mentor_with), it is said to her
@@ -685,31 +666,11 @@ class MentorActions:
                 return False
         return True
 
-    def mentor_joined(self, announce: bool = True, lead=None) -> None:
-        """They are in the guild. She tells them where the hunt is posted and waits for them to take it themselves."""
-        J = M["joined"]
-        B = M["board_step"]
-        if announce:
-            console.narrate(J["narrate"].strip() if self.place.type == "guild" else mentor.at(J, "narrate", self.place.type).strip())
-        if mentor.has_contract(self.player):                  # they took the hunt from the board before she came to find them
-            self.player.mentor.pop("posting", None)
-            mentor.set_stage(self.player, "hunt")
-            self.player.mentor.update({"briefed": False, "found": False})
-            self.store.save_player(self.player)
-            self.mentor_say(J["speech"][0] if announce else [], lead or [], B["already"], B["go"], beat="they have already taken the wolf hunt from the board; you are ready to go")
-            return
-        self.mentor_say(J["speech"][0] if announce else [], lead or [], B["explain"], beat="they have signed into the guild; you tell them to take the wolf hunt from the board, which is the only contract on it, and that you will wait until they have")
-        self.player.mentor["posting"] = mentor.make_contract(self.minutes)
-        self.player_of(self.acting).mentor.update({"waited": 0, "waited_at": "", "reminded": []})     # (f840) no place told yet this stage
-        mentor.set_stage(self.player, "board")
-        self.store.save_player(self.player)
-
     def mentor_taken(self) -> None:
         """The hunt is in their hands: now she walks with them."""
         B = M["board_step"]
+        self.mentor_take_out()                                 # (f862) her record out of its place first: one of her, and her frame reads who is here
         self.player.mentor.pop("posting", None)
-        for k in ("reminded", "waited_at"):
-            self.player_of(self.acting).mentor.pop(k, None)                  # (f840) the places told go with the stage
         mentor.set_stage(self.player, "hunt")
         self.player.mentor.update({"briefed": False, "found": False})
         self.store.save_player(self.player)

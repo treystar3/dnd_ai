@@ -880,3 +880,78 @@ unchanged and were re-blessed for the data hash alone.
 
 **What this row cost and why.** Two of the three rounds were mine: the brief told the builder to reword L2, and the brief's
 rule 8 case named no fault to pin. The build and its three reviews took about an hour and forty minutes.
+
+## M9, f862: she says something when the character signs the register
+
+**Landed.** The signing itself carries the beat: `on_join_guild` calls one function of hers by the character's id. At
+stage `met`, in her town, it does the engine's half (her posting made, stage `board`) and, where her record stands where
+that character stands, notes one remark from E2, with F2 as the line shown if the call fails. The remark is said at the
+end of the input that signed, typed or by the pane. `board` is now carried by her record: she stays at the hall as a
+person, is answered as anyone is (handed L3), and leaves her place at the taking of the hunt, where the old flow still
+puts her in the party. Deleted: the board speech, the hiring lesson, her reminder, the hire of her, and the data and
+checks only they used. Migration 20 drops her party row and the reminder's keys from a save at `board`.
+
+**What a player meets:** after signing, with her in the hall, one line from her in her own words about their having
+signed. No speech about the board, no lesson in hiring, no Hire button for her, no reminder in town. She is at the hall to
+talk to. She joins the party when the hunt is taken, as before, until M10a.
+
+**Tests.** tools/sim/signed_862_test.py plays from the approach to the floor's first hold and counts her for each viewer
+at every step; signed by a typed line and by the pane; F2 on a failed call; she stepped away; another town's hall; the
+tick's poll for a badge gained another way; the hunt already held at `met`; a badge at the approach; the hire list at
+`board`; migration 20 on saves at the version before it; rule 8 with two records standing apart, and its mirror. It failed
+first on f861. mentor_test's five checks of her answering were restaged at `hunt`, where the old flow still answers.
+
+**Written lines added (the owner's, word for word from doc 48):**
+- E2 (handed to her, never shown): "They have just paid {fee} and signed the guild's register. They wear the badge now."
+- F2 (shown only if the call fails): "Good. That badge is worth a lot more than {fee}. There's a wolf hunt on the board.
+  Three of them, at the woodcutters' flocks on the edge of the Greywood. Take it, and I'll come along."
+
+**Decisions made for the owner:**
+
+1. *E2 hangs on the signing itself, not on the end-of-turn poll.* Doc 48 says "`JoinedGuild`, at stage `met`, with her
+   present". The poll would have noted the remark a turn late for a signing by the pane, and "just paid" would be said
+   after its moment. The poll stays for a badge gained any other way: the stage moves, nothing is said.
+2. *F2 is handed only while its words are true:* her posting standing on the board, not taken. Otherwise a failed call
+   shows nothing.
+3. *A signing in another town's hall changes nothing of hers.* The stage stays `met`, as it did before this row, and the
+   poll moves it to `board`, with no words, once the character is back in Parth. My first brief moved the stage wherever
+   the signing happened; the review found that opened a new road to a false line (her posting taken in another town, and
+   the old words that she falls in beside the character while she stands in Parth). An older road to that same false line
+   remains: a character already at `board` who walks to another town's hall finds her posting there. M10a closes it (her
+   posting only at Parth's hall).
+4. *Nothing is said when she has stepped away from the hall.* The stage and the posting move all the same.
+5. *Migration 20.* Doc 48 lists none for M9, but its own rule is that each row migrates what it changes: a save at `board`
+   made under the old lesson holds her party row, and with her record now at the hall that would be two of her.
+6. *The corpus case `maren_asked_where_the_board_is` keeps its line and stage and now expects the reader,* not her door.
+   The engine change is what moved it.
+7. *The closed roster is untouched* (row M10b is held for the owner). The page's sentence "Nobody else, while Maren is
+   showing you the ropes." now stands under a hire list that holds nobody at all, and the console's party list still tells
+   the player to say 'hire Maren'. Both are false as they stand and both are M10b's.
+
+**Known gaps, pinned in tests as KNOWN and owed to M10a:** a character at `board` standing beside one at `hunt` sees none
+of her (her record is out of its place while anyone is at `hunt`); at `hunt`, a line said to someone else that names the
+Greywood is still taken by her "let's go" door (f865 deletes that door).
+
+**Correction to this log's M7a entry.** Its Critical (c) called the board's fall-back for a character at `met` or `board`
+"M9's". It is M10a's: M9 moves no board.
+
+**Critical.** (a) Between M9 and M10a the lesson is half one thing and half the other: at `board` she is a person in the
+hall, and at the taking she turns into a party member who follows by stage. The rule "one of her" holds at each step, but
+a player who watches closely sees her leave the hall's people and appear in the party pane in the same turn. M10a ends
+it. (b) E2's remark is one more model call at the signing. Its cost on the 3060 is unmeasured. (c) The first diff review
+found my rule 8 case could not fail (both characters stood in the hall). That is the second row running where the brief's
+rule 8 case named no fault to pin; from M11 on each brief says which read of the scene's own character the case would
+catch.
+
+**Review and suite.** Brief: one review, amended (A to K). Diff: two reviews. The first held two things: the rule 8 case
+could not fail, and my amendment A (the stage moves wherever the signing happens) opened a new road to a false line of
+hers; it also asked for stronger pins and a truer commit message. The same builder fixed them in one round; the second
+review was clean. The run of every test the change touches: 635 of 635. No full suite: the next checkpoint is after M10a.
+Goldens replayed unchanged and were re-blessed for the data hash alone; each start save moved by its version and its
+made-time only.
+
+**For later rows, from the second review.** (i) No rule 8 case stands the second character in another town, so a read of
+the scene's own character in `mentor_in_town` or `has_contract` would pass; M10a's test adds that case. (ii) f850's
+`remark` checks the speaker against the scene's own list of who is present, not against the place of the character the
+remark is for. It cannot be reached until a turn carries a second character, but it is wrong for multiplayer and M10a's
+brief names it.

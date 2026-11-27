@@ -1103,7 +1103,6 @@ def check() -> list[str]:
     bad += _llama.sampler_problems()                                   # (f521) every sampler key one llama-server reads, in its range
     bad += model_problems()                                            # (f527) the model ids name the server's files
     bad += world_caps_problems()                                       # (f589) what the world's state keeps of each list
-    bad += mentor_caps_problems()                                      # (f840) the places her reminder is kept as said in
     bad += authored_problems()                                         # (f857) her record's block, made at a campaign's opening
     bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
     bad += meeting_problems()                                          # (f859) her approach's lines and her journal's
@@ -1180,19 +1179,6 @@ def world_caps_problems(E: dict | None = None, P: dict | None = None) -> list[st
         if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
             bad.append(f"{where}: needs a whole number above 0 (got {v!r})")
     return bad
-
-
-def mentor_caps_problems(MEM: dict | None = None, MT: dict | None = None) -> list[str]:
-    """(f840) Maren's reminder: memory.yaml maren.reminded, the places a character's record keeps it as said in, and mentor.yaml
-    board_step.remind_after, the lines in a place before it: each a whole number above 0."""
-    MEM = _load("data/rules/memory.yaml") if MEM is None else MEM
-    MT = _load("data/world/mentor.yaml") if MT is None else MT
-    out = []
-    for where, v in (("memory.yaml maren.reminded", (MEM.get("maren") or {}).get("reminded")),
-                     ("mentor.yaml board_step.remind_after", (MT.get("board_step") or {}).get("remind_after"))):
-        if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
-            out.append(f"{where}: needs a whole number above 0 (got {v!r})")
-    return out
 
 
 def authored_problems(N: dict | None = None) -> list[str]:
@@ -1273,12 +1259,13 @@ def hunt_lines_problems(MT: dict | None = None) -> list[str]:
 
 
 MEETING_LINES = (("meeting", "fact"), ("meeting", "fact_unarmed"), ("meeting", "fallback"), ("meeting", "arrived"), ("journal", "lesson"), ("journal", "after"),
-                 ("journal", "known"))
+                 ("journal", "known"), ("signed", "fact"), ("signed", "fallback"))
 
 
 def meeting_problems(MT: dict | None = None) -> list[str]:
     """(f859) Her approach and her journal (mentor.yaml meeting, journal): each a line, none empty, none dashed; the fallback (F1) gives
-    her first name as a word and the fee's {fee}, and the arrival's line names the {label} she is known by."""
+    her first name as a word and the fee's {fee}, and the arrival's line names the {label} she is known by. (f862) The signing's (signed):
+    its fact (E2) and fallback (F2) the same, each naming the fee as {fee}."""
     import re
     MT = _load("data/world/mentor.yaml") if MT is None else MT
     out = []
@@ -1296,6 +1283,8 @@ def meeting_problems(MT: dict | None = None) -> list[str]:
         out.append("mentor.yaml meeting.fact_unarmed: the fact for one empty-handed does not call them armed")
     if "{label}" not in str((MT.get("meeting") or {}).get("arrived") or "{label}"):
         out.append("mentor.yaml meeting.arrived: needs {label}, how the character knows the one who comes over")
+    out += [f"mentor.yaml signed.{k}: needs the fee as {{fee}}" for k in ("fact", "fallback")
+            if (MT.get("signed") or {}).get(k) and "{fee}" not in str((MT.get("signed") or {}).get(k))]
     return out
 
 

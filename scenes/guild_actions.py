@@ -13,11 +13,6 @@ from engine.names import cap_first                      # (f422) a capital first
 G = quests.G
 
 
-def M_LEVEL() -> int:
-    from engine import mentor
-    return int(mentor.M["troll_sheet"]["level_mentor"])
-
-
 class GuildActions:
 
     # ---------- state ----------
@@ -179,8 +174,8 @@ class GuildActions:
                 "lesson": bool(__import__("engine.mentor", fromlist=["tutorial_on"]).tutorial_on(self.player))}
 
     def board_hires(self) -> list[dict]:
-        """Adventurers looking for work at this hall, for the board pane (f281): the week's roster with a Hire button each, and Maren
-        first, free, while her lesson is at the point of hiring her."""
+        """Adventurers looking for work at this hall, for the board pane (f281): the week's roster with a Hire button each; none while
+        her lesson runs (f283)."""
         from engine import mentor, party as rules
         from engine.party import P
         c = self.player.character
@@ -188,11 +183,8 @@ class GuildActions:
         inside = self.place.type == "guild"                  # (f298) hiring is done in the hall, as typing it is; the pane shows the town's hall from anywhere
         away = "" if inside else "Hire them in person, at the guild hall."
         out = []
-        if mentor.stage(self.player) in ("board", "hunt") and not self.combat and not self.mentor_in_party() and self.mentor_in_town():
-            out.append({"id": "maren", "name": self.mentor_label(self.acting), "who": "human fighter",          # (f859) as they know her
-                        "rank": "A", "level": M_LEVEL(), "blurb": "an A-rank adventurer, showing you how hiring works", "temper": "warm and wry", "fee": "free", "ok": not full and inside, "why": "Your party is full." if full else away})
         if not self.rank or mentor.tutorial_on(self.player):
-            return out                                        # her lesson: Maren or no one (f283)
+            return out                                        # her lesson: no one (f283); (f862) her own row is gone, her record stands at the hall
         for m in self.party_roster():
             why = "Your party is full." if full else ("Join the guild first." if not self.rank else "") or away or (f"Wants {money.fmt(m['fee'])}. You have {money.fmt(c.coins)}." if c.coins < m["fee"] else "")
             out.append({"id": m["id"], "name": m["name"], "who": f"{(m.get('people') or 'human').replace('_', '-')} {m['role']}", "rank": m["rank"], "level": m["level"],
@@ -226,24 +218,19 @@ class GuildActions:
 
     def board_click(self, text: str) -> None:
         """The pane's hidden commands:  #boardaccept <posting id>   #boardabandon <contract id>   #boardrequest <npc id>   #boardjoin
-        #boardhire <roster id | maren> (f281)."""
+        #boardhire <roster id> (f281)."""
         from llm.contracts import ActionIntent
         parts = text.split()
         cmd = parts[0].lower()
         if cmd == "#boardhire" and len(parts) >= 2 and self.place.type != "guild":
             console.note("Hire them in person, at the guild hall.")
         elif cmd == "#boardhire" and len(parts) >= 2:
-            if parts[1] == "maren":
-                if not self.mentor_hire("hire Maren"):
-                    knows = self.knows_her_name(self.acting)                              # (f846) her name only to one she gave it
-                    console.note("Maren is not here to hire right now." if knows else "That adventurer has moved on. The roster has changed.")
+            offered = self.party_roster()
+            m = next((x for x in offered if x["id"] == parts[1]), None)
+            if m is None:
+                console.note("That adventurer has moved on. The roster has changed.")
             else:
-                offered = self.party_roster()
-                m = next((x for x in offered if x["id"] == parts[1]), None)
-                if m is None:
-                    console.note("That adventurer has moved on. The roster has changed.")
-                else:
-                    self.party_hire(m["name"], f"hire {m['name']}", offered, exact=m)
+                self.party_hire(m["name"], f"hire {m['name']}", offered, exact=m)
         if cmd == "#boardaccept" and len(parts) >= 2:
             board = self.ensure_board()
             n = next((i for i, q in enumerate(board, 1) if q["id"] == parts[1]), 0)
@@ -355,6 +342,7 @@ class GuildActions:
         self.give_badge("F")
         from engine.domain_events import JoinedGuild
         self.notice(JoinedGuild(minute=self.minutes, place=self.player.location, witnesses=(clerk.id,), npc=clerk.id, name=clerk.label(self.acting)), clerk)
+        self.mentor_signing(self.acting)                    # (f862) her beat 2 hangs on the signing itself, typed or pane
         self.store.save_player(self.player)
         console.note(f"You join the adventurers' guild at rank F. Paid {money.fmt(G['joining_fee'])}. "
                      + ("The Board tab shows the contracts; Quests, the ones you hold." if console.windowed()       # (f672) the page's own names

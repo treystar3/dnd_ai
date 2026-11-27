@@ -243,7 +243,7 @@ way = exits.sector_of(exits._heading(world, "parth", "greywood"))
 check("the Greywood is where the map puts it: northwest of Parth", way == "northwest", way)
 said = open("data/world/mentor.yaml").read() + open("data/world/towns/parth.yaml").read() + open("data/world/places.yaml").read()
 check("...Maren, the town and the place agree with it", "half an hour west of" not in said and "To the north, the dark edge" not in said
-      and "conversation about the north" not in said and said.count("half an hour northwest of Parth") == 2)
+      and "conversation about the north" not in said and said.count("half an hour northwest of Parth") == 1)   # (f862) board_step.go; joined.go went with the board speech
 armed_p = ws.player.model_copy(deep=True)                  # (f859) before the hands are emptied
 ws.player.character.equipment.pop("main_hand", None)
 ws.player.mentor["said"] = {}

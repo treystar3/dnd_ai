@@ -1,4 +1,5 @@
-"""(f840) Maren takes a line only when it is said to her, and her reminder of the hunt is said once a place, never in the guild hall.
+"""(f840) Maren takes a line only when it is said to her. (f862) Her reminder of the hunt is gone with `board` leaving the old flow:
+the old flow carries her from the taking (`hunt`), where these cases are staged.
 
 Found by six blind plays (docs/design/46_blind_play_faults.md section B, row H3): sixteen lines meant for someone present were answered
 by her, because three of her tests took a line before or against the reader: any line wholly in quotes, any line holding "maren" and a
@@ -17,14 +18,10 @@ Held here, for every line typed while she is with the player, not the sixteen al
   hers when she spoke unprompted on the line just before, and only then; else the talk's own rule (the one last spoken to, else the
   first one here, she one of those here with no priority; she alone when nobody else is here); a talk to a hire after one to her
   leaves the next unaddressed talk not hers;
-- her reminder: said once in a place after the lines she waits there (data/world/mentor.yaml board_step.remind_after), counted from
-  arriving and not in the guild hall, where it is never said; passing through in fewer lines, never; the places are in the acting
-  character's own mentor record, capped from data (data/rules/memory.yaml maren.reminded), and cleared when the stage ends;
 - doc 45 rule 8, a second character beside the first (simlib.stood_beside), never the scene's own, asked for by id with records that
   differ so that code dropping the id answers wrong: she is with them and not with the first; their line to her is hers ahead of the
   reader and the first's is not; the clauses of their line are read with the names they know; a line that sets out on the first's
-  hunt is said to her by the second; a draught from their own pack is a deed; and a place she reminded one of is not thereby a place
-  told to the other;
+  hunt is said to her by the second; and a draught from their own pack is a deed;
 - the second character made the scene's own (not a rule 8 case): typed lines through the real intercepts and on_talk, to her, to the
   clerk by a name only they know, and an unaddressed talk under the rule above, each kept on that record and not the first's;
 - (f841) addressing's forms with no comma, through her caller in the square with the tinker there: "thanks maren", "Thanks Maren!",
@@ -70,7 +67,6 @@ def check(n, ok, x=""):
 
 
 M = mentor.M
-WAITING = [str(x) for x in M["board_step"]["waiting"]]
 PLACE = {"guild": "guild_house", "square": "trading_square", "street": "parth", "tower": "watch_tower"}
 PEOPLE = {
     "guild": [("rosalisa_hill", "Rosalisa Hill", "guild_clerk"), ("gwess_salmere", "Gwess Salmere", "quartermaster"), ("halron_lyle", "Halron Lyle", "butcher")],
@@ -126,6 +122,16 @@ def play(ws, text, plan):
     return (got[-1]["handled_by"] if got else "nothing"), told, (ws.partner.id if ws.partner else "")
 
 
+def going(ws, on: bool) -> None:
+    """(f862) A line that names the Greywood or a going with her is the hunt's own at `hunt` (mentor_go_hunt): such a case is held at
+    `harvest`, the other stage the old flow carries, its walk home held still, since the subject here is who the line is said to."""
+    mentor.set_stage(ws.player, "harvest" if on else "hunt")
+    if on:
+        ws.mentor_step = lambda who: None
+    elif "mentor_step" in ws.__dict__:
+        del ws.mentor_step
+
+
 def quiet(ws):
     """Her marks as at the start of a talk: the player's last talk not to her, and nothing said by her on the line before."""
     mentor.talked_elsewhere(ws.player)
@@ -135,7 +141,7 @@ def quiet(ws):
 g, ws = game("mentor_addressed_840")
 real_talk = type(ws).mentor_talk
 ws.mentor_talk = lambda text, who="": (TALKED.append(text), real_talk(ws, text, who))[1]
-mentor.set_stage(ws.player, "board")                  # (f859) the old flow carries her in town from the signing on
+mentor.set_stage(ws.player, "hunt")                   # (f862) the old flow carries her in town from the taking on
 
 # ---- one question: is this line said to her
 asked = getattr(ws, "mentor_addressed", None)
@@ -176,10 +182,18 @@ for tag, where, text, to, plan in SIXTEEN:
     check(f"{tag}: she is with the player as the line is typed", ws.mentor_with_you())
     check(f"{tag}: the line is not said to her", asked(text, ws.acting) is False, text)
     plan = plan or [A(kind="talk", target=to, speech=text.strip('"'))]
+    going(ws, tag == "t3 #24")                        # (f862) "before I go after the wolves", the Greywood named
     took, told, partner = play(ws, text, plan)
+    going(ws, False)
     check(f"{tag}: not taken by her ahead of the reader: the reader reads it", took == "interpret", (took, text))
     check(f"{tag}: she is told nothing of it", told == [], told)
     check(f"{tag}: the one the reader names answers ({to})", partner == to, (partner, text))
+stand(ws, "tower")
+quiet(ws)
+T24 = next(t for tag, _, t, _, _ in SIXTEEN if tag == "t3 #24")
+check("KNOWN fault, owed to M10a (her doors are deleted before its switch): at hunt, t3 #24, a line meant for the watchwoman and not "
+      "said to her, is one her hunt's door (mentor_go_hunt) sets out on", mentor.stage(ws.player) == "hunt" and asked(T24, ws.acting) is False
+      and ws.mentor_sets_out(T24, ws.acting) is True, (mentor.stage(ws.player), ws.mentor_sets_out(T24, ws.acting)))
 
 # ---- lines that are hers still reach her
 stand(ws, "square")
@@ -364,7 +378,9 @@ quiet(ws)
 text = "Thanks Maren, now I head for the board"
 got = [(a.who, a.said, a.mine) for a in ws.mentor_addresses(text, ws.acting)]
 check("(f841) 'Thanks Maren, now I head for the board': the thanks is hers, the going the player's own", got == [(("maren",), "thanks", "I head for the board")], got)
+going(ws, True)                                       # (f862) "now I head for", her name in it
 took, told, partner = play(ws, text, [A(kind="talk", target="maren", speech="Thanks Maren"), A(kind="move", destination="guild_house", summary="heading for the board")])
+going(ws, False)
 check("...not taken by her ahead of the reader: the reader reads both, she is thanked and the walk is made", took == "interpret"
       and told == ["Thanks Maren"] and ws.player.location == "guild_house", (took, told, ws.player.location))
 stand(ws, "square")
@@ -379,81 +395,16 @@ ws.player.mentor["introduced"] = True
 stand(ws, "square")
 quiet(ws)
 text = "Thanks Maren, off to the north gate"
+going(ws, True)                                       # (f862) "off to", her name in it
 took, told, partner = play(ws, text, TINKER)
+going(ws, False)
 check("(f841) said to her only by the forms, a line the leaving took before f841 is still the leaving's: she takes it after every such rule",
       took == "exit" and not told, (took, told))
 g.close()
 
-# ---- her reminder: once a place after its wait, never in the guild hall, in the acting character's own record, capped from data
-g, ws = game("mentor_addressed_840_remind")
-ws.player.guild_rank = "F"
-ws.enter("trading_square")
-ws.mentor_joined()
-check("(the board stage: she waits for them to take the hunt)", mentor.stage(ws.player) == "board")
-me = ws.player_of(ws.acting)
-check("the stage begins with no place told", me.mentor.get("reminded") == [], me.mentor.get("reminded"))
-WAIT = int(M["board_step"].get("remind_after", 0) or 0)
-check("the wait is a number in data (mentor.yaml board_step.remind_after)", WAIT > 1, M["board_step"].get("remind_after"))
-
-
-def ticks(n):
-    SAID.clear()
-    for _ in range(n):
-        ws.mentor_tick()
-    return [t for s, t in SAID if s == mentor.NAME or s == M["unnamed"]]
-
-
-said = ticks(WAIT - 1)
-check("in the square, not on the first lines there", said == [], said)
-said = ticks(1)
-check("...then once, after the wait, in one of the lines she has", len(said) == 1 and said[0] in WAITING, said)
-said = ticks(12)
-check("...and not again in the square while the stage lasts", said == [], said)
-ws.enter("guild_house")
-said = ticks(16)
-check("never in the guild hall", said == [], said)
-ws.enter("parth")
-said = ticks(WAIT - 1)
-check("lines in the guild hall are not counted: in a second place the wait begins on arriving", said == [], said)
-said = ticks(1)
-check("...and after it she says it there once", len(said) == 1 and said[0] in WAITING, said)
-said = ticks(8)
-check("...and not again there", said == [], said)
-ws.enter("tilted_plough")
-said = ticks(WAIT - 1)
-check("passing through a place in fewer lines than the wait, she does not say it there", said == [], said)
-ws.enter("parth")
-ticks(2)
-ws.enter("tilted_plough")
-said = ticks(WAIT - 1)
-check("...and coming back, the wait there begins again", said == [], said)
-said = ticks(1)
-check("...said once it is over", len(said) == 1, said)
-check("the places told are in the acting character's own mentor record", me.mentor.get("reminded") == ["trading_square", "parth", "tilted_plough"],
-      me.mentor.get("reminded"))
-cap = int((memory.caps().get("maren") or {}).get("reminded") or 0)
-check("the record's cap is in data (memory.yaml maren.reminded), a whole number above 0", cap > 0, memory.caps().get("maren"))
-from engine import data_check
-check("...and the startup check holds it", data_check.check() == [], data_check.check()[:3])
-caps_problems = getattr(data_check, "mentor_caps_problems", lambda MEM=None, MT=None: [])
-check("...refusing a cap of 0, or one that is not a whole number", all(caps_problems({"maren": {"chat": 24, "reminded": v}}) for v in (0, -1, 2.5, None, True)))
-check("...and a wait of 0, or one that is not a whole number", all(caps_problems(None, {"board_step": {"remind_after": v}}) for v in (0, -1, 2.5, None, True)))
-was = dict(memory.caps()["maren"])
-memory.caps()["maren"]["reminded"] = 3
-ws.enter("watch_tower")
-said = ticks(WAIT * 3)
-check("at the cap she says it no more, and the record holds no more than the cap", said == [] and len(me.mentor["reminded"]) == 3,
-      (said, me.mentor.get("reminded")))
-memory.caps()["maren"] = was
-ws.player.quests.append(mentor.make_contract(ws.minutes))
-ws.mentor_tick()
-check("the stage over (the hunt taken), the record of places goes with it", mentor.stage(ws.player) == "hunt" and "reminded" not in me.mentor
-      and "waited_at" not in me.mentor, (mentor.stage(ws.player), me.mentor))
-g.close()
-
 # ---- doc 45 rule 8: a second character beside the first (simlib.stood_beside), never the scene's own, asked for by id
 g, ws = game("mentor_addressed_840_second")
-mentor.set_stage(ws.player, "board")
+mentor.set_stage(ws.player, "hunt")
 folk = stand(ws, "guild")
 other = simlib.stood_beside(ws, "vessa")
 check("(a second character stands behind the scene's player_of)", ws.player_of("vessa") is other and ws.acting != "vessa")
@@ -467,29 +418,12 @@ spoken = [a.who for a in addressing.addressed(text, ws.addressees_here("vessa"))
 check("...it is the clerk's, by the second's own knowing", spoken == [("rosalisa_hill",)], spoken)
 check("...and for the first, who does not know the name, the clerk is not called by it",
       [a.who for a in addressing.addressed(text, ws.addressees_here())] == [], addressing.addressed(text, ws.addressees_here()))
-remind = getattr(ws, "mentor_remind", None)
-check("her reminder is said for a character by id: mentor_remind", callable(remind))
-if callable(remind):
-    for rec in (ws.player, other):
-        mentor.set_stage(rec, "board")
-        rec.mentor.update({"waited": 0, "waited_at": "", "reminded": []})
-    other.location = "trading_square"
-    ws.player.mentor["reminded"] = ["trading_square"]           # the first was told there already
-    SAID.clear()
-    for _ in range(int(M["board_step"]["remind_after"])):
-        remind("vessa")
-    said = [t for s, t in SAID if s in (mentor.NAME, M["unnamed"])]
-    check("run for the second, in a place the first was told in, she tells the second", len(said) == 1 and said[0] in WAITING, said)
-    check("...the place is on the second's record", other.mentor.get("reminded") == ["trading_square"], other.mentor.get("reminded"))
-    check("...and the first's record is as it was", ws.player.mentor.get("reminded") == ["trading_square"] and ws.player.mentor.get("waited") == 0,
-          (ws.player.mentor.get("reminded"), ws.player.mentor.get("waited")))
-
 # each question asked for the second by id, with the two records made to differ so that code dropping the id answers wrong
 from engine import inventory as inv
 ws.player.location = other.location = "guild_house"
 mentor.set_stage(ws.player, "")
-mentor.set_stage(other, "board")
-check("rule 8: she is with the second (board) and not with the first (not met)", ws.mentor_with("vessa") is True and ws.mentor_with(ws.acting) is False)
+mentor.set_stage(other, "harvest")
+check("rule 8: she is with the second (harvest) and not with the first (not met)", ws.mentor_with("vessa") is True and ws.mentor_with(ws.acting) is False)
 check("...so the second's line to her is hers ahead of the reader, and the same line of the first's is not",
       ws.mentor_spoken_to("Maren, what now?", "vessa") is True and ws.mentor_spoken_to("Maren, what now?", ws.acting) is False)
 check("...and so with her name and no comma (f841): 'Thanks Maren!' is hers for the second and not for the first",
@@ -499,7 +433,7 @@ check("...the clauses of the second's line are read with the names the second kn
 check("...and with the first's, the same line calls no one", [a.who for a in ws.mentor_addresses(text, ws.acting)] == [])
 READY = "Maren, are you ready?"
 mentor.set_stage(ws.player, "hunt")
-check("the first on the hunt: the line sets out for the first and not for the second (board)",
+check("the first on the hunt: the line sets out for the first and not for the second (harvest)",
       ws.mentor_sets_out(READY, ws.acting) is True and ws.mentor_sets_out(READY, "vessa") is False)
 check("...so it is the hunt's for the first and said to her for the second", ws.mentor_spoken_to(READY, ws.acting) is False
       and ws.mentor_spoken_to(READY, "vessa") is True)
@@ -517,7 +451,7 @@ g.close()
 # intercepts and on_talk, each kept on that character's record and not the first's. Not a rule 8 case: the code reads the acting one.
 g, ws = game("mentor_addressed_840_acting")
 ws.mentor_talk = lambda text, who="": (TALKED.append(text), real_talk(ws, text, who))[1]
-mentor.set_stage(ws.player, "board")
+mentor.set_stage(ws.player, "hunt")
 first_rec = ws.player
 quiet(ws)
 second_rec = first_rec.model_copy(deep=True)

@@ -92,50 +92,26 @@ SAID.clear()
 ws.mentor_tick()
 check("without a badge she waits for them to join, and says nothing", mentor.stage(player) == "met" and not SAID and not player.quests)
 
-# ---- once the player has joined she points to the board and waits for them to take the hunt
+# ---- once the player has a badge (here gained other than by signing: the tick's poll, f862) the hunt is posted, and nothing is said
 player.guild_rank = "F"
 store.meta.minutes = 1800
 ws.mentor_tick()
 check("she does not hand over the contract", mentor.stage(player) == "board" and not player.quests, (mentor.stage(player), player.quests))
-check("she points them at the board pane and the wolf hunt, and at hiring from the board (f285)", any("wolf hunt" in t and "#board" in t and "Board pane" in t and "Say '" not in t and "listed on the board" in t for _, t in SAID), [t for _, t in SAID][-2:])
-check("(f859) her record is out of its place while the old flow carries her", store.load_npc("maren").location == "")
-
-# ---- you can talk to her while she waits for the hunt in Parth
-check("she is within reach in Parth", ws.mentor_with_you())
-ASKED.clear(); SAID.clear()
-ws.on_talk(ActionIntent(kind="talk", target="", speech="Is the guild hard on newcomers?"), "Is the guild hard on newcomers?")
-check("she answers in her own voice", any(s == mentor.NAME and "guild hall" in t for s, t in SAID), SAID)
-check("the reply was built from the fact sheet, with only the index for a question that names no subject", ASKED and "YOU KNOW EXACTLY" in ASKED[0] and "GUILD RANKS" not in ASKED[0] and "Is the guild hard" in ASKED[0], ASKED[:1])
-check("what was said is remembered", player.mentor["chat"][-2][0] == "Player" and "guild hall" in player.mentor["chat"][-1][1])
-SAID.clear()
-ws.on_talk(ActionIntent(kind="talk", target="willa_x", speech="hello"), "hello Maren")
-check("naming her sends it to her whoever else is addressed", any(s == mentor.NAME for s, _ in SAID))
+check("(f862) the poll says nothing: no board speech, no remark", not SAID and not ws.remarks, SAID)
+check("(f862) at board her record stands at the hall, and the old flow's her is not with them", store.load_npc("maren").location == "guild_house"
+      and not ws.mentor_with_you(), store.load_npc("maren").location)
 ws.enter("guild_house"); ws.refresh_present()
 board = ws.ensure_board()
 check("the board shows only her hunt", len(board) == 1 and board[0].get("mentor") and board[0]["creature"] == "wolf", board)
 data = ws.board_data()
 check("...and the pane shows it too", len(data["postings"]) == 1 and "wolves" in data["postings"][0]["title"], data["postings"])
 check("the clerk is here to record it", ws.clerk_here() is not None)
-SAID.clear()
-for _ in range(4):
-    ws.mentor_tick()
-check("she waits, and does not remind them in the guild hall", mentor.stage(player) == "board" and not any(t in M["board_step"]["waiting"] for _, t in SAID), SAID)
-ws.enter("parth")
-for _ in range(4):
-    ws.mentor_tick()
-check("she waits, and reminds them now and then", mentor.stage(player) == "board" and any(t in M["board_step"]["waiting"] for _, t in SAID), SAID)
-ws.enter("guild_house"); ws.refresh_present()
 ws.on_accept_quest(ActionIntent(kind="accept_quest", item="the other contract"), "take the other contract")
 check("nothing else can be taken", not player.quests or all(x.get("mentor") for x in player.quests))
-check("she is not in the party before she is hired", not any(m.get("story") == "maren" for m in player.party))
+check("she is not in the party at board", not any(m.get("story") == "maren" for m in player.party))
 check("typing 'hire Maren' hires no one: hiring is the Board pane's (f309)", not ws.party_turn("hire Maren") and not any(m.get("story") == "maren" for m in player.party))
 ws.board_click("#boardhire maren")
-check("the pane's Hire takes her on, free", any(m.get("story") == "maren" for m in player.party), player.party)
-coins_h = c.coins
-ws.board_click("#boardhire maren")
-check("...once", sum(1 for m in player.party if m.get("story") == "maren") == 1)
-ws.party_turn("dismiss Maren")
-check("she cannot be dismissed mid-job", any(m.get("story") == "maren" for m in player.party))
+check("(f862) nor does the pane's Hire: her row and the hire of her are gone", not any(m.get("story") == "maren" for m in player.party), player.party)
 ws.on_accept_quest(ActionIntent(kind="accept_quest", item="wolf hunt"), "I take the wolf hunt")
 q = next((x for x in player.quests if x.get("mentor")), None)
 check("taking it from the board holds it", q is not None, player.quests)
@@ -143,6 +119,9 @@ SAID.clear()
 ws.mentor_tick()
 check("then she moves on", mentor.stage(player) == "hunt" and any(M["board_step"]["go"] in t for _, t in SAID) and not player.mentor.get("posting"))
 check("she is in the party for the hunt", any(m.get("story") == "maren" and m.get("tutorial") for m in player.party) and len(player.party) == 1, player.party)
+check("(f862) her record out of its place at the taking", store.load_npc("maren").location == "", store.load_npc("maren").location)
+ws.party_turn("dismiss Maren")
+check("she cannot be dismissed mid-job", any(m.get("story") == "maren" for m in player.party))
 check("the party pane lists her, with her guild rank and her real level", any(a["name"] == mentor.NAME and a["rank"] == "A" and a["level"] >= 100 for a in ws.party_data()["adventurers"]), ws.party_data()["adventurers"])
 check("three wolves in the Greywood, no clock", q and q["creature"] == "wolf" and q["count"] == 3 and q["place"] == "greywood" and q.get("deadline") is None, q)
 check("it is a guild contract", q and q["guild"] and q["letter"] == "F")
@@ -152,6 +131,20 @@ ws.on_abandon_quest(ActionIntent(kind="abandon_quest", item="wolves"), "abandon 
 check("it cannot be abandoned", any(x.get("mentor") for x in player.quests) and any(s == mentor.NAME for s, _ in SAID) and not any("Abandoned" in n for n in NOTES))
 ws.board_click("#boardabandon " + q["id"])
 check("...not from the pane either", any(x.get("mentor") for x in player.quests))
+
+# ---- you can talk to her once she walks with you, in Parth (f862: from the taking; at `board` she is answered as anyone is)
+ws.enter("parth")
+check("she is within reach in Parth", ws.mentor_with_you())
+ASKED.clear(); SAID.clear()
+ws.on_talk(ActionIntent(kind="talk", target="maren", speech="Is the guild hard on newcomers?"), "Is the guild hard on newcomers?")   # (f862) Parth's street has people now: the reader names her
+check("she answers in her own voice", any(s == mentor.NAME and "guild hall" in t for s, t in SAID), SAID)
+check("the reply was built from the fact sheet, with only the index for a question that names no subject", ASKED and "YOU KNOW EXACTLY" in ASKED[0] and "GUILD RANKS" not in ASKED[0] and "Is the guild hard" in ASKED[0], ASKED[:1])
+check("what was said is remembered", player.mentor["chat"][-2][0] == "Player" and "guild hall" in player.mentor["chat"][-1][1])
+SAID.clear()
+mentor.talked_elsewhere(player)                                       # (f862) so naming her is what sends the next line to her
+ws.on_talk(ActionIntent(kind="talk", target="willa_x", speech="hello"), "hello Maren")
+check("naming her sends it to her whoever else is addressed", any(s == mentor.NAME for s, _ in SAID))
+ws.enter("guild_house"); ws.refresh_present()
 
 # ---- nothing happens until the player reaches the Greywood
 SAID.clear()

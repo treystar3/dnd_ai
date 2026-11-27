@@ -793,3 +793,14 @@ the first reply after her approach ("spoken to this one once" is false after it,
 from the second reply at `met` nothing is handed, which the owner may want reworded; nothing at `met` with the badge; L5 at
 `done` only where the lesson ran to its end. (4) A remark is handed the always rows of K and no L line. (5) Her special
 case in town is not deleted here: it still serves `board`, `hunt` and `harvest`, and goes with M9 and M10a.
+
+**M9, built as f862.** What this doc had wrong or left open: (1) "`JoinedGuild`, at stage `met`, with her present" is read
+as the signing itself (`on_join_guild`, by the character's id), not the end-of-turn poll: a signing by the pane would have
+been remarked on a turn late. The poll stays for a badge gained another way and says nothing. (2) The signing moves the
+stage only in her town, as the poll always did. Signed in another town's hall, the stage stays `met` and the poll moves
+it, with no words, once the character is back in Parth. (3) F2 names her posting, so it is the fallback only while that
+posting stands untaken on the character's board; otherwise a failed call shows nothing. (4) This doc lists no migration
+for M9. One was needed (20): a save at `board` made under the old lesson holds her party row, and with her record now at
+the hall that would be two of her. (5) M9 moves no board: the fall-back for a character at `met` or `board` reading
+another town's board is M10a's. (6) Between M9 and M10a she is a person at the hall at `board` and a party member from the
+taking; M10a ends that.

@@ -34,8 +34,7 @@ filled_at:
     - lessons.yours
     - lessons.no_fight
     - chat.commands                 # engine/mentor.py facts: the commands she knows
-    - board_step.waiting            # engine/mentor.py line_from
-    - board_step.no_abandon
+    - board_step.no_abandon         # engine/mentor.py line_from
     - troll_combat.no_run
     - troll_combat.no_talk
     - troll_combat.run_fail

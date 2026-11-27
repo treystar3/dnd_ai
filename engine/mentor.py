@@ -48,7 +48,7 @@ def may_appear(player, minutes: int, location: str, parent: str | None) -> bool:
     return M["gate"]["place"] in (location, parent)
 
 
-OLD_FLOW = ("board", "hunt", "harvest")      # (f859) the stages the old flow carries her through (doc 48 "Order"), her record in no place
+OLD_FLOW = ("hunt", "harvest")              # (f859) the stages the old flow carries her through (doc 48 "Order"), her record in no place; (f862) `board` is her record's
 MOVED_ON = "mentor_moved_on"                 # (f859) the world state's key: set when her record left alive at the lesson's end (moved_on); read as set or not
 
 
@@ -71,6 +71,14 @@ def meeting_lines(player, place_type: str, others=()) -> tuple[str, str]:
     return fact, (T["fallback"].format(fee=money.words(G["joining_fee"])) if true else "")
 
 
+def signed_lines(player) -> tuple[str, str]:
+    """(f862) What the signing hands her remark for the character `player` (mentor.yaml signed): E2 with the fee, and F2 with it only
+    where its words are true at the moment it is noted, her posting standing on their board and not taken; else no fallback."""
+    T, fee = M["signed"], money.words(G["joining_fee"])
+    true = bool(player.mentor.get("posting")) and not has_contract(player)
+    return T["fact"].format(fee=fee), (T["fallback"].format(fee=fee) if true else "")
+
+
 def hall_of(world) -> str | None:
     """(f859) The guild hall of her town: the one place she goes back to (the guild-type place whose parent is the gate's place)."""
     return next((p.id for p in world.places.values() if p.type == "guild" and p.parent == M["gate"]["place"]), None)
@@ -80,7 +88,7 @@ def journal_text(player) -> str:
     """(f859) Her journal line for this character, from their own record: the lesson running (the old flow's stages), the lesson run
     to its end with the troll, or a character who knows her and took no lesson."""
     J = M["journal"]
-    if stage(player) in OLD_FLOW:
+    if stage(player) in ("board", *OLD_FLOW):              # (f862) the lesson runs from the signing, whoever carries her
         return J["lesson"]
     if stage(player) == "done" and player.mentor.get("troll_done"):
         return J["after"]
@@ -178,14 +186,6 @@ def tutorial_board(player, minutes: int) -> list[dict]:
     if not post:
         post = player.mentor["posting"] = make_contract(minutes)
     return [post]
-
-
-def at(section: dict, key: str, ptype: str) -> str:
-    """A line of narration that depends on where the player stands: at a table (an inn), in the guild hall, in a temple, or out in the open."""
-    for suffix in ({"inn": "", "guild": "_guild", "temple": "_temple"}.get(ptype, "_open"), "_open", ""):
-        if section.get(key + suffix):
-            return section[key + suffix]
-    return section[key]
 
 
 def combat_facts() -> str:
@@ -499,12 +499,6 @@ def _chat_cap() -> int:
     there were two (twelve after a talk, twenty-four after a line of hers)."""
     from engine import memory
     return int((memory.caps().get("maren") or {}).get("chat") or 24)
-
-
-def reminded_cap() -> int:
-    """(f840) How many places a character's record keeps her reminder of the hunt as said in (data/rules/memory.yaml maren.reminded)."""
-    from engine import memory
-    return int((memory.caps().get("maren") or {}).get("reminded") or 8)
 
 
 DEED = "Player (no words)"         # (f825) a line of theirs that said nothing: in her talk, never among what they told her

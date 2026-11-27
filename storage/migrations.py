@@ -343,6 +343,26 @@ def _v19_maren_approach(store) -> None:
         store.save_world_state(state)
 
 
+def _v20_maren_board(store) -> None:
+    """(f862) At `board` her record stands at the hall, and the old flow carries her only from the taking: for every character at
+    `board`, a party row of hers (the old lesson had her hired there) is dropped, so her record is not stood beside it, and the keys only
+    her reminder kept (`reminded`, `waited`, `waited_at`) go. The taking puts the row back, as it always did. A character at any other
+    stage, or a second run: nothing to do."""
+    import json
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        m = body.get("mentor") if isinstance(body, dict) else None
+        if not isinstance(m, dict) or m.get("stage") != "board":
+            continue
+        was = json.dumps(body, sort_keys=True)
+        for k in ("reminded", "waited", "waited_at"):
+            m.pop(k, None)
+        body["party"] = [x for x in (body.get("party") or []) if not (isinstance(x, dict) and x.get("story") == "maren")]
+        if json.dumps(body, sort_keys=True) != was:
+            store._players.put(body, who)
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -364,6 +384,7 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
     (18, "Maren's older mark last_voice is dropped from every player's mentor record; the player's talk to her is a mark of its own, "
          "and starts unset", _v18_maren_talked),   # (f840)
     (19, "Maren's meeting holds no question: hers is cleared, the stages invite and sign are met, and their keys go; her record gone marks her as moved on", _v19_maren_approach),   # (f859)
+    (20, "a character waiting to take Maren's hunt has her party row and her reminder's keys dropped: she stands at the hall", _v20_maren_board),   # (f862)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

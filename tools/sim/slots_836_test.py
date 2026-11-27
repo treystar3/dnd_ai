@@ -459,8 +459,8 @@ def read_outside(trees, paths):
 bad_reads = read_outside(trees, PATHS)
 check("every key slots.yaml filled_at names is read only inside a filler or handed straight to one", not bad_reads, bad_reads)
 planted = {"planted.py": ast.parse('from engine import mentor\nM = mentor.M\ndef show():\n    return M["lessons"]["start"]["support"][0]\n'
-                                   'def show2():\n    return mentor.line_from(P, M["board_step"]["waiting"])\n'
-                                   'def show3():\n    return M["board_step"]["waiting"][0]\n')}
+                                   'def show2():\n    return mentor.line_from(P, M["board_step"]["no_abandon"])\n'
+                                   'def show3():\n    return M["board_step"]["no_abandon"][0]\n')}
 got = read_outside(planted, PATHS)
 check("...and the scan names a key read directly, with its file and line, and passes one handed to a filler", got == ["planted.py:4", "planted.py:8"], got)
 

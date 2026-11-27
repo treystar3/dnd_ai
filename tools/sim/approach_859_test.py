@@ -14,12 +14,16 @@ through turn() with the stub, in Parth:
 - she stays while they stay: they walk to another part of Parth and at that turn's end her record is at the hall;
 - from the approach to the floor's first hold, counting her at every step (doc 48 "Order"): one where she is on the page, never two,
   and no "heads off" line anywhere;
-- a character with a badge: stage `board` at the approach, the posting there, one of her that turn and the next;
+- a character with a badge: stage `board` at the approach, the posting there, one of her that turn and the next (f862: her record
+  stays beside them at `board`);
 - the journal by viewer (J3 at `met`, J1 at `board`, J2 after the old end, one entry each time); her label by viewer
-  (entities.identity, mentor_label); at `board`, nothing finds her record (a reply naming her, a search, people elsewhere);
-- a person of the test's own brought over by the same step; the join by the pane and the hunt taken at `met` before the tick;
+  (entities.identity, mentor_label); at `hunt` (f862: from the taking), nothing finds her record (a reply naming her, a search,
+  people elsewhere);
+- a person of the test's own brought over by the same step; the join by the pane (f862: stage `board` at once) and the hunt taken by
+  the pane before the tick;
 - migration 19 on a copied save (an old save whose lesson ended is marked as her moving on; one skipped is not); doc 45 rule 8's
-  three cases; an armed lead with an empty-handed second is handed E1 without "armed";
+  cases (f862: with the first at `board` she comes over to the second; at `hunt` the second sees none of her, KNOWN); an armed lead
+  with an empty-handed second is handed E1 without "armed";
 - one she has met: the acting character, a second by id, one with a badge (stage `board`); her leaving alive is the campaign's
   mark (mentor.moved_on), and a death is never it, even in the words data has for her leaving;
 - the desk rule read at `met`: the silver handed to the clerk joins; at '' with `never` it is talk; a second at `met` joins by their id.
@@ -226,8 +230,8 @@ check("...for a character with a badge: nothing shown, her name not known, stage
       and ws.player.mentor.get("posting") and not ws.last_failure, (stage(ws), ws.last_failure))
 check("...one of her that turn: her record beside them and no old flow's her", present(ws) and not ws.mentor_with(ws.acting), hers(ws))
 line(ws, "I look at the well.")
-check("...and the next: her record out of its place, the old flow's her beside them", not present(ws) and ws.mentor_with(ws.acting)
-      and rec(ws).location == "" and hers(ws) == 1, (present(ws), rec(ws).location))
+check("...and the next: (f862) her record still beside them at board, no old flow's her", present(ws) and not ws.mentor_with(ws.acting)
+      and rec(ws).location == SQUARE and hers(ws) == 1, (present(ws), rec(ws).location))
 check("...the board holds her one posting", len(ws.ensure_board()) == 1 and ws.ensure_board()[0].get("mentor"))
 g.close()
 g, ws = game("approach_859_fall_hall", location=HALL)
@@ -305,13 +309,14 @@ line(ws); count("the approach")
 line(ws, "I go to the guild hall.", [{"kind": "move", "destination": HALL}]); count("the walk to the hall")
 check("4. she went with them to the hall: her record there, beside them", ws.player.location == HALL and rec(ws).location == HALL and present(ws))
 line(ws, "I pay the fee and sign the register.", [{"kind": "join_guild"}]); count("the join")
-check("...the join (a typed line, whose tail ticks): badge, stage board, her record out of its place in the same tail",
-      ws.rank == "F" and stage(ws) == "board" and rec(ws).location == "" and "maren" not in ws.store.load_place(HALL).residents,
+check("...the join (a typed line): badge, stage board, (f862) her record still in the hall beside them",
+      ws.rank == "F" and stage(ws) == "board" and rec(ws).location == HALL and "maren" in ws.store.load_place(HALL).residents,
       (ws.rank, stage(ws), rec(ws).location))
 board = ws.ensure_board()
 check("...the board holds one posting, hers", len(board) == 1 and board[0].get("mentor"), board)
 line(ws, "I take the wolf hunt.", [{"kind": "accept_quest", "item": "1"}]); count("the hunt taken")
-check("...taken: stage hunt", stage(ws) == "hunt" and mentor.has_contract(ws.player), stage(ws))
+check("...taken: stage hunt, (f862) her record out of its place in the tail of the taking", stage(ws) == "hunt" and mentor.has_contract(ws.player)
+      and rec(ws).location == "" and "maren" not in ws.store.load_place(HALL).residents, (stage(ws), rec(ws).location))
 line(ws, "I head to the Greywood.", [{"kind": "move", "destination": "greywood"}]); count("the Greywood")
 line(ws, "I search for wolves.", [{"kind": "search", "seek": "wolves"}]); count("the search")
 check("...the search finds the wolves", ws.combat is not None and ws.combat.fight.mentor, ws.combat)
@@ -350,12 +355,14 @@ e = entries(ws)
 check("...at board: J1, one entry", len(e) == 1 and e[0]["line"] == (M.get("journal") or {}).get("lesson"), e)
 check("...her label to one who has her name: her name", ws.mentor_label(ws.acting) == mentor.NAME
       and entities.identity(ws, "maren").name == mentor.NAME)
+line(ws, "I take the wolf hunt.", [{"kind": "accept_quest", "item": "1"}])       # (f862) her record is in no place from the taking
+check("...at hunt: J1, one entry", stage(ws) == "hunt" and len(entries(ws)) == 1 and entries(ws)[0]["line"] == M["journal"]["lesson"], entries(ws))
 before = rec(ws).model_dump_json()
 stub.reply_extra = {"speech": "Maren Holt was in the square asking after you."}
 other = next(x for x in ws.present if x.id != "maren")
 line(ws, "I ask the clerk what is new.", [{"kind": "talk", "target": other.id, "speech": "What is new?"}])
 stub.reply_extra = None
-check("...at board, a townsperson's reply that names her writes nothing on her record", rec(ws).model_dump_json() == before)
+check("...at hunt, a townsperson's reply that names her writes nothing on her record", rec(ws).model_dump_json() == before)
 o = len(ORDER)
 check("...a search by her name does not answer that she is not here", ws.seek_person("Maren", "I look for Maren") is False
       and not [x for x in ORDER[o:] if "isn't here" in x[2]], ORDER[o:])
@@ -415,10 +422,10 @@ g, ws = game("approach_859_pane_join")
 line(ws)
 line(ws, "I go to the guild hall.", [{"kind": "move", "destination": HALL}])
 ws.play("#boardjoin")
-check("7. joined by the pane (a command's tail does not tick): badge, still met", ws.rank == "F" and stage(ws) == "met", stage(ws))
+check("7. joined by the pane: badge, (f862) stage board by the signing itself", ws.rank == "F" and stage(ws) == "board", stage(ws))
 post = ws.ensure_board()
 ws.play(f"#boardaccept {post[0]['id']}" if post else "#boardaccept none")
-check("...her posting taken from the board at met, before the tick", stage(ws) == "met" and mentor.has_contract(ws.player), stage(ws))
+check("...her posting taken from the board by the pane, before the tick", stage(ws) == "board" and mentor.has_contract(ws.player), stage(ws))
 line(ws, "I look at the board.")
 check("...the next typed line's tail: stage hunt through the taking, she is in the party, one of her", stage(ws) == "hunt"
       and ws.mentor_in_party() and rec(ws).location == "" and hers(ws) == 1, (stage(ws), ws.player.party, hers(ws)))
@@ -445,7 +452,7 @@ body = json.loads(st.player_text())
 body["mentor"] = {"stage": "sign"}
 st._players.put(body)
 st.save_question({"kind": "sale_buyer", "q": "Who buys?", "data": {}})
-migrations.MIGRATIONS[-1][2](st)
+dict((v, f) for v, _, f in migrations.MIGRATIONS)[19](st)
 check("...sign to met; another kind's question left; run again, nothing more", mentor.stage(st.load_player()) == "met"
       and (st.load_question() or {}).get("kind") == "sale_buyer")
 st.close()
@@ -498,10 +505,11 @@ for label, m, her, second, left in (
     st.close()
 
 # ---------------------------------------------------------------- 9. doc 45 rule 8: the second case is a second character
-for case in ("a", "b", "c"):
+for case in ("a", "b", "c", "d"):
     g, ws = game(f"approach_859_two_{case}", mentor={"skipped": True, "stage": "done"} if case == "a" else
-                 {"stage": "board", "posting": mentor.make_contract(600)} if case == "c" else {})
-    if case == "c":
+                 {"stage": "board", "posting": mentor.make_contract(600)} if case == "c" else
+                 {"stage": "hunt", "briefed": False, "found": False} if case == "d" else {})
+    if case in ("c", "d"):
         ws.player.guild_rank = "F"
     two = simlib.stood_beside(ws, "vessa", mentor={})
     ws.characters = lambda ws=ws, two=two: [ws.player.character, two.character]
@@ -516,9 +524,15 @@ for case in ("a", "b", "c"):
         check("9b. both new: one approach, one passage, one remark, each at met on their own record, both her regards met",
               len(passages(a)) == 1 and len(remarks(a)) == 1 and stage(ws) == "met" and stage(ws, "vessa") == "met"
               and regard.of(n, ws.acting).met and regard.of(n, "vessa").met, (len(passages(a)), len(remarks(a)), stage(ws, "vessa")))
+    elif case == "c":
+        check("9c. (f862) one at board and the other at '' beside them: her record stands free at the hall, and she comes over to the "
+              "second (badged, so at board on their own record); one of her for each, her record where both stand",
+              stage(ws, "vessa") == "board" and len(passages(a)) == 1 and len(remarks(a)) == 1 and n.location == SQUARE and present(ws)
+              and not ws.mentor_with(ws.acting) and not ws.mentor_with("vessa") and stage(ws) == "board",
+              (stage(ws, "vessa"), len(passages(a)), n.location, ws.mentor_with("vessa")))
     else:
-        check("9c. one at board and the other at '' beside them: one of her for the first; the second is not approached; KNOWN: the second "
-              "sees none of her, owed to M9 and M10a (the old flow's her is per character)",
+        check("9d. one at hunt and the other at '' beside them: one of her for the first; the second is not approached; KNOWN: the second "
+              "sees none of her, owed to M10a (the old flow's her is per character)",
               hers(ws) == 1 and hers(ws, "vessa") == 0 and stage(ws, "vessa") == "" and not passages(a) and n.location == "",
               (hers(ws), hers(ws, "vessa"), stage(ws, "vessa"), n.location))
     del ws.player_of

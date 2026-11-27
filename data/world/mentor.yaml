@@ -44,6 +44,11 @@ meeting:
   fallback: "You carry that like you know how, and there's no badge on you. People here notice that lately. I'm Maren Holt. The guild hall's up past the square, and {fee} puts your name in the book. I'm stuck in Parth till my own people turn up, so if you want company on a first contract, I'll be at the hall."
   arrived: "{label} comes over to you."
 
+# (f862) The signing (doc 48 beat 2): E2, the fact her remark is written from (never shown), and F2, shown only when that call fails.
+signed:
+  fact: "They have just paid {fee} and signed the guild's register. They wear the badge now."
+  fallback: "Good. That badge is worth a lot more than {fee}. There's a wolf hunt on the board. Three of them, at the woodcutters' flocks on the edge of the Greywood. Take it, and I'll come along."
+
 # (f374) Who she is once the lesson is over and she is a person of the world (engine/mentor.py make_npc). The first playthrough met her
 # at the hall afterwards as a stranger: the engine had drawn her a townsperson's voice kit (short sentences, never asks back, says
 # madam, refuses by excuse, counts everything) and a stance (a grievance that keeps coming up whatever they ask), so the woman who had
@@ -241,17 +246,6 @@ guild_talk:
 # You take the hunt from the board yourself; she waits until you have
 # ---------------------------------------------------------------------------------------------------------------------------
 board_step:
-  remind_after: 4          # (f840) lines in a place, from arriving, before she reminds them there of the hunt on the board
-  explain:
-    - "Right, your first contract. That's the board over there. Everything the guild's got going is pinned to it. You can open the Board pane, or type #board and read it."
-    - "There's a wolf hunt on it. Wolves have been at the woodcutters' flocks at the edge of the Greywood, three of them. Most people start with something like that. Take it, and I'll come along."
-    - "One more thing. Members can hire adventurers at any hall. You pay them once and they travel with you as long as you keep them, and they get better as you do. The ones looking for work are listed on the board, under the contracts, and you hire them there. I'll put myself up there today, free of charge, to help you out. Make sure you hire me, so I get credit for this contract too."
-  hired:
-    - "There. That's all hiring is. You pay once and they're yours until you part ways. You can have three at a time. You'll want that one day, for something bigger than wolves."
-  waiting:
-    - "The hunt first. It's on the board. I'll wait."
-    - "Not yet. Get the wolf hunt off the board, then we go."
-  already: "You found the board and took the wolf hunt already? Good. Saves me explaining it."
   taken: "Good. It's yours now, and mine. Signed for the both of us."
   no_abandon:
     - "Not that one. You finish what you take, and this is the one where you learn how."
@@ -285,18 +279,6 @@ troll_combat:
   after_speech:
     - "Right. That's that."
   miss_narrate: "The troll's fist slams into the spot where you were standing. The ground jumps under your feet."
-
-joined:
-  narrate: >
-    Maren is leaning against the wall by the guild hall door, as if she had never left. She looks at the badge on you and the
-    corner of her mouth moves.
-  narrate_open: >
-    Maren finds you without seeming to have looked. She glances at the badge on you and the corner of her mouth moves.
-  speech:
-    - "Good. That badge is worth a lot more than three silver."
-    - "Now, a first contract. Wolves have been taking sheep from the woodcutters at the edge of the Greywood. Three of them. Easy work, and good to learn on. I'll sign for it with you, and I'll come along."
-  taken: "Contract taken: {title}. It has no time limit."
-  go: "The Greywood's about half an hour northwest of Parth. Head out when you're ready, I'll keep up. Ask me anything on the way."
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # The Greywood
