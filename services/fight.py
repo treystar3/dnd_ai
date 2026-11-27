@@ -344,6 +344,8 @@ class FightService:
             data.pop("shown_from", None)                    # (f817) and a fight with no opening fact, the row it wrote before
         if not data.get("known_as"):
             data.pop("known_as", None)                      # (f842, f853) and a fight with no one known by look or name, the row it wrote before
+        if not data.get("floor_holder"):
+            data.pop("floor_holder", None)                  # (f863) and a fight whose floor no one holds, the row it wrote before
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod
@@ -409,6 +411,9 @@ class FightService:
             if old and not row.get("known_as"):             # (f853) a row from before the map: her names, read into it
                 her = ((row.get("mentor_ally") or {}).get("identity") or {}).get("id") or combat.MENTOR
                 row["known_as"] = {fid: {her: label} for fid, label in old.items()}
+            if row.get("mentor") and not row.get("floor_holder"):     # (f863) a row from before the holder: the one floor there was is hers
+                from engine import mentor
+                row["floor_holder"] = mentor.M["npc"]["id"]
             return combat.Combat(**row), data["creature"], ""
         except Exception as e:                             # a damaged row: a half-written save, a shape an older game wrote
             return None, "", f"{type(e).__name__}: {e}"

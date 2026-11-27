@@ -804,3 +804,14 @@ for M9. One was needed (20): a save at `board` made under the old lesson holds h
 the hall that would be two of her. (5) M9 moves no board: the fall-back for a character at `met` or `board` reading
 another town's board is M10a's. (6) Between M9 and M10a she is a person at the hall at `board` and a party member from the
 taking; M10a ends that.
+
+**M11, built as f863.** What this doc had wrong or left open: (1) "nothing but speak, or, for one who holds a floor,
+nothing but speak and catch a blow that would kill" is not true of her as this doc's own beats 6 and 7 stand: the game
+has her throw a healing draught at first blood and give a second after the floor holds. The floor's line as built says
+what she does and what she never does (strike, lead away) and does not say "nothing else". **The owner's to settle**
+before M13: the draughts stay and the sentence widens, or the draughts go. (2) The floor had no holder on the fight; it
+has one now (`floor_holder`, a person's id; an old save's floor is read as hers). (3) The telling is handed in the decided
+reply's decision under that request's own header for what else is so, not under the header the other forms use. (4) A
+person standing by can step away from the place, so both decided lines say "in the fight". (5) A hire held back from the
+fight and a work offer left mid-fight are outside this row and named as owed. (6) Another character in the fight is
+named to the listener only as that listener knows them.

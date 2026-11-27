@@ -464,16 +464,18 @@ def wants_objective(about: str) -> bool:
 
 
 def chat_prompt(player, where: str, text: str, scene: str = "", unsaid: str = "", props: str = "", leaned: str = "", again: str = "",
-                again_how: str = "", fix: str = "", truth_text: str = "", minute: int | None = None):
+                again_how: str = "", fix: str = "", truth_text: str = "", minute: int | None = None, about: str | None = None):
     """Her request in typed parts (engine/prompt.py), like every other speaker's. truth_text is her view of the moment from the truth layer
-    (engine/truth.py, f315): where she is, who is here, what the town has, the board as it really is."""
+    (engine/truth.py, f315): where she is, who is here, what the town has, the board as it really is. (f863) about: what of the fight
+    her subjects are read from (the names, conditions and statuses in `scene`, never its engine-written words); `scene` when None."""
     from engine.prompt import Prompt
     recent = player.mentor.get("chat", [])[-8:]
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
+    seen = text + " " + (scene if about is None else about)
     p = Prompt()
-    p.fact(facts(player, where, text + " " + scene, minute=minute), "FACTS")
+    p.fact(facts(player, where, seen, minute=minute), "FACTS")
     p.fact(truth_text)
-    p.instruction(rules_for(text + " " + scene), "FOR THIS QUESTION")
+    p.instruction(rules_for(seen), "FOR THIS QUESTION")
     p.fact(scene, "RIGHT NOW IN THE FIGHT")
     p.fact(fix)
     p.fact(again, "ASKED BEFORE")

@@ -955,3 +955,83 @@ the scene's own character in `mentor_in_town` or `has_contract` would pass; M10a
 `remark` checks the speaker against the scene's own list of who is present, not against the place of the character the
 remark is for. It cannot be reached until a turn carries a second character, but it is wrong for multiplayer and M10a's
 brief names it.
+
+## M11, f863: someone standing by a fight is told how it stands and what the game decided they do in it
+
+**Landed.** One helper on the fight's scene builds, for a person and a character's id, how that character's fight stands
+(the round, the character's condition and statuses, who fights beside them, who against, who is out of it) and what the
+game has decided the person does in it. It is handed in every request built for a person answering that character: a free
+reply, a decided reply's decision and its speech, and a remark. It is never saved and never named as revealed. The fight
+now records who holds the floor (`floor_holder`, a person's id), so "you catch a blow that would kill" is handed to
+whoever holds it and to nobody else; nothing in the helper reads her id, her stage or her data. Her own fight facts are
+now this helper's lines.
+
+**What a player meets:** a townsperson or her, spoken to in the middle of a fight, answers knowing a fight is going on
+and how the speaker is doing in it, and is told it will do nothing in the fight but speak (or, holding the floor, speak
+and catch a killing blow). Before this, a townsperson answered mid-fight from a request that did not mention the fight.
+Her own answers mid-fight are built from different text than before: she was told "You: <the character>" and is now told
+of "the one you are speaking with", and at the wolves she is handed the floor's line.
+
+**Tests.** tools/sim/standing_by_863_test.py: a townsperson of the test's own at a fight the test builds; a floor the
+test builds whose holder is that townsperson; her at the wolves and at the troll; a person who is a fighter (no "decided"
+line, and never listed to themselves); the fight saved and resumed (holder back, empty holder not in the row, an old row
+with the floor and no holder read as hers); a remark's request; after the fight and with no fight (nothing); nothing of
+it saved or revealed in any form; another character named to the listener only as the listener knows them; rule 8 with
+two characters' fighters in different condition, proved by three mutations.
+
+**Written lines added (all drafts of mine, data/rules/reply.yaml `standing_by`, for the owner's read):**
+- "A fight is going on around you. It is in round {round}."
+- "The one you are speaking with is {condition}."
+- "Fighting beside them: {list}."
+- "Against them: {list}."
+- "Out of it: {list}."
+- list entries: "{name}, who has yielded"; "{name}, who has fled"; "another traveller, whose name you do not know"
+- only speaks: "You are not fighting in it. What the game has decided you do in the fight: you speak, and nothing else.
+  You strike no one, shield no one, tend no one and lead no one away."
+- holds the floor: "You are not fighting in it. What the game has decided you do in the fight: you speak, and you catch a
+  blow that would kill the one you are speaking with. You strike no one and lead no one away."
+
+**Decisions made for the owner:**
+
+1. *The floor line does not say "nothing else", and doc 48's sentence needs the owner.* Doc 48 says a floor's holder does
+   "nothing but speak and catch a blow that would kill". Its own beats 6 and 7 have her throw a healing draught at first
+   blood and give a second after the floor holds, and the game does both today. My first draft of the floor line said
+   "and nothing else" and "tend no one", which was false of the only holder there is; the diff review caught it. I made my
+   draft true and changed neither the draughts nor doc 48. **The owner's call:** either the draughts stay and the sentence
+   becomes "speak, catch a killing blow, and hand over the draughts the game decides", or the draughts go. Until then M13
+   (speech that claims an act the game did not decide) must not send back a line of hers about a draught the game did
+   have her throw.
+2. *The floor's holder is recorded on the fight as a person's id.* Doc 48 has the floor as hers. Recording the holder is
+   what lets the telling be built for anyone and tested on someone who is not her. Whether a hire can ever hold a floor
+   is M10b's question and stays the owner's.
+3. *Another character in the fight is named to the listener only by the name that listener was given;* otherwise as
+   "another traveller, whose name you do not know". The first build handed out the character's real name. Allies who are
+   people of the world are still named as the speaking character knows them, not as the listener does: owed.
+4. *"In the fight" is in both decided lines* because a person standing by can still step away from the place. M13 must
+   treat stepping away as outside the fight, or the line is false.
+5. *The floor line says "the one you are speaking with".* The floor holds every fighter on the player's side, so with two
+   characters the line is true and partial.
+6. *A second character's line to a townsperson in a fight is still refused* (`on_talk` is not given the id). The pinned
+   KNOWN check stays.
+7. *Left out and named in the commit:* a hire held back from the fight is told nothing by this (what a hire in reserve
+   does is the party's orders', so "nothing else" would be false of them); a person standing by can still leave a work
+   offer on the record mid-fight, so the only-speak line's "nothing else" is not wholly true there.
+8. *Her subjects mid-fight are read from the typed line plus the fight's own words,* not from the new telling: its words
+   ("fight", "strike") would otherwise have pulled her combat topic into every answer.
+
+**Critical.** (a) The telling is nine lines of mine handed to the model on every mid-fight answer. None is shown to the
+player, but they shape what is said, and none has been measured on the card: whether the 12B model keeps "you strike no
+one" is card session 1's to find. (b) The class is honest (tested on three people who are not her), but in play the only
+floor is hers and the only townspeople spoken to mid-fight are whoever happens to stand where a fight breaks out, which is
+rare. Most of this row's worth arrives with M13. (c) A fight built with the floor on and no holder becomes hers after a
+save and a resume (the rule for old saves). Only tests build such fights.
+
+**Review and suite.** Brief: one review, four blocking faults, amended (A to H). Diff: two reviews. The first held three
+things: another character's real name handed to a listener never given it; the floor line false for her at the wolves;
+a fighting listener listed to themselves as a third person. The same builder fixed them in one round; the second review
+was clean, and I made two one-line changes it suggested (the name check now uses a given name that is not the real one;
+a docstring). The run of every test the change touches: 652 of 652 (it touches the fight engine, so nearly every test).
+No full suite: the next checkpoint is after M10a. Goldens replayed unchanged and were re-blessed for the data hash alone.
+
+**For later rows.** M13 must count a draught the game had her throw as decided for her. A name a person was given is put
+into a list joined by "; " unchecked; the request's own header has the same gap (a debt of the class, not of this row).

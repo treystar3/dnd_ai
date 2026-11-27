@@ -107,6 +107,19 @@ tells:
   gather: "You ask their help with a need of yours: to bring you {count} {what}."
   deliver: "You ask their help with a need of yours: to carry {item} to {to}."
 
+# (f863) what someone answering a line in a fight they are not in is told of it and of what they do there (combat_scene standing_by)
+standing_by:
+  round: "A fight is going on around you. It is in round {round}."
+  them: "The one you are speaking with is {condition}."
+  beside: "Fighting beside them: {list}."
+  against: "Against them: {list}."
+  out: "Out of it: {list}."
+  yielded: "{name}, who has yielded"
+  fled: "{name}, who has fled"
+  unnamed: "another traveller, whose name you do not know"
+  only_speak: "You are not fighting in it. What the game has decided you do in the fight: you speak, and nothing else. You strike no one, shield no one, tend no one and lead no one away."
+  floor: "You are not fighting in it. What the game has decided you do in the fight: you speak, and you catch a blow that would kill the one you are speaking with. You strike no one and lead no one away."
+
 # WHAT THEY WOULD SHARE. Each thing they could say in this reply is of a kind; a kind under `trust` is told only to someone they
 # trust that far ("refusal": voice.yaml exemplars refusal_trust, the line under which their examples are refusals). What anyone
 # standing there can see (a happening in the street, a posting on the wall) is told to anyone. A clue is what the talk is for.

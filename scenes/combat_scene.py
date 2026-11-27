@@ -6,7 +6,7 @@ and narrates the round from the engine's log.
 
 import re
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, NamedTuple
 
 from core.models import Item
 import config
@@ -118,6 +118,13 @@ def place_figures(text: str, hits: list[dict], window: bool, story: list[str] = 
     text = TAG_N.sub(sub, text)
     missing = [fig(h) for t, h in by_tag.items() if t not in used]
     return text + (' ' + ' '.join(missing) if missing else '')
+
+
+class Standing(NamedTuple):
+    """(f863) What someone standing by is told of a fight (CombatScene.standing_by): its lines, and `held`, the fight's own words in
+    them (names, conditions, statuses), what a reading of what the talk is about is given in their place."""
+    lines: list
+    held: str
 
 
 def service_of(ws, dice=None) -> FightService:
@@ -813,19 +820,61 @@ class CombatScene:
         whom no fighter of this fight is."""
         f, ws = self.fight, self.ws
         out = {}
-        her = f.mentor_ally
         with_them = getattr(ws, "mentor_with", None)
-        if (her is None or f.get(her.id) is None) and with_them is not None and with_them(who):
+        if not combat.fights_in(f, mentor.M["npc"]["id"], mentor.NAME) and with_them is not None and with_them(who):
             out["maren"] = list(ws.FORMS)
         present = list(getattr(ws, "present", None) or [])
         if present:
             here = ws.addressees_here(who)
-            names = {x.name.lower() for x in [*f.fighters, *f.reserves, *f.ally_reserves]}
-            ids = {x.id for x in f.fighters}
             for n in present:
-                if n.id in here and n.name.lower() not in names and f"ally_npc_{n.id}" not in ids:
+                if n.id in here and not combat.fights_in(f, n.id, n.name):     # (f863) the one reading of who fights
                     out[n.id] = here[n.id]
         return out
+
+    def standing_by(self, person: str, who: str) -> Standing:
+        """(f863) What the person `person` (an NPC's id), about to answer the character `who`'s line, is told of the fight
+        (data/rules/reply.yaml standing_by): how it stands for that character's own fighter, sides taken from it, allies beside them
+        as that character knows them and other characters as the listener was given their names; then, for one who is no fighter of it (combat.fights_in), what the game decided they do: speak,
+        or speak and catch a killing blow for the one who holds its floor (combat.holds_floor). Built per request and kept nowhere;
+        nothing when the fight is over."""
+        from engine import battlefield as bf
+        from engine import reply as reply_rules
+        f, ws = self.fight, self.ws
+        if f.over:
+            return Standing([], "")
+        me = self.service.fighter_of(f, who)
+        if me is None:
+            from engine import crashlog
+            crashlog.record(LookupError(f"the fight holds no fighter for the character {who!r}: no one standing by is told of it"),
+                            "fight standing by")
+            return Standing([], "")
+        S = reply_rules.R["standing_by"]
+        npc = next((n for n in getattr(ws, "present", None) or [] if n.id == person), None)
+        if npc is None and ws.store.npc_exists(person):
+            npc = ws.store.load_npc(person)
+        own = combat.fighter_for(f, person, npc.name if npc is not None else "")    # (f863) the listener is never listed to themselves
+        whose = {fi.id: getattr(c, "id", "") for c, fi in self.service.cast(f)}
+
+        def how(x) -> str:
+            states = ", ".join(f"{k} ({v} more round{'' if v == 1 else 's'})" if v < 99 else k for k, v in x.statuses.items())   # (f672)
+            return combat.condition(x) + (f", {states}" if states else "")
+
+        def named(x) -> str:
+            if x.side == "player":                                   # (f863) a character, as this person knows them, or nameless
+                from engine import regard
+                known = regard.of(npc, whose.get(x.id, "")).knows_as if npc is not None and whose.get(x.id) else ""
+                return known or S["unnamed"]
+            return combat.called(f, me.id, x) if x.side == "ally" else combat.who(x)
+
+        others = [x for x in f.fighters if x is not own]
+        beside = [f"{named(x)}, {how(x)}" for x in others if x is not me and combat.in_fight(f, x) and not bf.hostile(me, x)]
+        against = [f"{named(x)}, {how(x)}" for x in others if combat.in_fight(f, x) and bf.hostile(me, x)]
+        out = [S["yielded" if x.surrendered else "fled"].format(name=named(x)) for x in others if x.alive and x.fled and bf.hostile(me, x)]
+        lines = [S["round"].format(round=f.round), S["them"].format(condition=how(me))]
+        lines += [S[k].format(list="; ".join(v)) for k, v in (("beside", beside), ("against", against), ("out", out)) if v]
+        if not combat.fights_in(f, person, npc.name if npc is not None else ""):
+            lines.append(S["floor" if combat.holds_floor(f, person) else "only_speak"])
+        return Standing(lines, "; ".join([how(me), *beside, *against, *out]))
 
     def bystander_turn(self, text: str, who: str) -> bool:
         """(f847) A line every clause of which is said to one person here who is not fighting (bystanders), with nothing in it of the

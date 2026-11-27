@@ -288,16 +288,17 @@ class MentorActions:
         manner = "wryly; you are never unkind about anything painful"
         fix = ""
         view = self.mentor_view(text)
+        told = self.mentor_fight_told(who)
         for attempt in range(2):
             ctx = {"recent": convo.others_lately(mine, before), "gesture_state": quirks.gesture_state(pm, self.gesturers(pm)), "known": view.scene.known_words()}
             try:
                 r = generate("mentor_chat", mentor.chat_system(),
-                             mentor.chat_prompt(me, self.place.name, text, self.mentor_fight_facts(),
+                             mentor.chat_prompt(me, self.place.name, text, " ".join(told.lines) if told else "",
                                                 unsaid=banter.unsaid_rule(mine, text) if not before else "",
                                                 props=quirks.scene_props(None, self.place), leaned=quirks.leaned_on(pm),
                                                 again=convo.again_fact(before) if before else "",
                                                 again_how=convo.again_rule(manner) if before else "", fix=fix, truth_text=view.text(),
-                                                minute=self.minutes),
+                                                minute=self.minutes, about=told.held if told else None),
                              MentorReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, validation_context=ctx, relaxed_context=dict(ctx, recent=[] if before else mine[-1:]))
             except LLMError:
                 topic = mentor.pick_topic(text)
@@ -326,16 +327,16 @@ class MentorActions:
             self.store.save_player(me, who)                     # (f836) another character's record, under their own id (f736)
         return bool(moves_on)
 
-    def mentor_fight_facts(self) -> str:
-        """Who is in the fight and what is on them, so she can answer 'what does burning do?' about the thing the player is looking at."""
-        if not self.combat:
-            return ""
-        f = self.combat.fight
-        def line(x):
-            states = ", ".join(f"{k} ({v} more round{'' if v == 1 else 's'})" if v < 99 else k for k, v in x.statuses.items())   # (f672)
-            return f"{x.name} ({combat.condition(x)}{', ' + states if states else ''})"
-        foes = "; ".join(line(e) for e in f.fighters if e.side == "enemy" and e.alive) or "none left"
-        return f"round {f.round}. You: {line(f.player)}. Enemies: {foes}."
+    def mentor_fight_told(self, who: str = ""):
+        """(f863) What she is told of the fight: what everyone standing by is told (CombatScene.standing_by), for the fight of the
+        character `who` (the acting one when none); None with no fight."""
+        return self.combat.standing_by(M["npc"]["id"], who or self.acting) if self.combat else None
+
+    def mentor_fight_facts(self, who: str = "") -> str:
+        """Who is in the fight and what is on them, so she can answer 'what does burning do?' about the thing the player is looking at.
+        (f863) The telling of mentor_fight_told, for the character `who`."""
+        told = self.mentor_fight_told(who)
+        return " ".join(told.lines) if told else ""
 
     FORMS = [NAME.lower(), NAME.split()[0].lower()]           # her name, whole and first, as addressing reads a name
 
@@ -715,8 +716,11 @@ class MentorActions:
         for f in foes:
             f.yields_at = 0                       # these wolves fight to the end: the hunt is for killing all three
             f.behaviors = {**f.behaviors, "fearless": 1}          # ...and a pack that loses heart is still a wolf the hunt has not killed
+        def prepare(fight):
+            fight.mentor = True                                       # (f847) hers from its first showing
+            fight.floor_holder = M["npc"]["id"]                       # (f863) the floor held by her record
         scene = CombatScene.begin(self, creature, foes, M["arrive"]["fight_how"], told=M["arrive"]["found_narrate"].strip(),   # (f672) told once
-                                  prepare=lambda fight: setattr(fight, "mentor", True))          # (f847) hers from its first showing
+                                  prepare=prepare)
         self.combat = scene
         self.store.save_combat(scene.to_json())
         self.mentor_say(mentor.Fixed([self.mentor_line("yours", self.mentor_seed())]),               # (f847) approved: said as written, first
@@ -824,6 +828,7 @@ class MentorActions:
 
         def prepare(fight):
             fight.mentor = True
+            fight.floor_holder = M["npc"]["id"]                       # (f863) the floor held by her record
             fight.mentor_troll = True
             fight.no_rewards = True
             m = mentor.maren_fighter()

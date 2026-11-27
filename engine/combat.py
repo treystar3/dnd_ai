@@ -431,6 +431,7 @@ class Combat(BaseModel):
     mentor_hurt_line: str = ""     # the blow that lands on her, told to the narrator
     mentor_guard_line: str = ""    # how she guards the player, told to the narrator
     mentor_saved: int = 0          # how many times the floor has held
+    floor_holder: str = ""         # (f863) the id of the person (an NPC's) who holds this fight's floor, fighting in it or standing by
     known_as: dict[str, dict[str, str]] = {}   # (f853) by a player fighter's id, then an ally's: what that character knows the ally as
     mentor_beats: list[str] = []   # lessons already given
     burn_told: bool = False        # (f349) the element on the player's blade has been told to the narrator once; after that it is a figure, not a sentence
@@ -3727,6 +3728,27 @@ def mentor_id(combat) -> str:
     """(f853) The mentor's key in Combat.known_as: her fighter's id, or MENTOR while she stands by and is no fighter."""
     her = getattr(combat, "mentor_ally", None)
     return her.id if her is not None else MENTOR
+
+
+def holds_floor(combat: Combat, person: str) -> bool:
+    """(f863) Whether this person (an NPC's id) holds the fight's floor: the floor on (`mentor`, what damage.mentor_floor reads) and
+    they its holder. A floor with no holder is held by no one named; a holder with the floor off holds nothing."""
+    return bool(person) and bool(combat.mentor) and combat.floor_holder == person
+
+
+def fighter_for(combat: Combat, person: str, name: str = "") -> Fighter | None:
+    """(f863) The fighter of this fight that a person of the world (an NPC's id and name) is: the ally made of them
+    (events.recruit_allies' ally_npc_<id>), else the one bearing their name; None for one who is no fighter of it."""
+    low = (name or "").lower()
+    return (next((x for x in combat.fighters if x.id == f"ally_npc_{person}"), None)
+            or next((x for x in combat.fighters if low and x.name.lower() == low), None))
+
+
+def fights_in(combat: Combat, person: str, name: str = "") -> bool:
+    """(f863) Whether a person of the world is one of this fight's: a fighter of it (fighter_for), or one waiting to come in bears
+    their name. Anyone else here stands by."""
+    low = (name or "").lower()
+    return fighter_for(combat, person, name) is not None or bool(low and any(x.name.lower() == low for x in [*combat.reserves, *combat.ally_reserves]))
 
 
 def label_of(combat: Combat, by: str, ally: Fighter) -> str:

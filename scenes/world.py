@@ -4255,6 +4255,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import brief, truth, voices
         from engine import reply as reply_rules
         core, bears = self.npc_context_parts(npc, who, answering=None if remark else speech)
+        standing = self.combat.standing_by(npc.id, who).lines if self.combat else []   # (f863) the fight they stand by, as it is for `who`
+        core, bears = core + standing, bears + standing
         places = self.local_knowledge(npc)
         front = [back] if back else []
         ctx = front + core + places + list(asks) + list(note) + list(secret)
