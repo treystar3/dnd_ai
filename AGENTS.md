@@ -8,6 +8,30 @@ GOALS.md's pillars, "How it is built" and "Checking a change", and only the owne
 about. Claude Code's skills are plain files you can read too: .claude/skills/feature/SKILL.md (how a feature is built) and
 .claude/skills/rebless/SKILL.md (when a recording may be re-recorded).
 
+## Feature IDs and reservations
+
+The `cNNN` series is reserved for Codex and other non-Claude agents across all Meravia branches. Claude Code uses
+`fNNN`. Use this convention wherever CLAUDE.md or the feature skill gives an `fNNN` example.
+
+- Before starting a new feature, check commit subjects across branches, active worktree assignments and the reservation
+  notes in the shared Git directory's `info` folder. Find that directory with `git rev-parse --git-common-dir`.
+- Reserve the next number after the highest assigned or reserved `cNNN` (the series began at `c100`). Create the
+  `info/cNNN.md` reservation note only if it does not already exist. Record the ID, implementer, branch and intended
+  outcome. If another agent claimed it first, recheck the reservations. Keep the same ID through review.
+- Write the failing test first as `tools/sim/<name>_cNNN_test.py`. Use `(cNNN)` in feature comments and, when the
+  owner requests a commit, `cNNN: <what> (pillar N)` in its subject. Cover GOALS.md checklist items 1 to 8 in the body.
+
+### Earlier features created by Codex
+
+Codex originally recorded two uncommitted market features under Claude's numbering. Use the reserved IDs below
+in their code, tests and future commits on `codex/market-purchase-pilot`. Earlier scratch reports retain the
+original IDs so their evidence can still be traced.
+
+| Reserved ID | Original scratch ID | Created by | Feature |
+| --- | --- | --- | --- |
+| `c131` | `f866` | Codex | Shop-button purchases bound to the buyer, item and displayed price. |
+| `c132` | `f867` | Codex | Typed market offers, saved seller quotes, purchase authorization and narration from the trade outcome. |
+
 ## Your usual job here: a second opinion
 
 The owner uses you to check work done by another agent, so read it cold and look for what it missed.
@@ -30,7 +54,7 @@ The owner uses you to check work done by another agent, so read it cold and look
 - **Never re-record a golden recording** (data/replay/sessions) to make a test pass; only when every difference is explained.
 - **Story text never holds the dash character;** no length limits on the narrator or speakers.
 - **Player-facing lines** (anything the player reads) are the owner's to read first: propose them, do not ship them.
-- **Comments:** one short `(fNNN)` line of why; the history belongs in the commit.
+- **Comments:** give one short reason with the feature's ID. Keep its history in the commit.
 - New code takes a character id (`self.acting`), never `self.player`: multiplayer is a goal.
 
 ## Running things
@@ -42,5 +66,3 @@ The owner uses you to check work done by another agent, so read it cold and look
 - Tests are plain scripts in tools/sim against a stub model (no card needed): `python tools/run_suite.py` (the whole suite, about four
   minutes), `--only name1,name2` for some. The whole suite must pass before any commit.
 - Recordings: `python tools/rerun.py --golden stub_short` (also stub_party, stub_fight) replays one and shows any difference.
-- A feature is numbered fNNN (the next after the highest in `git log`), with a test tools/sim/<name>_<NNN>_test.py written first, and a
-  commit subject `fNNN: <what> (pillar N)` whose body has a line for each of GOALS.md's checklist items 1 to 8.
