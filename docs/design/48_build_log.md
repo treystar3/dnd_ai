@@ -1090,3 +1090,51 @@ the reversal is logged for the owner), which I corrected, with one docstring. Th
 **Note on the environment.** Another process runs a changed-tree suite in this folder after each commit (its output goes
 to a folder named meravia_quick). It is not mine and I have not touched it. It holds the suite's lock for some minutes at
 a time, which is why two builders and one reviewer ran their named tests as plain scripts.
+
+## M10a, second of five: f865, her "let's go" door is deleted
+
+**Landed.** The door that took any line about being ready or setting out while the hunt was held, and walked the
+character and her to the Greywood, is gone with its two functions. Such a line now goes where any line goes: to the
+reader, or to her when it is said to her by name and is only words. Nothing new is said and no written line is added.
+
+**What a player meets:** at the hall with the hunt taken, "I'm ready, let's go" used to walk them to the Greywood whatever
+the reader made of it. It is now read like any line. "Let's head to the Greywood" walks there as any move does. "Maren,
+I'm ready" is hers to answer, and her answer can sound like agreement to leave while no one moves. What she says at the
+taking ("The Greywood's about half an hour northwest of Parth. Head out when you're ready, I'll keep up.") tells the
+player where to go, and also invites "I'm ready", which on its own names no place.
+
+**Tests.** tools/sim/lets_go_865_test.py: for each line the door took, who answers, that nobody moves and no walk's
+minutes pass; "when will it be ready?" moves no one; rule 8 with a second character at the hunt and the first not.
+Changed with the engine: three corpus cases, and checks in intercept_test, mentor_test, mentor_addressed_840 (a fault
+pinned as KNOWN at M9 is now fixed and its pin deleted), addressing_forms_841, hour_run_819, misread_818,
+line_patterns_648 (the count of word patterns in her file falls from 12 to 4).
+
+**Written lines added:** none.
+
+**Decisions made for the owner:**
+
+1. *What "I'm ready, let's go" should be read as is left for the owner.* The corpus held it as the hunt's door (a walk to
+   the Greywood). With the door gone the reader has it. I first set the case to "talk, moving no one"; the reviewer
+   disagreed with good reason: straight after "Head out when you're ready", a reader that answers "move to the Greywood"
+   is doing what the owner decided (the character walks as any character walks), and the case would mark it wrong. The
+   case now pins only that the reader takes the line, with a comment that the reading is the owner's. **The owner's
+   ruling:** talk, or a move to the Greywood. My recommendation: a move to the Greywood when the hunt is held and the
+   line is said in town, read by the model from what it is told of the contract, with no door. Whether the 12B model
+   reads it so is card session 1's to measure.
+2. *The quoted "Thanks Maren, let's go" is left to the owner in the same way:* its case pins only that the reader takes it.
+3. *Three corpus cases were renamed* because their names said "is the hunt", a door that no longer exists. Their lines
+   and scenes are unchanged. Offline, these cases carry their own plan, so the offline count tests only who takes the
+   line; the readings are tested only in a live run.
+4. *This removes one of the game's word-matching doors,* in line with the owner's steer of 2026-11-26. What remains of
+   her matching by words (`mentor_addressed`, her named and quoted doors) goes with M15 and M18.
+
+**Critical.** Between this commit and card session 1 nobody knows what the live model does with "I'm ready, let's go".
+If it reads talk, a new player's most likely first line after taking the hunt does nothing, and she answers as if they
+were leaving. The door was a patch, but it was covering a real stumble. The owner's line F3 ("Good. Head out when you're
+ready. I'll keep up.") keeps the invitation.
+
+**Review and suite.** Brief: one review, amended (A to H). Diff: two reviews. The first found the deletion right and held
+one check of the new test that passed on the old code for the wrong reason, a weak loop in mentor_test, and the commit
+message (who chose which corpus reading; what the player loses). The same builder fixed them in one round. The second held one more corpus case whose reading the builder had pinned; I unpinned it. The run of
+every test the change touches: 627 of 627, and after one corpus case was unpinned at the second review the six tests that read the corpus again. No full suite: the next checkpoint is after the last of M10a's commits. No golden
+moved.

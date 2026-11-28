@@ -201,7 +201,7 @@ def census(rec: dict) -> list[str]:
     missing = [t for t in CENSUS if t not in titles]
     if not any(c.get("title") == "NPCReply" and c.get("error") for c in rec["calls"]):
         missing.append("a failed NPCReply")
-    texts = [i.get("text", "") for i in rec["inputs"] if i.get("main")]
+    texts = [i["text"] for i in rec["inputs"] if i.get("main") and isinstance(i.get("text"), str)]
     if "Hold back, all of you." not in texts or "Come with me." not in texts:
         missing.append("the party held and called back")
     if LIE not in " ".join(texts):

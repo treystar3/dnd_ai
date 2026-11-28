@@ -1,0 +1,125 @@
+"""(c139) Retain what the game presented to one character without running a view command again."""
+
+from collections import deque
+from copy import deepcopy
+
+from core.typed import CHARACTER_ACTIONS, gameplay
+
+
+def game_command(text: str) -> bool:
+    return gameplay(text, phone=True)
+
+
+def public_receipts(receipts: list, character_id: str) -> list:
+    visible = []
+    for row in receipts:
+        if row["character_id"] != character_id or row.get("local_only", False):
+            continue
+        if any(op["kind"].startswith("command:") and op["kind"][8:] not in CHARACTER_ACTIONS
+               and not gameplay("#" + op["kind"][8:]) for op in row["operations"]):
+            continue
+        # (c139) Background world upkeep shares a receipt transaction and may involve other characters.
+        visible.append({**row, "operations": [op for op in row["operations"] if not op["world"]]})
+    return visible
+
+
+class CharacterView:
+    def __init__(self, limits):
+        self.groups = deque()
+        self.event_limit = limits["replay_events"]
+        self.event_count = 0
+        self.passages = deque(maxlen=limits["story_groups"])
+        self.hit_limit = limits["fight_hits"]
+        self.cursor = 0
+        self.panes = {}
+        self.status = None
+        self.fight = None
+        self.hits = {}
+        self.hit_watermarks = {}
+        self.ended = False
+        self.omitted_hits = 0
+        self.outcomes = []
+
+    def _publish(self, events):
+        rows = []
+        for event in events:
+            self.cursor += 1
+            rows.append({"id": self.cursor, "event": deepcopy(event)})
+        while self.groups and self.event_count + len(rows) > self.event_limit:
+            self.event_count -= len(self.groups.popleft())
+        if len(rows) <= self.event_limit:
+            self.groups.append(rows)
+            self.event_count += len(rows)
+        return rows
+
+    def passage(self, events):
+        if events:
+            self.passages.append(self._publish(events))
+
+    def pane(self, cmd, events):
+        self.panes.pop(cmd, None)
+        self.panes[cmd] = [row["event"] for row in self._publish(events)]
+
+    def _blows(self, batch):
+        for hit in batch:
+            key = hit["id"]
+            # (c139) The engine republishes the current round, including blows and heals already evicted.
+            suffix = key.rsplit("-", 1)[-1]
+            heal = suffix.startswith("i")
+            number = suffix.removeprefix("i")
+            if number.isdecimal() and type(hit.get("round")) is int:
+                order = (hit["round"], int(number))
+                previous = self.hit_watermarks.get(heal, (-1, 0))
+                if key not in self.hits and order <= previous:
+                    continue
+                self.hit_watermarks[heal] = max(previous, order)
+            self.hits[key] = deepcopy(hit)
+            if len(self.hits) > self.hit_limit:
+                keys = iter(self.hits)
+                next(keys)
+                del self.hits[next(keys)]
+                self.omitted_hits += 1
+        return [hit for hit in batch if hit["id"] in self.hits]
+
+    def record(self, event):
+        kind = event["k"]
+        if kind == "status":
+            self.status = deepcopy({key: value for key, value in event.items() if key != "debug"})
+            event = self.status
+        elif kind == "combat":
+            data = event["data"]
+            if self.ended:
+                self.hits.clear()
+                self.hit_watermarks.clear()
+                self.omitted_hits = 0
+            self.ended = False
+            self.fight = deepcopy({key: value for key, value in data.items() if key != "hits"})
+            recent = self._blows(data.get("hits", []))
+            event = {"k": kind, "data": {**self.fight, "hits": recent}, "omitted_hits": self.omitted_hits}
+        elif kind == "combat_end":
+            self.ended = self.fight is not None
+            event = {**event, "omitted_hits": self.omitted_hits}
+        self._publish([event])
+
+    def receipts(self, outcomes):
+        if self.outcomes != outcomes:
+            self.outcomes = outcomes
+            self._publish([{"k": "outcomes", "data": outcomes}])
+
+    @property
+    def oldest(self):
+        return self.groups[0][0]["id"] - 1 if self.groups else self.cursor
+
+    def read(self, after):
+        snap = None
+        rows = []
+        if type(after) is int and (after == self.oldest or any(group[-1]["id"] == after for group in self.groups)):
+            rows = [row for group in self.groups if group[0]["id"] > after for row in group]
+        else:
+            fight = None
+            if self.fight is not None:
+                fight = {"data": {**self.fight, "hits": list(self.hits.values())}, "ended": self.ended,
+                         "omitted_hits": self.omitted_hits}
+            snap = {"story": [row for group in self.passages for row in group], "panes": self.panes,
+                    "status": self.status, "fight": fight, "outcomes": self.outcomes}
+        return deepcopy({"cursor": self.cursor, "oldest": self.oldest, "snapshot": snap, "events": rows})

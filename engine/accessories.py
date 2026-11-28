@@ -33,6 +33,10 @@ def _legendary_text(mech_id: str, value: float, world: bool = False) -> str:
     return le.description.format(value=f"{(value or le.value):g}")
 
 
+def _signature_text(sig: dict) -> str:
+    return sig["text"].format(value=f"{max(sig.get('fight', {'x': 0}).values()):g}")
+
+
 def make_power(power_id: str, factor: float, uses: int, override: dict | None = None) -> dict:
     """A power with its numbers resolved for this rarity. `override` is a boss's own power (already written out)."""
     p = dict(override or A["powers"][power_id])
@@ -84,7 +88,7 @@ def roll(item: Item, rng: random.Random, signature_kit: str = "") -> None:
             trait["fight"][k] = trait["fight"].get(k, 0) + v
         trait["world"].update(sig.get("world", {}))
         if "text" in sig:
-            trait["text"].append(sig["text"].format(value=f"{max(sig.get('fight', {'x': 0}).values()):g}"))
+            trait["text"].append(_signature_text(sig))
         if "power" in sig:
             relic = make_power(sig["id"], 1.0, R["uses"], override=sig["power"])
     item.trait = trait
@@ -109,7 +113,19 @@ def world(item: Item) -> dict[str, float]:
 
 def lines(item: Item) -> list[str]:
     """What the item's trait and power do, one line each, for the item screen."""
-    out = list(item.trait.get("text", [])) if item.trait else []
+    trait = item.trait or {}
+    out = list(trait.get("text", []))
+    lane = A["lanes"].get(trait.get("lane"))
+    if lane and out:                 # (c135) old jewelry carries its rolls and a cached description from the day it dropped
+        sig = next((s for s in A["bosses"].get(trait.get("kit"), []) if s["id"] == trait.get("signature")), {})
+        if A["rarity"][item.rarity]["mech"]:
+            for mech, value in trait.get("fight", {}).items():
+                lane_value = value - sig.get("fight", {}).get(mech, 0)
+                if mech in lane["mechs"] and lane_value > 0:
+                    out[0] = _legendary_text(mech, lane_value)
+                    break
+        if "text" in sig:
+            out[-1] = _signature_text(sig)
     if item.relic:
         r = item.relic
         out.append(f"Power - {r['name']} ({r['uses']}/fight): {r['text']}")

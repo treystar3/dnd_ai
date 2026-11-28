@@ -7,7 +7,7 @@ import yaml
 from core import yamlio
 
 from core.models import Character, Item
-from engine import items, loot, pools
+from engine import checks, items, loot, pools
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = yamlio.safe_load((ROOT / "data" / "rules" / "crafting.yaml").read_text(encoding="utf-8"))
@@ -41,11 +41,10 @@ def mechanic(c: Character, mid: str) -> float:
     return pools.mechanic(c, mid) or 0
 
 
-def effective_skill(c: Character) -> float:
-    """Practiced skill, plus crafting passives (points), plus Masterwork."""
-    bonus = sum(p.magnitude for p in c.passives if not p.mechanic and p.modifies and p.modifies.value == "crafting"
-                and p.trigger.value in ("always", "out_of_combat", "in_settlements"))
-    return c.crafting_skill + bonus + mechanic(c, "masterwork")
+def effective_skill(c: Character, conditions: set[str] | None = None) -> float:
+    """The maker's practice, equipment, active passives and Masterwork at this workshop."""
+    triggers = {"always", "out_of_combat"} | (conditions or set())
+    return c.crafting_skill + checks.gear_points(c, "crafting", triggers) + checks.passive_points(c, "crafting", triggers) + mechanic(c, "masterwork")
 
 
 def roll_quality(skill: float, rng: random.Random, boost: float = 0) -> str:

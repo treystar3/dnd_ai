@@ -284,7 +284,13 @@ class ThresholdScene:
             cost = next((f for f in facts if re.search(r"\d+ (stamina|mana)", f)), "")
             line = [x for x in facts if x not in (cost,) and not x.startswith("deals ") and x != console.CONTEXT_WORD.get(o.context.value)]
             from engine import field
-            text = field.fight_text(o) or field.outside_text(o)
+            from engine import ability_slots, martial
+            if o.martial_form in ability_slots.P["specialties"]:
+                text = martial.form_text(o.martial_form, o.hits)
+            elif field.F["functions"].get(o.field_use, {}).get("resource"):
+                text = field.blurb(o.field_use)
+            else:
+                text = field.fight_text(o) or field.outside_text(o)
             if not text and o.effect.value == "damage":
                 text = next((f for f in facts if f.startswith("deals ")), "").capitalize()
             if not text and o.effect.value == "healing":

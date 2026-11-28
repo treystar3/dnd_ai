@@ -91,32 +91,38 @@ class SpellActions:
         return new
 
     # ---- a spell book
-    def read_spell_book(self, item, text: str) -> None:
+    def read_spell_book(self, item, text: str, *, exact=False) -> None:
         from engine import inventory as inv
         c = self.player.character
         rank = spells.book_rank(item)
         good = inv.GOODS[item.good]
+        reading = {"item": item.uid, "good": item.good, "reader": self.acting, "consumed": False}
         ready = spells.learnable(c, rank)
         if not ready:
             self.halted = True
             if spells.learn_level(rank) > c.level:
-                console.note(f"You can follow the first pages of the {good.name}, but the working is beyond you until level "
-                             f"{spells.learn_level(rank)}.")
+                console.action_result(f"You can follow the first pages of the {good.name}, but the working is beyond you until level "
+                                      f"{spells.learn_level(rank)}.", facts=reading)
             elif not spells.lines(c):
-                console.note(f"The {good.name} deepens spells you already know, and you know none it could deepen.")
+                console.action_result(f"The {good.name} deepens spells you already know, and you know none it could deepen.", facts=reading)
             else:
                 below = [a.name for a in (spells.top(c, l) for l in spells.lines(c)) if a is not None and a.rank < rank - 1]
-                console.note(f"The {good.name} teaches rank {spells.numeral(rank)}, and none of your spells is at rank {spells.numeral(rank - 1)} "
-                             "yet" + (f" ({', '.join(below)} must grow first)." if below else "."))
+                console.action_result(f"The {good.name} teaches rank {spells.numeral(rank)}, and none of your spells is at rank {spells.numeral(rank - 1)} "
+                                      "yet" + (f" ({', '.join(below)} must grow first)." if below else "."), facts=reading)
             return
         line = self.pick_line(ready, text)
         if line is None:
             self.halted = True
-            console.note(f"The {good.name} could deepen " + ", ".join(a.name for _, a, _r in ready) +
-                         ". Say which: 'I study the tome for " + ready[0][1].name + "'.")
+            console.action_result(f"The {good.name} could deepen " + ", ".join(a.name for _, a, _r in ready) +
+                                  ". Say which: 'I study the tome for " + ready[0][1].name + "'.", facts=reading)
             return
-        inv.take(self.pack, good.name, 1)
-        self.learn_rank(line, f"studying the {good.name}", text, spells.S["teach"]["hours"])
+        used = inv.take_item(self.pack, item, 1, exact=True) if exact else inv.take(self.pack, good.name, 1)
+        if used is None:
+            self.refuse("You have nothing like that you can use.")
+            return
+        learned = self.learn_rank(line, f"studying the {good.name}", text, spells.S["teach"]["hours"])
+        console.action_result(facts={**reading, "item": used.uid, "consumed": True,
+                                     "learned": {"id": learned.id, "rank": learned.rank} if learned else None})
 
     def pick_line(self, ready: list, text: str) -> str | None:
         """The line the words name, or the only one there is."""
@@ -190,14 +196,17 @@ class SpellActions:
 
     def read_codex(self, item, text: str) -> None:
         c = self.player.character
+        reading = {"item": item.uid, "good": item.good, "reader": self.acting}
         why = spells.can_read(c, item)
         if why:
+            console.action_result(facts={**reading, "consumed": False})
             self.refuse(why)
             return
         self.pack.remove(item)
         a = spells.learn_named(c, item)
         self.advance(int(spells.S["teach"]["hours"] * 60))
         self.store.save_player(self.player)
+        console.action_result(facts={**reading, "consumed": True, "learned": {"id": a.id, "rank": a.rank}})
         console.note(f"Learned {a.name}: a named {spells.FORMS[spells.form_of(a)]['label'].lower()}, {spells.mana(a)} mana, once a fight and "
                      f"then not again for {a.cooldown_days} day{'s' if a.cooldown_days != 1 else ''}.")
         self.narrate(f"The player spends hours over the {item.name}, and learns {a.name}: {a.description} The codex is spent in the learning. "

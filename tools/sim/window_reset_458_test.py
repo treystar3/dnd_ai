@@ -28,7 +28,9 @@ if not NODE or subprocess.run([NODE, "-e", "require('playwright')"], capture_out
 tmp = tempfile.mkdtemp(); os.chdir(tmp)
 from ui import console
 from ui.gui.bridge import Bridge
+from ui.gui.handoff import AcceptedInput
 from ui.gui import server
+from storage.campaign import CampaignStore
 import simlib, types
 
 b = Bridge()
@@ -37,25 +39,32 @@ quiet = simlib.stand_in(chat=lambda **k: types.SimpleNamespace(done_reason="stop
 b.install()
 srv = server.make_server(b); server.serve(srv)
 
+store = CampaignStore.open_or_create("reset", pathlib.Path(tmp), owner=True)
 SEEN = []
 def game():
     console.narrate("The old story, long since told.")
     while True:
-        t = console.ask(main=True)
-        SEEN.append(t)
-        if t == "quit":
-            return
-        if t == "#menu":                                   # the main menu, as main.py shows it between campaigns, then another game opens
-            console.home({"title": "Meravia", "subtitle": "a test", "version": "0", "saves": [], "continue": None, "credits": ""})
-            console.ask()                                  # the page answers with a button
-            console.home_done()
-            console.note("Continuing as Tester, the Vanguard.")
-        elif t.startswith("#"):                            # the pinned view the bridge asks for at a prompt, run as the game runs it
-            with console.scope(t):
-                print("VIEW OF", t)
-        else:
-            console.narrate("A short line.")
-threading.Thread(target=game, daemon=True).start()
+        with b.campaign("reset", "reader", outcomes=store.input_outcomes):
+            while True:
+                t = console.ask(main=True)
+                SEEN.append(t)
+                if isinstance(t, AcceptedInput):
+                    store.input_outcomes.finish("reader", t.request_id, "complete")
+                if t == "quit":
+                    return
+                if t == "#menu":
+                    break
+                if t.startswith("#"):
+                    with console.scope(t):
+                        print("VIEW OF", t)
+                else:
+                    console.narrate("A short line.")
+        console.home({"title": "Meravia", "subtitle": "a test", "version": "0", "saves": [], "continue": None, "credits": ""})
+        console.ask()
+        console.home_done()
+        console.note("Continuing as Tester, the Vanguard.")
+game_thread = threading.Thread(target=game, daemon=True)
+game_thread.start()
 
 JS = r"""
 const { chromium } = require('playwright');
@@ -69,15 +78,49 @@ const { chromium } = require('playwright');
   await page.evaluate(() => { document.getElementById('homepage').hidden = true; });
   await page.waitForFunction(() => !document.getElementById('input').disabled, null, { timeout: 10000 });
   const say = async (t) => { await page.fill('#input', t); await page.press('#input', 'Enter'); };
-  await say('hello');
+  // (c138) A desktop input must use the durable request issued with this prompt, even if its response gets lost.
+  const control = await page.evaluate(() => state.question.control);
+  const post = body => page.evaluate(async body => (await fetch('/input', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Token': TOKEN }, body: JSON.stringify(body) })).status, body);
+  out.issued = control.request_id;
+  out.missing = await post({ text: 'hello', control });
+  out.mismatched = await post({ text: 'hello', control, request_id: 'wrong' });
+  const [request] = await Promise.all([page.waitForRequest(r => new URL(r.url()).pathname === '/input'), say('hello')]);
+  const sent = request.postDataJSON();
+  out.sent = sent.request_id;
   await page.waitForFunction(() => document.getElementById('log').innerText.includes('A short line'), null, { timeout: 10000 });
+  out.retry = await post(sent);
   await page.evaluate(() => { history.push('x'); hpos = 1; mapView = { here: 'p', box: {} }; journalOpen.add('z'); journalQuery = 'q'; cr.who = { x: 1 };
     hitsMap.k = 1; tipMap.k = 1; combat.active = true; combat.rows.push(1); combat.seen.add('s'); combat.mode = 'fight'; });
   out.before = await page.evaluate(() => document.getElementById('log').children.length);
+  // (c137) Home can arrive before its own prompt, with the previous campaign's last prompt still in the page.
+  await page.evaluate(() => {
+    const original = handle;
+    handle = (event) => {
+      if (event.k === 'prompt' && !event.control && !$('homepage').hidden) {
+        window.releaseMenuPrompt = () => original(event);
+      } else original(event);
+    };
+  });
+  const menuInputs = [];
+  await page.route('**/input', async route => {
+    const input = route.request().postDataJSON();
+    if (input.text === 'home:new') {
+      menuInputs.push(input);
+      if (menuInputs.length === 1) return route.fulfill({ status: 409, contentType: 'application/json', body: '{}' });
+    }
+    await route.continue();
+  });
   await say('#menu');
-  await page.waitForFunction(() => !document.getElementById('homepage').hidden, null, { timeout: 10000 });
+  await page.waitForFunction(() => !!window.releaseMenuPrompt, null, { timeout: 10000 });
   out.home_shown = true;
+  const newGame = page.getByRole('button', { name: 'New game', exact: true });
   await page.evaluate(() => homeSend('home:new'));
+  out.early_menu_blocked = await newGame.isDisabled() && menuInputs.length === 0;
+  await page.evaluate(() => window.releaseMenuPrompt());
+  await page.evaluate(() => homeSend('home:new'));
+  out.menu_retry_ready = await newGame.isEnabled() && menuInputs.length === 1 && !('control' in menuInputs[0]) && !('request_id' in menuInputs[0]);
+  await newGame.click();
   await page.waitForFunction(() => document.getElementById('log').innerText.includes('Continuing as'), null, { timeout: 10000 });
   await page.waitForTimeout(300);
   out.after = await page.evaluate(() => { const l = document.getElementById('log'); return { blocks: l.children.length, text: l.innerText.trim(),
@@ -101,7 +144,14 @@ if out.get("skip"):
     print(f"ok   (skipped: no browser to run: {out['skip']})", file=sys.__stdout__)
 else:
     check("the page ran, with a story and a campaign's state on it", bool(out) and (out.get("before") or 0) >= 1, (out, r.stdout[-300:], r.stderr[-600:]))
+    receipt = store.input_outcomes.get("reader", out.get("issued"))
+    check("missing and mismatched request IDs leave the prompt for the desktop's issued ID",
+          (out.get("missing"), out.get("mismatched")) == (409, 409) and receipt and
+          receipt["state"] == "complete" and receipt["request_id"] == out.get("sent"), out)
+    check("retrying the same HTTP request runs the scripted action only once", out.get("retry") == 409 and SEEN.count("hello") == 1, out)
     check("the main menu was shown, and another game opened from it", out.get("home_shown") and out.get("homepage_hidden") is True, out)
+    check("the menu waits for its own prompt and restores its button after a refused send",
+          out.get("early_menu_blocked") and out.get("menu_retry_ready"), out)
     after, st = out.get("after") or {}, out.get("state") or {}
     check("the story column holds only the new game's first line, in a block of its own", after.get("blocks") == 1 and "Continuing as Tester" in after.get("text", "")
           and "old story" not in after.get("text", "") and "k-note" in after.get("first_class", ""), (after, SEEN, [e.get("k") for _, e in b.log][-12:]))
@@ -112,6 +162,9 @@ else:
 
 check("...and the scripted game behind the page asked the model nothing", quiet.live() and not quiet.src.calls, dict(quiet.src.calls))
 quiet()
+b.close()
+game_thread.join(timeout=5)
+store.close()
 srv.shutdown()
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

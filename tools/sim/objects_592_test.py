@@ -66,8 +66,11 @@ check("the inventory shows what is carried in hand, in the window and the consol
       == [rope.name] and "CARRIED IN HAND" in open("ui/console.py", encoding="utf-8").read()
       and "CARRIED IN HAND" in open("ui/gui/web/app.js", encoding="utf-8").read(), shown.get("inventory", {}).get("carried"))
 
-g2 = simlib.campaign("objects_592", fresh=False)
-check("it is still carried when the save is opened again", [o.ref for o in objects.carried(g2.store, g2.player.character.id)] == [rope.ref])
+narrate = ws.narrate
+ws = g.reopen(opening=False)
+store = g.store
+ws.narrate = narrate
+check("it is still carried when the save is opened again", [o.ref for o in objects.carried(store, ws.acting)] == [rope.ref])
 
 elsewhere = next(p for p in ws.world.places if p != here and ws.world.places[p].type not in ("road",))
 ws.player.location = elsewhere
@@ -86,7 +89,6 @@ def spy(*a, **k):
 
 
 wp.narration_request = spy
-narrate = ws.narrate
 del ws.narrate                                         # the scene's own narration, as play tells a passage
 with ws.operation("look", "I look around"):
     ws.narrate("The player looks around.", "I look around")

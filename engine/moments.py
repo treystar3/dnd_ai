@@ -81,7 +81,7 @@ def choose(ws, rng: random.Random, present: int) -> dict | None:
         needs = spec.get("needs") or {}
         if "heat" in needs:
             try:
-                if law.current_heat(ws.player, town, clock.day(ws.minutes)) < needs["heat"]:
+                if law.town_search_heat(ws.store, ws.player_of(ws.acting), ws.acting, town, clock.day(ws.minutes)) < needs["heat"]:
                     continue
             except Exception:
                 continue
@@ -224,21 +224,27 @@ def start(ws, shape: dict, rng: random.Random | None = None, use_model: bool = T
 
 def make_visitor(ws, st, spec: dict, rng: random.Random):
     """Someone from elsewhere, made as a real person of this place for the while."""
+    npc = visitor_identity(ws, ws.acting, spec, rng)
+    st.residents.append(npc.id)
+    ws.residents.append(npc)
+    return npc
+
+
+def visitor_identity(ws, actor_id: str, spec: dict, rng: random.Random, identity: str = ""):
+    """A visitor's identity is independent of how long the place hosts them (c150)."""
     from npc import life, names
     from npc.models import NPC
     from npc.traits import assign_traits, npc_rng
-    pid = ws.player.location
+    pid = ws.player_of(actor_id).location
     peoples = ws.world.peoples_at(pid) or {"human": 1}
     people = spec.get("people") if spec.get("people") and spec["people"] != "any" else rng.choices(list(peoples), weights=list(peoples.values()))[0]
     name, gender = names.pick(people, ws.store.npc_names(), rng)
-    npc = NPC(id=life._unique_id(ws.store, name), name=name, gender=gender, people=people, role=spec["role"], location=pid,
+    npc = NPC(id=identity or life._unique_id(ws.store, name), name=name, gender=gender, people=people, role=spec["role"], location=pid,
               epithet=spec.get("epithet", ""), description=spec.get("description", ""), activity=spec.get("doing", ""))
     if ws.catalog:
         assign_traits(npc, ws.catalog, npc_rng(ws.store.meta.seed, npc.id))
     life.inner_life(npc, ws.store, ws.world)
     ws.store.save_npc(npc)
-    st.residents.append(npc.id)
-    ws.residents.append(npc)
     return npc
 
 

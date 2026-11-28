@@ -20,7 +20,7 @@ A = yamlio.safe_load((ROOT / "data" / "rules" / "ambient.yaml").read_text(encodi
 WORKING = ("morning", "midday", "afternoon")
 
 
-def lines(store, world, place_id: str, now: int, player=None) -> list[str]:
+def lines(store, world, place_id: str, now: int, player=None, actor_id: str = "") -> list[str]:
     """The ambient lines for this place today, in rule order; nothing at a wild place."""
     from engine import clock, pulse, towns, truth
     town = pulse.town_of(world, place_id)
@@ -47,7 +47,7 @@ def lines(store, world, place_id: str, now: int, player=None) -> list[str]:
                 fmt["name"] = name
             elif cond == "heat":
                 from engine import law
-                hit = player is not None and law.current_heat(player, town, day) >= int(arg)
+                hit = law.town_search_heat(store, player, actor_id, town, day) >= int(arg)
             elif cond == "season":
                 hit = clock.season(now) == arg
             elif cond == "days":

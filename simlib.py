@@ -94,6 +94,8 @@ class Stub:
         self.calls[t] = self.calls.get(t, 0) + 1
         SEEN_TITLES[t] = SEEN_TITLES.get(t, 0) + 1
         fn = getattr(self, f"a_{t}", None)
+        if fn is None and t in ("ObservedActionPlan", "ObservedEncounterPlan", "ObservedCampIntent"):
+            fn = getattr(self, f"a_{t.removeprefix('Observed')}")
         out = fn(u, k) if fn else _fill(k["format"], k["format"])
         if k.get("plain"):                          # (f793) a plain-text request: the passage alone
             return types.SimpleNamespace(done_reason="stop", message=types.SimpleNamespace(
@@ -103,6 +105,35 @@ class Stub:
     # ---- the player's side
     def a_ActionPlan(self, u, k):
         return {"actions": self.plan or [{"kind": "look"}]}
+
+    def a_GiftInstruction(self, request, kwargs):
+        # (c169) A test can explicitly authorize a named recipient, or its current interlocutor.
+        named = getattr(self, "gift_addressee", None)
+        if named is None:
+            return {"decision": "withhold", "recipient": "", "addressed_as": ""}
+        return {"decision": "give_now", "recipient": named or json.loads(request)["current_interlocutor"], "addressed_as": named}
+
+    def a_TransferAudience(self, request, kwargs):
+        named = getattr(self, "gift_addressee", None)
+        return {"recipient": "open_or_unclear" if named is None else (named or json.loads(request)["conversation_partner"])}
+
+    def a_EncounterPlan(self, u, k):
+        from engine.actions import QUARRY_ACTIONS
+        modes = {mode: kind for kind, (_, mode, _) in QUARRY_ACTIONS.items() if mode}
+        steps = self.a_ActionPlan(u, k)["actions"]
+        result = []
+        for step in steps:
+            mode = step.get("approach")
+            if mode in ("await_rest", "shadow"):
+                step = {**step, "kind": "shadow_the_group", "stop": "when_the_group_rests" if mode == "await_rest" else "after_a_short_watch"}
+            elif mode in modes:
+                step = {**step, "kind": modes[mode]}
+            if step["kind"] in ("observe_the_group_from_here", "follow_the_groups_tracks"):
+                step = {"stop": "on_first_sight" if step["kind"] == "follow_the_groups_tracks" else "check_now", **step}
+            if step["kind"] == "wait":
+                step = {"purpose": "deliberately_pass_time", **step}
+            result.append({"summary": "", "subject": "current_quarry" if step["kind"] in QUARRY_ACTIONS else "wider_world", **step})
+        return {"actions": result}
 
     def a_Ruling(self, u, k):
         """(f395) The dungeon master's ruling: what a test or a scene gives (self.ruling), else it makes sense and is rolled for, as every
@@ -268,6 +299,9 @@ class Stub:
         if "MISHAP:" in u:
             out["mishap"] = "A mug goes past the player's ear as they come in."
         return out
+
+    def a_TradePassage(self, u, k):
+        return {**self.a_Narration(u, k), "gesture": None}
 
     def a_Narration(self, u, k):
         NARR_COUNTER[0] += 1

@@ -267,11 +267,11 @@ check("...and stamped it after the call was made outside, never at the attempt t
 def scene():
     out = []
     return types.SimpleNamespace(waiting=[], passages=[], FIRST=WorldScene.FIRST, REVEAL=WorldScene.REVEAL,
-                                 show=lambda calls: out.extend(n for n, a, k in calls)), out
+                                 show=lambda calls, owner=None: out.extend(n for n, a, k in calls)), out
 
 
 def held(*calls):
-    return types.SimpleNamespace(held=list(calls), repairs=collections.Counter())     # (f848) an operation keeps its lines' mends
+    return types.SimpleNamespace(id="op-first-result", held=list(calls), repairs=collections.Counter())
 
 
 def release(op, own):

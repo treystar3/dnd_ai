@@ -148,7 +148,7 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
         if t is not None and combat_perks.unmovable(fight, t):
             tell(fight, f"{who(t)} {vb(t, 'do', 'does')} not move an inch {combat_perks.tag(t, 'juggernaut')}")
         elif t is not None:
-            grade = C.contest(p, t, CONTEST_ATTRS, rng)            # (f569) a control meets the target's resolve, worn down by repetition
+            grade = C.contest(p, t, CONTEST_ATTRS, rng, fight)            # (f569) a control meets the target's resolve, worn down by repetition
             if grade == "none":
                 tell(fight, f"{who(t)} {vb(t, 'hold', 'holds')} {C.possessive(t)} ground")
             else:
@@ -159,7 +159,7 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
                 tell(fight, f"{who(t)} {vb(t, 'are', 'is')} driven stumbling out of position")
     elif effect == "disable":
         t = target
-        grade = C.contest(p, t, CONTEST_ATTRS, rng) if t is not None else "none"      # (f569) as an ability's control
+        grade = C.contest(p, t, CONTEST_ATTRS, rng, fight) if t is not None else "none"      # (f569) as an ability's control
         if t is not None and grade == "none":
             tell(fight, f"{who(t)} {vb(t, 'shake', 'shakes')} it off")
         elif t is not None:

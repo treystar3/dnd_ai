@@ -27,6 +27,11 @@ heavy: {combat: 3, balanced: 2, social: 1}
 moderate_chance: 0.45
 min_damage: 2
 
+# (c114) A specialty can take an ordinary physical attack slot once in a starting set.
+specialties:
+  volley: {families: [ranger], themes: [archer, archery, bow, bowman, longbow, shortbow, warbow], chance: 0.45, effect: damage, reach: ranged, tier: moderate}
+  defer: {families: [warrior, leader], themes: [tactician, duelist, strategist], chance: 0.35, effect: defense, reach: self, tier: light}
+
 # reach of an ordinary attack, by archetype
 reach:
   warrior: {melee: 0.65, extended: 0.2, ranged: 0.15}
@@ -37,6 +42,9 @@ reach:
 # what each outside-combat function becomes. defaults: effect utility, tier light, reach self, context out_of_combat
 function_defaults: {effect: utility, tier: light, reach: self, context: out_of_combat}
 functions:
+  detect_magic: {reach: extended}
+  expected_guest: {reach: extended, tier: moderate}
+  chalk_door: {reach: extended, tier: moderate}
   scout: {reach: extended}
   shelter: {reach: area, tier: moderate}
   pass_without_trace: {reach: area, tier: moderate}

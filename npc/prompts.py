@@ -13,6 +13,12 @@ look and dress like a wanderer of the woods). Their role still decides what they
 Respond only with JSON matching the schema."""
 
 
+def work_terms(work):
+    reward = work.get("reward_name") or f"{work['pay']} copper"
+    term = " during this shift" if work.get("counter") else ""
+    return f"{work['task']} for {reward}{term}"
+
+
 def residents_request(place, world_summary: str, slots: list[tuple[str, str, str, str, str]], town_lines: list[str] = ()) -> str:
     """town_lines (engine/towns.py resident_lines, f316): the town's character, its condition and the trouble underneath, so the people
     made here belong to it."""
@@ -258,7 +264,7 @@ def decide_request(npc, place, convo: list[tuple[str, str]], player_text: str, s
         + (f"RIGHT NOW YOU ARE: {stance}\n" if stance else "")
         + f"WHAT YOU DO WITH WHAT THEY SAY: {move}\n"
         + (("YOUR WARES (fixed prices):\n" + "\n".join(f"  - {w}" for w in sells) + "\n") if sells else "")
-        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work['task']} for {work['pay']} copper\n" if work else "")
+        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work_terms(work)}\n" if work else "")
         + (("WHAT ELSE IS SO RIGHT NOW:\n" + "\n".join(f"  - {x}" for x in given) + "\n") if given else "")
         + tell
         + f"THIS CONVERSATION SO FAR:\n{so_far}\n"
@@ -382,7 +388,7 @@ def speak_prompt(npc, place, trait_lines: list[str], convo: list[tuple[str, str]
            + (("\nTHE LAND AROUND YOU (what everyone here knows of where things grow and are hunted):\n" + "\n".join(f"  - {x}" for x in land)) if land else ""))
     p.fact((("WHAT YOU SELL (fixed prices: quote them exactly. They pay through the game when they agree, so never pretend coins "
              "have already changed hands):\n" + "\n".join(f"  - {w}" for w in wares) + "\n\n") if wares else "")
-           + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work['task']} for {work['pay']} copper\n\n" if work else "")
+           + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work_terms(work)}\n\n" if work else "")
            + (("RIGHT NOW YOU ALSO KNOW:\n" + "\n".join(f"  - {x}" for x in extra)) if extra else ""))
     p.history(unsaid)
     if worn:
@@ -483,10 +489,10 @@ def _knowledge(npc, facts, convo, wares, extra, now: int | None, char_id: str, w
     return (
         _them(npc, char_id, pronoun, now) + "\n\n"
         f"WHAT YOU KNOW:\n{known}\n\n"
-        + (("WHAT YOU SELL (fixed prices - quote them exactly; the player pays through the game when they agree, so "
+        + (("WHAT YOU SELL (fixed prices: quote them exactly; the player pays through the game when they agree, so "
             "never pretend coins have already changed hands):\n" + "\n".join(f"  - {w}" for w in wares) + "\n\n")
            if wares else "")
-        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work['task']} for {work['pay']} copper\n\n"     # (f481) the offer that stands
+        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work_terms(work)}\n\n"     # (f481) the offer that stands
            if work else "")
         + (("RIGHT NOW YOU ALSO KNOW:\n" + "\n".join(f"  - {x}" for x in extra) + "\n\n") if extra else "") +
         f"YOUR MEMORIES OF THEM:\n{memories(npc, now, facing=char_id, source_name=source_name)}"

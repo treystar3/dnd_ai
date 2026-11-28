@@ -100,6 +100,7 @@ class LegendaryEffect(BaseModel):
     value: float = 0
     category: str = ""
     damage: str = ""         # only weapons that deal this kind of damage can roll it (magical = wands, staves, charms, lutes)
+    reaches: list[Literal["melee", "extended", "ranged"]] = []
     tag: str = ""            # only bases with this tag can roll it (ward = robes and hoods)
     world: str = ""          # a wonder: the world-side mechanic this effect gives its wearer (see engine/pools.mechanic)
     companions: bool = False  # only rolls for a character who keeps companions or summons
@@ -165,7 +166,8 @@ def legendary_options(base: "BaseItem", companions: bool = False) -> list[Legend
     """The legendary effects this base can roll. Companion effects roll only for those who keep companions (`companions`)."""
     kind = "weapon" if base.is_weapon else "jewelry" if base.slot in ("neck", "ring") else "armor"
     return [e for e in LEGENDARY.values() if e.enabled and (companions or not e.companions) and e.applies in (kind, "any")
-            and (not e.damage or base.damage == e.damage) and (not e.tag or e.tag in base.tags)]
+            and (not e.damage or base.damage == e.damage) and (not e.tag or e.tag in base.tags)
+            and (not e.reaches or base.reach in e.reaches)]
 
 
 def pick_legendary(options: list[LegendaryEffect], rng: random.Random) -> LegendaryEffect:
@@ -342,6 +344,14 @@ def effects(item: Item) -> list[Effect]:
     return to_flat([e for e in out if e.magnitude > 0], item.item_level)
 
 
+def applicable_flags(item: Item, flags: dict[str, float]) -> dict[str, float]:
+    """A percentage of armor can grant ward only on a piece that contributes physical armor."""
+    b = base_of(item)
+    if "ward_fraction" in flags and (b.weaponlike or b.ward or not value(item)):
+        return {k: v for k, v in flags.items() if k != "ward_fraction"}
+    return flags
+
+
 def flags(item: Item) -> dict[str, float]:
     b = base_of(item)
     m = material_of(item)
@@ -351,7 +361,7 @@ def flags(item: Item) -> dict[str, float]:
     for ench in item.enchantments:
         for k, v in ench.flags.items():
             out[k] = out.get(k, 0) + v
-    return out
+    return applicable_flags(item, out)
 
 
 def price(item: Item) -> int:
@@ -379,7 +389,12 @@ ONHIT_TEXT = {"vampiric": "heals you for {m}% of the damage you deal", "envenom_
               "siphon_mana": "each hit restores {m}% of your mana", "siphon_stamina": "each hit restores {m}% of your stamina"}
 
 
-def _describe_effect(e: Effect) -> str:
+def _describe_effect(e: Effect, item: Item | None = None) -> str:
+    if e.modifies == "ignite_chance" and item is not None:
+        source = "this weapon" if base_of(item).is_weapon else "one of your attacks or spells"
+        condition = "" if e.trigger == "always" else f" ({e.trigger.replace('_', ' ')})"
+        article = "an" if e.magnitude in (8, 11, 18) or 80 <= e.magnitude < 90 else "a"
+        return f"When {source} hits and deals damage, it has {article} {e.magnitude}% chance to set the target burning{condition}."
     if e.modifies in ONHIT_TEXT:
         return ONHIT_TEXT[e.modifies].format(m=e.magnitude)
     sign = "+" if e.magnitude >= 0 else ""
@@ -415,7 +430,7 @@ def summary(item: Item) -> str:
         core = f"{value(item)} {'ward' if b.ward else 'armor'}" + (f", {w}" if w else "")
     else:
         core = "jewelry"
-    extras = [_describe_effect(e) + (f" ({src})" if src else "") for e, src in sourced_effects(item)]
+    extras = [_describe_effect(e, item) + (f" ({src})" if src else "") for e, src in sourced_effects(item)]
     extras += [FLAG_TEXT[k].format(v=v) for k, v in flags(item).items()]
     if item.legendary_effect in LEGENDARY:
         le = LEGENDARY[item.legendary_effect]

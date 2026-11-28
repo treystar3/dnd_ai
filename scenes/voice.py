@@ -89,7 +89,7 @@ def invented_speech(text: str, said: str) -> str:
 
 def fresh(task: str, system: str, request: str, schema, recent: list[str], fields=("text",),
           temperature: float = 0.9, max_tokens: int | None = None, context: dict | None = None, worn: list[str] | None = None,
-          said: str | None = None):
+          said: str | None = None, outcome_feedback=None):
     """Generate narration; if it repeats recent phrasing or stock phrases, or leans on words the writing has worn out (f349, `worn` from
     the scene's watch), rewrite once with the habit called out. `context` is the schema's validation context (a frame's speaker and the
     others present, f347).
@@ -118,6 +118,9 @@ def fresh(task: str, system: str, request: str, schema, recent: list[str], field
     if spoken:
         parts.append(f'PUT WORDS IN SOMEONE\'S MOUTH ("{spoken}"). Nobody speaks in a passage: show what people do, and leave the speaking '
                      "to the game")
+    conflict = outcome_feedback(text) if outcome_feedback else ""
+    if conflict:
+        parts.append("CONTRADICTED THE GAME RESULT: " + conflict)
     if not parts:
         return result
     nudge = "\n\nYOUR DRAFT " + ". YOUR DRAFT ALSO ".join(parts) + ". Write it fresh, with the same events."
@@ -129,9 +132,12 @@ def fresh(task: str, system: str, request: str, schema, recent: list[str], field
             redo = generate(task, system, request + nudge, schema, temperature=min(1.1, temperature + 0.1), max_tokens=max_tokens,
                             validation_context=context, _quiet=True)     # (f807) a failed rewrite is no written fallback: the draft stands
     except LLMError:                                        # (f807) a rewrite is optional; the budget's refusals are LLMErrors too
-        turnlog.rewrite(task, why, "draft", "failed")
+        turnlog.rewrite(task, why, "stand_in" if conflict else "draft", "failed")
         return result
     now = " ".join(getattr(redo, f, "") or "" for f in fields)
+    if outcome_feedback and outcome_feedback(now):
+        turnlog.rewrite(task, why, "stand_in" if conflict else "draft", "rewrite contradicts the outcome")
+        return redo if conflict else result
     (rn, rs), (dn, ds) = _marked(now), _marked(text)
     if rn < dn or rs < ds:                                  # (f384) the draft kept every blow in its own sentence: it stands
         turnlog.rewrite(task, why, "draft")

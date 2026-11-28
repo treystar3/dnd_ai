@@ -108,7 +108,8 @@ wanderer = ruling.appear(ws, ws.acting, Ruling.model_validate({"answer": "", "se
                                                    context={"capabilities": []}).needs[0])
 check("a person with no role that fits is a wanderer", wanderer.role == "wanderer", wanderer.role)
 check("two have appeared here today", ruling.appeared_today(ws, ws.acting) == 2)
-v = ruling.verdict(ws, ws.acting, hermit)
+check("someone already here needs no third appearance", ruling.verdict(ws, ws.acting, hermit)["ok"])
+v = ruling.verdict(ws, ws.acting, rule(sense="yes", needs=[{"kind": "person", "name": "a visiting piper", "what": "a musician"}]))
 check("...and a third is refused: a place does not fill with whoever is called for", not v["ok"] and v["answer"] == "Nobody comes.", v)
 store.meta.minutes += 24 * 60
 check("...the next day the count starts again", ruling.appeared_today(ws, ws.acting) == 0)

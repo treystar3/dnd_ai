@@ -12,7 +12,7 @@ import random
 import re
 from dataclasses import dataclass, field as dataclass_field
 from pathlib import Path
-from typing import Any, ClassVar, NamedTuple
+from typing import Any, ClassVar, Literal, NamedTuple
 
 import yaml
 from core import yamlio
@@ -22,7 +22,7 @@ from core.models import Character
 from core.rules import ATTRIBUTES
 from engine import ability_traits as AT
 from engine import elements, items, pools, stats as _stats
-from engine.battlefield import Battlefield, hostile, is_foe
+from engine.battlefield import Battlefield, hostile, is_foe, on_feet
 from engine import streams
 from engine import effects as _fx
 from engine.effects import ActiveEffect
@@ -49,6 +49,7 @@ class Bonus(BaseModel):
     trigger: str
     magnitude: int
     flat: bool = False
+    weapon_uid: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Move(BaseModel):
@@ -105,9 +106,10 @@ class Identity(Part):
     category: str = ""
     creature: str = ""
     spawn: str = ""                      # the id of the big-event creature this fighter is (engine/events.py), if any
+    quarry_ref: str = Field(default="", exclude_if=lambda value: not value)
     rank: str = "normal"
     family: str = ""                     # a creature's family (data/world/families.yaml): how it fights
-    story_id: str = ""                   # the party member this fighter is, when their wounds carry between fights
+    story_id: str = ""                   # (c104) their lasting identity when wounds carry between fights
     ally_role: str = ""                  # a hired party member's role (priests heal)
     can_heal: bool = False               # a story companion who can tend wounds
     always_miss: bool = False            # the first fight's troll: its blows go wide until the mentor steps in
@@ -117,6 +119,8 @@ class Stats(Part):
     """What they fight with and how they are made: attributes, the weapon, their element, armour and ward, the modifiers of their kind."""
     attrs: dict[str, int]
     weapon_name: str = "fists"
+    weapon_uid: str = Field(default="", exclude_if=lambda value: not value)
+    weapon_tags: list[str] = Field(default_factory=list, exclude_if=lambda tags: not tags)
     weapon_damage: float = 2
     weapon_attrs: list[str] = ["strength"]
     reach: str = "melee"
@@ -180,6 +184,8 @@ class Kit(Part):
 
 class Turn(Part):
     """The fight's own scratch on them: what the last rounds did, what they are casting or winding up, the tallies and the one-shots spent."""
+    extra_action: Literal["", "next_turn", "remaining"] = Field(default="", exclude_if=lambda value: not value)
+    mercy_ref: str = Field(default="", exclude_if=lambda value: not value)
     defending: float = 0
     move_round: int = -9
     kill_round: int = -9
@@ -221,6 +227,7 @@ class Behaviour(Part):
     yields_at: float = 0.0               # a foe that gives up the fight, unhurt past this, at this share of its health (never dies)
     yield_text: str = ""
     surrendered: bool = False            # yielded rather than fled: it can be taken prisoner
+    unconscious_round: int = Field(default=0, ge=0, exclude_if=lambda value: not value)
     talked: bool = False                 # spoken to once this fight, for good or ill (engine/parley.py)
     order: str = ""                      # what the player told this ally to do: focus | guard | hold | heal ("" = fight on their own)
     order_target: str = ""               # the enemy a focus order names; (f406) for a heal order, who to heal ("self", or an ally's id); (f649) for a guard, whom
@@ -229,7 +236,7 @@ class Behaviour(Part):
 class Summon(Part):
     """A summon's form and maker (engine/summons.py), and a bound one's seal."""
     summon_form: str = ""                # a summon (engine/summons.py): its form - bound, sentinel, striker, swarm, totem, decoy, volatile
-    summon_owner: str = ""               # who made it
+    summon_owner: str = ""               # fighter who summoned it or keeps the tamed companion
     summon_of: str = ""                  # the summon ability that made it
     summon_until: int = 0                # the round it fades (0: it lasts - a Bound summon)
     summon_tier: str = ""
@@ -243,22 +250,22 @@ FLAT: dict[str, str] = {name: part for part, cls in PARTS.items() for name in cl
 # (f752) Whose each field is, by field: the character gives it (rebuild takes it again) or the fight owns it (rebuild keeps it)
 GIVEN: frozenset[str] = frozenset("""
     name level
-    attrs weapon_name weapon_damage weapon_attrs reach damage_type armor ward evasion_penalty armor_pierce crit_resist offhand_spell
+    attrs weapon_name weapon_uid weapon_tags weapon_damage weapon_attrs reach damage_type armor ward evasion_penalty armor_pierce crit_resist offhand_spell
     adaptive weary armor_weight wears_metal
     max_hp max_stamina max_mana
     hold pace
     moves bonuses legendary slays wards mech_names conditional""".split())
 FIGHT_OWNS: frozenset[str] = frozenset("""
-    id side flaw flaw_used size category creature spawn rank family story_id ally_role can_heal always_miss
+    id side flaw flaw_used size category creature spawn rank family story_id ally_role can_heal always_miss quarry_ref
     element spell_share
     hp stamina mana shield
     zone_id row position_tags engaged_with covering starts_far fled
     effects cooldowns
     tether
-    defending move_round kill_round attacked_since_turn hit_element spell_mult spell_parts spell_kind counters relic_uses recent_casts
+    extra_action mercy_ref defending move_round kill_round attacked_since_turn hit_element spell_mult spell_parts spell_kind counters relic_uses recent_casts
     last_mobility shadow last_hurt_by charging casting winding counter_move sundered corroded attuned hardening_stacks windwalker_ready
     deathward_used breath second_wind_used first_blood_used relentless aegis_round archmage_used spells_cast
-    temperament behaviors boss yields_at yield_text surrendered talked order order_target
+    temperament behaviors boss yields_at yield_text surrendered unconscious_round talked order order_target
     summon_form summon_owner summon_of summon_until summon_tier summon_cast bound""".split())
 
 
@@ -450,6 +457,10 @@ class Combat(BaseModel):
         """(f813) The one way a fight is set over: the ending, and the round it ended in (before finish_round adds its one)."""
         self.over = how
         self.rounds_fought = self.round
+        for fighter in self.player_fighters():
+            if fighter.extra_action:
+                fighter.extra_action = ""
+                fighter.counters.pop("acting_again", None)
 
     ONE_OF_THE_FIGHT: ClassVar[tuple[str, ...]] = ("mentor_ally",)             # (f643) held by name while also in `fighters`
     NOT_YET_IN_IT: ClassVar[tuple[str, ...]] = ("reserves", "ally_reserves")   # (f643) they leave their list as they enter
@@ -500,6 +511,10 @@ class Combat(BaseModel):
     def player_side(self) -> list[Fighter]:
         """(f508) The player's side as the foes and the rules see it: every player fighter, then the allies (alive, here, not turned)."""
         return self.player_fighters() + self.allies()
+
+    def waiting_for(self) -> str:
+        """(c118) Who still has an action to choose before the others can act."""
+        return next((f.id for f in self.player_fighters() if f.extra_action == "remaining"), "")
 
     def enemies(self) -> list[Fighter]:
         """The foes still in the fight (in_fight): those fighting for the foes' side now (battlefield.is_foe), so never a foe turned."""
@@ -553,6 +568,8 @@ def vb(f: Fighter, you_form: str, other_form: str) -> str:
 
 
 def condition(f: Fighter) -> str:
+    if f.unconscious_round:
+        return "unconscious"
     frac = f.hp / f.max_hp if f.max_hp else 0
     if frac <= 0:
         return "down"
@@ -670,15 +687,14 @@ def figure(rec: dict) -> str:
 # ---------- building fighters ----------
 
 def fighter_from_character(c: Character, fid: str = "player") -> Fighter:
-    from engine import loadout as _loadout
+    from engine import equipment, loadout as _loadout
     weapon = c.equipment.get("main_hand")
     _gear = _stats.gear_attributes(c)
     attrs = {a: _stats.effective(c, a, _gear) for a in ATTRIBUTES}
     armor = ward = 0.0
-    penalty = 0
-    heaviest = raw_heaviest = "light"
+    raw_heaviest, heaviest = equipment.armor_weights(c)
+    penalty = items.RULES["weight_classes"][heaviest]["evasion"]
     wears_metal = False
-    weights = items.RULES["weight_classes"]
     flags = {"armor_pierce": 0.0, "crit_resist": 0.0, "adaptive": False}
     offhand_spell = 0.0
     for item in c.equipment.values():
@@ -698,21 +714,11 @@ def fighter_from_character(c: Character, fid: str = "player") -> Fighter:
         else:
             armor += v
             ward += v * f.get("ward_fraction", 0) / 100
-        from engine import world_perks
-        raw = items.weight(item)
-        if raw and ["light", "medium", "heavy"].index(raw) > ["light", "medium", "heavy"].index(raw_heaviest):
-            raw_heaviest = raw
         if getattr(b, "family", None) == "metal":
             wears_metal = True
-        w = "" if world_perks.fitted(c, item) else raw
-        if w:
-            penalty = min(penalty, weights[w]["evasion"])
-            if ["light", "medium", "heavy"].index(w) > ["light", "medium", "heavy"].index(heaviest):
-                heaviest = w
     bonuses = [Bonus(modifies=p.modifies.value, trigger=p.trigger.value, magnitude=p.magnitude)
                for p in c.passives if not p.mechanic]
-    for item in c.equipment.values():
-        bonuses += [Bonus(modifies=e.modifies, trigger=e.trigger, magnitude=e.magnitude, flat=e.flat) for e in items.effects(item)]
+    bonuses.extend(equipment_bonuses(c))
     from engine import sets
     bonuses += [Bonus(modifies=e.modifies, trigger=e.trigger, magnitude=e.magnitude, flat=e.flat) for e in sets.effects(c.equipment)]
     legendary, slays, wards = dict(sets.fight(c.equipment)), {}, {}
@@ -779,13 +785,16 @@ def fighter_from_character(c: Character, fid: str = "player") -> Fighter:
             reach = "extended"
     else:
         wname, wdmg, wattrs, reach, dtype = "fists", RULES["damage"]["unarmed"], ["strength"], "melee", "physical"
-    from engine import needs
+    from engine import needs, martial
+    required = {tag for m in moves if (tag := martial.required_weapon(m))}
     return Fighter(
         id=fid, name=c.name, side="player", level=c.level, attrs=attrs,
         hp=pools.current(c, "health"), max_hp=pools.maximum(c, "health"),
         stamina=pools.current(c, "stamina"), max_stamina=pools.maximum(c, "stamina"),
         mana=pools.current(c, "mana"), max_mana=pools.maximum(c, "mana"),
         weapon_name=wname, weapon_damage=wdmg, weapon_attrs=wattrs, reach=reach, damage_type=dtype,
+        weapon_tags=[tag for tag in b.tags if tag in required] if weapon else [],
+        weapon_uid=weapon.uid if weapon and any(bonus.weapon_uid for bonus in bonuses) else "",
         armor=armor, ward=ward + attrs["wisdom"] * RULES["mitigation"]["wisdom_ward"],
         evasion_penalty=penalty, bonuses=bonuses, moves=moves,
         armor_pierce=min(90, flags["armor_pierce"]), crit_resist=min(90, flags["crit_resist"]),
@@ -805,6 +814,35 @@ def wear_armor(f: Fighter, step: float) -> None:
     number, to the last bit."""
     f.counters["armor_steps"] = [*f.counters.get("armor_steps", []), step]
     f.armor *= 1 - step / 100
+
+
+def equipment_bonuses(c: Character):
+    contact = items.RULES["gear_only_stats"]["onhit"]
+    for item in c.equipment.values():
+        for e in items.effects(item):
+            origin = None
+            if e.modifies in contact:
+                origin = item.uid if items.base_of(item).is_weapon else ""  # (c136) old cache armor grants a wearer effect.
+            yield Bonus(modifies=e.modifies, trigger=e.trigger, magnitude=e.magnitude, flat=e.flat, weapon_uid=origin)
+
+
+def recover_contact_sources(f: Fighter, c: Character) -> None:
+    contact = items.RULES["gear_only_stats"]["onhit"]
+    old = [b for b in f.bonuses if b.modifies in contact and b.weapon_uid is None]
+    if not old:
+        return
+    main = c.equipment.get("main_hand")
+    if (main.name if main else "fists") != f.weapon_name:
+        return
+    worn = [b for b in equipment_bonuses(c) if b.weapon_uid is not None]
+    def signature(b):
+        return b.modifies, b.trigger, b.magnitude, b.flat
+    old.sort(key=signature)
+    worn.sort(key=signature)
+    if [signature(b) for b in old] == [signature(b) for b in worn]:
+        for previous, current in zip(old, worn):
+            previous.weapon_uid = current.weapon_uid
+        f.weapon_uid = main.uid if main and any(b.weapon_uid for b in worn) else ""
 
 
 def rebuild(f: Fighter, c: Character) -> None:
@@ -1023,6 +1061,11 @@ def bonus(f: Fighter, stat: str, triggers: set[str]) -> float:
     return sum(b.magnitude for b in f.bonuses if b.modifies == stat and b.trigger in triggers and not b.flat)
 
 
+def contact_bonus(f: Fighter, stat: str, triggers: set[str], weapon_uid: str) -> float:
+    return sum(b.magnitude for b in f.bonuses if b.modifies == stat and b.trigger in triggers and not b.flat
+               and (not b.weapon_uid or b.weapon_uid == weapon_uid))
+
+
 def flat_bonus(f: Fighter, stat: str, triggers: set[str]) -> float:
     return sum(b.magnitude for b in f.bonuses if b.modifies == stat and b.trigger in triggers and b.flat)
 
@@ -1030,7 +1073,7 @@ def flat_bonus(f: Fighter, stat: str, triggers: set[str]) -> float:
 def in_fight(combat: Combat | None, f: Fighter) -> bool:
     """(f763) Still in the fight: alive, not fled (nor yielded), and one of the fight's fighters by id, so not one leave(..., "gone")
     took off the field. With no fight (a bare simulation), alive and not fled."""
-    if not f.alive or f.fled:
+    if not on_feet(f):
         return False
     if combat is None:
         return True
@@ -1203,10 +1246,18 @@ def fights_for_you(f: Fighter) -> bool:
     return f.side == "ally" and not f.ally_role and not f.id.startswith("thrall")
 
 
-def companion_boost(combat: Combat, stat: str) -> float:
-    """Percentage points the player's gear and passives add to their companions' damage or durability."""
-    p = combat.player
-    return bonus(p, stat, active_triggers(p, combat)) if p else 0
+def keeper_of(combat: Combat, companion: Fighter) -> Fighter | None:
+    if not fights_for_you(companion):
+        return None
+    players = combat.player_fighters()
+    if companion.summon_owner:
+        return next((p for p in players if p.id == companion.summon_owner), None)
+    return players[0] if len(players) == 1 else None
+
+
+def companion_boost(combat: Combat, companion: Fighter, stat: str) -> float:
+    keeper = keeper_of(combat, companion)
+    return bonus(keeper, stat, active_triggers(keeper, combat)) if keeper else 0
 
 
 def mechanics(f: Fighter, combat: Combat | None, other: Fighter | None = None) -> dict[str, float]:
@@ -1536,7 +1587,17 @@ def restore(combat: Combat | None, f: Fighter, amount: float, source: Fighter | 
     if combat is not None and f.hp != before:
         from engine import facts
         facts.write(combat, "heal", source, f, "restored", figures={"hp": f.hp - before})    # (f809) a heal's fact
+        if f.unconscious_round:
+            wake(combat, f)
     return _healed(combat, n0, f, source, line, f.hp - before)
+
+
+def wake(combat: Combat, f: Fighter) -> None:
+    from engine import facts
+    f.unconscious_round = 0
+    line = f"{f.name} wakes up."
+    facts.write(combat, "effect", None, f, "ended", what="unconscious", line=line)
+    tell(combat, line)
 
 
 def _healed(combat: Combat | None, n0: int, f: Fighter, source: Fighter | None, line: str, got: float) -> float:
@@ -1638,7 +1699,7 @@ def kill_outright(combat: Combat, dfn: Fighter, source: Fighter | None, rng: ran
 
 def apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float, label: str, rng: random.Random,
                  can_cleave: bool = True, can_riposte: bool = True, how: str = "", can_flurry: bool = True,
-                 reliable: bool = False, riders=None) -> bool:
+                 reliable: bool = False, riders=None, weapon: bool = True) -> bool:
     """Attack roll, damage and mitigation. Returns True if it landed. A defender with a readied counter meets the first engaged blow:
     it lands weakened, and the defender strikes back (engine/martial.py). riders(landed): what the blow carries besides its damage (a
     family's venom, a slam's stun), run last and as part of the blow, so a floor that held the blow holds them too."""
@@ -1646,7 +1707,10 @@ def apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float, 
     meet = martial.countering(att, dfn, combat)
     if meet:
         multiplier *= martial.FORMS["counter"]["weaken"]
-    blow = OpenHarm(att, dfn)
+    blow = OpenHarm(att, dfn, weapon=weapon and att.spell_kind != "spell")
+    parent = harm_now(combat)
+    if parent and parent.att is att and not parent.weapon:
+        blow.weapon = False
     with in_progress(combat, blow):                        # (f768) the blow in progress, held on the fight and never in its row
         landed = _apply_damage(combat, att, dfn, multiplier, label, rng, can_cleave, can_riposte, how, can_flurry, reliable, blow=blow)
     if blow.fell and not blow.tail:
@@ -1672,6 +1736,7 @@ class OpenHarm:
     dfn: Fighter
     harm: str = "blow"
     strike: bool = True
+    weapon: bool = False
     tail: bool = False
     fell: bool = False
     by: Fighter | None = None
@@ -1828,14 +1893,16 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         from engine import techniques
         multiplier *= techniques.blessed(att, combat)              # (f396) a hired priest's Blessing
     if fights_for_you(att):
-        multiplier *= 1 + max(0, companion_boost(combat, "companion_damage")) / 100
+        multiplier *= 1 + max(0, companion_boost(combat, att, "companion_damage")) / 100
         if "press" in A:
             multiplier *= 1 + A["press"] / 100
     dfn.attacked_since_turn = True
     if att.weary:
         multiplier *= 1 + att.weary / 100
-    if "phantom" in D and not dfn.counters.get("phantom_used") and hostile(att, dfn):
-        dfn.counters["phantom_used"] = 1
+    first_phase = "phantom" in D and not dfn.counters.get("phantom_used")
+    if hostile(att, dfn) and (first_phase or (D.get("phase_chance", 0) and rng.uniform(0, 100) < D["phase_chance"])):
+        if first_phase:
+            dfn.counters["phantom_used"] = 1
         from engine import facts
         facts.write(combat, "blow", att, dfn, "phase", what=label, ref=rec["id"] if rec else "",            # (f809) the blow's fact
                     line=f"{att.name} {label} {dfn.name}: passes through them like smoke (Phantom)")
@@ -1943,8 +2010,8 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         mult = hit_step(rec, mult, "Opportunist", 1 + A["opportunist"] / 100)
     if "press_the_opening" in A and (is_open(dfn, combat.round) or "exposed" in dfn.position_tags):
         mult = hit_step(rec, mult, "Press the Opening", 1 + A["press_the_opening"] / 100)
-    if "hex" in A and "hexed" in dfn.statuses:
-        mult = hit_step(rec, mult, "Hex", 1 + A["hex"] / 100)
+    if _fx.placed_by(dfn, "hexed", att):
+        mult = hit_step(rec, mult, "Hex", 1 + A.get("hex", items.LEGENDARY["hex"].value) / 100)
     if "blood_pact" in A:
         mult = hit_step(rec, mult, "Blood Pact", 1 + A["blood_pact"] / 100)
     if "attunement" in A and att.counters.get("attune"):
@@ -1964,7 +2031,8 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
         att.counters["flow"] = 0
     mult = combat_perks.damage_mult(combat, att, dfn, mult, rec)
     base_info: dict = {}
-    dmg = raw_damage(att, mult, active_triggers(att, combat, dfn), rng, steady=reliable, trace=base_info)
+    opposing_spell = dfn.charging.get("move", {}).get("resource") == "mana"
+    dmg = raw_damage(att, mult, active_triggers(att, combat, dfn, incoming_magic=opposing_spell), rng, steady=reliable, trace=base_info)
     def_info: dict = {}
     taken, absorbed = mitigate(dfn, dmg, att.damage_type, att.level, combat, att, trace=def_info)
     if rec is not None:
@@ -2107,32 +2175,33 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
             restore(combat, att, heal, line=f"{att.name} drinks {heal} health from the wound (Vampiric)")
             tell(combat, f"{whose(att)} weapon drinks from the wound, and strength flows back into {who(att)} (Vampiric)")
     if att.side == "player" and taken > 0:                                  # on-hit properties rolled on the weapon
-        always = {"always"}
-        leech = bonus(att, "vampiric", always)
+        triggers = active_triggers(att, combat, dfn)
+        weapon_uid = att.weapon_uid if blow and blow.weapon else ""
+        leech = contact_bonus(att, "vampiric", triggers, weapon_uid)
         if leech and att.alive:
             heal = round(taken * leech / 100)
             if heal:
                 restore(combat, att, heal)
                 tell(combat, f"the weapon drinks from the wound, and strength flows back into {who(att)}")        # (f419) no figure, no game word
         if att.max_mana:
-            gain_mana(combat, att, att.max_mana * bonus(att, "siphon_mana", always) / 100, "siphon_mana")    # (f810)
+            gain_mana(combat, att, att.max_mana * contact_bonus(att, "siphon_mana", triggers, weapon_uid) / 100, "siphon_mana")
         if att.max_stamina:
-            gain_stamina(combat, att, att.max_stamina * bonus(att, "siphon_stamina", always) / 100, "siphon_stamina")   # (f810)
+            gain_stamina(combat, att, att.max_stamina * contact_bonus(att, "siphon_stamina", triggers, weapon_uid) / 100, "siphon_stamina")
         for stat, status, rounds, word in (("envenom_chance", "poisoned", 3, "envenomed"), ("ignite_chance", "burning", 3, "ignited"),
                                            ("jolt_chance", "stunned", 1, "jolted")):
-            chance = bonus(att, stat, always)
+            chance = contact_bonus(att, stat, triggers, weapon_uid)
             if chance and reaches(combat, dfn) and rng.uniform(0, 100) < chance and add_status(combat, dfn, status, rounds, att,
                                                                                                 line=f"{dfn.name} is {status} (weapon)"):
                 tell(combat, f"{who(dfn)} {STATUS_WORDS[status][0 if dfn.side == 'player' else 1]} (the weapon {word} it)")
     if att.side == "player" and "lifebinder" in A:
-        for ally in (a for a in combat.allies() if fights_for_you(a)):
+        for ally in (a for a in combat.allies() if keeper_of(combat, a) is att):
             restore(combat, ally, round(taken * A["lifebinder"] / 100))
     if can_cleave and att.side == "player" and "packbond" in A and dfn.alive:
-        for ally in [a for a in combat.allies() if fights_for_you(a)]:
+        for ally in [a for a in combat.allies() if keeper_of(combat, a) is att]:
             if dfn.alive and rng.uniform(0, 100) < A["packbond"]:
                 apply_damage(combat, ally, dfn, 1.0, "strikes alongside", rng, can_cleave=False, can_riposte=False,
                              can_flurry=False, how="as the bond answers the blow (Packbond)")
-    if "hex" in A and reaches(combat, dfn) and "hexed" not in dfn.statuses and add_status(combat, dfn, "hexed", 99, att,
+    if "hex" in A and reaches(combat, dfn) and not _fx.placed_by(dfn, "hexed", att) and add_status(combat, dfn, "hexed", 99, att,
                                                                                                          line=f"{dfn.name} is hexed"):   # (f507) through the stages
         tell(combat, f"a curse settles on {who(dfn)} like cold ash (Hex)")
     if reaches(combat, dfn):
@@ -2182,6 +2251,8 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
 def enters(combat: Combat, f: Fighter) -> None:
     """A fighter joining mid-fight (a thrall raised, a wave arriving, a summon, a boss's guard) steps onto the field now: tied to
     nobody, placed fresh - in a side zone when they come from afar (starts_far), else with their side."""
+    if f.quarry_ref and any(other.quarry_ref == f.quarry_ref for other in combat.fighters):
+        f.quarry_ref = ""                            # (c114) a guard or thrall built from another fighter is its own individual
     combat.fighters.append(f)
     from engine import battlefield as _bf
     _bf.place_joiner(combat, f)
@@ -2259,14 +2330,22 @@ def in_reach(att: Fighter, dfn: Fighter, reach: str | None = None) -> bool:
     return dfn.id in att.engaged_with
 
 
-def contest(att: Fighter, dfn: Fighter, att_attrs: list[str], rng: random.Random) -> str:
+def resolve_chance(power: float, wisdom: float, bonus_points: float = 0) -> float:
+    """(c122) Resolve holds the same chance in a fight and at a door."""
+    chance = 25 + 40 * (wisdom - power) / max(1, wisdom + power) + bonus_points
+    return max(5, min(90, chance))
+
+
+def opposed_resolve(att: Fighter, dfn: Fighter, attrs: list[str], combat: Combat | None, magical: bool) -> float:
+    triggers = active_triggers(dfn, combat, att, incoming_magic=magical) if combat is not None else {"always"}
+    return resolve_chance(att.best_attr(attrs), dfn.attrs.get("wisdom", 10), bonus(dfn, "resolve", triggers))
+
+
+def contest(att: Fighter, dfn: Fighter, att_attrs: list[str], rng: random.Random, combat: Combat | None = None,
+            *, magical: bool = False) -> str:
     """A control's graded contest: 'full', 'partial' (it would just have been resisted - it half-takes instead) or 'none'. Diminishing
     returns downgrade the result one step per time this target has already been controlled this fight (a boss counts as once already)."""
-    a = att.best_attr(att_attrs)
-    w = dfn.attrs.get("wisdom", 10)
-    chance = 25 + 40 * (w - a) / max(1, w + a)
-    chance += bonus(dfn, "resolve", {"always"})
-    chance = max(5, min(90, chance))
+    chance = opposed_resolve(att, dfn, att_attrs, combat, magical)
     r = rng.uniform(0, 100)
     grade = "full" if r >= chance else ("partial" if r >= chance * RULES["control"]["resist_share"] else "none")
     prior = dfn.counters.get("controlled", 0) + (RULES["control"]["boss_prior"] if dfn.boss else 0)
@@ -2275,19 +2354,16 @@ def contest(att: Fighter, dfn: Fighter, att_attrs: list[str], rng: random.Random
     return grade
 
 
-def resist(att: Fighter, dfn: Fighter, att_attrs: list[str], rng: random.Random) -> bool:
+def resist(att: Fighter, dfn: Fighter, att_attrs: list[str], rng: random.Random, combat: Combat | None = None,
+           *, magical: bool = False) -> bool:
     """True if the defender resists a control or influence effect (resolve vs the attacker)."""
-    a = att.best_attr(att_attrs)
-    w = dfn.attrs.get("wisdom", 10)
-    chance = 25 + 40 * (w - a) / max(1, w + a)
-    chance += bonus(dfn, "resolve", {"always"})            # gear and passives that add resolve (points of chance)
-    return rng.uniform(0, 100) < max(5, min(90, chance))
+    return rng.uniform(0, 100) < opposed_resolve(att, dfn, att_attrs, combat, magical)
 
 
 # ---------- actions ----------
 
 def cost_of(f: Fighter, move: Move, combat: Combat | None = None) -> int:
-    if move.effect == "relic":
+    if move.effect == "relic" or getattr(move, "martial_form", "") == "defer":
         return 0
     if move.resource == "mana" and not f.archmage_used and "archmage" in mechanics(f, combat):
         return 0
@@ -2331,6 +2407,12 @@ def stamina_part(f: Fighter, move: Move, combat: Combat | None = None) -> int:
 
 
 def can_use(f: Fighter, move: Move, combat: Combat | None = None) -> str | None:
+    from engine import martial
+    if getattr(move, "martial_form", "") == "defer" and combat is not None and not can_defer(combat, f):
+        return martial.FORMS["defer"]["whole_turn"]
+    required = martial.required_weapon(move)
+    if required and required not in f.weapon_tags:
+        return f"{move.name} needs a {required} in hand."
     if move.effect == "damage" and move.reach in ("melee", "extended") and not getattr(move, "martial_form", "") == "counter" \
             and "bladeward" in mechanics(f, combat):
         return f"{move.name} is a melee attack, and Bladeward will not let a blade pass outward until it ends."
@@ -2570,7 +2652,7 @@ def refusal(combat: Combat | None, att: Fighter, move: Move, give: list[Fighter]
 
 @one_action
 def act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | None, rng: random.Random,
-                give: list[Fighter] | None = None, echo: bool = False, released: dict | None = None) -> str | None:
+                give: list[Fighter] | None = None, echo: bool = False, released: dict | None = None, zone: str = "") -> str | None:
     """One ability, resolved. An echo (engine/combat_perks.py) is the same ability happening again on a perk's account: nothing is
     paid or counted for it, and what it kills raises no further echoes. A landing (released: the gathering's row, from
     spellcraft.release) is a gathered ability going off: nothing asked or paid at its beginning is asked or paid again, and what
@@ -2580,9 +2662,24 @@ def act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | None
     problem = refusal(combat, att, move, give, echo, released)
     if problem:
         return problem
-    named, target = target, aim(combat, att, move, target)
-    if target is None and ((move.effect in FOE_EFFECTS and not combat.enemies()) or (echo and named is not None)):
-        return f"You have no one left to aim {move.name} at."     # (f763) before the cost; a perk's repeat is dropped by it
+    if getattr(move, "martial_form", "") == "defer":
+        if not again:
+            from engine import facts
+            att.extra_action = "next_turn"
+            facts.write(combat, "ability", att, None, "used", what=move.id, why="defer", line=f"{att.name} skips this turn.")
+            tell(combat, f"{who(att)} {vb(att, 'skip', 'skips')} this turn")
+        return None
+    from engine import martial
+    if martial.ground_aim(move):
+        problem = martial.ground_refusal(combat, att, zone)
+        if problem:
+            return problem
+        target = None
+    else:
+        zone = ""
+        named, target = target, aim(combat, att, move, target)
+        if target is None and ((move.effect in FOE_EFFECTS and not combat.enemies()) or (echo and named is not None)):
+            return f"You have no one left to aim {move.name} at."     # (f763) before the cost; a perk's repeat is dropped by it
     if move.effect == "summon" and not again:
         from engine import summons
         why = summons.refuse(combat, att, move)
@@ -2601,7 +2698,7 @@ def act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | None
     att.counters["tier_now"] = 0 if move.effect == "buff" else combat_perks.TIER_CODE.get(move.tier, 0)    # (f400) a buff has no tier
     att.counters["reach_now"] = {"ranged": 1, "melee": 2, "extended": 2, "area": 3}.get(move.reach, 0)
     try:
-        return _act_ability(combat, att, move, target, rng, give, echo, released)
+        return _act_ability(combat, att, move, target, rng, give, echo, released, zone)
     finally:
         from engine import movement as _mv
         _mv.reveal_after(att)
@@ -2613,7 +2710,7 @@ def act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | None
 
 
 def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | None, rng: random.Random,
-                 give: list[Fighter] | None, echo: bool, released: dict | None = None) -> str | None:
+                 give: list[Fighter] | None, echo: bool, released: dict | None = None, zone: str = "") -> str | None:
     from engine import combat_perks
     from engine import spellcraft as _sc
     again = echo or released is not None                # (f767) a repeat or a landing: nothing is paid or counted again
@@ -2628,7 +2725,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
         from engine import relics
         return relics.use(combat, att, move, target, rng)
     if move.effect == "damage" and move.reach != "area" and getattr(move, "spell_form", "") not in ("blast", "burst") \
-            and move.martial_form != "counter":
+            and move.martial_form != "counter" and not zone:
         aim = target or (combat.enemies()[0] if not is_foe(att) and combat.enemies() else None)
         if move.rider == "seeker" and not is_foe(att) and combat.enemies():
             aim = min(combat.enemies(), key=lambda e: e.hp / max(1, e.max_hp))
@@ -2660,6 +2757,9 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
     act = facts.later(combat, att, target, move.id, "echo" if echo else "release") if again else \
         facts.write(combat, "ability", att, target, "used", what=move.id)   # (f810) its fact, then what it cost; (f817) a repeat's words, an effect
     paid0 = (att.mana, att.stamina, att.hp)
+    if zone:
+        facts.add_figures(act, {"zone": zone})
+        facts.say(combat, act, f"{att.name} uses {move.name} on {combat.battlefield.zones[zone].name}")
     cost = cost_of(att, move, combat) if not again else 0
     body = stamina_part(att, move, combat) if not again else 0   # a channeled strike's stamina (f260)
     att.stamina -= body
@@ -2698,11 +2798,8 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
                     att.cooldowns[k] = max(0, att.cooldowns[k] - int(am["arcane_recall"]))
     if "echoing" in am and not att.counters.get("echoed") and not again:
         att.counters["echoed"] = 1
-        att.stamina = min(att.max_stamina, att.stamina + body)
-        if move.resource == "stamina":
-            att.stamina = min(att.max_stamina, att.stamina + cost)
-        else:
-            att.mana = min(att.max_mana, att.mana + cost)
+        att.stamina = max(att.stamina, paid0[1])
+        att.mana = max(att.mana, paid0[0])                # (c135) return what Echoing's owner spent, including a channel's stamina
         tell(combat, f"the first working costs {who(att)} nothing - the effort echoes back (Echoing)")
     if move.cooldown and not again:
         att.cooldowns[move.id] = move.cooldown + 1
@@ -2758,12 +2855,20 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
         from engine import spellcraft
         form = spellcraft.form_of(move)
         area = form in ("blast", "burst")
-        targets, share = spellcraft.targets(combat, att, move, target, enemies)
         from engine import martial
         mform = "" if spell else move.martial_form                   # a technique's form (engine/martial.py)
-        if mform == "sweep":
+        if zone:
+            from engine import battlefield as bf
+            spellcraft.on_attack(combat, att)                    # (c114) drawing the bow is one attack, even on empty ground
+            targets = bf.standing(combat, zone) if att.alive else []
+            share, area = martial.FORMS[mform]["share"], True
+            if not targets and att.alive:
+                tell(combat, f"{who(att)} {vb(att, 'use', 'uses')} {move.name} on {combat.battlefield.zones[zone].name}")
+        elif mform == "sweep":
             targets = martial.sweep_targets(combat, att, target or (enemies[0] if enemies else None))
             share, area = martial.FORMS["sweep"]["share"], True
+        else:
+            targets, share = spellcraft.targets(combat, att, move, target, enemies)
         if gathering:
             spellcraft.wind_up(combat, att, move, targets[0] if targets else None, give, focus_share)
             targets = []
@@ -2804,7 +2909,8 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
                 if area:
                     att.counters["area_hit"] = 1
                     try:
-                        hit = apply_damage(combat, att, t, mult * share, f"uses {move.name} on", rng, how=f"with {move.name}")
+                        hit = apply_damage(combat, att, t, mult * share, f"uses {move.name} on", rng, how=f"with {move.name}",
+                                           can_cleave=not zone, can_flurry=not zone)
                     finally:
                         att.counters.pop("area_hit", None)
                 elif mform == "flurry":
@@ -2848,7 +2954,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
         if t:
             power = [move.attribute] if move.resource == "mana" and move.attribute else \
                 (["charisma", "strength"] if move.effect == "influence" else att.weapon_attrs)
-            grade = contest(att, t, power, rng)
+            grade = contest(att, t, power, rng, combat, magical=move.resource == "mana")
             if grade == "none":
                 facts.settle(combat, act, "resisted", f"{att.name} uses {move.name} on {t.name}: resisted")
                 tell(combat, f"{who(att)} {vb(att, 'turn', 'turns')} {move.name} on {who(t)}, but {vb(t, 'you shake', 'it shakes')} it off"
@@ -2970,7 +3076,7 @@ def _act_ability(combat: Combat, att: Fighter, move: Move, target: Fighter | Non
             dealt, _ = mitigate(e, base, "magical", att.level, combat, att)
             side_damage(combat, e, dealt, att, rng, "magical", logged=lambda d: f"starfall hits {e.name}: {d} damage")
     if att.alive and not gathering:                       # (f767) what follows an ability follows its landing, once
-        combat_perks.after_cast(combat, att, move, target, rng, give, echo, cost)
+        combat_perks.after_cast(combat, att, move, target, rng, give, echo, cost, zone=zone)
     return None
 
 
@@ -3176,6 +3282,7 @@ def flee_chance(combat: Combat, p: Fighter) -> float:
     if not combat.player_acted:
         first = fr.get("first_action_engaged" if pressed == "engaged" else "first_action", chance)
         chance = max(chance, first)
+    chance += bonus(p, "movement", active_triggers(p, combat))   # (c134) movement is measured in points on the escape roll
     pm = mechanics(p, combat)
     if "lightfoot" in pm:
         chance += 30
@@ -3330,6 +3437,24 @@ def muster(combat: Combat) -> bool:
 
 # ---------- turn order and AI ----------
 
+def actions_left(combat: Combat, fighter: Fighter) -> int:
+    """(c118) The action budget on this fighter's own turn, before its normal start-of-turn effects."""
+    if combat.over or not takes_turn(combat, fighter) or combat.waiting_for() not in ("", fighter.id):
+        return 0
+    return 2 if fighter.extra_action == "next_turn" else 1
+
+
+def can_defer(combat: Combat, fighter: Fighter) -> bool:
+    return (bool(actions_left(combat, fighter)) and fighter.extra_action != "remaining"
+            and all(fighter.counters.get(key) != combat.round for key in ("moved_round", "items_round", "free_round")))
+
+
+def note_free_action(combat: Combat, fighter: Fighter | None) -> None:
+    """(c118) A fighter who can skip a whole turn remembers their own free order or parley."""
+    if fighter is not None and any(getattr(move, "martial_form", "") == "defer" for move in fighter.moves):
+        fighter.counters["free_round"] = combat.round
+
+
 @one_action
 def start_turn(f: Fighter, combat: Combat | None = None, rng: random.Random | None = None) -> bool:
     """Tick statuses at the start of a fighter's turn. Returns False if they lose the turn, or have none (takes_turn)."""
@@ -3439,6 +3564,28 @@ def _pressed(combat: Combat, e: Fighter) -> str:
     return "near" if any(bf.hostile(e, o) for o in bf.standing(combat, e.zone_id)) else "far"
 
 
+def enemy_target(combat: Combat, targets: list[Fighter], rng: random.Random) -> Fighter:
+    first = targets[0]
+    protectors = set()
+    for candidate in targets:
+        if candidate.side == "player":
+            active = mechanics(candidate, combat)
+            if "taunt" in active:
+                return candidate
+            if "bulwark" in active:
+                protectors.add(candidate.id)
+    guarded = {}
+    if protectors:
+        for t in targets:
+            keeper = keeper_of(combat, t)
+            if keeper and keeper.id in protectors:
+                guarded[t.id] = keeper
+        if first.id in protectors and all(guarded.get(t.id) is first for t in targets[1:]):
+            return first
+    target = first if rng.random() < 0.7 or len(targets) == 1 else rng.choice(targets[1:])
+    return guarded.get(target.id, target)
+
+
 @one_action
 def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     if not takes_turn(combat, e):
@@ -3485,9 +3632,7 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     targets = [t for t in combat.foes_of(e) if reaches(combat, t, by=e)]   # (f774) whom a foe may strike: never one out of the fight
     if not targets:
         return
-    held = mechanics(combat.player, combat)
-    bulwark = ("bulwark" in held or "taunt" in held) and targets[0] is combat.player      # taunt: Distract draws every enemy onto you
-    target = targets[0] if bulwark or rng.random() < 0.7 or len(targets) == 1 else rng.choice(targets[1:])
+    target = enemy_target(combat, targets, rng)
     from engine import healing as _heal
     decided = combat_perks.pick_target(combat, e, targets, rng)             # a perk may decide it outright (Provoke, Pack Alpha)
     target = decided or _heal.attention_target(combat, e, rng) or target    # else healing draws the eye
@@ -3516,7 +3661,7 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     if "befuddled" in e.statuses:                    # its attack goes wide: at a random fighter, friend or foe
         n0 = combat.fact_seq
         _fx.lose(combat, e, "befuddled", "spent")
-        mix = [f for f in combat.fighters if f.alive and f is not e and not f.fled]
+        mix = [f for f in combat.fighters if f is not e and in_fight(combat, f)]
         if mix:
             target = rng.choice(mix)
             from engine import facts
@@ -3646,7 +3791,7 @@ def wind_up(combat: Combat, by_id: str) -> WindUp | None:
         return None
     meant, at = wound.get("target", ""), wound.get("round", -9)
     t = combat.get(meant)
-    if t is None or not t.alive or t.fled:
+    if t is None or not in_fight(combat, t):
         return WindUp(e.id, meant, "", "", at + 1, "gone", False)
     cover = coverer_for(combat, t)
     taker = cover or t
@@ -3798,6 +3943,8 @@ def give_order(combat: Combat, ally: Fighter, kind: str, target_id: str = "", sa
         bf.to_row(combat, ally, "back")
     ally.order = kind
     combat.order_round = combat.round
+    issuer = combat.get(by) if by else next(iter(combat.player_fighters()), None)
+    note_free_action(combat, issuer)
     if ally.id not in combat.ordered:
         combat.ordered.append(ally.id)
     return ""
@@ -3969,6 +4116,9 @@ def finish_round(combat: Combat, rng: random.Random) -> None:
     p = combat.player
     if p.alive and combat.reserves and combat.round >= combat.reinforce_from and combat.round % combat.reinforce_every == 0:
         muster(combat)
+    for f in combat.fighters:
+        if f.unconscious_round and (combat.round + 1 - f.unconscious_round) * RULES["round_seconds"] >= RULES["hunters_mercy"]["minutes"] * 60:
+            wake(combat, f)
     if not p.alive:
         combat.set_over("defeat")
     elif won(combat):
@@ -3986,10 +4136,13 @@ def player_ai(combat: Combat, rng: random.Random) -> None:
     from engine import battlefield as bf
     target = min(enemies, key=lambda e: (0 if bf.attack_access(combat, p, e).ok else 1,
                                          combat.battlefield.steps(p.zone_id, e.zone_id) if combat.battlefield else 0, e.hp))
-    usable = [m for m in p.moves if m.effect == "damage" and not can_use(p, m, combat)]
+    from engine import martial
+    usable = [m for m in p.moves if m.effect == "damage" and not can_use(p, m, combat)
+              and (not martial.ground_aim(m) or (martial.in_bowshot(combat, p, target.zone_id) and
+                   all(hostile(p, f) for f in bf.standing(combat, target.zone_id))))]
     usable.sort(key=lambda m: -RULES["damage"]["multiplier"][m.tier])
     if usable and (in_reach(p, target, usable[0].reach) or usable[0].reach == "area"):
-        act_ability(combat, p, usable[0], target, rng)
+        act_ability(combat, p, usable[0], target, rng, zone=target.zone_id if martial.ground_aim(usable[0]) else "")
     else:
         act_attack(combat, p, target, rng)
     if won(combat):
@@ -4167,7 +4320,7 @@ def opening(combat: Combat, rng: random.Random) -> None:
         from engine import bosses
         bosses.intro(combat, rng)
     for e in combat.enemies():
-        if "fearsome" in pm and e.level < p.level and not resist(p, e, ["charisma", "strength"], rng):
+        if "fearsome" in pm and e.level < p.level and not resist(p, e, ["charisma", "strength"], rng, combat):
             if add_status(combat, e, "frightened", 2, line=f"{e.name} quails before you (Fearsome)"):
                 tell(combat, f"{who(e)} quails at the sight of you (Fearsome)")
         elif "battle_cry" in pm and rng.uniform(0, 100) < pm["battle_cry"]:

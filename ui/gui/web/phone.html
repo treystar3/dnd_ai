@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Meravia</title>
+<link rel="stylesheet" href="/phone.css">
+<script defer src="/phone_outcomes.js"></script>
+<script defer src="/phone.js"></script>
+</head>
+<body>
+<header><h1>Meravia</h1><span id="where"></span></header>
+<main id="connection">
+  <p id="message" role="status">Connecting…</p>
+  <p id="verify" hidden>Match this code on your PC before approving this phone. <code id="device-code"></code></p>
+  <button id="claim" hidden>Take control</button>
+</main>
+<main id="game" hidden>
+  <div id="reading" tabindex="0" aria-label="Campaign">
+    <p id="status"></p>
+    <section id="story" aria-label="Story"></section>
+    <section id="panes" aria-label="Character information"></section>
+    <section id="fight" hidden aria-label="Combat"><p id="fighters"></p>
+      <details><summary>Combat log</summary><p id="fight-note" hidden></p><div id="hits"></div></details>
+    </section>
+    <details id="outcomes" hidden><summary>Recent actions</summary><div id="results"></div></details>
+  </div>
+  <output id="feedback" role="status" hidden></output>
+  <form id="form" autocomplete="off">
+    <label for="line" class="sr">What do you do?</label>
+    <input id="line" type="text" maxlength="2000" placeholder="What do you do?" disabled>
+    <button id="send" type="submit" disabled>Send</button>
+  </form>
+</main>
+</body>
+</html>

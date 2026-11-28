@@ -125,13 +125,31 @@ CENSUS = {
     "engine/world_improv.py": 7, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 15, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
-    "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 12,
+    "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 4,
     "scenes/part_actions.py": 5, "scenes/party_actions.py": 26, "scenes/passive_hooks.py": 3,
     "scenes/plan_repairs.py": 21, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,
     "scenes/road_actions.py": 1, "scenes/spell_actions.py": 6, "scenes/training_actions.py": 7,
-    "scenes/trial_actions.py": 5, "scenes/world.py": 36,
+    "scenes/trial_actions.py": 5, "scenes/world.py": 35,  # (c108) Every ability checks its written name in one place.
 }
 RAISED = {                 # {file: (how many more, "fNNN: the guard it adds over the line, and why")}
+    "engine/interpreter_context.py": (2, "c160: compare proposed words with the acting character's current and earlier text to decide when to ask the reader again"),
+    "scenes/investigation.py": (6, "c158: verify attribution and explicit recipients before delivery and when retaining words; "
+                                  "c162: inspect address frames and references to an ongoing partner without treating quoted names as listeners"),
+    "scenes/physical_request.py": (2, "c162: bind verbatim physical requirements to their positions and verify complete source coverage "
+                                       "before a proposed adjustment can alter an object"),
+    "scenes/object_inspection.py": (1, "c162: match a noun-phrase reply only to the alternatives saved for this actor"),
+    "scenes/part_actions.py": (1, "c164: verify that a proposed object reference or quoted question occurs in the player's "
+                                 "submission before binding it to the last inspected object"),
+    "scenes/agreement_reader.py": (5, "c156: align the model's verbatim clauses with the complete original input, including "
+                                     "outer quotation marks, two adjacent actions and a neutral conjunction between them"),
+    "engine/typed_trade.py": (7, "c132: bind the gift or listed purchase; c129: distinguish a separate deed from a condition on the exchange"),
+    "scenes/work_barter.py": (8, "c130: check who the worker addresses and distinguish acceptance, questions and independent labor before settling a wage"),
+    "scenes/typed_market.py": (2, "c132: disambiguate an explicitly named seller; c148: the whole question must concern the current booking's expiry"),
+    "engine/arrival_people.py": (1, "c150: the addressee's observed activity can supply the referent of a question about it"),
+    "engine/markers.py": (17, "c151: distinguish commitment from a proposed placement, and qualify marker inspection by name and ownership"),
+    "engine/wages.py": (1, "c101: the words of the offered task matched against what the character undertakes"),
+    "scenes/work_actions.py": (11, "c101: the acting character accepts an actual offer, does its task, or volunteers labor; "
+                                   "a question, quotation, unrelated action or mention of a job costs no wage or hour"),
     "engine/addressing.py": (25, "f649: who a line speaks to, read from where a name stands: it replaces the fight's searches for a name "
                                  "anywhere (combat_scene 21 to 18), and what the orders read is now only what is said to someone; "
                                  "f650: one more, a trade only when called; f653's reader sees seven more of its own places (a list or a "
@@ -140,10 +158,13 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "scenes/world.py": (2, "f656: the time of day a rest is asked until ('till dawn'), read once for the rest a line or a room asks for; "
                            "f685: the creature a blow or a spell is aimed at, read from the line's words when the reading's target names none"),
     "scenes/arc_actions.py": (1, "f657: a blow at a foe who yielded, by the action table's verbs and the acting character's own abilities"),
-    "scenes/party_actions.py": (7, "f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "
+    "engine/encounters.py": (6, "c104: resolve the subject of a hunt, including unnamed prints and the object after the search verb when the reader left it empty"),
+    "engine/phantoms.py": (1, "c104: a real species named in a search narrows a generic request for tracks"),
+    "scenes/party_actions.py": (9, "f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "
                                    "a speech tag is not one); f708: a place walked to, its whole name after to / toward / for, in a line "
                                    "that is no question, is a step and never a reply to a hire (named or the one who spoke last); "
-                                   "f841: one more, a tending asked in a line read by f841's forms, taken only where it opens the words to the hire"),
+                                   "f841: one more, a tending asked in a line read by f841's forms, taken only where it opens the words to the hire; "
+                                   "c105: a single named posting instruction and its question guard keep passing mentions from moving companions"),
     "scenes/inventory_actions.py": (4, "f660: coin handed over read for the deed with a price it is for (the words that name the fee); "
                                        "f845: the answer to the coin question read for a sentence that asks, every sentence"),
     "scenes/pastime_actions.py": (3, "f660: a haggle that only asks (a question with no word of buying) is a word with the seller, not a purchase"),
@@ -181,7 +202,7 @@ allowed = {f: CENSUS.get(f, 0) + RAISED.get(f, (0, ""))[0] for f in set(CENSUS) 
 more = {f: (n, allowed.get(f, 0)) for f, n in now.items() if n > allowed.get(f, 0)}
 check("no file searches the whole line more than it did (291 places in 51 files on the reader of f653, which also reads a list or a choice holding the line; re-based on the code before f653, whose repair file fell 25 to 21), but beside a raise named here",
       not more, {f: [f"{s[0]}:{s[1]} {fn} {what} (from {door})" for s, (fn, what, door) in sorted(found.items()) if s[0] == f] for f in more})
-check("...and every raise names its feature and why", all(n > 0 and _re.match(r"f\d{3}: \S", why) for n, why in RAISED.values()), RAISED)
+check("...and every raise names its feature and why", all(n > 0 and _re.match(r"[fc]\d{3}: \S", why) for n, why in RAISED.values()), RAISED)
 fewer = {f: (now.get(f, 0), n) for f, n in allowed.items() if now.get(f, 0) < n}
 check("...and where one has gone, the table here is lowered to the count", not fewer, fewer)
 

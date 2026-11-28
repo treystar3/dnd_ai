@@ -15,6 +15,8 @@ reserve_seconds: 20           # what an optional call must leave for the require
 chars_per_token: 4.0          # prompt characters per token, the estimate's one calibration (English prose on this model)
 retention:
   operations: 200             # operations kept in a save's record (about a hundred typed lines)
+  input_outcomes: 64          # (c138) finished receipts kept per character
+  input_outcome_days: 7       # (c138) how long a finished receipt can be recovered
   deferred_turns: 3           # how many turns a deferred optional call waits before it is dropped
 
 # Every task the game asks the model for, by the name the gateway is given (llm/gateway.py generate / scenes/voice.py fresh).
@@ -24,7 +26,7 @@ retention:
 # (f485, Bundle D R1: read, ask, commit) The tasks an operation needs that are asked outside its transaction (engine/asked.py): the
 # operation stands down when it reaches one, the call is made with no transaction open, and the operation runs again from its start,
 # given the answer (or the failure) at the same point. A family moves out of the transactions by being named here.
-asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, dialogue_frame, npc_parting,        # (f485) the townsfolk's talk
+asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, work_barter_decide, dialogue_frame, npc_parting,
                 hire_chat, mentor_chat, mentor_speech, mentor_voice, canon_extract, canon_check,            # (f488) the hires' and Maren's
                 exchange, overheard, pair_dynamic, persona_details,                                          # (f489) the party among themselves
                 combat_interpret,                                                                            # (f497) the fight's reading of the line
@@ -33,7 +35,7 @@ asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, dial
                 situation_parts, situation_agree,                                                            # (f546) a situation's parts, at its birth
                 act_ruling,                                                                                  # (f594) an act's ruling
                 event_judge,                                                                                 # (f597) a situation's ruling
-                npc_remark]                                                                                  # (f850) a remark, last in the turn
+                npc_remark, read_trade_passage]                                                              # (c128) the reading of a proposed trade passage
 asked_max: 48                 # (f489) the most calls one operation may ask outside it (each one runs the operation again from its start)
 tasks:
   # ---- understanding the line
@@ -46,6 +48,7 @@ tasks:
   camp_intent:              {need: required, answer_tokens: 60}
   lesson_want:              {need: required, answer_tokens: 60}
   work_offer_read:          {need: required, answer_tokens: 50}
+  work_barter_decide:       {need: required, answer_tokens: 12}
   # ---- the outcome: what people say and what the world is asked to decide
   npc_conversation:         {need: required, answer_tokens: 120}
   npc_decide:               {need: required, answer_tokens: 80}      # (f725) the reading before they speak: a first estimate, to measure
@@ -67,6 +70,7 @@ tasks:
   goddess_line:             {need: required, answer_tokens: 150}
   # ---- the passage
   narrate:                  {need: required, answer_tokens: 260}
+  read_trade_passage:       {need: optional, later: dropped, answer_tokens: 55} # (c128) verified prose or the exact settled terms
   combat_opening:           {need: required, answer_tokens: 260}     # (f498) the fight's opening, a telling of its own (narrate's size)
   combat_narrate:           {need: required, answer_tokens: 220}
   combat_aftermath:         {need: required, answer_tokens: 260}

@@ -13,13 +13,17 @@ about. Claude Code's skills are plain files you can read too: .claude/skills/fea
 The `cNNN` series is reserved for Codex and other non-Claude agents across all Meravia branches. Claude Code uses
 `fNNN`. Use this convention wherever CLAUDE.md or the feature skill gives an `fNNN` example.
 
-- Before starting a new feature, check commit subjects across branches, active worktree assignments and the reservation
+- Codex uses a reserved `cNNN` from the first feature plan. Put the same ID beside the feature in its design brief and
+  in its planned test filename, then carry it through implementation and review.
+- Before assigning an ID in a plan, check commit subjects across branches, active worktree assignments and the reservation
   notes in the shared Git directory's `info` folder. Find that directory with `git rev-parse --git-common-dir`.
 - Reserve the next number after the highest assigned or reserved `cNNN` (the series began at `c100`). Create the
   `info/cNNN.md` reservation note only if it does not already exist. Record the ID, implementer, branch and intended
   outcome. If another agent claimed it first, recheck the reservations. Keep the same ID through review.
 - Write the failing test first as `tools/sim/<name>_cNNN_test.py`. Use `(cNNN)` in feature comments and, when the
   owner requests a commit, `cNNN: <what> (pillar N)` in its subject. Cover GOALS.md checklist items 1 to 8 in the body.
+- Before calling a feature complete, have a blind reader independently check the promised behavior against the code
+  and tests. Address their findings and have them check the corrections.
 
 ### Earlier features created by Codex
 
@@ -41,6 +45,25 @@ The owner uses you to check work done by another agent, so read it cold and look
 - **Reviewing a change** (`git diff` or a commit): check behaviour kept, tests that would fail without it, the owner's rules below.
 - Rank findings by severity, give evidence for each, and say plainly what you checked and found sound. No praise.
 - Unless the owner asks for a change, **change nothing**: review in read-only mode.
+
+## Codex feature work on `codex/meravia`
+
+For Codex on this branch, the following rules take precedence over the numbering and plan-approval steps in CLAUDE.md and the feature skill.
+
+- **Claim the outcome when work starts.** Follow the shared feature ID reservation rules above. In the task thread or existing
+  build note, record the ID, the implementer, the player-visible outcome and the systems it touches. One implementer owns that outcome,
+  including any travel or save behavior it depends on. If an active Claude assignment overlaps, agree the boundary with the owner.
+- **Use the full ID consistently.** For example, feature `c100` uses `tools/sim/<name>_c100_test.py`, comment tag `(c100)`,
+  and, when the owner requests a commit, subject `c100: <what> (pillar N)`. Write the failing test first and keep the eight checklist
+  items in the commit body.
+- **Ask for approval when a decision changes.** Take new or revised game rules, save formats or persistence behavior, architecture,
+  and player-facing wording to the owner before implementing them. Describe the player consequence and the decision needed.
+  Proceed with routine work covered by an approved design, including mechanical edits across several files. Line and module counts
+  alone do not trigger another approval.
+- **Hand off the first playable version for an independent check.** Give the reviewer the starting situation and the player's goal.
+  Let them discover the action through the normal controls before showing them the intended wording or the design. Check their
+  account against the turn record and, for a lasting consequence, the reopened save. Include what they tried, what they saw,
+  what the engine kept and any discrepancy in the handoff. Identify whether the play used the stub or the live model.
 
 ## The owner's rules (they hold for every agent)
 

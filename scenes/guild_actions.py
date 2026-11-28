@@ -5,7 +5,7 @@ import random
 import re
 
 from core.models import KeyItem
-from engine import regard                                   # (f480)
+from engine import public_identity, regard
 from engine import clock, combat, inventory as inv, leveling, money, purse, quests
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -155,7 +155,12 @@ class GuildActions:
                 why = f"You hold {limit} guild contracts already."
             elif q["kind"] == "missing" and looking:
                 why = "You are already looking for someone."
-            postings.append({"id": q["id"], "n": n, "letter": q["letter"], "title": q["title"],
+            trip = ""
+            if q["kind"] == "bounty" and q.get("place") in self.world.places:
+                route = self.outing_route(self.player_of(self.acting).location, q["place"])
+                if route:
+                    trip = " · ".join(("elite", clock.walk_words(route[1])))
+            postings.append({"id": q["id"], "n": n, "letter": q["letter"], "title": q["title"], "trip": trip,
                              "for": (f"Posted for {q['issuer_name']}, {q.get('issuer_role', '')}".rstrip(", ") + (f": {q['reason']}" if q.get("reason") else ""))
                              if q.get("issuer") not in (None, "guild") else "",
                              "reward": money.fmt(round(coins * mult)), "xp": round(xp * mult),
@@ -164,9 +169,16 @@ class GuildActions:
                  "line": quests.progress_line(q, self.pack, self.minutes, self.player_of(self.acting).quests)}
                 for n, q in enumerate(self.player.quests, 1)]
         from engine import obligations                                     # (f481) requests standing, from the registry
-        asked = {n.id: (n, obligations.current(self.store, "request", n.id, self.acting)) for n in self.present}
-        requests = [{"npc": n.id, "name": n.label(self.acting), "letter": e.data["terms"]["letter"], "title": e.data["terms"]["title"]}
-                    for n, e in asked.values() if e is not None]
+        asked = {n.id: (n, obligations.addressed(self, "request", n)) for n in self.present}
+        requests = []
+        for npc, offer in asked.values():
+            if offer is not None:
+                terms = offer.data["terms"]
+                coins, xp = quests.reward(terms["letter"], False)
+                multiplier = terms.get("multiplier", 1)
+                requests.append({"n": len(board) + len(requests) + 1, "npc": npc.id, "name": npc.label(self.acting),
+                                 "letter": terms["letter"], "title": terms["title"], "reward": money.fmt(round(coins * multiplier)),
+                                 "xp": round(xp * multiplier)})
         hall = self.hall_here()
         return {"hall": self.world.places[hall].name if hall else "", "member": bool(self.rank), "rank": self.rank, "fee": money.fmt(G["joining_fee"]),
                 "fee_ok": c.coins >= G["joining_fee"], "clerk": bool(clerk), "postings": postings, "held": held,
@@ -193,28 +205,69 @@ class GuildActions:
         return out
 
     def show_board(self) -> None:
+        self.first_outing(self.acting)
         data = self.board_data()
         if console.panel("board", data):                   # the window draws this one with Accept buttons
             return
         if not data["hall"]:
             console.note("There is no guild hall here. Each hall keeps its own contract board.")
             return
-        board = self.ensure_board()
-        bonus = self.guild_perks()["reward_bonus"]
+        board = data["postings"]
         rank = self.rank or "F"
         console.note(f"THE CONTRACT BOARD at {data['hall']}. Your rank: {self.rank or 'not a member (joining fee ' + money.words(G['joining_fee']) + ')'}")
-        for n, q in enumerate(board, 1):
-            coins, xp = quests.reward(q["letter"], True, bonus)
-            coins, xp = round(coins * q.get("multiplier", 1)), round(xp * q.get("multiplier", 1))
+        for q in board:
             lock = "" if quests.at_or_below(q["letter"], rank) else "  (above your rank)"
-            console.note(f"  {n}. [{q['letter']}] {q['title']} - {money.fmt(coins)}, {xp} XP{lock}")
+            trip = q["trip"]
+            console.note(f"  {q['n']}. [{q['letter']}] {q['title']} - {q['reward']}, {q['xp']} XP{lock}" + (f" ({trip})" if trip else ""))
         if not board:
             console.note("  (nothing posted)")
+        if data["requests"]:
+            console.note("REQUESTS FROM PEOPLE HERE")
+            for r in data["requests"]:
+                console.note(f"  {r['n']}. [{r['letter']}] {r['title']} ({r['name']}) - {r['reward']}, {r['xp']} XP")
         hires = data.get("hires") or []
         if hires:
             console.note("ADVENTURERS LOOKING FOR WORK (say 'hire <name>'):")
             for h in hires:
                 console.note(f"  {h['name']} - {h['who']}, rank {h['rank']}, level {h['level']}: {h['blurb']}; {h['temper']}. {h['fee']}" + (f"  ({h['why']})" if h["why"] else ""))
+
+    def outing_route(self, hall, destination):
+        return self.route_round(hall, destination) if self.shut_roads() else self.world.path(hall, destination)
+
+    def first_outing(self, who: str) -> None:
+        from engine import mentor, obligations, situation_parts, stakes, streams
+        me = self.player_of(who)
+        hall = self.hall_here()
+        if (not hall or mentor.has_contract(me)
+                or (not me.mentor.get("skipped") and mentor.stage(me) != "done")
+                or me.guild_rank not in ("", "F") or sum(me.guild_done.values()) > 1):
+            return
+        ref = f"obl:first_outing:{who}"
+        if self.store.load_entity(ref) is not None:
+            return
+        rng = streams.fixed(self.store.meta.seed, "first_outing", who, hall)
+        board = self.ensure_board()
+        def within(place):
+            route = self.outing_route(hall, place)
+            return route is not None and route[1] <= G["hall_reach_minutes"]
+        if not any(q["kind"] == "bounty" and q["letter"] == "F" and within(q["place"]) for q in [*board, *me.quests]):
+            expedition = quests.nearby_bounty(self.world, self.store, hall, "F", self.minutes, rng, within)
+            if expedition:
+                stakes.plan(self, hall, [expedition], ask=False)
+                state = self.store.load_place(hall)
+                state.board.append(expedition)
+                self.store.save_place(state)
+        asker = self.clerk_here() if me.location == hall else None
+        if not asker:
+            return
+        # (c106) A townsperson's outstanding request has first claim on the character's help.
+        for npc in self.present:
+            situation_parts.ask(self, npc)
+            if self.request_of(npc):
+                return
+        q = quests.local_delivery(self.world, self.store, hall, asker, self.minutes, rng)
+        if q:
+            obligations.open_(self.store, "request", asker.id, who, q["title"], self.minutes, terms=q, ref=ref)
 
     def board_click(self, text: str) -> None:
         """The pane's hidden commands:  #boardaccept <posting id>   #boardabandon <contract id>   #boardrequest <npc id>   #boardjoin
@@ -223,12 +276,12 @@ class GuildActions:
         parts = text.split()
         cmd = parts[0].lower()
         if cmd == "#boardhire" and len(parts) >= 2 and self.place.type != "guild":
-            console.note("Hire them in person, at the guild hall.")
+            console.action_result("Hire them in person, at the guild hall.")
         elif cmd == "#boardhire" and len(parts) >= 2:
             offered = self.party_roster()
             m = next((x for x in offered if x["id"] == parts[1]), None)
             if m is None:
-                console.note("That adventurer has moved on. The roster has changed.")
+                console.action_result("That adventurer has moved on. The roster has changed.")
             else:
                 self.party_hire(m["name"], f"hire {m['name']}", offered, exact=m)
         if cmd == "#boardaccept" and len(parts) >= 2:
@@ -237,19 +290,19 @@ class GuildActions:
             if n:
                 self.on_accept_quest(ActionIntent(kind="accept_quest", item=str(n)), "")
             else:
-                console.note("That contract is no longer on the board.")
+                console.action_result("That contract is no longer on the board.")
         elif cmd in ("#boardabandon", "#questabandon") and len(parts) >= 2:
             n = next((i for i, q in enumerate(self.player.quests, 1) if q["id"] == parts[1]), 0)
             if n:
                 self.on_abandon_quest(ActionIntent(kind="abandon_quest", item=str(n)), "")
             else:
-                console.note("You no longer hold that.")
+                console.action_result("You no longer hold that.", facts={"quest": parts[1], "abandoned": False})
         elif cmd == "#boardrequest" and len(parts) >= 2:
             npc = next((x for x in self.present if x.id == parts[1] and self.request_of(x)), None)
             if npc:
                 self.take_personal(npc)
             else:
-                console.note("That request is no longer open.")
+                console.action_result("That request is no longer open.")
         elif cmd == "#boardjoin":
             self.on_join_guild(ActionIntent(kind="join_guild"), "")
         self.halted = False
@@ -304,10 +357,17 @@ class GuildActions:
                           {"label": f"{need['completed']} contracts at {self.rank}+", "now": counted, "top": need["completed"]}]}
 
     def show_quests(self) -> None:
-        if console.panel("quests", {"rows": self.quest_rows(), "rank": self.rank_data()}):
+        import config
+        data = {"rows": self.quest_rows(), "rank": self.rank_data()}
+        if config.LODGING_AGREEMENTS:
+            from scenes import lodging_agreement
+            data["agreements"] = lodging_agreement.journal(self, self.acting)
+        if console.panel("quests", data):
             return
-        if not self.player.quests:
+        if not self.player.quests and not data.get("agreements"):
             console.note("You have no contracts or requests in hand.")
+        for line in data.get("agreements", []):
+            console.note(line)
         for q in self.player.quests:
             console.note(self.arc_lines(q) or quests.progress_line(q, self.pack, self.minutes, self.player_of(self.acting).quests)
                          + (f"  ({': '.join(x for x in (self.payer_words(q), q['reason']) if x)})" if q.get("reason") else ""))
@@ -331,7 +391,7 @@ class GuildActions:
             self.refuse("You'd need to find the guild clerk to sign the register.")
             return
         if self.rank:
-            console.note(f"You're already a member, rank {self.rank}.")
+            console.action_result(f"You're already a member, rank {self.rank}.")
             return
         if c.coins < G["joining_fee"]:
             self.refuse(f"The joining fee is {money.words(G['joining_fee'])}. You have {money.words(c.coins)}.")
@@ -344,7 +404,7 @@ class GuildActions:
         self.notice(JoinedGuild(minute=self.minutes, place=self.player.location, witnesses=(clerk.id,), npc=clerk.id, name=clerk.label(self.acting)), clerk)
         self.mentor_signing(self.acting)                    # (f862) her beat 2 hangs on the signing itself, typed or pane
         self.store.save_player(self.player)
-        console.note(f"You join the adventurers' guild at rank F. Paid {money.fmt(G['joining_fee'])}. "
+        console.action_result(f"You join the adventurers' guild at rank F. Paid {money.fmt(G['joining_fee'])}. "
                      + ("The Board tab shows the contracts; Quests, the ones you hold." if console.windowed()       # (f672) the page's own names
                         else "Type #board to see the contracts, #quests for yours."))
         self.narrate(f"The player pays {clerk.label(self.acting)} the joining fee and signs the guild register. They are given a "
@@ -380,20 +440,25 @@ class GuildActions:
         return None
 
     def on_accept_quest(self, intent, text: str) -> None:
-        npc = next((n for n in self.present if n.id == intent.target and self.request_of(n)), None) or \
-            next((n for n in self.present if self.request_of(n)), None)
-        if npc and not self.clerk_here():
-            self.take_personal(npc)
+        requests = [(n, q) for n in self.present if (q := self.request_of(n))]
+        clerk = self.clerk_here()
+        words = f"{intent.item} {text}"
+        board = self.ensure_board() if clerk and (self.rank or requests) else []
+        chosen = self.pick_posting(board + [q for _, q in requests], words)
+        asker = next((n for n, q in requests if q is chosen), None)
+        if not clerk and not asker:
+            asker = next((n for n, _ in requests if n.id == intent.target), None) or (requests[0][0] if requests else None)
+        if asker:
+            self.take_personal(asker)
             return
         if not self.rank:
             self.refuse(f"Only guild members can take contracts. Joining costs {money.words(G['joining_fee'])}. "
                          "Ask the clerk.")
             return
-        if not self.clerk_here():
+        if not clerk:
             self.refuse("You take contracts from the board, and the clerk has to be here to record them.")
             return
-        board = self.ensure_board()
-        q = self.pick_posting(board, f"{intent.item} {text}")
+        q = chosen
         if not q:
             self.show_board()
             self.halted = True
@@ -450,6 +515,7 @@ class GuildActions:
         if q.get("mentor"):
             from engine import mentor
             self.mentor_say(mentor.line_from(self.player_of(self.acting), mentor.M["board_step"]["no_abandon"], self.minutes))
+            console.action_result(facts={"quest": q["id"], "abandoned": False})
             self.halted = True
             return
         self.player.quests.remove(q)
@@ -461,6 +527,7 @@ class GuildActions:
         self.player.character.key_items = [k for k in self.player.character.key_items if k.id != f"quest_{q['id']}"]
         self.store.save_player(self.player)
         console.ledger(f"Abandoned: {q['title']}.")
+        console.action_result(facts={"quest": q["id"], "abandoned": True})
         self.contract_dropped(q, "abandoned")
         self.arc_quest_gone(q, "you walked away from it")
 
@@ -527,18 +594,33 @@ class GuildActions:
             console.note(f"{q['title']}: delivered" + (". Collect your pay from the guild clerk." if q["guild"] else "."))
             self.store.save_player(self.player)
 
-    def bounty_encounter(self) -> bool:
+    def bounty_encounter(self, seek: str = "") -> bool:
         """While searching where a bounty's target lives, the target may come to you."""
-        for q in self.player.quests:
-            if q["kind"] == "bounty" and q["progress"] < 1 and q.get("place") == self.player.location \
+        from engine import encounters
+        me = self.player_of(self.acting)
+        scope = encounters.hunt_scope(self.world, seek)
+        for q in me.quests:
+            if q["kind"] == "bounty" and q["progress"] < 1 and q.get("place") == me.location \
                     and self.rng.random() < G["bounty_draw_chance"]:
                 creature = self.world.bestiary[q["creature"]]
+                sought = encounters.quarry_kinds(self.world, [creature.id], seek, scope)
+                if scope and not sought:
+                    continue
                 level = q.get("scale") or min(self.place.danger[1], creature.levels[1])
                 foe = combat.fighter_from_creature(creature, level, "elite", "e1", f"{creature.name.lower()} (bounty)", "near")
                 from scenes.combat_scene import CombatScene
-                self.combat = CombatScene.begin(self, creature, [foe], "Your search draws out your quarry:", initiated=True)
+                if sought:
+                    self.sight_quarry(self.acting, creature, [foe], "Your search draws out your quarry:")
+                else:
+                    self.combat = CombatScene.begin(self, creature, [foe], "Your search draws out your quarry:")
                 return True
         return False
+
+    def recognizes_contract(self, npc, quest: dict) -> bool:
+        if quest["guild"]:
+            return True
+        face = public_identity.face_of(self, self.acting)
+        return face == quest.get("face", self.acting) or (npc is not None and public_identity.linked(npc, self.acting))
 
     def payer_for_handin(self, intent, text: str) -> str:
         """(f691) The one here who pays for finished work, when a talk hands work in to no one or to someone here who pays for none of
@@ -548,9 +630,9 @@ class GuildActions:
         if intent.target not in ("", "none", "null") and not any(n.id == intent.target for n in self.present):
             return ""                                                   # one of this town elsewhere: the walk to them is theirs
         me = self.player_of(self.acting)
-        clerk, here = self.clerk_here(), {n.id for n in self.present}
+        clerk, here = self.clerk_here(), {n.id: n for n in self.present}
         payers = {(clerk.id if clerk else "") if q["guild"] else (q["issuer"] if q["issuer"] in here else "")
-                  for q in me.quests if quests.done(q, self.pack, me.quests)} - {""}
+                  for q in me.quests if self.recognizes_contract(here.get(q.get("issuer")), q) and quests.done(q, self.pack, me.quests)} - {""}
         if len(payers) != 1 or intent.target in payers:
             return ""
         them = next((n for n in self.present if n.id == intent.target), None)
@@ -565,10 +647,11 @@ class GuildActions:
             return []
         me = self.player_of(self.acting)
         clerk, here = self.clerk_here(), {n.id for n in self.present}
+        observer = next((npc for npc in self.present if npc.id == listener), None)
         out = []
         for q in me.quests:
             payer = (clerk.id if clerk else "") if q["guild"] else q.get("issuer", "")
-            if payer == listener or not quests.done(q, self.pack, me.quests):
+            if payer == listener or not self.recognizes_contract(observer, q) or not quests.done(q, self.pack, me.quests):
                 continue
             if q["guild"]:
                 who = clerk.label(self.acting) if clerk else G["payer_words"]["guild"]
@@ -578,20 +661,43 @@ class GuildActions:
             out.append((q["title"], who, payer in here))
         return out
 
-    def turn_in(self, to: str | None = None) -> list[str]:
+    def surrender_job(self, to, item, count):
+        player = self.player_of(self.acting)
+        clerk = self.clerk_here()
+        clerk_id = clerk.id if clerk else ""
+        matches = [q for q in player.quests if q["count"] == count and quests.wants(q, item)
+                   and to == (clerk_id if q["guild"] else q.get("issuer"))
+                   and quests.done(q, player.character.inventory, player.quests)]
+        return matches[0] if len(matches) == 1 else None
+
+    def turn_in(self, to: str | None = None, *, delivery=None) -> list[str]:
         """Pay out finished contracts to the clerk (a guild contract) or the one who asked (a personal request). (f378) `to` is the person
         the player is speaking to or handing the work to, and only what they pay for is handed in: walking into the hall no longer does
         it. None pays everything whose payer is present (tests and tools). Returns what was handed in, for the payer's reply."""
         clerk = self.clerk_here()
         present = {n.id: n for n in self.present}
         bonus = self.guild_perks()["reward_bonus"]
-        c = self.player.character
+        player = self.player_of(self.acting)
+        c = player.character
+        jobs = list(player.quests)
+        if delivery is not None:
+            held = next((i for i in c.inventory if i.uid == delivery.uid), None)
+            job = self.surrender_job(to, held, delivery.count) if held else None
+            if (job is None or str(job["id"]) != delivery.contract or
+                    (delivery.actor, delivery.place, delivery.recipient) != (self.acting, player.location, to)):
+                return []
+            jobs = [job]
         handed = []
-        for q in list(self.player.quests):
+        for q in jobs:
             payer = clerk if q["guild"] else present.get(q["issuer"])
-            if not payer or not quests.done(q, self.pack, self.player_of(self.acting).quests) or (to is not None and payer.id != to):
+            if not payer or not self.recognizes_contract(payer, q) or not quests.done(q, self.pack, self.player_of(self.acting).quests) or (to is not None and payer.id != to):
                 continue
-            if q["kind"] == "gather":
+            if delivery is not None:
+                # (c170) Only this contract's authorized lots are surrendered before the existing owner pays.
+                moved = inv.move_lots(c.inventory, [], delivery.uid, delivery.count, len(c.inventory))
+                if not moved:
+                    continue
+            elif q["kind"] == "gather":
                 inv.remove_goods(self.pack, q["good"], "", q["count"])
             elif q["kind"] == "materials":
                 from engine import crafting
@@ -602,6 +708,16 @@ class GuildActions:
                 coins = round(coins * (1 + self.has("blood_price") / 100))
             coins = round(coins * self.contract_multiplier(q))
             purse.move(c, coins, "reward", say="", by=payer.id)       # (f803) the payer's reply is told it as handed in and paid (handed)
+            if delivery is not None:
+                from engine import ledger, operation
+                what = self.counted(moved[0], delivery.count)
+                fact = f"The player handed {what} to {payer.label(self.acting)} to complete '{q['title']}'."
+                if coins > 0:
+                    fact += f" {payer.label(self.acting)} paid the player {money.words(coins)}."
+                ledger.add("given", of=self.acting, to=payer.id, item=moved[0].uid, count=delivery.count,
+                           lots=[i.uid for i in moved], contract=str(q["id"]), say=fact, told=True)
+                if op := operation.current():
+                    op.compound_effect = "handin"
             levels = leveling.gain_xp(c, xp)
             self.player.quests.remove(q)
             from engine import obligations                                  # (f481) kept: fulfilled at the hand-in
@@ -611,7 +727,7 @@ class GuildActions:
             if q["guild"]:
                 self.player.guild_done[q["letter"]] = self.player.guild_done.get(q["letter"], 0) + q.get("rank_credit", 1)
             else:
-                regard.step(payer, self.acting, 3, cause="paid", minute=self.minutes)   # (f480)
+                regard.step(payer, public_identity.face_of(self, self.acting), 3, cause="paid", minute=self.minutes)
             from engine.domain_events import ContractDone
             self.notice(ContractDone(minute=self.minutes, place=q.get("place") if q.get("thread") and q.get("place") else self.player.location,
                                      witnesses=(payer.id,), npc=payer.id, name=payer.label(self.acting), quest=str(q["id"]), title=q["title"],
@@ -650,10 +766,10 @@ class GuildActions:
 
     # ---------- personal requests ----------
 
-    def request_of(self, npc) -> dict | None:
+    def request_of(self, npc, who: str = "") -> dict | None:
         """(f481) The request this person has made of the acting character and is waiting on a yes for: its posting, or None."""
         from engine import obligations
-        e = obligations.current(self.store, "request", npc.id, self.acting)
+        e = obligations.addressed(self, "request", npc, who)
         return dict(e.data["terms"]) if e is not None else None
 
     def record_quest_offer(self, offer, npc) -> None:
@@ -662,7 +778,8 @@ class GuildActions:
             console.debug(f"ignored request '{offer.what}' - not something the game can track")
             return
         from engine import obligations                                     # (f481) an offer in the registry, waiting on a yes
-        obligations.open_(self.store, "request", npc.id, self.acting, q["title"], self.minutes, terms=q)
+        obligations.open_(self.store, "request", npc.id, self.acting, q["title"], self.minutes, terms=q,
+                          face=public_identity.face_of(self, self.acting))
         self.store.save_npc(npc)
         console.note(f"Request offered: [{q['letter']}] {q['title']}, for {money.words(q['coins'])} and {q['xp']} XP. "
                      "Say yes to take it on.")
@@ -672,11 +789,15 @@ class GuildActions:
 
     def take_personal(self, npc) -> None:
         from engine import obligations                                     # (f481) the yes: the offer taken, the contract held
-        e = obligations.current(self.store, "request", npc.id, self.acting)
+        e = obligations.addressed(self, "request", npc)
+        if e is None:
+            return
         q = dict(e.data["terms"])
+        if e.data.get("face"):
+            q["face"] = e.data["face"]
         obligations.close(self.store, e, "taken", "agreed", self.minutes, npc=npc)
         obligations.open_(self.store, "contract", npc.id, self.acting, q["title"], self.minutes,
-                          terms={"quest": q["id"], **({"part": q["part"]} if q.get("part") else {})}, key=str(q["id"]))
+                          terms={"quest": q["id"], **({"part": q["part"]} if q.get("part") else {})}, key=str(q["id"]), face=q.get("face", ""))
         if q.get("part"):                                                   # (f545's review) one load, one carrier
             from engine import situation_parts
             situation_parts.taken(self.store, q["part"], self.acting, self.minutes)

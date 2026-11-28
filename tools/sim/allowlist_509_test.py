@@ -100,10 +100,18 @@ check("every table is one of the nine", data_check.ALLOW_TABLES == ("legendary",
 
 # ---- every combat mechanic is exercised by a fixture case
 given = set()
+mercy = None
 for s in range(4):
-    given |= set(json.load(gzip.open(f"tools/sim/fixtures/fights/shard{s}.json.gz"))["coverage"]["mechanics_given"])
+    with gzip.open(f"tools/sim/fixtures/fights/shard{s}.json.gz") as f:
+        shard = json.load(f)
+    given.update(shard["coverage"]["mechanics_given"])
+    mercy = next((c for c in shard["cases"] if c["id"] == "intent:take_quarry_alive"), mercy)
 combat_m = {m.id for m in rules.MECHANICS.values() if m.kind == "combat"}
-check("every combat mechanic (137) is given to a fighter in a recorded fixture case", combat_m <= given and len(combat_m) == 137, sorted(combat_m - given)[:10])
+check("every combat mechanic is registered and given to a fighter in a recorded fixture",
+      combat_m <= given == set(rules.ENGINE_COMBAT_MECHANICS), sorted(set(rules.ENGINE_COMBAT_MECHANICS) ^ given)[:10])
+check("the ranger deliberately spares the quarry and earns no kill rewards",
+      mercy and mercy["rounds"][-1]["fighters"]["e1"].get("unconscious_round") and mercy["end"]["over"] == "victory"
+      and not any(mercy["end"][k] for k in ("xp", "coins", "found", "carcasses")))
 check("nothing of it stays in the process", simlib.residue() == {}, simlib.residue())
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

@@ -33,11 +33,11 @@ CB = yaml.safe_load(pathlib.Path("data/rules/combat.yaml").read_text(encoding="u
 BLOW = ["petrified", "before_damage", "resistance", "blood_pact", "category_ward", "hardening", "aegis", "last_stand", "stoneskin",
         "plating", "spellward", "unbroken", "guardian", "companion_durability", "barrier", "stoneform", "mana_veil", "mana_shield",
         "nothing_through", "ward_conversion", "rounded", "duel_floor", "lifeline", "tether", "boss_last_stand", "breath", "mentor_floor",
-        "deathless", "deathward", "yields_floor", "health", "fall", "after_damage", "healing_after_damage",      # (f768) the fall step
+        "deathless", "deathward", "yields_floor", "hunters_mercy", "health", "fall", "after_damage", "healing_after_damage",
         "yields_break", "boss_after_damage", "second_wind", "rebound"]
 ELIGIBILITY = ["reached", "unyielding", "earthshaker", "stoneform", "iron_will", "element_ward", "attune_extend", "sanctified",   # (f772)
                "boss_resisted", "perk_transform", "bloodless", "affliction_law", "record", "crippling_chain", "winding_cancel"]
-FLOORS = ["duel_floor", "lifeline", "tether", "boss_last_stand", "breath", "mentor_floor", "deathless", "deathward", "yields_floor"]  # (f772)
+FLOORS = ["duel_floor", "lifeline", "tether", "boss_last_stand", "breath", "mentor_floor", "deathless", "deathward", "yields_floor", "hunters_mercy"]
 RECIPES = {"base_damage": ["flat", "percent"], "mitigate": ["percent", "flat"], "pools": ["percent", "flat", "needs"],
            "resistance": ["sum", "clamp"], "mechanics": ["additive"]}
 check("stages.yaml's blow path is take_damage's order, as recorded", ST["damage"]["blow"] == BLOW, ST["damage"]["blow"])

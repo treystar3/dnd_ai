@@ -34,6 +34,7 @@ class EffectDef(BaseModel):
     expiry: str
     stacking: str
     deltas: str = ""
+    tracks_sources: bool = False
 
 
 _T = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "active_effects.yaml").read_text(encoding="utf-8"))
@@ -126,6 +127,12 @@ def _id_of(source) -> str:
     return "" if source is None else (source if isinstance(source, str) else source.id)
 
 
+def placed_by(f, status: str, source) -> bool:
+    r = status_row(f, status)
+    sid = _id_of(source)
+    return bool(r and sid and (r.source == sid or sid in r.data.get("other_sources", ())))
+
+
 def put_status(f, status: str, rounds, source=None) -> ActiveEffect:
     """A status on this fighter for these rounds. A row it already has is refreshed in its place, its strength kept; a new row is
     appended, so the order the statuses landed in (the order they are worn down in) holds. The source, when given, is who placed it;
@@ -139,7 +146,13 @@ def put_status(f, status: str, rounds, source=None) -> ActiveEffect:
     else:
         r.left = left
         if source is not None:
-            r.source = _id_of(source)
+            sid = _id_of(source)
+            if r.source and r.source != sid and KINDS[status].tracks_sources:
+                others = [s for s in r.data.get("other_sources", ()) if s != sid]
+                r.data["other_sources"] = (others + [r.source])[-keep():]   # (c135) a shared mark remembers each maker until cleansed
+            r.source = sid
+    if left >= 99 and KINDS[status].expiry == "fight":
+        r.data["until_end"] = True      # (c135) a fight-long grant can keep counting down without wearing off
     return r
 
 
@@ -158,6 +171,8 @@ def tick_status(f, status: str, n: int = -1) -> int:
     if r is None:
         raise KeyError(status)
     r.left += n
+    if r.data.get("until_end"):
+        r.left = max(1, r.left)
     return r.left
 
 
@@ -205,7 +220,7 @@ def worn(f, status: str) -> tuple | None:
     r = status_row(f, status)
     if r is None:
         return None
-    return r.left, r.value, list(r.data.get("stacks", [])), list(r.data.get("fixed", []))
+    return r.left, r.value, list(r.data.get("stacks", [])), list(r.data.get("fixed", [])), tuple(r.data.get("other_sources", ()))
 
 
 def told_worn(combat, f, status: str, was: tuple | None, source=None, why: str = "") -> None:

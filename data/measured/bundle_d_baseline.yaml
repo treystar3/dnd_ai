@@ -46,6 +46,15 @@
 #                 and a coin no passage told is told to the narrator (one line in the request's WHAT THE GAME DID THIS TURN, the cost
 #                 docs/design/38_one_purse.md names, approved by the owner on 2026-11-22). Set again at today's price: stub_short inputs
 #                 36
+#                 (2026-11-26, tools/latency.py --retold stub_fight --from 17) c104 and c107: the second quarry is held in sight before
+#                 the player chooses to engage. Its encounter reading is 0.1 seconds cheaper. Fight outcomes and visible words are
+#                 unchanged.. Its 3 inputs from 17 on set to today's prices, none over the limit
+#                 (2026-11-26, tools/latency.py --retold stub_short --from 24) c104: the player finds the same wounded mastiff and kills
+#                 it on input 24. The victory changes the subsequent journey. One more first visit to a settlement exercises the
+#                 existing population cost. Earlier hunting inputs retain their previous estimates.. Its 16 inputs from 24 on set to
+#                 today's prices: kept over the limit, plain inputs 28 (66.8 s), 35 (69.6 s), 36 (67.0 s), 37 (66.7 s)
+#                 (2026-11-26, tools/latency.py --rekeep 0.1) c111: carrying the wounded quarry's location and condition into the combat
+#                 narration. Set again at today's price: stub_short inputs 23
 #   priced_at:    (f527) the speeds every estimate above was priced at, read tps, write tps and the embedder's seconds a text: the gate
 #                 (tools/latency.py gate, over_limit) prices today's goldens at these, whatever card_profile.yaml says now
 night: 'pod night 20261103_0520 at ed8fdf4, partial: four runs of 10 hours planned; the summoner (89 turns) and priest (204) stopped on two game
@@ -277,24 +286,23 @@ estimates:
     20: 18.1
     21: 18.0
     22: 12.6
-    23: 12.6
-    24: 12.7
-    25: 12.6
-    26: 12.6
-    27: 12.6
-    28: 12.7
-    29: 12.6
-    30: 18.7
-    31: 18.6
-    32: 19.0
-    33: 67.4
-    34: 20.2
-    35: 69.7
-    36: 42.3
-    37: 67.1
-    38: 19.7
-    39: 30.3
-    40: 16.9
+    23: 12.7
+    24: 22.4
+    25: 19.4
+    26: 28.9
+    27: 41.2
+    28: 66.8
+    29: 19.1
+    30: 29.9
+    31: 16.9
+    33: 41.9
+    34: 41.9
+    35: 69.6
+    36: 67.0
+    37: 66.7
+    38: 18.9
+    39: 19.3
+    40: 19.2
   stub_party:
     0: 11.2
     1: 43.1
@@ -328,6 +336,6 @@ estimates:
     14: 13.2
     15: 48.9
     16: 18.4
-    17: 18.5
+    17: 18.4
     18: 17.4
     19: 19.2

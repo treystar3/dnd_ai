@@ -25,6 +25,9 @@ kinds:
 # Words that never name a part on their own (too general): "the cave", "the walls", "the floor".
 plain: [cave, caves, wall, walls, floor, ceiling, roof, ground, air, dark, darkness, water, sea, tide, rock, rocks, stone, path, way, place, area, side]
 
+# These feature words can also be predicates. Narration needs evidence of a place when it uses them.
+verbal_heads: [vault, tunnel, pool, shore, strand, shingle, shelf, overhang, spring, stream, brook, fall, falls, stand, hollow, ditch, den, burrow, overlook, crest, rise, summit, ruin, ruins, tower, arch, camp, marks, scratches, writing]
+
 # Which kinds a place grows, by its biome (default when it has none or another). The first kinds listed are the likelier. Towns grow no
 # parts here: their parts are places of their own (the inn, the smithy).
 grows:
@@ -117,3 +120,17 @@ becomes:
 # The tide, for parts open only at low water (places.yaml: open: low_tide). A tide turns every 745 minutes (12 h 25 min); the first high
 # water of the world is at minute 360 (dawn on the first day). Low water is the 300 minutes around the middle of each turn.
 tide: {period: 745, first_high: 360, low_half_width: 150}
+
+chalk_door:
+  minutes: 15
+  cap: 48
+  no_wall: "There is no wall here with a known space on the other side."
+  choose: "Choose a wall with a space directly beyond it."
+  warded: "A ward on this wall holds the chalk outline shut."
+  no_door: "There is no chalk door within reach there."
+  full: "There is no room for another chalk door here."
+  made: "A chalk door takes shape in {wall}. It will last {minutes} minutes."
+  opened: "The chalk door swings open."
+  shut: "The chalk door shuts."
+  through: "{name} stepped through the chalk door into {place}."
+  unable: "That companion cannot step through the door."

@@ -86,6 +86,9 @@ def stood_lines(rows: list[dict], rng: random.Random | None = None) -> list[str]
     `facts` field with Bundle C's record). A row of a kind with no list, or with no facts a line needs, is told by stood_any."""
     out = []
     for r in rows or []:
+        if r.get("wait_line") and r.get("elapsed_minutes"):
+            out.append(r.get("wait_opening") or r["wait_line"])
+            continue
         kind = r.get("kind", "")
         line = _fill(f"stood.{kind}", (F.get("stood") or {}).get(kind) or [], r.get("facts") or {}, rng) if kind else ""
         out.append(line or _fill("stood_any", F["stood_any"], {}, rng))

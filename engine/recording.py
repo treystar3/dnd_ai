@@ -6,7 +6,7 @@ compared input by input:
 
   recordings/<name>/start.db       the save as the session opened (an sqlite backup, taken before anything is played)
   recordings/<name>/meta.json      the seed, the data hash (storage/statehash.py), the model, the version and commit, the start state
-  recordings/<name>/inputs.jsonl   every line the player gave, a question's answer mid-turn and a pane's command included
+  recordings/<name>/inputs.jsonl   each input in its original JSON type: typed lines, answers mid-turn and structured pane actions
   recordings/<name>/calls.jsonl.gz every call to the model, in order: the request in full, the answer or the failure, its time
   recordings/<name>/turns.jsonl    after each input: the state's fingerprint, what the turn recorded, and what the player was shown
 
@@ -239,6 +239,13 @@ class Recorder:
             "save": store.meta.name,
             "profile": dict(budget.PROFILE), "limit_seconds": budget.B.get("limit_seconds"),     # (f468) the speeds the budget priced calls at
             "budget_cached": bool(budget.CACHED)}                  # (f538) and whether a reused prompt was charged as reused
+        from engine import inventory
+        if config.LODGING_AGREEMENTS:                       # (c154) Replay uses the same reader and offer authority.
+            self.meta["lodging_agreements"] = True
+        if inventory.RULES["bind_typed_trades"]:
+            self.meta["typed_trades"] = True
+        if inventory.RULES["bind_shop_clicks"]:
+            self.meta["shop_scope"] = store.shop_scope      # (c131) replay the same buttons from a scratch slot
         if budget.SLOW:                                     # (f526) made below the minimum card: a replay lifts the same time limits
             self.meta["slow"] = True
         if getattr(config, "THINK_TASKS", None):            # (f533) the tasks that thought, and their room: a replay asks as they did
@@ -307,7 +314,7 @@ class Recorder:
             ch.set(name, told)
         return self
 
-    def _apart(self, real_ask, a, k) -> str:
+    def _apart(self, real_ask, a, k) -> str | dict:
         """(f442) Ask, then take back whatever the asking wrote to the save. A new line is asked for between turns, outside any
         transaction, so this one is the outermost and its rollback undoes only what the asking did."""
         class Apart(Exception):

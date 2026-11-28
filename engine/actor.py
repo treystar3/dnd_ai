@@ -183,6 +183,7 @@ OPENING: dict[str, Opening] = {
     **_opens(IN_SAVE, "convo partner stance moves last_spoken",
              "talk: put back once everyone here is present and the one spoken with among them (restore_talk)"),
     **_opens(IN_SAVE, "_hire_last", "talk: the hire who spoke last, by id, while a line could still go on with them (restore_talk)"),
+    **_opens(IN_SAVE, "_conversation_origin", "talk: actor, location and last actual speaker for a continued private address (c162)"),
     **_opens(IN_SAVE, "visitors", "visitors: who came looking, until when and where, read as the scene is made"),
     **_opens(IN_SAVE, "combat", "the fight's row, resumed by the opening, with what the fight is for"),
     **_opens(IN_SAVE, "_worn _said_in_town _after_starts _after_opened _exemplars _framed_hires _partings_heard",
@@ -209,6 +210,7 @@ OPENING: dict[str, Opening] = {
     **_opens(FORGOTTEN, "queued_buffs", "the line's own: every line sets it afresh", list),
     **_opens(FORGOTTEN, "fight_text", "the line's own: every line sets it afresh", str),
     **_opens(FORGOTTEN, "last_text", "the line last typed: every line sets it", str),
+    **_opens(FORGOTTEN, "_shop_offers _shop_generation", "the open shop pane: a fresh pane issues its own offers"),
     **_opens(FORGOTTEN, "pending_check pending_beats", "the step's own: every step sets it afresh"),
     **_opens(FORGOTTEN, "line_text dropped_steps last_interpret _asked_place _question_let_go repairs",
              "the reading of the line: written as each line is read"),
@@ -236,9 +238,7 @@ OPENING: dict[str, Opening] = {
     **_opens(OWED, "_errand", "STALE_COPIES-3: a companion's errand asked for is forgotten at a close"),
     **_opens(OWED, "rank_options learn_options learn_request",
              "reported: what a teacher offered; after a close 'the first one' is a line about nothing"),
-    **_opens(OWED, "wildlife wildlife_at", "reported: the creature in view is gone after a close, and an attack on it finds nothing",
-             type(None)),
-    **_opens(OWED, "_trail", "reported: the fresh signs a search found; after a close they cannot be followed"),
+    **_opens(IN_SAVE, "wildlife wildlife_at _trail", "the character's current hunt: its place, minute and individual creatures"),
     **_opens(OWED, "recently_fled", "reported: a fight just fled may be met again by the next search after a close", bool),
     **_opens(OWED, "last_social", "reported: a persuasion won over someone; after a close their secret is shut again"),
 }
@@ -381,6 +381,8 @@ class ActorContext:
     registers: Registers = SHARED              # (f633) the turn's registers: the process's one, until a second actor has its own
     caches: Caches = SHARED_CACHES             # (f634) what is kept for the character between lines: the process's, likewise
     prefs: Prefs = SHARED_PREFS                # (f636) what the player chose for their screen: the process's, likewise
+    input_request: str | None = None           # (c138) only this character's current input owns its committed operations
+    input_line: str | None = None              # (c139) Keep a host-only input's output local through its presentation and close.
 
     @property
     def character_id(self) -> str:
@@ -394,6 +396,15 @@ _bound: contextvars.ContextVar = contextvars.ContextVar("actor", default=PROCESS
 def current() -> ActorContext:
     """The actor whose entry is running on this thread; PROCESS outside every entry and on a thread no entry runs on."""
     return _bound.get()
+
+
+@contextlib.contextmanager
+def input_origin(mine: ActorContext, text: str | None):
+    previous, mine.input_line = mine.input_line, text
+    try:
+        yield
+    finally:
+        mine.input_line = previous
 
 
 def registers() -> Registers:

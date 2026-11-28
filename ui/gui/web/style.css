@@ -1,3 +1,16 @@
+#screen-parked:not([hidden]) {
+  position: fixed; inset: 0; z-index: 100; display: grid; align-content: center;
+  justify-items: center; gap: 1rem; padding: 2rem; background: var(--bg); color: var(--ink);
+}
+#phone-pairing {
+  max-width: min(29rem, 90vw); max-height: 82vh; overflow: auto; padding: 1.5rem;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: .5rem; font-family: var(--serif);
+}
+#phone-pairing::backdrop { background: rgb(0 0 0 / .7); }
+#phone-qr:not([hidden]) { display: block; width: min(100%, 244px); height: auto; margin: 1rem auto; }
+#phone-devices p { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+#phone-pairing button, #screen-parked button { padding: .55rem .8rem; margin: .15rem; cursor: pointer; }
 :root {
   --bg: #14110f; --panel: #1c1815; --panel2: #231e1a; --ink: #e8e0d4; --ink2: #cfc4b4; --dim: #9a8f80; --line: #3a322b;
   --accent: #d4a24c; --echo: #8fb8d8; --speech: #f0c36a; --note: #7fb3a3; --combat: #e08a6a; --wait: #8d8478; --hp: #c0504d; --mp: #4f81c7; --sp: #6aa84f; --xp: #b38f2e;

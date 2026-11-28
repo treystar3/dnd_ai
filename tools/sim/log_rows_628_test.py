@@ -136,8 +136,12 @@ check("an operation's record holds its id, kind, input, place in the line, text,
       set(op.record()) == {"id", "kind", "steps", "index", "text", "rows", "actor"}, sorted(op.record()))
 check("...the save keeps it with the revision it made", ops and all(set(o) == {"id", "kind", "steps", "index", "text", "rows", "actor", "revision"} for o in ops),
       ops and sorted(ops[-1]))
-check("an operation's presentation entry holds its lines, its input, its kind, the calls that told it and whose page they are for, and (f848) that its words passed the gate",
-      entries and all(set(e) == {"lines", "steps", "kind", "calls", "actor", "gated"} for e in entries), entries and sorted(entries[-1]))
+presentation_fields = {"lines", "steps", "kind", "calls", "actor", "gated"}
+check("a presentation entry preserves its original fields, owning actor, optional reader input and gameplay audience",
+      any(e.get("local_only") is False for e in entries)
+      and all(presentation_fields <= set(e) <= presentation_fields | {"reader_input", "local_only"}
+              and ("reader_input" not in e or e["reader_input"] is True and e["actor"])
+              and e.get("local_only", False) is False for e in entries), entries and sorted(entries[-1]))
 
 # ---- a refusal and a fault, filed as the game files them
 refusals.note("unclear", "I flurble the wicket", why="no reading of it", place="parth", turn=4, asked="What do you mean to do?")

@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import config
 from core import yamlio
 from core.models import Entity
 from engine import entities
@@ -60,6 +61,19 @@ def same_thing(a: str, b: str, head: bool = True) -> bool:
     x, y = _words(_own_words(a)), _words(_own_words(b))
     small, big = (x, y) if len(x) <= len(y) else (y, x)
     return bool(small) and small <= big and (not head or _head(a) == _head(b))
+
+
+def needs_failed_item(tried: str, needed: str) -> bool:
+    """(c102) Failing to take a filled vessel also fails to obtain the vessel itself."""
+    if same_thing(tried, needed):
+        return True
+    outer, of, contents = " ".join(_own_words(tried).split()).partition(" of ")
+    if not of or not contents or "of" in _own_words(needed).split():
+        return False
+    kind = _head(outer)
+    if kind not in O["tags"]["container"] and kind not in O["name_vessels"]:
+        return False
+    return same_thing(outer, needed)
 
 
 def tags_for(name: str, what: str = "") -> list[str]:
@@ -118,8 +132,38 @@ def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
     """The things lying at a place that its marks do not tell (set down there, or their words since dropped from the place), as the
     narrator is given them."""
     marks = {m.lower() for m in store.load_place(place).marks}
-    return [f"{e.name}{' (broken)' if e.state == 'broken' else ''}" + (f": {e.data['what']}" if e.data.get("what") else "")
-            for e in here(store, place, now) if (e.data.get("mark") or "").lower() not in marks]
+    from engine import markers
+    out = []
+    for e in here(store, place, now):
+        condition = condition_of(e)
+        if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition or e.data.get("configured")):
+            continue
+        if markers.enabled() and markers.visible(store, e, now or 0):
+            appearance = e.data.get("what") if e.data.get("configured") else ""
+            out.append(" ".join(filter(None, (markers.description(e, ""), appearance))))
+        else:
+            out.append(e.name + (f" ({condition})" if condition else "") + (f": {e.data['what']}" if e.data.get("what") else ""))
+    return out
+
+
+def configure(store, e, previous: str, old_value: str, new_value: str, minute: int) -> str:
+    """Replace one attested setting in the public appearance of this same object (c162)."""
+    if (not old_value or not new_value or e.data.get("what") != previous or previous.count(old_value) != 1
+            or old_value.casefold() == new_value.casefold()):
+        return ""
+    appearance = previous.replace(old_value, new_value, 1)
+    if previous in (e.data.get("mark") or ""):
+        _unmark(store, e)
+    e.data.update(what=appearance, configured=True, touched=minute)
+    store.save_entity(e)
+    return appearance
+
+
+def condition_of(e) -> str:
+    """The visible condition of a thing follows its actual changes, including a repair that still holds (c155)."""
+    if e.state == "broken":
+        return "broken"
+    return e.data.get("condition", "") if config.LODGING_AGREEMENTS else ""
 
 
 def _faded(e, now: int) -> bool:
@@ -158,7 +202,10 @@ def take(store, e, cid: str, minute: int) -> str:
         return "heavy"
     if len(carried(store, cid)) >= int(O["carried_most"]):
         return "full"
+    displace(store, e)
     _unmark(store, e)
+    if config.LODGING_AGREEMENTS and e.state == "broken":
+        e.data["condition"] = "broken"
     e.owner = cid
     e.data["touched"] = minute
     entities.move(store, e, "carried", minute, "picked up")
@@ -167,25 +214,45 @@ def take(store, e, cid: str, minute: int) -> str:
 
 def drop(store, e, place: str, minute: int) -> None:
     """A character sets a thing down where they stand: it lies there, nobody's (the cap and the fading apply to it again)."""
+    displace(store, e)
     e.owner, e.place = "", place
     e.data["touched"] = minute
     entities.move(store, e, "here", minute, "set down")
+    if config.LODGING_AGREEMENTS and e.data.get("condition") == "broken":
+        entities.move(store, e, "broken", minute, "set down")
     trim(store, place, minute)
 
 
-def change(store, e, to: str, minute: int, why: str = "") -> None:
+def change(store, e, to: str, minute: int, why: str = "", *, actor_id: str = "", effect: str = ""):
     """A thing broken, hidden, found or destroyed, as its lifecycle allows (ValueError when it does not; picking up is take()).
     Destroyed or gone, its row is deleted: nothing of it is left to find."""
     if to == "carried":
         raise ValueError("a thing is carried by take(), which names who carries it")
     if to not in (entities.L["object"].get("moves") or {}).get(e.state, []):
         raise ValueError(f"an object cannot go from {e.state} to {to}")
+    before = e.state
+    if config.LODGING_AGREEMENTS:
+        if to == "broken":
+            e.data["condition"] = "broken"
+        elif before == "broken" and to == "here":
+            if effect == "mended":
+                e.data["condition"] = "mended"
+            else:
+                e.data.pop("condition", None)
+    displace(store, e)
     if to in ("gone", "destroyed"):
         _unmark(store, e)
     e.data["touched"] = minute
     entities.move(store, e, to, minute, why)
     if entities.final(e):
+        if config.LODGING_AGREEMENTS and e.data.get("incarnation"):
+            from scenes import lodging_agreement
+            cause = "faded" if to == "gone" and why == "faded" else to
+            lodging_agreement.release_object(store, e.ref, e.data["incarnation"], cause, minute)
         store.delete_entity(e.ref)
+    if config.LODGING_AGREEMENTS and actor_id and effect and e.data.get("incarnation"):
+        from engine import object_work
+        return object_work._record(actor_id, e, before, effect)
 
 
 def trim(store, place: str, minute: int) -> int:
@@ -201,9 +268,32 @@ def trim(store, place: str, minute: int) -> int:
     return len(gone)
 
 
+def displace(store, e) -> None:
+    """A sign ceases to mark its spot when the sign or its anchor is displaced (c151)."""
+    e.data.pop("placement", None)
+    for other in here(store, e.place):
+        if (other.data.get("placement") or {}).get("anchor") == e.ref:
+            other.data.pop("placement")
+            store.save_entity(other)
+
+
 def problems() -> list[str]:
     """(f592) objects.yaml's shape: tags as lists of words, the caps whole numbers above 0, and the lifecycle's states the code uses."""
     bad = []
+    words = O.get("marker_words") or {}
+    if type(O.get("marker_relations")) is not bool or any(
+            not isinstance(words.get(k), list) or not words[k] or not all(isinstance(w, str) and w for w in words[k])
+            for k in ("place", "relations", "postures", "fixtures")):
+        bad.append("objects.yaml marker_relations needs a switch and marker_words needs placement and landmark vocabulary")
+    from string import Formatter
+    for key in ("absent_anchor", "absent_item", "ambiguous", "immovable", "full", "failed", "placed", "visible", "yours", "none", "unconfirmed"):
+        line = (O.get("marker_text") or {}).get(key)
+        required = {"name", "position"} if key in ("placed", "visible", "yours") else set()
+        try:
+            if not isinstance(line, str) or not line or {k for _, k, _, _ in Formatter().parse(line) if k is not None} != required:
+                raise ValueError
+        except ValueError:
+            bad.append(f"objects.yaml marker_text.{key}: needs a line with fields {sorted(required)}")
     for t, ws in (O.get("tags") or {}).items():
         if not (isinstance(ws, list) and ws and all(isinstance(w, str) and w for w in ws)):
             bad.append(f"objects.yaml tags.{t}: needs a list of words")
@@ -211,7 +301,7 @@ def problems() -> list[str]:
         v = O.get(k)
         if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
             bad.append(f"objects.yaml {k}: needs a whole number above 0")
-    for k in ("name_joins", "name_measures"):                     # (f839) what same_thing reads a name's head by
+    for k in ("name_joins", "name_measures", "name_vessels"):
         J = O.get(k)
         if not (isinstance(J, list) and J and all(isinstance(w, str) and re.fullmatch(r"[a-z]+", w) for w in J)):
             bad.append(f"objects.yaml {k}: needs a list of plain words")

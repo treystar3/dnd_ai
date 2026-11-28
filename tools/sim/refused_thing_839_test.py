@@ -364,6 +364,15 @@ if callable(same):
     got_ = guarded("boots", "a pair of boots")
     check("J. after a failed theft of 'boots', a need for 'a pair of boots' is refused", got_ == (False, True), got_)
 
+# (c102) Taking a filled container failed, so a ruling cannot supply that same container by its outside appearance.
+for tried, wanted, expected in (("pouch of coin", "a leather pouch", (False, True)),
+                                ("basket of pears", "the wicker basket", (False, True)),
+                                ("flask of honey", "a flask of vinegar", (True, False)),
+                                ("piece of chalk", "a chess piece", (True, False)),
+                                ("silver cup of tea", "a wooden cup", (True, False))):
+    got_ = guarded(tried, wanted)
+    check(f"From a failed '{tried}', the ruling handles '{wanted}' by what it names", got_ == expected, got_)
+
 # ---------------------------------------------------------------- K. a kept ruling is found by what it read, the earlier steps among them
 FREE = {"sense": "yes", "why": "easy", "needs": [], "requires": [], "uses": [], "changes": [], "works": "You do it."}
 

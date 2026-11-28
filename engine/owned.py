@@ -121,6 +121,7 @@ STATE: dict[str, Row] = {
     "llm.gateway._tag": Row(CALL, "the block that set it (gateway.tagged), per thread: fields added to the call log's rows"),
 
     # ---- this run's: tallies and logs kept in memory
+    "core.paths.TRIAL_LOGS": Row(PROCESS, "the launcher selects a separate logs folder for the whole phone trial, including exit"),
     "engine.turnlog.COUNTS": Row(PROCESS, TALLY + " (logs/sessions.jsonl): lines by who handled them"),
     "engine.turnlog._writes": Row(PROCESS, "nothing: rows written to the turn log, to trim it every so often"),
     "engine.pulselog._writes": Row(PROCESS, "nothing: rows written to the pulse log, to trim it every so often (f779)"),

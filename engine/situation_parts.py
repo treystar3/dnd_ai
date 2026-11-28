@@ -1670,7 +1670,7 @@ def ask(ws, npc) -> None:
     2026-11-03), refused when a new conversation opens without it taken, released with its reason. Never asked again of a character who
     let it go or said no; never while they have one open with this character; never for a part that is done, or that a character has
     taken on (one load, one carrier)."""
-    from engine import inventory, obligations, quests
+    from engine import inventory, obligations, public_identity, quests
     if obligations.current(ws.store, "request", npc.id, ws.acting) is not None:
         return
     state = ws.store.load_world_state()
@@ -1694,7 +1694,8 @@ def ask(ws, npc) -> None:
                 item = f"a load of {inventory.GOODS[r['good']].name}"
                 q = quests._quest("deliver", "F", r["title"], ws.minutes, item=item, to_name=to.name, to_role="", to_id=to.id,
                                   item_description=f"{item}, from {npc.name}, for {to.name}.", **common)   # for the one named, no other
-            obligations.open_(ws.store, "request", npc.id, ws.acting, q["title"], ws.minutes, terms=q, key=f"part:{key}:{ws.acting}")
+            obligations.open_(ws.store, "request", npc.id, ws.acting, q["title"], ws.minutes, terms=q, key=f"part:{key}:{ws.acting}",
+                              face=public_identity.face_of(ws, ws.acting))
             return
 
 

@@ -200,6 +200,20 @@ def task_literals(dirs: tuple = GAME_DIRS, tools: bool = True) -> dict[str, list
     return _scanned(("task_literals", tuple(dirs), tools), scan)
 
 
+def phone_problems(data=None) -> list[str]:
+    data = _load("data/runtime/phone.yaml") if data is None else data
+    keys = {"view": "replay_events story_groups fight_hits",
+            "lan": "invite_seconds challenge_seconds disconnect_seconds resume_seconds idle_tab_seconds tabs challenges grants connections socket_timeout_seconds"}
+    bad = []
+    for section, names in keys.items():
+        row = data.get(section) if isinstance(data, dict) else None
+        if not isinstance(row, dict) or set(row) != set(names.split()) or any(type(n) is not int or n < 1 for n in row.values()):
+            bad.append(f"phone.yaml {section} needs positive integer limits for {names}")
+    if not bad and (data["view"]["fight_hits"] < 2 or data["lan"]["idle_tab_seconds"] <= data["lan"]["disconnect_seconds"] + data["lan"]["resume_seconds"]):
+        bad.append("phone.yaml must keep both ends of the fight and keep a tab until its resume window has passed")
+    return bad
+
+
 def budget_problems(B: dict | None = None, found: dict | None = None) -> list[str]:
     """(f459) data/rules/budget.yaml: its numbers whole and above zero, every task the code calls in its table with a need and a size,
     no task in the table that nothing calls, and the four older per-task lists (the audit log's reasons, the voice lists, the
@@ -218,7 +232,7 @@ def budget_problems(B: dict | None = None, found: dict | None = None) -> list[st
     if all(isinstance(B.get(k), (int, float)) for k in ("limit_seconds", "margin_seconds", "floor_seconds")):
         need(B["floor_seconds"] + B["margin_seconds"] < B["limit_seconds"], "budget.yaml: the floor and the margin must leave room under the limit")
     R = B.get("retention") or {}
-    for k in ("operations", "deferred_turns"):
+    for k in ("operations", "deferred_turns", "input_outcomes", "input_outcome_days"):
         need(isinstance(R.get(k), int) and not isinstance(R.get(k), bool) and R[k] > 0, f"budget.yaml retention.{k}: needs a whole number above 0")
     T = B.get("tasks")
     if not isinstance(T, dict) or not T:
@@ -553,6 +567,30 @@ def check() -> list[str]:
         if not ok:
             bad.append(msg)
 
+    # (c125) A heard remark or its absence must have viewer-safe wording on the trial camp route.
+    camp_words = _load("data/rules/arcs.yaml")["camp_approach"].get("observation")
+    for name in ("voice", "unclear_words", "distant_words", "close", "distant", "watching", "asleep", "awake",
+                 "wary", "alarm", "withdraw"):
+        line = camp_words.get(name) if isinstance(camp_words, dict) else None
+        need(isinstance(line, str) and line.strip() and not DASHED.search(line),
+             f"arcs.yaml camp_approach.observation.{name}: needs a line of story text")
+
+    # (c111) A rejected hunting passage must always have a renderable account of the encounter.
+    from string import Formatter
+    from engine import observation_answers
+    bad.extend(observation_answers.problems(_load("data/rules/voice.yaml").get("observation_answers")))
+    observation = _load("data/rules/creatures.yaml").get("observation", {})
+    for key in ("tracks", "lost_tracks", "lost", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
+        template = observation.get(key) if isinstance(observation, dict) else None
+        try:
+            fields = {name for _, name, _, _ in Formatter().parse(template or "") if name is not None}
+            valid = isinstance(template, str) and bool(template.strip()) and fields == ({"group"} if key in ("close", "distant") else set())
+            if valid:
+                template.format(group="two wolves")
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError):
+            valid = False
+        need(valid, f"creatures.yaml needs a valid observation.{key}")
+
     # ---- peoples and cultures
     cultures = S.get("cultures", {})
     tongues = {**Q.get("tongues", {}), **S.get("tongues", {})}
@@ -781,6 +819,7 @@ def check() -> list[str]:
     for r_ in _load("data/rules/threads.yaml").get("never_roles") or ():                   # (f542's review) one list of trades never cast
         need(r_ in set(_sit.S.get("never_roles") or ()), f"situations.yaml never_roles: lacks '{r_}', which the engine's own situations never cast")
     RD_ = _load("data/rules/road.yaml")                                                       # (f427) what stops the walk, and who is there
+    need(RD_.get("journey_clock") in ("off", "count", "retry"), "road.yaml journey_clock: off, count or retry")
     for k_ in RD_.get("stops", []):
         need(k_ in RD_.get("kinds", {}), f"road.yaml stops: '{k_}' is not a kind of happening (kinds)")
     need("sight" not in RD_.get("stops", []), "road.yaml stops: a passing sight never stops the walk (the owner, review Q2)")
@@ -797,6 +836,23 @@ def check() -> list[str]:
         need(False, _p)
     from engine.field import F as _FF
     from engine import world_improv as _WI
+    from engine import ability_slots, locks, martial
+    families = _load("data/rules/passive_families.yaml")["families"]
+    for form, spec in ability_slots.P["specialties"].items():
+        need(form in martial.FORMS and set(spec["families"]) <= families.keys() and 0 < spec["chance"] <= 1
+             and spec["tier"] in ("light", "moderate", "heavy") and spec["reach"] in ("self", "melee", "extended", "ranged"),
+             f"ability_slots.yaml: invalid specialty {form}")
+    for fn, spec in _FF["functions"].items():
+        if "shared_cooldown" in spec:
+            need(isinstance(spec["shared_cooldown"], bool) and _FF["min_cooldown"].get(fn, 0) > 0,
+                 f"field.yaml: {fn} needs a shared cooldown flag and a positive minimum cooldown")
+        if spec.get("requires_family"):
+            need(bool(spec["fits"]) and set(spec["fits"]) <= families.keys() and spec.get("resource") == "mana",
+                 f"field.yaml: invalid casting families or cost for {fn}")
+    ward = locks.LK["ward"]
+    need(bool(ward["keepers"]) and set(ward["keepers"]) <= {r["id"] for r in _load("data/world/roles.yaml")}
+         and set(ward["protects"]) <= locks.LK["quality_by_worth"].keys() and ward["difficulty"] > 0,
+         "law.yaml: ward must name known keepers, worths and a positive difficulty")
     _pc = _FF.get("plain_camp") or {}
     need(isinstance(_pc.get("minutes"), int) and _pc["minutes"] >= 0 and isinstance(_pc.get("share"), (int, float)) and 0 <= _pc["share"] <= 1
          and isinstance(_pc.get("lasts_minutes"), int) and _pc["lasts_minutes"] > 0 and bool(_WI.W.get("camp_words")) and bool(_WI.W.get("camp_refused")),
@@ -885,6 +941,8 @@ def check() -> list[str]:
     from engine import features as _features                                                  # (f394) the parts of places
     from world.loader import authored as _lw
     bad += _features.problems(_lw())
+    from engine import invitations as _invitations
+    bad += _invitations.problems()
     from engine import trust as _trust                                                        # (f362) trust moved by the engine, by a reply's intent
     import typing as _typing
     from llm.contracts import NPCReply as _NPCReply
@@ -902,12 +960,22 @@ def check() -> list[str]:
     for p_ in _dr.problems({t_["id"] for t_ in _load("data/traits.yaml")}):
         need(False, p_)
     from engine import candidates as _cd
+    from llm.runtime import largest_answer
+    for key in ("actions_per_line", "plan_answer_tokens"):
+        value = _cd.I.get(key)
+        need(type(value) is int and value > 0, f"interpret.yaml: {key} must be a positive integer")
+    tokens = _cd.I.get("plan_answer_tokens")
+    need(type(tokens) is int and tokens <= largest_answer(), "interpret.yaml: plan_answer_tokens exceeds the configured slot's answer ceiling")
     need({"most_places", "places_by_meaning", "place_floor", "most_people", "people_by_meaning", "person_floor", "about_floor", "about", "always_if_short",
           "generic_words", "function_words", "answer_back_words", "not_act_openers", "act_lead_ins", "act_person_swap", "not_act_first", "named_town_types", "nearest_of_kind"} <= set(_cd.I) and set(_cd.I["about"]) == {"wares", "abilities", "pack", "recipes", "buyers", "stash"},
          "interpret.yaml: needs the counts and floors, an 'about' sentence for wares, abilities, pack, recipes, buyers and stash, generic_words, function_words, named_town_types")
     need(all(isinstance(w, str) and len(w) >= 4 and w == w.lower() for w in _cd.I.get("function_words", [])),
          "interpret.yaml: function_words are lower case words of four letters or more (f709: shorter ones never count)")
     need(isinstance(_cd.I.get("audit_sees_whole_plan"), bool), "interpret.yaml audit_sees_whole_plan: true or false")   # (f843) the key
+    recent = _cd.I.get("recent_inputs")
+    need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
+         ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),
+         "interpret.yaml recent_inputs: positive bounds for submissions, outcomes and excerpts")
     need(isinstance(_cd.I.get("before_a_called_name"), list) and _cd.I["before_a_called_name"]
          and all(isinstance(w, str) and re.fullmatch(r"[a-z']+(?: [a-z']+)*", w) for w in _cd.I["before_a_called_name"]),
          "interpret.yaml: before_a_called_name is a list of lower case words, the ones that may open a sentence before a called name (f841)")
@@ -1057,6 +1125,7 @@ def check() -> list[str]:
 
     # ---- (f459) the turn budget's tunables, and the one table of the model's tasks every per-task list is checked against
     bad += budget_problems()
+    bad += phone_problems()
 
     # ---- (f460) the words that answer a question the world asked, how often one is asked, and the lines that let one go
     from engine import questions as _questions
@@ -1075,6 +1144,7 @@ def check() -> list[str]:
     need(isinstance(fk, int) and not isinstance(fk, bool) and fk > 0, "combat.yaml facts_keep: needs a whole number above 0")
     mz = _load("data/rules/combat.yaml")                               # (f828) the key for a move that names its zone, and its words
     need(isinstance(mz.get("move_names_zone"), bool), "combat.yaml move_names_zone: true or false")
+    need(mz.get("position_passage") in ("off", "count", "retry"), "combat.yaml position_passage: off, count or retry")
     mw = mz.get("move_ways")
     need(isinstance(mw, dict) and set(mw) == {"step", "hard"} and all(isinstance(v, str) and v.strip() for v in mw.values()),
          "combat.yaml move_ways: the words for a step and for hard going (engine/ways.py Way.by)")
@@ -1166,13 +1236,15 @@ def endings_problems(D: dict | None = None) -> list[str]:
     return bad
 
 
-def world_caps_problems(E: dict | None = None, P: dict | None = None) -> list[str]:
+def world_caps_problems(E: dict | None = None, P: dict | None = None, C: dict | None = None) -> list[str]:
     """(f589) The caps on the world's lists: every store has one (GOALS.md "How it is built"), and a cap of 0, below it or not a whole
     number would empty a list or grow it without bound."""
     E = _load("data/rules/events.yaml") if E is None else E
     P = _load("data/rules/pulse.yaml") if P is None else P
+    C = _load("data/rules/combat.yaml") if C is None else C
     bad = []
     for where, v in (("events.yaml judge.keep_deeds", (E.get("judge") or {}).get("keep_deeds")),
+                     ("combat.yaml encounters.quarry_signs_kept", (C.get("encounters") or {}).get("quarry_signs_kept")),
                      ("pulse.yaml history_keep", P.get("history_keep")),
                      ("pulse.yaml news.keep", (P.get("news") or {}).get("keep")),
                      ("pulse.yaml news.keep_days", (P.get("news") or {}).get("keep_days"))):
@@ -1700,7 +1772,37 @@ def reader_number_problems() -> list[str]:
     if not all(whole(W.get(k)) for k in ("min_minutes", "default_minutes", "max_minutes")) or \
             not W["min_minutes"] <= W["default_minutes"] <= W["max_minutes"]:
         bad.append("work.yaml: min_minutes, default_minutes and max_minutes, whole minutes, in that order")
-    if not whole((_load("data/rules/inventory.yaml") or {}).get("most_at_once")):
+    inventory = _load("data/rules/inventory.yaml") or {}
+    if not isinstance(inventory.get("bind_typed_trades"), bool):
+        bad.append("inventory.yaml bind_typed_trades: expected true or false")
+    from string import Formatter
+    prose_words = inventory.get("trade_prose_words")
+    if not isinstance(prose_words, dict) or any(not isinstance(prose_words.get(key), str) or not prose_words[key].strip()
+                                              for key in ("connecting", "body", "movement", "exchange", "intransitive",
+                                                          "transitive", "manner")):
+        bad.append("inventory.yaml trade_prose_words: expected movement, body, grammar and exchange vocabulary")
+    def check_receipts(path, table, expected):
+        for name, fields in expected.items():
+            line = table.get(name) if isinstance(table, dict) else None
+            try:
+                valid = bool(line and isinstance(line, str)) and {key for _, key, _, _ in Formatter().parse(line) if key is not None} == fields
+            except ValueError:
+                valid = False
+            if not valid:
+                bad.append(f"{path}.{name}: needs {sorted(fields)}")
+    check_receipts("inventory.yaml trade_receipts", inventory.get("trade_receipts"), {
+        "purchase": {"seller", "amount", "item"}, "bid": {"seller", "amount", "item"},
+        "room_until": {"until"}, "room_ended": {"until"}, "room_answer": {"until", "remaining"}, "already_booked": {"until"},
+        "quote": {"seller", "amount", "item"}, "coverage": {"item"}, "excludes": {"item"}, "unsettled": {"parties"},
+        "unaffordable": {"item", "price", "balance"}})
+    work_terms = {"seller", "reward", "duration", "task"}
+    check_receipts("work.yaml barter_receipts", W.get("barter_receipts"), {
+        "offer": work_terms, "counter": work_terms, "completed": work_terms,
+        "no_agreement": {"seller", "reward"}, "no_employer": set(), "declined": {"seller", "reward"}, "conditional": {"reward"},
+        "room": {"until"}, "pack": set(), "ground": set(), "meal": set(), "drink": set(), "ambiguous": set()})
+    if not isinstance(inventory.get("bind_shop_clicks"), bool):
+        bad.append("inventory.yaml bind_shop_clicks: expected true or false")
+    if not whole(inventory.get("most_at_once")):
         bad.append("inventory.yaml most_at_once: the most of a thing bought at once, a whole number")
     if not whole((_load("data/rules/guild.yaml") or {}).get("request_count_most")):
         bad.append("guild.yaml request_count_most: the most of a thing a person's request asks for, a whole number")
@@ -1798,7 +1900,7 @@ def tables_problems(AE: dict | None = None, ST: dict | None = None, CB: dict | N
     are a list of names; (f507) every status eligibility stage named has a function in engine/effects.py and every function there is
     named; every stacking recipe has a function in engine/stacking.py and every function a recipe, with parts the recipe knows. Data
     cannot promise what code cannot run."""
-    from engine import damage, stacking
+    from engine import damage, effects, stacking
     AE = _load("data/rules/active_effects.yaml") if AE is None else AE
     ST = _load("data/rules/stages.yaml") if ST is None else ST
     CB = _load("data/rules/combat.yaml") if CB is None else CB
@@ -1813,12 +1915,16 @@ def tables_problems(AE: dict | None = None, ST: dict | None = None, CB: dict | N
     statuses = CB.get("statuses") or {}
     kinds = AE.get("kinds") or {}
     status_kinds = set()
+    effect_keys = effects.EffectDef.model_fields.keys() - {"id"}
     for k, spec in kinds.items():
         spec = spec or {}
         need(spec.get("family") in fam, f"active_effects.yaml kinds.{k}: family '{spec.get('family')}' is not one of {', '.join(fam)}")
         need(spec.get("expiry") in exp, f"active_effects.yaml kinds.{k}: expiry '{spec.get('expiry')}' is not one of {', '.join(exp)}")
         need(spec.get("stacking") in stk, f"active_effects.yaml kinds.{k}: stacking '{spec.get('stacking')}' is not one of {', '.join(stk)}")
-        need(set(spec) <= {"family", "expiry", "stacking", "deltas"}, f"active_effects.yaml kinds.{k}: unknown keys {sorted(set(spec) - {'family', 'expiry', 'stacking', 'deltas'})}")
+        need(set(spec) <= effect_keys, f"active_effects.yaml kinds.{k}: unknown keys {sorted(set(spec) - effect_keys)}")
+        if "tracks_sources" in spec:
+            need(spec.get("family") == "status" and type(spec["tracks_sources"]) is bool,
+                 f"active_effects.yaml kinds.{k}: tracks_sources needs a status and a boolean")
         deltas = spec.get("deltas")
         if deltas:
             need(deltas == f"statuses.{k}" and k in statuses, f"active_effects.yaml kinds.{k}: deltas '{deltas}' is not a combat.yaml statuses row of that name")
@@ -1850,6 +1956,11 @@ def tables_problems(AE: dict | None = None, ST: dict | None = None, CB: dict | N
     for k in ["unnamed"] + list(ticks if isinstance(ticks, dict) else {}):
         need(k in harms, f"combat.yaml harms.{k}: a floor that holds it needs its word")
     paths = ST.get("damage") or {}
+    mercy = CB.get("hunters_mercy") or {}
+    need(isinstance(mercy.get("minutes"), int) and mercy["minutes"] > 0, "combat.yaml hunters_mercy.minutes: a positive duration")
+    categories = mercy.get("nonliving")
+    need(isinstance(categories, list) and bool(categories) and all(isinstance(k, str) and k for k in categories),
+         "combat.yaml hunters_mercy.nonliving: creature categories that cannot be taken alive")
     declared = set()
     for path, ids in paths.items():
         need(isinstance(ids, list) and ids and all(isinstance(i, str) for i in ids), f"stages.yaml damage.{path}: a list of stage names")
@@ -1880,7 +1991,6 @@ def tables_problems(AE: dict | None = None, ST: dict | None = None, CB: dict | N
     for key in ("hit_steps", "status_eligibility"):
         v = ST.get(key)
         need(isinstance(v, list) and v and all(isinstance(i, str) and i for i in v), f"stages.yaml {key}: a list of names")
-    from engine import effects
     for i in (ST.get("status_eligibility") or []):                        # (f507) each stage named has a function, each function is named
         need(i in effects.STAGES, f"stages.yaml status_eligibility: '{i}' is no stage engine/effects.py can run")
     for i in effects.STAGES:
@@ -2155,6 +2265,15 @@ def allowlist_problems(tables: dict | None = None, handled: dict | None = None, 
         for k in sorted(boss_kinds):
             need(k in used, f"engine/bosses.py _do handles an option kind '{k}' that no kit in bosses.yaml uses")
     # martial maneuvers
+    defer = martial.FORMS.get("defer") or {}
+    for key in ("text", "earned", "whole_turn", "remaining"):
+        need(isinstance(defer.get(key), str) and defer[key].strip(), f"martial.yaml forms.defer: missing {key}")
+    form = martial.FORMS.get("volley") or {}
+    need(form.get("aim") == "zone", "martial.yaml forms.volley: requires a zone aim")
+    need(isinstance(form.get("share"), (int, float)) and 0 < form["share"] <= 1,
+         "martial.yaml forms.volley: damage share must be greater than zero and at most one")
+    need(any(base.is_weapon and base.reach == "ranged" and form.get("weapon") in base.tags for base in items.CATALOG.values()),
+         "martial.yaml forms.volley: requires a ranged weapon tag")
     MT = T.get("martial") or martial.MANEUVERS
     man_keys = H.get("martial") or _read_keys(precise)
     statuses = set((_cb.RULES.get("statuses") or {}))

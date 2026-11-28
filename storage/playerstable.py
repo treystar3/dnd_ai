@@ -20,7 +20,9 @@ from core.models import Character
 KEY = "player"                                         # the row of the small table a save keeps its one player in
 FIRST = Character.model_fields["id"].default           # the save's first character: the one that row has always held
 TABLE = "players"
-# no index: a save holds a party's worth of characters, and the key finds one
+WARRANT_ROWS = """instr(json, '"issued"') > 0 AND CASE WHEN json_valid(json) THEN json_type(json,'$.public_persona') END = 'object'"""
+WARRANT_INDEX = f'CREATE INDEX IF NOT EXISTS players_with_warrants ON "{TABLE}" (character_id) WHERE {WARRANT_ROWS}'
+# (c122) Only characters with public warrants need to be read for the town's patrols.
 STATEMENTS = [f'CREATE TABLE IF NOT EXISTS "{TABLE}" (character_id TEXT PRIMARY KEY, place TEXT NOT NULL, json TEXT NOT NULL)']
 DDL = ";\n".join(STATEMENTS) + ";\n"                   # one text for a new save and for the migration
 
@@ -41,6 +43,9 @@ class RowPlayers:
 
     def __init__(self, store):
         self._store = store
+
+    def other_warrant_heat(self, actor_id: str, alias_prefix: str, town: str, day: int) -> int:
+        return 0
 
     def text(self, who: str = FIRST) -> str | None:
         return self._store._kv_text(KEY) if who == FIRST else None
@@ -63,6 +68,17 @@ class TablePlayers:
     def __init__(self, store):
         self._store = store
 
+    def other_warrant_heat(self, actor_id: str, alias_prefix: str, town: str, day: int) -> int:
+        """(c122) A town's other open warrants, projected directly from the indexed character records."""
+        sql = f"""WITH local AS (
+            SELECT json_extract(json, '$.heat.' || json_quote(? || character_id || '/' || ?)) AS charge
+            FROM "{TABLE}" WHERE {WARRANT_ROWS} AND character_id != ?
+        ) SELECT coalesce(max(json_extract(charge, '$.assessed')), 0) FROM local
+          WHERE json_extract(charge, '$.open') AND json_extract(charge, '$.issued') IS NOT NULL
+            AND (json_extract(charge, '$.day_only') IS NOT 1 OR json_extract(charge, '$.day') >= ?)"""
+        with self._store._lock:
+            return int(self._store._db.execute(sql, (alias_prefix, town, actor_id, day)).fetchone()[0])
+
     def text(self, who: str = FIRST) -> str | None:
         with self._store._lock:
             row = self._store._db.execute(f'SELECT json FROM "{TABLE}" WHERE character_id = ?', (who,)).fetchone()
@@ -78,6 +94,8 @@ class TablePlayers:
 
     def put(self, body: dict, who: str = FIRST) -> None:
         with self._store._lock:
+            if body.get("public_persona") and any(r.get("issued") and r.get("open") for r in body.get("heat", {}).values()):
+                self._store._db.execute(WARRANT_INDEX)
             self._store._db.execute(f'INSERT INTO "{TABLE}" (character_id, place, json) VALUES (?, ?, ?) '
                                     "ON CONFLICT(character_id) DO UPDATE SET place = excluded.place, json = excluded.json",
                                     (who, place_of(body), text_of(body)))

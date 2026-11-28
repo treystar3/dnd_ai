@@ -362,7 +362,7 @@ finally:
 
 
 # ---- 8. the scan: every way onto the page passes the gate (what it cannot see is listed in the docstring)
-SEAM_EMITS = {"text": {"write", "flush_text"}, "panel": {"panel"}, "combat": {"combat_state"}, "home": {"home"}, "creation": {"creation"},
+SEAM_EMITS = {"text": {"write", "flush_text", "_desktop_group"}, "panel": {"panel", "_desktop_group"}, "combat": {"combat_state"}, "home": {"home"}, "creation": {"creation"},
               "status": {"status_block"}, "busy": {"busy"}, "setup_progress": {"setup_progress"}}     # words gated at the door upstream
 NO_WORDS_EVENTS = ("prompt", "side_begin", "side_end", "combat_end", "home_end", "creation_end", "ended")
 NOT_THE_GAMES = {"echo": "the player's own line shown back as typed", "update": "the updater's", "update_progress": "the updater's"}

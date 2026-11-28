@@ -1,0 +1,17 @@
+# (c139) Recovery windows bound whole groups and complete hit details per character.
+view:
+  replay_events: 1024
+  story_groups: 64
+  fight_hits: 4096
+# (c140) A disconnected screen remains reclaimable for a short reconnect.
+lan:
+  invite_seconds: 120
+  challenge_seconds: 30
+  disconnect_seconds: 20
+  resume_seconds: 90
+  idle_tab_seconds: 300
+  tabs: 16
+  challenges: 32
+  grants: 64
+  connections: 20
+  socket_timeout_seconds: 5

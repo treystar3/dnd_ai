@@ -69,7 +69,7 @@ def cases() -> list[dict]:
     for i, (family, ids) in enumerate(sorted(fam.items())):                 # every family, a class and a level each
         add(id=f"family:{family}", cls=classes[i % len(classes)], level=LEVELS[i % len(LEVELS)], creature=ids[0],
             count=1 + i % 2, chooser="abilities" if i % 3 else "attack")
-    mechs = sorted(rules.ENGINE_COMBAT_MECHANICS)
+    mechs = sorted(rules.ENGINE_COMBAT_MECHANICS - {"hunters_mercy"})
     values = {m["id"]: (m.get("values") or [1, 1])[-1] or 1 for m in rules.load_passive_mechanics() if m.get("kind") == "combat"} \
         if hasattr(rules, "load_passive_mechanics") else {}
     if not values:
@@ -95,6 +95,8 @@ def cases() -> list[dict]:
             hires=1 + k % 2, chooser="abilities" if k % 2 else "attack")
     for k, rank in enumerate(("elite", "boss")):                             # the ranks alone
         add(id=f"rank:{rank}", cls="warrior", level=10, creature="troll" if "troll" in world.bestiary else "wolf", rank=rank)
+    add(id="intent:take_quarry_alive", cls="ranger", level=10, creature="wolf", foe_level=1,
+        start_hp=0.01, mechanics={"hunters_mercy": 1}, chooser="take_alive")
     return out
 
 
@@ -118,6 +120,8 @@ def _fighter(f) -> dict:
     #                                     left as an int read 0 live, 0.0 resumed; (f507) statuses, strengths and buffs are views over the rows
     if getattr(f, "boss", None):
         out["boss"] = {k: f.boss.get(k) for k in ("phase", "la", "lr", "stand_used", "fell", "guards")}
+    if f.unconscious_round:
+        out["unconscious_round"] = f.unconscious_round
     return out
 
 
@@ -127,6 +131,28 @@ def _hires(n: int, level: int) -> list[dict]:
              "temper": ["blunt"], "blurb": "a hired hand", "active": True} for i in range(n)]
 
 
+def intent_gift(char, case):
+    if case["chooser"] == "take_alive":
+        from core.models import Passive
+        from core.rules import MECHANICS
+        char.passives.append(Passive(id="mercy", name="A Hunter's Mercy", mechanic="hunters_mercy", tier="light",
+                                     description=MECHANICS["hunters_mercy"].text, value=1))
+
+
+def chosen_intent(fight, case, line):
+    if case["chooser"] == "take_alive":
+        from engine import combat
+        target = fight.enemies()[0]
+        if line == 0:
+            return {"kind": "ability", "ability": "hunters_mercy", "seek": "mercy", "item": combat.plain_name(target.name, counted=True)}
+        return {"kind": "attack", "target": target.id}
+
+
+def player_line(fight, case, line):
+    intent = chosen_intent(fight, case, line)
+    return f"I want to take the {intent['item']} alive." if intent and "seek" in intent else "I fight on"
+
+
 def run_case(game, stub, case: dict, cover: dict) -> dict:
     """One fight, start to end, through the scene. Returns its record."""
     import simlib
@@ -134,6 +160,7 @@ def run_case(game, stub, case: dict, cover: dict) -> dict:
     from scenes import combat_scene as cs
     ws, store = game.scene, game.store
     char, _ = simlib.make_character(case["cls"], random.Random(1000 + case["n"]))
+    intent_gift(char, case)
     char.level = case["level"]
     ws.player.character = char
     ws.player.party = _hires(case["hires"], case["level"])
@@ -162,6 +189,8 @@ def run_case(game, stub, case: dict, cover: dict) -> dict:
         me.max_hp = me.max_hp * case["player_hp"]
         me.hp = me.max_hp
     for m, v in case["mechanics"].items():
+        if any(p.mechanic == m for p in char.passives):
+            continue
         me.legendary[m] = me.legendary.get(m, 0) + v
         me.mech_names.setdefault(m, m.replace("_", " ").title())
     for i, s in enumerate(case["statuses"]):
@@ -179,6 +208,8 @@ def run_case(game, stub, case: dict, cover: dict) -> dict:
         f = ws.combat.fight if ws.combat is not None else fight
         foes_up = [e for e in f.enemies()]
         target = foes_up[0].id if foes_up else ""
+        if intent := chosen_intent(f, case, turn["r"]):
+            return intent
         if case["chooser"] == "abilities" and turn["last"] != "stuck":
             moves = [m for m in (f.player.moves if f.player else []) if getattr(m, "id", "")]
             if moves:
@@ -202,7 +233,7 @@ def run_case(game, stub, case: dict, cover: dict) -> dict:
                 break
             before = fight.round
             streams.begin(seed, base + r + 1, f"round:{r + 1}")
-            ws.turn("I fight on")
+            ws.turn(player_line(ws.combat.fight, case, r))
             fight = live["fight"]
             turn["r"] += 1
             turn["last"] = "stuck" if (ws.combat is not None and ws.combat.fight.round == before) else None

@@ -536,7 +536,7 @@ def on_cast(combat: C.Combat, att: C.Fighter, move: C.Move, echo: bool, cost_pai
 
 
 def after_cast(combat: C.Combat, att: C.Fighter, move: C.Move, target: C.Fighter | None, rng: random.Random,
-               give: list[C.Fighter] | None, echo: bool, cost_paid: float) -> None:
+               give: list[C.Fighter] | None, echo: bool, cost_paid: float, zone: str = "") -> None:
     """The ability has resolved: buffs that last, heals that spread, the leap remembered, and the repeats an echo or a chorus owe."""
     A = C.mechanics(att, combat)
     p = player_of(combat)
@@ -583,14 +583,14 @@ def after_cast(combat: C.Combat, att: C.Fighter, move: C.Move, target: C.Fighter
         return
     if att.counters.pop("echo_now", None):
         at = len(combat.story)                                     # (f763) a repeat is told only when it happened, before what it did
-        if C.act_ability(combat, att, move, target, rng, give=give, echo=True) is None:
+        if C.act_ability(combat, att, move, target, rng, give=give, echo=True, zone=zone) is None:
             C.tell(combat, f"{move.name}, three times running - and the third time it happens twice {tag(att, 'spell_echo')}",
                    at=at)
     if att is p and move.effect == "damage" and att.counters.get("echoes"):
         n = att.counters.pop("echoes")
         at, went = len(combat.story), 0
         for _ in range(n):
-            if combat.enemies() and C.act_ability(combat, att, move, target, rng, give=give, echo=True) is None:
+            if combat.enemies() and C.act_ability(combat, att, move, target, rng, give=give, echo=True, zone=zone) is None:
                 went += 1
         if went:
             C.tell(combat, f"{went} spectral echo{'es' if went != 1 else ''} repeat{'s' if went == 1 else ''} the working "

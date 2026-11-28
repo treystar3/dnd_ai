@@ -86,9 +86,11 @@ ws.player.location = "trading_square"
 # ---- Maren: a line said to her (engine/addressing.py, f840) is hers; an action with her name in it is an action
 mentor.set_stage(ws.player, "hunt")
 check("she is with you on the hunt", ws.mentor_with_you() and ws.mentor_in_town())
-check("'Maren, let's head to the Greywood' sets out for the Greywood", who("Maren, let's head to the Greywood") == "mentor_hunt" and MOVES == ["greywood"], (MOVES, TALKED))
+PLAN[:] = [A(kind="move", destination="greywood")]
+check("'Maren, let's head to the Greywood' reaches the reader (f865), and its move is the one that walks", who("Maren, let's head to the Greywood") == "interpret" and MOVES == ["greywood"], (MOVES, TALKED))
+PLAN[:] = [A(kind="look")]
 check("'let's go to the market first' is not the hunt", who("Let's go to the market first") == "interpret" and not MOVES, MOVES)
-check("'I'm ready, let's go' is the hunt", who("I'm ready, let's go") == "mentor_hunt" and MOVES == ["greywood"])
+check("'I'm ready, let's go' reaches the reader and walks no one (f865)", who("I'm ready, let's go") == "interpret" and not MOVES, MOVES)
 check("'you saved my ass back there, maren, thank you' is said to her", who("you saved my ass back there, maren, thank you") == "mentor_named" and TALKED)
 check("'...back there maren, thank you', her name with no comma, is no call to her as engine/addressing.py reads one: the reader's",
       who("you saved my ass back there maren, thank you") == "interpret" and not TALKED)

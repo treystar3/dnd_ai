@@ -175,10 +175,12 @@ def get(store, ref: str) -> Entity | None:
     return store.load_entity(ref)
 
 
-def begin(store, kind: str, ref: str, name: str, minute: int, **fields) -> Entity:
+def begin(store, kind: str, ref: str, name: str, minute: int, *, initial: str = "", **fields) -> Entity:
     """A new entity in its kind's first state, published."""
     spec = L[kind]
-    e = Entity(ref=ref, kind=kind, name=name, state=spec["start"], since=minute, **fields)
+    if initial and initial != spec["start"] and initial not in spec.get("other_starts", ()):
+        raise ValueError(f"a {kind} cannot begin {initial}")
+    e = Entity(ref=ref, kind=kind, name=name, state=initial or spec["start"], since=minute, **fields)
     e.history = [[minute, "", e.state, fields.get("data", {}).get("how", "")]]
     store.save_entity(e)
     _publish(e, "", e.state, minute, "")
@@ -225,6 +227,9 @@ def problems() -> list[str]:
         states = set(spec.get("states") or [])
         if spec.get("start") not in states:
             bad.append(f"lifecycles.yaml {kind}: start '{spec.get('start')}' is not one of its states")
+        for initial in spec.get("other_starts", ()):
+            if initial not in states or initial in spec.get("final", ()):
+                bad.append(f"lifecycles.yaml {kind}: cannot begin in '{initial}'")
         for a, tos in (spec.get("moves") or {}).items():
             for b in [a] + list(tos):
                 if b not in states:

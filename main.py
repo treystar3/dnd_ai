@@ -15,6 +15,7 @@ Type 'quit' to save and exit.
 
 import argparse
 import sys
+from contextlib import nullcontext
 
 import os
 
@@ -28,8 +29,6 @@ from engine import actor
 from engine.session import CampaignSession
 from npc.traits import load_traits
 from scenes.goddess import ThresholdScene
-from storage.campaign import PlayerState, SaveRefused
-from storage import saves
 from ui import console
 from llm.errors import Cancelled, LLMError                     # (f514) from the module that imports no model client
 from world.loader import WorldError, authored
@@ -51,6 +50,7 @@ def options(argv=None):
     parser.add_argument("--new", action="store_true", help="start a new game")
     parser.add_argument("--debug", action="store_true", help="show engine decisions")
     parser.add_argument("--gui", action="store_true", help="play in a window instead of the terminal")
+    parser.add_argument("--phone-trial", action="store_true", help="open the window with separate home Wi-Fi trial campaigns")
     parser.add_argument("--terminal", action="store_true", help="play in the terminal (the built app opens a window by default)")
     parser.add_argument("--check", action="store_true", help="check the data and the window's files, write logs/selfcheck.log and exit: 0 when all is well")
     args = parser.parse_args(argv)
@@ -64,13 +64,20 @@ def main():
     if args.check:                                     # (f775) the build's check: nothing started, nothing locked, the answer its exit code
         from core import selfcheck
         sys.exit(selfcheck.run(say=console.out))
+    if args.phone_trial:
+        from ui.gui.phone_profile import profile_dir
+        trial_profile = profile_dir()
+        # (c140) The home page and every campaign it opens must see the trial library from the first storage import.
+        os.environ["MERAVIA_SAVES"] = str(trial_profile / "trials")
+        paths.TRIAL_LOGS = trial_profile / "logs"
+        args.gui = True
     import atexit
     from engine import turnlog
     atexit.register(turnlog.write_session_stats)   # and the session leaves its one line in logs/sessions.jsonl
     try:
         if args.gui or (paths.FROZEN and not args.terminal):
             from ui import gui
-            gui.launch(lambda bridge: guarded(lambda: play(args), bridge), title=config.GAME_TITLE)
+            gui.launch(lambda bridge: guarded(lambda: play(args, bridge), bridge), title=config.GAME_TITLE)
         else:
             guarded(lambda: play(args), None)
     finally:
@@ -80,8 +87,10 @@ def main():
             runtime.stop_for_game()                    # (f522) ...or the one started before the page (the dormant case)
 
 
-def play(args):
+def play(args, bridge=None):
     from llm.gateway import trim_log
+    from storage import saves
+    from storage.campaign import PlayerState, SaveRefused
     trim_log()
 
     screen = None
@@ -189,10 +198,19 @@ def play(args):
         scene = session.scene(catalog, player)
         if config.RECORD:                              # (f440) this session, kept so the real turn can replay it (tools/rerun.py)
             session.record()
+        phone_host = getattr(bridge, "phone_host", None)
         try:
-            scene.run()
+            if phone_host is not None:
+                from ui.gui.phone_profile import register_trial
+                register_trial(store, phone_host.profile)
+            with bridge.campaign(name, scene.acting, outcomes=store.input_outcomes) if bridge is not None else nullcontext():
+                scene.run()
         finally:
-            session.close()                            # the recorder, the background work, the database (written through as it goes;
+            try:
+                if phone_host is not None:
+                    phone_host.disable()
+            finally:
+                session.close()                        # the recorder, the background work, the database (written through as it goes;
                                                        # closing folds the write-ahead log in) and every binding this campaign set
             saves.touch(name)                          # (f672) the Continue card's "played" is when it was last played, not opened
         if getattr(scene, "to_menu", False):

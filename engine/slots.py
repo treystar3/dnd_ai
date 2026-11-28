@@ -53,13 +53,13 @@ def _ready(character, minute: int | None) -> tuple:
 
 def _word(slot: str, me, moves: list) -> str | None:
     """The first ability that the slot allows (resource, use in a fight, what its effect can be aimed at) and the fight would take."""
-    from engine import combat
+    from engine import combat, martial
     want = S[slot]
     aim = want.get("aim")
     for m, a in moves:
         if m.resource not in want["resource"] or getattr(a.context, "value", a.context) not in want["in_fight"]:
             continue
-        if aim and m.effect not in AIMS[aim]:
+        if aim and (m.effect not in AIMS[aim] or martial.ground_aim(m)):
             continue
         if combat.refusal(None, me, m, give=[me] if aim == "self" else None) is None:
             return a.name

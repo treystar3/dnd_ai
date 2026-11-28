@@ -18,8 +18,28 @@ tags:
 per_place: 6          # unowned things the world made at one place before the oldest unremarked goes
 carried_most: 4       # things carried that are no item of the pack, per character
 fade_days: 30         # an unowned thing nobody touched lies this long, then is gone
+marker_relations: false   # (c151) Scoped placement and examination of a deliberate landmark.
+marker_text:
+  absent_anchor: "You cannot pick out that landmark here."
+  absent_item: "You have nothing here that answers that description."
+  ambiguous: "You cannot tell which object to use."
+  immovable: "You cannot move it into position."
+  full: "You cannot leave another marker here."
+  failed: "It does not stay where you tried to put it."
+  placed: "You leave {name} {position}."
+  visible: "{name} rests {position}."
+  yours: "{name} rests {position}, where you left it."
+  none: "You find no such marker here."
+  unconfirmed: "Nothing is moved."
+marker_words:
+  place: [set, stand, place, lay, put, leave, balance, position, move, prop]
+  relations: [beside, next to, alongside, against, beneath, underneath, under, behind, atop, on top of, near]
+  postures: [upright, on edge, on its edge, on end, on its side, flat, face down, face up]
+  fixtures: [fissure, cleft, crack, gap, opening, arch, hollow, tree, stump, wall, gate, bridge, post, well, rock, burrow, pool, stream, doorway, entrance, pillar, shelf, ridge]
 # (f839) the words after which a name says what its thing is of, from or for ("a breastplate of steel"): its head is the word before
 name_joins: ["of", "from", "for", "to", "with", "in", "on", "at", "by", "under", "behind", "beside", "near", "without"]
 # (f839) words that only hold or count a thing ("a pair of boots" is boots): a container or a quantity, nothing else
 name_measures: [handful, jar, bottle, pair, suit, set, cup, piece, bit, coil, length, bundle, roll, sack, pouch, flask, cask, keg, barrel,
                 crate, bag, basket, mug, bowl, loaf, measure, string, bunch, heap, pile, stack, sheaf, dozen, pinch, vial]
+# (c102) Measures that also name a vessel, in addition to the container tags above.
+name_vessels: [bottle, cup, pouch, flask, cask, keg, mug, bowl, vial]

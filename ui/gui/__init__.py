@@ -16,6 +16,7 @@ def launch(game, title: str = "Meravia") -> None:
     bridge.install()
     bridge.pinned = server.load_prefs()["pinned"]
     srv = server.make_server(bridge)
+    bridge.phone_host = srv.phone
     server.serve(srv)
 
     def run_game():
@@ -41,6 +42,7 @@ def launch(game, title: str = "Meravia") -> None:
         bridge.close()
         t.join(timeout=10)
         srv.shutdown()
+        srv.server_close()
         bridge.uninstall()
 
 

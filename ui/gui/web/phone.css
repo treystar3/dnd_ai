@@ -1,0 +1,22 @@
+:root { color-scheme: dark; font: 1rem/1.5 Georgia, serif; color: #ede2ca; background: #191713; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0 auto; max-width: 45rem; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; border-bottom: 1px solid #4e4435; }
+h1 { margin: 0; font-size: 1.3rem; font-weight: normal; }
+#where, #status { color: #c8ba9f; font: .88rem/1.5 system-ui, sans-serif; }
+#connection { padding: 1rem; }
+#game { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#reading { overflow-y: auto; flex: 1; padding: 0 1rem 1rem; overflow-wrap: anywhere; }
+#story p, #panes p, #fighters, #results p { white-space: pre-wrap; }
+.echo { color: #ceb788; font-style: italic; }
+details { border-top: 1px solid #4e4435; padding: .5rem 0; }
+summary { cursor: pointer; padding: .3rem 0; }
+button, input { font: inherit; border: 1px solid #695d46; border-radius: .35rem; }
+button { color: #201a10; background: #d5bd88; min-height: 2.75rem; padding: .45rem 1rem; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+form { display: flex; gap: .5rem; border-top: 1px solid #4e4435; padding: .65rem 1rem max(.65rem, env(safe-area-inset-bottom)); }
+#feedback { padding: .25rem 1rem; }
+input { width: 0; min-width: 0; flex: 1; color: #f7eddc; background: #262219; padding: .5rem .65rem; }
+:focus-visible { outline: 2px solid #eed397; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }

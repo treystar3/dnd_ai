@@ -224,10 +224,40 @@ def plan(interp, offers: dict, minimum: int, rng: random.Random | None = None) -
     assign_expressions(slots, rng)
     assign_forms(slots, rng)
     assign_martial(slots, list(interp.families or []), rng)
+    assign_specialties(slots, interp, rng)
+    for s in slots:
+        resource = field.F["functions"].get(s["field_use"], {}).get("resource")
+        if resource:
+            s["resource"] = resource
     rng.shuffle(slots)
     for n, s in enumerate(slots, 1):
         s["n"] = n
     return slots
+
+
+def assign_specialties(slots, interp, rng):
+    import re
+    if not fighter(interp):
+        return
+    families = set(interp.families or [])
+    words = set(re.findall(r"[a-z]+", " ".join([interp.combat_identity, interp.custom_class, *interp.themes]).lower()))
+    for form, rule in P["specialties"].items():
+        if not (families.intersection(rule["families"]) or words.intersection(rule["themes"])):
+            continue
+        if rule["reach"] in forbidden_reach(interp) or rng.random() >= rule["chance"]:
+            continue
+        candidates = [s for s in slots if s["effect"] == "damage" and s["resource"] == "stamina"
+                      and not (s["channel"] or s["shape"] or s["rider"] or s["element"] or s["field_use"])
+                      and s["martial_form"] not in ("flurry", "sweep") and s["martial_form"] not in P["specialties"]]
+        if rule["effect"] != "damage" and sum(s["effect"] == "damage" for s in slots) <= P["min_damage"]:
+            continue
+        if not candidates:
+            continue
+        spare = [s for s in candidates if not s["maneuver"]]
+        if not spare and sum(bool(s["maneuver"] or s["rider"] or s["expressions"]) for s in slots if s["effect"] in ("damage", "control")) <= AT.T["need"]["riders"]:
+            continue
+        chosen = rng.choice(spare or candidates)
+        chosen.update(_base(), martial_form=form, effect=rule["effect"], tier=rule["tier"], reach=rule["reach"])
 
 
 def buff_resources(slots: list[dict]) -> None:
@@ -599,6 +629,9 @@ def pick_moves(families, n: int, rng: random.Random, skip=()) -> list[str]:
 
 def mechanic_text(s: dict) -> str:
     """What this slot does, in the words the model needs to write for it."""
+    if s.get("martial_form") in P["specialties"]:
+        from engine import martial
+        return martial.form_text(s["martial_form"])
     E = P["effects"]
     eff = s["effect"]
     parts = []
@@ -679,7 +712,7 @@ def writing_note(s: dict) -> str:
         n = AT.SHAPES[sh]["parts"]
         notes.append(f"SEVERAL strikes ({n} quick hits) - name and describe it as a flurry, volley or series of strikes, to suit the class "
                      f"({AT.SHAPES[sh]['hint']})")
-    elif s["effect"] == "damage" and not (sh in SINGLE_HIT_OK) and s["reach"] != "area" and s.get("martial_form") not in ("flurry", "sweep"):
+    elif s["effect"] == "damage" and not (sh in SINGLE_HIT_OK) and s["reach"] != "area" and s.get("martial_form") not in ("flurry", "sweep", "volley"):
         notes.append("ONE blow at ONE target - do not describe several hits")
     if sh and sh in P["depict"]:
         notes.append(P["depict"][sh])
@@ -751,7 +784,7 @@ def text_problem(s: dict, name: str, description: str) -> str:
     if s["effect"] == "damage" and s.get("martial_form") == "flurry":
         if not (any(w in text for w in STRICT_MULTI) or any(w in text for w in PLURAL_HITS)):
             return f"'{name}' must read as SEVERAL strikes (it is a flurry of {s.get('hits', 2)} hits) - name and describe a flurry or combination"
-    elif s["effect"] == "damage" and s["reach"] != "area" and sh not in SINGLE_HIT_OK and s.get("martial_form") != "sweep":
+    elif s["effect"] == "damage" and s["reach"] != "area" and sh not in SINGLE_HIT_OK and s.get("martial_form") not in ("sweep", "volley"):
         multi_words = any(w in text for w in STRICT_MULTI)
         if sh and AT.SHAPES[sh].get("multi"):
             if not (multi_words or any(w in text for w in PLURAL_HITS)):

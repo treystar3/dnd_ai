@@ -203,11 +203,12 @@ class Bench:
         self.plan: list = []
         self.base_actives = list(ws.player.character.actives)
         if not live:
-            from llm.contracts import ActionIntent, ActionPlan
+            from llm.contracts import ActionPlan
 
             def read(text, hint=""):                      # offline: the case's plan, through the same contract the model's reading goes through
-                plan = ActionPlan(actions=[ActionIntent(**dict(p)) for p in self.plan])
-                ws.dropped_steps = [(a.summary or a.kind).strip() for a in plan.dropped]
+                plan = ActionPlan.model_validate({"actions": self.plan}, context={"player_line": text})
+                ws.dropped_steps = plan.dropped_words
+                ws.line_text = plan.kept_input
                 return plan.actions
             ws.interpret = read
 

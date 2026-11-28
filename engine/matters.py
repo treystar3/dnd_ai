@@ -335,7 +335,7 @@ def _send_someone(ws, state: dict, th: dict) -> bool:
     from engine import retrieval
     S = D["summons"]
     town = _town(ws.world, ws.player.location)
-    rep = ws.player.reputation.get(town, 0)
+    rep = ws.player_of(ws.acting).reputation.get(ws.standing_account(town), 0)
     if th.get("summons_force"):
         rep = max(rep, S["known_by_all"])                  # (f359) the town answers the stranger's deeds whatever it thinks of them
     if rep < S["reputation"]:

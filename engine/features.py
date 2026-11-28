@@ -15,6 +15,7 @@ import random
 import re
 from pathlib import Path
 
+import config
 import yaml
 from core import yamlio
 
@@ -22,6 +23,16 @@ ROOT = Path(__file__).resolve().parent.parent
 F = yamlio.safe_load((ROOT / "data" / "rules" / "features.yaml").read_text(encoding="utf-8"))
 KIND_OF: dict[str, str] = {w: k for k, spec in F["kinds"].items() for w in spec["words"]}
 PLAIN = set(F["plain"])
+VERBAL_HEADS = set(F["verbal_heads"])
+_HEADS = "|".join(re.escape(word) for word in sorted(KIND_OF, key=len, reverse=True))
+_MENTION = re.compile(rf"\b(?=(?P<article>(?:the|an?)\s+)?(?P<name>(?:[a-z][a-z'-]*[ \t]+){{1,2}}?(?P<head>{_HEADS}))\b)", re.I)
+_PLACE_GOVERNOR = re.compile(r"\b(?:at|by|on|in|inside|into|across|along|around|behind|beside|beyond|past|through|towards?|under|beneath|"
+                             r"above|below|over|near|between|from|to|cross(?:ed)?|enter(?:ed)?|reach(?:ed)?|notice[ds]?|discover(?:ed)?)\s+$", re.I)
+_AFTER_NOUN = set(("above across after against ahead along among and around as at before behind below beneath beside between beyond "
+                   "by down from here in inside into near next of on or out outside over past that there through to toward towards under "
+                   "until up upon when where which while with within").split())
+_PLACE_PREDICATE = re.compile(r"(?:are|is|was|were|has|have|had|can|could|may|might|will|would|stood|lay|rose|ran|led|fed|"
+                              r"(?:stand|lie|rise|run|lead|feed|wind|flow|open|join|pour|tumble|spill|roar|thunder|sparkle|gleam)s?)\Z")
 STOP = {"the", "a", "an", "of", "to", "in", "into", "at", "on", "by", "from", "and", "toward", "towards", "back", "over", "through",
         "go", "walk", "head", "move", "darkest", "deepest", "furthest", "far", "pocket", "end", "edge", "threshold", "mouth", "part",
         "corner", "this", "that", "there", "here", "its", "their", "with", "where", "which", "some", "other", "you", "your", "we", "our"}
@@ -66,6 +77,91 @@ def here(store, place_id: str) -> list:
 
 def depth(e) -> int:
     return int(e.data.get("depth", 0))
+
+
+def observation(entity, actor_id: str) -> dict | None:
+    """The actor's own inspection of this physical source, including exactly what they read."""
+    return (entity.data.get("observations") or {}).get(actor_id)
+
+
+def tracks_observations(entity) -> bool:
+    # (c157) An enrolled source keeps its readers separate if the pilot is switched off.
+    return config.INVESTIGATION_EVIDENCE or "observations" in entity.data
+
+
+def can_observe(entity, actor_id: str) -> bool:
+    if not entity.data.get("clue") or "confidence_source" in entity.data:
+        return False
+    if tracks_observations(entity):
+        return observation(entity, actor_id) is None
+    return not entity.data.get("read")
+
+
+def can_read(entity, actor_id: str) -> bool:
+    """An enrolled clue can be inspected again without another discovery."""
+    if "confidence_source" in entity.data:
+        return False
+    return can_observe(entity, actor_id) or bool(entity.data.get("clue") and observation(entity, actor_id))
+
+
+def record_of(source, record) -> bool:
+    """Both ends of a witness's permission must identify the same physical record."""
+    if not source or not record or source.kind != "feature" or record.kind != "feature" or record.state in ("unseen", "gone"):
+        return False
+    issuer = source.data.get("interview_contact")
+    terms = source.data.get("confidence")
+    account = record.data.get("private_account")
+    return bool(source.ref != record.ref and isinstance(issuer, str) and issuer.strip() and record.name.strip()
+                and isinstance(terms, dict) and terms.get("record_ref") == record.ref
+                and record.data.get("confidence_source") == source.ref and record.data.get("account_by") == issuer
+                and isinstance(account, str) and account.strip() and not record.data.get("clue"))
+
+
+def has_record_access(row, contact, record_ref, minute):
+    grant = row.get("record_access")
+    return bool(record_ref and isinstance(grant, dict) and grant.get("contact") == contact
+                and grant.get("record_ref") == record_ref and type(grant.get("minute")) is int
+                and 0 <= grant["minute"] <= minute)
+
+
+def account_line(reading: dict) -> str:
+    return f"{reading['by']}: {reading['text']}"
+
+
+def clue_target(entity, seek: str, local_search, clue_names) -> str:
+    """Distinguish a general search here from an inspection of something this particular feature holds."""
+    from engine.relevance import stem
+
+    def terms(text):
+        # (c157) Plural action nouns such as carvings carry two endings.
+        return {stem(stem(w)) for w in re.findall(r"[a-z]+", text.lower()) if w not in STOP}
+
+    target = terms(seek)
+    nearby = terms(" ".join(local_search))
+    if seek.strip().lower() in local_search or (target and target <= nearby):
+        return "spot"
+    source = " ".join([entity.name, entity.data.get("what", ""), entity.data.get("clue", ""), *entity.data.get("tags", []),
+                       *F["kinds"]["marks"]["words"], *clue_names])
+    return "clue" if target and target <= terms(source) | nearby else ""
+
+
+def journal_clues(store, actor_id: str, minute: int):
+    """A legacy journal belonged to the original save slot. Its undated entries cannot prove who inspected them."""
+    from storage.playerstable import FIRST
+    primary_id = None
+    for entity in store.find_entities(kind="feature"):
+        if "confidence_source" in entity.data or "readings" in entity.data:
+            if saved := entity.data.get("readings", {}).get(actor_id):
+                # (c158) The attribution, name, place and words are those the reader actually saw.
+                yield entity.model_copy(update={"name": saved["name"], "place": saved["place"]}), account_line(saved)
+            continue
+        if acquired := observation(entity, actor_id):
+            yield entity, acquired["text"]
+        elif entity.data.get("read") and entity.data.get("clue"):
+            if primary_id is None:
+                primary_id = store.load_player(FIRST).character.id
+            if actor_id == primary_id:
+                yield entity, entity.data["clue"].replace("{low_tide}", low_tide_text(minute))
 
 
 # ---------- the tide
@@ -284,6 +380,33 @@ def named_part(phrase: str) -> tuple[str, str] | None:
     return None
 
 
+def narrated_parts(passage: str):
+    """(c109) A destination phrase has a known role; a word embedded in a sentence needs evidence it heads a place name."""
+    end = 0
+    for match in _MENTION.finditer(passage):
+        if match.start() < end:
+            continue
+        phrase = match["name"]
+        proper = all(word[0].isupper() for word in phrase.split())
+        if not match["article"] and not proper:
+            continue
+        named = named_part(phrase)
+        if not named or named[0] != "the " + phrase.lower():
+            continue
+        if match["head"].lower() in VERBAL_HEADS and not proper:
+            tail = passage[match.end("name"):match.end("name") + 40]
+            following = re.match(r"[ \t]+([a-zA-Z'-]+)", tail)
+            after = following[1].lower() if following else ""
+            if not _PLACE_PREDICATE.fullmatch(after):
+                if after and after not in _AFTER_NOUN:
+                    continue
+                governed = _PLACE_GOVERNOR.search(passage[max(0, match.start() - 20):match.start()])
+                if not governed and phrase.lower().rsplit(" ", 1)[0] not in F["looks"].get(named[1], []):
+                    continue
+        end = match.end("name")
+        yield named
+
+
 def find(ws, phrase: str, place_id: str = ""):
     """The part of this place a phrase means, or None: by the words of its name, its kind's words breaking ties."""
     place_id = place_id or ws.player.location
@@ -338,9 +461,30 @@ def offered(ws, place_id: str) -> list:
     return [e for e in here(ws.store, place_id) if e.state != "unseen"]
 
 
-def candidates(ws) -> list[tuple[str, str]]:
+def candidates(ws, parts=None) -> list[tuple[str, str]]:
     """(ref, label) of the parts of this place the player could go to, for the interpreter's PLACES."""
-    return [(e.ref, f"{e.name} (a part of {ws.place.name})") for e in offered(ws, ws.player.location)]
+    if parts is None:
+        parts = offered(ws, ws.player_of(ws.acting).location)
+    return [(e.ref, f"{e.name} (a part of {ws.place.name})") for e in parts]
+
+
+def reader_position(ws, actor_id, parts):
+    """(c160) The character's present footing and personal leave, independent of any earlier account."""
+    player = ws.player_of(actor_id)
+    spot = next((p.name for p in parts if p.ref == player.spot), "")
+    permissions = None
+    for record in parts:
+        ref = record.data.get("confidence_source")
+        if not isinstance(ref, str) or not ref:
+            continue
+        source = ws.store.load_entity(ref)
+        if record_of(source, record):
+            if permissions is None:
+                permissions = []
+            holder = source.data["interview_contact"]
+            if has_record_access(observation(source, actor_id) or {}, holder, record.ref, ws.minutes) and ws.store.npc_exists(holder):
+                permissions.append(record.name)
+    return spot, permissions
 
 
 def resolve(ws, ref: str, place_id: str):
@@ -362,7 +506,7 @@ def resolve(ws, ref: str, place_id: str):
 
 
 def problems(world) -> list[str]:
-    bad = []
+    bad = [f"features.yaml verbal_heads: unknown feature word {word}" for word in sorted(VERBAL_HEADS - KIND_OF.keys())]
     for k, spec in F["becomes"].items():
         for u in spec.get("undoes", []):
             if u not in F["becomes"]:
@@ -386,6 +530,9 @@ def problems(world) -> list[str]:
     for p in world.places.values():
         ids = {s.get("id") for s in p.features}
         for s in p.features:
+            for other, flags in s.get("walls", {}).items():
+                if other == s.get("id") or other not in ids or not isinstance(flags, dict) or set(flags) - {"warded"} or not isinstance(flags.get("warded", False), bool):
+                    bad.append(f"places.yaml {p.id}: invalid shared wall at {s.get('id')} toward {other}")
             if s.get("kind") not in F["kinds"]:
                 bad.append(f"places.yaml {p.id}: part '{s.get('id')}' has no known kind ({s.get('kind')})")
             for l in s.get("links", []):
@@ -396,4 +543,9 @@ def problems(world) -> list[str]:
                     bad.append(f"places.yaml {p.id}: part '{s.get('id')}' starts '{k}', which features.yaml becomes does not list")
             if s.get("open") not in (None, "low_tide"):
                 bad.append(f"places.yaml {p.id}: part '{s.get('id')}' opens at '{s.get('open')}', which the engine does not know")
+    rule = F.get("chalk_door", {})
+    if any(type(rule.get(k)) is not int or rule[k] < 1 for k in ("minutes", "cap")):
+        bad.append("features.yaml chalk_door: minutes and cap must be positive whole numbers")
+    if any(p.exterior_wall and not p.parent for p in world.places.values()):
+        bad.append("places.yaml: an exterior wall needs an adjoining parent place")
     return bad

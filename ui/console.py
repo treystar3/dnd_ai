@@ -127,10 +127,14 @@ class Channel:
 class Stdout(Channel):
     """Whatever sys.stdout is when the line is written (the window swaps it in), in the built-in print's own pieces."""
 
+    collect = None   # (c139) Only a print through this channel can join its screen's character view.
+
     def write(self, text: str, end: str = "\n") -> None:
         self.emit((text,), " ", end, False)
 
     def emit(self, args: tuple, sep: str, end: str, flush: bool) -> None:
+        if self.collect is not None and self.collect(sep.join(str(a) for a in args) + end):
+            return
         builtins.print(*args, sep=sep, end=end, flush=flush)
 
 
@@ -196,7 +200,7 @@ HANDLES_OF = {
     "panel:gear": frozenset({"slot", "uid", "rarity"}),
     "panel:inventory": frozenset({"use", "rarity"}),
     "panel:stash": frozenset({"use", "rarity"}),
-    "panel:character": frozenset({"key", "rarity"}),
+    "panel:character": frozenset({"key", "rarity", "token"}),
     "panel:map": frozenset({"id", "a", "b", "here"}),
     "panel:board": frozenset({"id", "npc"}),
     "panel:places": frozenset({"id", "here"}),
@@ -458,6 +462,21 @@ def note(message: str) -> None:
         print(f"\n[{message}]")
 
 
+def action_result(message: str | None = None, *, facts: dict | None = None) -> None:
+    """(c138) An action's own result can follow its character, including an update shown only by a pane."""
+    from engine import operation
+    op = operation.current()
+    if message is not None:
+        mark = len(op.held) if op is not None else 0
+        note(message)
+        if op is not None and len(op.held) > mark:
+            name, args, _ = op.held[mark]
+            if name == "note":
+                op.result_note = args[0]
+    if op is not None and facts:
+        op.result_facts = facts
+
+
 @_out
 def ledger(message: str) -> None:
     """(f325) A mechanical fact - coins, a contract's state, a thing taken, a check's result - kept out of the story's column. The terminal
@@ -498,6 +517,8 @@ def ability_kind(a) -> str:
     """What kind of ability it is, in a word or two (f262): a Spell or a Technique for an attack, a Channeled strike for both at once,
     and the effect's own name for the rest."""
     mana = a.resource.value == "mana"
+    if getattr(a, "martial_form", "") == "defer":
+        return "Technique"
     if a.effect.value == "damage":
         return "Channeled strike" if a.channel else ("Spell" if mana else "Technique")
     if a.effect.value in ("control", "healing"):
@@ -518,6 +539,8 @@ def _ability_facts(a, level: int, rank: bool = True) -> list[str]:
     if a.effect.value == "buff":
         from engine import spells
         price = spells.buff_mana(level)               # (f400) a buff: no tier, a flat cost by the rank the level allows
+    if getattr(a, "martial_form", "") == "defer":
+        price = 0
     if a.shape == "overcharge":
         price = round(price * at.SHAPES["overcharge"]["cost"])
     body = 0
@@ -549,8 +572,11 @@ def _ability_facts(a, level: int, rank: bool = True) -> list[str]:
         from engine import spells
         facts.append(f"rank {spells.numeral(a.rank)} {spells.form_label(a)}" if rank else spells.form_label(a))
     elif a.effect.value == "damage":                  # (f262) how hard it hits, against what it scales from
-        pct = round((a.power or COMBAT["damage"]["multiplier"][a.tier.value]) * 100)
-        facts.append(f"deals {pct}% of {'spell' if a.resource.value == 'mana' and not a.channel else 'weapon'} damage as {damage_kind(a)} damage")
+        from engine import martial
+        area = martial.ground_aim(a)
+        share = martial.FORMS[a.martial_form]["share"] if area else 1
+        pct = round((a.power or COMBAT["damage"]["multiplier"][a.tier.value]) * 100 * share)
+        facts.append(f"deals {pct}% of {'spell' if a.resource.value == 'mana' and not a.channel else 'weapon'} damage as {damage_kind(a)} damage" + (" per target" if area else ""))
     facts.append(CONTEXT_WORD[a.context.value])
     return facts
 
@@ -571,8 +597,21 @@ def ability_tip(a, level: int = 1, rank: bool = True) -> list[list[str]]:
     return out
 
 
+DISGUISE_COMMAND = "#disguise <worn slot> as <name>"
+QUARRY_TIP = 'Try “Mark the guard as my quarry” or “Which way is my quarry?”'
+MERCY_TIP = 'Try “Mark the guard as my quarry” and “Take my quarry alive.”'
+
+
 def passive_tip(p) -> list[list[str]]:
-    return [["h", p.name], ["", p.effect_text()], ["dim", p.description]]
+    from engine import public_identity
+    tip = [["h", p.name], ["", p.effect_text()], ["dim", p.description]]
+    if p.mechanic == public_identity.KEY:
+        tip.append(["", DISGUISE_COMMAND])
+    if p.mechanic == "know_your_quarry":
+        tip.append(["", QUARRY_TIP])
+    if p.mechanic == "hunters_mercy":
+        tip.append(["", MERCY_TIP])
+    return tip
 
 
 def ability_lines(a, level: int = 1, index: int | None = None, indent: int = 2, rank: bool = True) -> list[str]:
@@ -699,7 +738,7 @@ EQUIP_MARK = "@@EQUIPMENT@@"
 
 
 @_out
-def show_player_block(character, location_name: str, time_label: str, vitals: list[tuple[str, int, int]]) -> None:
+def show_player_block(character, location_name: str, time_label: str, vitals: list[tuple[str, int, int]], *, quarry=None, actions=None) -> None:
     c = character
     print("\n" + "═" * min(width(), 92))
     print(f"  {told(c.name).upper()} · {told(c.custom_class)} ({c.archetype.value}) · Level {c.level}")
@@ -724,6 +763,8 @@ def show_player_block(character, location_name: str, time_label: str, vitals: li
     from engine import loadout
     brought = {a.id for a in loadout.prepared(c)}
     windowed = panel("character", {"attrs": attrs, "points": c.unspent_points, "extra": extra,
+                                   **({"actions": actions} if actions else {}),
+                                   **({"quarry": quarry} if quarry is not None else {}),
                                    "abilities": [{"name": a.name + ("" if a.id in brought else " (in book)"), "tip": ability_tip(a, c.level),
                                                   "brought": a.id in brought} for a in c.actives],
                                    "passives": [{"name": p.name, "tip": passive_tip(p)} for p in c.passives],
@@ -775,9 +816,16 @@ def show_player_block(character, location_name: str, time_label: str, vitals: li
             print()
 
         _section("PASSIVES")
+        from engine import public_identity
         for p in c.passives:
             print(f"  ◆ {told(p.name)} - {told(p.effect_text())}")
             print(textwrap.fill(told(p.description), width(), initial_indent="    ", subsequent_indent="    "))
+            if p.mechanic == public_identity.KEY:
+                print("    " + DISGUISE_COMMAND)
+            if p.mechanic == "know_your_quarry":
+                print("    " + (f"Quarry · {quarry['bearing']}. " if quarry and quarry["bearing"] else "") + QUARRY_TIP)
+            if p.mechanic == "hunters_mercy":
+                print("    " + ("Taking this quarry alive. " if quarry and quarry.get("take_alive") else "") + MERCY_TIP)
 
     print("═" * min(width(), 92))
 

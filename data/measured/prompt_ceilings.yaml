@@ -13,15 +13,15 @@
 source: 'the baseline night and the goldens: the post-D night pending'
 round_to: 500
 ceilings:
-  npc_conversation: {chars: 36500, from: the baseline night's p95 36345; stub_party's largest 17198}
-  npc_parting: {chars: 2000, from: stub_short's largest 1574}
+  npc_conversation: {chars: 36500, from: the baseline night's p95 36345; stub_party's largest 16491}
+  npc_parting: {chars: 2500, from: stub_short's largest 2409}
   npc_profile: {chars: 3000, from: the baseline night's p95 2774; stub_short's largest 2485}
-  dialogue_frame: {chars: 11000, from: the baseline night's p95 10715; stub_party's largest 8330}
+  dialogue_frame: {chars: 11000, from: the baseline night's p95 10715; stub_party's largest 8145}
   work_offer_read: {chars: 1000, from: the baseline night's p95 780}
-  hire_chat: {chars: 16500, from: the baseline night's p95 16275; stub_party's largest 12239}
+  hire_chat: {chars: 16500, from: the baseline night's p95 16275; stub_party's largest 11735}
   canon_extract: {chars: 4000, from: the baseline night's p95 3998; stub_party's largest 3058}
   canon_check: {chars: 1000, from: the baseline night's p95 853}
-  exchange: {chars: 15500, from: the baseline night's p95 15039; stub_party's largest 13250}
+  exchange: {chars: 15500, from: the baseline night's p95 15039; stub_party's largest 13719}
   overheard: {chars: 1500, from: the baseline night's p95 1326; stub_party's largest 1175}
   mentor_chat: {chars: 11500, from: the fixture brief (tools/sim/closing_490_test.py) 11204}
 closing:

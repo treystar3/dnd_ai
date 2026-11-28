@@ -8,7 +8,7 @@ logs/crash.log with the line and the place (engine/crashlog.py). main.py writes 
 smaller things the same logs showed: a stage direction in brackets taken out of a line (engine/hygiene.py unstage), a trade's doing bound
 to the kind of place it belongs to (doings.yaml `at`: no furrow walked in the town square), and attacking a creature that lives here but
 is not in view goes looking for it instead of "There's nothing here to fight"."""
-import json, random, re, shutil, sys, types
+import json, random, re, sys, types
 from pathlib import Path
 sys.path.insert(0, ".")
 import simlib
@@ -27,7 +27,7 @@ from llm.contracts import ActionIntent, ActionPlan
 from llm.errors import Failure
 from llm.gateway import LLMError, generate
 from engine import crashlog, data_check, doings, encounters, failures, hygiene, refusals, turnlog
-from storage import statehash
+from storage import saves, statehash
 from storage.campaign import CampaignStore, PlayerState
 from scenes.world import WorldScene
 from npc.traits import load_traits
@@ -39,8 +39,7 @@ def check(n, ok, x=""):
     if not ok: bad.append(n)
 
 SAVE = "turn_survives_449"
-shutil.rmtree(f"saves/{SAVE}", ignore_errors=True)
-Path(f"saves/{SAVE}").mkdir(parents=True)
+saves.scratch(SAVE)
 config.CRASH_LOG_PATH = f"saves/{SAVE}/crash.log"
 config.TURN_LOG_PATH = f"saves/{SAVE}/turns.jsonl"
 config.TURN_LOG = True
@@ -213,7 +212,8 @@ ws.wildlife = None
 roster = encounters.ensure_roster(store, ws.world, wild)
 name = ws.world.bestiary[roster[0]].name
 SHOWN.clear()
-ws.on_attack(ActionIntent(kind="attack", target=name), f"attack {name}")
+stub.plan = [{"kind": "attack", "target": name}]
+ws.play(f"attack {name}")
 check("attacking a creature that lives here but is not in view goes looking for it, instead of 'nothing here to fight'",
       any(k == "note" and "You go looking" in t and name.lower() in t for k, t in SHOWN) and not any("nothing here to fight" in t for _, t in SHOWN)
       and (ws.combat is not None or any(k == "narrate" for k, _ in SHOWN)), SHOWN[:4])
@@ -233,6 +233,6 @@ import rerun
 check("the replayer's Parted is such an exception", issubclass(rerun.Parted, Interrupt))
 
 store.close()
-shutil.rmtree(f"saves/{SAVE}", ignore_errors=True)
+saves.drop(SAVE)
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))
 sys.exit(1 if bad else 0)

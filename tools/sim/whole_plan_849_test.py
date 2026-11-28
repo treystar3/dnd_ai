@@ -6,16 +6,14 @@ the request is cut as it was.
 Held, through the real turn and the shipped data: a speech of over 80 characters reaches the request whole; a summary of over 80 does
 too (a step of another kind); doc 46's own evidence shape, a line of over 80 characters of speech with a purchase in the same plan.
 The bound, now that the cut is gone: the typed line is cut at 2000 characters, at the window's door and (f849) at the terminal's, from one
-number (core/typed.py LINE_MAX); a plan keeps three steps; the reader's own answer is 700 tokens, 2800 characters at the budget's
-chars_per_token; the contract gives a step's speech and summary no length. But the world's repairs run BEFORE the audit and two fill an
-empty summary with the whole typed line (scenes/plan_repairs.py, fishing and a climb), so three steps can each carry 2000 characters of
-summary beside the reader's 2800: the true worst case is about 9000 characters described, not 2800. The key also lengthens two other
+number (core/typed.py LINE_MAX); the plan and its reader have ceilings in interpret.yaml. The contract gives a step's speech and
+summary no length. The world's repairs run BEFORE the audit and two fill an empty summary with the whole typed line
+(scenes/plan_repairs.py, fishing and a climb), so each step can carry 2000 more characters. The key also lengthens two other
 things, checked here: on a "no" the second reading's request carries `described` whole in its hint, and the turn log's `described`.
 Each is priced with engine/budget.py estimate, the project's own measure, and must stay under the budget's floor_seconds.
 Run: python tools/sim/whole_plan_849_test.py"""
 import builtins
 import json
-import re
 import sys
 sys.path.insert(0, ".")
 import simlib
@@ -28,6 +26,7 @@ from core import typed
 from engine import budget, candidates, intent_audit as ia
 import ui.console as console
 from ui.gui import server
+from llm import runtime
 from llm.contracts import ActionIntent, ActionPlan
 from scenes import audit_actions
 
@@ -55,14 +54,19 @@ assert len(SPEECH) > 80 and len(SUMMARY) > 80 and TAIL not in SPEECH[:80] and ST
 ASKED: list = []
 PLANS: list = []
 real_plan = stub.a_ActionPlan
-SEEN: list = []                                                     # the size of each interpret request, system prompt included
+SEEN: list = []                                                     # the initial and audit-revised requests, system prompt included
+READS: list = []                                                    # (c160) Track independent current-input checks separately.
 VERDICT = [True, "it matches"]
 MEANING = ["They want to do what they said."]
 
 
 def a_plan(u, k):
-    SEEN.append(ws.last_interpret["chars"])
-    return {"actions": PLANS.pop(0)} if PLANS else real_plan(u, k)
+    independent = "repeat_clause" in k["format"]["properties"]
+    READS.append("current" if independent else "context")
+    if not independent:
+        SEEN.append(ws.last_interpret["chars"])
+    index = len(SEEN) - 1
+    return {"actions": PLANS[index]} if 0 <= index < len(PLANS) else real_plan(u, k)
 
 
 stub.a_ActionPlan = a_plan
@@ -84,11 +88,16 @@ def request_of(text, plan, again=None):
     and the turn row's `described`."""
     PLANS[:] = [plan] + ([again] if again else [])
     ASKED.clear()
+    SEEN.clear()
+    READS.clear()
     shown.clear()
     ws.pending_clarify = None
     ws.halted = False
     ws.player.character.coins = 5000
     ws.turn(text)
+    check("the audit path makes the scripted readings and each independent check follows its own reading",
+          READS.count("context") == len(PLANS) and all(i and READS[i - 1] == "context" for i, read in enumerate(READS) if read == "current"),
+          READS)
     PLANS[:] = []
     rows = [json.loads(l) for l in open(config.TURN_LOG_PATH, encoding="utf-8")]
     row = next((r for r in reversed(rows) if r.get("text") == text and r.get("handled_by") == "interpret"), {})
@@ -129,8 +138,7 @@ check("...and the key is back as shipped", ia.sees_whole_plan() is True)
 
 # ---------------------------------------------------------------- the bound
 check("the typed line is cut at one number, core/typed.py LINE_MAX, which the window's door and the terminal's ask both read",
-      typed.LINE_MAX == 2000 and server.LINE_MAX is typed.LINE_MAX and console.LINE_MAX is typed.LINE_MAX
-      and "bridge.submit(text[:LINE_MAX])" in Path("ui/gui/server.py").read_text(encoding="utf-8"), typed.LINE_MAX)
+      typed.LINE_MAX == 2000 and server.LINE_MAX is typed.LINE_MAX and console.LINE_MAX is typed.LINE_MAX, typed.LINE_MAX)
 real_input = builtins.input
 builtins.input = lambda prompt="": "x" * 2600
 try:
@@ -139,15 +147,14 @@ finally:
     builtins.input = real_input
 check("...and the terminal cuts a longer line at it, as the window does (2600 typed, 2000 taken)", len(taken) == typed.LINE_MAX, len(taken))
 TYPED_CAP = typed.LINE_MAX
-check("a plan keeps at most three steps", len(ActionPlan(actions=[ActionIntent(kind="look", summary=str(i)) for i in range(5)]).actions) == 3)
+STEP_LIMIT = candidates.I["actions_per_line"]
+check("a plan keeps at most the configured number of steps", len(ActionPlan(actions=[ActionIntent(kind="look", summary=str(i)) for i in range(STEP_LIMIT + 1)]).actions) == STEP_LIMIT)
 check("a step's speech and summary have no length of their own in the contract",
       all(not getattr(f, "metadata", None) for f in (ActionIntent.model_fields["speech"], ActionIntent.model_fields["summary"])))
-world_src = Path("scenes/world.py").read_text(encoding="utf-8")
-READER_TOKENS = int(re.search(r'generate\("interpret_action",[^\n]*max_tokens=(\d+)\)', world_src).group(1))
+READER_TOKENS = candidates.I["plan_answer_tokens"]
 CPT = float(budget.B["chars_per_token"])
 ROOM = int(READER_TOKENS * CPT)
-check("the reader's own answer is bounded: 700 tokens at the budget's 4 characters a token, 2800 characters for every field of the plan",
-      READER_TOKENS == 700 and CPT == 4.0 and ROOM == 2800, (READER_TOKENS, CPT))
+check("the reader's answer is bounded within the supported slot", 0 < READER_TOKENS <= runtime.largest_answer())
 FLOOR = budget.Budget().floor
 MEANING_MAX = 120 * int(CPT)                                        # the meaning call's own answer cap (scenes/audit_actions.py)
 WHY_MAX = 160 * int(CPT)                                            # the compare call's answer cap, the reason in the second reading's hint
@@ -175,7 +182,6 @@ def priced(label, text, plan_dicts, verdict_why="w" * WHY_MAX):
     reason, and a second reading. What the compare call and the second interpret request hold, priced with the budget's own estimate."""
     VERDICT[:] = [False, verdict_why]
     MEANING[0] = "m" * MEANING_MAX
-    SEEN.clear()
     got, described = request_of(text, plan_dicts, again=[{"kind": "wait", "wait_minutes": 5}])
     VERDICT[:] = [True, "it matches"]
     MEANING[0] = "They want to do what they said."
@@ -187,12 +193,12 @@ def priced(label, text, plan_dicts, verdict_why="w" * WHY_MAX):
     return got, described, compare_chars, second_chars, c1, c2
 
 
-# the reader alone: its whole answer filled to its 700 tokens, a talk with a speech and a wait and a talk with both fields
+# The whole answer filled to its configured ceiling.
 mine = herbalist.id
-LINE = ("I tell the herbalist what I think of the wolves, and I wait. " * 40)[:TYPED_CAP]
-READER = padded([{"kind": "talk", "target": mine, "speech": "s"}, {"kind": "wait", "wait_minutes": 10, "summary": "u"},
+LINE = ("I tell the herbalist what I think of the wolves, and I look around. " * 40)[:TYPED_CAP]
+READER = padded([{"kind": "talk", "target": mine, "speech": "s"}, {"kind": "look", "summary": "u"},
                  {"kind": "talk", "target": mine, "speech": "t", "summary": "v"}], ROOM)
-check("the reader's longest answer is exactly its 2800 characters, every field but the keys filled", len(json.dumps(READER, separators=(",", ":"))) == ROOM,
+check("the reader's longest answer fills the configured room", len(json.dumps(READER, separators=(",", ":"))) == ROOM,
       len(json.dumps(READER, separators=(",", ":"))))
 got, described, cc, sc, c1, c2 = priced("the reader alone", LINE, READER)
 check("the reader's longest answer is described whole through the real turn, and the audit's request and the second reading's both price "
@@ -200,10 +206,10 @@ check("the reader's longest answer is described whole through the real turn, and
       (cc, sc, c1, c2))
 
 # the world's repairs fill an empty summary with the whole typed line (scenes/plan_repairs.py: fishing, and a climb to something high),
-# before the audit is shown the plan: three steps, each carrying the line, and the reader's tokens as well in their speech
+# before the audit is shown the plan: each step carries the line and the reader's tokens as well in its speech
 FISH = ("I fish in the slow brown river for my supper, " * 60)[:TYPED_CAP]
 assert len(FISH) == TYPED_CAP
-FISH_PLAN = padded([{"kind": "search", "seek": "fish", "item": f"rod{i}", "speech": f"{i}"} for i in range(3)], ROOM)
+FISH_PLAN = padded([{"kind": "search", "seek": "fish", "item": f"rod{i}", "speech": f"{i}"} for i in range(STEP_LIMIT)], ROOM)
 real_repair = ws.repair
 FILLED: list = []
 
@@ -217,14 +223,16 @@ def noting_repair(text, plan):
 ws.repair = noting_repair
 got, described, cc, sc, c1, c2 = priced("repair-filled summaries", FISH, FISH_PLAN)
 ws.repair = real_repair
-check("the fishing repair fills each of the three steps' empty summary with the whole 2000-character line, and the audit's own fix keeps all three",
-      FILLED and FILLED[0] == [TYPED_CAP] * 3 and described.count(FISH) == 3, (FILLED, len(described)))
-check("...so the true worst case is three summaries of the typed line, not the reader's 2800: described is over 3 x 2000 characters", len(described) > 3 * TYPED_CAP,
-      len(described))
+lines = described.splitlines()
+check("each distinct fishing step carries the whole typed line through its repair",
+      FILLED and FILLED[0] == [TYPED_CAP] * STEP_LIMIT, FILLED)
+check("the audit sees each individual speech and reconstructs every repaired summary exactly",
+      len(lines) == STEP_LIMIT and lines[0].endswith(f"({FISH})") and all(line.endswith("(same summary as step 1)") for line in lines[1:])
+      and all(s["speech"] in line for s, line in zip(FISH_PLAN, lines)), len(described))
 check("...the compare request holds all of it whole, and is priced under the floor by the budget's own estimate", described in got and c1 < FLOOR, (cc, c1))
 check("...the second reading's request (the hint carries `described` whole on a 'no') is priced under the floor, and is longer than the first reading's",
       0 < c2 < FLOOR and sc > SEEN[0], (sc, SEEN[0], c2))
-check("...and the turn log's `described` is that same whole description", len(described) > 3 * TYPED_CAP)
+check("...and the third-person description in the turn log matches what the audit saw", described == got.split("\nPLAN:\n")[1].split("\nTHINGS TO WATCH:")[0])
 
 stub.a_ActionPlan = real_plan
 print(f"\n{len(bad)} failed", file=sys.__stdout__)

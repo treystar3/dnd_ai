@@ -192,6 +192,8 @@ def generate(
     max_tokens: int = config.MAX_TOKENS,
     relaxed_context: dict | None = None,
     _quiet: bool = False,
+    *,
+    outside: bool = False,
 ) -> T:
     """`user` is a string, or an engine.prompt.Prompt of typed parts; with a Prompt, any speech in the answer (a schema's spoken()) is checked
     for words lifted from the instructions. With relaxed_context, a call that fails every try is made once more under those looser checks
@@ -205,7 +207,8 @@ def generate(
         from engine import hygiene, purse
         seen = purse.reading() if task in hygiene.NARRATOR else None   # (f806) what its operation moved, before the stand-down takes it back
         return asked.call(task, k, lambda: purse.held(seen, lambda: generate(task, system, user, schema, temperature, retries,
-                                                                             validation_context, max_tokens, relaxed_context, _quiet)))
+                                                                             validation_context, max_tokens, relaxed_context, _quiet)),
+                          outside=outside)  # (c158) A checked page may need the ordinary narrator before its action can be committed.
     budget.allow(task, _chars(system, user))
     operation.note_legacy(task)                     # (f470) made inside an operation's transaction: the ratchet's residue
     from llm import backend
@@ -259,6 +262,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
     said = []                                   # (f447) the complaints so far: the same one twice running ends the tries
     phantom_sent = False                        # (f701) a passage sent back once already for a creature not here
     purse_sent = False                          # (f797) ...or for coin the purse does not show moving
+    passage_sent = False                        # (c149) evidence checks on the same draft share one ordinary retry
     stiff_sent = False                          # (f714) speech sent back once already for reading stiff
     name_sent = False                           # (f850) ...or for a name the speaker was told to give
     counted: set = set()                        # (f719) what this call has added to CHECKED
@@ -341,6 +345,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             messages = messages[:2] + [{"role": "user", "content": f"Your last answer was rejected: {reason} {again}"}]
             continue
 
+        passage_rows = []
         try:
             if pf:                                                              # (f793) a passage in its shape, wrapped into its contract
                 misshapen = _plain.shape_problem(raw)
@@ -419,10 +424,19 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             bare = bool(named) and not reason and not relaxed and hasattr(result, "spoken") and not _names_in(result, named)
             if bare and not name_sent and attempt < retries:                          # sent back once; the next answer stands
                 reason, name_sent, bare = f"you were to give them your name, {named.split()[0]}, and what you say does not", True, False
+            checks = (validation_context or {}).get("passage_check")
+            if checks:
+                from llm import passage_checks
+                passage_rows, correction = passage_checks.inspect(result, checks, attempt < retries, passage_sent, reason)
+                if correction:
+                    reason, passage_sent = correction, True
             if not reason:
                 if bare:
                     _debug(f"{task}: the answer stood without the name {named.split()[0]!r} it was told to give")
-                with tagged(name_stood="without the name") if bare else contextlib.nullcontext():
+                extra = {"name_stood": "without the name"} if bare else {}
+                if passage_rows:
+                    extra["passage_checks"] = passage_rows
+                with tagged(**extra) if extra else contextlib.nullcontext():
                     _log(task, attempt, elapsed, messages, raw, None, usage, shape=form)
                 audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL)
                 from engine import guard, hygiene, names
@@ -448,7 +462,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             from llm.contracts import BRACKETED
             if BRACKETED in reason:
                 _count("bracketed", counted)            # (f848) a contract's own refusal of a paragraph wholly in brackets
-        _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form)
+        with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
+            _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form)
         audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL)
         _debug(f"rejected {task} (attempt {attempt + 1}): {reason[:200]}")
         if said and said[-1] == reason:         # (f447) told the same thing twice and it answered the same way: a third try is wasted time
@@ -535,6 +550,8 @@ def cut_off_reason(task: str, schema, max_tokens: int) -> str:
     same under a lower ceiling. Only the engine's own structured calls (reading a line, authoring records) are still asked to keep fields
     short so the JSON closes."""
     from engine import hygiene
+    if task == "interpret_action":
+        return "the reading was cut off before the JSON was finished. Include every action and omit unused optional fields."
     if max_tokens >= config.PROSE_MAX_TOKENS or task in hygiene.NARRATOR or hasattr(schema, "spoken"):
         return "the answer ran on until it was cut off, which means it went round in circles. Say what the moment holds once, then stop."
     return "the answer was cut off before the JSON was finished. Keep every field short."

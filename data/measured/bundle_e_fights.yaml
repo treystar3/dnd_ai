@@ -16,7 +16,7 @@ fight_tasks:
 goldens:
   stub_fight:
     2:
-      estimate: 6.3
+      estimate: 6.2
       calls:
         combat_opening: 1
       operations: 6
@@ -121,7 +121,7 @@ goldens:
       reruns: 0
       simulations: 0
     17:
-      estimate: 6.3
+      estimate: 6.2
       calls:
         combat_opening: 1
       operations: 6
@@ -138,7 +138,7 @@ goldens:
   stub_party: {}
   stub_short:
     11:
-      estimate: 6.1
+      estimate: 6.0
       calls:
         combat_opening: 1
       operations: 6
@@ -200,7 +200,7 @@ goldens:
       reruns: 0
       simulations: 0
     19:
-      estimate: 4.2
+      estimate: 4.3
       calls:
         combat_interpret: 1
         combat_narrate: 1
@@ -208,7 +208,7 @@ goldens:
       reruns: 0
       simulations: 0
     21:
-      estimate: 6.1
+      estimate: 6.0
       calls:
         combat_opening: 1
       operations: 6
@@ -223,14 +223,6 @@ goldens:
       reruns: 0
       simulations: 0
     23:
-      estimate: 4.2
-      calls:
-        combat_interpret: 1
-        combat_narrate: 1
-      operations: 3
-      reruns: 0
-      simulations: 0
-    24:
       estimate: 4.3
       calls:
         combat_interpret: 1
@@ -238,43 +230,12 @@ goldens:
       operations: 3
       reruns: 0
       simulations: 0
-    25:
-      estimate: 4.2
+    24:
+      estimate: 7.4
       calls:
+        combat_aftermath: 1
         combat_interpret: 1
         combat_narrate: 1
-      operations: 3
-      reruns: 0
-      simulations: 0
-    26:
-      estimate: 4.2
-      calls:
-        combat_interpret: 1
-        combat_narrate: 1
-      operations: 3
-      reruns: 0
-      simulations: 0
-    27:
-      estimate: 4.2
-      calls:
-        combat_interpret: 1
-        combat_narrate: 1
-      operations: 3
-      reruns: 0
-      simulations: 0
-    28:
-      estimate: 4.2
-      calls:
-        combat_interpret: 1
-        combat_narrate: 1
-      operations: 3
-      reruns: 0
-      simulations: 0
-    29:
-      estimate: 4.2
-      calls:
-        combat_interpret: 1
-        combat_narrate: 1
-      operations: 3
+      operations: 4
       reruns: 0
       simulations: 0

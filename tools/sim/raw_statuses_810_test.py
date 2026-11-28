@@ -20,8 +20,6 @@ EXEMPT = {      # (file, the line as written): why it writes no fact
         "a camp's sleepers caught unaware before the fight exists: its first look, not a change in it",
     ("scenes/camp_actions.py", 'effects.put_status(leader, "unaware", 1)'):
         "the camp's leader, the same",
-    ("scenes/road_actions.py", 'effects.put_status(e, "unaware", 1)     # Scout Ahead: you saw them first, and they have not seen you (raw, on purpose)'):
-        "Scout Ahead on the road, before the fight exists",
     ("engine/bosses.py", 'E.clear(g)                                       # (f507) a guard rises without its master\'s statuses'):
         "a boss's guard, a copy made clean before it enters the fight (its arrival is the fact)",
     ("engine/afflictions.py", 'E.set_strength(f, "burning", f.ignite + per)     # Firebrand: your fires feed the burn instead of replacing it'):

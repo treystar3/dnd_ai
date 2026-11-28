@@ -137,13 +137,13 @@ check("...and the strangers a townsperson sees beside the player", any("a strang
       lines["townsfolk"][:8])
 
 # ---- the ratchet, at the model's door: what every prose task is sent, in the kept recordings and in this play
-READINGS = {"ActionPlan", "CombatIntent", "CampIntent", "PartyIntent"}     # a reading of the player's words: its "speech" is theirs, and it is never shown
+READINGS = (contracts.ActionPlan, contracts.CombatIntent, contracts.CampIntent, contracts.PartyIntent)
 
 
 def prose_task(title: str) -> bool:
     """A task whose answer the player reads as prose: its contract has a prose field (data/rules/hygiene.yaml), however deep."""
     cls = getattr(contracts, title, None)
-    if cls is None or title in READINGS:
+    if cls is None or issubclass(cls, READINGS):
         return False
     def keys(s):
         if isinstance(s, dict):
@@ -187,7 +187,6 @@ LABELS = [
      r"|WHAT OTHERS HERE SAID LATELY WHEN THE PLAYER LEFT \(not these, nor the like of them\)): - ", "a list of one, its mark after the head"),
     (r"(?<=[:;] )[^:;]+?: (he|she|they|it), [\w -]+? - (?=a |an |the )", "WHO IS WHO: each one's pronoun and people, then what they are"),
     (r"^ALREADY SHOWN THIS VISIT \(the player has read these here; do not describe them again - say what is new\)", "a rule in a head"),
-    (r"^WHAT YOU SELL \(fixed prices - quote them exactly", "a rule in a head"),
     (r"^What you're working toward \(private - share it only if it comes up naturally\)", "a rule for the speaker"),
     (r"These are loose notes, not lines to quote - vary your own words", "a rule for the speaker (faith)"),
     (r"(It bears on|They are part of) THE MATTER nearby - ", "the road writer's rule, then the matter's title (engine/matters.py road_lines)"),

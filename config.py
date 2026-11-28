@@ -1,5 +1,8 @@
 MODEL = "gemma4-12b-bb722270"                 # (f527) the chat model's GGUF id: its file's stem, name and sha prefix, pinned in data/runtime/server.yaml
 THINK = False
+LODGING_AGREEMENTS = __import__("os").environ.get("DND_LODGING_AGREEMENTS", "") == "1"  # (c154) Isolate the agreement trial from existing play.
+INVESTIGATION_EVIDENCE = __import__("os").environ.get("DND_INVESTIGATION_EVIDENCE", "") == "1"  # (c157) Enroll new witness conversations only during the investigation trial.
+OBSERVATION_PAGE_TRIAL = __import__("os").environ.get("DND_OBSERVATION_PAGE_TRIAL", "") == "1"  # (c161) Measure stricter public evidence publication in the opt-in comparison.
 # (f533) The model's thinking for chosen tasks only, to measure it before the owner decides (tools/think_ab.py): DND_THINK_TASKS in the
 # environment, task names split by commas, turns thinking on for those tasks' calls, each given THINK_ROOM more tokens to think in (so
 # the thinking does not cut the answer short); empty, every call goes as THINK says. Not in the data hash; off, nothing kept moves. On,
@@ -90,3 +93,4 @@ SAMPLING_ARM = __import__("os").environ.get("DND_SAMPLING_ARM", "").strip()
 SAMPLING_ARMS = {k: dict(v or {}) for k, v in (_SAMPLING_FILE.get("arms") or {}).items()}
 ARM_TASKS = frozenset(_SAMPLING_FILE.get("arm_tasks") or ())
 PROFANITY = "strong"        # how a companion who curses may curse: "off" (the world's own curses only), "mild" (damn, hell...), "strong"
+COMPOUND_ROUTING = __import__("os").environ.get("DND_COMPOUND_ROUTING", "") == "1"  # (c170) Enroll ordinary mixed-company input in the routing trial.

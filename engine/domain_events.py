@@ -186,6 +186,13 @@ class Deed(Event):
     npc: str = ""                  # the one it was done to, when there is one
     name: str = ""                 # how they are known to the player (their label), for the lines
     by: str = ""                   # (f480) the id of the character who did it: stamped by the scene that saw it (WorldScene.notice)
+    public_subject: str = field(default="", kw_only=True)
+
+    def data(self) -> dict:
+        data = super().data()
+        if not self.public_subject:
+            data.pop("public_subject")
+        return data
 
     @property
     def actor(self) -> str:

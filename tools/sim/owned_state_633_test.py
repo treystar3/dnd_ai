@@ -263,6 +263,8 @@ check("...by its own word", all(before.values()), [k for k, ok in before.items()
 
 # ---- where the game ties something to a thread
 THREAD_SITES = {
+    "storage.campaign:CampaignStore.__init__": "(c131) the saved character row selected in this store and command context",
+    "ui.gui.bridge:Bridge.__init__": "(c139) each producer thread groups its own actor's complete console passages and panes",
     "engine.actor:Registers.claim": "the thread that plays the turn, taken by the first of a budget, an operation or a serving to open",
     "engine.actor:Registers.mine": "...and asked of every call: off that thread there is no turn",
     "engine.actor:<module>": "the actor bound on this thread (a context variable: each thread has its own)",

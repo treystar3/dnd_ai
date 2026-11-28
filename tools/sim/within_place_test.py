@@ -41,7 +41,7 @@ roster = encounters.ensure_roster(store, world, "tidepool_caves")
 quarry = world.bestiary[roster[0]]
 
 TRIED = []
-def no_encounter(chance, how, seek=""):
+def no_encounter(chance, how, seek="", on_sight=None):
     TRIED.append((round(chance, 2), seek))
     return False
 ws.maybe_encounter = no_encounter

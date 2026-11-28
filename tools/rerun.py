@@ -87,6 +87,7 @@ def refusal(meta: dict, calls: list, replaying: bool = True) -> str:
 def load(folder: Path, replaying: bool = True) -> dict:
     """A recording's four files, read. (f517) Refused (Unreplayable) when its calls cannot be served one after another as recorded;
     (f527) replaying=False reads a recording only to compare against, whatever form its rows have."""
+    from core import typed
     from engine import recording
     rows = lambda name: [json.loads(l) for l in (folder / name).read_text(encoding="utf-8").splitlines() if l.strip()]
     calls = recording.read_calls(folder)                                # (f732) plain when kept, gzipped when played
@@ -94,7 +95,13 @@ def load(folder: Path, replaying: bool = True) -> dict:
     why = refusal(meta, calls, replaying)
     if why:
         raise Unreplayable(f"{folder}: {why}")
-    return {"meta": meta, "inputs": rows("inputs.jsonl"), "calls": calls, "turns": rows("turns.jsonl")}
+    inputs = rows("inputs.jsonl")
+    if replaying:
+        for i, row in enumerate(inputs, 1):
+            answer = row.get("text")
+            if not isinstance(answer, str) and not (row.get("main") is True and typed.is_pane_action(answer)):
+                raise Unreplayable(f"{folder}: invalid player input at inputs.jsonl row {i}")
+    return {"meta": meta, "inputs": inputs, "calls": calls, "turns": rows("turns.jsonl")}
 
 
 def report_rebless(old: dict, new: dict) -> None:
@@ -405,6 +412,8 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     from engine import ledger
     session = CampaignSession.open(name)                    # (f453) the campaign's session, as main.py opens it
     store = session.store
+    if "shop_scope" in rec["meta"]:
+        store.shop_scope = rec["meta"]["shop_scope"]        # (c131) the scratch save stands in for the recorded shop
     ws = session.scene(load_traits(), store.load_player())
 
     def check_input() -> None:
@@ -495,8 +504,15 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     def save_gone() -> None:
         saves.drop(name)                                    # (f743) last: a save that could not be cleared stops the run, all else put back
 
+    from engine import inventory
+    typed_before = inventory.RULES["bind_typed_trades"]
+    shop_before = inventory.RULES["bind_shop_clicks"]
+    lodging_before = config.LODGING_AGREEMENTS
     console.put("ask", ask)
     try:
+        config.LODGING_AGREEMENTS = rec["meta"].get("lodging_agreements", False)
+        inventory.RULES["bind_typed_trades"] = rec["meta"].get("typed_trades", False)
+        inventory.RULES["bind_shop_clicks"] = "shop_scope" in rec["meta"]   # (c131) the saved arm understands the buttons in this recording
         ws.run()
         if state["input"]:
             check_input()
@@ -504,6 +520,9 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     except Parted as e:
         state["parted"] = {"input": state["input"], "why": str(e)}
     finally:                                                # (f783) each whatever the one before did: one process replays many
+        config.LODGING_AGREEMENTS = lodging_before
+        inventory.RULES["bind_typed_trades"] = typed_before
+        inventory.RULES["bind_shop_clicks"] = shop_before
         crashlog.run_every("ending a replay", ("its session", session.close), ("its source", undo_source),
                            ("the server guard", no_server.__exit__), ("the embedder", embed.reset), ("the strict session", strict_off),
                            ("the budget", budget_back), ("the settings", settings_back), ("its save", save_gone))

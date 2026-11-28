@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core import yamlio
+import config
 from engine import purse                                    # (f797) a ruling moves no coin, so its words claim none
 
 A = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "act.yaml").read_text(encoding="utf-8"))
@@ -401,7 +402,7 @@ def validate(ws, actor_id: str, T, r, feat=None) -> Checked:
     if not v["ok"]:
         return Checked(False, r, v["answer"], v["instead"], v["why"])
     kept_changes, dropped = _chain(ws, actor_id, T, r)
-    out = r.model_copy(update={"changes": kept_changes})
+    out = r.model_copy(update={"changes": kept_changes, "needs": v["needs"]})
     enabled = any((t := T.get(u)) is not None and (t.kind == "part" or (t.kind == "object" and t.tags)) for u in r.uses)
     return Checked(True, out, "", [], r.why, dropped, enabled, cap if how == "stand_in" else "", j, _deadly(ws, actor_id, j))
 
@@ -482,6 +483,7 @@ def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
     sits: dict[str, list] = {}
     part_of = {t.who: t.code for t in T.rows if t.who}            # a person here who is also a situation's part: that part
     now: dict[str, str] = {}                                      # a thing's state as the changes before leave it
+    physical = set()
     moves = entities.L["object"].get("moves") or {}
     after = {"broken": "broken", "mended": "here", "found": "here", "hidden_here": "hidden", "destroyed": "destroyed", "moved": "here"}
     layer = {w: x.get("layer") for w, x in situation_parts.S["rulings"]["changes"].items()}
@@ -497,6 +499,8 @@ def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
             if x and T.get(x) is not None and T.get(x).ref in part_of:
                 ch = ch.model_copy(update={k: part_of[T.get(x).ref]})
         why = ""
+        physical_cause = config.LODGING_AGREEMENTS and (
+            _because(ch, r.stakes.check) in ("work", "force") or ch.because == "earlier" and physical.intersection(ch.needs))
         if t is None:
             why = "no such target"
         elif not targets.lands_on(ch.becomes, t.kind):
@@ -517,6 +521,12 @@ def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
             to = after.get(ch.becomes, was)
             if e is None:
                 why = "the thing is gone"
+            elif config.LODGING_AGREEMENTS and ch.becomes in ("mended", "found") and was != {"mended": "broken", "found": "hidden"}[ch.becomes]:
+                why = f"a thing {was} cannot be {ch.becomes}"
+            elif config.LODGING_AGREEMENTS and ch.becomes == "mended" and not physical_cause:
+                why = "mending needs work on the thing"
+            elif config.LODGING_AGREEMENTS and ch.becomes != "moved" and to == was:
+                why = "the thing is already in that state"
             elif to != was and to not in moves.get(was, []):
                 why = f"a thing {was} cannot be {ch.becomes}"
             elif ch.becomes == "moved" and (was != "here" or T.kind_of(ch.to) != "part"):
@@ -527,6 +537,8 @@ def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
             dropped.append((ch, why))
             gone.add(ch.n)
             continue
+        if physical_cause and t.kind in ("part", "object"):
+            physical.add(ch.n)
         if t.code.startswith("s") and "." in t.code:
             sits.setdefault(t.code.split(".")[0], []).append(ch)
         kept.append(ch)
@@ -667,7 +679,11 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
 def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "") -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
-    from engine import body, ruling
+    from engine import body, markers, ruling
+    put = markers.reading(text)
+    if not put and markers.proposal(text):
+        ws.refuse_for(actor_id, markers.words("unconfirmed"))
+        return ""
     own = words or text
     if continuing:
         words = f"{continuing} {words or text}"
@@ -695,6 +711,12 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         why = A["earlier"]["not_found"].format(who=gone.name) if gone.kind == "person" else A["earlier"]["not_made"].format(thing=gone.name)
         ws.refuse_for(actor_id, why, needed_by_rest=False, shown=False)
         return ""
+    if put:
+        prepared, reason = markers.prepare(ws, actor_id, put, v.ruling)
+        if reason:
+            ws.refuse_for(actor_id, reason)
+            return ""
+        return resolve(ws, actor_id, T, v, words, text, [], own, placement=(put, prepared))
     made = make_needs(ws, actor_id, v.ruling)
     return resolve(ws, actor_id, T, v, words, text, made, own)
 
@@ -816,8 +838,7 @@ def _end(ws, actor_id: str, data: dict, row: dict, why: str, telling: str) -> No
 
 
 def _to_make(ws, actor_id: str, r) -> list:
-    """The ruling's needs the world does not hold yet, never made twice: a thing already lying here, or someone of that kind already
-    here, is what was called for."""
+    """Skip goods the validated ruling can use from the ground or the character's pack."""
     from engine import objects
     fresh = []
     carried = kit_held(ws, actor_id)
@@ -825,8 +846,6 @@ def _to_make(ws, actor_id: str, r) -> list:
         if n.kind == "thing" and objects.find(objects.here(ws.store, ws.player_of(actor_id).location, ws.minutes), n.name) is not None:
             continue
         if n.kind == "thing" and _good_of(n.name) in carried:      # (f706) the good they carry is the one it uses: none is made
-            continue
-        if n.kind == "person" and any(getattr(p, "epithet", "") == objects.name_of(n.name) for p in ws.present):
             continue
         fresh.append(n)
     return fresh
@@ -840,7 +859,7 @@ def denied(ws, actor_id: str, n) -> bool:
         return False
     from engine import objects
     for x in earlier(ws, actor_id):
-        if n.kind == "thing" and any(objects.same_thing(w, n.name) for w in x["things"]):
+        if n.kind == "thing" and any(objects.needs_failed_item(w, n.name) for w in x["things"]):
             return True
         if n.kind == "person" and (any(objects.same_thing(w, n.name, head=False) for w in x["names"])
                                    or any(objects.same_thing(w, n.name) for w in x["looks"])):
@@ -867,7 +886,7 @@ def _said(T, ch) -> str:
     return f"{name}: {ch.becomes.replace('_', ' ')}" + (f" {ch.state}" if ch.state else "")
 
 
-def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], own: str = "") -> str:
+def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], own: str = "", placement=None) -> str:
     """The roll and what came of it. A plain yes needs no roll; a cost is rolled on the ruling's check and how hard it is. A strong
     success counts as such only when a real thing enables it (the owner, 2026-11-11); a partial success makes only what can be half
     made (a part's state, for less time). The narrator is told what changed and what the engine refused, never to show the latter.
@@ -890,6 +909,17 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     drop = fell(ws, actor_id, v.body, degree) if falls else ""      # (f623) made however it goes, and paid for
     safe = "" if falls else ", and no one is harmed"
     worked = degree in ("success", "strong success", "partial")
+    if placement:
+        from engine import markers
+        if degree in ("success", "strong success"):
+            fact = markers.place_marker(ws, actor_id, *placement)
+        else:
+            cost = fail(ws, actor_id, T, r, A["fails"][r.fail], health=not falls) if not worked else ""
+            fact = markers.words("failed") + cost
+        ws.notice(Acted(minute=ws.minutes, place=ws.player_of(actor_id).location, what=what, degree=degree, by=actor_id))
+        console.narrate(fact)
+        ws.remember_narration(fact)
+        return degree
     changes = list(r.changes) if worked else []
     refused = [(ch, why) for ch, why in v.dropped]
     if degree == "partial":
@@ -904,6 +934,9 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         changes = half
     F = A["fails"].get(r.fail) or A["fails"][next(iter(A["fails"]))]
     no = {ch.becomes for ch, _ in refused} | {ch.state for ch, _ in refused if ch.state}
+    if config.LODGING_AGREEMENTS and any(ch.becomes == "mended" for ch in r.changes):
+        # (c155) Force used for a repair cannot publish a second, contradictory break or rumor.
+        no.update(("broken", "destroyed"))
     landed = world_improv.land(ws, own or words or text, degree, no)   # (f603) what the retired path made true besides, kept
     if rolled or changes or made or landed:
         if rolled:
@@ -917,7 +950,8 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         what_done = comes_to[:1].lower() + comes_to[1:] if comes_to else world_improv.what_of(own or words or text)
         console.note(told_.say("act_done", ws.store.meta.turn, what=what_done))
     seq = int((ws.store.load_world_state() or {}).get("seq") or 0)
-    told = apply(ws, actor_id, T, changes, degree, seq, r.stakes.check) if changes else []
+    effects = []
+    told = apply(ws, actor_id, T, changes, degree, seq, r.stakes.check, effects=effects) if changes else []
     room = (" THE WORLD NOW HOLDS (made for this, and real from now on; show it): " + "; ".join(made) + ".") if made else ""
     lasting = (" WHAT IS DIFFERENT NOW (real from now on; show it): " + " ".join(told + [x + "." for x in landed])) if told or landed else ""
     nots = (" WHAT DID NOT HAPPEN (the game refused it; never show it happening): " + "; ".join(_said(T, ch) for ch, _ in refused) + ".") \
@@ -929,6 +963,11 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         lack = f" THEY DO NOT HAVE THIS POWER: {W['about']}. They do it {W['without']['told']}. Tell it that way, never as that power."
     if degree in ("success", "strong success"):
         ws.advance(int(A["success_minutes"]))
+        if effects:
+            from scenes import lodging_agreement
+            for evidence in effects:
+                if evidence.effect == "mended":
+                    lodging_agreement.settle_object(ws, evidence)
         if v.without:                               # (f618) bound by what stands in: a ruling's own words for it assumed the power
             ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({what}) WORKS only as far as it can for one without the power "
                        f"it would take.{lack} It comes to what that way alone can bring about"
@@ -984,7 +1023,7 @@ def fail(ws, actor_id: str, T, r, F: dict, health: bool = True) -> str:
     return out
 
 
-def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str = "") -> list[str]:
+def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str = "", *, effects=None) -> list[str]:
     """Each checked change written through the game's own writers; returns what the narrator is told is different now."""
     from engine import entities, features, objects
     store = ws.store
@@ -1009,13 +1048,16 @@ def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str =
                 continue
             if ch.becomes == "moved":
                 to = T.get(ch.to)
+                objects.displace(store, e)
                 e.data["part"], e.data["touched"] = to.ref, int(ws.minutes)
                 store.save_entity(e)
                 told.append(f"{e.name} is at {to.line.split(':')[0]} now.")
             else:
                 to = {"broken": "broken", "mended": "here", "found": "here", "hidden_here": "hidden", "destroyed": "destroyed"}[ch.becomes]
                 if to != e.state and to in (entities.L["object"].get("moves") or {}).get(e.state, []):
-                    objects.change(store, e, to, ws.minutes, "an act")
+                    proof = objects.change(store, e, to, ws.minutes, "an act", actor_id=actor_id, effect=ch.becomes)
+                    if proof and effects is not None:
+                        effects.append(proof)
                     told.append(f"{e.name} is {'hidden away' if ch.becomes == 'hidden_here' else ch.becomes} now.")
         elif t.kind == "person":
             told += _person(ws, actor_id, t, ch)

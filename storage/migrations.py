@@ -12,6 +12,8 @@ Each step is (version, description, function(store)). The function sees the stor
 DDL through store.execute()."""
 from __future__ import annotations
 
+from storage import input_outcomes
+
 
 def _v1_initial(store) -> None:
     """The first database layout. Nothing to change: records imported from the file layout are already in this shape."""
@@ -363,6 +365,10 @@ def _v20_maren_board(store) -> None:
             store._players.put(body, who)
 
 
+def _v21_input_outcomes(store) -> None:
+    input_outcomes.install(store)
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -385,6 +391,7 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
          "and starts unset", _v18_maren_talked),   # (f840)
     (19, "Maren's meeting holds no question: hers is cleared, the stages invite and sign are met, and their keys go; her record gone marks her as moved on", _v19_maren_approach),   # (f859)
     (20, "a character waiting to take Maren's hunt has her party row and her reminder's keys dropped: she stands at the hall", _v20_maren_board),   # (f862)
+    (21, "each character keeps the outcomes of their recent screen inputs", _v21_input_outcomes),   # (c138)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

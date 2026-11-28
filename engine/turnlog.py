@@ -138,6 +138,8 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
     rows[-1].update(started=t["started"], turn_seconds=round(time.perf_counter() - t["t0"], 2), shown=t["shown"])
     if t["rewrites"]:
         rows[-1]["rewrites"] = t["rewrites"]
+    if t.get("observations"):
+        rows[-1]["observations"] = t["observations"]
     if stood:
         rows[-1]["stood"] = stood                              # (f463) all, part or none of what the line asked was done (f644: by its operations)
     if stand_in:
@@ -233,7 +235,7 @@ def shown_count() -> int:
 
 
 def rewrite(task: str, why: list[str], kept: str, cause: str = "") -> None:
-    """(f385) A passage was written twice: why, and which one the player read ('draft' or 'rewrite')."""
+    """Record why a rewrite was tried and whether the draft, rewrite or engine result was shown."""
     playing = actor.registers().open_turn
     if playing is not None:
         playing["rewrites"].append({"task": task, "why": why, "shown": kept, **({"cause": cause} if cause else {})})   # (f807) 'failed': the call failed

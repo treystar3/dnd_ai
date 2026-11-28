@@ -232,7 +232,8 @@ ws.to_pack(inventory.make_good(mentor.M["hunt"]["potion"]))
 store.save_player(ws.player)
 thing = inventory.GOODS[mentor.M["hunt"]["potion"]].name
 GIFT = {"kind": "give", "target": tid, "item": thing, "summary": "a gift"}
-gift = typed(f"I give them my {thing}.", [dict(GIFT)], fail={"NPCReply"})
+stub.gift_addressee = next(n for n in ws.present if n.id == tid).role.replace("_", " ")
+gift = typed(f"I give the {stub.gift_addressee} my {thing}.", [dict(GIFT)], fail={"NPCReply"})
 check("a gift whose reply fails is not taken: the save as it was, the thing still carried",
       gift["stood"] == "none" and gift["same"] and "NPCReply" in gift["asked"] and gift["failed"] == ["action:give"]
       and any(i.good == mentor.M["hunt"]["potion"] for i in ws.player.character.inventory), (gift["stood"], gift["same"], gift["failed"], gift["asked"][-4:]))

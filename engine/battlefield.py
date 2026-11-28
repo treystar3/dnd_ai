@@ -104,7 +104,7 @@ class Battlefield(BaseModel):
         return "\n".join(out)
 
 
-def place_fighters(fight) -> None:
+def place_fighters(fight, posts: dict[str, str] | None = None) -> None:
     """Everyone begins on the field: ranged fighters at the back of their side, everyone else at the front; whoever was spotted at a
     distance (starts_far) begins loose in a side zone when there is one. The player's own formation preferences refine this later (B3);
     reserves are placed too, so they arrive already standing somewhere real."""
@@ -121,9 +121,13 @@ def place_fighters(fight) -> None:
         leader = next((f for f in enemies if getattr(f, "boss", None) or f.rank == "boss"), None) or \
             (enemies[0] if bf.kind == "camp" and len(enemies) > 1 else None)
     perch = vantage(bf, theirs, mine) if bf.kind else ""
+    approaches = list(dict.fromkeys([theirs, *(posts or {}).values()])) if posts and not bf.kind else [theirs]
+    coming = 0
     for f in list(fight.fighters):
         if not f.zone_id or f.zone_id not in bf.zones:
-            if hide and (f.side == "enemy" and getattr(f, "behaviors", None) and f.behaviors.get("stalk")
+            if posts and f.id in posts and posts[f.id] in bf.zones:
+                f.zone_id, f.row = posts[f.id], ("back" if f.reach == "ranged" else "front")
+            elif hide and (f.side == "enemy" and getattr(f, "behaviors", None) and f.behaviors.get("stalk")
                          or f.side == "player" and "night_stalker" in getattr(f, "legendary", {})):
                 f.zone_id, f.row = hide, "loose"
                 gain(f, "concealed")
@@ -134,7 +138,11 @@ def place_fighters(fight) -> None:
                 if bf.zones[perch].has("elevated"):
                     gain(f, "elevated")
             else:
-                f.zone_id = theirs if f.side == "enemy" else mine
+                if is_foe(f):
+                    f.zone_id = approaches[coming % len(approaches)]
+                    coming += 1
+                else:
+                    f.zone_id = mine
                 f.row = "back" if f.reach == "ranged" else "front"
             if bf.zones[f.zone_id].has("elevated"):
                 gain(f, "elevated")                              # whoever begins on high ground holds it
@@ -203,12 +211,16 @@ def kin(a, b) -> bool:
     return (a.side == "enemy") == (b.side == "enemy") and not turned(a) and not turned(b)
 
 
+def on_feet(f) -> bool:
+    return f.alive and not f.fled and not getattr(f, "unconscious_round", 0)
+
+
 def standing(fight, zone_id: str | None = None) -> list:
-    return [f for f in fight.fighters if f.alive and not f.fled and (zone_id is None or f.zone_id == zone_id)]
+    return [f for f in fight.fighters if on_feet(f) and (zone_id is None or f.zone_id == zone_id)]
 
 
 def engaged_pair(a, b) -> bool:
-    return b.id in a.engaged_with and a.alive and b.alive and not a.fled and not b.fled
+    return b.id in a.engaged_with and on_feet(a) and on_feet(b)
 
 
 def engaged(fight, f) -> list:
@@ -232,7 +244,7 @@ def hold_of(f) -> int:
 def can_hold(f) -> bool:
     """A frontliner holds the line only while on their feet and their wits: stunned or prone, their holds mean nothing - unless their
     grip is sworn deeper than their senses (stubborn_hold)."""
-    return f.alive and not f.fled and f.row == "front" and hold_of(f) > 0 and \
+    return on_feet(f) and f.row == "front" and hold_of(f) > 0 and \
         (not ({"stunned", "prone"} & set(f.statuses)) or "stubborn_hold" in getattr(f, "legendary", {}))
 
 
@@ -615,7 +627,7 @@ def validate(fight) -> list[str]:
             out.append(f"zone '{z}' cannot be reached from the start")
     by_id = {f.id: f for f in fight.fighters}
     for f in fight.fighters:
-        if not f.alive or f.fled:
+        if not on_feet(f):
             continue
         if f.zone_id not in bf.zones:
             out.append(f"{f.id} stands in '{f.zone_id}', which is not a zone of this battlefield")
@@ -628,7 +640,7 @@ def validate(fight) -> list[str]:
                 out.append(f"{f.id} carries unknown position '{t}'")
         for oid in f.engaged_with:
             o = by_id.get(oid)
-            if o is None or not o.alive or o.fled:
+            if o is None or not on_feet(o):
                 out.append(f"{f.id} is engaged with '{oid}', who is not standing")
             elif f.id not in o.engaged_with:
                 out.append(f"{f.id} is engaged with {oid}, but not the other way around")

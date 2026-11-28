@@ -52,14 +52,20 @@ def yes_no(text: str) -> bool | None:
     return polarity
 
 
+def refers_to_previous(text: str) -> bool:
+    """Whether the actor points back to the subject already established."""
+    from engine import candidates
+    return candidates.points_back(text)
+
+
 def own_deed(text: str) -> bool:
     """(f713) A deed of the player's own, pointing at nothing asked ("I go to the Cinder Mug"): a new line, never an answer. (f833) The test
     at a question, read by the clarify question, and (f846) by the turn's rule (lets_go) a sentence at a time. It knows a line opening on
     "I" or "we" doing something (engine/actions.py first_person_action); a bare command ("go north") is bare_command's. f674's
     PartyActions.own_deed is another test for another use (a clause beside words to a companion: any "I" or "let's" but speech tags, or an
     ability's name)."""
-    from engine import actions, candidates
-    return bool(actions.first_person_action(text) and not candidates.points_back(text))
+    from engine import actions
+    return bool(actions.first_person_action(text) and not refers_to_previous(text))
 
 
 LETS_GO = ("command", "deed")                   # (f846) what a question's row may say lets it go (questions.yaml deed)
@@ -308,13 +314,21 @@ def wait_answer(text: str) -> str:
 def opens_on_wait(text: str) -> bool:
     """(f844) Does this line, its lead words set aside (questions.yaml wait_lead), open on a word of waiting or sleeping (wait_sleep,
     wait_awake): "I wait three hours", "I'll sleep until dawn"? Never a line of another deed ("I walk for three hours")."""
+    return after_wait_opening(text) is not None
+
+
+def after_wait_opening(text: str) -> str | None:
+    """(c160) Keep the remainder so an entire simple wait can be checked with the clock's existing duration reader."""
     t = _norm(text)
     for _ in range(4):
         lead = next((w for w in sorted(Q["wait_lead"], key=len, reverse=True) if _opens_with(t, _norm(w))), "")
         if not lead:
             break
         t = t[len(_norm(lead)):].strip()
-    return any(_opens_with(t, _norm(w)) for w in Q["wait_sleep"] + Q["wait_awake"])
+    for phrase in sorted(Q["wait_sleep"] + Q["wait_awake"], key=len, reverse=True):
+        if _opens_with(t, _norm(phrase)):
+            return t[len(_norm(phrase)):].strip()
+    return None
 
 
 def wait_line(key: str, n: int = 0, **facts) -> str:

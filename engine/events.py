@@ -138,6 +138,9 @@ def pick_spawn(store, place_id: str, rng: random.Random, now: int) -> dict | Non
     here = live_spawns(state, now, place=place_id)
     if not here:
         return None
+    from engine import mercy
+    asleep = {row["boss_spawn"] for row in mercy.sleepers(store, now).values() if row.get("boss_spawn")}
+    here = [s for s in here if s["id"] not in asleep]
     bosses = [s for s in here if s["boss"]]
     if bosses and rng.random() < E["spawn"]["boss_chance"]:
         return rng.choice(bosses)

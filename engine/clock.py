@@ -118,6 +118,18 @@ def describe_duration(m: int) -> str:
     return text + (f" {rest} minutes" if rest else "")
 
 
+def wait_receipt(minutes: int, sleeping: bool, interrupted: bool) -> str:
+    # (c125) The interval on the page comes from the committed stop, even when the rest was cut short.
+    key = ("sleep" if sleeping else "wait") + ("_interrupted" if interrupted else "")
+    hours, rest = divmod(minutes, 60)
+    units = []
+    if hours:
+        units.append(f"{hours} hour" if hours == 1 else f"{hours} hours")
+    if rest or not hours:
+        units.append(f"{rest} minute" if rest == 1 else f"{rest} minutes")
+    return time_words()["wait_receipt"][key].format(duration=" ".join(units))
+
+
 def walk_words(m: int) -> str:
     """(f349) A distance the way a local says it: 'an hour's walk', 'a morning's walk', 'two days on the road'. The player's own map keeps
     its figures (describe_duration); nobody who lives here counts minutes."""
@@ -250,19 +262,77 @@ def _words(text: str) -> str:
     return " ".join((text or "").lower().split())
 
 
-def _no_rates(low: str, R: dict) -> str:
+def _no_rates(low: str, R: dict, *, keep_width: bool = False) -> str:
     """The words with every rate taken out: a sum of coin (each coin's name, one or many), then a unit ("twenty coppers an hour",
     "five silver per day", "20 copper/hour")."""
     from engine import money
     coin = _alt([v[0] for v in money.VALUES] + [v[0] + "s" for v in money.VALUES])
     return re.sub(rf"\b(?:\d+|[a-z]+)\s+(?:{coin})(?:\s+(?:coins?|pieces?))?(?:\s+(?:{_alt(R['rate'])})\s+|\s*/\s*)"
-                  rf"(?:{_alt(R['units'])})\b", " ", low)
+                  rf"(?:{_alt(R['units'])})\b", (lambda m: " " * len(m[0])) if keep_width else " ", low, flags=re.I if keep_width else 0)
 
 
 def _length(low: str, R: dict, W: dict):
     """The first quantity and unit in these words: groups (the counting word or figure, the half, the unit), or None."""
     return re.search(rf"\b(\d+(?:\.\d+)?\s*|(?:{_alt(_counting(R, W))})\s+)((?:{_alt(R['half'])})\s+)?(?:more\s+)?({_alt(R['units'])})\b",
                      low)
+
+
+def _wait_tokens(text: str) -> list[tuple[str, int, int]]:
+    # (c125) Original offsets keep the spelling and spacing of a verified selection.
+    tokens = []
+    offset = 0
+    for part in re.split(r"(\w+|[^\w\s])", text):
+        end = offset + len(part)
+        if part and not part.isspace():
+            tokens.append((part.lower(), offset, end))
+        offset = end
+    return tokens
+
+
+def wait_source(text: str, source: str) -> str:
+    # (c125) Verify the reader's selection, allowing one omitted adjective only between its own quantity and unit.
+    span = _words(source)
+    if not span:
+        return ""
+    W = time_words()
+    R = W["reading"]
+    wanted = _wait_tokens(span)
+    tokens = _wait_tokens(_no_rates(text, R, keep_width=True))
+    pair = re.fullmatch(rf"(\d+(?:\.\d+)?|{_alt(_counting(R, W))})\s+({_alt(R['units'])})", span)
+    matches = []
+    for i, (word, start, _) in enumerate(tokens):
+        last = i + len(wanted) - 1
+        if word != wanted[0][0] or last >= len(tokens):
+            continue
+        candidate = text[start:tokens[last][2]]
+        if _words(candidate) == span:
+            return candidate
+        if pair and last + 1 < len(tokens) and tokens[last + 1][0] == pair[2]:
+            modifier = tokens[last][0]
+            candidate = text[start:tokens[last + 1][2]]
+            if modifier.isalpha() and _words(candidate) == f"{pair[1]} {modifier} {pair[2]}":
+                matches.append(candidate)
+    return matches[0] if len(matches) == 1 else ""
+
+
+def sourced_wait(text: str, source: str, minutes: int) -> int | None:
+    span = _words(wait_source(text, source))
+    if not span:
+        return None
+    W = time_words()
+    R = W["reading"]
+    counts = _counting(R, W)
+    pattern = rf"(?<!\w)(\d+(?:\.\d+)?|{_alt(counts)})\s+(?:([^\W\d_]+)\s+)?({_alt(R['units'])})(?!\w)"
+    measures = list(re.finditer(pattern, _no_rates(span, R)))
+    if len(measures) > 1:
+        return None
+    value = stated(span, minutes)
+    if value is not None or not measures:
+        return value
+    quantity, modifier, unit = measures[0].groups()
+    if modifier in counts or modifier in R["units"] or modifier in R["rate"]:
+        return None
+    return stated(f"{quantity} {unit}", minutes)
 
 
 def _time_phrase(low: str, R: dict):
@@ -376,4 +446,14 @@ def reading_problems(W: dict | None = None) -> list[str]:
         return bad + [f"time_words.yaml wait: needs {', '.join(WAIT_KEYS)}, each whole minutes above 0"]
     if not A["default_minutes"] < A["longest_minutes"] or not A["rest_minutes"] < A["longest_minutes"]:
         bad.append("time_words.yaml wait: the default and the hour's rest by day under the longest")
+    receipt = W.get("wait_receipt") or {}
+    placeholders = {"wait": "duration", "sleep": "duration", "wait_interrupted": "duration", "sleep_interrupted": "duration",
+                    "health_most": "", "health_some": "", "health_little": "", "fatigue": "",
+                    "period": "period", "present": "person", "absent": "person"}
+    for key, field in placeholders.items():
+        line = receipt.get(key) if isinstance(receipt, dict) else None
+        token = "{" + field + "}"
+        if not isinstance(line, str) or not line.strip() or (field and line.count(token) != 1) or re.search(
+                r"[{}\-–—]", line.replace(token, "") if field else line):
+            bad.append(f"time_words.yaml wait_receipt.{key}: needs a line with fields {[field] if field else []} and no dash")
     return bad

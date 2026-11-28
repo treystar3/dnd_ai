@@ -24,6 +24,7 @@ feature:                              # (f394) a part of a place (engine/feature
 captive:
   states: [escorted, held, handed_over, released, escaped, ransomed, executed, dead]
   start: escorted
+  other_starts: [held]
   final: [handed_over, released, escaped, ransomed, executed, dead]
   moves:
     escorted: [held, handed_over, released, escaped, ransomed, executed, dead]

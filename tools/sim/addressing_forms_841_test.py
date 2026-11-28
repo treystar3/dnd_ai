@@ -364,10 +364,10 @@ for n, (line, hire, want) in enumerate((("Thanks Hollis, now we head out the nor
     got_ = through_turn(n, line, hire)
     check(f"(f841) through the turn, as before f841 unless it was the reader's and a late entry takes it: {line!r} is {want[0][0]}'s ({want[1]})",
           got_ == want, got_)
-for n, line in enumerate(("Thanks Bram, let's go", "Okay Bram, let's go to the Greywood"), start=20):
+for n, line, who_ in ((20, "Thanks Bram, let's go", "hire_late"), (21, "Okay Bram, let's go to the Greywood", "interpret")):
     got_ = through_turn(n, line, hire=True, hunt=True)
-    check(f"(f841) on the hunt, said to the hire only by the forms, the line still sets out with her, as before f841: {line!r}",
-          got_ == (["mentor_hunt"], "greywood"), got_)
+    check(f"(f865) on the hunt, said to the hire only by the forms, no door of hers sets out: the hire's late door or the reader takes it, and no one walks: {line!r}",
+          got_ == ([who_], "trading_square"), got_)
 
 from llm.contracts import ActionIntent
 ws.player.party = [{"id": "h0", "name": "Bram Voss", "role": "fighter", "level": 3, "permanent": True}]

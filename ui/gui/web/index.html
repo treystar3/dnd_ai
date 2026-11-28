@@ -32,6 +32,7 @@
     <div id="sidetitlerow">
       <div id="sidetitle"></div>
       <div id="sidetools">
+        <button id="phone-connect" hidden>Connect a phone</button>
         <button id="pin" title="Pin this view: it refreshes after every turn">📌</button>
         <button id="theme" title="Colour theme: dark">◐</button>
         <button id="hide" title="Hide this pane">▸</button>
@@ -62,7 +63,24 @@
   </div>
 </div>
 <div id="setup" hidden><div class="card"><div id="setupbar" hidden><div id="setupfill"></div></div><div id="setuptext"></div></div></div>
-<script>window.TOKEN = "__TOKEN__";</script>
+<section id="screen-parked" hidden aria-label="Screen control">
+  <h2>Playing on another screen</h2>
+  <button id="desktop-reclaim" type="button">Play on this PC</button>
+  <button id="parked-phone-settings" type="button" hidden>Manage phones</button>
+</section>
+<dialog id="phone-pairing" aria-labelledby="phone-title">
+  <h2 id="phone-title">Connect a phone</h2>
+  <p id="phone-message" role="status"></p>
+  <img id="phone-qr" width="244" height="244" alt="Scan this QR code with your phone camera" hidden>
+  <div id="phone-devices"></div>
+  <button id="phone-invite" type="button">Show QR code</button>
+  <button id="phone-on" type="button" hidden>Enable paired phones</button>
+  <button id="phone-off" type="button" hidden>Turn off phone play</button>
+  <button id="phone-done" type="button">Close</button>
+</dialog>
+<script>window.TOKEN = "__TOKEN__"; window.DESKTOP_SCREEN = "__DESKTOP_SCREEN__";</script>
+<script src="/phone_outcomes.js"></script>
+<script src="/desktop_phone.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

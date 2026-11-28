@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import config
 from core import yamlio
 
 CH = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "changes.yaml").read_text(encoding="utf-8"))
@@ -84,8 +85,9 @@ def targets_for(ws, actor_id: str) -> Targets:
         out.append(Target(f"f{i}", "part", e.ref, f"{e.name}: {e.data.get('what', '')}".rstrip(": "), state=_state(e.state, ",".join(now))))
     things = [(e, "") for e in objects.here(store, place, ws.minutes)] + [(e, "carried by you") for e in objects.carried(store, actor_id)]
     for i, (e, how) in enumerate(things, 1):
-        said = [x for x in (e.data.get("what", ""), "broken" if e.state == "broken" else "", how) if x]
-        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner),
+        said = [x for x in (e.data.get("what", ""), objects.condition_of(e), how) if x]
+        instance = e.data.get("incarnation") if config.LODGING_AGREEMENTS else None
+        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner, instance),
                           tags=tuple(e.data.get("tags") or ())))
     town = pulse.town_of(world, place) if place in world.places else ""
     ways = sorted(rid for rid, r in world.roads.items() if {r.from_, r.to} & {place, town} or roads.on_road(world, place, rid))

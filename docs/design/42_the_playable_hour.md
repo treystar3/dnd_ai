@@ -50,7 +50,7 @@ The mechanics and the order of work are approved, with these answers to the ques
     Stage 5's timing held for a decision of its own.
 - **Question 4:** buying at a listed price commits in one line; selling always quotes first; and the quote's line says so
   plainly.
-- **Question 11:** three steps for the hour, fifteen still the aim.
+- **Question 11:** the owner raised the ordinary-play cap to fifteen on 2026-11-27, superseding the November 23 limit of three. [Owner decisions](../../GOALS.md#owners-decisions)
 - **Question 16:** the decide path is removed inside the hour, once 1b is kept.
 - **Question 17:** the additions to the timeline and the key for every measured change are accepted, with one amendment:
   **every key gets its keep bar written in this doc before it is measured,** so a card session's decisions are mechanical and
@@ -453,7 +453,7 @@ step naming the words it stands for; the dispatcher handing slots to the handler
 today's path untouched. The cap of three steps moves from a literal in llm/contracts.py:657 to data at the same value, so the
 grammar is not built on a number in code (doc 41, medium). GOALS.md's row says fifteen ("15 works for now", review Q31) and
 the code says three, so a grammar built on three needed the owner's word first (question 11). **Given 2026-11-23: three for
-the hour, fifteen still the aim.**
+the hour, fifteen still the aim.** The owner advanced the fifteen-step limit to the current build on 2026-11-27 (c159).
 
 **4g. The slice's slots: the lines that did visible harm.**
 - **Trade:** the kinds 4h already added to the catalog (asks a price, names a price, accepts, deals outright) and the ones it

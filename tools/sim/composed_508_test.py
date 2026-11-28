@@ -42,9 +42,12 @@ order_target story_id always_miss spell_parts spell_kind weary tether summon_for
 summon_cast wards hardening_stacks windwalker_ready deathward_used breath yields_at yield_text bound second_wind_used conditional shield
 fled first_blood_used relentless aegis_round archmage_used spells_cast counters relic_uses boss family behaviors surrendered talked
 recent_casts last_mobility shadow last_hurt_by charging casting sundered counter_move corroded armor_weight wears_metal attuned""".split()
-declared = {n: [p for p, cls in combat.PARTS.items() if n in cls.model_fields] for n in FLAT_NAMES}
-check("every flat field name of the old Fighter (107) is declared by exactly one of nine parts, and the parts declare nothing else",
-      len(FLAT_NAMES) == 107 and all(len(v) == 1 for v in declared.values()) and set(combat.FLAT) == set(FLAT_NAMES) and len(combat.PARTS) == 9
+added = {"quarry_ref": "identity", "weapon_tags": "stats", "weapon_uid": "stats", "extra_action": "turn",
+         "mercy_ref": "turn", "unconscious_round": "behaviour"}
+declared = {n: [p for p, cls in combat.PARTS.items() if n in cls.model_fields] for n in [*FLAT_NAMES, *added]}
+check("the 107 old flat fields and the later optional fields each belong to one part",
+      len(FLAT_NAMES) == 107 and all(len(v) == 1 for v in declared.values()) and set(combat.FLAT) == set(declared)
+      and all(declared[n] == [part] for n, part in added.items()) and len(combat.PARTS) == 9
       and set(combat.PARTS) == {"identity", "stats", "resources", "position", "carried", "kit", "turn", "behaviour", "summon"}, [n for n, v in declared.items() if len(v) != 1])
 check("every part refuses a key it does not declare", all(cls.model_config.get("extra") == "forbid" for cls in combat.PARTS.values()) and combat.Fighter.model_config.get("extra") == "forbid")
 

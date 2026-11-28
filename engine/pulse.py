@@ -911,6 +911,8 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
 
 
 def move_npc(store, npc, place_id: str) -> None:
+    from engine import quarry_evidence
+    quarry_evidence.left_tracks(store, npc, place_id)
     _leave_place(store, npc)
     new = store.load_place(place_id)
     if npc.id not in new.residents:

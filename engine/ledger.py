@@ -116,6 +116,15 @@ def this_turn() -> list[dict]:
     return list(actor.registers().rows)
 
 
+def mark_wait_shown(row: dict) -> None:
+    # (c125) Recovery can join a committed telling to the exact wait it has already presented.
+    if row.get("told"):
+        return
+    row["told"] = True
+    if row.get("op"):
+        add("happened", of=row["of"], wait_shown=row["op"])
+
+
 def count(kind: str) -> int:
     return actor.registers().totals[kind]
 
@@ -157,9 +166,10 @@ def untold_deeds() -> list[str]:
     return [r["say"] for r in actor.registers().rows if r.get("passage_only") and r.get("say") and not r.get("told")]
 
 
-def decided() -> list[str]:
-    """(f416) Everything the engine has settled this turn so far, told or not: what a person answering the player must not contradict."""
-    return [r["say"] for r in actor.registers().rows if r.get("say")]
+def decided(viewer: str | None = None) -> list[str]:
+    """Facts settled this turn, limited to what the named viewer can know."""
+    return [r["say"] for r in actor.registers().rows if r.get("say")
+            and (viewer is None or "visible_to" not in r or viewer in r["visible_to"])]
 
 
 actor.moved(__name__, {"ROWS": "ledger.this_turn()", "LAST": "ledger.last() (ledger.end() keeps it)", "TOTALS": "ledger.totals() or ledger.count(kind)"})

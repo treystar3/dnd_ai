@@ -231,16 +231,27 @@ def fits(bag: list[Item], item: Item, capacity: int) -> bool:
     return left <= 0 or (capacity - len(bag)) * stack_size(item) >= left
 
 
-def find(bag: list[Item], name: str) -> Item | None:
+def interchangeable_lots(first: Item, other: Item) -> bool:
+    """(c169) Units drawn from distinct lots can substitute for one another only with their full provenance intact."""
+    ignored = {"uid", "quantity"}
+    return (stack_size(first) > 1 and (first.base, first.good) == (other.base, other.good)
+            and first.model_dump(exclude=ignored) == other.model_dump(exclude=ignored))
+
+
+def find(bag: list[Item], name: str, *, unambiguous: bool = False) -> Item | None:
     """The best match for something the player named: 'the draught', 'wolf hides', 'my old sword'."""
     words = [w.rstrip("s") for w in name.lower().replace("-", " ").split() if w not in ("the", "my", "a", "an", "some", "of")]
     best, best_score = None, 0
+    ambiguous = False
     for it in bag:
         text = f"{items.display_name(it)} {it.good} {it.material} {items.base_of(it).name}".lower().replace("_", " ")
         score = sum(1 for w in words if w and w in text)
         if score > best_score:
-            best, best_score = it, score
-    return best
+            best, best_score, ambiguous = it, score, False
+        elif unambiguous and score == best_score and best is not None:
+            if not interchangeable_lots(best, it):
+                ambiguous = True
+    return None if ambiguous else best
 
 
 def fight_healer(bag: list[Item]) -> Item | None:
@@ -265,8 +276,74 @@ def alike(a: Item, b: Item) -> bool:
     return a.model_dump(exclude={"uid"}) == b.model_dump(exclude={"uid"})
 
 
-def take_item(bag: list[Item], first: Item, count: int = 1) -> Item | None:
+def plan_lot_move(source: list[Item], destination: list[Item], uid: str, count: int, capacity: int,
+                  *, eligible_uids: set[str] | None = None) -> tuple[str, list[tuple[Item, int]]]:
+    """(c170) Before requesting consent, distinguish available custody from enough space for its actual lots."""
+    if source is destination or not uid or type(count) is not int or count <= 0:
+        return "unavailable", []
+    ids = {lot.uid for lot in source + destination}
+    if len(ids) != len(source) + len(destination):
+        return "unavailable", []
+    eligible = [lot for lot in source if eligible_uids is None or lot.uid in eligible_uids]
+    first = next((lot for lot in eligible if lot.uid == uid), None)
+    if first is None or (first.good and first.good not in GOODS):
+        return "unavailable", []
+    candidates = [first]
+    if stack_size(first) > 1 and count > first.quantity:
+        candidates.extend(lot for lot in eligible if lot.uid != uid
+                          and interchangeable_lots(first, lot))
+    elif stack_size(first) == 1 and first.quantity != 1:
+        return "unavailable", []
+
+    plan = []
+    left = count
+    for lot in candidates:
+        if lot.quantity < 1:
+            return "unavailable", []
+        amount = min(left, lot.quantity)
+        plan.append((lot, amount))
+        left -= amount
+        if left == 0:
+            break
+    if left:
+        return "unavailable", []
+    if len(destination) + len(plan) > capacity:
+        return "capacity", []
+    return "ready", plan
+
+
+def move_lots(source: list[Item], destination: list[Item], uid: str, count: int, capacity: int,
+              *, eligible_uids: set[str] | None = None) -> list[Item]:
+    """(c169) Move an exact quantity between holders, keeping each lot's identity and provenance. Empty means neither bag changed."""
+    _, plan = plan_lot_move(source, destination, uid, count, capacity, eligible_uids=eligible_uids)
+    if not plan:
+        return []
+    ids = {lot.uid for lot in source + destination}
+
+    moved = []
+    for lot, amount in plan:
+        if amount == lot.quantity:
+            moved.append(lot)
+        else:
+            new_uid = streams.new_id(10)
+            while new_uid in ids:
+                new_uid = streams.new_id(10)
+            moved.append(lot.model_copy(deep=True, update={"uid": new_uid, "quantity": amount}))
+
+    for lot, amount in plan:
+        if amount == lot.quantity:
+            source.remove(lot)
+        else:
+            lot.quantity -= amount
+    destination.extend(moved)
+    return moved
+
+
+def take_item(bag: list[Item], first: Item, count: int = 1, *, exact=False) -> Item | None:
     """(f822) take() for an item already found: up to count of it, across the stacks it stacks with."""
+    if exact:
+        moved = move_lots(bag, [], first.uid, count, 1, eligible_uids={first.uid})
+        return moved[0] if moved else None
     if stack_size(first) == 1:
         bag.remove(first)
         return first

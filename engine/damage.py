@@ -192,8 +192,9 @@ def unbroken(b: Blow) -> bool:
 
 
 def guardian(b: Blow) -> bool:
-    if b.dfn.side == "ally":
-        guard = C.mechanics(b.combat.player, b.combat).get("guardian", 0)
+    keeper = C.keeper_of(b.combat, b.dfn)
+    if keeper is not None:
+        guard = C.mechanics(keeper, b.combat).get("guardian", 0)
         was = b.amount
         b.amount *= 1 - min(90, guard) / 100
         b.step(was, "guardian")
@@ -203,7 +204,7 @@ def guardian(b: Blow) -> bool:
 def companion_durability(b: Blow) -> bool:
     if b.dfn.side == "ally" and C.fights_for_you(b.dfn):
         was = b.amount
-        b.amount /= 1 + max(0, C.companion_boost(b.combat, "companion_durability")) / 100
+        b.amount /= 1 + max(0, C.companion_boost(b.combat, b.dfn, "companion_durability")) / 100
         b.step(was, "Companion durability", False)
     return True
 
@@ -397,8 +398,8 @@ def duel_floor(b: Blow) -> bool:
 
 def lifeline(b: Blow) -> bool:
     d, combat = b.dfn, b.combat
-    if b.landing >= d.hp and C.fights_for_you(d) and not d.counters.get("lifeline") \
-            and any("lifeline" in C.mechanics(p, combat) for p in combat.player_fighters()):     # (f772) its master, by fighter
+    if b.landing >= d.hp and not d.counters.get("lifeline") and (keeper := C.keeper_of(combat, d)) is not None \
+            and "lifeline" in C.mechanics(keeper, combat):
         d.counters["lifeline"] = 1
         d.hp = 1
         C.tell(combat, f"{harm(b)} should have ended {C.who(d)}, but the bond with its master will not let it fall (Lifeline)")
@@ -477,6 +478,26 @@ def yields_floor(b: Blow) -> bool:
 
 
 # ---------- the landing, and what it sets off
+
+def hunters_mercy(b: Blow) -> bool:
+    hunter, target = b.cause, b.dfn
+    if (hunter is None or not hunter.mercy_ref or hunter.mercy_ref != target.quarry_ref
+            or b.landing < target.hp or hunter.spell_kind == "spell"
+            or target.category in C.RULES["hunters_mercy"]["nonliving"]):
+        return True
+    strike = C.harm_now(b.combat)
+    if not strike or not strike.weapon or strike.att is not hunter or strike.dfn is not target:
+        return True
+    if not (b.path == "tear" or b.path == "blow" and b.out is not None):
+        return True
+    from engine import battlefield
+    target.hp = 1
+    target.unconscious_round = b.combat.round
+    battlefield.release(b.combat, target)
+    line = f"{target.name} falls unconscious, still breathing."
+    C.tell(b.combat, line)
+    return _held(b, line)
+
 
 def health(b: Blow) -> bool:
     d = b.dfn
@@ -681,7 +702,7 @@ STAGES: dict[str, Callable[[Blow], bool]] = {
     "barrier": barrier, "stoneform": stoneform, "mana_veil": mana_veil, "mana_shield": mana_shield, "nothing_through": nothing_through,
     "ward_conversion": ward_conversion, "rounded": rounded, "duel_floor": duel_floor, "lifeline": lifeline, "tether": tether,
     "boss_last_stand": boss_last_stand, "breath": breath, "mentor_floor": mentor_floor, "deathless": deathless, "deathward": deathward,
-    "yields_floor": yields_floor, "health": health, "fall": fall, "after_damage": after_damage,
+    "yields_floor": yields_floor, "hunters_mercy": hunters_mercy, "health": health, "fall": fall, "after_damage": after_damage,
     "healing_after_damage": healing_after_damage, "yields_break": yields_break,
     "boss_after_damage": boss_after_damage, "second_wind": second_wind, "rebound": rebound,
     "tick_health": tick_health, "tick_on_tick": tick_on_tick, "tear_health": tear_health, "rebound_health": rebound_health,

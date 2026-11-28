@@ -3,8 +3,10 @@
 Each use is one deliberate act with an immediate result. The engine decides the result; the model only describes it.
 State lives in player.field: cd (ability id -> game minute it is ready), camp, haste, edge, shadow, scouted, lit, shows."""
 
+import hashlib
 import random
 import re
+from collections import Counter
 
 from engine import regard                                   # (f480)
 from engine import clock, dungeons, encounters, field, forge, inventory as inv, items, money, pools, pulse, purse, questions
@@ -17,6 +19,214 @@ DARK_PENALTY_DEFAULT = 20
 
 
 class FieldActionsBase:
+    def prepare_ability(self, intent, text):
+        if intent.item.startswith("threshold:"):
+            from engine import invitations, loadout
+            prepared = loadout.prepared(self.player_of(self.acting).character)
+            if any(a.id == intent.ability and a.field_use == "expected_guest" and not self.field_ready_in(a) for a in prepared):
+                invitations.prepare_door(self, self.acting, intent.item, text)
+
+    def offer_crossings(self, places, abilities):
+        from engine import crossings, loadout
+        state = self.player_of(self.acting)
+        known = [a for a in loadout.prepared(state.character) if a.field_use == "chalk_door"]
+        if known:
+            walls = crossings.walls(self, self.acting)
+            targets = ", ".join(f"{w['id']} = {w['label']}" for w in walls) or "(none)"
+            for a in known:
+                abilities.append(f"{a.id}: {a.name}. Drawing a door on a wall casts this ability. For item, copy the wall's id. "
+                                 f"Only these walls have a known far side: {targets}. For 'this wall' choose the sole wall if clear. "
+                                 "Leave item empty for an unknown or ambiguous wall.")
+        live = crossings.doors(self, self.acting)
+        for w in live:
+            places.append((w["id"], "a chalk door in " + w["label"]))
+        if live:
+            travelers = crossings.travelers_here(self, self.acting, live)
+            hint = ("Using a chalk door is move: copy its id from PLACES into destination. For just opening it set seek=open, "
+                    "for shutting it seek=shut. Otherwise step through. If directing one companion, put their id in target. "
+                    "Anyone beside either end can use it. Companions within reach: " + (", ".join(travelers) or "(none)") + ".")
+            return hint, {w["id"] for w in live}
+        return "", set()
+
+    def chalk_wall(self, intent):
+        from engine import crossings
+        return crossings.casting_wall(self, self.acting, intent.item)
+
+    def field_chalk_door(self, ability, intent, text):
+        from engine import crossings
+        wall, reason = self.chalk_wall(intent)
+        if not reason and not crossings.draw(self, wall):
+            reason = crossings.RULE["full"]
+        if reason:
+            console.note(reason)
+            return None
+        result = crossings.RULE["made"].format(wall=wall.label, minutes=crossings.RULE["minutes"])
+        console.note(result)
+        return result
+
+    def offer_invitations(self, abilities):
+        from engine import loadout
+        for spell in loadout.prepared(self.player_of(self.acting).character):
+            if spell.field_use == "expected_guest":
+                from engine import invitations
+                hosts = ", ".join(f"{key} = {label}" for key, label in invitations.hosts(self, self.acting))
+                abilities.append(f"{spell.id}: {spell.name}. Knock to make the host remember inviting your group. "
+                                 "For a building's door, copy its threshold id into item and leave target empty. "
+                                 f"For a person at your door, use their id in target. Choices: {hosts or '(none)'}.")
+
+    def field_expected_guest(self, ability, intent, text):
+        from engine import invitations
+        door = intent.item or intent.target
+        result = invitations.knock(self, self.acting, door)
+        console.note(result or invitations.refusal(self, self.acting, door) or "No one answers your knock.")
+        return result
+
+    def cross_chalk_door(self, actor_id, wall_id="", traveler="", mode=""):
+        from engine import crossings, ledger
+        wall, reason = crossings.traversable(self, actor_id, wall_id, traveler)
+        if reason:
+            self.refuse_for(actor_id, reason)
+            return False
+        if mode in ("open", "shut", "close"):
+            crossings.swing(self, wall, mode == "open")
+            console.note(crossings.RULE["opened" if mode == "open" else "shut"])
+            return True
+        state = self.player_of(actor_id)
+        place_id, spot = wall.beyond
+        feature = self.store.load_entity(spot) if spot else None
+        place = feature.name if feature else self.world.places[place_id].name
+        if traveler and traveler != actor_id:
+            name = crossings.send_companion(state, traveler, wall.beyond)
+            if not name:
+                self.refuse_for(actor_id, crossings.RULE["unable"])
+                return False
+        else:
+            name = state.character.name
+            self.end_conversation()
+            if place_id != state.location:
+                self.enter(place_id)
+            elif feature:
+                self.reach_part(feature)
+        crossings.swing(self, wall, True)
+        said = crossings.RULE["through"].format(name=name, place=place)
+        ledger.add("moved", ref=spot or place_id, who=traveler or actor_id, say=said)
+        console.note(said)
+        self.store.save_player(state, actor_id)
+        return True
+
+    def quarry_perks(self):
+        from engine import quarry
+        return [p for p in self.player_of(self.acting).character.passives if p.mechanic in quarry.PERKS]
+
+    def offer_quarry(self, text: str, shown: list, limit: int) -> dict[str, str]:
+        from engine import candidates, quarry
+        perks = self.quarry_perks()
+        if not perks:
+            return {}
+        choices = self.quarry_choices(self.acting)
+        counts = Counter(c["label"].casefold() for c in choices)
+        unique = {c["label"]: c["token"] for c in choices if counts[c["label"].casefold()] == 1}
+        labels = list(unique)
+        if len(labels) > limit:
+            mentioned = candidates.words(text)
+            labels = sorted(labels, key=lambda label: len(mentioned & candidates.words(label)), reverse=True)[:limit]
+        for perk in perks:
+            if perk.mechanic == quarry.KEY:
+                hint = ("For the direction to the current quarry, set seek=bearing. "
+                        "Only if asked to mark one, copy its label into item. Leave item empty if unclear.")
+            else:
+                hint = ("To mark a creature, copy its label into item. To take it alive, set seek=mercy. "
+                        "To allow a killing blow again, set seek=lethal. Leave item empty for the current quarry.")
+                if self.combat:
+                    hint += (" If the player also asks to strike, use the attack or weapon ability itself, "
+                             "with seek=mercy and its intended target id.")
+            shown.append(f"{perk.mechanic}: {perk.name}. {hint} Labels: {', '.join(labels) or '(none)'}.")
+            if perk.mechanic == quarry.MERCY and not self.combat:
+                from engine import mercy
+                custody = mercy.custody_choices(self, self.acting)
+                if custody:
+                    options = ", ".join(f"{key} = {label}" for key, label in custody.items())
+                    shown.append(f"{perk.mechanic}: To bind or escort the quarry, set seek=custody and copy its target id: {options}.")
+        return {label.casefold(): unique[label] for label in labels}
+
+    def quarry_read_item(self, intent, labels):
+        from engine import quarry
+        if intent.ability == quarry.MERCY and getattr(intent, "seek", "") in ("mercy", "lethal"):
+            if intent.item.strip():
+                return labels.get(intent.item.strip().casefold(), "unavailable")
+            return self.quarry_token(self.acting, self.player_of(self.acting).quarry_ref)
+        return labels.get(intent.item.strip().casefold(), "")
+
+    def on_quarry_read(self, intent) -> None:
+        from engine import quarry
+        state = self.player_of(self.acting)
+        if not self.owns(intent.ability):
+            self.refuse("You have not learned that quarry perk.")
+            return
+        if intent.seek == "custody" and intent.ability == quarry.MERCY and not self.combat:
+            from engine import mercy
+            mercy.take_into_custody(self, self.acting, intent.target)
+        elif intent.seek == "bearing" and intent.ability == quarry.KEY:
+            console.note(f"Quarry · {quarry.bearing(self, self.acting) or 'No bearing'}" if state.quarry_ref else "No quarry marked.")
+        elif intent.seek in ("mercy", "lethal") and intent.ability == quarry.MERCY:
+            if intent.item != self.quarry_token(self.acting, state.quarry_ref):
+                selected = next((key for key, _ in quarry.choices(self, self.acting)
+                                 if key.startswith("sight:") and self.quarry_token(self.acting, key) == intent.item), None)
+                if not selected or not quarry.mark(self, self.acting, selected):
+                    console.action_result("That creature is no longer in sight.", facts={"available": False, "refused": True})
+                    return
+            if not state.quarry_ref:
+                console.action_result("Choose a quarry first.", facts={"available": False, "refused": True})
+                return
+            state.mercy_ref = state.quarry_ref if intent.seek == "mercy" else ""
+            self.store.save_player(state, self.acting)
+            console.action_result("You mean to take your quarry alive." if state.mercy_ref else "Your next blow may kill your quarry.",
+                                  facts={"take_alive": bool(state.mercy_ref)})
+        elif not intent.seek:
+            self.mark_quarry(self.acting, intent.item)
+        else:
+            self.refuse("That choice is unavailable for this quarry perk.")
+
+    @staticmethod
+    def quarry_token(actor_id: str, key: str) -> str:
+        # (c121) A stale button cannot select a new occupant or disclose an unknown track maker.
+        return hashlib.sha256(f"{actor_id}/{key}".encode()).hexdigest()[:24]
+
+    def quarry_choices(self, actor_id: str) -> list[dict]:
+        from engine import quarry
+        return [{"label": label, "token": self.quarry_token(actor_id, key)} for key, label in quarry.choices(self, actor_id)]
+
+    def quarry_data(self, actor_id: str) -> dict:
+        from engine import quarry
+        state = self.player_of(actor_id)
+        choices = self.quarry_choices(actor_id)
+        seen = self.quarry_token(actor_id, "sight:" + state.quarry_ref)
+        label = next((choice["label"] for choice in choices if choice["token"] == seen), "")
+        return {"marked": bool(state.quarry_ref), "take_alive": bool(state.mercy_ref),
+                "label": label, "bearing": quarry.bearing(self, actor_id), "choices": choices}
+
+    def mark_quarry(self, actor_id: str, token: str) -> None:
+        from engine import quarry, world_perks
+        tracking = world_perks.owns(self.player_of(actor_id).character, quarry.KEY)
+        if not tracking and not world_perks.owns(self.player_of(actor_id).character, quarry.MERCY):
+            console.action_result("You haven't learned to mark a quarry.", facts={"quarry_marked": False, "refused": True})
+            return
+        choices = quarry.choices(self, actor_id)
+        if not token:
+            if choices:
+                prompt = "Name the creature or describe the tracks you want to mark." if tracking else "Name the creature you want to mark."
+                console.note(prompt + " In sight: " + ", ".join(dict.fromkeys(label for _, label in choices)) + ".")
+            else:
+                console.note("No creature or tracks in sight." if tracking else "No creature in sight.")
+            return
+        selected = next(((key, label) for key, label in choices if self.quarry_token(actor_id, key) == token), None)
+        if selected is None or not quarry.mark(self, actor_id, selected[0]):
+            console.action_result("You can no longer see that creature or those tracks." if tracking else "That creature is no longer in sight.",
+                                  facts={"quarry_marked": False, "refused": True})
+            return
+        result = f"Quarry · {quarry.bearing(self, actor_id) or 'No bearing'}" if tracking else "Quarry marked."
+        # (c171) The recovered choice has the label this character saw, which can be only a set of tracks.
+        console.action_result(result, facts={"quarry_marked": True, "quarry_label": selected[1]})
 
     # ---------- bookkeeping ----------
 
@@ -38,12 +248,19 @@ class FieldActionsBase:
 
     # ---------- dispatch ----------
 
-    def field_precheck(self, ability, intent, text: str) -> str | None:
+    def field_precheck(self, ability, intent, text: str, *, lure=False) -> str | None:
         """A reason the ability cannot be used right now, or None. Nothing is spent when this refuses."""
         wait = self.field_ready_in(ability)
         if wait:
             return f"{ability.name} needs {clock.describe_duration(wait)} more before you can do it again."
+        if lure:
+            return None
         fn = ability.field_use
+        if fn == "expected_guest":
+            from engine import invitations
+            return invitations.refusal(self, self.acting, intent.item or intent.target)
+        if fn == "chalk_door":
+            return self.chalk_wall(intent)[1] or None
         if fn in ("read_the_room", "intimidate", "pickpocket") and not self.influence_target(intent):
             return "There's no one here to work on. Say who you mean."
         if fn == "pickpocket" and self.fld.get("picked", {}).get(self.influence_target(intent).id) == clock.day(self.minutes):
@@ -68,13 +285,25 @@ class FieldActionsBase:
         handler = getattr(self, f"field_{ability.field_use}", None)
         if not handler:
             return None
+        existing = self.fld.copy() if ability.resource.value == "mana" else None
         out = handler(ability, intent, text)
         if out is not None:
+            if existing is not None:
+                from engine import magic_sense
+                magic_sense.mark_effects(self, self.acting, existing)
             self.field_cooldown_start(ability)
         return out
 
     # ---------- scout ----------
 
+
+    def field_detect_magic(self, ability, intent, text: str) -> str:
+        from engine.magic_sense import sources
+        nearby = ["yourself" if source == "you" else source for source in sources(self, self.acting)]
+        places = ", ".join(nearby[:-1]) + " and " + nearby[-1] if len(nearby) > 1 else "".join(nearby)
+        result = f"You sense magic coming from {places}." if places else "You sense no active magic nearby."
+        console.note(result)
+        return result
 
     def field_scout(self, ability, intent, text: str) -> str | None:
         self.advance(5)

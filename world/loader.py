@@ -65,6 +65,7 @@ class Role(BaseModel):
 
 class Place(BaseModel):
     id: str
+    exterior_wall: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     name: str
     type: str
     region: str

@@ -32,7 +32,9 @@ def hires(ws) -> list[dict]:
     p = ws.player
     if getattr(p, "party_mode", "with") == "hold" and p.location != getattr(p, "party_hold_at", ""):
         return []
-    return [m for m in p.party if m.get("active", True) and not m.get("fallen") and not m.get("down")]
+    from engine import party
+    return [m for m in p.party if m.get("active", True) and not m.get("fallen") and not m.get("down")
+            and party.stationed_here(p, m.get("station"))]
 
 
 def hearers(ws) -> list[str]:

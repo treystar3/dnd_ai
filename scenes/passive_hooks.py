@@ -68,10 +68,9 @@ class PassiveHooks:
             add("soldiers_bearing", when=bool(npc and npc.role in ARMED_ROLES))
             add("unsettling_presence", when=night)
         elif check == "stealth":
-            from engine import world_perks
-            worn = [items.weight(i) for i in self.player.character.equipment.values()
-                    if not items.base_of(i).is_weapon and not world_perks.fitted(self.player.character, i)]
-            heavy = min((items.RULES["weight_classes"].get(w, {}).get("stealth", 0) for w in worn if w), default=0)
+            from engine import equipment
+            _, weight = equipment.armor_weights(self.player_of(self.acting).character)
+            heavy = items.RULES["weight_classes"][weight]["stealth"]
             if heavy:
                 out.append(("armor", heavy))
             add("night_prowler", when=night)
@@ -127,17 +126,21 @@ class PassiveHooks:
 
     def town_rep(self, place_id: str | None = None) -> int:
         from engine import pulse
-        return self.player.reputation.get(pulse.town_of(self.world, place_id or self.player.location), 0)
+        state = self.player_of(self.acting)
+        return state.reputation.get(self.standing_account(pulse.town_of(self.world, place_id or state.location)), 0)
 
-    def reputation_add(self, town: str, amount: int, spread: bool = True) -> None:
+    def reputation_add(self, town: str, amount: int, spread: bool = True, subject: str | None = None) -> None:
         if not town or self.world.places[town].danger:
             return
         if amount < 0 and self.owns("nobody"):
             return                                       # Nobody: infamy never sticks to a face no one can place
-        self.player.reputation[town] = max(-100, min(100, self.player.reputation.get(town, 0) + amount))
+        from engine import standing
+        state = self.player_of(self.acting)
+        key = standing.book_town(town, subject) if subject else self.standing_account(town)
+        state.reputation[key] = max(-100, min(100, state.reputation.get(key, 0) + amount))
         if spread and amount and self.owns("famous") and not self.owns("nobody"):
             for other in self.neighbor_towns(town):     # Famous: every town a road connects hears it at once, in full
-                self.reputation_add(other, amount, spread=False)
+                self.reputation_add(other, amount, spread=False, subject=subject)
 
     def sees_far(self) -> bool:
         """Hostiles are always spotted at a distance: Danger Sense, or a spirit walking ahead (Spirit Guide)."""

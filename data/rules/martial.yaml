@@ -14,9 +14,16 @@
 forms:
   strike:  {label: Strike,  text: "strikes one target."}
   sweep:   {label: Sweep,   text: "hits every enemy in melee with you, each for {share_pct}% damage.", share: 0.7}
+  volley:  {label: Volley,  text: "Choose an area within bowshot. Make one bow attack at {share_pct}% damage against everyone there, including allies.", aim: zone, weapon: bow, share: 0.7}
   flurry:  {label: Flurry,  text: "strikes one target {hits} times, each for {each_pct}% damage."}
   windup:  {label: Wind-up, text: "takes two turns: you set yourself on the first and the blow lands on the second (that whole turn is spent on it), for {mult_pct}% damage. If you are stunned, knocked down or staggered before then, the blow is lost and both turns are wasted.", mult: 3.5}
   counter: {label: Counter, text: "instead of striking, you ready yourself: the first enemy in melee with you that attacks before your next turn deals {weaken_pct}% less damage, and you hit it back for {mult_pct}% damage. If no one attacks you, nothing happens.", weaken: 0.75, mult: 1.6}
+  defer:
+    label: Defer
+    text: "Skip your turn. On your next turn, you can take one extra action."
+    whole_turn: "You can only skip a whole turn."
+    earned: "On your next turn, you can take two actions."
+    remaining: "You can take one more action."
 
 # Flurry: the hits a class may be offered, by its families (the highest of its families counts), and the total damage of each count.
 flurry:

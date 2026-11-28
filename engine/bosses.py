@@ -180,7 +180,7 @@ def _do(combat, e, opt: dict, rng, mult: float) -> None:
             _strike(combat, e, t, mult, rng, "engulfs")
     elif kind == "cow":
         t = combat.player
-        if not C.resist(e, t, ["charisma", "wisdom"], rng) and opt.get("status") not in t.statuses:
+        if not C.resist(e, t, ["charisma", "wisdom"], rng, combat) and opt.get("status") not in t.statuses:
             if C.add_status(combat, t, opt["status"], 2):
                 C.tell(combat, f"you are {opt['status']}")
         else:

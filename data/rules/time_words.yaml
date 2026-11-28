@@ -56,3 +56,17 @@ wait:
   longest_minutes: 960     # the longest one wait may be: longer is refused (questions.yaml wait_lines too_long)
   default_minutes: 30      # a wait whose line states no length
   rest_minutes: 60         # f656's rest by day of a line that only sleeps or rests, read as an act of its own (scenes/world.py rest_asked)
+
+# (c125) Factual receipts are used only by the protected observation experiment.
+wait_receipt:
+  wait: "You wait for {duration}."
+  sleep: "You sleep for {duration}."
+  wait_interrupted: "Your wait is interrupted after {duration}."
+  sleep_interrupted: "Your sleep is interrupted after {duration}."
+  health_most: "Your wounds have mostly healed."
+  health_some: "Your hurts ease."
+  health_little: "You feel a little stronger."
+  fatigue: "You feel less tired."
+  period: "It is now {period}."
+  present: "You can see {person} here now."
+  absent: "You can no longer see {person} here."

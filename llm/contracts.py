@@ -182,7 +182,8 @@ class ActiveSet(BaseModel):
         ctx = _ctx(info)
         _check_names(self.skills, [])
         from engine import ability_traits as _T
-        _T.repair_buffs(self.skills, (ctx.get("offers") or {}).get("buffs"))
+        if not ctx.get("planned"):
+            _T.repair_buffs(self.skills, (ctx.get("offers") or {}).get("buffs"))
         effects = [s.effect for s in self.skills]
         if ctx.get("summoner") and effects.count(Effect.SUMMON) < 1:
             raise ValueError("this class makes summons: include at least 1 summon ability")
@@ -464,7 +465,7 @@ def as_lists(*fields: str):
     return model_validator(mode="before")(classmethod(clean))
 
 
-from engine.actions import KINDS as _ACTION_KINDS  # noqa: E402
+from engine.actions import KINDS as _ACTION_KINDS, QUARRY_ACTIONS, QUARRY_STOPS  # noqa: E402
 
 class ActionIntent(BaseModel):
     """How the interpreter reads one free-form player input in the world."""
@@ -488,6 +489,7 @@ class ActionIntent(BaseModel):
     wait_until: Literal["", "before dawn", "dawn", "morning", "midday", "afternoon", "evening", "night", "deep night"] = ""
     summary: str = ""
     _named: str | None = PrivateAttr(default=None)      # (f824) the target as read, before the game filled any in: the law's victim
+    _read_at: str | None = PrivateAttr(default="")      # (c103) a later talk's starting place, None once bound at its destination
 
     _blank = blank_placeholders("destination", "target", "seek", "ware", "ability", "item", "mark")
 
@@ -638,7 +640,9 @@ class AuditVerdict(BaseModel):
 
 class CampIntent(BaseModel):
     """What the player means to do near an enemy camp they have not yet fought."""
-    kind: Literal["scout", "sneak", "ambush", "bluff", "scare", "charge", "none"]
+    kind: Literal["scout", "sneak", "ambush", "bluff", "scare", "charge", "shadow", "await_rest", "close_in", "withdraw", "none"]
+    movement: Literal["", "hold", "closer", "away"] = ""
+    attention: Literal["", "layout", "activity", "speech", "rest"] = ""
     target: str = ""
     method: list[Literal["cover", "darkness", "distraction", "patience", "disguise"]] = []
     summary: str = ""
@@ -652,30 +656,120 @@ class PartyIntent(BaseModel):
 
 
 class ActionPlan(BaseModel):
-    """What the player does this message: one to three actions, in order. More than three are kept aside (f332: the scene tells the player
-    what was not done) rather than refused, since the gateway would only retry the whole reading."""
+    """All actions the player requests, in order, including any the engine will leave undone."""
     actions: list[ActionIntent]
     _dropped: list = PrivateAttr(default_factory=list)
+    _kept_input: str = PrivateAttr(default="")
 
-    @model_validator(mode="after")
-    def at_most_three(self):
-        if not self.actions:
-            raise ValueError("give at least one action")
+    def distinct_actions(self):
         seen, kept = set(), []
-        for a in self.actions:                      # (f386) the same words to each of the party is one word, heard by all: three talks
+        for a in self.actions:                      # (f386) One address to the party counts once.
             key = " ".join(re.sub(r"[^a-z0-9 ]+", " ", (a.speech or "").lower()).split()) if a.kind == "talk" else ""
-            if key and key in seen:                 # used to fill the three and push the move they asked for off the end
+            if getattr(a, "utterance", None):
+                key = ""  # (c125) Distinct sourced utterances are validated against their own occurrence.
+            if key and key in seen:
                 continue
             seen.add(key)
             kept.append(a)
-        self.actions = kept
-        self._dropped = list(self.actions[3:])
-        self.actions = self.actions[:3]
+        return kept
+
+    @model_validator(mode="after")
+    def limit_actions(self, info: ValidationInfo):
+        from engine import candidates
+        if not self.actions:
+            raise ValueError("give at least one action")
+        limit = candidates.I["actions_per_line"]
+        actions = self.distinct_actions()
+        self.actions, self._dropped = actions[:limit], actions[limit:] + self._dropped
+        if self._dropped and (raw := _ctx(info).get("player_line")):
+            self._kept_input = self.prefix_before_overflow(raw)
         return self
 
     @property
     def dropped(self) -> list:
         return list(self._dropped)
+
+
+    @property
+    def dropped_words(self) -> list[str]:
+        return [getattr(step, "source", "").strip() or step.summary.strip() or step.kind for step in self._dropped]
+
+    def prefix_before_overflow(self, raw: str) -> str:
+        """(c159) Ground the excluded suffix before any rule parses a duration, price or target from the input."""
+        # (c159) A sourced reader can locate the boundary even when the player uses no punctuation.
+        sources = [getattr(step, "source", "").strip() for step in self.actions]
+        if all(sources):
+            kept = r"\s*".join(map(re.escape, sources))
+            withheld = r"\s*".join(map(re.escape, self.dropped_words))
+            if full := re.fullmatch(rf"\s*({kept})\s*{withheld}\s*", raw):
+                return full[1]
+        prefix = raw.rstrip()
+        for words in reversed(self.dropped_words):
+            clause = words.strip().rstrip(".,;:!?")
+            suffix = re.search(r"(?<!\w)" + re.escape(clause) + r"[.,;:!?\s]*\Z", prefix, re.I) if clause else None
+            if suffix:
+                before = prefix[:suffix.start()]
+                edge = re.search(r"(?P<stop>[.,;:!?\n])\s*(?:(?:and then|and|then)\s+)?(?:I\s+)?\Z"
+                                 r"|\s+(?:and then|and|then)\s+(?:I\s+)?\Z", before, re.I)
+                if edge:
+                    prefix = before[:edge.start()].rstrip() + (edge["stop"] or "")
+                    continue
+                if re.match(r"(?:and|then)\b|[.,;:!?]", clause, re.I) and before.strip():
+                    prefix = before.rstrip()
+                    continue
+            raise ValueError("Copy each action beyond the limit verbatim into its summary, including the words that introduce it and all qualifications.")
+        return prefix.strip()
+
+    @property
+    def kept_input(self) -> str:
+        return self._kept_input
+
+
+class EncounterStep(ActionIntent):
+    approach: Literal["", "shadow", "await_rest", "close_in", "draw_closer", "withdraw", "inspect_quarry", "from_cover", "need_sight"] = ""
+
+
+_OBSERVING_KINDS = ("observe_the_group_from_here", "follow_the_groups_tracks", "shadow_the_group")
+_ENCOUNTER_KINDS = tuple(kind for kind in QUARRY_ACTIONS if kind not in _OBSERVING_KINDS)
+_OTHER_WORLD_KINDS = tuple(kind for kind in _ACTION_KINDS if kind != "wait")
+_QUARRY_STOPS = tuple(QUARRY_STOPS)
+
+
+class QuarrySubject(BaseModel):
+    summary: str
+    subject: Literal["current_quarry"]
+
+
+class OtherSubject(BaseModel):
+    summary: str
+    subject: Literal["wider_world"]
+
+
+class QuarryWatch(ActionIntent, QuarrySubject):
+    summary: str
+    kind: Literal[_OBSERVING_KINDS]
+    stop: Literal[_QUARRY_STOPS]
+
+
+class QuarryAction(ActionIntent, QuarrySubject):
+    summary: str
+    kind: Literal[_ENCOUNTER_KINDS]
+
+
+class OtherWorldAction(ActionIntent, OtherSubject):
+    summary: str
+    kind: Literal[_OTHER_WORLD_KINDS]
+
+
+class IndependentWait(ActionIntent, OtherSubject):
+    summary: str
+    kind: Literal["wait"]
+    purpose: Literal["deliberately_pass_time", "hold_position_during_another_deed"]
+
+
+class EncounterPlan(ActionPlan):
+    actions: list[QuarryWatch | QuarryAction | IndependentWait | OtherWorldAction]
+
 
 class MomentDoing(BaseModel):
     who: str                        # a role present ("innkeeper"), or "everyone"
@@ -1014,6 +1108,10 @@ class GiftProposal(BaseModel):
     _blank = blank_placeholders("name", "description", "for_whom")
 
 
+class BarterWorkDecision(BaseModel):
+    willing: bool
+
+
 class WorkOffer(BaseModel):
     task: str
     pay: int = 0            # copper
@@ -1088,12 +1186,16 @@ def bracket_reason(contract) -> str:
     return f"{BRACKETED}: what they do goes in gesture" if "gesture" in fields else BRACKETED
 
 
-def _speech_checks(speech: str, gesture: str, info: ValidationInfo) -> None:
+def _speech_checks(speech: str, gesture: str, info: ValidationInfo, work=None) -> None:
     """What a townsperson says aloud, checked: for a whole reply (NPCReply) and (f726) for the words alone (NPCSpeech)."""
     if NO_WORDS.fullmatch(speech or "") and not (gesture or "").strip():                      # (f422) "None." was printed under their name
         raise ValueError(SPEECH_IS_WORDS)
     if "*" in speech or "_" in speech:
         raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+    context = _ctx(info)
+    if "wage_minute" in context:
+        from engine import wages
+        wages.check_speech(speech, context["wage_minute"], work.task if work else context.get("wage_task", ""))
     _no_tics(speech, _ctx(info).get("last") or "")
     from engine import voices
     why = voices.check(_ctx(info).get("kit") or {}, speech)                                  # (f350) their own way of talking
@@ -1170,7 +1272,7 @@ class NPCReply(BaseModel):
 
     @model_validator(mode="after")
     def said_again(self, info: ValidationInfo):
-        _speech_checks(self.speech, self.gesture, info)
+        _speech_checks(self.speech, self.gesture, info, self.offers_work)
         return self
 
 
@@ -1268,6 +1370,28 @@ class Narration(BaseModel):
     text: str
 
 
+class TradeGesture(BaseModel):
+    verb: str
+    continuation: str = Field(description="Only the words after that verb. Use an empty string if the verb stands alone.")
+
+    def phrase(self):
+        return (self.verb + " " + self.continuation).strip()
+
+
+class TradePassage(BaseModel):
+    """Two independently publishable pieces of a narration about public trade terms."""
+    text: str
+    gesture: TradeGesture | None = None
+
+
+class OutcomeReading(BaseModel):
+    """What another reading of the proposed page establishes before publication."""
+    sequence: list[Literal["purchase", "bid", "quote", "unsettled", "work_offer", "work_done", "unknown"]]
+    covers_every_fact: bool
+    invented_or_reversed: bool
+    gesture_safe: bool
+
+
 class StartingKit(BaseModel):
     """The model picks from lists the engine provides; the engine builds the actual items."""
     weapon: str = ""
@@ -1303,10 +1427,16 @@ class CombatIntent(BaseModel):
     summary: str = ""
 
 
-def fight_intent_contract(zones: list[str]):
-    """(f828) The fight's reading with the zone a move goes to: one of these ids, "" for none (combat.yaml move_names_zone)."""
+def fight_intent_contract(zones: list[str] | None = None, *, quarry: bool = False, mercy: bool = False):
     from pydantic import create_model
-    return create_model("CombatIntent", __base__=CombatIntent, zone=(Literal[("", *zones)], ""))
+    fields = {}
+    if zones is not None:
+        fields["zone"] = (Literal[("", *zones)], "")
+    if mercy:
+        fields["seek"] = (Literal["", "bearing", "mercy", "lethal"], "")
+    elif quarry:
+        fields["seek"] = (Literal["", "bearing"], "")
+    return create_model("CombatIntent", __base__=CombatIntent, **fields) if fields else CombatIntent
 
 
 class LootName(BaseModel):

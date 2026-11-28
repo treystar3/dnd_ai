@@ -175,9 +175,9 @@ one = dict(road, name="one_talk_synth", plan=[{"kind": "move", "destination": "p
 mended = dict(fire, name="mended_synth", plan=[{"kind": "ability", "ability": "fireball", "target": "will-o'-wisps"}],
               misread={"reading": fire["plan"], "record": "turn_row", "seen": "a synthetic row"})
 other = dict(mended, name="mended_other_synth", misread={"reading": [{"kind": "look"}], "record": "account", "seen": "a synthetic account"})
-hunt = dict(by_name["maren_named_with_action_is_the_hunt"], name="hunt_synth", plan=[{"kind": "move", "destination": "greywood"}],
-            misread={"reading": [{"kind": "talk"}], "record": "account", "seen": "a synthetic account"})
-check("the synthetic cases are well formed", interp_eval.problems([one, mended, other, hunt]) == [], interp_eval.problems([one, mended, other, hunt]))
+taken = dict(by_name["own_trial_away_from_hall"], name="taken_synth", plan=[{"kind": "talk", "target": "", "speech": "I'd like to take the trial"}],      # (f865) a line a door still takes: the trial's
+            misread={"reading": [{"kind": "move", "destination": "guild_house"}], "record": "account", "seen": "a synthetic account"})
+check("the synthetic cases are well formed", interp_eval.problems([one, mended, other, taken]) == [], interp_eval.problems([one, mended, other, taken]))
 SAYS = {pull["text"]: pull["misread"]["reading"], wedge["text"]: wedge["plan"], road["text"]: [{"kind": "talk", "target": "m1", "speech": "x"}],
         fire["text"]: fire["plan"]}
 asked_live = []
@@ -197,15 +197,15 @@ def live(cs):
         return interp_eval.evaluate(cs, live=True, save="misread_818", source=backend.StandIn(chat=model, name="the model")), printed.getvalue()
 def rows(k):
     return [(s["name"], s["how"], s["mended"]) for s in k["still"]]
-got, text = live([pull, wedge, one, mended, other, hunt, fx_guard, fx_aim])
+got, text = live([pull, wedge, one, mended, other, taken, fx_guard, fx_aim])
 k = got["known_misreads"]
 check("live: a turn_row misread returned exactly, an account's one talk returned, a recorded reading a repair mends, a wrong reading a repair mends, and a line taken before the model",
       rows(k) == [(pull["name"], "again", False), ("one_talk_synth", "again", False), ("mended_synth", "again", True), ("mended_other_synth", "different", True),
-                  ("hunt_synth", "taken", False)] and k["right"] == [wedge["name"]], k)
+                  ("taken_synth", "taken", False)] and k["right"] == [wedge["name"]], k)
 check("...a reading that the plan's repair mends is still the model's misread: the case passes after the repair, and the tally says so beside it",
       "mended_synth" not in got["wrong"] and "use_to_ability" in got["repairs"] and "(mended by a repair)" in text, (got["wrong"], got["repairs"]))
 check("...the run prints the counts, each by name, with its own words for a line taken before the model",
-      "known misreads: 5 still misread, 1 now read right" in text and "taken before the model (handled_by mentor_hunt)" in text
+      "known misreads: 5 still misread, 1 now read right" in text and "taken before the model (handled_by trial)" in text
       and "the model returned the recorded misread again" in text and "the model returned a different wrong reading" in text, text[-1100:])
 check("...the pass rate counts them like any other case: a misread case read wrongly is wrong", pull["name"] in got["wrong"] and wedge["name"] not in got["wrong"]
       and got["cases"] == 8, got["wrong"])

@@ -504,14 +504,30 @@ def attach(run_dir: Path | None = None) -> llama.LlamaServer:
     p = Path(run_dir or paths.RUN) / "server.json"
     try:
         info = json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
+    except OSError as e:
         raise Failure("unreachable", "no game's server to attach to (run/server.json)") from e
-    embed = llama.Server(int(info["embed_port"]), info.get("embed_key", "")) if info.get("embed_port") else None
+    except (ValueError, RecursionError) as e:
+        raise Failure("unreachable", "the game's run file is damaged (run/server.json)") from e
+    def endpoint(port, key):
+        if type(port) not in (int, str) or not 1 <= int(port) <= 65535:
+            raise ValueError("invalid port")
+        if key is None:
+            key = ""
+        if not isinstance(key, str) or (key and (not key.isascii() or not key.isprintable())):
+            raise ValueError("invalid server key")
+        return llama.Server(int(port), key)
+
+    # (c168) A damaged attachment is an unavailable source for every planned reading.
+    if not isinstance(info, dict):
+        raise Failure("unreachable", "the game's run file is damaged (run/server.json)")
     try:
+        chat = endpoint(info["port"], info.get("key", ""))
+        embed = endpoint(info["embed_port"], info.get("embed_key", "")) if info.get("embed_port") else None
         slots = slot_map(info)                                              # (f536) the game's own map, from its run file
-    except (TypeError, ValueError) as e:
-        raise Failure("unreachable", "the game's run file is damaged (run/server.json slot_of)") from e
-    return llama.LlamaServer(llama.Server(int(info["port"]), info.get("key", "")), embed, machine={"slot_ctx": info.get("slot_ctx"), "slots": slots})
+        slot_ctx = int(info["slot_ctx"]) if info.get("slot_ctx") is not None else None
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError) as e:
+        raise Failure("unreachable", "the game's run file is damaged (run/server.json attachment settings)") from e
+    return llama.LlamaServer(chat, embed, machine={"slot_ctx": slot_ctx, "slots": slots})
 
 
 def slot_map(s: dict) -> dict:

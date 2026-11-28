@@ -77,6 +77,8 @@ class Situation:
     people_at: object = None                                  # (f384) place -> the ids, names and roles of who is found there, or None
     hunts: object = None                                      # (f698) target -> whether it names a creature this place holds, or None
     resolve: object = None                                    # (f845) step -> what a taking step takes, as the engine resolves it, or None
+    purchase_listing: object = None                           # (c156) A purchase is compared with the locally listed goods or service.
+    withheld: tuple[str, ...] = ()                            # (c159) The audit compares the player's words with the entire reading.
 
     def knows_target(self, target: str) -> bool:
         t = target.strip().lower()
@@ -112,6 +114,8 @@ def _key(step) -> tuple:
     without it, the audit's own corrected reading ("attempts to grow wings and fly away") compared equal to the joke it replaced and
     was thrown away, and two improvised acts in one line were merged into one."""
     d = step.model_dump(exclude={"summary", "mark", "checks"})
+    if getattr(step, "_speech_start", None) is not None:
+        d["utterance_start"] = step._speech_start  # (c125) Two identical lines may belong to different occurrences.
     if step.kind == "other":
         d["summary"] = " ".join(re.sub(r"[^a-z0-9' ]+", " ", (step.summary or "").lower()).split())
     return tuple(sorted((k, str(v)) for k, v in d.items()))
@@ -201,7 +205,7 @@ def fix(plan: list) -> list:
     told, final = set(), []
     for s in kept:
         summary = re.sub(r"\W+", " ", s.summary.lower()).strip()
-        if summary and summary in told and bare(s):
+        if summary and summary in told and bare(s) and not getattr(s, "choice", None):
             continue
         told.add(summary)
         final.append(s)
@@ -270,22 +274,47 @@ def sees_whole_plan() -> bool:
 
 def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
     """The plan as plain English, so a model can compare it with what the player meant."""
-    cut = (lambda v: v) if (sees_whole_plan() if whole is None else whole) else (lambda v: v[:80])
+    whole = sees_whole_plan() if whole is None else whole
+    cut = (lambda v: v) if whole else (lambda v: v[:80])
     parts = []
+    summaries = {}
     for i, s in enumerate(plan, 1):
         who = sit.present.get(s.target, s.target)
         bits = [s.kind.replace("_", " ")]
+        if mode := getattr(s, "approach", ""):
+            from engine.actions import QUARRY_ACTIONS, QUARRY_STOPS
+            if mode == "attentive_watch":
+                choice = s.choice
+                bits.append("watch from the same position")
+                if choice.duration_source:
+                    bits.append(f"for the stated interval '{choice.duration_source}'")
+                if choice.until_rest:
+                    bits.append("until the quarry rests")
+                if choice.concealment_source:
+                    bits.append(f"using concealment '{choice.concealment_source}'")
+            elif mode == "await_rest":
+                bits.append("stay hidden watching until " + QUARRY_STOPS["when_the_group_rests"])
+            else:
+                bits.extend(description.split(";")[0] for _, operation, description in QUARRY_ACTIONS.values() if operation == mode)
         if who:
             bits.append(f"aimed at {who}")
         for label, v in (("item", s.item), ("ware", s.ware), ("ability", s.ability), ("destination", s.destination)):
             if v:
                 bits.append(f"{label} '{v}'")
+        if s.kind == "buy" and sit.purchase_listing and (listing := sit.purchase_listing(s)):
+            bits.append(f"({listing})")
         if getattr(s, "force", False):
             bits.append("using physical force")
         if s.speech:
             bits.append(f'saying "{cut(s.speech)}"')
         if s.summary:
-            bits.append(f"({cut(s.summary)})")
+            summary = cut(s.summary)
+            first = summaries.setdefault(summary, i)
+            reference = f"same summary as step {first}"
+            # (c159) A repair can copy the entire input into every step; one full copy suffices for an exact rereading.
+            bits.append(f"({reference if whole and first != i and len(reference) < len(summary) else summary})")
+        if getattr(s, "_viewer", "") and getattr(s, "questions", None):
+            bits.extend(f'answer "{q.source}"' for q in s.questions)
         parts.append(f"{i}. " + " ".join(bits))
     return "\n".join(parts)
 
@@ -311,6 +340,8 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
     res = Result("unchanged", plan, risk=risk)
     bad = problems(plan, sit)
     described = describe(plan, sit)
+    if sit.withheld:
+        described += "\nAlso requested, beyond the per-line limit. These were read but will be left undone: " + "; ".join(sit.withheld)
     res.described = described
     hint, why = "", ""
     try:

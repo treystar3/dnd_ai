@@ -365,6 +365,10 @@ def facts(player, where: str, about: str = "", objective: bool = False, minute: 
                "harvest": M["chat"]["harvest_state"] if player.mentor.get("troll_done") else M["chat"]["skin_state"]}.get(st, "")
     if st in ("hunt", "harvest") and player.mentor.get("troll"):
         now = M["chat"]["troll_state"]
+    elif st == "harvest" and player.mentor.get("spared_troll"):
+        now = "The wolf contract is complete. The player left the troll alive. You will walk back to Parth together."
+    elif st == "harvest" and player.mentor.get("spared_wolves") and not player.mentor.get("troll_done"):
+        now = "The wolf contract is complete. Some wolves were spared. You keep watch while the player skins the dead wolves."
     elif st == "hunt" and player.mentor.get("found"):
         now = "You are in the Greywood fighting the wolves alongside the player. Wolves cannot be run from or talked to."
     elif st == "hunt" and player.mentor.get("briefed"):

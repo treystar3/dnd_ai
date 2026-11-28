@@ -51,12 +51,11 @@ RULES = _load()
 
 def _bonus_parts(c: Character, target: str, triggers: set[str]) -> tuple[float, float]:
     """(percentage as a fraction, flat amount): passives and percentage gear give the first, flat gear stats the second."""
-    from engine import items, sets
+    from engine import sets
     pct = sum(p.magnitude for p in c.passives
               if not p.mechanic and p.modifies.value == target and p.trigger.value in triggers)
     flat = 0.0
-    gear = [e for item in c.equipment.values() for e in items.effects(item)] + sets.effects(c.equipment)
-    for e in gear:
+    for e in sets.worn_effects(c.equipment):
         if e.modifies == target and e.trigger in triggers:
             if e.flat:
                 flat += e.magnitude
@@ -163,6 +162,10 @@ def recover(c: Character, minutes: int, in_combat: bool = False, conditions: set
     for pool in POOLS:
         top = maximum(c, pool)
         pool_speed = speed * (1 + shared)
+        if pool == "stamina":
+            from engine import equipment, items
+            _, weight = equipment.armor_weights(c)
+            pool_speed *= items.RULES["weight_classes"][weight]["stamina_recovery"]
         if pool == "mana":
             pool_speed *= 1 + (mechanic(c, "mana_well") or 0) / 100
             if "at_night" in triggers and mechanic(c, "night_bound") is not None:

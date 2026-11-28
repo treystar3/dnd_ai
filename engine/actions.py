@@ -53,6 +53,26 @@ class Action:
 
 TAKING = ("", "coin", "goods")
 
+# (c108) The encounter reader offers the physical action in the same slot as every other deed.
+QUARRY_ACTIONS = {
+    "follow_the_groups_tracks": ("search", "", "follow the signs to see what made them; stop at the first sighting"),
+    "observe_the_group_from_here": ("look", "inspect_quarry", "check what can be seen from here, including simply considering a future action"),
+    "shadow_the_group": ("look", "shadow", "remain concealed and keep watching or following over time; fill stop with what ends the watch"),
+    "approach_the_group": ("other", "close_in", "the hunter tries to get within reach of the group"),
+    "draw_the_group_toward_me": ("other", "draw_closer", "the hunter tries now to attract the quarry to them, by an imitation, a signal or a named power; include a named power's id in ability"),
+    "withdraw_from_the_group": ("other", "withdraw", "the hunter leaves the group without engaging"),
+    "attack_the_group_from_cover": ("attack", "from_cover", "strike or shoot from hiding, trying to catch the group unaware"),
+    "attack_the_group": ("attack", "", "attack openly"),
+    "use_another_ability_on_the_group": ("ability", "", "use a named ability for a purpose OTHER than attracting the group; fill ability"),
+}
+QUARRY_STOPS = {
+    "check_now": "one immediate look from here",
+    "on_first_sight": "the maker of the tracks is seen",
+    "when_the_group_rests": "the quarry beds down or falls asleep; the hunter stays awake",
+    "after_the_stated_time": "a duration or time of day given by the player; fill wait_minutes or wait_until",
+    "after_a_short_watch": "the player sets no end condition or duration",
+}
+
 
 ACTIONS: tuple[Action, ...] = (
     Action("move", "go to a place, or to a person elsewhere", fills=("destination",), words=("go", "walk", "head", "travel", "ride", "set out", "set off"),
@@ -230,15 +250,13 @@ GO_WORDS = re.compile(r"\b(go|going|head|heading|move|moving|move out|push on|pu
                       r"leave|leaving|cross|onward|onwards|forward)\b", re.I)
 
 
-def prompt_block() -> str:
-    """The kinds block of the interpreter's instructions, one entry per action in this table, in the exact layout actions.problems
-    reads back: two spaces, the kind in a 19-wide column, a dash, then the text; continuation lines under the text."""
-    out = []
-    for a in ACTIONS:
-        lines = [l.strip() for l in a.prompt.strip().splitlines() if l.strip()] or [a.note]
-        out.append(f"  {a.kind:<19}- {lines[0]}")
-        out.extend(" " * 23 + l for l in lines[1:])
-    return "\n".join(out)
+def prompt_block(compact: tuple[str, ...] = ()) -> str:
+    """(c108, c160) A quarry reading shortens overlapping examples. Each offered kind still has its own instruction."""
+    lines = []
+    for action in ACTIONS:
+        instructions = action.note if action.kind in compact else action.prompt or action.note
+        lines.append(f"  {action.kind} - {' '.join(instructions.split())}")
+    return "\n".join(lines)
 
 
 def problems(scene_class, interpreter_text: str) -> list[str]:

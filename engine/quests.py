@@ -259,11 +259,15 @@ def post_board(world, store, now: int, size: int, rng: random.Random, rank: str 
         spot = q.get("place") or (d["place"] if kind in ("delve", "dungeon_boss") and d else None)
         if spot in far:
             q["title"] += f" (expedition, {far[spot]} days out)"           # (f491) how far it is, no longer the days it was given
-        if tier["reward_mult"] != 1.0:
-            q["multiplier"] = round(q.get("multiplier", 1) * tier["reward_mult"], 3)
-            q["hall"] = hall
+        hall_pay(q, hall, tier)
         board.append(q)
     return sorted(board, key=lambda q: LETTERS.index(q["letter"]))
+
+
+def hall_pay(q: dict, hall, tier) -> None:
+    if tier["reward_mult"] != 1.0:
+        q["multiplier"] = round(q.get("multiplier", 1) * tier["reward_mult"], 3)
+        q["hall"] = hall
 
 
 def scaled_work(rank: str, rng: random.Random) -> tuple[str, int]:
@@ -310,9 +314,31 @@ def _bounty(world, store, wild, now, rng, rank=None):
         letter, level = scaled_work(rank, rng)
         return _quest("bounty", letter, f"Bounty: the {c.name.lower()} of {place.name} (about level {level})", now,
                       place=place.id, creature=c.id, count=1, scale=level)
+    return bounty_for(place, c, now)
+
+
+def bounty_for(place, c, now):
     letter = letter_for_level(_overlap(c, place)[1])
     return _quest("bounty", letter, f"Bounty: the {c.name.lower()} of {place.name}", now, place=place.id,
                   creature=c.id, count=1)
+
+
+def nearby_bounty(world, store, hall, rank, now, rng, reachable):
+    """A bounty from this hall's real hunting grounds, within the rank a newcomer can take."""
+    choices = []
+    for place in hall_wilds(world, hall):
+        if not at_or_below(letter_for_level(place.danger[0]), rank) or not reachable(place.id):
+            continue
+        for cid in encounters.roster_of(store, world, place.id):
+            creature = world.bestiary[cid]
+            if creature.temperament != "passive" and at_or_below(letter_for_level(_overlap(creature, place)[1]), rank):
+                choices.append((place, creature))
+    if not choices:
+        return None
+    place, creature = rng.choice(choices)
+    q = bounty_for(place, creature, now)
+    hall_pay(q, hall, hall_tier(world, hall))
+    return q
 
 
 def _gather(world, store, wild, now, rng):
@@ -350,9 +376,37 @@ def _deliver(world, store, wild, now, rng, hall=None):
         return None
     if hall and _town(world, d["place"]) != _town(world, hall):
         return None
-    to = d["to_role"].replace("_", " ")
-    return _quest("deliver", "F", f"Deliver the {d['item']} to the {to} at {world.places[d['place']].name}", now,
-                  to_role=d["to_role"], place=d["place"], item=d["item"], item_description=d["description"])
+    return delivery(world, d, d["place"], now)
+
+
+def delivery(world, terms, place, now, **fields):
+    role = terms["to_role"]
+    title = f"Deliver the {terms['item']} to the {role.replace('_', ' ')} at {world.places[place].name}"
+    return _quest("deliver", "F", title, now, to_role=role, place=place, item=terms["item"],
+                  item_description=terms["description"], **fields)
+
+
+def local_delivery(world, store, hall, who, now, rng):
+    """A hall resident's papers for a real local post, kept at the personal request rate."""
+    from engine import retrieval
+    places = retrieval.town_places(world, _town(world, hall))
+    options = []
+    for pid in places:
+        if pid == hall or world.places[pid].danger or not world.path(hall, pid):
+            continue
+        state = store.load_place(pid)
+        for terms in G["deliveries"]:
+            role = terms["to_role"]
+            if not world.places[pid].residents.get(role):
+                continue
+            holders = [n for n in retrieval.people_at(store, pid) if n.role == role]
+            if holders or not state.populated:
+                options.append((terms, pid, holders))
+    if not options:
+        return None
+    terms, pid, holders = rng.choice(options)
+    fields = {"to_id": rng.choice(holders).id} if holders else {}
+    return delivery(world, terms, pid, now, guild=False, issuer=who.id, issuer_name=who.name, **fields)
 
 
 def _missing(world, store, wild, now, rng, hall=None):

@@ -1,0 +1,36 @@
+# c126 playtest · Could the player still follow the tracks?
+
+Two independent AI players tried to find the animals that had left tracks in the Greywood. Both saw the same discovery page. One then learned that the trail was usable and chose to follow it. The other learned that the trail was lost and chose to search nearby. Each supplied their own commands before seeing the design. Both eventually saw the maker of the tracks they followed.
+
+## What the players saw and did
+
+The original search took the actor from minute 60 to 80 in the dark grove. The page said, “You can still follow the tracks. The animals themselves are out of sight.” The trial used copies of that discovery. In the second copy the fixture advanced the clock by 121 minutes before inspection. Both players saw the result of the same question, “Can I still follow these tracks?”
+
+| Run | Inspection page | Player's next move | What the reopened save kept |
+| --- | --- | --- | --- |
+| Hazel, usable trail | The model said the tracks could be followed and their makers were out of sight. Its “exactly 0 minutes ago” was accurate but awkward. | “follow the tracks”, then “follow the trail until I spot the animals” | At minute 100 the same tracks remained usable. At 120 the actor saw two wolves at a distance, IDs `d76cde46` and `836475f0`. |
+| Elm, lost trail | The fallback said “You lose the trail”, then called the question unresolved. | “look for fresh tracks nearby”, then “follow the tracks quietly until I can see what animals made them, keeping my distance” | At 203 the old trail was gone. At 223 the search found new tracks. At 243 the actor saw one poisonous snake, ID `9e52d1e1`, the same ID recorded for the new tracks. |
+
+Hazel's first follow page reported time since discovery but omitted the time spent following. Elm's sighting named the snake, then called its identity unresolved. When the six inputs were replayed after repair (`fullfresh`, `fulllost`), the model reported 20 minutes spent following, answered that the lost trail could no longer be followed, and described the new find. The final sighting pages named the wolves and snake without an unresolved question. The clocks and IDs matched the original runs. One replay still said the unseen wolves had “vanished from your view”, implying an earlier sighting the record did not support.
+
+## A five-minute watch
+
+In both default-narration controls (`stock1`, `stock2`), the player explicitly asked to stay put for five minutes without following. Each turn recorded a wait **and** a search. Both saves reopened at minute 105 instead of 85, with the two wolves already visible. In a separate saved deer encounter, the original five-minute request spent 20 minutes. Its repair replay spent five and kept the same two deer at a distance. The page left their movement unresolved.
+
+In the matched `pairnorth` and `pairsouth` diagnostic, both watches spent five minutes in place with the wolves unseen. The fresh-side fallback omitted the known discovery age of five minutes. The older-side model gave the correct age of 110 minutes, then told the player “you begin following the trail.” The turn recorded only a look. When the harness actually entered “follow the tracks”, both attempts spent 20 minutes. The younger trail remained usable at minute 105. The older one expired at 210. These were scripted inputs. The two cold players made their choices on the usable and lost inspection pages above.
+
+Later, two model checks agreed that a lost trail had broken branches and pressed grass. The engine knew only that the hunter had followed for 20 minutes and lost the trail. The writer now receives separate facts for actions, available choices, observations and memories. A material extra claim that the checker flags costs the draft. Naming a relevant game field can no longer excuse it.
+
+In the matched `ash` and `birch` replays, the model wrote both watch pages on its first attempt. Each correctly reported five minutes watching, an available trail and animals out of sight. It dated the discoveries five and 110 minutes earlier respectively. Both saves reopened at the original spot with the original wolf IDs. The same follow-up cost 20 minutes in each game. The younger trail survived and the older one expired. The fresh-side page fell back and omitted the time spent following. The old-side page accurately described the pursuit and loss but repeated them in phrases such as “your actions taken” and “your opportunities show”. These four turns took 4.33 to 6.35 seconds on the test card. The two stock watch controls took 5.22 and 6.32 seconds.
+
+A second pair of blind AI players exposed a limit of the scenario. One read the five-minute discovery age and followed the usable sign. The other saw a repeated loss message after a misread watch, then typed “I circle back to the last clear print and check whether its edges have crumbled or anything fresh has fallen into it.” The game spent two minutes and left both details unresolved. The player invented a sensible way to date a print, but the simulation had no observed edges or debris to inspect. This second pair does not demonstrate a choice driven by different discovery ages.
+
+The misread also affected “I keep still beside the prints for five minutes. Can I still pick up the trail?” The reader described the first clause as pursuit, and the game charged for a search. After the repair, that input spent five minutes in place and kept the wolves unseen. The old-trail replay likewise held position, reported a discovery 110 minutes earlier and lost the sign only when the player then followed it. As a further check, “I hold my position and study the sign for seven minutes. Are the animals visible from here?” spent exactly seven minutes and correctly reported the animals out of sight. The model wrote that page. The five-minute “keep still” replay used the existing fallback.
+
+## Conditions and limits
+
+The harness entered each line through `WorldScene.play`, captured the console page and turn record, and reopened the scratch campaign after each turn. The live local Gemma 4 12B ran on an RTX 4070 Ti SUPER with all 49 layers offloaded. Earlier discovery attempts also found a rock inscription, brought wolves or a bear directly into sight, or found giant wolf spider tracks. Both five-minute watches beside the spider tracks ended in a black bear encounter after five minutes, with the spider track ID still in the save.
+
+Four AI readers took part across the two pairs. The repair replays check previous inputs. Human enjoyment and the frequency of these outcomes across campaigns remain unmeasured. In `trail-c126/runs/<case>_<turn>/`, `player.json` holds the page, and `evidence.json` holds the input, clock, IDs, operations and reopened state. The turn record identifies when the trail writer supplied the page or used a fallback.
+
+The full stub suite passed all 671 tests in 403 seconds. The eight c126 tests also passed together after the last reader change. All 24 control, player and replay turns selected for the save check reopened with the same clock, position, quarry, combat and character condition recorded immediately after play. Those 24 comparisons measure persistence. The trial does not establish a 98% narration accuracy rate.

@@ -1,6 +1,6 @@
 """(f785) What a build may leave out (engine/data_check.py UNSHIPPED: data/tools and data/replay) fails loudly from source, and only a
-built game without it skips the rules held to it. Held here, on a copy of the checkout (every file git tracks, as the working tree
-holds it), each folder moved aside and back and its files planted and put back:
+built game without it skips the rules held to it. Held here, on a copy of the tracked checkout and the game's current source files,
+each folder moved aside and back and its files planted and put back:
 - in this tree, from source, the rules held to data/tools and data/replay are read and hold;
 - data/tools: from source a tree without the folder, or without one file of it, raises FileNotFoundError naming the file, at the door
   (_tools), in budget_problems, cards_problems and check(); a built game without it skips the rules held to it, raising nothing; a
@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 import simlib                                                         # (f741, f779) saves and logs of the test's own
 from core import paths
 from engine import data_check
+from tools.sim.game_files import game_files
 
 bad: list[str] = []
 
@@ -100,11 +101,13 @@ def planted(plants: dict):
 
 
 scratch = Path(tempfile.mkdtemp(prefix="tools_door_785b_")).resolve()
-tree = scratch / "tree"                                               # every file git tracks, as the working tree holds it
+tree = scratch / "tree"
 try:
     tracked = subprocess.run(["git", "ls-files", "-z", "--cached"], capture_output=True, text=True, encoding="utf-8",
                              check=True).stdout.split("\0")
-    for rel in filter(None, tracked):
+    # (c101) The source check must see new game modules before they are staged.
+    sources = {Path(rel) for rel in tracked if rel} | set(game_files(ROOT))
+    for rel in sources:
         if (ROOT / rel).is_file():
             (tree / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, tree / rel)

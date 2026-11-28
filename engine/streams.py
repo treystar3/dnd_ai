@@ -157,7 +157,27 @@ def key() -> str:
     return current().key()
 
 
+_heard = contextvars.ContextVar("meravia_heard_input", default=None)
+
+
+@contextlib.contextmanager
+def hearing(seed, turn, actor, hearer, words):
+    """(c170) A speaker's tone cannot depend on the content of another listener's confidence."""
+    token = _heard.set((seed, turn, actor, hearer, words))
+    try:
+        yield
+    finally:
+        _heard.reset(token)
+
+
+def current_hearer():
+    heard = _heard.get()
+    return heard[3] if heard else ""
+
+
 def keyed(purpose: str, speaker: str = "", conversation: str = "", n: int = 0) -> random.Random:
+    if heard := _heard.get():
+        return random.Random(repr((*heard, purpose, speaker, conversation, int(n))))
     return current().keyed(purpose, speaker, conversation, n)
 
 

@@ -22,20 +22,20 @@
 {"i": 22, "main": true, "text": "I attack mastiff.", "turn": 20, "steps": 20, "actor": "player"}
 {"i": 23, "main": true, "text": "I attack mastiff.", "turn": 21, "steps": 21, "actor": "player"}
 {"i": 24, "main": true, "text": "I go for mastiff.", "turn": 22, "steps": 22, "actor": "player"}
-{"i": 25, "main": true, "text": "I use Shield Wall on mastiff.", "turn": 23, "steps": 23, "actor": "player"}
-{"i": 26, "main": true, "text": "I use Cleaving Sweep on mastiff.", "turn": 24, "steps": 24, "actor": "player"}
-{"i": 27, "main": true, "text": "I use Brutal Strike on mastiff.", "turn": 25, "steps": 25, "actor": "player"}
-{"i": 28, "main": true, "text": "I use Brutal Strike on mastiff.", "turn": 26, "steps": 26, "actor": "player"}
-{"i": 29, "main": true, "text": "I use Shield Wall on mastiff.", "turn": 27, "steps": 27, "actor": "player"}
-{"i": 30, "main": true, "text": "I go further in.", "turn": 28, "steps": 28, "actor": "player"}
-{"i": 31, "main": true, "text": "I go to the Greywood, to see the place.", "turn": 29, "steps": 29, "actor": "player"}
-{"i": 32, "main": true, "text": "I set out for Parth.", "turn": 30, "steps": 30, "actor": "player"}
-{"i": 33, "main": true, "text": "I walk over to the Tilted Plough.", "turn": 31, "steps": 31, "actor": "player"}
-{"i": 34, "main": true, "text": "I take a room and sleep until morning.", "turn": 32, "steps": 32, "actor": "player"}
-{"i": 35, "main": true, "text": "I take the road to Willowmead, to see the place.", "turn": 33, "steps": 33, "actor": "player"}
-{"i": 36, "main": true, "text": "I go to the merchant and help with what they need.", "turn": 34, "steps": 34, "actor": "player"}
-{"i": 37, "main": true, "text": "I set out for Willowmead, to see the place.", "turn": 35, "steps": 35, "actor": "player"}
-{"i": 38, "main": true, "text": "I buy a healing draught from the herbalist.", "turn": 36, "steps": 36, "actor": "player"}
-{"i": 39, "main": true, "text": "I go over to the farmer and ask about the weather lately.", "turn": 37, "steps": 37, "actor": "player"}
-{"i": 40, "main": true, "text": "\"Do you know of any work going?\"", "turn": 38, "steps": 38, "actor": "player"}
+{"i": 25, "main": true, "text": "I set out for Parth.", "turn": 23, "steps": 23, "actor": "player"}
+{"i": 26, "main": true, "text": "I go to the Greywood, to see the place.", "turn": 24, "steps": 24, "actor": "player"}
+{"i": 27, "main": true, "text": "I call out to see if anyone is here.", "turn": 25, "steps": 25, "actor": "player"}
+{"i": 28, "main": true, "text": "I take the road to Willowmead, to see the place.", "turn": 26, "steps": 26, "actor": "player"}
+{"i": 29, "main": true, "text": "I make camp and rest until morning.", "turn": 27, "steps": 27, "actor": "player"}
+{"i": 30, "main": true, "text": "I go over to the farmer and ask about the weather lately.", "turn": 28, "steps": 28, "actor": "player"}
+{"i": 31, "main": true, "text": "\"What do you make of the roads these days?\"", "turn": 29, "steps": 29, "actor": "player"}
+{"i": 32, "main": true, "text": "I'd best be moving on.", "turn": 30, "steps": 30, "actor": "player"}
+{"i": 33, "main": true, "text": "I try my luck at a game of dice.", "turn": 31, "steps": 31, "actor": "player"}
+{"i": 34, "main": true, "text": "I whistle an old marching tune.", "turn": 32, "steps": 32, "actor": "player"}
+{"i": 35, "main": true, "text": "I set out for Kelpmoor, to see the place.", "turn": 33, "steps": 33, "actor": "player"}
+{"i": 36, "main": true, "text": "I set out for Kelpmoor, to see the place.", "turn": 34, "steps": 34, "actor": "player"}
+{"i": 37, "main": true, "text": "I walk over to the Knotted Rope.", "turn": 35, "steps": 35, "actor": "player"}
+{"i": 38, "main": true, "text": "I take a room and sleep until morning.", "turn": 36, "steps": 36, "actor": "player"}
+{"i": 39, "main": true, "text": "I set out for Kelpmoor, to see the place.", "turn": 37, "steps": 37, "actor": "player"}
+{"i": 40, "main": true, "text": "I wait an hour.", "turn": 38, "steps": 38, "actor": "player"}
 {"i": 41, "main": true, "text": "quit", "turn": 39, "steps": 39, "actor": "player"}

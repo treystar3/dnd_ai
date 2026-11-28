@@ -59,6 +59,7 @@
   stations: {workbench: {owner: tinker, fee: 20}, loom: {owner: chandler, fee: 20}}
 
 - id: watch_tower
+  exterior_wall: true
   name: the watch tower
   type: guardpost
   region: wend_vale
@@ -69,6 +70,7 @@
   residents: {watch_captain: 1, guard: 4}
 
 - id: guild_house
+  exterior_wall: true
   name: the adventurers' guild house
   type: guild
   region: wend_vale
@@ -79,6 +81,7 @@
   residents: {guild_clerk: 1, guild_master: 1, guild_instructor: 1, guild_contractor: 3, butcher: 1, quartermaster: 1}
 
 - id: tilted_plough
+  exterior_wall: true
   name: the Tilted Plough          # invented
   type: inn
   region: wend_vale
@@ -90,6 +93,7 @@
   storage: true
 
 - id: parth_temple
+  exterior_wall: true
   name: the temple of Parth
   type: temple
   region: wend_vale
@@ -354,6 +358,7 @@
   trade_level: [20, 60]
 
 - id: eldervale_guild
+  exterior_wall: true
   name: the Eldervale guild hall
   type: guild
   region: blackpine
@@ -374,6 +379,7 @@
   residents: {priest: 1}
 
 - id: ironvein_guild
+  exterior_wall: true
   name: the Ironvein guild hall
   type: guild
   region: grey_mountains
@@ -384,6 +390,7 @@
   residents: {guild_clerk: 1, guild_master: 1, guild_instructor: 1, guild_contractor: 2, quartermaster: 1}
 
 - id: ironvein_temple
+  exterior_wall: true
   name: the anvil-hall
   type: temple
   region: grey_mountains
@@ -394,6 +401,7 @@
   residents: {priest: 1}
 
 - id: frostholm_guild
+  exterior_wall: true
   name: the Frostholm guild hall
   type: guild
   region: far_north
@@ -404,6 +412,7 @@
   residents: {guild_clerk: 1, guild_master: 1, guild_instructor: 1, guild_contractor: 2, quartermaster: 1}
 
 - id: frostholm_temple
+  exterior_wall: true
   name: the hearth-hall of the marshal
   type: temple
   region: far_north
@@ -414,6 +423,7 @@
   residents: {priest: 1}
 
 - id: riverhaven_guild
+  exterior_wall: true
   name: the Riverhaven guild hall
   type: guild
   region: great_river
@@ -424,6 +434,7 @@
   residents: {guild_clerk: 1, guild_master: 1, guild_instructor: 1, guild_contractor: 2, quartermaster: 1}
 
 - id: sunspire_guild
+  exterior_wall: true
   name: the Sunspire guild hall
   type: guild
   region: sunscar
@@ -434,6 +445,7 @@
   residents: {guild_clerk: 1, guild_master: 1, guild_instructor: 1, guild_contractor: 2, quartermaster: 1}
 
 - id: lethoria_palace
+  exterior_wall: true
   name: the palace
   type: palace
   region: royal_vales
@@ -445,6 +457,7 @@
   audience: {keeper: chamberlain, sees: [monarch]}      # (f320) the crown is seen only when admitted; the chamberlain keeps the door
 
 - id: lethoria_guild
+  exterior_wall: true
   name: the Lethoria guild hall
   type: guild
   region: royal_vales
@@ -500,6 +513,7 @@
     - The air itself sags with heat. Things that live here were made for it.
 
 - id: cinderhold_guild
+  exterior_wall: true
   name: the Cinderhold guild hall
   type: guild
   region: ashen_reach
@@ -551,6 +565,7 @@
     - Halls in the rock too large for human hands, and a sky that feels close enough to touch.
 
 - id: hrimgard_guild
+  exterior_wall: true
   name: the Hrimgard guild hall
   type: guild
   region: stormcrown
@@ -612,6 +627,7 @@
     - The silence is total and pressing. Lamps burn dim here, and some go out for no reason.
 
 - id: dunmarrow_guild
+  exterior_wall: true
   name: the Dunmarrow guild hall
   type: guild
   region: deep_roads
@@ -624,6 +640,7 @@
 # --- the drowned coast (west of the royal vales) ---
 
 - id: dunmarrow_temple
+  exterior_wall: true
   name: the silent chapel
   type: temple
   region: deep_roads
@@ -961,6 +978,7 @@
 # ---- Inns, shops, workshops and temples inside the larger settlements ----
 
 - id: eldervale_inn
+  exterior_wall: true
   name: the Silverleaf Rest
   type: inn
   region: blackpine
@@ -972,6 +990,7 @@
   storage: true
 
 - id: eldervale_apothecary
+  exterior_wall: true
   name: the Greenleaf apothecary
   type: shop
   region: blackpine
@@ -983,6 +1002,7 @@
   trade_level: [15, 40]
 
 - id: eldervale_workshop
+  exterior_wall: true
   name: the Moonthread workshop
   type: workshop
   region: blackpine
@@ -994,6 +1014,7 @@
   trade_level: [15, 40]
 
 - id: eldervale_curios
+  exterior_wall: true
   name: the Elder Keep curios
   type: shop
   region: blackpine
@@ -1005,6 +1026,7 @@
   trade_level: [15, 40]
 
 - id: ironvein_inn
+  exterior_wall: true
   name: the Cinder Mug
   type: inn
   region: grey_mountains
@@ -1016,6 +1038,7 @@
   storage: true
 
 - id: ironvein_trading
+  exterior_wall: true
   name: the Ironvein trading house
   type: shop
   region: grey_mountains
@@ -1027,6 +1050,7 @@
   trade_level: [15, 45]
 
 - id: ironvein_forge
+  exterior_wall: true
   name: the Ironvein forge
   type: smithy
   region: grey_mountains
@@ -1039,6 +1063,7 @@
   stations: {forge: {fee: 80, owner: smith}}
 
 - id: ironvein_engineers
+  exterior_wall: true
   name: the Ironvein engineers' hall
   type: workshop
   region: grey_mountains
@@ -1051,6 +1076,7 @@
   stations: {workbench: {fee: 40, owner: engineer}}
 
 - id: ironvein_workshop
+  exterior_wall: true
   name: the Deeprune workshop
   type: workshop
   region: grey_mountains
@@ -1062,6 +1088,7 @@
   trade_level: [15, 45]
 
 - id: ironvein_curios
+  exterior_wall: true
   name: the Ironvein curio vault
   type: shop
   region: grey_mountains
@@ -1073,6 +1100,7 @@
   trade_level: [15, 45]
 
 - id: frostholm_inn
+  exterior_wall: true
   name: the Frozen Flagon
   type: inn
   region: far_north
@@ -1084,6 +1112,7 @@
   storage: true
 
 - id: frostholm_forge
+  exterior_wall: true
   name: the Frostholm forge
   type: smithy
   region: far_north
@@ -1096,6 +1125,7 @@
   stations: {forge: {fee: 70, owner: smith}}
 
 - id: frostholm_curios
+  exterior_wall: true
   name: the Frostholm curio house
   type: shop
   region: far_north
@@ -1107,6 +1137,7 @@
   trade_level: [20, 45]
 
 - id: riverhaven_inn
+  exterior_wall: true
   name: the Drowned Lantern
   type: inn
   region: great_river
@@ -1118,6 +1149,7 @@
   storage: true
 
 - id: riverhaven_chandlery
+  exterior_wall: true
   name: the Riverhaven chandlery
   type: shop
   region: great_river
@@ -1129,6 +1161,7 @@
   trade_level: [10, 35]
 
 - id: riverhaven_wharf
+  exterior_wall: true
   name: the wharfside trading house
   type: shop
   region: great_river
@@ -1140,6 +1173,7 @@
   trade_level: [10, 35]
 
 - id: riverhaven_workshop
+  exterior_wall: true
   name: the tide-glass workshop
   type: workshop
   region: great_river
@@ -1151,6 +1185,7 @@
   trade_level: [10, 35]
 
 - id: riverhaven_curios
+  exterior_wall: true
   name: the Riverhaven curio shop
   type: shop
   region: great_river
@@ -1162,6 +1197,7 @@
   trade_level: [10, 35]
 
 - id: riverhaven_temple
+  exterior_wall: true
   name: the river temple
   type: temple
   region: great_river
@@ -1173,6 +1209,7 @@
   residents: {priest: 1}
 
 - id: sunspire_inn
+  exterior_wall: true
   name: the Shaded Oasis
   type: inn
   region: sunscar
@@ -1184,6 +1221,7 @@
   storage: true
 
 - id: sunspire_spice
+  exterior_wall: true
   name: the Sunspire spice house
   type: shop
   region: sunscar
@@ -1195,6 +1233,7 @@
   trade_level: [20, 50]
 
 - id: sunspire_silk
+  exterior_wall: true
   name: the Silk Row emporium
   type: shop
   region: sunscar
@@ -1228,6 +1267,7 @@
   trade_level: [20, 50]
 
 - id: sunspire_curios
+  exterior_wall: true
   name: the bazaar of lost things
   type: shop
   region: sunscar
@@ -1239,6 +1279,7 @@
   trade_level: [20, 50]
 
 - id: sunspire_temple
+  exterior_wall: true
   name: the water temple
   type: temple
   region: sunscar
@@ -1249,6 +1290,7 @@
   residents: {water_priest: 2}
 
 - id: lethoria_inn
+  exterior_wall: true
   name: the Gilded Stag
   type: inn
   region: royal_vales
@@ -1260,6 +1302,7 @@
   storage: true
 
 - id: lethoria_mercantile
+  exterior_wall: true
   name: the Lethoria mercantile
   type: shop
   region: royal_vales
@@ -1271,6 +1314,7 @@
   trade_level: [20, 60]
 
 - id: lethoria_workshop
+  exterior_wall: true
   name: the court atelier
   type: workshop
   region: royal_vales
@@ -1282,6 +1326,7 @@
   trade_level: [20, 60]
 
 - id: lethoria_curios
+  exterior_wall: true
   name: the Royal Curiosity House
   type: shop
   region: royal_vales
@@ -1293,6 +1338,7 @@
   trade_level: [20, 60]
 
 - id: lethoria_temple
+  exterior_wall: true
   name: the royal chapel
   type: temple
   region: royal_vales
@@ -1303,6 +1349,7 @@
   residents: {priest: 1}
 
 - id: cinderhold_inn
+  exterior_wall: true
   name: the Ember Hearth
   type: inn
   region: ashen_reach
@@ -1314,6 +1361,7 @@
   storage: true
 
 - id: cinderhold_trading
+  exterior_wall: true
   name: the Cinderhold trading house
   type: shop
   region: ashen_reach
@@ -1325,6 +1373,7 @@
   trade_level: [95, 150]
 
 - id: cinderhold_emporium
+  exterior_wall: true
   name: the slag-glass emporium
   type: shop
   region: ashen_reach
@@ -1348,6 +1397,7 @@
   stations: {forge: {fee: 150, owner: smith}}
 
 - id: cinderhold_workshop
+  exterior_wall: true
   name: the Cinderhold rune-forge
   type: workshop
   region: ashen_reach
@@ -1370,6 +1420,7 @@
   trade_level: [95, 150]
 
 - id: cinderhold_curios
+  exterior_wall: true
   name: the Cinderhold curio house
   type: shop
   region: ashen_reach
@@ -1391,6 +1442,7 @@
   residents: {priest: 1}
 
 - id: hrimgard_inn
+  exterior_wall: true
   name: the Rimed Tankard
   type: inn
   region: stormcrown
@@ -1402,6 +1454,7 @@
   storage: true
 
 - id: hrimgard_trading
+  exterior_wall: true
   name: the Hrimgard trading hall
   type: shop
   region: stormcrown
@@ -1413,6 +1466,7 @@
   trade_level: [105, 165]
 
 - id: hrimgard_forge
+  exterior_wall: true
   name: the Hrimgard forge
   type: smithy
   region: stormcrown
@@ -1425,6 +1479,7 @@
   stations: {forge: {fee: 160, owner: smith}}
 
 - id: hrimgard_curios
+  exterior_wall: true
   name: the Trophy House
   type: shop
   region: stormcrown
@@ -1436,6 +1491,7 @@
   trade_level: [105, 165]
 
 - id: dunmarrow_inn
+  exterior_wall: true
   name: the Deepdelve Rest
   type: inn
   region: deep_roads
@@ -1447,6 +1503,7 @@
   storage: true
 
 - id: dunmarrow_trading
+  exterior_wall: true
   name: the Dunmarrow trading house
   type: shop
   region: deep_roads
@@ -1458,6 +1515,7 @@
   trade_level: [115, 175]
 
 - id: dunmarrow_forge
+  exterior_wall: true
   name: the Dunmarrow forge
   type: smithy
   region: deep_roads
@@ -1470,6 +1528,7 @@
   stations: {forge: {fee: 180, owner: smith}}
 
 - id: dunmarrow_engineers
+  exterior_wall: true
   name: the Dunmarrow engineers' hall
   type: workshop
   region: deep_roads
@@ -1481,6 +1540,7 @@
   trade_level: [115, 175]
 
 - id: dunmarrow_curios
+  exterior_wall: true
   name: the Dunmarrow curio vault
   type: shop
   region: deep_roads
@@ -1492,6 +1552,7 @@
   trade_level: [115, 175]
 
 - id: brinewatch_inn
+  exterior_wall: true
   name: the Salt Gull
   type: inn
   region: drowned_coast
@@ -1503,6 +1564,7 @@
   storage: true
 
 - id: brinewatch_chandlery
+  exterior_wall: true
   name: the Brinewatch ship's chandlery
   type: shop
   region: drowned_coast
@@ -1514,6 +1576,7 @@
   trade_level: [85, 140]
 
 - id: brinewatch_wharf
+  exterior_wall: true
   name: the fish-wharf trading house
   type: shop
   region: drowned_coast
@@ -1525,6 +1588,7 @@
   trade_level: [85, 140]
 
 - id: brinewatch_workshop
+  exterior_wall: true
   name: the tidewright's workshop
   type: workshop
   region: drowned_coast
@@ -1536,6 +1600,7 @@
   trade_level: [85, 140]
 
 - id: brinewatch_curios
+  exterior_wall: true
   name: the salvage house
   type: shop
   region: drowned_coast
@@ -1557,6 +1622,7 @@
   residents: {priest: 1}
 
 - id: amaranth_inn
+  exterior_wall: true
   name: the Evergreen Rest
   type: inn
   region: jade_maw
@@ -1568,6 +1634,7 @@
   storage: true
 
 - id: amaranth_trading
+  exterior_wall: true
   name: the Amaranth trading post
   type: shop
   region: jade_maw
@@ -1579,6 +1646,7 @@
   trade_level: [90, 145]
 
 - id: amaranth_outfitters
+  exterior_wall: true
   name: the Evergreen outfitters
   type: shop
   region: jade_maw
@@ -1590,6 +1658,7 @@
   trade_level: [90, 145]
 
 - id: amaranth_apothecary
+  exterior_wall: true
   name: the Amaranth apothecary
   type: shop
   region: jade_maw
@@ -1612,6 +1681,7 @@
   trade_level: [90, 145]
 
 - id: amaranth_curios
+  exterior_wall: true
   name: the Amaranth curio house
   type: shop
   region: jade_maw
@@ -1633,6 +1703,7 @@
   residents: {priest: 1}
 
 - id: greyhollow_inn
+  exterior_wall: true
   name: the Pickaxe and Pint
   type: inn
   region: northern_hills
@@ -1644,6 +1715,7 @@
   storage: true
 
 - id: greyhollow_smithy
+  exterior_wall: true
   name: the Greyhollow smithy
   type: smithy
   region: northern_hills
@@ -1656,6 +1728,7 @@
   stations: {forge: {fee: 50, owner: smith}}
 
 - id: redstone_inn
+  exterior_wall: true
   name: the Red Mile Inn
   type: inn
   region: eastern_frontier
@@ -1713,6 +1786,7 @@
   trade_level: [83, 138]
 
 - id: thalassor_guild
+  exterior_wall: true
   name: the Thalassor guild hall
   type: guild
   region: gloaming_coast
@@ -1723,6 +1797,7 @@
   residents: {guild_clerk: 1, guild_master: 1, guild_instructor: 1, guild_contractor: 2, quartermaster: 1}
 
 - id: thalassor_temple
+  exterior_wall: true
   name: the Bell-house
   type: temple
   region: gloaming_coast
@@ -1733,6 +1808,7 @@
   residents: {priest: 1}
 
 - id: thalassor_inn
+  exterior_wall: true
   name: the Low Tide Inn
   type: inn
   region: gloaming_coast
@@ -1744,6 +1820,7 @@
   storage: true
 
 - id: thalassor_exchange
+  exterior_wall: true
   name: the Salvage Exchange
   type: shop
   region: gloaming_coast
@@ -1755,6 +1832,7 @@
   trade_level: [83, 138]
 
 - id: thalassor_forge
+  exterior_wall: true
   name: the Anchor Forge
   type: smithy
   region: gloaming_coast
@@ -1767,6 +1845,7 @@
   stations: {forge: {fee: 90, owner: smith}}
 
 - id: thalassor_foundry
+  exterior_wall: true
   name: the Bellwrights' foundry
   type: workshop
   region: gloaming_coast
@@ -1778,6 +1857,7 @@
   trade_level: [83, 138]
 
 - id: thalassor_curios
+  exterior_wall: true
   name: the Wreck-Rights Office
   type: shop
   region: gloaming_coast
@@ -1881,6 +1961,7 @@
   trade_level: [95, 158]
 
 - id: skarnhelm_guild
+  exterior_wall: true
   name: the Skarnhelm guild hall
   type: guild
   region: rimelands
@@ -1891,6 +1972,7 @@
   residents: {guild_clerk: 1, guild_master: 1, guild_instructor: 1, guild_contractor: 2, quartermaster: 1}
 
 - id: skarnhelm_temple
+  exterior_wall: true
   name: the Stair-hall
   type: temple
   region: rimelands
@@ -1901,6 +1983,7 @@
   residents: {priest: 1}
 
 - id: skarnhelm_inn
+  exterior_wall: true
   name: the Lintel Hall
   type: inn
   region: rimelands
@@ -1935,6 +2018,7 @@
   stations: {forge: {fee: 120, owner: smith}}
 
 - id: skarnhelm_curios
+  exterior_wall: true
   name: the Glacier Vault
   type: shop
   region: rimelands
@@ -2010,6 +2094,7 @@
   trade_level: [5, 8]
 
 - id: kelpmoor_inn
+  exterior_wall: true
   name: the Knotted Rope
   type: inn
   region: saltmarches
@@ -2074,7 +2159,7 @@
        what: "The cave mouth's chamber, sand over rock, where the sea comes in twice a day."}
     - {id: second_beach, name: the second beach, kind: beach, links: [first_chamber], open: low_tide, tags: [glowing, tidal],
        what: "A second beach behind the first chamber, its tidepools glowing a cold blue; the sea covers the way to it at high water."}
-    - {id: dry_chamber, name: the dry chamber, kind: chamber, links: [first_chamber], holds: clue, tags: [dry],
+    - {id: dry_chamber, name: the dry chamber, kind: chamber, links: [first_chamber], walls: {first_chamber: {}}, holds: clue, tags: [dry],
        what: "A chamber that stays above the tide. Someone long gone scratched the turn of the water into its wall.",
        clue: "The scratches count the tide. Read against the light, they say the way to the second beach runs dry {low_tide}."}
 
@@ -2139,6 +2224,7 @@
   trade_level: [24, 39]
 
 - id: kingsmere_inn
+  exterior_wall: true
   name: the Lakeview Rest
   type: inn
   region: royal_vales
@@ -2150,6 +2236,7 @@
   storage: true
 
 - id: kingsmere_glassworks
+  exterior_wall: true
   name: the Mirror Glassworks
   type: workshop
   region: royal_vales

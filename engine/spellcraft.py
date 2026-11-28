@@ -765,7 +765,7 @@ def control(combat, att, move, target, rng, act=None) -> None:
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'reach', 'reaches')} for {move.name}, but there is no one to turn it on")
         return
     power = [move.attribute] if move.resource == "mana" and move.attribute else att.weapon_attrs
-    grade = C.contest(att, t, power, rng)
+    grade = C.contest(att, t, power, rng, combat, magical=move.resource == "mana")
     if grade == "none":
         from engine import facts
         facts.settle(combat, act, "resisted", f"{att.name} uses {move.name} on {t.name}: resisted")    # (f810)

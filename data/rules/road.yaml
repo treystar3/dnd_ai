@@ -6,6 +6,7 @@ min_edge_minutes: 120      # only stretches this long between two places count a
 leg_hours: 6               # the road is walked in legs this long; each leg may bring an event
 chance_per_leg: 0.5        # chance a leg brings something
 max_per_trip: 4            # the most events one journey can hold
+journey_clock: "off"       # (c152) off, count, or retry once against the traveled stretch
 
 # Share of events that are hostile (a fight). Multiplied by the road's danger: pulse effects on the road,
 # on the places at each end, and the player's passives. A road the world has made dangerous is hostile more often.

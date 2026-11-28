@@ -110,7 +110,7 @@ bosses:
     - {id: bloodpact_ring, fight: {bloodlust: 18, vampiric: 12}, text: "Critical hits heal you greatly, and every wound you deal feeds you."}
   person:
     - {id: rally, power: {name: a rallying cry, kind: rally, pct: 30, text: "Your companions recover 30% of their health and strike at once; you gain a barrier of the same size."}}
-    - {id: duelist, fight: {riposte: 30, hex: 0}, text: "When struck in melee you may strike back at once, and your first hit on an enemy lays a curse on it."}
+    - {id: duelist, fight: {riposte: 30, hex: 1}, text: "Once each round, when an enemy misses you in melee, strike back if you can reach them. Your first hit on an enemy lays a curse on it."}
   default:
     - {id: deathless, power: {name: a hand on the threshold, kind: buff, rounds: 3, mech: {deathless: 1}, collapse: spent,
                               text: "For 3 rounds you cannot fall below 1 health - but when it ends you are left with nothing: stamina and mana are gone."}}

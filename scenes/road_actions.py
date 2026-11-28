@@ -8,7 +8,7 @@ there until they pick it up, a hazard waits for how they mean to get past it, an
 import re
 
 from engine import checks, clock, encounters, inventory as inv, loot, money, pools, pulse, purse, roads, weather
-from engine import effects, entities, worldstate
+from engine import effects, entities, journey_clock, worldstate
 from engine.road_prompts import SYSTEM, user
 from engine.roads import R
 from llm.contracts import ActionIntent, RoadEvent
@@ -76,6 +76,7 @@ class RoadActions:
         quiet = getattr(self, "journey_event_factor", 1.0)        # Swift Step thins out the troubles on this trip
         self.journey_event_factor = 1.0
         log = list((self.player.road or {}).get("log", []))
+        since = self.minutes
         done = 0
         for k, leg in enumerate(legs):
             self.advance(leg, exert=True)
@@ -88,15 +89,19 @@ class RoadActions:
                 continue                                          # (f541) the shut stretch is the barrier's
             if m < R["min_edge_minutes"] or self.rng.random() >= R["chance_per_leg"] * quiet:
                 continue
-            outcome = self.road_event(route, a, b, m, frac, text, log, walked=done, goal=goal)
+            interval = journey_clock.span(since, self.minutes)
+            outcome = self.road_event(route, a, b, m, frac, text, log, walked=done, goal=goal,
+                                      **({"interval": interval} if interval else {}))
             if outcome:
                 events += 1
+                since = self.minutes
             if outcome in ("stopped", "fight"):
                 return
+        interval = journey_clock.span(since, self.minutes)
         if barrier:
-            self.meet_barrier(route, stretches, barrier, text, log, upto, goal)
+            self.meet_barrier(route, stretches, barrier, text, log, upto, goal, interval=interval)
             return
-        self.finish_journey(route, walk, text, log)
+        self.finish_journey(route, walk, text, log, interval=interval)
 
     # ---------- (f541) a road a situation has shut, met at the barrier (the owner, 2026-11-07) ----------
 
@@ -193,7 +198,8 @@ class RoadActions:
                 e["met_by"] = list(e.get("met_by") or []) + [self.acting]
         self.store.save_world_state(state)
 
-    def meet_barrier(self, route: list[str], stretches: list, barrier: tuple, text: str, log: list[str], walked: int, goal: str = "") -> None:
+    def meet_barrier(self, route: list[str], stretches: list, barrier: tuple, text: str, log: list[str], walked: int, goal: str = "",
+                     interval=None) -> None:
         """The walk comes to where a situation has shut the road: a stop on the road at the barrier, told; the way back open, the way
         on shut until the situation lifts it (no pushing through, as a hazard may be got past), the long way round named when there is
         one."""
@@ -213,9 +219,10 @@ class RoadActions:
         self.meet_closure(key)
         back, onward = self.world.places[ends[0]].name, self.world.places[ends[-1]].name
         happened = (f" On the way (the player has read this already: do not tell it again): {' '.join(log[-4:])}") if log else ""
-        self.narrate(f"After {clock.describe_duration(walked)} on foot, the player comes to where {r.name} is shut: {why.rstrip('.')}."
-                     f"{happened} Tell the road, then what bars the way, as it is seen. The way on cannot be passed here while it is "
-                     "shut. The scene ends before the player does anything: whether to turn back or go round is theirs.", text)
+        event = (f"After {clock.describe_duration(walked)} on foot, the player comes to where {r.name} is shut: {why.rstrip('.')}."
+                 f"{happened} Tell the road, then what bars the way, as it is seen. The way on cannot be passed here while it is "
+                 "shut. The scene ends before the player does anything: whether to turn back or go round is theirs.")
+        self.narrate(journey_clock.passage(event, interval, self.time_label), text)
         around = self.route_round(stop["id"], route[-1])
         dest = self.world.places[route[-1]].name
         rnd = B["round"].format(dest=dest, time=clock.walk_words(around[1])) if around else B["none"].format(dest=dest)
@@ -223,7 +230,7 @@ class RoadActions:
         self.show_exits()
         self.store.save_player(self.player)
 
-    def finish_journey(self, route: list[str], walk: int, text: str, log: list[str]) -> None:
+    def finish_journey(self, route: list[str], walk: int, text: str, log: list[str], interval=None) -> None:
         dest = route[-1]
         self.enter(dest)
         via = [self.world.places[p].name for p in route[1:-1] if p in self.world.places]
@@ -248,14 +255,20 @@ class RoadActions:
                     "them), so the player feels the journey; then the arrival. " if walk >= 45
                     else "Say little of the road. ")               # (f408) a long walk is felt, a short one is not; (f413) a walk with a
                                                                     # happening on it too (only the happening is not told again), and no length
-            self.narrate(f"After {clock.describe_duration(walk)} on foot, the player arrives at {self.place.name}.{passing}{happened} "
-                         f"{road}Give the place and one person doing one thing; the rest waits until they look.{self.brevity()}", text)
+            from engine import arrival_people
+            arrival = arrival_people.resolve(self, self.acting)
+            event = (f"After {clock.describe_duration(walk)} on foot, the player arrives at {self.place.name}.{passing}{happened} "
+                     f"{road}{arrival.directive}{self.brevity()}")
+            self.narrate(journey_clock.passage(arrival_people.bind(event, arrival), interval, self.time_label), text)
         self.show_exits()
         if self.arc_arrival():
             return
         if self.has("tracker") is not None and self.place.danger:
             roster = encounters.ensure_roster(self.store, self.world, self.player.location)
             if roster:
+                from engine import quarry_evidence
+                for species in roster:
+                    quarry_evidence.observed_tracks(self, self.acting, species)
                 names = ", ".join(self.world.bestiary[r].name.lower() for r in roster)
                 console.note(f"You read the signs: tracks, spoor and markings of {names}.")
         self.maybe_encounter(encounters.E["chance_on_arrival"], "As you arrive,")
@@ -303,7 +316,8 @@ class RoadActions:
         return (f"You set out from {self.world.places[route[0]].name}{by}, bound for {self.world.places[route[-1]].name}. "
                 f"You have been walking {clock.describe_duration(max(5, walked))}.")
 
-    def road_event(self, route, a, b, minutes, frac, text, log, resume: str | None = None, stop_name: str = "", walked: int = 0, goal: str = ""):
+    def road_event(self, route, a, b, minutes, frac, text, log, resume: str | None = None, stop_name: str = "", walked: int = 0,
+                   goal: str = "", interval=None):
         """`resume` is where a won fight carries on to (default: the walk's goal, else the end of the route); `stop_name` names a stop on
         the road."""
         tier = roads.roll_tier(self.rng)
@@ -344,6 +358,7 @@ class RoadActions:
         group = self.world.locals_group(near)
         lore = " ".join(f.text for f in self.world.lore.values() if group in f.known_by)[:600]
         rkeys = {roads.edge_key(self.world, x.from_, x.to): f"{x.id} ({x.name})" for x in self.world.roads.values()}
+        scouted = hostile and self.owns("scout_ahead")
         if hostile:
             from engine.combat import plain_name
             names = ", ".join(sorted({plain_name(e.name) for e in hit[1]}))     # (f696) never the game's tag
@@ -351,12 +366,16 @@ class RoadActions:
             if camp:
                 must = (f"an ambush at an outlaw camp by the roadside: {len(hit[1])} fighters ({names}) with a captain, "
                         "defending a camp full of stolen goods")
+            if scouted:
+                must = (f"KIND: sight. The scout sees {len(hit[1])} foes ({names}) ahead on the road without being seen."
+                        + (" They are at a camp of outlaws with stolen goods." if camp else "")
+                        + " The walk stops before anyone engages or the scout chooses a course.")
         elif deterred:
             must = ("outlaws watching from cover: the player looks far too dangerous, so they hold back and let them pass. "
                     "Not a fight; kind sight. Describe the unseen watchers and the tension, as the player senses it")
         else:
             must = "a happening that is not a fight"
-        prize, kind = None, ("ambush" if hostile else "sight" if deterred else "")
+        prize, kind = None, ("sight" if scouted or deterred else "ambush" if hostile else "")
         if not hostile and not deterred:                     # (f411) the engine picks the kind, so they vary
             kinds = R.get("kinds") or {"find": 1, "meeting": 1, "sight": 1, "hazard": 1, "aid": 1}
             kind = self.rng.choices(list(kinds), weights=list(kinds.values()))[0]
@@ -372,16 +391,20 @@ class RoadActions:
         if matter and (hostile or not deterred):
             must += matters.road_lines(matter[0], matter[1], hostile)
         _, sky = weather.describe(self.store.meta.seed, self.minutes)
+        journey = self.journey_facts(route, a, b, walked)
+        context = {"hostile": hostile and not scouted, "kind": kind, "want_journey": True, "stops": stops, "roles": self.world.invented_roles()}
+        if interval is not None:
+            journey += f"\nJOURNEY CLOCK: {interval.brief()}"
+            context["passage_check"] = interval.check
         try:
             ev = generate(
                 "road_event", SYSTEM,
                 user(roads.road_text(self.world, a, b), tier, clock.season(self.minutes), clock.period(self.minutes), sky,
                      "; ".join(threads + [h["text"] for h in state.get("history", [])[-3:]]), lore, must,
                      self.world.invented_roles(), ", ".join(rkeys.values()), stops,
-                     self.journey_facts(route, a, b, walked), self.road_company()),
+                     journey, self.road_company()),
                 RoadEvent, temperature=0.95, max_tokens=900,
-                validation_context={"hostile": hostile, "kind": kind, "want_journey": True,
-                                    "stops": stops, "roles": self.world.invented_roles()})
+                validation_context=context)
         except LLMError as e:
             console.debug(f"road: nothing happened this time ({e})")
             return None
@@ -392,7 +415,7 @@ class RoadActions:
         self.road_effects(ev, tier, a, b, state)
         if matter and (hostile or not deterred):
             matters.road_shown(self, matter[0]["id"], carried=not hostile)
-        if kind == "sight" and not deterred:
+        if kind == "sight" and not hostile and not deterred:
             self.keep_landmark(ev, a, b, frac)                  # (f702) passed by, never lost: after the world above is saved
         if stops:
             role = "" if hostile else ev.meets_role if ev.meets_role in self.world.invented_roles() else \
@@ -417,17 +440,14 @@ class RoadActions:
                 if creature.temperament == "territorial" or self.sees_far():
                     for e in enemies:
                         e.starts_far = True
-                self.wildlife = None
-                if self.owns("scout_ahead"):
-                    for e in enemies:
-                        effects.put_status(e, "unaware", 1)     # Scout Ahead: you saw them first, and they have not seen you (raw, on purpose)
-                from scenes.combat_scene import CombatScene
-                self.combat = CombatScene.begin(self, creature, enemies, f"On the road,")
-                if self.owns("scout_ahead") and self.combat is not None:
-                    from engine import battlefield as bf
-                    bf.gain(self.combat.fight.player, "concealed")
+                if scouted:
+                    self.keep_quarry(self.acting, "sight", creature, enemies)
+                    self.player_of(self.acting).road["scouted"] = enemies[0].story_id
                     console.note("You saw them before they saw you (Scout Ahead).")
-                return "fight"
+                else:
+                    from scenes.combat_scene import CombatScene
+                    self.combat = CombatScene.begin(self, creature, enemies, "On the road,")
+                    return "fight"
             self.stop_waits(ev, kind, tier, prize)
             console.note(f"You stop here, on the road. Onward to {onward}, or back to {back}.")
             self.show_exits()
@@ -722,7 +742,9 @@ class RoadActions:
                                              "trouble; it is settled.")
         town = pulse.town_of(self.world, near)
         if not self.world.places[town].danger:
-            self.player.reputation[town] = max(-100, min(100, self.player.reputation.get(town, 0) + R["aid"]["reputation"][tier]))
+            state = self.player_of(self.acting)
+            key = self.standing_account(town)
+            state.reputation[key] = max(-100, min(100, state.reputation.get(key, 0) + R["aid"]["reputation"][tier]))
         console.ledger("You're paid for your trouble, and word of your help gets around.")
         self.store.save_player(self.player)
 
@@ -730,7 +752,7 @@ class RoadActions:
 
     def road_fight_over(self, outcome: str) -> None:
         road = self.player_of(self.acting).road
-        if not road:
+        if not road or road.get("scouted"):
             return
         if outcome == "victory" and road.get("camp"):
             self.loot_camp(road.pop("camp"))

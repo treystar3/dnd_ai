@@ -211,7 +211,8 @@ class BanterActions:
     def banter_crew(self) -> list[dict]:
         if self.combat or self.player.delve or mentor.tutorial_on(self.player) or self.player.party_mode != "with":
             return []
-        return [m for m in self.player.party if m.get("permanent") and not m.get("story")]
+        state = self.player_of(self.acting)
+        return [m for m in state.party if m.get("permanent") and not m.get("story") and rules.stationed_here(state, m.get("station"))]
 
     def banter_tick(self) -> None:
         """After every action: a fight just ended, a rest just finished, or the party has arrived somewhere new."""
@@ -522,7 +523,8 @@ class BanterActions:
         director's (a heavy moment: everyone); how hard it hits each is engine/severity.py, from what the one it concerns is to them. In
         the middle of a fight, one outburst each. What it leaves (a mood that lasts, a memory) is left on everyone present, once."""
         from engine import party_director as director
-        crew = [self.quirked(m) for m in self.player.party if m.get("permanent") and not m.get("story") and self.player.party_mode == "with"
+        state = self.player_of(self.acting)
+        crew = [self.quirked(m) for m in state.party if m.get("permanent") and not m.get("story") and state.party_mode == "with" and rules.stationed_here(state, m.get("station"))
                 and m["id"] != concerns and m["id"] not in exclude]
         if not crew:
             return False

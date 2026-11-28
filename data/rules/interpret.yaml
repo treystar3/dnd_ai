@@ -1,5 +1,7 @@
 # What the action interpreter is shown (engine/candidates.py): only what the player's words could be about, instead of the whole world.
 # A place or person the words name always goes in; the rest comes in by meaning, and only when it is close.
+actions_per_line: 15        # (c159) Later deeds are read for the overflow notice but do not run.
+plan_answer_tokens: 3200    # (c159) Room for a full plan, copied speech, source clauses and overflow.
 most_places: 32              # the most places the interpreter is ever shown (this town, the ways out and what is in them, anything named, the closest by meaning)
 nearest_of_kind: 3           # "the smithy": the nearest places of a kind the words name, wherever they are
 places_by_meaning: 6         # how many places may come in by meaning alone
@@ -18,6 +20,8 @@ about:
   stash:     "putting something into storage or taking it out of the item box"
 # A catalogue this short goes in whole whatever the words are
 always_if_short: 4
+# (c160) Excerpts of prior turns for the action reader. The page itself is never shortened.
+recent_inputs: {turns: 3, input_chars: 240, excerpt_chars: 240, excerpts_per_kind: 2, outcomes: 3}
 # (f843) The key (docs/design/42 row H7): on, the audit is shown a step's speech and summary uncut (engine/intent_audit.py describe).
 # (f849) On by the owner's decision of 2026-11-25; off is the control still to be measured (docs/design/42 "Measured changes").
 audit_sees_whole_plan: true

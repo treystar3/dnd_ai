@@ -15,7 +15,9 @@ import shutil
 import sys
 sys.path.insert(0, ".")
 import simlib
-simlib.install(simlib.Stub("warrior", 3))
+reader = simlib.Stub("warrior", 3)
+reader.gift_addressee = ""
+simlib.install(reader)
 import ui.console as uc
 for fn in ("note", "narrate", "say", "npc_says", "dialogue", "ledger"):
     uc.put(fn, lambda *a, **k: None)
@@ -246,7 +248,7 @@ tid = born([{"who": a_.id, "stake": "can_fix", "want": "safety", "condition": "g
            resources=[{"good": "candles", "state": "wanted", "wanted_by": a_.id}])
 want = next(p for p in thread(tid)["parts"] if p["kind"] == "resource")["request"]["count"]
 ws.to_pack(inv.make_good("candles", want))
-present(a_.id)
+ws.partner = present(a_.id)  # (c169) "her" below is the current interlocutor
 ws.on_give(A(kind="give", target=a_.id, item=f"{want} candles"), f"give her the {want} candles")
 check("(the second review) 'give her the 3 candles' hands over three, and that is what they asked", thread(tid)["status"] != "active"
       and not any(i.good == "candles" for i in ws.pack), (want, thread(tid)["status"]))

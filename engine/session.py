@@ -86,15 +86,20 @@ class CampaignSession:
         from storage.campaign import SAVES_DIR, CampaignStore, SaveRefused
         from world.campaign import CampaignWorld
         from world.loader import authored
-        reset()
         try:
-            store = CampaignStore.open_or_create(name, saves_dir or SAVES_DIR)
+            store = CampaignStore.open_or_create(name, saves_dir or SAVES_DIR, owner=True)
         except SaveRefused as e:                           # the caller tells the player; (f640) why a step failed is kept for the logs
             if e.__cause__ is not None:
                 from engine import crashlog
                 crashlog.record(e.__cause__, "a save not brought up to this version", save=name)
             raise
-        return cls(store, CampaignWorld(authored()))
+        try:
+            reset()
+            store.input_outcomes.reconcile()                    # (c138) A new game owner settles requests left by the previous sitting.
+            return cls(store, CampaignWorld(authored()))
+        except BaseException:
+            store.close()
+            raise
 
     @classmethod
     def adopt(cls, store, world) -> "CampaignSession":

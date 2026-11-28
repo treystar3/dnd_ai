@@ -160,6 +160,18 @@ kinds:
 camp_approach:
   alarm: 2
   decay_days: 1
+  observation:
+    withdraw: "You withdraw from the camp."
+    wary: "Someone in the camp caught a glimpse of movement. The camp is wary now."
+    alarm: "The alarm is raised."
+    voice: "A voice"
+    unclear_words: "You cannot make out any words."
+    distant_words: "You are too far away to make out their words."
+    close: "You are close to the camp."
+    distant: "You are watching the camp from a distance."
+    watching: "The lookouts are awake."
+    asleep: "Those off watch are asleep."
+    awake: "Those off watch are awake."
   scout:  {check: perception, hours: 1, edge: 15, edge_partial: 5}
   sneak:  {check: stealth, hours: 1, level_weight: 0.5, level_cap: [-15, 12], alert_penalty: 10, night_bonus: 10, xp_share: 1.0}
   ambush: {check: stealth, hours: 1, level_weight: 0.5, level_cap: [-15, 12], alert_penalty: 10, guard_penalty: 8, night_bonus: 10}

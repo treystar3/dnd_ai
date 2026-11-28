@@ -153,12 +153,12 @@ import types
 def line_scene():
     out = []
     sc = types.SimpleNamespace(waiting=[], passages=[], FIRST=WorldScene.FIRST, REVEAL=WorldScene.REVEAL,
-                               show=lambda calls: out.extend(n for n, a, k in calls))
+                               show=lambda calls, owner=None: out.extend(n for n, a, k in calls))
     return sc, out
 
 
 def op_of(*held):
-    return types.SimpleNamespace(held=[("marker", (["line", None, None, [], 1],), {})] + list(held), repairs=collections.Counter())   # (f848)
+    return types.SimpleNamespace(id="line-op", held=[("marker", (["line", None, None, [], 1],), {})] + list(held), repairs=collections.Counter())
 
 
 sc, out = line_scene()
@@ -191,11 +191,11 @@ check("the terminal: the text panel follows the telling, as before", 0 <= told <
 
 # ---- the owner's reveal (2026-11-21, "Yes, keep the reveal"): a fight's opening is told before its pane shows the foes
 def marked(kind, *held):
-    return types.SimpleNamespace(held=[("marker", ([kind, None, None, [], 1],), {})] + list(held), repairs=collections.Counter())
+    return types.SimpleNamespace(id="marked-op", held=[("marker", ([kind, None, None, [], 1],), {})] + list(held), repairs=collections.Counter())
 
 
 sc, out = line_scene()
-WorldScene.release(sc, types.SimpleNamespace(repairs=collections.Counter(), held=[("marker", (["opening", None, None, [], 1],), {}), ("combat_state", ({"round": 0},), {}),
+WorldScene.release(sc, types.SimpleNamespace(id="opening-op", repairs=collections.Counter(), held=[("marker", (["opening", None, None, [], 1],), {}), ("combat_state", ({"round": 0},), {}),
                                                     ("marker", (["round", None, None, [], 1],), {}), ("combat_state", ({"round": 1},), {})]))
 check("a fight's opening: its first pane waits behind the opening's telling, and a round's pane after it waits with it", out == [], out)
 sc, out = line_scene()

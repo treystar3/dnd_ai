@@ -48,6 +48,7 @@ heat:
 # LOCKS - opening a lock is rolled on the same bar as a theft. The lock adds its quality to the bar (percent of W, set by what it guards),
 # a jam adds more after each failed try, and a picklock ability adds to your score by its tier. A key opens its own lock with no roll.
 lock:
+  ward: {keepers: [enchanter], protects: [valuable, priceless], difficulty: 10}
   quality_by_worth: {trinket: 5, ordinary: 15, valuable: 35, priceless: 60}   # percent of W
   jam_step: 10                     # added to the bar (percent of W) after each failure
   jam_cap: 30

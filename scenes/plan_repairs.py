@@ -320,7 +320,8 @@ class PlanRepairs:
         """"I use Mending Light on myself": an ability named as if it were an item in the pack is the ability. (f697) "Twin Flare at the
         wisps", read as words to a companion: a talk whose words are the line's own, unquoted, and open with a prepared ability is it."""
         from engine import inventory as inv, loadout, world_improv
-        prepared = loadout.prepared(self.player_of(self.acting).character)
+        character = self.player_of(self.acting).character
+        prepared = loadout.prepared(character)
         verbs = "|".join(map(re.escape, world_improv.W["ability_opening"]))
         aims = "|".join(map(re.escape, world_improv.W["ability_aiming"]))
 
@@ -330,7 +331,20 @@ class PlanRepairs:
             return bool(re.match(rf"\s*(?:I\s+(?:{verbs})\s+)?{name}\b{aimed}", words or "", re.I))
 
         line_hit = next((ab for ab in prepared if opens_with(text, ab)), None)
+        if self.wildlife and any(getattr(s, "approach", "") == "draw_closer" for s in plan):
+            from engine import field
+            eligible = [ab for ab in prepared if field.can_lure(ab, self.wildlife[0])]
+            for s in list(plan):
+                ability = next((ab for ab in eligible if s.kind == "ability" and ab.id == s.ability), None)
+                if ability and not getattr(s, "approach", "") and not self.named_ability([ability], text):
+                    plan.remove(s)  # (c108) An unasked power beside the lure would charge twice for one call.
         for a in plan:
+            if getattr(a, "approach", "") == "draw_closer":
+                named = line_hit or next((ab for ab in loadout.book(character) if opens_with(text, ab)), None)
+                if not named and a.ability:
+                    named = self.named_ability((ab for ab in loadout.book(character) if a.ability == ab.id), text)
+                a.kind, a.ability = ("ability", named.id) if named else ("other", "")  # (c108) Only a named cast may spend the hunter's power.
+                continue
             if a.kind == "talk":
                 if line_hit is not None and opens_with((a.speech or "").strip(), line_hit):
                     a.kind, a.ability, a.speech = "ability", line_hit.id, ""
@@ -408,7 +422,7 @@ class PlanRepairs:
 
         def opens_a_fight(b) -> bool:                   # a damaging ability starts the fight itself; a buff or a heal does not
             ab = brought.get(b.ability.strip().lower())
-            return ab is not None and ab.effect.value not in ("buff", "healing", "crafting", "utility")
+            return ab is not None and getattr(b, "approach", "") != "draw_closer" and ab.effect.value not in ("buff", "healing", "crafting", "utility")
         for k, a in enumerate(plan):
             before = plan[:k]
             why = ""
@@ -429,7 +443,8 @@ class PlanRepairs:
                 why = "the release itself"
             elif a.kind in ("look", "search", "other") and any(b.kind == "harvest" and words(a.summary) & words(f"{b.item} {b.summary}") for b in before):
                 why = "the harvest itself"
-            elif a.kind == "look" and k and not a.seek.strip() and len(plan) > 1 and not LOOKING.search(low) and not a.checks:
+            elif (a.kind == "look" and k and not a.seek.strip() and len(plan) > 1 and not LOOKING.search(low) and not a.checks
+                  and not getattr(a, "questions", None)):
                 why = "a look the line never asked for"
             if why:
                 console.debug(f"dropped a {a.kind} step that restates {why}: {a.summary[:50]!r}")

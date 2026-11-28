@@ -36,6 +36,14 @@ def block(lines, name):
     return at, next((k for k in range(at + 1, len(lines)) if not lines[k].startswith("    ")), len(lines))
 
 
+def at_current_prices(name, prices):
+    # (c108, c159) An unchanged-price control must still work when real prompts have become cheaper than their ceilings.
+    lines = text.split("\n")
+    at, end = block(lines, name)
+    lines[at + 1:end] = [f"    {i}: {s}" for i, s in sorted(prices.items())]
+    return "\n".join(lines)
+
+
 def stale(name, start, grown=None):
     """The baseline with a recording's prices from `start` on as of another story: every one lower, the last input never priced,
     one too many. `grown`: an input before `start` kept a second under today's price, as if its line had grown dearer since."""
@@ -57,10 +65,11 @@ with tempfile.TemporaryDirectory() as d:
         before = {int(i): s for i, s in base["estimates"][name].items() if int(i) < start}
         fights = latency.fight_inputs(latency.GOLDENS / name)
         plain_over = sorted(i for i, s in new.items() if s > limit and i not in fights)
-        kept.write_text(text, encoding="utf-8", newline="")
+        matched = at_current_prices(name, now)
+        kept.write_text(matched, encoding="utf-8", newline="")
         said = latency.retold(name, N, start, path=kept, over=plain_over)
-        check(f"{name}: with its prices kept as they stand it tells no other story: refused, nothing written", said.startswith("refused")
-              and "no other story" in said and kept.read_text(encoding="utf-8") == text, said)
+        check(f"{name}: with the same input prices it tells no other story: refused, nothing written", said.startswith("refused")
+              and "no other story" in said and kept.read_text(encoding="utf-8") == matched, said)
         old = stale(name, start)
         kept.write_text(old, encoding="utf-8", newline="")
         check(f"{name}: against another story's prices the gate fails", bool(latency.gate(base=latency._yaml(kept)).get(name)))
@@ -111,11 +120,14 @@ with tempfile.TemporaryDirectory() as d:
     kept.write_text(text, encoding="utf-8", newline="")
     said = latency.retold("stub_nowhere", N, path=kept)
     check("a recording the baseline does not keep is refused, nothing written", said.startswith("refused") and kept.read_text(encoding="utf-8") == text, said)
+    matched = at_current_prices("stub_party", today("stub_party"))
+    kept.write_text(matched, encoding="utf-8", newline="")
     said = latency.retold("stub_party", N, path=kept)
-    check("a recording that was not made again is refused, nothing written", said.startswith("refused") and kept.read_text(encoding="utf-8") == text, said)
+    check("a recording that was not made again is refused, nothing written", said.startswith("refused") and "no other story" in said
+          and kept.read_text(encoding="utf-8") == matched, said)
 
 check("the kept baseline holds the gate and the limit on the three recordings as they stand",
-      not any(latency.gate().values()) and not any(latency.over_limit(base=base).values()), (latency.gate(), latency.over_limit(base=base)))
+      not any(latency.gate(every=True).values()) and not any(latency.over_limit(base=base).values()), (latency.gate(every=True), latency.over_limit(base=base)))
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

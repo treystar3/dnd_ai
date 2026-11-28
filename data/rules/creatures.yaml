@@ -13,3 +13,24 @@ rarity_weight:
 # (sim_report.md: the content ceiling), and the Greywood drew a level 1-60 bandit as readily as a wolf.
 fit:
   floor: 0.05
+
+# (c107) The world clock sets the rest window for an undisturbed group.
+rest:
+  ordinary: [night, deep night, before dawn]
+  families:
+    pack_hunter: [midday, afternoon]
+  sleepless: [construct, undead, elemental, ooze, plant]
+  quiet_edge: 10
+  long_watch_penalty_cap: 10
+
+# (c111) What the observer can still rely on when a passage contradicts the encounter.
+observation:
+  tracks: "You can still follow the tracks."
+  lost_tracks: "You lose the trail."
+  lost: "You lose sight of them."
+  close: "You see {group} close by."
+  distant: "You see {group} at a distance."
+  asleep_one: "It is asleep."
+  asleep_many: "They are asleep."
+  awake_one: "It is awake."
+  awake_many: "They are awake."

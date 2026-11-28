@@ -50,14 +50,14 @@ GEAR_ONLY += [GearStat(t, "token") for t in TOKENS]
 
 
 def roll_properties(rarity: str, rng: random.Random, extra: int = 0, only: list[str] | None = None,
-                    count: int | None = None) -> list[ItemProperty]:
+                    count: int | None = None, exclude: str = "") -> list[ItemProperty]:
     """An item's rolled properties: never the same stat twice, and every condition fits its stat. `only` limits the stats (a ring's lane)."""
     count = items.RULES["rarities"][rarity]["properties"] + extra if count is None else count
     if not count:
         return []
     low, high = L["property_magnitude"].get(rarity, L["property_magnitude"]["uncommon"])
     stats = [s for s in list(STATS.values()) + GEAR_ONLY if (s.category != "companion" or only is not None) and s.id not in L.get("not_on_gear", [])
-             and (only is None or s.id in only)]
+             and (only is None or s.id in only) and s.id != exclude]
     rng.shuffle(stats)
     out = []
     for stat in stats[:count]:
@@ -66,7 +66,7 @@ def roll_properties(rarity: str, rng: random.Random, extra: int = 0, only: list[
             from engine import elements
             cat = TOKENS[sid]
             suffix = "resistance" if cat == "resistance" else "damage"
-            used = {o.modifies for o in out}
+            used = {o.modifies for o in out} | {exclude}        # (c133) a kept elemental roll already occupies its concrete stat.
             options = [e for e in elements.ELEMENTS if f"{e}_{suffix}" not in used]
             if not options:
                 continue
@@ -128,19 +128,25 @@ def keeps_companions(character) -> bool:
                                or any(getattr(a.effect, "value", a.effect) == "summon" for a in character.actives)))
 
 
+def gear_properties(item: Item, rng: random.Random, count: int | None = None, exclude: str = "") -> list[ItemProperty]:
+    """Fresh rolls on a weapon or armor piece use the base's pool and spell-power share."""
+    material = items.material_of(item)
+    rolls = roll_properties(item.rarity, rng, material.extra_properties if material else 0, only=gear_stats(item),
+                            count=count, exclude=exclude)
+    if "focus" not in items.base_of(item).tags:
+        for prop in rolls:
+            if prop.modifies == "spell_power":
+                prop.magnitude = max(1, round(prop.magnitude * items.RULES["spell_power_gear_share"]))
+    return rolls
+
+
 def roll_gear(item: Item, rng: random.Random) -> None:
     """Roll an item's properties. A ring or amulet is assembled whole (engine/accessories.py): lane, stats, trait, power, gift."""
     from engine import accessories
     if accessories.is_accessory(item):
         accessories.roll(item, rng)
     else:
-        material = items.material_of(item)
-        item.properties = roll_properties(item.rarity, rng, material.extra_properties if material else 0, only=gear_stats(item))
-        if not items.base_of(item).tags or "focus" not in items.base_of(item).tags:
-            share = items.RULES["spell_power_gear_share"]
-            for p in item.properties:
-                if p.modifies == "spell_power":
-                    p.magnitude = max(1, round(p.magnitude * share))
+        item.properties = gear_properties(item, rng)
 
 
 def drops(enemy: combat.Fighter, rng: random.Random, companions: bool = False) -> tuple[int, Item | None]:

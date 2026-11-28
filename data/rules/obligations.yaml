@@ -7,6 +7,9 @@
 #   remember  per final state: what the holder keeps of it ({title}; {them} is the character), or none
 #   open_cap  the most open ones a holder keeps of this family with one character (a new one past it ends the oldest only where said)
 families:
+  agreement_offer: {kind: offer, open_cap: 2, reasons: {}, remember: {}} # (c154) Independent proposals can coexist for one worker.
+  agreement: {kind: obligation, open_cap: 2, reasons: {}, remember: {}}
+  shop_quote: {kind: offer, open_cap: 1, reasons: {}, remember: {}} # (c132) The current terms from a seller to one buyer.
   work:
     kind: offer
     open_cap: 1

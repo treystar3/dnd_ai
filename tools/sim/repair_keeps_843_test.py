@@ -80,8 +80,12 @@ real_plan = stub.a_ActionPlan
 
 
 def a_plan(u, k):
+    if "repeat_clause" in k["format"]["properties"]:
+        # (c160) Confirming the current line does not consume the next scripted audit revision.
+        return a_plan.current
     ASKED["plans"].append(u)
-    return {"actions": PLANS.pop(0)} if PLANS else real_plan(u, k)
+    a_plan.current = {"actions": PLANS.pop(0)} if PLANS else real_plan(u, k)
+    return a_plan.current
 
 
 def a_compare(u, k):

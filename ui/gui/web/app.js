@@ -7,11 +7,15 @@ const COMMANDS = [["Character", "#character"], ["Stats", "#stats"], ["Inventory"
   ["Dungeon", "#dungeon"], ["Home", "#home"], ["Shop", "#shop"], ["Stash", "#stash"], ["Board", "#board"], ["Help", "#help"], ["Settings", "#settings"], ["Main menu", "#menu"]];
 
 const PINNABLE = new Set(["#character", "#stats", "#inventory", "#gear", "#journal", "#quests", "#map", "#places", "#exits", "#party", "#standing", "#arc", "#dungeon", "#home", "#shop", "#stash", "#board", "#help", "#pulse"]);   // read-only views; Settings and the main menu are never pinned
-const state = { prompt: false, atMain: false, menuOk: false, current: null, prefs: { pinned: "#character", width: 400, hidden: false, theme: "dark", order: [], text: {}, measure: "full" } };
+const state = { prompt: false, question: null, atMain: false, menuOk: false, current: null, prefs: { pinned: "#character", width: 400, hidden: false, theme: "dark", order: [], text: {}, measure: "full" } };
 
 async function api(path, body) {
   try {
-    const r = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    if (path === "/input" && state.question?.control) {
+      const control = state.question.control;
+      body = { ...body, control, request_id: control.request_id };
+    }
+    const r = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: { "X-Token": TOKEN, "X-Screen": window.DESKTOP_SCREEN, "Content-Type": "application/json", ...(desktopViewProof ? { "X-View": desktopViewProof } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     return { ok: r.ok, data: await r.json().catch(() => ({})) };
   } catch (e) { return { ok: false, data: {} }; }
@@ -193,10 +197,10 @@ function shopButton(label, command, enabled, sure) {
   };
   return b;
 }
-async function runCommand(text) {
+async function runCommand(command) {
   if (!(state.prompt && state.atMain)) return;
   state.prompt = false; updateInput(); applyShopState();
-  await api("/input", { text });
+  await api("/input", typeof command === "string" ? { text: command } : command);
 }
 function applyShopState() {
   const live = state.prompt && state.atMain;
@@ -216,7 +220,7 @@ function renderShop(d) {
       if (w.note) info.appendChild(el("div", "warn", w.note));
       const buy = el("div", "act");
       buy.appendChild(el("div", "pr" + (w.afford ? "" : " poor"), w.price_short || w.price_text));
-      buy.appendChild(shopButton("Buy", `#shopbuy ${w.kind} ${s.id} ${w.key}`, w.afford));
+      buy.appendChild(shopButton("Buy", w.buy_command || `#shopbuy ${w.kind} ${s.id} ${w.key}`, w.afford));
       row.append(info, buy); side.appendChild(row);
     }
   }
@@ -237,6 +241,7 @@ function renderShop(d) {
 const tipMap = {};
 function renderGear(d) {
   side.appendChild(el("div", "h2", "WORN"));
+  if (d.disguise_status) side.appendChild(el("div", "lead", d.disguise_status));
   for (const s of d.slots) {
     const row = el("div", "shoprow"), info = el("div", "info");
     const nm = el("div", "nm");
@@ -245,6 +250,19 @@ function renderGear(d) {
     info.appendChild(nm);
     if (s.item && s.item.detail) info.appendChild(el("div", "dt", tidy(s.item.detail)));
     if (!s.item && s.note) info.appendChild(el("div", "dt", "↳ " + s.note));
+    if (s.can_disguise) {
+      const form = el("form", "renamebox"), alias = el("input", "jsearch");
+      alias.type = "text"; alias.placeholder = "Alias"; alias.required = true;
+      alias.setAttribute("aria-label", `Alias for ${s.item.name}`);
+      const bind = el("button", "shopbtn", "Use as disguise");
+      bind.type = "submit"; bind.dataset.ok = "1";
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        const name = alias.value.trim();
+        if (name) runCommand(`#disguise ${s.slot} as ${name}`);
+      };
+      form.append(alias, bind); info.appendChild(form);
+    }
     row.appendChild(info);
     if (s.item) {
       const act = el("div", "act");
@@ -460,6 +478,7 @@ function renderBoard(d) {
     const row = el("div", "shoprow"), info = el("div", "info");
     info.appendChild(el("div", "nm", `[${q.letter}] ${q.title}`));
     if (q.for) info.appendChild(el("div", "dt", q.for));                 // (f322) who asked, and why
+    if (q.trip) info.appendChild(el("div", "dt", q.trip));
     info.appendChild(el("div", "dt", `${q.reward} · ${q.xp} XP`));
     if (q.why) info.appendChild(el("div", "warn", q.why));
     const act = el("div", "act");
@@ -473,6 +492,7 @@ function renderBoard(d) {
     const row = el("div", "shoprow"), info = el("div", "info");
     info.appendChild(el("div", "nm", `[${r.letter}] ${r.title}`));
     info.appendChild(el("div", "dt", `asked by ${r.name}`));
+    info.appendChild(el("div", "dt", `${r.reward} · ${r.xp} XP`));
     const act = el("div", "act");
     act.appendChild(shopButton("Accept", `#boardrequest ${r.npc}`, true));
     row.append(info, act); side.appendChild(row);
@@ -578,6 +598,7 @@ function renderParty(d) {
     row.appendChild(info); side.appendChild(row);
   }
   if (d.mode) side.appendChild(el("div", "dimrow", "They are " + d.mode + "."));
+  for (const post of d.posts || []) side.appendChild(el("div", "dimrow", post));
 }
 
 // ---------- stats pane: every number combat uses, in sections, each row with where it comes from ----------
@@ -638,6 +659,27 @@ function renderAttrs(d) {
   side.appendChild(box);
   for (const t of d.extra || []) side.appendChild(el("div", "dimrow", t));
   if (d.points > 0) side.appendChild(el("div", "pts", `${d.points} point${d.points === 1 ? "" : "s"} to spend`));
+  for (const choice of d.actions || []) {
+    const row = el("div", "prow");
+    row.appendChild(shopButton(choice.label, { pane: "character", action: "use_ability", choice: choice.token }, true));
+    side.appendChild(row);
+  }
+  if (d.quarry) {
+    side.appendChild(el("div", "h2", "QUARRY"));
+    const quarryLabel = [d.quarry.label, d.quarry.bearing].filter(Boolean).join(" · ");
+    side.appendChild(el("div", "dimrow", quarryLabel || (d.quarry.marked ? "Quarry marked." : "No quarry marked.")));
+    if (d.quarry.take_alive) side.appendChild(el("div", "dimrow", "Taking this quarry alive."));
+    if (d.quarry.choices.length) {
+      const picker = el("details", "prow");
+      picker.appendChild(el("summary", "", "Choose quarry"));
+      for (const choice of d.quarry.choices) {
+        const row = el("div", "prow");
+        row.appendChild(shopButton(choice.label, { pane: "character", action: "mark_quarry", choice: choice.token }, true));
+        picker.appendChild(row);
+      }
+      side.appendChild(picker);
+    }
+  }
 }
 
 // ---------- journal pane: people grouped by town (here and last first) with a search over people and what you have learned ----------
@@ -776,7 +818,9 @@ function renderStash(d) {
 function renderQuests(d) {
   side.appendChild(purse(d.rank ? `Guild rank ${d.rank.rank}` : "Not a guild member"));
   side.appendChild(h2("IN HAND"));
-  if (!d.rows.length) side.appendChild(el("div", "dimrow", "You have no contracts or requests in hand."));
+  const agreements = d.agreements || [];
+  if (!d.rows.length && !agreements.length) side.appendChild(el("div", "dimrow", "You have no contracts or requests in hand."));
+  for (const line of agreements) side.appendChild(el("div", "dimrow", line));
   for (const q of d.rows) {
     const row = el("div", "row2"), info = el("div", "info");
     info.appendChild(el("div", "nm", `[${q.letter}] ${q.title}`));
@@ -852,6 +896,10 @@ function renderStanding(d) {
     side.appendChild(meterRow("Townsfolk", d.value, d.word, 50));
     for (const g of d.groups) side.appendChild(meterRow(g.name, g.value, g.word, 100));
     if (!d.groups.length) side.appendChild(el("div", "dimrow", "No group here has formed an opinion of you yet."));
+    if (d.notices && d.notices.length) {
+      side.appendChild(h2("WATCH NOTICES"));
+      for (const notice of d.notices) side.appendChild(el("div", "lead", `${notice.name} · ${notice.fine_text} fine`));
+    }
     side.appendChild(h2("WHAT IS SAID ABOUT YOU"));
     if (!d.rumors.length) side.appendChild(el("div", "dimrow", "Nobody here is talking about you."));
     for (const r of d.rumors) {
@@ -878,7 +926,7 @@ function renderWorn(d) {
 
 // ---------- side pane ----------
 let sideRaw = "", sidePanel = null, lastView = null;
-const combat = { active: false, data: null, rows: [], seen: new Set(), mode: "view" };
+const combat = { active: false, ended: false, data: null, rows: [], seen: new Set(), omitted: 0, mode: "view" };
 const hitsMap = {};
 function orderedCommands() {
   const all = state.debug ? [...COMMANDS, ["Pulse", "#pulse"]] : COMMANDS;
@@ -1084,7 +1132,8 @@ $("grip").addEventListener("pointerdown", (e) => {
 // ---------- input ----------
 const history = []; let hpos = 0;
 function updateInput() {
-  if (typeof crInput === "function" && !$("creation").hidden) crInput();     // (f388) the creation page's own box answers the same prompt
+  if (!$("homepage").hidden) pageButtons("#homepage button");
+  if (!$("creation").hidden) crInput();
   input.disabled = !state.prompt;
   $("send").disabled = !state.prompt;
   if (state.prompt) input.focus();
@@ -1104,8 +1153,9 @@ $("form").onsubmit = async (e) => {
   if (text) { history.push(text); hpos = history.length; }
   if (isViewCmd(text)) combat.mode = "view";                    // (f672) a view typed is a view, as one clicked: the pane leaves the fight
   state.prompt = false; updateInput();
+  const question = state.question;
   const r = await api("/input", { text });
-  if (!r.ok) { state.prompt = true; updateInput(); }
+  if (!r.ok && state.question === question) { state.prompt = true; updateInput(); }
 };
 input.addEventListener("keydown", (e) => {
   if (e.key === "ArrowUp" && history.length) { hpos = Math.max(0, hpos - 1); input.value = history[hpos] || ""; e.preventDefault(); }
@@ -1216,8 +1266,9 @@ document.addEventListener("mousemove", (e) => {
 });
 
 // ---------- combat pane ----------
-function onCombat(d) {
-  if (!combat.active || combat.ended) { combat.active = true; combat.ended = false; combat.rows = []; combat.seen = new Set(); }
+function onCombat(d, omitted) {
+  if (!combat.active || combat.ended) { combat.active = true; combat.ended = false; combat.rows = []; combat.seen = new Set(); combat.omitted = 0; }
+  if (omitted !== undefined) combat.omitted = omitted;
   combat.data = d; combat.mode = "combat";
   for (const h of d.hits || []) {
     hitsMap[h.id] = h;
@@ -1326,6 +1377,7 @@ function renderCombat() {
 }
 function renderCombatLog() {
   side.appendChild(el("div", "h2", "COMBAT LOG")); side.lastChild.appendChild(el("span", "sub", "hover a line for the working"));
+  if (combat.omitted) side.appendChild(el("div", "dimrow", `Earlier combat entries unavailable: ${combat.omitted}`));
   const logEl = el("div", "clog"); let lastRound = null;
   for (const h of combat.rows) {
     if (h.round !== lastRound) { logEl.appendChild(el("div", "cr", `Round ${h.round}`)); lastRound = h.round; }
@@ -1397,10 +1449,21 @@ function setupProgress(frac, text) {
 
 // ---------- (f345) the home page: Continue, New game, every saved game with Load and Delete, Quit ----------
 // Every choice goes back to the game as a hidden line ("home:load:<save>"); scenes/home.py reads it. Delete asks here first.
-function homeSend(text) {
-  document.querySelectorAll("#homepage button").forEach((b) => (b.disabled = true));
-  api("/input", { text });
+function pageButtons(selector) {
+  const ready = state.prompt && state.question && !state.question.control;
+  document.querySelectorAll(selector).forEach((button) => {
+    if (!ready && !button.disabled) { button.disabled = true; button.dataset.waitingForPrompt = "1"; }
+    if (ready && button.dataset.waitingForPrompt) { button.disabled = false; delete button.dataset.waitingForPrompt; }
+  });
 }
+async function sendPageInput(text, page) {
+  const question = state.question;
+  if (page.hidden || !state.prompt || !question || question.control) return;
+  state.prompt = false; updateInput();
+  const reply = await api("/input", { text });
+  if (!reply.ok && state.question === question && !page.hidden) { state.prompt = true; updateInput(); }
+}
+function homeSend(text) { return sendPageInput(text, $("homepage")); }
 function homeMeta(s) {
   return [s.where, s.when, s.played_label ? "played " + s.played_label : ""].filter(Boolean).join(" · ");
 }
@@ -1413,7 +1476,6 @@ function showHome(d) {
   $("homesub").textContent = d.subtitle || "";
   $("homever").textContent = d.version ? "Version " + d.version : "";
   if (homeView === "load" && !d.saves.length) homeView = "menu";   // the last game was just deleted: nothing left to list
-  document.querySelectorAll("#homepage .home-back").forEach((b) => (b.disabled = false));   // homeSend disabled them while the game answered
   drawHome();
 }
 function homeGo(view) { homeView = view; drawHome(); }
@@ -1494,16 +1556,22 @@ function hideHome() {
   if ($("homepage").hidden) return;
   $("homepage").hidden = true;
   homeView = "menu";                                      // the next time it opens (#menu), it opens on the menu
+  clearGameView();
+  input.focus();
+}
+function clearGameView() {
   log.textContent = "";                                   // the story of the game left behind is not this character's
   cur = null; lastBlank = true;                           // (f458) nor its last block: the new game's first line starts a block of its own
   turnLine = null; follow = true; moreBelow(false);
   side.textContent = ""; lastView = null; $("sidetitle").textContent = "";
+  state.current = null; sideRaw = ""; sidePanel = null; tip.hidden = true;
+  $("strip").replaceChildren();
+  setBusy(false);
   tickerClear();
   forgetCampaign();
-  input.focus();
 }
 function forgetCampaign() {                               // (f458) the window forgets the campaign it left: a second game is not played in
-  Object.assign(combat, { active: false, data: null, rows: [], seen: new Set(), mode: "view" });   // the first one's fight, map, journal
+  Object.assign(combat, { active: false, ended: false, data: null, rows: [], seen: new Set(), omitted: 0, mode: "view" });   // the first one's fight, map, journal
   for (const m of [hitsMap, tipMap]) for (const k of Object.keys(m)) delete m[k];                 // and typed lines
   mapView = null;
   journalQuery = ""; journalOpen.clear();
@@ -1548,6 +1616,9 @@ function updateProgress(ev) {
 
 // ---------- events ----------
 function handle(ev) {
+  if (ev.k === "screen") { displayScreenControl(ev); return; }
+  if (ev.k === "takeover") { restoreDesktopView(ev.view); return; }
+  if (!$("screen-parked").hidden && ev.k !== "ended" && ev.k !== "home" && ev.k !== "creation") return;
   if (ENDS_LOAD.has(ev.k)) $("setup").hidden = true;     // (f539) the game speaks, asks or opens a page: the load's card is done
   switch (ev.k) {
     case "text":
@@ -1558,19 +1629,19 @@ function handle(ev) {
     case "panel": sidePanel = ev; break;
     case "side_begin": sideRaw = ""; sidePanel = null; state.current = ev.cmd; $("sidetitle").textContent = labelOf(ev.cmd); break;
     case "side_end": lastView = { raw: sideRaw, panel: sidePanel, cmd: state.current }; paintSide(); break;
-    case "combat": onCombat(ev.data); break;
+    case "combat": onCombat(ev.data, ev.omitted_hits); break;
     case "combat_end": combat.active = false; combat.ended = !!combat.data; paintSide(); renderButtons(); break;   // (f405) the pane stays
     case "status": Strip.update(ev); if (!!ev.debug !== !!state.debug) { state.debug = !!ev.debug; renderButtons(); } break;
-    case "prompt": state.prompt = true; state.atMain = !!ev.main; state.menuOk = !!ev.menu; updateInput(); break;
+    case "prompt": state.prompt = true; state.question = ev; state.atMain = !!ev.main; state.menuOk = !!ev.menu; updateInput(); checkPhoneTrial(ev.control); break;
     case "busy": setBusy(ev.on, ev.text); break;
     case "ended": state.prompt = false; updateInput(); addBlock("sys", "The game has ended. You can close this window."); if (!$("homepage").hidden) homeEnded(); break;
     case "fatal": addBlock("sys", ev.text); if (!$("homepage").hidden) homeFatal(ev.text); break;
     case "update": showUpdateButton(ev.data); break;
     case "update_progress": updateProgress(ev); break;
     case "setup_progress": setupProgress(ev.frac, ev.text); break;
-    case "home": showHome(ev.data); break;
+    case "home": clearDesktopHandoff(); state.prompt = false; state.question = null; showHome(ev.data); break;
     case "home_end": hideHome(); break;
-    case "creation": showCreation(ev.data); break;          // (f388) a step of character creation, as a page
+    case "creation": clearDesktopHandoff(); state.prompt = false; state.question = null; showCreation(ev.data); break;
     case "creation_end": hideCreation(); break;
   }
 }
@@ -1579,7 +1650,7 @@ async function start() {
   const r = await api("/prefs");
   if (r.ok) Object.assign(state.prefs, r.data);
   applyLayout(); renderButtons(); updateInput();
-  const es = new EventSource("/events?t=" + encodeURIComponent(TOKEN));
+  const es = new EventSource("/events?t=" + encodeURIComponent(TOKEN) + "&screen=" + encodeURIComponent(window.DESKTOP_SCREEN));
   es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.error(e); } };
 }
 start();
@@ -1588,13 +1659,12 @@ start();
 // The game sends each step (scenes/goddess.py show): who you were, your name, your calling, three abilities, three traits, your body
 // and mind. Every choice goes back as a hidden line ("create:picks 1 4 7"); anything typed in the box below is said to the goddess.
 const cr = { d: null, picks: [], filter: "all", who: null, vals: null, step: "", skip: false };
-function crSend(text) {
-  if (!state.prompt) return;
-  document.querySelectorAll("#crcard button").forEach((b) => (b.disabled = true));
-  state.prompt = false; crInput();
-  api("/input", { text });
+function crSend(text) { return sendPageInput(text, $("creation")); }
+function crInput() {
+  const ready = state.prompt && state.question && !state.question.control;
+  $("crinput").disabled = !ready; $("crsend").disabled = !ready;
+  pageButtons("#crcard button");
 }
-function crInput() { $("crinput").disabled = !state.prompt; $("crsend").disabled = !state.prompt; }
 function showCreation(d) {
   if (cr.step !== d.step) { cr.picks = []; cr.filter = "all"; cr.vals = null; cr.skip = false; }
   cr.step = d.step; cr.d = d;

@@ -10,8 +10,8 @@ What is counted is what exists: the gateway's send-backs (llm/gateway.py CHECKED
 stiff speech), the output gate's and the content guard's, and the narrator's rewrite (scenes/voice.py fresh: stale phrasing, worn words, words
 put in a mouth). A refused try is named by the words data gave as its reason (data/rules/hygiene.yaml, guard.yaml, the purse's), never by
 reading prose; a refusal whose reason the code words itself (speech naming what the speaker was not told, instructions copied into a reply,
-an answer malformed or cut off) is counted only as a call with a refused try no check here names, and printed so. The results pass (rows 4b
-and 4d) is not built: "a result the prose contradicts, caught" has no count yet, and its endings are not in the table."""
+an answer malformed or cut off) is counted only as a call with a refused try no check here names, and printed so. The lock and transfer
+checks use the narrator's rewrite and record when the game's own result was shown."""
 from __future__ import annotations
 
 import json
@@ -27,14 +27,14 @@ WORLD, WORDING = "the world's state", "the wording"
 GATEWAY = ("phantom", "purse", "stiff", "bracketed")    # (f820) llm/gateway.py CHECKED's send-backs; `told` and `spoken` are what was checked
 DENOMINATORS = ("told", "spoken")
 REWRITE_WHY = {"reused stale phrasing": "stale phrasing", "leaned on words you have worn out": "worn words",
-               "put words in someone's mouth": "invented speech"}          # (f820) scenes/voice.py fresh's three reasons, as it names them in turnlog's rewrites
-SEND_BACKS = {"phantom": WORLD, "purse": WORLD, "invented speech": WORLD, "stiff": WORDING, "bracketed": WORDING, "stale phrasing": WORDING, "worn words": WORDING,
+               "put words in someone's mouth": "invented speech", "contradicted the game result": "lock or item outcome"}
+SEND_BACKS = {"phantom": WORLD, "purse": WORLD, "invented speech": WORLD, "lock or item outcome": WORLD, "stiff": WORDING, "bracketed": WORDING, "stale phrasing": WORDING, "worn words": WORDING,
               "hygiene": WORDING, "guard": WORDING}
 ENDINGS = {"retry_passed": "Retry passed", "stand_in": "Stand-in told", "rolled_back": "Turn rolled back", "written_fallback": "Written fallback",
            "rewrite_shown": "Rewrite shown", "draft_kept": "Draft kept", "draft_kept_rewrite_failed": "Draft kept, rewrite failed", "not_joined": "Not joined"}
 STAND_IN_OF = {"narrate": "passage", "combat_narrate": "round", "combat_aftermath": "aftermath", "combat_opening": "opening"}   # (f820) a lost telling's task, and the operation kind a stand-in is told for it
-NOT_BUILT = ("The results pass (docs/design/42 rows 4b and 4d) is not built, so a result the prose contradicts, caught, has no count yet, and its endings are "
-             "not in this table. These are the send-backs made today, counted per call: the call log names no check for a try, so a refused try is named by the "
+NOT_BUILT = ("The general results pass (docs/design/42 rows 4b and 4d) is not built. The lock or item outcome row counts its own narration rewrites. "
+             "These are the send-backs made today, counted per call: the call log names no check for a try, so a refused try is named by the "
              "words data gave as its reason, and the endings are read from the gateway's own record of the calls that gave up.")
 HARNESS_TASKS = ("player_line",)                        # (f820) the harness's own gateway tasks (tools/nightbot.py model_line writes the bot's next line): no turn's send-back, left out of the evidence
 NOT_COUNTED = ("Sent back and not counted here by reason: speech naming what the speaker was not told, instructions copied into a reply, and an answer "
@@ -282,7 +282,10 @@ def events(row: dict | None) -> list[dict]:
         out += [ev("unrecognised", "not_joined", f"{k[8:]} sent back for a reason data does not give") for _ in cs]
     out += [ev("unrecognised", "not_joined", k) for k in (sb.get("checked") or {}) if k not in GATEWAY and k not in DENOMINATORS for _ in range(int(sb["checked"][k]))]
     for rw in sb.get("rewrites") or []:
-        end = "draft_kept_rewrite_failed" if rw.get("cause") == "failed" else "rewrite_shown" if rw.get("shown") == "rewrite" else "draft_kept"
+        if rw.get("shown") == "stand_in":
+            end = "stand_in"
+        else:
+            end = "draft_kept_rewrite_failed" if rw.get("cause") == "failed" else "rewrite_shown" if rw.get("shown") == "rewrite" else "draft_kept"
         for why in rw.get("why") or []:
             name = REWRITE_WHY.get(why)
             out.append(ev(name, end) if name else ev("unrecognised", "not_joined", why))

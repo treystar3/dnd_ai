@@ -1,0 +1,23 @@
+{
+ "stock": {
+  "head": "61b06ebc61c20687d13cfa479098d69222146d9c",
+  "branch": "play/faults",
+  "files": 1263,
+  "sha256": "d2c079acac062f79babc48fdd271a73441f22a2458abc9ad50102f427448747f"
+ },
+ "pilot": {
+  "head": "9bffcfbd732d7f1a7ad672b812974ff178e9a50f",
+  "branch": "codex/market-purchase-pilot",
+  "files": 1258,
+  "sha256": "0aef78d6735804c1139b4bb74ad74866b27fa0a97d0a9ff0ae62983188991d7e"
+ },
+ "inn_start": {
+  "campaign.db": "1066fcfc23a14b0e5e39db339cc4c8d241728f8793aa0f2bc5a0cd2c26ebeba0",
+  "scratch.json": "7be95ee8c343eb7dcedcece505a35ae7b7fae0308cee43b8505d416b68d12f05"
+ },
+ "models": {
+  "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+  "gemma4:12b": "6114515d63c17436a7c0417d82820ac65ad643e2806c5a3c89cb62846436ed0b"
+ },
+ "utc": "2026-11-27T17:52:48.547143+00:00"
+}

@@ -102,7 +102,7 @@ check("the gateway's send-backs are four (f848: a speech wholly in brackets) and
       set(gateway.CHECKED) == {"told", "phantom", "spoken", "stiff", "purse", "bracketed"} and set(turn_counts.GATEWAY) == {"phantom", "purse", "stiff", "bracketed"}
       and set(turn_counts.DENOMINATORS) == {"told", "spoken"}, (set(gateway.CHECKED), turn_counts.GATEWAY))
 check("the checks are grouped as the world's state (a creature not there, coin that did not move, words put in a mouth) and the wording (stiff speech, speech wholly in brackets, stale phrasing, worn words, the output gate, the content guard)",
-      {k for k, v in turn_counts.SEND_BACKS.items() if v == "the world's state"} == {"phantom", "purse", "invented speech"}
+      {k for k, v in turn_counts.SEND_BACKS.items() if v == "the world's state"} == {"phantom", "purse", "invented speech", "lock or item outcome"}
       and {k for k, v in turn_counts.SEND_BACKS.items() if v == "the wording"} == {"stiff", "bracketed", "stale phrasing", "worn words", "hygiene", "guard"}, turn_counts.SEND_BACKS)
 
 was = turn_counts.HARNESS_TASKS
@@ -141,17 +141,18 @@ def resp(text):
     return type("R", (), {"done_reason": "stop", "message": type("M", (), {"content": text})()})()
 whys = set()
 for draft in ('The road is quiet, and the air hangs heavy over it.', 'He says "the bridge is out past the mill" and walks on.',
-              'A gloomy, gloomy, dreary road, and the dreary gloomy hedges.'):
+              'A gloomy, gloomy, dreary road, and the dreary gloomy hedges.', 'You pocket the torch.'):
     answers = iter([json.dumps({"text": draft}), json.dumps({"text": "The road runs on, quiet."})])
     held = simlib.stand_in(chat=lambda **k: resp(next(answers)), embed=None, name="f820")
     try:
         turnlog.begin()
-        voice.fresh("narrate", "You are the narrator.", "GAME STATE\nPLACE: the road", Passage, [], said="", worn=["gloomy", "dreary"])
+        voice.fresh("narrate", "You are the narrator.", "GAME STATE\nPLACE: the road", Passage, [], said="", worn=["gloomy", "dreary"],
+                    outcome_feedback=lambda s: "The torch was left here." if s == "You pocket the torch." else "")
         whys |= {w for r in actor.registers().open_turn["rewrites"] for w in r["why"]}
         actor.registers().open_turn = None
     finally:
         held()
-check("the three reasons the rewrite gives are the three the tool names", whys == set(turn_counts.REWRITE_WHY), (whys, set(turn_counts.REWRITE_WHY)))
+check("every reason the rewrite gives is named in the tool", whys == set(turn_counts.REWRITE_WHY), (whys, set(turn_counts.REWRITE_WHY)))
 check("...the count of `parts.append(` in the rewrite is a tripwire only (a reason added another way it cannot see; such a reason prints as 'not known to this tool' when it is met)",
       inspect.getsource(voice.fresh).count("parts.append(") == len(turn_counts.REWRITE_WHY), inspect.getsource(voice.fresh).count("parts.append("))
 check("a refused try is named by the words data gave as its reason: the output gate's, the content guard's, the purse's, the creature check's, stiff speech's; no other is",
@@ -372,7 +373,7 @@ def done_with_a_call(self):
 hour_run.nightrun.Run.done = done_with_a_call
 try:
     two_lines = dict(SEG, id="two", lines=SEG["lines"] + [{"say": "I scout the treeline for anything hostile", "expect": {"handled_by": "interpret", "kinds": ["search"]}}])
-    stub.a_ActionPlan = lambda u, k: {"actions": [{"kind": "search"}] if "scout the treeline" in u else [{"kind": "look"}]}
+    stub.a_ActionPlan = lambda u, k: {"actions": [{"kind": "search"}] if re.search(r'^PLAYER TYPED: ".*scout the treeline', u, re.M) else [{"kind": "look"}]}
     QUEUE[:] = []
     res = quiet(hour_run.run_script, hour_run.normalized(script(two_lines), KEPT, check_saves=False), WORK / "between", KEPT, pairs=0, stub=stub, keep=False)
     rows = [json.loads(l) for l in Path(res["runs"][0]["record"]).read_text(encoding="utf-8").splitlines() if '"row": "line"' in l]
@@ -493,7 +494,11 @@ BUY = {"id": "inn", "start": {"seed": 719, "cls": "warrior", "tutorial": False, 
                  {"say": "I buy an ale from the server", "expect": {"kinds": ["buy"]}}]}
 PLANS = {"Let's go to the market first": [{"kind": "move", "destination": "trading_square"}], "I go into the Tilted Plough": [{"kind": "move", "destination": "tilted_plough"}],
          "I buy an ale from the server": [{"kind": "buy", "target": "winsa_morster", "ware": "ale", "item": "ale"}]}
-stub.a_ActionPlan = lambda u, k: {"actions": next((p for t_, p in PLANS.items() if t_ in u), [{"kind": "look"}])}
+def buy_reading(request, _):
+    typed = re.search(r'^PLAYER TYPED: "(.*)"$', request, re.M)
+    return {"actions": PLANS.get(typed.group(1) if typed else "", [{"kind": "look"}])}
+
+stub.a_ActionPlan = buy_reading
 bres, _, _ = play("buy", [], scr=script(BUY))
 stub.a_ActionPlan = lambda u, k: {"actions": stub.plan or [{"kind": "look"}]}
 brows = judge_sheet.rows_of(bres)

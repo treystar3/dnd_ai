@@ -22,8 +22,7 @@ class MentorActions:
                   _I("mentor_named", 70, "mentor_named_turn", "any other line said to her, as engine/addressing.py reads it", kw=(("forms", False),)),
                   # (f841) said to her only by f841's forms: taken after every rule that took lines before, the leaving last of those
                   _I("mentor_quoted_late", 106, "mentor_quoted_turn", "a line wholly in quotes said to her only by f841's forms", kw=(("forms", True),)),
-                  _I("mentor_named_late", 107, "mentor_named_turn", "any other line said to her only by f841's forms", kw=(("forms", True),)),
-                  _I("mentor_hunt", 90, "mentor_go_hunt", "setting out for the hunt with her"))
+                  _I("mentor_named_late", 107, "mentor_named_turn", "any other line said to her only by f841's forms", kw=(("forms", True),)))
 
     def mentor_view(self, text: str = ""):
         """Her view of the moment from the truth layer (engine/truth.py, f315): the same scene everyone reads, as she may know it - Parth's
@@ -597,14 +596,14 @@ class MentorActions:
 
     def mentor_spoken_to(self, text: str, who: str, forms: bool = True) -> bool:
         """(f840) Is the line of the character `who` hers to take ahead of the reader? She is with them (mentor_with), it is said to her
-        (mentor_addressed), and it is only words, as a line to a hire is (words_only), with no step put to her; setting out on the hunt
-        is the hunt's. Its handlers hand it the acting character."""
+        (mentor_addressed), and it is only words, as a line to a hire is (words_only), with no step put to her. Its handlers hand it the
+        acting character."""
         if not self.mentor_with(who) or self.combat or not self.mentor_addressed(text, who):
             return False
         found = self.mentor_addresses(text, who)
         if found.by_forms and not forms:
             return False                                     # (f841) said to her only by f841's forms: taken after every rule that took lines before
-        if not self.words_only(text, found, who) or self.mentor_sets_out(text, who):
+        if not self.words_only(text, found, who):                # (f865) only words said to her are hers
             return False
         said = " ".join(a.said for a in found)
         if "?" not in said and self.TALK_ACTIONS.search(said):
@@ -631,40 +630,6 @@ class MentorActions:
         self.advance(clock.TALK_MINUTES)
         self.said_aloud(None, text)                              # (f825) decided once, for what she keeps of it
         self.mentor_talk(text)
-        return True
-
-    def mentor_go_hunt(self, text: str) -> bool:
-        """With the hunt taken, 'let's go' (or naming the Greywood and a going word) sets out, whatever the interpreter makes of it."""
-        from llm.contracts import ActionIntent
-        if not self.mentor_sets_out(text, self.acting):
-            return False
-        self.on_move(ActionIntent(kind="move", destination=M["hunt"]["place"], summary=text), text)
-        return True
-
-    def mentor_sets_out(self, text: str, who: str) -> bool:
-        """Does the line of the character `who` set out on the hunt with her (mentor_go_hunt)? Read only, from their record (f840)."""
-        import re
-        from engine import addressing
-        me = self.player_of(who)
-        if mentor.stage(me) != "hunt" or self.combat or me.location == M["hunt"]["place"] or not self.mentor_in_town(who):
-            return False
-        low = text.lower()
-        going = re.search(r"\b(head|go|walk|travel|set (out|off)|off to|let'?s go|lets go|let us go|get going|(i am|i'm|im|we are|we're|am i|are we|are you) ready)\b", low)
-        if not going or not ("greywood" in low or (mentor.named(text) or re.search(r"\blet'?s\b|\bready\b", low))):
-            return False
-        forms = self.mentor_addresses(text, who).by_forms           # (f841) said to another only by f841's forms: the hunt keeps the line
-        if not forms and any(a.who != (addressing.PARTY,) and "maren" not in a.who for a in self.mentor_addresses(text, who)):
-            return False                                             # (f840) said to someone else here: theirs, as the reader reads it
-        if re.search(r"\bwhen\b|\bwill (it|he|she|they)\b|\bready (yet|by|for)\b", low) and "greywood" not in low and "let" not in low:
-            return False
-        if "greywood" not in low:
-            if re.search(r"\b(first|before|later|not yet|afterwards|after that)\b", low):      # "let's go to the market first" is not the hunt
-                return False
-            from engine import candidates, mapview
-            town = mapview.top_of(self.world, me.location)
-            if any(candidates.names_in(low, p.name) for pid, p in self.world.places.items()          # a line naming another place is a trip there
-                   if pid != M["hunt"]["place"] and mapview.top_of(self.world, pid) != town):
-                return False
         return True
 
     def mentor_taken(self) -> None:
@@ -785,25 +750,41 @@ class MentorActions:
     def mentor_fight_over(self, outcome: str, fight) -> None:
         if not getattr(fight, "mentor", False):
             return
+        state = self.player_of(self.acting)
+        spared = any(e.side == "enemy" and e.alive and e.unconscious_round for e in fight.fighters)
         if getattr(fight, "mentor_troll", False):
             if outcome == "victory":
-                self.mentor_after_troll()
+                self.mentor_after_troll(spared)
             return
         if outcome == "victory":
-            self.mentor_wolves_down()
+            if spared:
+                state.mentor["spared_wolves"] = True
+                contract = next((q for q in state.quests if q.get("mentor")), None)
+                carcasses = self.fresh_carcasses(self.store.load_place(state.location))
+                if (contract and contract["progress"] < contract["count"]) or not any(c["creature"] == M["hunt"]["creature"] for c in carcasses):
+                    state.mentor["found"] = False
+                    self.store.save_player(state, self.acting)
+                    self.mentor_say(self.mentor_line("track", self.mentor_seed()), beat="the player spared wolves. Show them how to find another pack.")
+                    return
+            self.mentor_wolves_down(spared)
         else:
-            self.player.mentor["found"] = False            # however it ended, another search starts the hunt again
+            state.mentor["found"] = False            # however it ended, another search starts the hunt again
 
-    def mentor_wolves_down(self) -> None:
+    def mentor_wolves_down(self, spared: bool = False) -> None:
         """The last wolf drops and the fight is over. She tells them to skin the wolves; the troll comes when that is done."""
         beat = "the three wolves are dead; you tell the player to skin and butcher them, and that you will keep watch"
         fact, line, must = self.mentor_opening("wolves")
-        if not self.mentor_speak([*M["skin"]["info"], *([fact] if fact else [])], beat, must=["skin the wolves", *must],
+        info, speech = M["skin"]["info"], M["skin"]["speech"]
+        if spared:
+            beat = "the contract is complete. Tell the player to skin only the dead wolves while you keep watch."
+            info, speech = [beat, *info[2:]], ["Skin the wolves.", *speech[1:]]
+        if not self.mentor_speak([*info, *([fact] if fact else [])], beat, must=["skin the wolves", *must],
                                  ends="the last paragraph tells them to skin the wolves and that you will keep watch"):
-            self.mentor_say(M["skin"]["speech"], *([line] if line else []), beat=beat)
-        mentor.set_stage(self.player, "harvest")
-        self.player.mentor["troll_done"] = False
-        self.store.save_player(self.player)
+            self.mentor_say(speech, *([line] if line else []), beat=beat)
+        state = self.player_of(self.acting)
+        mentor.set_stage(state, "harvest")
+        state.mentor["troll_done"] = False
+        self.store.save_player(state, self.acting)
         self.show_exits()
 
     def mentor_skinned(self) -> None:
@@ -851,19 +832,26 @@ class MentorActions:
         console.narrate(C["join_narrate"])
         self.store.save_combat(scene.to_json())
 
-    def mentor_after_troll(self) -> None:
+    def mentor_after_troll(self, spared: bool = False) -> None:
         """The troll is down. She says her piece and waits for the walk back to Parth."""
         T = M["troll"]
-        console.narrate(T["aftermath"])
+        state = self.player_of(self.acting)
+        if not spared:
+            console.narrate(T["aftermath"])
         beat = "you have just killed the troll; you speak of it and of the world growing more dangerous, and say you will walk back to Parth together. No advice or warnings"
         fact, line, must = self.mentor_opening("troll")
-        if not self.mentor_speak([*M["harvest"]["info"], *([fact] if fact else [])], beat, must=["Parth", *must],
+        info, speech = M["harvest"]["info"], [M["troll_combat"]["after_speech"], T["speech_after"]]
+        if spared:
+            state.mentor["spared_troll"] = True
+            beat = "the player left the troll alive. Speak of the troll and walk back to Parth together."
+            info, speech = [beat, *info[1:]], [T["speech_after"]]
+        if not self.mentor_speak([*info, *([fact] if fact else [])], beat, must=["Parth", *must],
                                  ends="the last paragraph says you will walk back to Parth together to get them paid"):
-            self.mentor_say(M["troll_combat"]["after_speech"], T["speech_after"], *([line] if line else []), M["harvest"]["speech"], beat=beat)
-        self.player.mentor["troll"] = False
-        self.player.mentor["troll_done"] = True
-        mentor.set_stage(self.player, "harvest")
-        self.store.save_player(self.player)
+            self.mentor_say(*speech, *([line] if line else []), M["harvest"]["speech"], beat=beat)
+        state.mentor["troll"] = False
+        state.mentor["troll_done"] = True
+        mentor.set_stage(state, "harvest")
+        self.store.save_player(state, self.acting)
         self.show_exits()
 
     def mentor_return(self) -> None:

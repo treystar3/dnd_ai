@@ -32,7 +32,7 @@ def use(combat, att, move, target, rng: random.Random) -> str | None:
     from engine import facts
     facts.write(combat, "ability", att, t, "used", what=move.id, why="relic", line=f"{att.name} uses {name}")    # (f810)
     if kind == "smite":
-        C.apply_damage(combat, att, t, P["mult"] / 100, f"unleashes {name} on", rng, how=f"with {name}", can_cleave=False)
+        C.apply_damage(combat, att, t, P["mult"] / 100, f"unleashes {name} on", rng, how=f"with {name}", can_cleave=False, weapon=False)
     elif kind == "mend":
         amount = round(att.max_hp * P["pct"] / 100)
         C.restore(combat, att, amount)
@@ -72,7 +72,7 @@ def use(combat, att, move, target, rng: random.Random) -> str | None:
         for e in enemies:
             dealt, _ = C.mitigate(e, base, "magical", att.level, combat, att)
             C.side_damage(combat, e, dealt, att, rng, "magical", logged=lambda d: f"{name} hits {e.name}: {d} damage")
-            if P.get("status") and e.alive and not C.resist(att, e, ["wisdom", "charisma"], rng):
+            if P.get("status") and e.alive and not C.resist(att, e, ["wisdom", "charisma"], rng, combat, magical=True):
                 C.add_status(combat, e, P["status"], 2)
         C.tell(combat, "it rolls out over the field and strikes every enemy: " + ", ".join(f"{C.who(e)} is {C.condition(e)}" for e in enemies), at=at)
     elif kind == "rally":
@@ -115,7 +115,9 @@ def tick(combat, f) -> None:
 
 def buff_mechanics(f) -> dict[str, float]:
     out: dict[str, float] = {}
-    for b in f.buffs.values():
+    for key, b in f.buffs.items():
         for k, v in b["mech"].items():
+            if key.startswith("relic_") and k == "phantom":
+                k = "phase_chance"            # (c135) a worn ring's timed chance can answer more than one blow
             out[k] = out.get(k, 0) + (v or 1)
     return out

@@ -184,11 +184,11 @@ check("it is kept for the character in a row of its own, with what it read", op.
 again = act.kept(ws, ws.acting, targets.targets_for(ws, ws.acting), "I hide behind the stack of crates")
 check("the same act here, nothing it read changed: the same ruling, with no call, and nothing written to look", again is not None
       and again.uses == first.uses and [c.target for c in again.changes] == [rope_code] and len(calls) == 1, again)
-g2 = simlib.campaign("act_ruling_594", fresh=False)
-ws2 = g2.scene
-ws2.enter("trading_square")
-with ws2.operation("test", "reloaded"):
-    after = act.kept(ws2, ws2.acting, targets.targets_for(ws2, ws2.acting), text)
+ws = g.reopen(opening=False)
+store = g.store
+ws.enter("trading_square")
+with ws.operation("test", "reloaded"):
+    after = act.kept(ws, ws.acting, targets.targets_for(ws, ws.acting), text)
 check("...and after the save is opened again", after is not None and after.uses == first.uses)
 simlib.stood_beside(ws, "another_character")             # (f630) a second character here, behind the scene's helper
 To = targets.targets_for(ws, "another_character")

@@ -42,7 +42,11 @@ def _at(world, pid: str) -> tuple[float, float]:
 
 def _heading(world, a: str, b: str) -> float:
     """The way place b lies from place a, in degrees clockwise from north, straight across the map (north is up)."""
-    (ax, ay), (tx, ty) = _at(world, a), _at(world, b)
+    return bearing_between(_at(world, a), _at(world, b))
+
+
+def bearing_between(origin, target) -> float:
+    (ax, ay), (tx, ty) = origin, target
     return math.degrees(math.atan2(tx - ax, -(ty - ay))) % 360
 
 

@@ -33,6 +33,7 @@ families:
       - {mechanic: unbreakable}
       - {mechanic: war_drum}
       - {mechanic: famous}
+      - {mechanic: set-rogue-swashbuckler.02}
       - {mechanic: shaped_to_you}
       - {mechanic: victors_name}
       - {mechanic: riposte}
@@ -204,6 +205,7 @@ families:
       - {mechanic: frugal_hands}
       - {mechanic: memento_mori}
       - {mechanic: nobody}
+      - {mechanic: set-rogue-swashbuckler.02}
       - {mechanic: tavern_ear}
       - {mechanic: trap_sense}
       - {mechanic: lucky_break}
@@ -239,6 +241,8 @@ families:
       - {mechanic: shadowstep}
       - {mechanic: dormant_venom}
       - {mechanic: quarry}
+      - {mechanic: know_your_quarry}
+      - {mechanic: hunters_mercy}
       - {mechanic: steady_aim}
       - {mechanic: high_ground_hunter}
       - {mechanic: scout_ahead}

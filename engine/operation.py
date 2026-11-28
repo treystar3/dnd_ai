@@ -47,15 +47,33 @@ class Operation:
     speech: bool = False            # (f644) it did not stand because someone's spoken words could not be written
     aim: str = ""                   # (f715) what its step set out to do, as a clause ("speak with the clerk"), named if it did not stand
     changed: list = field(default_factory=list)    # (f824) (a person's id, the change) an act's ruling wrote in it, for the law; not saved
+    transfers: list = field(default_factory=list)  # (c102) actual transfers in this operation, for its turn's narration only
     repairs: collections.Counter = field(default_factory=collections.Counter, repr=False)   # (f848) its held lines' mends, booked when shown
     undone: str = ""                # (f824) why its step was not done though nothing refused it (asked back, nobody there); not saved
     unsaid: bool = False            # (f824) its talk said nothing aloud (the line was all deed); not saved
+    result_note: str = ""           # (c138) Only explicit game results can follow this actor to another screen.
+    result_facts: dict = field(default_factory=dict)
     settled: bool = False           # (f824) its step's hands laid on someone were judged by the law, once a step; not saved
+
+    submitted: str = ""             # (c160) A clarification can resume earlier text. Keep the new answer for this character's history.
+    decision: dict | None = None    # (c160) The acting character's material choice is evidence only if this operation commits.
+    inspection_ref: str = ""        # (c161) The inspection's owner identifies the subject of its public result.
+    passage_source: str = ""        # (c161) A queued passage can be published by an operation of its own.
+    observation_marker: tuple[int, str] | None = None
+    compound_occurrence: int = 0
+    compound_effect: str = ""
+    compound_item: str = ""
+    compound_target: str = ""
+    compound_count: int = 0
+    compound_source: str = ""
+    heard_utterance: dict | None = None
 
     def record(self) -> dict:
         """What the save keeps of it: no lines (they are the presentation entry's) and no state (a record is a commit)."""
         return {"id": self.id, "kind": self.kind, "steps": self.steps, "index": self.index, "text": self.text, "rows": list(self.rows),
-                "actor": self.actor}
+                "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {}),
+                **({"source_occurrence": self.compound_occurrence, "requested_effect": self.compound_effect}
+                   if self.compound_occurrence else {}), **({"heard_utterance": self.heard_utterance} if self.heard_utterance else {})}
 
     def presentation(self) -> list:
         """(f467) What it holds, as the calls the next load can make again through the installed bindings (scenes/world.py
@@ -69,7 +87,7 @@ class Operation:
             if name == "waited":                                   # (f722) earlier operations' lines are their own entries': here, whose
                 out.append(["waited", [e[4] for e in a[0]], {}])
             elif name == "marker":
-                out.append(["marker", ["line"] if a[0][0] == "line" else [], {}])   # (f722) the line's one passage, or its own
+                out.append(["marker", ["line"] if a[0][0] == "line" else [], dict(k)])
             elif name == "legendary_reveal":
                 from engine import items
                 out.append(["note", [f"A legendary find: {items.display_name(a[0])}."], {}])
@@ -146,6 +164,12 @@ def did(what: str) -> None:
     op = current()
     if op is not None and what:
         op.did.append(what)
+
+
+def transfer(actor_id: str, flow: str, name: str, row: dict | None = None) -> None:
+    op = current()
+    if op is not None:
+        op.transfers.append((actor_id, flow, name, row))
 
 
 def touched(who: str, change: str) -> None:

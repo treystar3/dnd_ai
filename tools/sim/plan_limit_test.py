@@ -1,8 +1,7 @@
-"""The game does at most three things a line (f332): a fourth is no longer dropped in silence - the plan keeps what it set aside, the scene tells
+"""The plan keeps the deeds beyond the line's limit (f332), the scene tells
 the player what was not done, and the refusal is logged. An improvisation's success makes something true in the world besides its mark
 (improv.yaml changes): a barred way is closed for a while, a snare makes the wood a little safer, a broken thing is talked of."""
 import random
-import shutil
 import sys
 sys.path.insert(0, ".")
 import simlib
@@ -13,7 +12,8 @@ from storage.campaign import CampaignStore, PlayerState
 from scenes.world import WorldScene
 from npc.traits import load_traits
 from llm.contracts import ActionIntent, ActionPlan
-from engine import pulse, refusals, world_improv
+from engine import candidates, pulse, refusals, world_improv
+from storage import saves
 import engine.checks as _checks
 from ui import console
 
@@ -23,12 +23,14 @@ def check(n, ok, x=""):
     if not ok: bad.append(n)
 
 # ---- the plan keeps what it set aside
-plan = ActionPlan(actions=[ActionIntent(kind="look"), ActionIntent(kind="wait"), ActionIntent(kind="search"), ActionIntent(kind="move", destination="greywood", summary="go to the wood"),
+limit = candidates.I["actions_per_line"]
+within = [ActionIntent(kind="look", item=f"stone {i}") for i in range(limit)]
+plan = ActionPlan(actions=[*within, ActionIntent(kind="move", destination="greywood", summary="go to the wood"),
                            ActionIntent(kind="pray", summary="pray")])
-check("a plan keeps three actions and sets the rest aside, in order", [a.kind for a in plan.actions] == ["look", "wait", "search"] and [a.summary for a in plan.dropped] == ["go to the wood", "pray"])
-check("...and a plan of three keeps nothing aside", ActionPlan(actions=[ActionIntent(kind="look")]).dropped == [])
+check("a plan keeps the allowed actions and sets the rest aside, in order", plan.actions == within and [a.summary for a in plan.dropped] == ["go to the wood", "pray"])
+check("...and a plan at the limit keeps nothing aside", ActionPlan(actions=within).dropped == [])
 
-shutil.rmtree("saves/plan_limit_test", ignore_errors=True)
+saves.scratch("plan_limit_test")
 world = load_world()
 store = CampaignStore.open_or_create("plan_limit_test")
 store.meta.seed = 5; store.save_meta()
@@ -43,19 +45,19 @@ console.put("note", lambda t, *a, **k: notes.append(t))
 ws._narrate_now = lambda event, player_text="": narrated.append(event)
 
 # ---- the scene tells the player
-stub.a_ActionPlan = lambda u, k: {"actions": [{"kind": "look", "summary": "look around"}, {"kind": "wait", "wait_minutes": 10, "summary": "wait"},
-                                              {"kind": "look", "summary": "look again"}, {"kind": "search", "summary": "search the square for tracks"}]}
+stub.a_ActionPlan = lambda u, k: {"actions": [*[a.model_dump(exclude_defaults=True) for a in within],
+                                              {"kind": "search", "summary": "search the square for tracks"}]}
 ws.audit_plan = lambda text, plan, raw_plan=None: plan
 for k in ("look", "wait", "search"):
     setattr(ws, f"on_{k}", lambda intent, text: None)
 refusals.SESSION.clear()
-ws.handle("I look around, wait a bit, look again and search the square for tracks")
+ws.handle("I look at each stone in turn and search the square for tracks")
 check("the player is told what the line left undone", any("Left undone: search the square for tracks" in n for n in notes), notes[-2:])
 check("...and it is logged as a refusal of its own kind", refusals.SESSION and refusals.SESSION[-1]["kind"] == "undone" and "search the square" in refusals.SESSION[-1]["why"], refusals.SESSION[-1:])
 stub.a_ActionPlan = lambda u, k: {"actions": [{"kind": "look", "summary": "look around"}]}
 notes.clear()
 ws.handle("I look around")
-check("...and nothing is said when a line fits", not any("not done" in n for n in notes))
+check("...and nothing is said when a line fits", not any("Left undone:" in n for n in notes))
 
 # ---- an improvisation's success makes something true
 ws.enter("greywood")
@@ -89,6 +91,5 @@ check("a partial in the square rigs nothing the wood would feel (no danger here)
 _checks.roll = _roll
 check("the improv changes check clean", world_improv.problems() == [])
 
-shutil.rmtree("saves/plan_limit_test", ignore_errors=True)
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), bad if bad else "")
 sys.exit(1 if bad else 0)

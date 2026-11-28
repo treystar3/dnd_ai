@@ -1,0 +1,10 @@
+{
+  "protocol_in_bundle": "protocol.json",
+  "protocol_sha256": "3563f4e4cf2b8fc407df9590dd320eb17962265ac21ee26c9bf826768c826138",
+  "source_model_manifest": "sources.json",
+  "source_model_manifest_sha256": "f3c1ac885e7ec4b0e166d904081a1cf64fc89d6ee13c053d9dac1d2f4405b4e2",
+  "exploratory_control": "supplement.json",
+  "exploratory_control_sha256": "f6867a237b5dd7e06fec1031f968c09dcb459ce43a9b67c67a21791536c0bb08",
+  "evidence_archive": "C:/Users/tstil/.codex/meravia-evidence/gm-stage1-c153.zip",
+  "original_readable_protocol": "C:/Users/tstil/AppData/Local/Temp/meravia-gm-stage1-20261127/protocol.json"
+}

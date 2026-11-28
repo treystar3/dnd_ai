@@ -304,6 +304,8 @@ for said_ in ("I hand over my guild badge for good. It's yours.", "I will not gi
 fresh()
 ws.to_pack(inv.make_good("trail_ration", 1))
 n_ration = sum(i.quantity for i in ws.pack if i.good == "trail_ration")
+ws.partner = farmer
+stub.gift_addressee = ""
 give(farmer, "trail ration", "Here, have this trail ration.")
 check("an ordinary thing given is given as before", sum(i.quantity for i in ws.pack if i.good == "trail_ration") == n_ration - 1, ws.pack)
 

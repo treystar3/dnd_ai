@@ -204,6 +204,7 @@ def play_case(game, stub, case: dict, sink: dict) -> None:
     from scenes import combat_scene as cs
     ws, store = game.scene, game.store
     char, _ = simlib.make_character(case["cls"], random.Random(1000 + case["n"]))
+    FF.intent_gift(char, case)
     char.level = case["level"]
     ws.player.character = char
     ws.player.party = FF._hires(case["hires"], case["level"])
@@ -232,6 +233,8 @@ def play_case(game, stub, case: dict, sink: dict) -> None:
         me.max_hp = me.max_hp * case["player_hp"]
         me.hp = me.max_hp
     for m, v in case["mechanics"].items():
+        if any(p.mechanic == m for p in char.passives):
+            continue
         me.legendary[m] = me.legendary.get(m, 0) + v
         me.mech_names.setdefault(m, m.replace("_", " ").title())
     for i, s in enumerate(case["statuses"]):
@@ -243,7 +246,7 @@ def play_case(game, stub, case: dict, sink: dict) -> None:
 
     def choose(u, k):
         f = ws.combat.fight if ws.combat is not None else live["fight"]
-        return intent_for(f, turn["r"], case)
+        return FF.chosen_intent(f, case, turn["r"]) or intent_for(f, turn["r"], case)
 
     stub.a_CombatIntent = choose
     real_resume = cs.CombatScene.resume
@@ -264,7 +267,7 @@ def play_case(game, stub, case: dict, sink: dict) -> None:
             before, n0, actor = snap(f0), getattr(f0, "fact_seq", 0), f0.player.id
             round0 = f0.round
             streams.begin(seed, base + r + 1, f"round:{r + 1}")
-            ws.turn("I fight on")
+            ws.turn(FF.player_line(f0, case, r))
             turn["r"] += 1
             f1 = ws.combat.fight if ws.combat is not None else live["fight"]
             live["fight"] = f1

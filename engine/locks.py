@@ -19,12 +19,14 @@ def quality(worth: str) -> int:
     return LK["quality_by_worth"].get(worth, LK["quality_by_worth"]["ordinary"])
 
 
-def make(name: str, owner_id: str, worth: str, existing: list[dict]) -> dict:
+def make(name: str, owner_id: str, worth: str, existing: list[dict], *, keeper: str = "") -> dict:
     slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "lock"
     uid, n = f"lock_{slug}", 2
     while any(l["id"] == uid for l in existing):
         uid, n = f"lock_{slug}_{n}", n + 1
-    return {"id": uid, "name": name.strip(), "quality": quality(worth), "owner": owner_id, "state": "locked", "jam": 0, "change_day": -1}
+    ward = LK["ward"]
+    sealed = keeper in ward["keepers"] and worth in ward["protects"]
+    return {**({"ward": True} if sealed else {}), "id": uid, "name": name.strip(), "quality": quality(worth), "owner": owner_id, "state": "locked", "jam": 0, "change_day": -1}
 
 
 def find(locks: list[dict], text: str, owner_id: str = "") -> dict | None:
@@ -60,4 +62,8 @@ def jam(lock: dict) -> None:
 
 def difficulty(lock: dict) -> float:
     """Percent of the roll window this lock adds to the bar."""
-    return lock["quality"] + lock["jam"]
+    return lock["quality"] + lock["jam"] + (LK["ward"]["difficulty"] if warded(lock) else 0)
+
+
+def warded(lock: dict) -> bool:
+    return bool(lock.get("ward")) and not is_open(lock)

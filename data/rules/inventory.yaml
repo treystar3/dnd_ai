@@ -9,6 +9,56 @@ forage_minutes: 30      # time one forage takes
 forage_finds: [1, 3]    # how many herbs a successful forage turns up
 craft_minutes: 30       # time one craft takes
 most_at_once: 99        # (f844) the most of a thing at once: a purchase of more is refused; a thing handed over is cut to it, as before
+bind_typed_trades: false # (c132) Trial: a typed purchase needs the buyer's own order or a seller's quote.
+bind_shop_clicks: false # (c131) Trial: a Buy button can settle only its displayed offer.
+
+# (c128) The pilot's factual stand-ins when a model passage cannot be verified.
+trade_receipts:
+  room_until: "The room upstairs is yours until {until}."
+  room_ended: "Your stay ended at {until}."
+  room_answer: "You have the room until {until}. You have {remaining} left."
+  already_booked: "You already have a room here until {until}. No charge."
+  purchase: "You pay {seller} {amount} for {item}."
+  bid: "You offer {seller} {amount} for {item}. Your offer is still open. No coin or goods change hands."
+  quote: "{seller} asks {amount} for {item}. You have yet to accept. No coin or goods change hands."
+  coverage: "The price covers only {item}."
+  excludes: "It does not include {item}."
+  unsettled: "No coin or goods change hands{parties}."
+  unaffordable: "You can't afford {item} ({price}). Purse: {balance}"
+
+# (c128) Only the named person, their body and an observable movement can embellish a trade on their own.
+trade_prose_words:
+  intransitive: >
+    blinks squints smiles frowns exhales inhales breathes leans straightens shrugs shifts turns
+    nods glances looks waits relaxes
+  transitive: >
+    raises lifts lowers tilts turns folds crosses uncrosses presses narrows widens furrows arches
+    tightens relaxes rubs purses parts rolls draws holds
+  manner: >
+    slightly slowly firmly briefly once twice still again higher lower forward back down up aside
+    together apart out in deeply quietly faintly
+  connecting: >
+    a an the at as in into to of on from with by and but then while without before after toward towards
+    he she they his her their them you your it its one both each other than slightly slowly firmly briefly
+    once still almost just again little higher lower forward back down up aside together apart out
+  body: >
+    face head chin jaw mouth lips lip cheek cheeks brow brows eyebrow eyebrows forehead eyes eye eyelids
+    gaze nose shoulders shoulder arms arm hands hand fingers finger palm palms thumb thumbs back breath posture
+  movement: >
+    blinks blink blinking squints squinting narrows narrowing widens widening furrows furrowing arches arching
+    lifts lifting raises raising lowers lowering tilts tilting turns turning rolls rolling shifts shifting
+    leans leaning straightens straightening folds folding crosses crossing uncrosses uncrossing presses pressing
+    tightens tightening relaxes relaxing rubs rubbing shrugs shrugging settles settling draws drawing looks
+    looking glances glancing watches watching meets meeting breathes breathing exhales exhaling inhales inhaling
+    smiles smiling frowns frowning parts parting purses pursing creases creasing holds holding waits waiting
+  exchange: >
+    gather gathers gathered gathering count counts counted counting hand hands handed handing over
+    pay pays paid paying give gives giving take takes taking tuck tucks tucking stow stows stowing
+    pack packs packed pocket pockets pocketing carry carries carrying hold holds held keep keeps keeping
+    ask asks asking offer offers offering bid bids bidding accept accepts accepted agree agrees agreed
+    for buys buy bought buying spend spends spent price cost costs costing coins coin pieces piece
+    away left leave leaves stays wait waits waiting remains remain has have is are now only single
+    do does did yet still there here upstairs tonight tomorrow until
 
 # (f545's review) Telling a good from a thing that only mentions one (engine/inventory.py is_good, ware_words). A good's name may stand
 # with a form or a measure of it ("moonpetal flowers", "a sack of salt", "venison jerky") and is still that good; a thing whose name

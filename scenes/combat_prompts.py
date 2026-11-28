@@ -145,6 +145,11 @@ if it says what the boss says, quote that speech as spoken aloud. Add no new thr
 """ + GROUND_HEAD + """
 No numbers, no outcome. Respond only with JSON matching the schema, with the prose in "text"."""
 
+HUNT_START_SYSTEM = DM_VOICE + """
+Open on the hunter's preparation. Show the quarry at its given distance and let THE ODDS be felt.
+""" + GROUND_HEAD + """
+No numbers. Return the prose as schema JSON in "text"."""
+
 THRESHOLD_EVENT = """The player has died again and stands once more at the Threshold. This is death number {deaths}.
 You are Orenna, and sending them back costs you: you are weaker every time. Never colder, never angry, never blaming them.
 The first time you are tired but steady and glad they came back, and worried it was so soon. By the fourth or fifth your voice is thin, your sentences short, and you sometimes trail off. After that you must rest between words, and the light around you is dim.

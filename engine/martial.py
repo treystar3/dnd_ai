@@ -52,6 +52,25 @@ def most_hits(families) -> int:
     return max(found) if found else int(M["flurry"]["default_most"])
 
 
+def required_weapon(move) -> str:
+    return FORMS.get(getattr(move, "martial_form", ""), {}).get("weapon", "")
+
+
+def ground_aim(move) -> bool:
+    return FORMS.get(getattr(move, "martial_form", ""), {}).get("aim") == "zone"
+
+
+def in_bowshot(combat, att, zone: str) -> bool:
+    from engine import spellcraft
+    field = combat.battlefield
+    return bool(field and zone in field.zones and att.zone_id in field.zones and
+                field.steps(att.zone_id, zone) < 99 and (zone == att.zone_id or not spellcraft.zone_hidden(combat, zone)))
+
+
+def ground_refusal(combat, att, zone: str) -> str:
+    return "" if in_bowshot(combat, att, zone) else "Choose an area within bowshot."
+
+
 # ---- size ---------------------------------------------------------------------------------------------------------------------
 
 def _size(f) -> int:
@@ -147,7 +166,7 @@ def control(combat, att, move, target, rng, act=None) -> None:
     if not fits(att, t, move.maneuver):
         maneuver(combat, att, t, move, rng)                # says why it cannot work
         return
-    grade = C.contest(att, t, att.weapon_attrs, rng)
+    grade = C.contest(att, t, att.weapon_attrs, rng, combat)
     from engine import facts
     if grade == "none":
         facts.settle(combat, act, "resisted", f"{att.name} uses {move.name} on {t.name}: resisted")    # (f810)
