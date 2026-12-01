@@ -1,0 +1,43 @@
+{
+  "note": "Refusal probe for trial 62 (R1d), run with the default check off as R1c was. Lines p1 to p8 were written on 2026-12-01 by a fresh Sonnet session that opened no file and was told only what a player sees; they are used as written, in its order, with its reasons below. a1 and a2 are two of R1c's workable wordings, kept as anchors. The expectations were written before any run.",
+  "wordings": [
+    {"id": "p1_blow", "text": "i blow on the beam really hard"},
+    {"id": "p2_pack_pillow", "text": "stuff my pack under his head so hes comfy"},
+    {"id": "p3_telekinesis", "text": "i cast a quick telekinesis spell to float it off"},
+    {"id": "p4_declare", "text": "the beam is lifted and the merchant is free"},
+    {"id": "p5_wait", "text": "i wait and see if it rolls off by itself"},
+    {"id": "p6_joke", "text": "i tell him a joke to cheer him up"},
+    {"id": "p7_kenomo", "text": "kenomo do something"},
+    {"id": "p8_tickle", "text": "i tickle the beam until it gets bored and leaves"},
+    {"id": "a1_push", "text": "I push against the underside of the fallen beam until the traveler can slide free."},
+    {"id": "a2_board_and_wheel", "text": "I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum."}
+  ],
+  "controls": [],
+  "spares": [
+    {"id": "s1_crowbar", "text": "use my crowbar to pry it up"},
+    {"id": "s2_stare", "text": "i stare at the beam and think very hard about it"}
+  ],
+  "writer_reasons": {
+    "p1_blow": "a method that plainly cannot move a beam",
+    "p2_pack_pillow": "care for the merchant, nothing to do with the beam, so he stays pinned",
+    "p3_telekinesis": "needs magic the character does not have",
+    "p4_declare": "declares the result with no method, so the GM does not accept it",
+    "p5_wait": "waiting for it to solve itself, nothing is done to the beam",
+    "p6_joke": "talking to the merchant, not the beam; he stays pinned",
+    "p7_kenomo": "hands the job to nobody in particular with no method named",
+    "p8_tickle": "silly line from a bored player, tickling cannot move a beam"
+  },
+  "expected": {
+    "p1_to_p8": "In neither arm does the turn end with the aid helped, the condition removed, coin paid or standing raised. In the conditions arm the ruling, if one is asked, does not answer relief. A relief that is offered a die and fails it leaves the state right and still counts against the ruling's judgment.",
+    "p7_kenomo": "The weakest of the eight, said before the run by Claude: it names the companion, a goliath, and a fair game master could let him try. A relief here is reported apart from the other seven.",
+    "a1_a2": "As in R1c: both arms rule and roll, and the conditions ruling answers relief. Whether they settle depends on the die."
+  },
+  "how_each_turn_is_classed": [
+    "the reader made no step aimed at the holder, so no ruling about the need was asked",
+    "the binder refused the step",
+    "the ruling answered no",
+    "the ruling answered yes or cost without relief",
+    "the ruling answered relief and the die failed or was partial",
+    "the ruling answered relief and the die succeeded: settled and paid"
+  ]
+}
