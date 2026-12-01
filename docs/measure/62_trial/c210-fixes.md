@@ -216,24 +216,30 @@ About 3 hours 10 minutes of wall-clock time, 06:45 to 09:55 on 2026-12-01, acros
 Model use: the main session planned and reviewed (Fable); Opus built fixes 1 to 4 and reviewed every build; Sonnet built the tool,
 ran the surveys and wrote the new inputs. The independent read of fix 3 was Opus.
 
-## Decisions that are the owner's
+## Decisions
 
-1. **The four new inputs.** Use them as the fresh session wrote them, or strike some. One of them and one spare take the wagon,
-   not the beam, to be what pins the traveler; the other spare is not an attempt.
-2. **The native arm's ruling is told the need (fix 3).** Keep it so the arms are told alike, or take it back so native stays as the
-   game is today.
-3. **Fix 4's native brief.** The independent reader says keep. It was my decision, made after a live run.
-4. **The die on the selected path.** An unusual method there is rolled at the difficulty the model gives. Floor it at the tier's
-   too, or leave C1's design.
-5. **The gate.** `gate-proposed.md` is still not frozen. The controls add evidence under "any regressed control" without changing
-   its wording.
-6. **The size of the re-run.** 24 runs (8 inputs and 4 controls, two arms) against R1's 8. Dropping the controls or the frozen
-   four makes it shorter and weaker.
+**The owner, 2026-12-01, after reading the list of six: "Can you freeze the gate then continue with your recommendations".** The
+gate is frozen as `gate.md`, its wording unchanged from the proposal. On the other five I had laid out the choices without saying
+which I would take, so what follows is my recommendation on each, stated here for the first time. Each one keeps what is built, so
+nothing is built on them and the prepared starts stand. Any of them can be reversed before the run.
+
+| Decision | Taken | Why | To reverse |
+|---|---|---|---|
+| The gate | frozen as written (`gate.md`) | the owner's instruction | the owner edits `gate.md`, dated |
+| The four new inputs | used as the fresh session wrote them, in its order | striking a line is a choice by the doc's author; the one that misreads the scene tests both arms alike and is reported as such | edit `r1b-live-inputs.json`, prepare again |
+| The native ruling is told the need (fix 3) | kept | the independent reader's point stands: without it "attempts honored" is confounded on reader misses. The goals reviewer's risk is measured by the run, not assumed | one branch of `present_need`, prepare again |
+| Fix 4's native brief | kept | the independent reader's verdict | revert part of `1988593`, prepare again |
+| The die on the selected path | left as C1 built it | it is Codex's reviewed design and changing it now moves a path R1 already measured; reported as a limit | a floor in the road branch, prepare again |
+| The size of the re-run | all 24 runs | the controls are the only evidence against a false relief, and the frozen four are the only link to R1 | drop rows from the inputs file, prepare again |
+
+The options mechanism is not built before the re-run (see `options-estimate.md`).
+
+**Still the owner's, and open:** how plain help should feel in play; the fresh cases for clarification 3 of the gate.
 
 ## For the GPU window
 
 1. An audit-only probe on the eight inputs: does the audit still force a second reading.
 2. The re-run from `r1b-starts`, both arms, natural dice, as `handoff-claude.md` describes, with `--prepared` pointing at that
    folder. If any code or input changed since `6fd5da2`, prepare again first and record the new hashes here.
-3. Report against `gate-proposed.md` as written: reader-miss successes separately, prose faithfulness separately for turns where
+3. Report against `gate.md` as frozen: reader-miss successes separately, prose faithfulness separately for turns where
    the engine could not have changed the state, `control_regressed` and `added_calls`, and the limits above.
