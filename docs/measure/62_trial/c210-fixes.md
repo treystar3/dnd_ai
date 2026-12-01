@@ -243,3 +243,5 @@ The options mechanism is not built before the re-run (see `options-estimate.md`)
    folder. If any code or input changed since `6fd5da2`, prepare again first and record the new hashes here.
 3. Report against `gate.md` as frozen: reader-miss successes separately, prose faithfulness separately for turns where
    the engine could not have changed the state, `control_regressed` and `added_calls`, and the limits above.
+
+**Done on 2026-12-01:** the re-run was made from `r1b-starts` at `cbb5410`. Its results are in `r1b-live.md`. The audit-only probe was not run separately; the re-run's first pair served as it.
