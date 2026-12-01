@@ -53,3 +53,16 @@ Where this section and the frozen wording above disagree, this section stands; e
 4. **Timing:** the relief check's time counts in the conditions arm's turn time, on matched outcomes as on all others.
 
 Still open: how plain help should feel in play (the default check narrates nothing), and the fresh cases of clarification 3.
+
+## Changed by the owner on 2026-12-01, second change
+
+The owner's words: "I think for now let's remove entirely the extra call stipulation from the gate". Recorded by Claude Code
+(Opus 5.5). Where this section and anything above disagree, this section stands.
+
+1. **"Any added model call" is no longer blocking**, and clarification 1 (what counts as an added call) is withdrawn. Item 1 of the
+   first change (the relief check's exception) is moot with it.
+2. **Model calls are still reported** per arm, as information, beside the timing line; they block nothing.
+3. Items 2, 3 and 4 of the first change stand: plain help is the relief check then the default strength check, a ruling's relief is
+   taken only after the check says yes, and the check's time counts in the timing line.
+
+Noted when it was made: with no call line, only the timing line bounds cost, and it reads the median on matched outcomes alone.
