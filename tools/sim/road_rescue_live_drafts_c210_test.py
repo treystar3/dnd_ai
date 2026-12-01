@@ -42,14 +42,17 @@ EXPECT = {
     "second_person": dict(fix="fix2a", now=["the merchant"], what="native c1_shoulder: one person at the stop, none named with the raw id"),
     "holder_raw":   dict(fix="fix2a", now="Holder: {code} (the merchant).", what="native c1_shoulder: the ruling names the holder by code and label"),
     "plan_line":    dict(fix="fix2a", now="1. attempt to relieve the merchant's need", what="audit_compare PLAN line: holder, need and method"),
-    "no_condition": dict(fix="fix3", now=True, what="conditions c1_shoulder retry: ruling offered no condition, need stays"),
+    # Fix 3 (c210, Claude): the ruling is offered the pending need whatever the reader chose; the recorded draft, written without
+    # the offer, proposes no relief, so the need stays.
+    "no_condition": dict(fix="fix3", now=False, what="conditions c1_shoulder retry: the ruling is offered the condition, the recorded "
+                                                     "draft does not relieve it, need stays"),
     # Fix 4 (c210, Claude): the brief states no road status for a pending need; the holder's doing and the arrival scene say it.
     "road_status":  dict(fix="fix4", now=("CURRENT ROAD STATE", "The traveler still needs help"),
                          what="conditions c1_shoulder retry: narrate brief has no road status tail, the holder's doing and the "
                               "arrival scenery stand"),
     "grateful_both": dict(fix="fix3", now=("is grateful now",),
                           what="conditions c1_shoulder retry: narrate event says the second person is grateful, lists the traveler "
-                               "(the live fault, open until fix 3 is built)"),
+                               "(the recorded draft's doing: written without the offer, it cannot flip offline)"),
     # Fix 2b (c210): the holder's stored doing is the need while it is pending, in the people list and the ruling's TARGETS row.
     "holder_doing": dict(fix="fix2b", now=True, what="every narrate prompt at the stop, both arms: the holder's doing is the pending need"),
     "targets_doing": dict(fix="fix2b", now=True, what="conditions c1_shoulder retry: the ruling's TARGETS row for the holder carries the need"),
@@ -269,10 +272,13 @@ def verify(done):
     retry = got("conditions", "c1_shoulder", "retry")
     degrees = [r["degree"] for r in retry["rolls"]]
     condition = retry["aid"].get("condition", {})
-    check(all("Reachable condition" not in p for p in calls(retry, "act_ruling")) and len(calls(retry, "act_ruling")) == 1
+    asked = calls(retry, "act_ruling")
+    unoffered = all("Reachable condition" not in p and "ROAD NEED HERE" not in p for p in asked)
+    check(unoffered == EXPECT["no_condition"]["now"] and all(f"Reachable condition: {condition.get('id')} " in p for p in asked)
+          == (not EXPECT["no_condition"]["now"]) and len(asked) == 1
           and degrees and "success" in degrees[0] and "removed" not in condition and not retry["aid"].get("helped")
-          and retry["coins"] == 1000 and condition, f"{EXPECT['no_condition']['fix']}: conditions retry ruled with no condition, "
-          f"rolled {degrees}, the need stays")
+          and retry["coins"] == 1000 and condition, f"{EXPECT['no_condition']['fix']}: {EXPECT['no_condition']['what']} "
+          f"(rolled {degrees})")
 
     both = calls(retry, "narrate")
     held = roads.R["aid_doing"]
@@ -286,7 +292,7 @@ def verify(done):
           f"{EXPECT['road_status']['fix']}: {EXPECT['road_status']['what']}")
     event = block(both[0], "GAME EVENT: ", "\nRECENT NARRATION") if both else ""
     check(both and all(w in event for w in EXPECT["grateful_both"]["now"]) and "  - the traveler:" in people,
-          f"{EXPECT['grateful_both']['fix']}: conditions retry narrate event says grateful and lists the traveler")
+          f"{EXPECT['grateful_both']['fix']}: {EXPECT['grateful_both']['what']}")
 
     for (arm, wording), ph in sorted(done.items()):
         for phase, turn in ph.items():

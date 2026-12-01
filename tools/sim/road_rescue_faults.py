@@ -54,7 +54,9 @@ def run_faults(open_stop, play, method_step, words):
     check_inverse_fit(open_stop)
     results = []
     for arm in (False, True):
-        for fault in ("purse", "standing", "bond", "settlement", "condition", "memory", "early_charge", "reward_on_refusal"):
+        # (c210) unattempted: a relief offered to a step that selected nothing, its attempt authorization taken away.
+        for fault in ("purse", "standing", "bond", "settlement", "condition", "memory", "early_charge", "reward_on_refusal",
+                      *(("unattempted",) if arm else ())):
             with open_stop(arm, "corrupt_" + fault) as (game, stub, shown):
                 ws = game.scene
                 store = ws.store
@@ -71,6 +73,8 @@ def run_faults(open_stop, play, method_step, words):
                 text = words
                 if fault == "reward_on_refusal":
                     step["method_source"] = "I wait."
+                elif fault == "unattempted":
+                    step = dict(kind="other", target=step["target"], summary=text)
                 elif not arm:
                     # A real native success exercises the same reward and bond check as an overcome.
                     text = f"I help {ws.player_of(actor).road['aid']['name']}."
@@ -92,11 +96,15 @@ def run_faults(open_stop, play, method_step, words):
                 with ExitStack() as injection:
                     if fault == "early_charge":
                         injection.enter_context(patch.object(road_aid_writes, "authorize_settlement", side_effect=precharge))
+                    elif fault == "unattempted":
+                        injection.enter_context(patch.object(road_aid_writes, "authorize_attempt", side_effect=lambda *a: calls.append(
+                            road_aid_writes.operation.current().id)))
                     else:
                         injection.enter_context(patch.object(store, "commit_operation", side_effect=faulty))
                     row = play(game, stub, shown, "fault_" + fault, text, step, degree="success", allow_crash=True)
                 reason = ws.last_failure
                 assert calls and row["crash"] and "Road aid write check:" in reason, (arm, fault, reason, row)
+                assert fault != "unattempted" or "removal has no current attempt" in reason, reason
                 assert row["before"] == row["after"], (arm, fault, row["before"], row["after"])
                 assert all("That was a kindness" not in line["text"] and "paid for your trouble" not in line["text"]
                            for line in row["page"]), (arm, fault, row["page"])

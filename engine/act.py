@@ -236,9 +236,16 @@ def shape(ws, T, *, condition=""):
         addendum["properties"]["target"] = {"enum": ["actor", "needed"] + [t.code for t in T.rows if t.kind in ("part", "object")]}
         yes["properties"]["place_effect"] = {"anyOf": [addendum, {"type": "null"}]}
         no["properties"]["place_effect"] = {"type": "null"}
-    if condition:
-        yes["properties"]["remove_condition"] = {"enum": ["", condition]}
     schema = {"title": "ActRuling", "anyOf": [yes, no]}
+    if condition:
+        # (c210) Relief is its own answer, carrying only what a removal may, so the grammar cannot write one the engine must refuse.
+        relief = {"type": "object", "required": ["sense", "remove_condition", "stakes"], "properties": {
+            "sense": {"enum": ["cost"]}, "remove_condition": {"enum": [condition]},
+            "stakes": {"type": "object", "required": ["check"], "properties": {
+                "check": {"enum": sorted(checks.CHECKS) + list(ruling.ATTRS)}, "hard": common["stakes"]["properties"]["hard"]}},
+            "fail": common["fail"], "uses": common["uses"], "why": common["why"], "works": yes["properties"]["works"],
+            "changes": {"type": "array", "maxItems": 0}, "needs": {"type": "array", "maxItems": 0}}}
+        schema["anyOf"].append(relief)
 
     from llm.contracts import OvercomeRuling
     parent = OvercomeRuling if condition else ActRuling
@@ -261,7 +268,24 @@ def road_holder(ws, actor_id: str, T, road) -> str:
     return f"{row.code} ({label})" if label else row.code
 
 
-def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None):
+def present_need(ws, actor_id: str, holder: str = ""):
+    """(c210) The pending road need here, told to a ruling on a step the reader aimed at its holder but did not select it for (the
+    step's target, or `holder` for an act taken up); None for any other step, or none pending."""
+    from engine import road_rescue
+    option = road_rescue.option(ws, actor_id)
+    aimed = holder or (getattr(ws.step, "target", "") if ws.step is not None else "")
+    return option if option and not option["helped"] and aimed and aimed == option["holder"] else None
+
+
+def need_floor(ws, actor_id: str, hard: str) -> str:
+    """(c210) An unselected relief is rolled no easier than the need's own difficulty for its tier (road.yaml hard_by_tier)."""
+    from engine import roads, ruling
+    aid = ws.player_of(actor_id).road["aid"]
+    own = roads.R["aid_weights"][aid["condition"]["weight"]]["default_overcome"]["hard_by_tier"][aid["tier"]]
+    return own if ruling.HARD.get(hard or "", 0) > ruling.HARD[own] else hard
+
+
+def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None, offered=None):
     """The model's ruling, or None when it cannot give one (the act is then never rolled unruled)."""
     from llm.contracts import ActRuling
     from llm.gateway import LLMError, generate
@@ -276,13 +300,16 @@ def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None)
                              " the affected subject from a tool, landmark, aspiration, or another person's deed. A condition that has"
                              " not been established, a negation and an incidental effect cannot take effect. Omit place_effect otherwise.")
         message = request(ws, actor_id, T, words, text, scoped=scoped)
-        condition = road["condition"] if road else ""
-        if road:
-            message += (f"\nSELECTED ROAD NEED: {road['need']} Holder: {road_holder(ws, actor_id, T, road)}. "
+        need = road or offered
+        condition = need["condition"] if need else ""
+        if need:
+            # (c210) A need present but not selected is told as here, never as the reading's choice.
+            head = "SELECTED ROAD NEED" if road else "ROAD NEED HERE"
+            message += (f"\n{head}: {need['need']} Holder: {road_holder(ws, actor_id, T, need)}. "
                         "Rule the character's stated method with ordinary available changes and prerequisites. "
                         "The road's eventual settlement and rewards belong to the game.")
             if condition:
-                message += (f"\nReachable condition: {condition} ({road['need']}). Propose remove_condition with that "
+                message += (f"\nReachable condition: {condition} ({need['need']}). Propose remove_condition with that "
                             "id only if the character's stated method now acts to relieve that need. Give the relevant "
                             "check and difficulty. A full success can remove it; possible payoff prose cannot.")
         options = {"retries": 0, "outside": True} if scoped else {}
@@ -300,7 +327,7 @@ def words_key(text: str) -> str:
     return " ".join(w for w in re.findall(r"[a-z0-9']+", (text or "").lower()) if w not in _STOP)
 
 
-def ruled_key(ws, actor_id: str, text: str, *, road=None) -> str:
+def ruled_key(ws, actor_id: str, text: str, *, road=None, offered=None) -> str:
     """(f839) The act as a kept ruling is found by: its words, and what the request told of the line's earlier steps not done, when it
     told any (a line with none keys as it did before)."""
     told = earlier_block(ws, actor_id)
@@ -308,6 +335,9 @@ def ruled_key(ws, actor_id: str, text: str, *, road=None) -> str:
     if road:
         # (c210) A ruling for an offered need cannot authorize a different scene, incarnation, or ordinary act.
         key += "|" + hashlib.sha256(json.dumps([text, road], sort_keys=True).encode()).hexdigest()
+    elif offered:
+        # (c210) Nor can one made with a present need offered stand for one made without it, or for the selected need.
+        key += "|here|" + hashlib.sha256(json.dumps([text, offered], sort_keys=True).encode()).hexdigest()
     return key
 
 
@@ -738,27 +768,30 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
     if ws.step is not None:
         ws.step._improv_outcome_checked = True
     T = targets.targets_for(ws, actor_id)
-    road = None
+    road = offered = None
     if getattr(ws.step, "road_option", ""):
         from engine import road_rescue
         road = road_rescue.option(ws, actor_id)
-    key = ruled_key(ws, actor_id, text, road=road)
+    else:
+        offered = present_need(ws, actor_id)           # (c210) a step aimed at the holder is told the need is here
+    key = ruled_key(ws, actor_id, text, road=road, offered=offered)
     r = kept(ws, actor_id, T, text, key=key)
     fresh = r is None
     if fresh:
-        r = ask(ws, actor_id, T, words, text, road=road) if road else ask(ws, actor_id, T, words, text)
+        r = ask(ws, actor_id, T, words, text, road=road, offered=offered)
     if r is None:
-        wait(ws, actor_id, words, text, road=road)        # (f596) it waits for its ruling, never rolled unruled
+        wait(ws, actor_id, words, text, road=road, offered=offered)   # (f596) it waits for its ruling, never rolled unruled
         return ""
-    return decide(ws, actor_id, T, r, fresh, words, text, road=road)
+    return decide(ws, actor_id, T, r, fresh, words, text, road=road, offered=offered)
 
 
-def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "", *, road=None) -> str:
+def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "", *, road=None, offered=None) -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
     from engine import act_object_scope, act_outcome, body, markers, ruling
     removal = getattr(r, "remove_condition", "")
-    if removal and (not road or removal != road["condition"] or road["helped"] or r.sense != "cost"
+    relief = road or (offered if removal else None)    # (c210) a relief of the need offered is ruled as a selected one's
+    if removal and (not relief or removal != relief["condition"] or relief["helped"] or r.sense != "cost"
                     or not r.stakes.check or r.changes or r.needs or r.place_effect):
         return act_outcome.unsupported(ws, actor_id, T, [])
     put = markers.reading(text)
@@ -820,9 +853,9 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if not road_rescue.native_effect_fits(ws, actor_id, T, v.ruling):
             return act_outcome.unsupported(ws, actor_id, T, v.dropped)
     if fresh:
-        keep(ws, actor_id, T, text, r, key=ruled_key(ws, actor_id, text, road=road))
+        keep(ws, actor_id, T, text, r, key=ruled_key(ws, actor_id, text, road=road, offered=offered))
     else:
-        use(ws, actor_id, text, key=ruled_key(ws, actor_id, text, road=road))
+        use(ws, actor_id, text, key=ruled_key(ws, actor_id, text, road=road, offered=offered))
     if not v.ok:
         ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text)
         return ""
@@ -843,7 +876,15 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         ws.refuse_for(actor_id, why, needed_by_rest=False, shown=False)
         return ""
     if removal:
-        return resolve(ws, actor_id, T, v, words, text, [], road=road)
+        u = v.ruling                                   # (c210) the ruling as rewritten here must still be a rolled relief with nothing else
+        if u.sense != "cost" or not u.stakes.check or u.changes or u.needs or u.place_effect:
+            return act_outcome.unsupported(ws, actor_id, T, [])
+        if not road:
+            from engine import road_aid_writes
+            road_aid_writes.authorize_attempt(ws, actor_id)   # (c210) the step selected nothing; its relief is the attempt
+            hard = need_floor(ws, actor_id, u.stakes.hard)
+            v.ruling = u.model_copy(update={"stakes": u.stakes.model_copy(update={"hard": hard})})
+        return resolve(ws, actor_id, T, v, words, text, [], road=relief)
     if put:
         prepared, reason = markers.prepare(ws, actor_id, put, v.ruling)
         if reason:
@@ -898,7 +939,7 @@ def good_lacking(ws, actor_id: str, r) -> str:
 
 # ---------- (f596) an act waiting for its ruling
 
-def wait(ws, actor_id: str, words: str, text: str, *, road=None) -> None:
+def wait(ws, actor_id: str, words: str, text: str, *, road=None, offered=None) -> None:
     """The ruling could not be made: the act is kept for the character, its beginning told (never how it turns out), its time spent.
     The same act typed again waits once. Past `most` waiting, the oldest is let go and counted as a ruling that failed."""
     from engine import refusals, world_improv
@@ -909,6 +950,8 @@ def wait(ws, actor_id: str, words: str, text: str, *, road=None) -> None:
     rows.append({"words": words, "text": text, "place": place, "minute": int(ws.minutes), "tries": 0})
     if road:
         rows[-1]["road"] = dict(road)
+    elif offered:
+        rows[-1]["holder"] = offered["holder"]       # (c210) aimed at the need's holder: taken up, it is told the need if still theirs
     for old in rows[:-int(P_["most"])]:
         refusals.note("ruling_failed", old["text"], "let go: newer acts were waiting", old["place"], ws.store.meta.turn)
     data[actor_id] = rows[-int(P_["most"]):]
@@ -947,15 +990,17 @@ def take_up(ws, actor_id: str, text: str) -> None:
         if road_rescue.option(ws, actor_id) != road:
             _end(ws, actor_id, data, row, "need no longer available", "The earlier attempt has lapsed. It changed nothing.")
             return
+    # (c210) Aimed at the holder when it began, and the need here still theirs: re-asked with it told, never from the new line's step.
+    offered = present_need(ws, actor_id, row["holder"]) if not road and row.get("holder") else None
     T = targets.targets_for(ws, actor_id)
-    r = ask(ws, actor_id, T, row["words"], row["text"], road=road) if road else ask(ws, actor_id, T, row["words"], row["text"])
+    r = ask(ws, actor_id, T, row["words"], row["text"], road=road, offered=offered)
     if r is None:
         missed(ws, actor_id)
         return
     data[actor_id] = rows[1:]
     ws.store.save_act_pending(data)
     when = "the attempt they began a moment ago," if since <= int(P_["moment_minutes"]) else "the attempt they began earlier,"
-    decide(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, road=road)
+    decide(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, road=road, offered=offered)
 
 
 def missed(ws, actor_id: str) -> None:
