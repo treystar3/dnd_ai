@@ -28,7 +28,7 @@ while IFS='|' read -r label file url sha; do
   echo "$label $file $got" >> results/model_files.txt
   if [ -n "$sha" ] && [ "$sha" != "$got" ]; then log "SHA MISMATCH $label"; continue; fi
   log "serve $label"
-  ./llama.cpp/build/bin/llama-server -m "$MODELS/$file" -ngl 999 -c 16384 -np 4 --port 8080 --jinja > "results/server_$label.log" 2>&1 &
+  ./llama.cpp/build/bin/llama-server -m "$MODELS/$file" -ngl 999 -c 16384 -np 8 --reasoning off --port 8080 --jinja > "results/server_$label.log" 2>&1 &
   pid=$!
   for i in $(seq 1 180); do curl -s localhost:8080/health | grep -q '"ok"' && break; sleep 2; done
   if ! curl -s localhost:8080/health | grep -q '"ok"'; then log "SERVER FAILED $label"; kill $pid; tail -20 "results/server_$label.log"; continue; fi

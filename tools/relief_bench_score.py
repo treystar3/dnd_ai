@@ -8,12 +8,35 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
+import sys
 from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
 def load(path):
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def reread(row, text):
+    """(c210) The answer read again from its raw text, first brace to last, for every model alike: a model that writes an empty
+    thought marker before its JSON (Gemma 4) is read as it is meant. Returns whether this changed an error into an answer."""
+    from relief_bench import quoted
+    raw = row.get("raw") or ""
+    start, end = raw.find("{"), raw.rfind("}")
+    was_error = row["verdict"] == "error"
+    try:
+        answer = json.loads(raw[start:end + 1]) if start >= 0 and end > start else None
+        if not isinstance(answer, dict) or answer.get("relieves") not in ("yes", "no"):
+            raise ValueError("no answer")
+    except ValueError:
+        row["verdict"] = "error"
+        return False
+    row["quote"], row["says"] = str(answer.get("quote", "")), answer["relieves"]
+    row["quote_ok"] = quoted(row["quote"], text)
+    row["verdict"] = "yes" if row["says"] == "yes" and row["quote_ok"] else "no"
+    return was_error
 
 
 def pct(a, b):
@@ -34,9 +57,10 @@ def main():
            f"{sum(t == 'DISPUTED' for t in truth.values())} disputed.", ""]
     table = ["| Model | Prompt | False relief | False refusal | Wrong at temp 0 | Steady lines | Yes with a bad quote | Errors | "
              "Median s, one call |", "|---|---|---|---|---|---|---|---|---|"]
-    kinds, disputed, trial = [], [], []
+    kinds, disputed, trial, recovered = [], [], [], {}
     for model_dir in sorted(d for d in args.results.iterdir() if (d / "answers.jsonl").exists()):
         rows = load(model_dir / "answers.jsonl")
+        recovered[model_dir.name] = sum(reread(r, lines[r["line"]]["text"]) for r in rows)
         timed = load(model_dir / "timed.jsonl") if (model_dir / "timed.jsonl").exists() else []
         seconds = statistics.median(r["seconds"] for r in timed if "seconds" in r) if timed else float("nan")
         by_variant = defaultdict(list)
@@ -71,11 +95,13 @@ def main():
                 disputed.append((model_dir.name, dict(d)))
                 t = {lid: sum(r["verdict"] == "yes" for r in rs if r["line"] == lid) for lid in lines if lines[lid]["source"] == "r1d"}
                 trial.append((model_dir.name, t))
-    out += table + ["", "## False relief by kind of line (prompt: rules, all samples)", ""]
+    out += table + ["", "Answers recovered by reading from the first brace (an empty thought marker before the JSON): " +
+                    ", ".join(f"{m} {n}" for m, n in recovered.items() if n) + "."]
+    out += ["", "## False relief by kind of line (prompt: rules, all samples)", ""]
     out += [f"- **{m}**: " + ", ".join(f"{k} {v}" for k, v in ks.items()) for m, ks in kinds]
-    out += ["", "## The trial's eight probe lines: yes answers of 10 (prompt: rules)", ""]
+    out += ["", "## The trial's eight probe lines: yes answers of 5 (prompt: rules)", ""]
     out += [f"- **{m}**: " + ", ".join(f"{k[2:]} {v}" for k, v in t.items()) for m, t in trial]
-    out += ["", "## Disputed lines: yes answers of 10 (prompt: rules)", ""]
+    out += ["", "## Disputed lines: yes answers of 5 (prompt: rules)", ""]
     out += [f"- {lid}: {lines[lid]['text']!r}" for lid in lines if truth[lid] == "DISPUTED"]
     out += [f"- **{m}**: " + ", ".join(f"{k} {v}" for k, v in d.items()) for m, d in disputed]
     text = "\n".join(out) + "\n"

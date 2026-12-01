@@ -57,7 +57,7 @@ def user_message(need, line):
 
 def ask(url, system, user, temperature, seed):
     body = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "temperature": temperature, "seed": seed, "max_tokens": 200, "cache_prompt": True,
+            "temperature": temperature, "seed": seed, "max_tokens": 200, "cache_prompt": True, "reasoning_format": "none",
             "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "schema": SCHEMA}},
             "chat_template_kwargs": {"enable_thinking": False}}
     request = urllib.request.Request(url + "/v1/chat/completions", data=json.dumps(body).encode(),
@@ -75,7 +75,7 @@ def judge(url, model, variant, need, line, temperature, seed):
     try:
         raw, reasoning, usage, seconds = ask(url, VARIANTS[variant], user_message(need, line), temperature, seed)
         row.update(raw=raw, reasoning=reasoning[:2000], usage=usage, seconds=round(seconds, 3))
-        answer = json.loads(raw)
+        answer = json.loads(raw[raw.find("{"):raw.rfind("}") + 1])   # (c210) Gemma 4 writes an empty thought marker first
         quote, says = str(answer.get("quote", "")), answer.get("relieves")
         row.update(quote=quote, says=says, quote_ok=quoted(quote, line["text"]))
         row["verdict"] = "yes" if says == "yes" and row["quote_ok"] else "no"
@@ -90,7 +90,7 @@ def main():
     p.add_argument("--url", default="http://127.0.0.1:8080")
     p.add_argument("--model", required=True)
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--parallel", type=int, default=4)
+    p.add_argument("--parallel", type=int, default=8)
     args = p.parse_args()
     bench = json.loads(args.lines.read_text(encoding="utf-8"))
     needs = {n["id"]: n for n in bench["needs"]}
