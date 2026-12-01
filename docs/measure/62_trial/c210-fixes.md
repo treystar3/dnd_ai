@@ -245,3 +245,5 @@ The options mechanism is not built before the re-run (see `options-estimate.md`)
    the engine could not have changed the state, `control_regressed` and `added_calls`, and the limits above.
 
 **Done on 2026-12-01:** the re-run was made from `r1b-starts` at `cbb5410`. Its results are in `r1b-live.md`. The audit-only probe was not run separately; the re-run's first pair served as it.
+
+**Also on 2026-12-01:** on the owner's go ("Yes do one more run") R1 was run once more with the conditions arm's default check switched off, so every attempt reached the ruling: code `a8ea4d1`, starts `r1c-starts`. It is a measuring variant outside the frozen gate's plain-help line. Its results are in `r1c-live.md`.
