@@ -839,6 +839,8 @@ def check() -> list[str]:
         need(r_ in set(_sit.S.get("never_roles") or ()), f"situations.yaml never_roles: lacks '{r_}', which the engine's own situations never cast")
     RD_ = _load("data/rules/road.yaml")                                                       # (f427) what stops the walk, and who is there
     need(RD_.get("journey_clock") in ("off", "count", "retry"), "road.yaml journey_clock: off, count or retry")
+    need(isinstance(RD_.get("condition_needs"), bool), "road.yaml condition_needs: expected true or false")
+    need(RD_.get("aid_weights") == ["need"], "road.yaml aid_weights: road aid consumes only need")
     for k_ in RD_.get("stops", []):
         need(k_ in RD_.get("kinds", {}), f"road.yaml stops: '{k_}' is not a kind of happening (kinds)")
     need("sight" not in RD_.get("stops", []), "road.yaml stops: a passing sight never stops the walk (the owner, review Q2)")
