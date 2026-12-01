@@ -840,7 +840,18 @@ def check() -> list[str]:
     RD_ = _load("data/rules/road.yaml")                                                       # (f427) what stops the walk, and who is there
     need(RD_.get("journey_clock") in ("off", "count", "retry"), "road.yaml journey_clock: off, count or retry")
     need(isinstance(RD_.get("condition_needs"), bool), "road.yaml condition_needs: expected true or false")
-    need(RD_.get("aid_weights") == ["need"], "road.yaml aid_weights: road aid consumes only need")
+    from engine import checks as _road_checks, ruling as _road_ruling
+    weights = RD_.get("aid_weights")
+    need(isinstance(weights, dict) and set(weights) == {"need"}, "road.yaml aid_weights: road aid consumes only need")
+    weight = weights.get("need") if isinstance(weights, dict) else None
+    default = weight.get("default_overcome") if isinstance(weight, dict) else None
+    need(isinstance(default, dict) and default.get("check") in (*_road_checks.CHECKS, *_road_ruling.ATTRS)
+         and type(default.get("minutes")) is int and default["minutes"] > 0,
+         "road.yaml need.default_overcome: expected a check family and positive whole minutes")
+    difficulties = default.get("hard_by_tier") if isinstance(default, dict) else None
+    need(isinstance(difficulties, dict) and set(difficulties) == set(RD_["tiers"])
+         and all(value in _road_ruling.HARDER for value in difficulties.values()),
+         "road.yaml need.default_overcome.hard_by_tier: expected a difficulty for every stop tier")
     for k_ in RD_.get("stops", []):
         need(k_ in RD_.get("kinds", {}), f"road.yaml stops: '{k_}' is not a kind of happening (kinds)")
     need("sight" not in RD_.get("stops", []), "road.yaml stops: a passing sight never stops the walk (the owner, review Q2)")

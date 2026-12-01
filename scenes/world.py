@@ -3811,6 +3811,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             record_inspection = intent.kind in ("search", "look", "other") and self.inspect_private_record(intent, text)
             if record_inspection is None:
                 return
+        step_minutes = TIME_COST.get(intent.kind)
         watching = getattr(intent, "approach", "") and intent.kind in ("look", "wait", "other", "search", "move")
         if record_inspection:
             actor.turn_of(self).add("ran", intent.kind)
@@ -3846,8 +3847,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return
             actor.turn_of(self).add("ran", intent.kind)
             refused_before = sum(1 for r in ledger.this_turn() if r.get("kind") == "refused")
-            if intent.kind == "other" and self.perform_road_aid(self.acting, intent, text):
+            if intent.kind == "other" and (aid_minutes := self.perform_road_aid(self.acting, intent, text)) is not None:
                 intent._improv_outcome_checked = True
+                step_minutes = aid_minutes
             else:
                 if getattr(intent, "road_option", ""):
                     degree = act.act(self, self.acting, intent.method_source, text)
@@ -3870,8 +3872,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.player.quests and not config.deed_rules_enabled():           # (c204) Showing an item cannot settle a second, unrelated contract.
             if intent.kind in ("give", "show") and intent.target:        # (f378) handing the work over is handing it in; talk does it in on_talk
                 self.turn_in(intent.target)
-        if not watching and intent.kind in TIME_COST and not getattr(focused, "settles_time", False):
-            self.advance(TIME_COST[intent.kind])
+        if not watching and step_minutes is not None and not getattr(focused, "settles_time", False):
+            self.advance(step_minutes)
         from engine import operation as _op
         op = _op.current()
         if op is not None and _op.stood(op):

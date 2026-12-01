@@ -656,16 +656,35 @@ class RoadActions:
                 road_rescue.establish(self, self.acting, road, who, ev)
         self.store.save_player(self.player)
 
-    def perform_road_aid(self, actor_id: str, intent, text: str) -> bool:
-        """A plain undertaking of the waiting person's need is an action the road can settle."""
-        from engine import addressing, quirks
+    def perform_road_aid(self, actor_id: str, intent, text: str) -> int | None:
+        """Return the time owed for an aid attempt the road handled itself."""
+        from engine import actions, road_rescue
         player = self.player_of(actor_id)
         road = player.road
         if not road or road["id"] != player.location:
-            return False
+            return None
         aid = road.get("aid")
-        if not aid or aid.get("condition") or aid.get("helped") or (intent.target and intent.target != aid["who"]):
-            return False
+        if not aid or aid.get("helped") or (intent.target and intent.target != aid["who"]):
+            return None
+        offered = None
+        if aid.get("condition"):
+            offered = road_rescue.option(self, actor_id)
+            if not offered or not offered["condition"]:
+                return None
+            if getattr(intent, "road_option", ""):
+                if intent.road_method == "unusual":
+                    return None
+                return road_rescue.default_attempt(self, actor_id, offered)
+        if not self.names_road_aid(actor_id, aid["who"], aid["need"], text):
+            return None
+        if offered:
+            return road_rescue.default_attempt(self, actor_id, offered)
+        self.settle_road_aid(road, aid)
+        self.store.save_player(player, actor_id)
+        return actions.TIME_COST["other"]
+
+    def names_road_aid(self, actor_id, holder, need, text):
+        from engine import addressing, quirks
         words = " ".join(text.casefold().replace("’", "'").split()).rstrip(".!")
         help_verb = r"(?:help|aid|assist)"
         # (c201) The actual beneficiary must be named by this actor's present deed.
@@ -682,16 +701,12 @@ class RoadActions:
             task = deed[1]
             if task and task not in {"what they need", f"what {subject} needs", "the task at hand"}:
                 phrase = re.fullmatch(rf"(?:the|their|{possessive}) ([\w'-]+(?: [\w'-]+)*)", task)
-                if not phrase or not re.search(rf"(?<!\w){re.escape(phrase[1])}(?!\w)", aid["need"], re.I):
+                if not phrase or not re.search(rf"(?<!\w){re.escape(phrase[1])}(?!\w)", need, re.I):
                     continue
                 if set(phrase[1].split()).intersection({"and", "or", "if", "unless", "when", "before", "after", "provided"}):
                     continue
             named.append(npc.id)
-        if named != [aid["who"]]:
-            return False
-        self.settle_road_aid(road, aid)
-        self.store.save_player(player, actor_id)
-        return True
+        return named == [holder]
 
     def settle_road_aid(self, road, aid):
         from engine import road_aid_writes

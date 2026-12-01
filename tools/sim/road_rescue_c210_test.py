@@ -182,7 +182,7 @@ def open_stop(arm, name):
 
 
 def method_step(game):
-    return dict(kind="other", target=state(game)["aid"]["who"], road_option="attempt_aid",
+    return dict(kind="other", target=state(game)["aid"]["who"], road_option="attempt_aid", road_method="unusual",
                 summary=METHOD, method_source=METHOD)
 
 
@@ -224,17 +224,28 @@ def run_case(arm, scenario):
         words = METHOD
         degree = None
         if scenario == "wrong_target":
-            step["target"] = "nobody_here"
+            step.update(target="nobody_here", road_method="plain")
         elif scenario == "wrong_source":
-            step["method_source"] = "I watch."
-        elif scenario in ("direct", "selected_direct"):
+            step.update(method_source="I watch.", road_method="plain")
+        elif scenario == "plain_effort":
+            words = "I lift the timber."
+            step.update(method_source=words, summary=words, road_method="plain")
+            degree = "success"
+        elif scenario == "selected_unusual":
+            words = f"I help {state(game)['aid']['name']} with the beam."
+            step.update(method_source=words, summary=words, road_method="unusual")
+        elif scenario == "unclassified_method":
+            step.pop("road_method")
+        elif scenario in ("direct", "selected_direct", "unclassified_help"):
             name = state(game)["aid"]["name"]
             words = f"I help {name}."
-            if scenario == "selected_direct":
-                step.update(method_source=words, summary=words)
-                degree = "success"
-            else:
+            if scenario == "direct":
                 step = dict(kind="other", target=step["target"], summary=words)
+            else:
+                step.update(method_source=words, summary=words, road_method="plain")
+                if scenario == "unclassified_help":
+                    step.pop("road_method")
+                degree = "success"
         row = play(game, stub, shown, scenario, words, step, degree)
         trial = dict(conditions=arm, scenario=scenario, start=STARTS[game.name], turns=[row])
         ROWS.append(trial)
@@ -287,7 +298,7 @@ def messages(turn, task):
                      for m in call["messages"] if m["role"] == "user")
 
 
-def verify_settlement(turn, conditions):
+def verify_settlement(turn, conditions, *, narrated=True):
     before, after = turn["before"], turn["after"]
     aid = after["aid"]
     assert aid["helped"] and after["coins"] > before["coins"] and after["reputation"] != before["reputation"]
@@ -301,8 +312,9 @@ def verify_settlement(turn, conditions):
     assert op["stood"] and reward["of"] == after["actor"] and reward["amount"] == after["coins"] - before["coins"]
     if conditions:
         assert aid["condition"]["removed"] == dict(kind="attempt", actor=after["actor"], operation=op["id"])
-        assert "The attempt relieved the need." in messages(turn, "narrate")
-        assert any(line["text"] == "The traveler is free of the beam." for line in turn["page"])
+        if narrated:
+            assert "The attempt relieved the need." in messages(turn, "narrate")
+            assert any(line["text"] == "The traveler is free of the beam." for line in turn["page"])
 
 
 def verify_runs():
@@ -318,10 +330,27 @@ def verify_runs():
         for run in (native, conditions):
             arm, case = run["conditions"], run["scenario"]
             first, *later = run["turns"]
+            if arm and case in ("direct", "selected_direct", "plain_effort", "unclassified_help"):
+                assert first["rolls"] and not {"act_ruling", "narrate"}.intersection(first["tasks"]), (
+                    "Plain aid must use the need's own die with no ruling or additional passage", case, first["tasks"])
+                default = roads.R["aid_weights"]["need"]["default_overcome"]
+                receipt, = [r for op in first["receipt"]["operations"] for r in op["rows"] if r.get("activity") == "need_check"]
+                assert receipt["check"] == default["check"] and receipt["hard"] == default["hard_by_tier"][first["before"]["aid"]["tier"]]
+                assert receipt["minutes"] == first["after"]["minute"] - first["before"]["minute"] == default["minutes"]
+                assert receipt["removed"] == bool(first["after"]["aid"].get("helped")) and any(
+                    receipt["degree"] == roll["degree"] for roll in first["rolls"])
+                status = "Resolved the earlier need" if receipt["removed"] else "The need remains"
+                current = f"{checks.label(receipt['check'], receipt['degree'])}. {status}: “{NEED}”"
+                assert any(line["text"] == current for line in first["page"]), (case, first["page"])
+            if case == "selected_unusual":
+                assert first["tasks"].get("act_ruling", 0) == int(arm)
+                assert not any(r.get("activity") == "need_check" for op in first["receipt"]["operations"] for r in op["rows"])
             reader = messages(first, "interpret_action")
             assert "attempt_aid" in reader and first["before"]["aid"]["who"] in reader and NEED in reader
-            if case in ("wrong_target", "wrong_source"):
-                assert not first["rolls"] and "act_ruling" not in first["tasks"]
+            if case in ("wrong_target", "wrong_source") or (arm and case == "unclassified_method"):
+                from engine import act
+                assert not first["rolls"] and first["tasks"] == {"interpret_action": 1, "audit_meaning": 1, "audit_compare": 1}
+                assert any(line["text"] == act.A["unsettled"] for line in first["page"])
                 for field in ("aid", "coins", "reputation", "party", "minute", "entities", "place"):
                     assert first["before"][field] == first["after"][field], (case, field)
                 assert any(not op["stood"] for op in first["receipt"]["operations"] if op["kind"] == "action:other")
@@ -341,8 +370,10 @@ def verify_runs():
                         assert "The fallen beam is cleared now." not in messages(second, "narrate")
                         assert all("clear the timber" not in line["text"] for line in second["page"])
                 assert "The traveler walks free." not in messages(first, "narrate")
-            if case == "selected_direct" or (case == "direct" and not arm):
-                verify_settlement(first, arm)
+            if case in ("selected_direct", "unclassified_help") or (case == "direct" and not arm) or (case == "plain_effort" and arm):
+                verify_settlement(first, arm, narrated=False)
+            if case == "unclassified_method" and not arm:
+                assert first["tasks"].get("act_ruling") == 1
             if case == "direct" and arm:
                 assert not first["after"]["aid"].get("helped") and not first["after"]["aid"]["condition"].get("removed")
             if later:
@@ -359,6 +390,9 @@ def verify_runs():
                     assert "The need remains unresolved:" in facts
         if native["scenario"] == "method":
             assert native["turns"][0]["rolls"] == conditions["turns"][0]["rolls"]
+        if native["scenario"] in ("selected_direct", "unclassified_help"):
+            n, c = native["turns"][0], conditions["turns"][0]
+            assert n["tasks"] == c["tasks"] and n["after"]["minute"] == c["after"]["minute"]
 
 
 def main():
@@ -371,7 +405,8 @@ def main():
     source_digest = prepare()
     faults = []
     try:
-        for scenario in ("method", "fresh_method", "wrong_target", "wrong_source", "direct", "selected_direct"):
+        for scenario in ("method", "fresh_method", "wrong_target", "wrong_source", "direct", "selected_direct",
+                         "plain_effort", "selected_unusual", "unclassified_help", "unclassified_method"):
             for arm in (False, True):
                 run_case(arm, scenario)
         verify_runs()

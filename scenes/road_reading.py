@@ -10,6 +10,7 @@ from engine import road_rescue
 class RoadFields(BaseModel):
     road_option: Literal["", "attempt_aid"] = Field(default="", exclude_if=lambda value: not value)
     method_source: str = Field(default="", exclude_if=lambda value: not value)
+    road_method: Literal["", "plain", "unusual"] = Field(default="", exclude_if=lambda value: not value)
 
 
 @lru_cache(maxsize=16)
@@ -23,7 +24,9 @@ def instructions(option):
     return (f"\nROAD OPTION {option['id']}: attempt to relieve this need. Holder: {option['holder']}. "
             f"Need: {option['need']}\n{condition} For a present attempt by the player using their own method to relieve "
             "this need, choose kind other, set road_option to attempt_aid, target to the holder, and copy the complete "
-            "method clause verbatim to method_source, including qualifications and punctuation. Preserve the method. "
+            "method clause verbatim to method_source, including qualifications and punctuation. Set road_method to "
+            "plain for unqualified help or straightforward effort against the predicament, unusual when the specific "
+            "technique, tools, prerequisites or proposed effects need their own judgment. Preserve the method. "
             "A mention, question, conditional offer or unrelated act does not select this option; read it normally.")
 
 
@@ -43,6 +46,7 @@ def contract(base):
                 if {"kind", "summary", "target"} <= fields.keys():
                     fields["road_option"] = {"enum": ["", "attempt_aid"]}
                     fields["method_source"] = {"type": "string"}
+                    fields["road_method"] = {"enum": ["", "plain", "unusual"]}
             return shape
 
     WithRoadOption.__name__ = base.__name__
@@ -64,7 +68,9 @@ def fits(ws, actor_id, step, text):
     return (getattr(step, "_road_binding", None) == binding and step.road_option == offered["id"]
             and step.kind == "other" and step.target == offered["holder"] and bool(text.strip())
             and step.method_source == text and not (step.force or step.checks or step.mark or step.speech
-                                                     or step.item or step.ability or step.destination or step.ware))
+                                                     or step.item or step.ability or step.destination or step.ware)
+            and (not offered["condition"] or bool(step.road_method)
+                 or ws.names_road_aid(actor_id, offered["holder"], offered["need"], text)))
 
 
 def narrator_scene(ws, actor_id, place, event):

@@ -15,7 +15,7 @@ def establish(ws, actor_id, road, npc, event):
     op = operation.current()
     condition = {
         "id": f"need:{road['id']}:{npc.id}", "holder": npc.id, "incarnation": road["id"],
-        "text": text, "weight": roads.R["aid_weights"][0], "perceptible": "present", "lasts": "until_removed",
+        "text": text, "weight": "need", "perceptible": "present", "lasts": "until_removed",
         "source": {"kind": "road_event", "stop": road["id"], "operation": op.id if op else "", "actor": actor_id},
     }
     road_aid_writes.authorize_creation(ws, actor_id, condition)
@@ -73,3 +73,24 @@ def remove(ws, actor_id, condition_id):
     condition["removed"] = {"kind": "attempt", "actor": actor_id, "operation": op.id}
     ws.settle_road_aid(road, aid)
     return True
+
+
+def default_attempt(ws, actor_id, option):
+    """Resolve ordinary effort against this visible need and return its total time charge."""
+    from engine import checks, ledger, road_aid_writes, ruling
+    from ui import console
+    aid = ws.player_of(actor_id).road["aid"]
+    default = roads.R["aid_weights"][aid["condition"]["weight"]]["default_overcome"]
+    check = default["check"]
+    hard = default["hard_by_tier"][aid["tier"]]
+    road_aid_writes.authorize_attempt(ws, actor_id)
+    odds = ruling.odds(ws, actor_id, "attempt", {"check": check, "hard": hard})
+    degree, _ = checks.roll(odds, ws.rng, c=ws.player_of(actor_id).character)
+    success = degree in {"success", "strong success"}
+    if success and not remove(ws, actor_id, option["condition"]):
+        raise ValueError("The road need changed during its check")
+    status = "Resolved the earlier need" if success else "The need remains"
+    console.ledger(f"{checks.label(check, degree)}. {status}: “{option['need']}”")
+    ledger.add("happened", activity="need_check", of=actor_id, holder=option["holder"], condition=option["condition"],
+               check=check, hard=hard, degree=degree, minutes=default["minutes"], removed=success)
+    return default["minutes"]
