@@ -36,3 +36,20 @@ rest. The owner's question of how plain help should feel in play is a separate q
 - The fresh cases are not frozen yet, so clarification 3's count of at least 8 is not yet met or checked.
 - How the re-run's evidence is read against this gate is in `c210-fixes.md`, written by Claude. Nothing there changes the wording
   above; where it and this file disagree, this file stands.
+
+## Changed by the owner on 2026-12-01
+
+The owner's words: "Let's go ahead and change the gate", after the relief bench (`bench/report.md`), and their answers to two
+questions: plain help becomes "Checker, then default check"; the checker's time "Count it". Recorded by Claude Code (Opus 5.5).
+Where this section and the frozen wording above disagree, this section stands; everything it does not name is unchanged.
+
+1. **The relief check is not an added call.** Clarification 1 gains one exception: one relief check per attempt that could remove a
+   road need's condition. The relief check is a model call given only the need, one sentence of scene, the character's means and the
+   player's words. It answers with a quote of the player's words and yes or no, and the engine takes a yes only when the quote is a
+   run of the player's own words. It can only withhold relief, never grant it. Any other extra call still counts as added, as above.
+2. **Plain help** becomes: the relief check, then, on its yes, the default strength check at the stop's tier. On its no, nothing is
+   rolled, removed or paid. This replaces "Plain help: a default strength check at the stop's tier."
+3. **A ruling's relief answer** is likewise taken only after the relief check says yes; on its no, the relief is not taken.
+4. **Timing:** the relief check's time counts in the conditions arm's turn time, on matched outcomes as on all others.
+
+Still open: how plain help should feel in play (the default check narrates nothing), and the fresh cases of clarification 3.
