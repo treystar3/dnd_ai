@@ -8,6 +8,7 @@ chance_per_leg: 0.5        # chance a leg brings something
 max_per_trip: 4            # the most events one journey can hold
 journey_clock: "off"       # (c152) off, count, or retry once against the traveled stretch
 condition_needs: false     # (c210) Trial campaigns can attach the need to its present holder.
+condition_default_check: true   # (c210) Trial 62's frozen gate: plain help rolls the need's default check. False is a measuring variant outside that gate.
 aid_weights:
   need:
     default_overcome:

@@ -668,18 +668,19 @@ class RoadActions:
         if not aid or aid.get("helped") or (intent.target and intent.target != aid["who"]):
             return None
         offered = None
+        default_check = roads.R["condition_default_check"]     # (c210) off, a measuring variant, sends plain help on to the ruling
         if aid.get("condition"):
             offered = road_rescue.option(self, actor_id)
             if not offered or not offered["condition"]:
                 return None
             if getattr(intent, "road_option", ""):
-                if intent.road_method == "unusual":
+                if intent.road_method == "unusual" or not default_check:
                     return None
                 return road_rescue.default_attempt(self, actor_id, offered)
         if not self.names_road_aid(actor_id, aid["who"], aid["need"], text):
             return None
         if offered:
-            return road_rescue.default_attempt(self, actor_id, offered)
+            return road_rescue.default_attempt(self, actor_id, offered) if default_check else None
         self.settle_road_aid(road, aid)
         self.store.save_player(player, actor_id)
         return actions.TIME_COST["other"]

@@ -840,6 +840,7 @@ def check() -> list[str]:
     RD_ = _load("data/rules/road.yaml")                                                       # (f427) what stops the walk, and who is there
     need(RD_.get("journey_clock") in ("off", "count", "retry"), "road.yaml journey_clock: off, count or retry")
     need(isinstance(RD_.get("condition_needs"), bool), "road.yaml condition_needs: expected true or false")
+    need(isinstance(RD_.get("condition_default_check"), bool), "road.yaml condition_default_check: expected true or false")
     from engine import checks as _road_checks, ruling as _road_ruling
     weights = RD_.get("aid_weights")
     need(isinstance(weights, dict) and set(weights) == {"need"}, "road.yaml aid_weights: road aid consumes only need")

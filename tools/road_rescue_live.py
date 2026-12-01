@@ -112,7 +112,7 @@ def not_run(runs, words, controls):
             for p in ("opening", "attempt", "reopen", "look") if (a, w["id"], p) not in completed]
 
 
-def prepare(out, inputs=WORDS):
+def prepare(out, inputs=WORDS, default_check=True):
     os.environ["MERAVIA_NO_SERVER"] = "1"
     from tools.sim import road_rescue_c210_test as fixture
     fixture.verify_profile()
@@ -149,10 +149,11 @@ def prepare(out, inputs=WORDS):
     require(event("native") == event("conditions"), "The two controlled road events differed")
     manifest = dict(version=1, setup="controlled", pin=pin(inputs), pre_event_sha256=source,
                     inputs_path=relative(inputs), inputs_sha256=digest(inputs), wordings=words, controls=controls,
-                    disabled_switches=fixture.SWITCHES, starts=pair)
+                    disabled_switches=fixture.SWITCHES, default_check=default_check, starts=pair)
     write_json(out / "prepared.json", manifest)
+    variant = "plain help rolls the need's default check" if default_check else "the default check is off: every attempt goes to the ruling"
     print(f"Prepared two verified stops and {len(words)} wordings and {len(controls)} controls, each for both arms, in {out}. "
-          "Measured inputs: 0.")
+          f"Variant: {variant}. Measured inputs: 0.")
 
 
 def state(game, who):
@@ -368,8 +369,11 @@ def run_case(manifest, prepared, out, arm, wording, source, runs, control=False)
         run["control"] = True
     runs.append(run)
     who = start["initial"]["aid"]["who"]
+    default_check = manifest.get("default_check", True)          # (c210) an older prepared folder had the default check on
+    require(isinstance(default_check, bool), "Prepared default_check must be true or false")
     with ExitStack() as stack:
-        stack.enter_context(patch.dict(roads.R, condition_needs=(arm == "conditions")))
+        # (c210) Both arms carry the prepared variant, so only condition_needs differs between them.
+        stack.enter_context(patch.dict(roads.R, condition_needs=(arm == "conditions"), condition_default_check=default_check))
         stack.callback(backend.wrap(trace.backend, backend.RECORDER))
         game = stack.enter_context(closing(simlib.campaign(slug, fresh=False)))
         trace.observe(stack, game.scene)
@@ -433,7 +437,8 @@ def live(prepared, out, card, attach_dir):
     source = runtime.attach(attach_dir)
     identity = approaches.check_attached(source)
     require("chat" in identity, "Attachment lacks verified game chat model")
-    write_json(out / "runtime.json", dict(source="live", card=card, server=identity, pin=manifest["pin"]))
+    default_check = manifest.get("default_check", True)
+    write_json(out / "runtime.json", dict(source="live", card=card, server=identity, pin=manifest["pin"], default_check=default_check))
     runs = []
     try:
         with ExitStack() as stack:
@@ -444,6 +449,7 @@ def live(prepared, out, card, attach_dir):
     finally:
         write_json(out / "runs.json", runs)
         report = road_rescue_live_report.summarize(runs, measured_on=card, source="live")
+        report["default_check"] = default_check
         report["not_run"] = not_run(runs, words, controls)
         settle_flag(report, report["not_run"], {r["id"] for r in controls})
         report["measurement_issues"] = [dict(arm=r["arm"], wording_id=r["wording_id"], issue=x) for r in runs for x in r["issues"]]
@@ -460,6 +466,9 @@ def main():
     mode.add_argument("--live", action="store_true", help="Use the already-running game only after the owner's freeze and GPU go.")
     p.add_argument("--out", type=Path, required=True, help="A new scratch directory outside the repository.")
     p.add_argument("--inputs", type=Path, help="Frozen inputs file for --prepare-only, a path relative to the current folder (default: r1-live-inputs.json).")
+    p.add_argument("--no-default-check", action="store_true",
+                   help="For --prepare-only: a measuring variant outside trial 62's frozen gate (gate.md freezes plain help as the "
+                        "need's default check). Plain help in the conditions arm goes to the ruling instead.")
     p.add_argument("--prepared", type=Path, help="Frozen --prepare-only output for --live.")
     p.add_argument("--card", help="Observed source card label from data/tools/cards.yaml, for the 3060 estimate.")
     p.add_argument("--attach-dir", type=Path, help="Folder holding the running game's server.json (default: the game's run folder).")
@@ -468,6 +477,8 @@ def main():
         p.error("--live requires --prepared and --card")
     if args.live and args.inputs:
         p.error("--inputs only applies to --prepare-only; --live reads it from the prepared folder")
+    if args.live and args.no_default_check:
+        p.error("--no-default-check only applies to --prepare-only; --live reads it from the prepared folder")
     if args.prepare_only and (args.prepared or args.card or args.attach_dir):
         p.error("Attachment and measurement arguments only apply to --live")
     out = args.out.resolve()
@@ -486,7 +497,7 @@ def main():
         os.environ[key] = str(folder)
     try:
         if args.prepare_only:
-            prepare(out, inputs)
+            prepare(out, inputs, default_check=not args.no_default_check)
         else:
             live(prepared, out, args.card, attach_dir)
     except (Exception, SystemExit, KeyboardInterrupt) as exc:

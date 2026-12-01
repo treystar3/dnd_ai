@@ -132,7 +132,79 @@ def main():
     assert "only applies to --prepare-only" in argument_error("--live", "--prepared", where, "--card", "x", "--inputs", str(live.WORDS), "--out", where)
     assert "inside this repository" in argument_error("--prepare-only", "--inputs", str(Path(tempfile.gettempdir()) / "x.json"), "--out", where)
     assert not Path(where).exists()
+    default_check_switch(where)
     print("Road rescue live input checks passed.")
+
+
+class Opened(Exception):
+    pass
+
+
+def default_check_switch(where):
+    """(c210) --no-default-check is a prepare-time choice: refused with --live, recorded in the manifest, carried into both arms."""
+    import os
+    from contextlib import redirect_stdout
+    import shutil
+    # The controlled fixture sets the trial's switches before the game's config is read; keep it first.
+    from tools.sim import road_rescue_c210_test  # noqa: F401
+    import simlib
+    from engine import roads
+    said = argument_error("--live", "--prepared", where, "--card", "x", "--no-default-check", "--out", where)
+    assert said and "--no-default-check only applies to --prepare-only" in said, said
+    assert not Path(where).exists()
+
+    chosen = []
+    with patch.object(live, "prepare", lambda out, inputs, **kw: chosen.append(kw)), patch.dict(os.environ):
+        for flag in ([], ["--no-default-check"]):
+            out = Path(tempfile.mkdtemp(prefix="c210_switch_")) / "out"
+            with patch.object(sys, "argv", ["road_rescue_live.py", "--prepare-only", "--out", str(out), *flag]):
+                live.main()
+            shutil.rmtree(out.parent, ignore_errors=True)
+    assert chosen == [dict(default_check=True), dict(default_check=False)], chosen
+
+    scratch = Path(tempfile.mkdtemp(prefix="c210_switch_prepared_"))
+    try:
+        for value in (True, False):
+            out = scratch / str(value)
+            out.mkdir()
+            with redirect_stdout(io.StringIO()) as printed:
+                live.prepare(out, default_check=value)
+            manifest = live.read_json(out / "prepared.json")
+            assert manifest["default_check"] is value, manifest.get("default_check")
+            assert ("default check is off" in printed.getvalue()) == (not value), printed.getvalue()
+
+        # run_case opens the save inside the arm's patch: what roads.R holds there is what the arm plays under.
+        seen = []
+
+        def opened(slug, fresh=False):
+            seen.append((slug, roads.R["condition_needs"], roads.R["condition_default_check"]))
+            raise Opened
+        for value in (True, False, None):
+            manifest = live.read_json(scratch / ("False" if value is False else "True") / "prepared.json")
+            if value is None:
+                manifest.pop("default_check")
+            prepared = scratch / ("False" if value is False else "True")
+            for arm in live.ARMS:
+                with patch.object(simlib, "campaign", opened):
+                    try:
+                        live.run_case(manifest, prepared, scratch, arm, dict(id=f"switch_{value}".lower()), None, [])
+                    except Opened:
+                        pass
+        want = [(f"road_rescue_c210_switch_{v}_{arm}".lower(), arm == "conditions", v is not False)
+                for v in (True, False, None) for arm in live.ARMS]
+        assert seen == want, seen
+        # A hand-edited value that is not true or false is refused before any arm opens.
+        manifest = dict(live.read_json(scratch / "False" / "prepared.json"), default_check="false")
+        with patch.object(simlib, "campaign", opened):
+            try:
+                live.run_case(manifest, scratch / "False", scratch, "conditions", dict(id="switch_text"), None, [])
+                raise AssertionError("a text default_check was accepted")
+            except ValueError as refused:
+                assert "default_check must be true or false" in str(refused), refused
+        assert seen == want, seen
+        assert roads.R["condition_default_check"] is True and roads.R["condition_needs"] is False
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
 
 
 if __name__ == "__main__":
