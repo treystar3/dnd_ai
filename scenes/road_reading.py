@@ -1,0 +1,94 @@
+"""Bind an aid attempt read by the ordinary interpreter to the need this actor can reach."""
+from functools import lru_cache
+from typing import Literal, Union, get_args
+
+from pydantic import BaseModel, Field, create_model
+
+from engine import road_rescue
+
+
+class RoadFields(BaseModel):
+    road_option: Literal["", "attempt_aid"] = Field(default="", exclude_if=lambda value: not value)
+    method_source: str = Field(default="", exclude_if=lambda value: not value)
+
+
+@lru_cache(maxsize=16)
+def step_type(base):
+    # (c210) A road choice keeps the original step's validators and its scene-specific fields.
+    return create_model("Road" + base.__name__, __base__=(base, RoadFields))
+
+
+def instructions(option):
+    condition = f" The visible need has condition id {option['condition']}." if option["condition"] else ""
+    return (f"\nROAD OPTION {option['id']}: attempt to relieve this need. Holder: {option['holder']}. "
+            f"Need: {option['need']}\n{condition} For a present attempt by the player using their own method to relieve "
+            "this need, choose kind other, set road_option to attempt_aid, target to the holder, and copy the complete "
+            "method clause verbatim to method_source, including qualifications and punctuation. Preserve the method. "
+            "A mention, question, conditional offer or unrelated act does not select this option; read it normally.")
+
+
+def contract(base):
+    item, = get_args(base.model_fields["actions"].annotation)
+    variants = tuple(step_type(step) for step in (get_args(item) or (item,)))
+    road_actions = Union[variants]
+
+    class WithRoadOption(base):
+        actions: list[road_actions]
+
+        @classmethod
+        def model_json_schema(cls, *args, **kwargs):
+            shape = base.model_json_schema(*args, **kwargs)
+            for definition in shape.get("$defs", {}).values():
+                fields = definition.get("properties", {})
+                if {"kind", "summary", "target"} <= fields.keys():
+                    fields["road_option"] = {"enum": ["", "attempt_aid"]}
+                    fields["method_source"] = {"type": "string"}
+            return shape
+
+    WithRoadOption.__name__ = base.__name__
+    return WithRoadOption
+
+
+def bind(actions, actor_id, offered, submitted):
+    for step in actions:
+        if getattr(step, "road_option", ""):
+            step._road_binding = (actor_id, offered["stop"], offered["holder"], offered["condition"], submitted)
+
+
+def fits(ws, actor_id, step, text):
+    offered = road_rescue.option(ws, actor_id)
+    if not offered or offered["helped"]:
+        return False
+    binding = (actor_id, offered["stop"], offered["holder"], offered["condition"], text)
+    # (c210) A repair, stale option or incomplete quotation cannot charge a different rule.
+    return (getattr(step, "_road_binding", None) == binding and step.road_option == offered["id"]
+            and step.kind == "other" and step.target == offered["holder"] and bool(text.strip())
+            and step.method_source == text and not (step.force or step.checks or step.mark or step.speech
+                                                     or step.item or step.ability or step.destination or step.ware))
+
+
+def narrator_scene(ws, actor_id, place, event):
+    road = ws.player_of(actor_id).road
+    if not road or road.get("id") != place.id or not (aid := road.get("aid")):
+        return place, event
+    option = road_rescue.option(ws, actor_id)
+    if not option or not option["condition"]:
+        arrival_scenery = road.get("place", {}).get("visible", ())
+        # (c210) The scene supplied by the encounter described arrival; it no longer describes the visible need.
+        place = place.model_copy(update={"visible": [line for line in place.visible if line not in arrival_scenery]})
+    if not option:
+        return place, event
+    condition = aid.get("condition") or {}
+    cause = condition.get("removed") or {}
+    if option["condition"]:
+        state = f"The traveler still needs help. The need remains unresolved: {option['need']}"
+    elif (condition.get("holder") == option["holder"] and condition.get("incarnation") == option["stop"]
+          and cause.get("kind") == "attempt" and cause.get("actor") and cause.get("operation")):
+        state = f"The traveler has been helped. The earlier need is resolved. Earlier need (past only): {option['need']}"
+    else:
+        # (c210) A native aid receipt records assistance; it cannot certify a separate physical effect.
+        status = "The road recorded help for the traveler." if option["helped"] else "The road still records a request for aid."
+        arrival = " ".join(road.get("place", {}).get("visible", ()))
+        state = (f"{status} The earlier need itself has no confirmed resolution. At arrival the need was: {option['need']}"
+                 + (f" The scene at arrival (past only): {arrival}" if arrival else ""))
+    return place, f"{event}\nCURRENT ROAD STATE: {state}"

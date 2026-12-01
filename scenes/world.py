@@ -1736,7 +1736,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         player's: its failure is rolled back alone and written to logs/crash.log, it halts nothing, and the player is told nothing of it
         (Bundle C, owner question 4); the line's outcome is of the player's operations alone (line_failed), the world's failures kept
         beside it (line_world_failed) for the turn log. `op_id`: an id drawn beforehand, when the caller looked for its record first."""
-        from engine import asked as _asked, operation as _op
+        from engine import asked as _asked, operation as _op, road_aid_writes
         from storage import material_writes
         watching = inv.RULES.get("verify_purchase_authority") and (
             kind.startswith("action:") or kind == "command:shopbuy")
@@ -1746,6 +1746,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         pending0 = list(self.pending)                # (f493) the line's held narration as this operation found it, to put back whole
         fight0 = self.fight_memory()                 # (f496) what the player has read of the fight, and who was tamed, as it found them
         mover = self.acting
+        watch_aid = road_aid_writes.watches(self, mover, kind)
         watch_ferry = config.DECLARATION_READING in {"graph", "direct"}
         place0 = self.player_of(mover).location
         spot0 = self.player_of(mover).spot
@@ -1756,12 +1757,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         real: dict = {}
         writes0 = self.store._writes
         try:
-            with self.store.in_operation(), material_writes.observe(self.store, watching or contract is not None) as writes, self.store.transaction():
+            with self.store.in_operation(), material_writes.observe(self.store, watching or watch_aid or contract is not None) as writes, self.store.transaction():
                 self.session.begin_turn(self)                  # (f455) the map's additions and the scene's caches, to give back on a rollback
                 if _op.current() is not None:
                     _op.end("rolled_back")                      # one left open by an Interrupt that passed through: closed, never joined
                 op = _op.begin(kind, self.store.meta.steps, index, self.store.revision(), text, op_id=op_id)
-                if writes is not None:
+                if watch_aid:
+                    op.road_permissions = road_aid_writes.Permissions()
+                if watching or contract is not None:
                     op.material_baseline = dict(events=list(self.session.bus.recent), later=list(self.store._later),
                                                 campaign=self.store.meta.model_dump(mode="json"), talk=self.talk_record(),
                                                 visitors=[list(v) for v in self.visitors])
@@ -1827,6 +1830,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if contract is not None:
                     from engine import action_contracts
                     action_contracts.verify_player_writes(self, op, contract, writes, minutes0)
+                if watch_aid:
+                    road_aid_writes.verify(self, op, writes)
                 if expected:
                     from engine.purchase_writes import require
                     receipts = {("kv", "operations"), ("kv", "presentation"), ("input_outcomes", mover, request_id)}
@@ -2193,6 +2198,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f485) Before a step's operation, its prepare if its kind has one (prepare_<kind>): what the step would do first that is its own
         thing (a walk, a hand-in), each an operation of its own. False when one of those did not stand: the step is not done."""
         from scenes import material_declaration
+        if getattr(plan[i], "road_option", ""):
+            return True  # (c210) A misread choice must not run another rule's preparation.
         if getattr(plan[i], "_deed_first", None):
             return True
         if config.LOCAL_JOURNEY_AUTHORITY and plan[i].kind == "move":
@@ -3708,6 +3715,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.pending_check, self.pending_beats = "", []
         self.step = intent                                 # (f416) what a refusal says did not happen
         self.plan_now = plan
+        if getattr(intent, "road_option", ""):
+            from engine import act, act_outcome, road_aid_writes
+            from scenes import road_reading
+            road_aid_writes.authorize_attempt(self, self.acting)
+            if not road_reading.fits(self, self.acting, intent, text):
+                act_outcome.unsupported(self, self.acting, None, [])
+                return
         if getattr(intent, "_deed_first", None):
             from scenes import deed_first
             deed_first.execute(self, intent, text)
@@ -3835,7 +3849,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if intent.kind == "other" and self.perform_road_aid(self.acting, intent, text):
                 intent._improv_outcome_checked = True
             else:
-                getattr(self, f"on_{intent.kind}")(intent, text)
+                if getattr(intent, "road_option", ""):
+                    degree = act.act(self, self.acting, intent.method_source, text)
+                    if not degree:
+                        return  # (c210) A held or refused selection spends nothing through the generic action tail.
+                else:
+                    getattr(self, f"on_{intent.kind}")(intent, text)
                 if getattr(intent, "_improv_unsettled", False):
                     return  # (c201) An ungrounded ruling grants no time charge, mark or secondary consequence.
                 if self.player.road:
@@ -4525,7 +4544,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         people, unlooked = self.people_view(), 0
         if not self.__dict__.pop("_looking", False) and not (self.__dict__.get("_shown_here") or {}).get("place"):
             people, unlooked = self.first_seen(people)                                       # (f380) walking in: who the eye falls on first
-        return wp.narration_request(when or self.time_label(), self.place, people, event, player_text,
+        from scenes import road_reading
+        place, event = road_reading.narrator_scene(self, self.acting, self.place, event)
+        return wp.narration_request(when or self.time_label(), place, people, event, player_text,
                                        self.recent_narration, self.gear_line(), marks,
                                        [inv.label(i) for i in self.ground_here()] + self.lying_here(),
                                        unseen, streets=streets,
@@ -4889,6 +4910,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if observations:
             extra += investigation.instructions(observations)
             schema = investigation.contract(schema, observations)
+        from engine import road_rescue
+        from scenes import road_reading
+        road_option = road_rescue.option(self, self.acting)
+        if road_option and not road_option["helped"]:
+            extra += road_reading.instructions(road_option)
+            schema = road_reading.contract(schema)
         from engine import interpreter_context
         from scenes import inference_trial
 
@@ -5000,6 +5027,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if step.kind == "talk" and cited:
                     step._witness_cited_sources = cited
         self.dropped_steps = read.dropped_words
+        if road_option and not road_option["helped"]:
+            road_reading.bind(actions, self.acting, road_option, text)
         from engine import quarry
         for step in actions:
             if step.kind == "ability" and step.ability in quarry.PERKS:

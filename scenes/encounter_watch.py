@@ -15,6 +15,13 @@ class EncounterWatch:
                 plan.append(action)
                 continue
             values = action.model_dump()
+            if getattr(action, "road_option", ""):
+                from scenes import road_reading
+                # (c210) Preserve the selected road rule through encounter normalization, including a conflicting choice.
+                if action.kind not in actions.BY_KIND:
+                    values.update(kind="other", method_source="")
+                plan.append(road_reading.step_type(action_type).model_validate(values))
+                continue
             if action.kind not in actions.QUARRY_ACTIONS:
                 if action.kind == "wait" and action.purpose == "hold_position_during_another_deed":
                     if len(read.actions) == 1:

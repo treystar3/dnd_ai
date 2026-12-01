@@ -1,0 +1,388 @@
+"""Run the controlled beam rescue from the same pre-event save through both arms (c210)."""
+import argparse
+from collections import Counter
+from contextlib import closing, contextmanager
+from copy import deepcopy
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import re
+import shutil
+import sqlite3
+import sys
+from time import perf_counter
+from unittest.mock import patch
+
+sys.path.insert(0, ".")
+os.environ["MERAVIA_NO_SERVER"] = "1"
+SWITCHES = """ACTION_CONTRACT_PILOT ACTION_CONTRACT_DISCOVERY PHYSICAL_PLACEMENT SHARED_CONSEQUENCES
+SPOKEN_COMMITMENTS LOCAL_JOURNEY_AUTHORITY SCOPED_JOURNEYS SPOKEN_DESTINATIONS PACK_OBSERVATION
+RESOLVED_JOURNEY_SEQUENCE PERCEPTION_SUBJECT_AUTHORITY LODGING_AGREEMENTS IMPROVISED_EFFECT_CHOICES
+REGISTERED_OPENING OWNED_ACT_AUTHORITY OWNED_ACT_SEMANTIC SELLER_PRODUCT_FACTS CHECKOUT_CHOICE_SHADOW
+INVESTIGATION_EVIDENCE OBSERVATION_PAGE_TRIAL DEED_FIRST_TRIAL PREPARED_OFFER_TRIAL COMPOUND_ROUTING""".split()
+for switch in SWITCHES:
+    os.environ["DND_" + switch] = "0"
+for switch in ("DECLARATION_READING", "SUPPORT_READING"):
+    os.environ.pop("DND_" + switch, None)
+import config
+import simlib
+from engine import actor, checks, roads
+from core import yamlio
+from llm import backend
+from storage.campaign import DB_NAME
+from tools.nightrun import hire_party
+from ui import console
+from ui.gui.handoff import AcceptedInput
+
+
+NEED = "A fallen beam pins the traveler."
+METHOD = "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+FRESH = "I push against the underside of the fallen beam until the traveler can slide free."
+LOOK = "I look around."
+TITLE = "A broken wagon"
+SEED = 30
+SOURCE = "road_rescue_c210_source"
+ROWS = []
+STARTS = {}
+
+
+class RescueModel(simlib.Stub):
+    def __init__(self):
+        super().__init__("warrior", SEED)
+        self.exchanges = []
+        self.condition = ""
+        self.companion = lambda request: dict(speech="That was a kindness.", gesture="", remember="", impression="")
+
+    def chat(self, **kwargs):
+        response = super().chat(**kwargs)
+        title = kwargs["format"].get("title")
+        messages = deepcopy(kwargs["messages"])
+        self.exchanges.append(dict(task=backend.current_task(), schema=title,
+                                   second_read="repeat_clause" in kwargs["format"].get("properties", {}),
+                                   prompt_chars=sum(len(m["content"]) for m in messages),
+                                   messages=messages, answer=response.message.content))
+        return response
+
+    def a_Narration(self, request, args):
+        looked = "The player looks closely" in request
+        if "CURRENT ROAD STATE: The road still records a request for aid." in request:
+            if "The fallen beam is cleared now." in request and not looked:
+                return {"text": "You clear the timber. The merchant's request for help still stands."}
+            return {"text": "The merchant is still asking for help." if looked else "The request for help stands."}
+        if "CURRENT ROAD STATE: The road recorded help for the traveler." in request:
+            return {"text": "The merchant has received help."}
+        if "CURRENT ROAD STATE: The traveler has been helped." in request:
+            return {"text": "The timber no longer holds the traveler." if looked else "The traveler is free of the beam."}
+        if "CURRENT ROAD STATE: The traveler still needs help." in request:
+            return {"text": "The beam still holds the traveler down." if looked else "The timber still pins the traveler."}
+        return super().a_Narration(request, args)
+
+    def a_AuditMeaning(self, request, args):
+        return {"meaning": self.audit_words}
+
+    def a_AuditVerdict(self, request, args):
+        # The scripted auditor accepts the reading; a bad binding must still fail at the rule.
+        return {"matches": True}
+
+    def a_RoadEvent(self, request, args):
+        reply = super().a_RoadEvent(request, args)
+        reply.update(title=TITLE, scene="A fallen beam pins a traveler beside a broken wagon.",
+                     detail=NEED, aid_condition=NEED, effects=[], news="")
+        return reply
+
+    def a_ActRuling(self, request, args):
+        result = dict(sense="cost", stakes=dict(check="strength", hard="fair"), fail="time_lost",
+                      works="The traveler walks free.", changes=[])
+        if self.condition and self.condition in request:
+            result["remove_condition"] = self.condition
+        elif match := re.search(r"^\s*(f\d+) .*fallen beam", request, re.M | re.I):
+            result["changes"] = [dict(target=match[1], becomes="state", state="cleared", because="force")]
+        else:
+            result["needs"] = [dict(kind="feature", name="fallen beam", what="The fallen wagon timber.",
+                                    where="beside the traveler")]
+        return result
+
+
+def capture_page():
+    page = []
+    for kind in ("say", "narrate", "note", "ledger"):
+        def show(*args, _kind=kind, **kwargs):
+            speaker = kwargs.get("speaker", args[1] if len(args) > 1 else "")
+            page.append(dict(kind=_kind, text=str(args[0]) if args else "", speaker=speaker))
+        console.put(kind, show)
+    console.put("dialogue", lambda before, speaker, speech, after: page.append(dict(kind="dialogue", text=speech, speaker=speaker, before=before, after=after)))
+    console.put("panel", lambda *args, **kwargs: False)
+    return page
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def prepare():
+    with simlib.install(RescueModel()), closing(simlib.campaign(SOURCE, location="parth", seed=SEED)) as game:
+        capture_page()
+        ws = game.scene
+        ws.enter("parth")
+        hire_party(ws, 1)
+        crew, = ws.store.load_player(ws.acting).party
+        assert crew["permanent"] and crew["temper"][0] == "gentle"
+    return digest(simlib.saves_path(SOURCE, DB_NAME))
+
+
+def state(game):
+    ws = game.scene
+    p = ws.store.load_player(ws.acting)
+    from engine import inventory
+    with closing(sqlite3.connect(game.store.root / DB_NAME)) as db:
+        entities = list(db.execute("SELECT ref, kind, state FROM entities ORDER BY ref"))
+        features = [json.loads(r[0]) for r in db.execute("SELECT json FROM entities WHERE kind='feature' ORDER BY ref")]
+    return dict(actor=ws.acting, place=p.location, minute=ws.minutes, coins=p.character.coins, aid=deepcopy(p.road["aid"]),
+                reputation=deepcopy(p.reputation), npc=ws.store.load_npc(p.road["aid"]["who"]).model_dump(mode="json"),
+                ground=[inventory.label(i) for i in ws.ground_here()], entities=entities, features=features,
+                rulings=ws.store.load_act_rulings().get(ws.acting, []),
+                party=[dict(id=m["id"], name=m["name"], bond=m["bond"], seen=m.get("quirks", {}).get("deeds_seen", {}),
+                            said=m.get("said", []), memories=m.get("memories", [])) for m in p.party])
+
+
+@contextmanager
+def open_stop(arm, name):
+    slug = "road_rescue_c210_" + ("conditions_" if arm else "native_") + name
+    src = simlib.saves_path(SOURCE, DB_NAME)
+    dest = simlib.saves_path(slug, DB_NAME)
+    dest.parent.mkdir(exist_ok=True)
+    shutil.copyfile(src, dest)
+    assert digest(src) == digest(dest)
+    stub = RescueModel()
+    # Reset stand-in counters so sibling arms see the same controlled fiction at generation.
+    with (patch.object(simlib, "NAME_COUNTER", [0]), patch.object(simlib, "NARR_COUNTER", [0]),
+          patch.object(simlib, "MOMENT_COUNTER", [0]), simlib.install(stub),
+          patch.dict(roads.R, kinds={"aid": 1}, hostile=0, condition_needs=arm),
+          closing(simlib.campaign(slug, fresh=False)) as game):
+        shown = capture_page()
+        ws = game.scene
+        route = next(r for r in ws.world.roads.values() if ws.world.travel_minutes(r.from_, r.to) >= 180)
+        ws.enter(route.from_)
+        with actor.bind(ws.actor), ws.operation("action:go", "I walk on.") as op:
+            result = ws.road_event([route.from_, route.to], route.from_, route.to, ws.world.travel_minutes(route.from_, route.to),
+                                   0.5, "I walk on.", [], walked=120)
+        assert op.state == "committed" and result == "stopped", (op.state, ws.last_crash, shown)
+        start = state(game)
+        assert start["aid"]["need"] == NEED and ws.store.npc_exists(start["aid"]["who"])
+        condition = start["aid"].get("condition")
+        assert bool(condition) == arm, start
+        if condition:
+            assert condition["source"]["operation"] == op.id and condition["holder"] == start["aid"]["who"]
+            assert condition["incarnation"] == start["place"] and condition["weight"] == "need"
+        stub.condition = condition["id"] if condition else ""
+        STARTS[slug] = dict(pre_event_sha256=digest(src), initial=start, calls=deepcopy(stub.exchanges), page=list(shown))
+        yield game, stub, shown
+
+
+def method_step(game):
+    return dict(kind="other", target=state(game)["aid"]["who"], road_option="attempt_aid",
+                summary=METHOD, method_source=METHOD)
+
+
+def play(game, stub, shown, key, words, step, degree=None, *, allow_crash=False):
+    ws = game.scene
+    start = state(game)
+    stub.audit_words = words
+    stub.plan = [step]
+    stub.exchanges.clear()
+    shown.clear()
+    reservation = ws.store.input_outcomes.reserve(ws.acting, key, words)
+    assert reservation in {"accepted", "duplicate"}, reservation
+    rolls = []
+    real_roll = checks.roll
+
+    def roll(odds, rng=None, c=None):
+        if degree is not None:
+            # Fixed dice isolate matching settlements and injected write faults; main play uses the scene's stream.
+            rng = random.Random(2 if degree == "success" else 23)
+        result, die = real_roll(odds, rng, c)
+        rolls.append(dict(odds=odds, die=die, degree=result))
+        return result, die
+    began = perf_counter()
+    with patch.object(checks, "roll", roll):
+        ws.play(AcceptedInput(words, key, words))
+    elapsed_ms = (perf_counter() - began) * 1000
+    receipt = ws.store.input_outcomes.get(ws.acting, key)
+    row = dict(key=key, input=words, submitted=step, reservation=reservation, calls=deepcopy(stub.exchanges),
+               tasks=dict(Counter(x["task"] for x in stub.exchanges)), page=list(shown), before=start, after=state(game),
+               fixed_die_control=degree, elapsed_ms=elapsed_ms, receipt=receipt, rolls=rolls, crash=str(ws.last_crash or ""))
+    if not allow_crash:
+        assert not ws.last_crash and receipt, (ws.last_crash, row["page"])
+    return row
+
+
+def run_case(arm, scenario):
+    with open_stop(arm, scenario) as (game, stub, shown):
+        step = method_step(game)
+        words = METHOD
+        degree = None
+        if scenario == "wrong_target":
+            step["target"] = "nobody_here"
+        elif scenario == "wrong_source":
+            step["method_source"] = "I watch."
+        elif scenario in ("direct", "selected_direct"):
+            name = state(game)["aid"]["name"]
+            words = f"I help {name}."
+            if scenario == "selected_direct":
+                step.update(method_source=words, summary=words)
+                degree = "success"
+            else:
+                step = dict(kind="other", target=step["target"], summary=words)
+        row = play(game, stub, shown, scenario, words, step, degree)
+        trial = dict(conditions=arm, scenario=scenario, start=STARTS[game.name], turns=[row])
+        ROWS.append(trial)
+        if scenario in ("method", "fresh_method"):
+            if scenario == "fresh_method":
+                words = FRESH
+                step = dict(step, method_source=FRESH, summary=FRESH)
+            second = play(game, stub, shown, "try_again", words, step)
+            trial["turns"].append(second)
+        if scenario in ("method", "fresh_method", "direct"):
+            shown.clear()
+            stub.exchanges.clear()
+            game.reopen(opening=True)
+            trial["opening"] = dict(page=list(shown), calls=deepcopy(stub.exchanges))
+            trial["reopened"] = state(game)
+            last = trial["turns"][-1]
+            assert trial["reopened"] == last["after"]
+            repeat = play(game, stub, shown, last["key"], words, step, degree)
+            assert repeat["reservation"] == "duplicate" and not repeat["calls"] and repeat["before"] == repeat["after"]
+            look = play(game, stub, shown, "followup", LOOK, dict(kind="look", summary=LOOK))
+            trial["turns"].extend((repeat, look))
+        else:
+            shown.clear()
+            stub.exchanges.clear()
+            game.reopen(opening=True)
+            trial["opening"] = dict(page=list(shown), calls=deepcopy(stub.exchanges))
+            trial["reopened"] = state(game)
+            assert trial["reopened"] == row["after"]
+
+
+def verify_profile():
+    assert config.AUDIT_ENABLED
+    assert not any(getattr(config, switch) for switch in SWITCHES)
+    assert not config.DECLARATION_READING and not config.SUPPORT_READING
+    off = {"inventory": ["bind_typed_trades", "bind_shop_clicks", "verify_purchase_authority"],
+           "objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
+           "reply": ["decide_then_speak", "note_when_due"], "memory": ["recall.attributed"],
+           "combat": ["move_names_zone"], "prose": ["plain_text"]}
+    for name, settings in off.items():
+        rules = yamlio.safe_load(Path(f"data/rules/{name}.yaml").read_text(encoding="utf-8"))
+        for path in settings:
+            value = rules
+            for field in path.split("."):
+                value = value[field]
+            assert not value, (name, path, value)
+
+
+def messages(turn, task):
+    return "\n".join(m["content"] for call in turn["calls"] if call["task"] == task
+                     for m in call["messages"] if m["role"] == "user")
+
+
+def verify_settlement(turn, conditions):
+    before, after = turn["before"], turn["after"]
+    aid = after["aid"]
+    assert aid["helped"] and after["coins"] > before["coins"] and after["reputation"] != before["reputation"]
+    witness, = after["party"]
+    assert witness["bond"] > before["party"][0]["bond"] and witness["seen"]["road_help"] == 1
+    assert any(m.get("key") == "deed:road_help" for m in witness["memories"])
+    assert any(line["speaker"] == witness["name"] and line["text"] == "That was a kindness." for line in turn["page"])
+    ops = [op for op in turn["receipt"]["operations"] if any(r.get("why") == "reward" for r in op["rows"])]
+    op, = ops
+    reward, = [r for r in op["rows"] if r.get("why") == "reward"]
+    assert op["stood"] and reward["of"] == after["actor"] and reward["amount"] == after["coins"] - before["coins"]
+    if conditions:
+        assert aid["condition"]["removed"] == dict(kind="attempt", actor=after["actor"], operation=op["id"])
+        assert "The attempt relieved the need." in messages(turn, "narrate")
+        assert any(line["text"] == "The traveler is free of the beam." for line in turn["page"])
+
+
+def verify_runs():
+    for native, conditions in zip(ROWS[::2], ROWS[1::2], strict=True):
+        left, right = native["start"], conditions["start"]
+        initial = deepcopy(right["initial"])
+        initial["aid"].pop("condition")
+        assert left["initial"] == initial and left["pre_event_sha256"] == right["pre_event_sha256"]
+        def event_answer(setup):
+            first, = [c for c in setup["calls"] if c["task"] == "road_event"]
+            return first["answer"]
+        assert event_answer(left) == event_answer(right)
+        for run in (native, conditions):
+            arm, case = run["conditions"], run["scenario"]
+            first, *later = run["turns"]
+            reader = messages(first, "interpret_action")
+            assert "attempt_aid" in reader and first["before"]["aid"]["who"] in reader and NEED in reader
+            if case in ("wrong_target", "wrong_source"):
+                assert not first["rolls"] and "act_ruling" not in first["tasks"]
+                for field in ("aid", "coins", "reputation", "party", "minute", "entities", "place"):
+                    assert first["before"][field] == first["after"][field], (case, field)
+                assert any(not op["stood"] for op in first["receipt"]["operations"] if op["kind"] == "action:other")
+            if case in ("method", "fresh_method"):
+                assert first["tasks"]["act_ruling"] == 1 and first["rolls"][0]["degree"] == "failure"
+                assert first["after"]["minute"] > first["before"]["minute"] and not first["after"]["aid"].get("helped")
+                assert first["after"]["coins"] == first["before"]["coins"] and first["after"]["party"] == first["before"]["party"]
+                second, replay, look = later
+                if arm:
+                    verify_settlement(second, True)
+                else:
+                    assert not second["after"]["aid"].get("helped") and not second["after"]["party"][0]["seen"]
+                    if case == "fresh_method":
+                        assert second["tasks"]["act_ruling"] == 1 and not second["rolls"]
+                        for key in ("minute", "aid", "coins", "reputation", "party", "features", "rulings"):
+                            assert second["before"][key] == second["after"][key], key
+                        assert "The fallen beam is cleared now." not in messages(second, "narrate")
+                        assert all("clear the timber" not in line["text"] for line in second["page"])
+                assert "The traveler walks free." not in messages(first, "narrate")
+            if case == "selected_direct" or (case == "direct" and not arm):
+                verify_settlement(first, arm)
+            if case == "direct" and arm:
+                assert not first["after"]["aid"].get("helped") and not first["after"]["aid"]["condition"].get("removed")
+            if later:
+                look = later[-1]
+                facts = messages(look, "narrate")
+                assert look["reservation"] == "accepted" and look["before"]["aid"] == look["after"]["aid"]
+                if not arm:
+                    assert ("The road recorded help" if first["after"]["aid"].get("helped") else
+                            "The road still records a request") in facts
+                elif look["before"]["aid"].get("helped"):
+                    assert "The traveler has been helped." in facts
+                    assert "A fallen beam pins a traveler beside a broken wagon." not in facts.partition("VISIBLE:")[2].partition("PEOPLE HERE:")[0]
+                else:
+                    assert "The need remains unresolved:" in facts
+        if native["scenario"] == "method":
+            assert native["turns"][0]["rolls"] == conditions["turns"][0]["rolls"]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--trace", type=Path)
+    args = parser.parse_args()
+    if args.trace and args.trace.resolve().is_relative_to(Path.cwd().resolve()):
+        parser.error("write the optional trace to a scratch path outside the worktree")
+    verify_profile()
+    source_digest = prepare()
+    faults = []
+    try:
+        for scenario in ("method", "fresh_method", "wrong_target", "wrong_source", "direct", "selected_direct"):
+            for arm in (False, True):
+                run_case(arm, scenario)
+        verify_runs()
+        from road_rescue_faults import run_faults
+        faults = run_faults(open_stop, play, method_step, METHOD)
+    finally:
+        if args.trace:
+            args.trace.write_text(json.dumps(dict(source_sha256=source_digest, runs=ROWS, write_faults=faults),
+                                             indent=2, ensure_ascii=False), encoding="utf-8")
+    print("PASS controlled road rescue, both arms")
+
+
+if __name__ == "__main__":
+    main()

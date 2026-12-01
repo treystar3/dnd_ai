@@ -2065,6 +2065,11 @@ class ActRuling(BaseModel):
         return self
 
 
+class OvercomeRuling(ActRuling):
+    # (c210) A proposal can only be written on an ordinary ruling given a reachable condition.
+    remove_condition: str = Field(default="", exclude_if=lambda value: not value)
+
+
 _MOST_RULED = 12                                   # shape only: the data's rulings.most is the engine's
 
 
@@ -2146,6 +2151,12 @@ class RoadEvent(BaseModel):
         if ctx.get("stops") and self.kind in ("aid", "meeting") and ctx.get("roles") and self.meets_role not in ctx["roles"]:
             raise ValueError("someone is here: meets_role is who they are, one role id from ROLES")      # (f427) the one the player can help
         return self
+
+
+class RoadAidEvent(RoadEvent):
+    """The stop writer can identify a visible predicament of the traveler in its own description."""
+    model_config = ConfigDict(title="RoadEvent")
+    aid_condition: str = ""
 
 
 class DiscoveryProposal(BaseModel):

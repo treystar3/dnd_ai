@@ -1,0 +1,75 @@
+"""Road aid consumes a present traveler's need when a committed attempt removes it (c210)."""
+
+from engine import operation, roads
+
+
+def establish(ws, actor_id, road, npc, event):
+    """Only the ordinary stop event can attach this weight to its own new NPC."""
+    aid = road["aid"]
+    text = getattr(event, "aid_condition", "").strip()
+    if (not roads.R["condition_needs"] or not text or text != aid["need"] or event.effects
+            or ws.player_of(actor_id).location != road["id"] or npc.location != road["id"]
+            or npc.gone or ws.store.player_text(npc.id) is not None):
+        return
+    from engine import road_aid_writes
+    op = operation.current()
+    condition = {
+        "id": f"need:{road['id']}:{npc.id}", "holder": npc.id, "incarnation": road["id"],
+        "text": text, "weight": roads.R["aid_weights"][0], "perceptible": "present", "lasts": "until_removed",
+        "source": {"kind": "road_event", "stop": road["id"], "operation": op.id if op else "", "actor": actor_id},
+    }
+    road_aid_writes.authorize_creation(ws, actor_id, condition)
+    aid["condition"] = condition
+
+
+def option(ws, actor_id):
+    """The ordinary reader and narrator share the visible stop and recipient, including after reopen."""
+    player = ws.player_of(actor_id)
+    road = player.road
+    if not road or road.get("id") != player.location or not (aid := road.get("aid")):
+        return None
+    holder = aid["who"]
+    if not any(n.id == holder and n.location == player.location and not n.gone for n in ws.present):
+        return None
+    condition = aid.get("condition") or {}
+    active = (condition.get("holder") == holder and condition.get("incarnation") == road["id"]
+              and condition.get("weight") == "need" and not condition.get("removed"))
+    return {"id": "attempt_aid", "holder": holder, "stop": road["id"], "need": aid["need"],
+            "condition": condition["id"] if active else "", "helped": bool(aid.get("helped"))}
+
+
+def native_effect_fits(ws, actor_id, targets, ruling):
+    """An inverse-only feature change needs a live state on the chosen feature to undo."""
+    from engine import act, features
+    if ruling.needs or ruling.place_effect or not ruling.changes:
+        return True
+    for change in ruling.changes:
+        target = targets.get(change.target)
+        if not target or target.kind != "part":
+            return True
+        spec = features.F["becomes"].get(act.feature_state(change))
+        if not spec or spec.get("shows"):
+            return True
+        feature = ws.store.load_entity(target.ref)
+        if feature and feature.place == ws.player_of(actor_id).location and set(spec.get("undoes", ())).intersection(
+                features.now_of(feature, ws.minutes)):
+            return True
+    return False
+
+
+def remove(ws, actor_id, condition_id):
+    """Recheck the offered incarnation at commit. Its first causal removal owns the single settlement."""
+    op = operation.current()
+    if not op or op.actor != actor_id or not condition_id:
+        return False
+    current = option(ws, actor_id)
+    if not current or current["condition"] != condition_id or current["helped"]:
+        return False
+    from engine import road_aid_writes
+    road = ws.player_of(actor_id).road
+    aid = road["aid"]
+    condition = aid["condition"]
+    road_aid_writes.authorize_removal(ws, actor_id, condition)
+    condition["removed"] = {"kind": "attempt", "actor": actor_id, "operation": op.id}
+    ws.settle_road_aid(road, aid)
+    return True

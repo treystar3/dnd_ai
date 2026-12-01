@@ -11,7 +11,7 @@ from engine import checks, clock, encounters, inventory as inv, loot, money, poo
 from engine import effects, entities, journey_clock, worldstate
 from engine.road_prompts import SYSTEM, user
 from engine.roads import R
-from llm.contracts import ActionIntent, RoadEvent
+from llm.contracts import ActionIntent, RoadAidEvent, RoadEvent
 from llm.gateway import LLMError, generate
 from scenes import shared_road
 from ui import console
@@ -436,6 +436,10 @@ class RoadActions:
                          "untouched: the player has not picked it up, and nothing there is taken")
             must += STOP_MUST.get(kind, "")
         stops = hostile or kind in R["stops"]                # (f427, review Q2) what the player could act on stops the walk; a sight does not
+        if kind == "aid" and stops:
+            must += (". If an immediately visible physical predicament holds this traveler here, put that fact alone "
+                     "in detail and copy it verbatim to aid_condition. Leave aid_condition empty for a request, "
+                     "promise, injury, missing possession, or an obstacle already represented by a world effect.")
         if matter and (hostile or not deterred):
             must += matters.road_lines(matter[0], matter[1], hostile)
         _, sky = weather.describe(self.store.meta.seed, self.minutes)
@@ -451,7 +455,7 @@ class RoadActions:
                      "; ".join(threads + [h["text"] for h in state.get("history", [])[-3:]]), lore, must,
                      self.world.invented_roles(), ", ".join(rkeys.values()), stops,
                      journey, self.road_company()),
-                RoadEvent, temperature=0.95, max_tokens=900,
+                RoadAidEvent if kind == "aid" and stops else RoadEvent, temperature=0.95, max_tokens=900,
                 validation_context=context)
         except LLMError as e:
             console.debug(f"road: nothing happened this time ({e})")
@@ -648,6 +652,8 @@ class RoadActions:
             who = next((n for n in self.present if n.role in role), None)
             if who is not None:
                 road["aid"] = {"who": who.id, "name": who.label(self.acting), "need": (ev.detail or ev.title).strip(), "tier": tier}
+                from engine import road_rescue
+                road_rescue.establish(self, self.acting, road, who, ev)
         self.store.save_player(self.player)
 
     def perform_road_aid(self, actor_id: str, intent, text: str) -> bool:
@@ -658,7 +664,7 @@ class RoadActions:
         if not road or road["id"] != player.location:
             return False
         aid = road.get("aid")
-        if not aid or aid.get("helped") or (intent.target and intent.target != aid["who"]):
+        if not aid or aid.get("condition") or aid.get("helped") or (intent.target and intent.target != aid["who"]):
             return False
         words = " ".join(text.casefold().replace("’", "'").split()).rstrip(".!")
         help_verb = r"(?:help|aid|assist)"
@@ -688,6 +694,8 @@ class RoadActions:
         return True
 
     def settle_road_aid(self, road, aid):
+        from engine import road_aid_writes
+        road_aid_writes.authorize_settlement(self, self.acting, aid)
         aid["helped"] = True
         behind, ahead = roads.stop_ends(self.world, road)                # (f734) never a stop tidied away
         if behind:
@@ -700,7 +708,7 @@ class RoadActions:
         if not road or self.player.location != road.get("id") or refused:
             return
         aid = road.get("aid")
-        if aid and not aid.get("helped") and intent.kind in ("give", "use", "ability") and intent.target == aid["who"]:
+        if aid and not aid.get("condition") and not aid.get("helped") and intent.kind in ("give", "use", "ability") and intent.target == aid["who"]:
             self.settle_road_aid(road, aid)
         hz = road.get("hazard")
         if hz and not hz.get("dealt") and intent.kind == "other" and not getattr(intent, "_improv_personal", False):
