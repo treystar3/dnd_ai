@@ -10,12 +10,16 @@ from tools import card_profile
 
 def reading(steps, words, holder):
     if not isinstance(steps, list) or any(not isinstance(s, dict) for s in steps):
-        return {"chose_aid_option": None, "selected_aid": None, "copied_method": None, "selected_and_copied": None}
+        return {"chose_aid_option": None, "selected_aid": None, "copied_method": None, "selected_and_copied": None,
+                "quoted_method": None}
+    from scenes.road_reading import quoted
     options = [s for s in steps if s.get("road_option") == "attempt_aid"]
     aid = [s for s in options if s.get("target") == holder and holder and s.get("kind") == "other"]
     return {"chose_aid_option": bool(options), "selected_aid": bool(aid),
             "copied_method": any(s.get("method_source") == words for s in steps),
             "selected_and_copied": any(s.get("method_source") == words for s in aid),
+            # (c210) Beside R1's frozen verbatim measure: the selected aid's method as the binder reads it, a run of the line's words.
+            "quoted_method": any(isinstance(s.get("method_source"), str) and quoted(s["method_source"], words) for s in aid),
             "aid_method_classifications": [s.get("road_method") or "omitted" for s in aid]}
 
 
@@ -124,9 +128,10 @@ def evaluate(turn):
         route = "binding_refused"
     else:
         route = "no_ruling_observed"
+    # (c210) Bound means what the game's binder accepts: a run of the line's words, no longer only the whole line.
     bound_ops = [d.get("operation_id") for d in fits if d.get("result")
-                 and reading([d["step"]], turn["input"], aid.get("who"))["selected_and_copied"]]
-    bound = bool(speech["selected_and_copied"] and final["selected_and_copied"] and bound_ops)
+                 and reading([d["step"]], turn["input"], aid.get("who"))["quoted_method"]]
+    bound = bool(speech["quoted_method"] and final["quoted_method"] and bound_ops)
     outcome_ops = settlement_ops if outcome == "settled" else {op_id for op_id, degree in checks if outcome == "attempt_" + degree}
     gateway = [g for g in turn.get("gateway_attempts", []) if g.get("task") == "act_ruling"]
     reader_drafts = []
@@ -286,6 +291,7 @@ def summarize(runs, measured_on=None, *, source="unverified"):
                             "repeat_or_copied_second_read": sum(r["repeat_or_copied_second_read"] for r in rates),
                             "reader_selected_aid": sum(r["reader"]["selected_aid"] is True for r in rates),
                             "reader_copied_method": sum(r["reader"]["copied_method"] is True for r in rates),
+                            "reader_quoted_method": sum(r["reader"]["quoted_method"] is True for r in rates),
                             "reader_evidence_missing": sum(r["reader"]["selected_aid"] is None for r in rates),
                             "selected_copied_and_bound": sum(r["recognized_and_bound"] for r in rates),
                             "selected_copied_and_committed": sum(r["recognized_and_committed"] for r in rates),
@@ -302,7 +308,8 @@ def summarize(runs, measured_on=None, *, source="unverified"):
         conditions = timing["conditions"]["matched_primary"][metric]
         both_complete = native["available"] == conditions["available"] == len(matched)
         ratios[metric] = conditions["median"] / native["median"] if native["median"] and both_complete else None
-    return {"source": source, "measured_on": measured_on, "recognition_primary": recognition,
+    # (c210) Which binder rule scored "bound": "quoted" (a run of the line's words); R1 was scored verbatim.
+    return {"source": source, "measured_on": measured_on, "bound_rule": "quoted", "recognition_primary": recognition,
             "timing_primary": timing, "matched_conditions_over_native_median": ratios,
             "cost_assumption": "3060 estimates require measured sequential chat timings and a model fitting in 12 GB. "
                                "Compute scales prompt reads, bandwidth scales decoding. Embeddings and other overhead keep their measured time.",

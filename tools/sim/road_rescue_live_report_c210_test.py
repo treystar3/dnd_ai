@@ -1,9 +1,10 @@
-"""Offline evidence checks for the frozen R1 report (c210)."""
+"""Offline evidence checks for the road-rescue live report (c210). A run is scored bound by the binder's rule (a run of the line's
+words, fix 1); the verbatim rates R1 reported are kept beside it."""
 from copy import deepcopy
 import sys
 
 sys.path.insert(0, ".")
-from tools.road_rescue_live_report import cost, evaluate
+from tools.road_rescue_live_report import cost, evaluate, summarize
 
 
 def failed_attempt():
@@ -38,6 +39,31 @@ def main():
     split = evaluate(turn)
     assert split["reader"]["selected_aid"] and split["reader"]["copied_method"]
     assert not split["reader"]["selected_and_copied"] and not split["recognized_and_committed"]
+    assert not split["reader"]["quoted_method"], "A paraphrase is not a run of the player's words"
+
+    # (fix 1) The verbatim keys R1 reported still ask for the whole line; quoted_method asks what the binder asks: a run of the line's words.
+    turn = failed_attempt()
+    short = dict(turn["final_plan"][0], method_source="move the timber")
+    turn["reads"], turn["final_plan"] = [dict(plan=[short])], [short]
+    read = evaluate(turn)["reader"]
+    assert not read["copied_method"] and not read["selected_and_copied"] and read["quoted_method"]
+    assert evaluate(failed_attempt())["reader"]["quoted_method"]
+
+    # (fix 1) "Bound" follows the binder's rule: a shortened copy the binder accepted is recognized and committed.
+    turn["decisions"][0]["step"] = short
+    score = evaluate(turn)
+    assert score["recognized_and_bound"] and score["recognized_and_committed"], "A shortened copy the binder bound counts"
+    summary = summarize([dict(arm="native", wording_id="short", turns=[dict(turn, phase="attempt", elapsed_seconds=1)])])
+    assert summary.get("bound_rule") == "quoted", "The summary says which rule scored the run"
+    rates = summary["recognition_primary"]["native"]
+    assert rates["reader_copied_method"] == 0 and rates["reader_quoted_method"] == 1 and rates["selected_copied_and_committed"] == 1
+    turn = failed_attempt()
+    para = dict(turn["final_plan"][0], method_source="shift the wood")
+    turn["reads"], turn["final_plan"], turn["decisions"][0]["step"] = [dict(plan=[para])], [para], para
+    score = evaluate(turn)
+    assert not score["recognized_and_bound"] and not score["recognized_and_committed"], "A paraphrase is never bound"
+    score = evaluate(failed_attempt())
+    assert score["recognized_and_bound"] and score["recognized_and_committed"], "A verbatim copy still counts"
 
     for raw in ('{"actions":"wait"}', '{"actions":[null,42]}'):
         turn = failed_attempt()
@@ -47,6 +73,7 @@ def main():
         draft, = score["reader_raw_drafts"]
         assert draft["selected_aid"] is None and draft["unusable_response"] == raw
         assert score["reader"]["selected_and_copied"] is None and not score["recognized_and_committed"]
+        assert score["reader"]["quoted_method"] is None
 
     turn = failed_attempt()
     turn["receipt"]["operations"].append(dict(kind="action:other", id="a2", rows=[], stood=True))

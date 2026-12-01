@@ -1,5 +1,6 @@
 """Bind an aid attempt read by the ordinary interpreter to the need this actor can reach."""
 from functools import lru_cache
+import unicodedata
 from typing import Literal, Union, get_args
 
 from pydantic import BaseModel, Field, create_model
@@ -72,6 +73,22 @@ def bind(actions, actor_id, offered, submitted):
             step._road_binding = (actor_id, offered["stop"], offered["holder"], offered["condition"], submitted)
 
 
+_PLAIN = str.maketrans({"‘": "'", "’": "'", "‚": "'", "‛": "'", "ʼ": "'", "“": '"', "”": '"', "„": '"', "‟": '"'})
+
+
+def _words(line):
+    # (c210) Anything not a letter, number or mark separates words, inside a token as at its edge, the same for copy and line.
+    folded = unicodedata.normalize("NFC", unicodedata.normalize("NFC", line or "").casefold()).translate(_PLAIN)
+    return "".join(c if unicodedata.category(c)[0] in "LNM" else " " for c in folded).split()
+
+
+def quoted(copy, text):
+    """True when the copy's words are a contiguous run of whole words of the input."""
+    # (c210) A reader's faithful copy may drop the leading "I" or the full stop; a paraphrase or a fragment of a word still fails.
+    want, have = _words(copy), _words(text)
+    return bool(want) and any(have[i:i + len(want)] == want for i in range(len(have) - len(want) + 1))
+
+
 def fits(ws, actor_id, step, text):
     offered = road_rescue.option(ws, actor_id)
     if not offered or offered["helped"]:
@@ -80,7 +97,7 @@ def fits(ws, actor_id, step, text):
     # (c210) A repair, stale option or incomplete quotation cannot charge a different rule.
     return (getattr(step, "_road_binding", None) == binding and step.road_option == offered["id"]
             and step.kind == "other" and step.target == offered["holder"] and bool(text.strip())
-            and step.method_source == text and not (step.force or step.checks or step.mark or step.speech
+            and quoted(step.method_source, text) and not (step.force or step.checks or step.mark or step.speech
                                                      or step.item or step.ability or step.destination or step.ware)
             and (not offered["condition"] or bool(step.road_method)
                  or ws.names_road_aid(actor_id, offered["holder"], offered["need"], text)))

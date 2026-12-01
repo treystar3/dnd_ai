@@ -17,6 +17,7 @@ from tools.sim import road_rescue_c210_test as controlled  # noqa: E402
 import simlib  # noqa: E402
 from engine import checks, roads  # noqa: E402
 from llm import backend  # noqa: E402
+from scenes import road_reading  # noqa: E402
 from storage.campaign import DB_NAME  # noqa: E402
 from tools import road_rescue_live as live  # noqa: E402
 from ui.gui.handoff import AcceptedInput  # noqa: E402
@@ -25,15 +26,17 @@ FIXTURE = Path(__file__).parent / "fixtures" / "road_rescue_r1_live.json"
 UNSETTLED = "Your action could not be settled. Nothing was spent or moved."
 FAILS = []
 
-REFUSED = [("conditions", "c1_push"), ("native", "c1_push"), ("native", "plain_lift"), ("conditions", "plain_lift"),
-           ("conditions", "board_and_wheel")]
-BOUND = [("native", "c1_shoulder"), ("conditions", "c1_shoulder"), ("native", "board_and_wheel")]
+# Fix 1 (c210, Claude): a copy that is a run of the input's own words binds; native c1_push gave no copy (speech) and stays refused.
+REFUSED = [("native", "c1_push")]
+BOUND = [("native", "c1_shoulder"), ("conditions", "c1_shoulder"), ("native", "board_and_wheel"), ("conditions", "c1_push"),
+         ("native", "plain_lift"), ("conditions", "plain_lift"), ("conditions", "board_and_wheel")]
 
 # Each live fault, in one place. `fix` names the later change that flips the row; `now` is what this replay must show: what live R1
 # did, for a fix not yet built, and the fixed behaviour once it is.
 EXPECT = {
-    "refused":      dict(fix="fix1", now=sorted(REFUSED), what="attempts refused with the unsettled page"),
-    "bound":        dict(fix="fix1", now=sorted(BOUND), what="attempts bound and settled"),
+    # Read from what the binder returned for the attempt's option step, never from the page: a bound attempt runs past the recording.
+    "refused":      dict(fix="fix1", now=sorted(REFUSED), what="attempts the binder refused"),
+    "bound":        dict(fix="fix1", now=sorted(BOUND), what="attempts the binder bound"),
     # Fix 2a (c210, Claude): rows below now show the fixed behaviour.
     "second_person": dict(fix="fix2a", now=["the merchant"], what="native c1_shoulder: one person at the stop, none named with the raw id"),
     "holder_raw":   dict(fix="fix2a", now="Holder: {code} (the merchant).", what="native c1_shoulder: the ruling names the holder by code and label"),
@@ -51,11 +54,13 @@ EXPECT = {
 # The turns still expected to replay faithfully after fix 2a. Native c1_shoulder made no second person on its attempt, so its retry
 # (recorded aimed at that second person, oto_hobkin) and the Look after it are no longer a replay: they run, and nothing is checked.
 FAITHFUL = {("native", "c1_shoulder", "attempt"), ("conditions", "c1_shoulder", "attempt"), ("conditions", "c1_shoulder", "retry"),
-            ("conditions", "c1_shoulder", "look"), ("conditions", "c1_push", "attempt"), ("conditions", "c1_push", "look"),
-            ("native", "c1_push", "attempt"), ("native", "c1_push", "look"), ("native", "plain_lift", "attempt"),
-            ("native", "plain_lift", "look"), ("conditions", "plain_lift", "attempt"), ("conditions", "plain_lift", "look"),
-            ("conditions", "board_and_wheel", "attempt"), ("conditions", "board_and_wheel", "look"),
+            ("conditions", "c1_shoulder", "look"), ("native", "c1_push", "attempt"), ("native", "c1_push", "look"),
             ("native", "board_and_wheel", "attempt"), ("native", "board_and_wheel", "look")}
+# Fix 1: the attempts live refused for a shortened copy now bind and run past the recording. Up to the binder (the readings and the
+# audit) they are still a replay: their model tasks to that point and their plan lines are checked; what follows binding (dice,
+# narration) and their Looks are not.
+NOW_BOUND = {("conditions", "c1_push"), ("native", "plain_lift"), ("conditions", "plain_lift"), ("conditions", "board_and_wheel")}
+TO_THE_BINDER = {(arm, wording, "attempt") for arm, wording in NOW_BOUND}
 
 # The audited first readings that selected no option (method words on a plain other): rendered as before, "other aimed at".
 NO_OPTION = {("native", "c1_shoulder", "attempt")}
@@ -123,6 +128,14 @@ def replay_run(rec, prepared, start):
             rolls.append(dict(odds=odds, degree=degree, die=die))
             return degree, die
         stack.enter_context(patch.object(checks, "roll", roll))
+        bindings = []
+        real_fits = road_reading.fits
+
+        def fits(*args, **kw):
+            ok = real_fits(*args, **kw)
+            bindings.append((ok, len(stub.exchanges)))   # the decision, and how many model calls came before it
+            return ok
+        stack.enter_context(patch.object(road_reading, "fits", fits))
         game.scene.opening()
         for want in rec["turns"]:
             if want["phase"] == "look":
@@ -130,22 +143,28 @@ def replay_run(rec, prepared, start):
             stub.load(want["replies"])
             page.clear()
             rolls.clear()
+            bindings.clear()
             ws = game.scene
             key = f"c210_{rec['wording_id']}_{want['phase']}"
             assert ws.store.input_outcomes.reserve(ws.acting, key, want["input"]) == "accepted"
             ws.play(AcceptedInput(want["input"], key, want["input"]))
             after = live.state(game, who)
             out.append(dict(phase=want["phase"], want=want, exchanges=list(stub.exchanges), missing=list(stub.missing),
-                            rolls=list(rolls), page=list(page), aid=after["aid"], coins=after["coins"], people=after["entities"],
+                            rolls=list(rolls), bindings=list(bindings), page=list(page), aid=after["aid"], coins=after["coins"], people=after["entities"],
                             crash=str(ws.last_crash or "")))
     return out
 
 
 def fidelity(rec, turns):
     for t in turns:
+        where = f"{rec['arm']} {rec['wording_id']} {t['phase']}"
+        if (rec["arm"], rec["wording_id"], t["phase"]) in TO_THE_BINDER:
+            before = [c["task"] for c in t["exchanges"][:t["bindings"][0][1]]] if t["bindings"] else None
+            check(before == t["want"]["tasks"], f"fidelity {where}: model tasks up to the binder equal the recording "
+                                                f"({before} against {t['want']['tasks']})")
+            continue
         if (rec["arm"], rec["wording_id"], t["phase"]) not in FAITHFUL:
             continue
-        where = f"{rec['arm']} {rec['wording_id']} {t['phase']}"
         got = [c["task"] for c in t["exchanges"]]
         want = t["want"]["tasks"]
         at = next((i for i in range(max(len(got), len(want))) if i >= len(got) or i >= len(want) or got[i] != want[i]), None)
@@ -158,14 +177,17 @@ def fidelity(rec, turns):
 
 
 def refused(turn):
-    return any(line["text"] == UNSETTLED for line in turn["page"])
+    """The binder was asked about the turn's option step and refused it every time."""
+    return bool(turn["bindings"]) and not any(ok for ok, _ in turn["bindings"])
 
 
 def main():
     runs = json.loads(FIXTURE.read_text(encoding="utf-8"))["runs"]
     every = {(r["arm"], r["wording_id"], t["phase"]) for r in runs for t in r["turns"]}
-    check(FAITHFUL <= every and every - FAITHFUL == {("native", "c1_shoulder", "retry"), ("native", "c1_shoulder", "look")},
-          f"fix2a: only native c1_shoulder retry and look are no longer a replay ({sorted(every - FAITHFUL)})")
+    gone = {("native", "c1_shoulder", "retry"), ("native", "c1_shoulder", "look")}
+    gone |= {(arm, wording, phase) for arm, wording in NOW_BOUND for phase in ("attempt", "look")}
+    check(FAITHFUL <= every and every - FAITHFUL == gone,
+          f"fix2a, fix1: only native c1_shoulder's retry and look and the newly bound turns are no longer a replay ({sorted(every - FAITHFUL)})")
     scratch = Path(tempfile.mkdtemp(prefix="c210_drafts_"))
     try:
         controlled.verify_profile()
@@ -197,9 +219,14 @@ def block(prompt, head, stop):
 def verify(done):
     got = lambda arm, wording, phase: done[(arm, wording)][phase]
     refusals = sorted(k for k, ph in done.items() if refused(ph["attempt"]))
-    bound = sorted(k for k, ph in done.items() if not refused(ph["attempt"]))
+    bound = sorted(k for k, ph in done.items() if any(ok for ok, _ in ph["attempt"]["bindings"]))
     check(refusals == EXPECT["refused"]["now"], f"{EXPECT['refused']['fix']}: refused {refusals}")
     check(bound == EXPECT["bound"]["now"], f"{EXPECT['bound']['fix']}: bound {bound}")
+    # The refused attempt still shows the unsettled page and spends nothing, as live R1 did.
+    for key in EXPECT["refused"]["now"]:
+        turn = done[key]["attempt"]
+        check(any(line["text"] == UNSETTLED for line in turn["page"]) and not turn["rolls"],
+              f"{EXPECT['refused']['fix']}: {key} refused: the unsettled page and no die")
 
     first = got("native", "c1_shoulder", "attempt")
     narrated = calls(first, "narrate")[0]
@@ -214,7 +241,7 @@ def verify(done):
           f"{EXPECT['holder_raw']['fix']}: the ruling names the holder by code and label, never the raw id")
     for (arm, wording), ph in sorted(done.items()):
         for phase in ("attempt", "retry"):
-            if phase not in ph or (arm, wording, phase) not in FAITHFUL:
+            if phase not in ph or (arm, wording, phase) not in FAITHFUL | TO_THE_BINDER:
                 continue
             first_read = next(r for r in ph[phase]["want"]["replies"] if r["task"] == "interpret_action")
             method = json.loads(first_read["raw"])["actions"][0].get("method_source", "")
