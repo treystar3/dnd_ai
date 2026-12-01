@@ -11,6 +11,7 @@ craft_minutes: 30       # time one craft takes
 most_at_once: 99        # (f844) the most of a thing at once: a purchase of more is refused; a thing handed over is cut to it, as before
 bind_typed_trades: false # (c132) Trial: a typed purchase needs the buyer's own order or a seller's quote.
 bind_shop_clicks: false # (c131) Trial: a Buy button can settle only its displayed offer.
+verify_purchase_authority: false # (c182) Compare ordinary orders and selections against their authorized terms.
 
 # (c128) The pilot's factual stand-ins when a model passage cannot be verified.
 trade_receipts:
@@ -19,6 +20,7 @@ trade_receipts:
   room_answer: "You have the room until {until}. You have {remaining} left."
   already_booked: "You already have a room here until {until}. No charge."
   purchase: "You pay {seller} {amount} for {item}."
+  purchase_choice: "Buy {item} from {seller} now for {price}? (y/n)"
   bid: "You offer {seller} {amount} for {item}. Your offer is still open. No coin or goods change hands."
   quote: "{seller} asks {amount} for {item}. You have yet to accept. No coin or goods change hands."
   coverage: "The price covers only {item}."

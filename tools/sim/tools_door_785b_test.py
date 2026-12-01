@@ -1,5 +1,5 @@
 """(f785) What a build may leave out (engine/data_check.py UNSHIPPED: data/tools and data/replay) fails loudly from source, and only a
-built game without it skips the rules held to it. Held here, on a copy of the tracked checkout and the game's current source files,
+built game without it skips the rules held to it. Held here, on a copy of the tracked checkout plus Git-visible game source and content,
 each folder moved aside and back and its files planted and put back:
 - in this tree, from source, the rules held to data/tools and data/replay are read and hold;
 - data/tools: from source a tree without the folder, or without one file of it, raises FileNotFoundError naming the file, at the door
@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 import simlib                                                         # (f741, f779) saves and logs of the test's own
 from core import paths
 from engine import data_check
+from storage.statehash import game_data
 from tools.sim.game_files import game_files
 
 bad: list[str] = []
@@ -105,8 +106,12 @@ tree = scratch / "tree"
 try:
     tracked = subprocess.run(["git", "ls-files", "-z", "--cached"], capture_output=True, text=True, encoding="utf-8",
                              check=True).stdout.split("\0")
-    # (c101) The source check must see new game modules before they are staged.
+    untracked = subprocess.run(["git", "ls-files", "-z", "--others", "--exclude-standard", "--", "data/"], capture_output=True,
+                               text=True, encoding="utf-8", check=True).stdout.split("\0")
+    # (c199) The copied modules need their working-tree game data before either is staged.
+    new_data = {Path(rel) for rel in untracked if rel}
     sources = {Path(rel) for rel in tracked if rel} | set(game_files(ROOT))
+    sources.update(new_data.intersection(f.relative_to(ROOT) for f in game_data(ROOT)))
     for rel in sources:
         if (ROOT / rel).is_file():
             (tree / rel).parent.mkdir(parents=True, exist_ok=True)

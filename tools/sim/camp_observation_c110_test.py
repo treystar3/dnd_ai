@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, ".")
 import simlib
-from engine import actor, arcs, features, ledger
+from engine import actor, arcs, features, ledger, quests
 from ui import console
 
 stub = simlib.Stub("ranger", 110)
@@ -14,9 +14,14 @@ console.put("npc_says", lambda speaker, speech, *args: shown.append(("say", spee
 game = simlib.campaign("camp_observation_c110", cls="ranger", seed=61, location="greywood")
 w = game.scene
 w.opening()
-arc = arcs.build(w.world, w.store, {"id": "observation", "template": "smuggling_ring"},
+quest = quests._quest("missing", "F", "Find the smuggler's camp", w.minutes, hall="guild_house", template="smuggling_ring")
+quest["id"] = "observation"
+arc = arcs.build(w.world, w.store, quest,
                  "guild_house", 1, "arc", "fixture", w.minutes, 61)
-arc["story"] = {}
+arc["story"] = w.plain_story(arc, [dict(**n, next="") for n in arc["nodes"]], [])
+quest["arc"] = arc["id"]
+w.player_of(w.acting).quests.append(quest)
+w.store.save_player(w.player_of(w.acting), w.acting)
 node = next(n for n in arc["nodes"] if n["kind"] in ("lair", "boss"))
 for step in arc["nodes"]:
     if step == node:

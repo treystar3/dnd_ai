@@ -8,6 +8,7 @@ gift_taken() says whether someone takes coin handed to them for nothing, before 
 writes nothing."""
 from __future__ import annotations
 
+import contextvars
 import re
 from pathlib import Path
 from typing import Callable
@@ -21,7 +22,7 @@ _SPEND = [re.compile(p.replace("{coin}", _COIN), re.I) for p in P.get("spend") o
 _CLAUSE = re.compile(r"(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<=[.!?;])\s+|,\s+(?:and\s+)?|\s+and\s+")   # a sentence's parts
 
 _moved: Callable[[], tuple[int, int] | None] | None = None
-_held: tuple[int, tuple[int, int] | None] | None = None    # (f806) (thread, reading) of a call asked outside its operation, while made
+_held = contextvars.ContextVar("prepared_purse", default=None)
 
 
 def use(moved: Callable[[], tuple[int, int] | None] | None) -> None:
@@ -34,9 +35,10 @@ def use(moved: Callable[[], tuple[int, int] | None] | None) -> None:
 def reading() -> tuple[int, int] | None:
     """(f806) What came and what left so far in the input under way, None outside one: taken where a call is reached, so a call asked
     outside its operation (engine/asked.py) is read against the coin its operation moved, not the rows its stand-down took back."""
-    import threading
-    if _held is not None and _held[0] == threading.get_ident():   # the thread that set it: another thread's call reads its own
-        return _held[1]
+    from engine import actor
+    prepared = _held.get()
+    if prepared is not None and prepared[0] is actor.current():
+        return prepared[1]
     if _moved is None:
         return None
     from engine import crashlog
@@ -47,13 +49,12 @@ def reading() -> tuple[int, int] | None:
 
 def held(seen: tuple[int, int] | None, fn):
     """(f806) fn() made with the purse read as `seen` (reading() where its call was reached), and put back as it returns."""
-    global _held
-    import threading
-    before, _held = _held, (threading.get_ident(), seen)
+    from engine import actor
+    token = _held.set((actor.current(), seen))
     try:
         return fn()
     finally:
-        _held = before
+        _held.reset(token)
 
 
 def _claim(part: str) -> str:

@@ -188,14 +188,14 @@ def unasked(text: str, plan: list, proposal: list, sit: Situation) -> list[tuple
     return out
 
 
-def fix(plan: list) -> list:
+def fix(plan: list, *, scoped_repeats=()) -> list:
     """Drop exact repeats, an 'other' that only restates another step, and a later step with nothing of its own (no target, item,
     ware, words...) whose summary is an earlier step's summary word for word ("I put 2 silver in the tithe box" as a give and again
     as a pray)."""
     seen, out = set(), []
     for s in plan:
         k = _key(s)
-        if k in seen:
+        if k in seen and s.kind not in scoped_repeats:
             continue
         seen.add(k)
         out.append(s)
@@ -332,8 +332,8 @@ def fell_to_look(first: list, shown: list, final: list, read: list | None = None
     return len(final) == 1 and kind(final[0]) == "look" and not any(kind(s) == "look" for s in [*first, *shown])
 
 
-def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
-    plan = fix(plan)
+def audit(text: str, plan: list, sit: Situation, ask: AuditAsk, *, scoped_repeats=()) -> Result:
+    plan = fix(plan, scoped_repeats=scoped_repeats)
     risk = risk_flags(text, plan, sit)
     if not risk:
         return Result("skipped", plan)
@@ -357,7 +357,7 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
         else:
             hint = "The first plan cannot happen: " + "; ".join(bad) + "."
         for attempt in range(2):
-            proposal = fix(ask.propose(text, hint))
+            proposal = fix(ask.propose(text, hint), scoped_repeats=scoped_repeats)
             res.calls += 1
             res.read = getattr(ask, "read", None)
             still, res.dropped = problems(proposal, sit), []

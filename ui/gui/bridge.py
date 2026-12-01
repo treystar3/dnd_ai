@@ -15,9 +15,9 @@ import threading
 from dataclasses import asdict, dataclass
 from uuid import uuid4
 
-from core.typed import GAME_VIEWS, LINE_MAX, gameplay, is_pane_action, whole
+from core.typed import GAME_VIEWS, LINE_MAX, gameplay, help_question, is_pane_action, whole
 from ui import console
-from ui.gui.handoff import AcceptedInput, AcceptedPaneAction, ScreenGate, Ticket
+from ui.gui.handoff import AcceptedInput, AcceptedPaneAction, DesktopHelp, ScreenGate, Ticket
 from ui.gui.projection import CharacterView, public_receipts
 
 LOG_CAP = 6000
@@ -45,7 +45,7 @@ def echoed(text: str) -> str:
     head = next((s for s in SAID if low.startswith(s)), "")
     if head:
         return text[len(head):].strip()
-    if is_view(text) or low.startswith(HIDDEN) or low.startswith("create:"):
+    if is_view(text) or help_question(text) is not None or low.startswith(HIDDEN) or low.startswith("create:"):
         return ""
     return text
 
@@ -80,6 +80,7 @@ class _Output:
     shareable: bool = True
     passage: list | None = None
     pane: list | None = None
+    help_screen: Ticket | None = None
 
 
 class Page(console.Stdout):
@@ -122,6 +123,7 @@ class Bridge:
         self.pinned: str | None = DEFAULT_PIN
         self.dirty = True            # a turn has passed since the pinned view was last refreshed
         self.in_combat = False       # the combat pane owns the side pane until the fight ends
+        self._creation_page = False
         self.closed = False
         self.failed = False
         self.finished = threading.Event()
@@ -183,11 +185,16 @@ class Bridge:
     def emit(self, **ev) -> None:
         from engine import actor
         with self.cv:
+            if ev["k"] in ("home", "creation", "creation_end"):
+                self._creation_page = ev["k"] == "creation" and bool(ev["data"].get("step"))
             seat = self.desktop_seat
             if seat and ev["k"] not in ("home", "home_end", "creation", "creation_end", "update", "update_progress",
                                         "setup_progress", "ended", "fatal"):
                 ticket = seat.state()
                 if (actor.who() and actor.who() != ticket.character_id) or not seat.desktop_active():
+                    return
+                source = self._output().help_screen
+                if source is not None and not seat.active_for(seat.desktop, source):
                     return
                 ev["screen"] = {"epoch": ticket.epoch, "generation": ticket.generation, "connection": ticket.connection}
             self._append(ev)
@@ -497,6 +504,12 @@ class Bridge:
     def at_menu(self):
         return self._desktop_seat.at_menu
 
+    def creation_question(self, text: str | dict) -> str | None:
+        with self.lock:
+            if not self.closed and self._creation_page and self.local_input_only and self.at_menu and not self.at_main and self.waiting:
+                return help_question(text)
+            return None
+
     def set_pin(self, command: str | None) -> None:
         with self.lock:
             self.pinned = command
@@ -511,6 +524,7 @@ class Bridge:
             who = character_id or self._desktop_seat.state().character_id
         receipts = public_receipts(outcomes.recent(who), who) if outcomes is not None else []
         self.flush_text()
+        self._output().help_screen = None
         with self.lock:
             seat = self.seat(character_id) if character_id and self._seats and not self.closed else self._desktop_seat
             if who in self._views:
@@ -537,6 +551,9 @@ class Bridge:
             raise Closed()
         if isinstance(payload, dict):
             return AcceptedPaneAction(payload, request_id) if request_id else payload
+        if isinstance(payload, DesktopHelp):
+            self._output().help_screen = payload.ticket
+            payload = payload.text
         text = whole(payload[:LINE_MAX]).strip()       # (f781) the page's JSON can carry half a surrogate pair
         shown = echoed(text)
         if shown:

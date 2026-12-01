@@ -637,7 +637,7 @@ check("every output and every name of the seam passes the console's door, gated,
       set(door) == set(console.UNGATED) | set(console.AUTHORED), door)
 COMPOSED = {"legendary_reveal", "show_inventory", "show_player_block", "show_actives", "show_lessons", "show_passives", "show_class"}
 TEXT = {"print", "say", "narrate", "npc_says", "dialogue", "wait", "note", "ledger", "combat_panel", "combat_numbers", "header",
-        "show_journal", "show_stat_rules", "show_sheet", "show_help"}
+        "show_journal", "show_stat_rules", "show_sheet", "show_help", "inventory_observation"}
 SEAMS = {"ask", "scope", "kind", "status_block", "busy_text", "panel", "setup_progress", "home", "home_done", "creation", "creation_done",
          "combat_state"}                  # the window's data, gated whole with its handles kept (held above for each that carries words)
 known = COMPOSED | TEXT | SEAMS | set(console.UNGATED) | set(console.AUTHORED)

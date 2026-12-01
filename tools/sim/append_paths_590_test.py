@@ -5,9 +5,9 @@ named in RECORDED, which only shrinks. The helpers append exactly as the sites d
 Run: python tools/sim/append_paths_590_test.py"""
 import ast
 import sys
-from pathlib import Path
 sys.path.insert(0, ".")
 import simlib
+from game_files import game_files
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 from engine import worldstate
@@ -35,7 +35,6 @@ def keyof(node):
 def scan() -> set[tuple[str, str, str]]:
     """(how, list, module:function) for every append, aliased append and rebind of a world list."""
     out = set()
-    from game_files import game_files                                     # (f788) the game's own code, one definition for every fence
     for f in game_files():
         tree = ast.parse(f.read_text(encoding="utf-8"))
         mod = f.with_suffix("").as_posix().replace("/", ".")
@@ -79,11 +78,16 @@ found = scan()
 check("no world list grows outside its writers, the rebinds and RECORDED", found <= RECORDED, sorted(found - RECORDED))
 check("...and every site RECORDED holds is still there (a fixed one leaves the list)", RECORDED <= found, sorted(RECORDED - found))
 check("the scan sees each way a list is grown or rebound (it is not blind)", {h for h, _, _ in found} == {"append", "alias", "rebind"})
-moved = {"engine/drift.py": 1, "engine/events.py": 4, "engine/pulse.py": 4, "engine/stakes.py": 2, "engine/world_improv.py": 2,
-         "scenes/arc_actions.py": 2, "scenes/road_actions.py": 1, "engine/starts.py": 1}
-counts = {f: Path(f).read_text(encoding="utf-8").count("worldstate.add_effect(") + Path(f).read_text(encoding="utf-8").count("worldstate.add_thread(")
-          for f in moved}
-check("the thirteen effect writers and four thread writers go through the one path", counts == moved, counts)
+# (c181) A barricade changes the particular feature; only improvised danger uses the world's effect list.
+moved = {"engine/drift.py": (1, 0), "engine/events.py": (3, 1), "engine/pulse.py": (3, 1), "engine/stakes.py": (1, 1),
+         "engine/world_improv.py": (1, 0), "scenes/arc_actions.py": (2, 0), "scenes/road_actions.py": (1, 0), "engine/starts.py": (0, 1)}
+counts = {}
+for path in game_files():
+    source = path.read_text(encoding="utf-8")
+    effects, threads = source.count("worldstate.add_effect("), source.count("worldstate.add_thread(")
+    if effects or threads:
+        counts[path.as_posix()] = (effects, threads)
+check("the twelve effect writers and four thread writers go through their own paths", counts == moved, counts)
 
 # ---- the writers append as the sites did
 s = {"effects": [{"kind": "prices"}], "threads": []}

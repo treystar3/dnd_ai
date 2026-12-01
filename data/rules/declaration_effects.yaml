@@ -1,0 +1,21 @@
+# (c200) A shared method cannot distinguish its paid effects without evidence for the later observable difference.
+groups:
+  surface_treatments: [decoration, tamper_evidence]
+terms:
+  adorn: '(?:decorat(?:e|es|ed|ive|ion)|ornament(?:al)?|adorn(?:ment)?|embellish(?:ment)?)'
+  appearance: '(?:pretty|beautiful|attractive|ornamental|decorative)'
+  notice: '(?:tell|notice|see|know|detect|reveal|show|indicate|record)'
+  opening: '(?:open(?:s|ed|ing)?|unseal(?:s|ed|ing)?)'
+  result: '(?:show|be (?:visible|apparent|obvious|detectable)|leave (?:a |an )?(?:trace|mark|sign))'
+  mark: '(?:break|snap|split|tear|crack)'
+witnesses:
+  decoration:
+    - '(?:^(?:i )?|\b(?:to|and|then) )(?:decorate|adorn|ornament|embellish)\b'
+    - '\b(?:for |as (?:a |an )?)(?:decoration|ornament|adornment|embellishment)\b'
+    - '\b(?:look|looks|make it|make (?:the|my) \w+(?: \w+)?) {appearance}\b'
+  tamper_evidence:
+    - '\b{notice} (?:if|whether|when|that) (?:\w+ ){0,7}{opening}\b'
+    - '\b(?:later |future |unauthorized |subsequent |first |next ){0,2}{opening} (?:will |should |would |must |can ){0,1}{result}\b'
+    - '\b{mark} (?:if|when|upon|on) (?:\w+ ){0,7}{opening}\b'
+    - '\b(?:a |any )?(?:trace|sign|evidence) of (?:a |any |its |later |subsequent ){0,3}{opening}\b'
+qualification: '\b(?:not|never|nobody|nothing|without|except|unless|instead|rather|until|before|temporary|temporarily|only|who|whoever|identity|tomorrow|maybe|perhaps|neither|prevent|stop|lock|protect|if and only if|no more than|at most|at least|provided|while|reserve|save some)\b|n[’'']t\b|\bkeep (?:it|the \w+) (?:shut|closed|secure)\b'

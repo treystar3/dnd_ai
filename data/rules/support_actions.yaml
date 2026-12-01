@@ -1,0 +1,25 @@
+# (c198) The mechanical trial binds a whole, explicit declaration to a visible subject and an actual pack lot.
+methods:
+  observe: [inspect, examine, test]
+  reinforce: [reinforce, brace, shore up]
+capacity:
+  closed: It cannot support a traveler.
+  light: It can support a traveler or an empty handcart. A heavy load is beyond it.
+  laden: It can support a traveler with a heavy load.
+result:
+  observed: "You examine the {name}. {capacity}"
+  no_observation: "That detail of the {name} remains unknown."
+  reinforced: "You reinforce the {name}. {capacity}"
+  limited_support: "You work on the {name}. {capacity}"
+  check_failed: "The work fails to improve the {name}. {capacity}"
+  at_material_limit: "That material cannot improve the {name} any further."
+  missing_material: "You do not have the chosen material to hand."
+  material_changed: "Your supply of the chosen material has changed."
+  site_changed: "The footing has changed since you chose the work."
+  out_of_reach: "The chosen support is out of reach."
+  wrong_actor: "This choice belongs to a different traveler."
+  unknown_method: "That approach remains untried."
+cost:
+  material: "Used {quantity} unit of {material}."
+  materials: "Used {quantity} units of {material}."
+  time: "{minutes} minutes pass."

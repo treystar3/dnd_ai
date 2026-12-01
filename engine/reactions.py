@@ -32,18 +32,16 @@ def _after() -> tuple:
 AFTER_DEED = _after()                                              # (f597) the deeds that can move a situation: events.yaml's one list
 
 def register(ws) -> None:
-    """Subscribe the world's reactions, bound to this scene, on its session's bus (f454: engine/session.py; a closed campaign's reactions
-    never hear the next campaign's deeds). Registering again on the same session (a test's fresh scene) replaces the earlier binding."""
+    """Subscribe once per campaign. Resolve the scene when an event is published."""
     session = ws.session
-    for off in getattr(session, "reaction_offs", ()):
-        off()
-    rx = Reactions(ws)
+    rx = getattr(session, "reactions", None)
+    if rx is None:
+        rx = session.reactions = Reactions(session)
     bus = session.bus
     offs = [bus.subscribe(de.Deed, fn) for fn in (rx.ledger, rx.memories, rx.standing, rx.reputation, rx.heat, rx.hires)]
     offs.append(bus.subscribe(de.MemberDied, rx.fallen))          # (f392) the registry keeps who travelled with the player, and who fell
     offs.append(bus.subscribe(de.MemberLeft, rx.departed))
-    from engine import notes
-    offs.append(bus.subscribe(de.Deed, lambda e: notes.at_deed(ws, e)))   # (f851) a first-time note hung on a deed, for whoever did it
+    offs.append(bus.subscribe(de.Deed, rx.first_note))
     session.reaction_offs = offs
 
 
@@ -59,8 +57,16 @@ def _flagged(table, e) -> list:
 
 
 class Reactions:
-    def __init__(self, ws):
-        self.ws = ws
+    def __init__(self, session):
+        self.session = session
+
+    @property
+    def ws(self):
+        return self.session.acting_scene()
+
+    def first_note(self, e):
+        from engine import notes
+        notes.at_deed(self.ws, e)
 
     # ---- (f392) the party's lifecycle, in the registry
 
@@ -76,7 +82,7 @@ class Reactions:
         if m is None or m.get("story"):
             return None
         return entities.begin(ws.store, "hire", ref, m["name"], ws.minutes, pronoun=party.pronoun_of(m, ws.store.meta.seed, ws.player.party_used),
-                              people=m.get("people", ""), owner="player", data={"role": m.get("role", ""), "note": f"a hired {m.get('role', 'companion')}"})
+                              people=m.get("people", ""), owner=ws.acting, data={"role": m.get("role", ""), "note": f"a hired {m.get('role', 'companion')}"})
 
     def fallen(self, e) -> None:
         """A companion who dies is kept: who they were, where and how they fell. The party row is deleted when they are buried; a night's

@@ -21,6 +21,45 @@ talk_checks: [persuasion, deception, performance]
 # (f604) a hand's work frees one held away only on a roll of the hand (the owner, 2026-11-12): no plain yes, no other roll
 hand_checks: [strength, dexterity, constitution, stealth]
 
+unsettled: "Your action could not be settled. Nothing was spent or moved."
+
+# (c201) These transient methods can attest only the character's own movement, sound or attention.
+private_actions:
+  sound: [whistle, hum, sing, play]
+  gesture: [blink, smile, shrug, nod, frown, stretch, yawn, sigh, bow, breathe, exhale, inhale, kneel, crouch, dance, meditate, curtsy, salute]
+  speech: [say, declare, whisper, shout, proclaim, announce, recite, speak]
+  senses: [look, listen, watch, examine, inspect, study, scan, observe, peer, scrutinize, squint, glance, count]
+  motion: [lean, sit, stand, walk, run, sprint, jog, climb, swing, jump, leap, crawl, duck, swim, wade, kneel, step]
+  manner: [carefully, closely, quietly, intently, briefly, slowly, slightly, again, once, twice]
+  quality: [distant, near, faint, loud, soft, quiet, rough, smooth, far, tall, low, upper, lower]
+
+# (c201) Only a present physical method on the nominated patient can reach the portable object's writer.
+object_methods:
+  physical: [break, snap, crack, crush, shatter, smash, split, tear, kick, tip, destroy, burn, shred, pulverize, mend, repair, patch, fix, reseat, stitch, splice, thread, close, draw, reset, peen, move, drag, haul, lift, push, set, place, lay, put, carry, shift, hide, conceal, stash, tuck, bury, uncover, find, unearth, reveal, climb, lean, swing, light, pull, prise, pry]
+  effects:
+    broken:
+      - '(?:break|snap|crack|crush|shatter|smash|split|tear) PATIENT(?: (?:apart|in two|open))?(?: (?:with|against|for) NOUN)?'
+      - '(?:kick|smash|tip) PATIENT (?:in|over|apart|open)(?: (?:with|against) NOUN)?'
+      - "(?:break|crack|smash|split|tear) PATIENT open to (?:see|check|inspect|examine|look at) (?:what(?: is|'s) (?:inside|within)|(?:its|the) contents|inside)"
+    destroyed:
+      - '(?:destroy|shred|pulverize) PATIENT(?: (?:completely|to pieces|to ashes))?(?: with NOUN)?'
+      - 'burn PATIENT (?:up|away|completely|to ashes|to cinders)(?: with NOUN)?'
+      - 'set PATIENT (?:alight|afire|ablaze|on fire) THEN (?:kick|tear|smash|stamp|pull) it (?:apart|to pieces|to bits)'
+    mended:
+      - '(?:mend|repair|patch|fix|reseat|stitch|splice) PATIENT(?: (?:by|with|using) NOUN)?'
+      - 'draw PATIENT together(?: (?:with|around) NOUN)?'
+      - '(?:splice|thread|stitch) NOUN (?:into|through) PATIENT'
+      - "close PATIENT's (?:gap|crack|split|seam)(?: with NOUN)?"
+    moved:
+      - '(?:move|drag|haul|lift|push|set|place|lay|put|carry|shift) PATIENT (?:to|on|onto|at|into|beneath|under|beside) DEST'
+    hidden_here:
+      - '(?:hide|conceal|stash|tuck|bury) PATIENT(?: (?:out of (?:sight|view)|from (?:sight|view)))?(?: (?:in|under|behind|beneath|inside|with) NOUN)?'
+    found:
+      - '(?:uncover|find|unearth|reveal) PATIENT(?: (?:in|under|behind|beneath|inside) NOUN)?'
+  load:
+    - '(?:climb|pull|push|lift|haul|drag|swing) (?:on |from )?PATIENT(?: to reach NOUN)?'
+    - '(?:lean|pull|push) (?:on|against) PATIENT'
+
 # (f613) An attempt the ruling calls beyond anyone with what they have is a no, told so (what could be tried instead is the ruling's own).
 beyond:
   answer: "they try, and it is past anything they could do with what they have: it does not come close"

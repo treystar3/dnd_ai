@@ -289,6 +289,10 @@ def make_server(bridge, token: str | None = None, *, phone_host=None):
                     return self._json(400, {"error": "invalid input"})
                 if not windows.permits_input(window, self.headers.get("X-View")):
                     return self._json(409, {"error": "not waiting"})
+                if not control and windows.known(window) and (question := bridge.creation_question(value)) is not None:
+                    # (c207) Only the asking window sees the answer; the creation prompt stays open.
+                    from ui import help_reference
+                    return self._json(200, {"ok": True, "help_answer": help_reference.answer(question)})
                 if control:
                     accepted = isinstance(control.get("control"), dict) and bridge.submit(value, **control)
                 else:

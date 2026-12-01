@@ -18,11 +18,11 @@ from pathlib import Path
 
 from core import yamlio
 import config
-from engine import purse                                    # (f797) a ruling moves no coin, so its words claim none
 
 A = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "act.yaml").read_text(encoding="utf-8"))
 _STOP = set(A.get("filler") or ())
 EARLIER_KINDS = ("refused", "failed")           # (f839) the rows of a step not done that the ruling is told of and never makes
+RULING_PROTOCOL = 2  # (c181) A recording retains the request contract its model actually saw.
 
 
 SYSTEM = """You are the dungeon master of a fantasy role-playing game. A player has said what their character tries. You rule on it the
@@ -70,7 +70,7 @@ SYSTEM = SYSTEM.replace("<KIT>", _kit_names())
 
 # ---------- the request
 
-def request(ws, actor_id: str, T, words: str, text: str) -> str:
+def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str:
     from engine import checks, features, inventory, ruling, targets
     mine = ws.player_of(actor_id)
     c, place = mine.character, ws.world.places[mine.location]
@@ -80,7 +80,10 @@ def request(ws, actor_id: str, T, words: str, text: str) -> str:
     caps = "\n".join(f"  {k}: {v['about']}" for k, v in ruling.C.items())
     have = ", ".join(sorted(means(ws, actor_id))) or "none"
     changes = "\n".join(f"  {k}: on {', '.join(v['lands_on'])}" for k, v in targets.CH["changes"].items())
-    last = ws.recent_narration[-1] if ws.recent_narration else "(none)"
+    history = ""
+    if not scoped:
+        last = ws.recent_narration[-1] if ws.recent_narration else "(none)"
+        history = f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
     return (f"PLACE: {place.name} ({place.type}{', ' + place.biome if place.biome else ''}{', dangerous' if place.danger else ''})\n"
             "TARGETS (what the act can name, by code):\n" + ("\n".join(f"  {x}" for x in T.lines()) or "  (none)") + "\n"
             f"THE CHARACTER: level {c.level} {c.custom_class or c.archetype.value}; carries {gear}; in the pack {pack}; abilities {abilities}\n"
@@ -91,8 +94,7 @@ def request(ws, actor_id: str, T, words: str, text: str) -> str:
             f"BECOMES (a part's state): {', '.join(features.F['becomes'])}\n"
             f"FAIL: {', '.join(A['fails'])}\n"
             f"ROLES: {', '.join(ws.world.invented_roles())}\n"
-            f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
-            f"THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
+            f"{history}THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
 
 
 def earlier(ws, actor_id: str) -> list[dict]:
@@ -228,6 +230,12 @@ def shape(ws, T):
                                                                             "works": {**text("works"), "minLength": 1}}}   # (f609)
     no = {"type": "object", "required": ["sense", "answer", "requires"], "properties": {       # (f618) a no says what power it wants, if any
         "sense": {"enum": ["no"]}, **common, "changes": {"type": "array", "maxItems": 0}, "answer": {**text("answer"), "minLength": 1}}}
+    if RULING_PROTOCOL >= 2 and config.IMPROVISED_EFFECT_CHOICES:
+        from llm.contracts import PlaceEffect
+        addendum = PlaceEffect.model_json_schema()
+        addendum["properties"]["target"] = {"enum": ["actor", "needed"] + [t.code for t in T.rows if t.kind in ("part", "object")]}
+        yes["properties"]["place_effect"] = {"anyOf": [addendum, {"type": "null"}]}
+        no["properties"]["place_effect"] = {"type": "null"}
     schema = {"title": "ActRuling", "anyOf": [yes, no]}
 
     class Shaped(ActRuling):
@@ -238,14 +246,24 @@ def shape(ws, T):
     return Shaped
 
 
-def ask(ws, actor_id: str, T, words: str, text: str):
+def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False):
     """The model's ruling, or None when it cannot give one (the act is then never rolled unruled)."""
     from llm.contracts import ActRuling
     from llm.gateway import LLMError, generate
     from ui import console
     try:
-        return generate("act_ruling", SYSTEM, request(ws, actor_id, T, words, text), shape(ws, T), temperature=0.3, max_tokens=700,
-                        validation_context=context(ws, T))
+        instructions = SYSTEM
+        if RULING_PROTOCOL >= 2 and config.IMPROVISED_EFFECT_CHOICES:
+            instructions += ("\nplace_effect is optional. Propose a lasting local effect only if your successful ruling establishes it as"
+                             " the consequence of this character's own action now. Copy their entire original clause to source and the"
+                             " affected subject's words verbatim to subject. Use its TARGETS code, needed for a matching physical need"
+                             " you actually ruled present, or actor for a signal the character makes with their own body. Distinguish"
+                             " the affected subject from a tool, landmark, aspiration, or another person's deed. A condition that has"
+                             " not been established, a negation and an incidental effect cannot take effect. Omit place_effect otherwise.")
+        message = request(ws, actor_id, T, words, text, scoped=scoped)
+        options = {"retries": 0, "outside": True} if scoped else {}
+        return generate("act_ruling", instructions, message, shape(ws, T), temperature=0.3, max_tokens=700,
+                        validation_context=context(ws, T), **options)
     except LLMError as e:
         console.debug(f"act ruling: none ({e})")
         return None
@@ -274,6 +292,8 @@ def _named(r) -> list[str]:
     out = [u.split(":", 1)[0].strip().lower() for u in r.uses]
     for ch in r.changes:
         out += [x for x in (ch.target, ch.who, ch.about, ch.to) if x]
+    if r.place_effect:
+        out.append(r.place_effect.target)
     return out
 
 
@@ -282,6 +302,8 @@ def _to_refs(r, T) -> dict:
     d = r.model_dump()
     ref = lambda c: ("@" + T.get(c).ref) if c and T.get(c) else c
     d["uses"] = [ref(u.split(":", 1)[0].strip().lower()) for u in r.uses]
+    if d.get("place_effect"):
+        d["place_effect"]["target"] = ref(d["place_effect"]["target"])
     for ch in d["changes"]:
         for k in ("target", "who", "about", "to"):
             ch[k] = ref(ch[k])
@@ -302,6 +324,8 @@ def _from_refs(d: dict, T, ctx: dict):
         return x
     try:
         d["uses"] = [code(u) for u in d.get("uses") or []]
+        if d.get("place_effect"):
+            d["place_effect"]["target"] = code(d["place_effect"]["target"])
         for ch in d.get("changes") or []:
             for k in ("target", "who", "about", "to"):
                 ch[k] = code(ch.get(k, ""))
@@ -317,11 +341,12 @@ def _scene_key(ws, actor_id: str, T) -> str:
     return hashlib.sha1(f"{clock.period(ws.minutes)}|{'|'.join(things)}".encode("utf-8")).hexdigest()[:12]
 
 
-def kept(ws, actor_id: str, T, text: str):
+def kept(ws, actor_id: str, T, text: str, *, key=None):
     """The ruling this character was given for the same act here, if all it read is as it was; else None. Reads only: the act that
     stands on it marks it used (use)."""
     rows = ws.store.load_act_rulings().get(actor_id) or []
-    key, place, m, scene = ruled_key(ws, actor_id, text), ws.player_of(actor_id).location, _means_key(ws, actor_id), _scene_key(ws, actor_id, T)
+    key = ruled_key(ws, actor_id, text) if key is None else key
+    place, m, scene = ws.player_of(actor_id).location, _means_key(ws, actor_id), _scene_key(ws, actor_id, T)
     states = {t.ref: t.state for t in T.rows}
     for row in reversed(rows):
         if (row["key"], row["place"], row["means"], row["scene"]) != (key, place, m, scene):
@@ -334,21 +359,23 @@ def kept(ws, actor_id: str, T, text: str):
     return None
 
 
-def use(ws, actor_id: str, text: str) -> None:
+def use(ws, actor_id: str, text: str, *, key=None) -> None:
     """A kept ruling stood for an act again: its days unused start over (within the act's operation)."""
     data = ws.store.load_act_rulings()
-    key, place = ruled_key(ws, actor_id, text), ws.player_of(actor_id).location
+    key = ruled_key(ws, actor_id, text) if key is None else key
+    place = ws.player_of(actor_id).location
     for row in data.get(actor_id) or []:
         if row["key"] == key and row["place"] == place:
             row["used"] = int(ws.minutes)
     ws.store.save_act_rulings(data)
 
 
-def keep(ws, actor_id: str, T, text: str, r) -> None:
+def keep(ws, actor_id: str, T, text: str, r, *, key=None) -> None:
     """Keep a ruling for this character with all it read, in place of an older one for the same act here; past per_character, or
     after days unused, the oldest go."""
     data = ws.store.load_act_rulings()
-    key, place, now = ruled_key(ws, actor_id, text), ws.player_of(actor_id).location, int(ws.minutes)
+    key = ruled_key(ws, actor_id, text) if key is None else key
+    place, now = ws.player_of(actor_id).location, int(ws.minutes)
     read = {T.get(c).ref: T.get(c).state for c in _named(r) if T.get(c)}
     rows = [x for x in data.get(actor_id) or [] if not (x["key"] == key and x["place"] == place)
             and now - int(x.get("used", x["minute"])) < int(A["kept"]["days"]) * 1440]
@@ -374,7 +401,7 @@ class Checked:
     deadly: bool = False       # (f623) a drop that would take all the character has left, however it is landed
 
 
-def validate(ws, actor_id: str, T, r, feat=None) -> Checked:
+def validate(ws, actor_id: str, T, r, feat=None, *, source=None) -> Checked:
     """The engine's checks on a ruling, reading only. A no stands; a yes may be refused on the engine's grounds (a power the character
     lacks, a feat past their body, a need the world cannot hold); each change is checked in order as one chain, and one that does not
     hold is dropped with its reason and so is every change that needs it. `feat`: what the attempt asks of the body (body.reading)."""
@@ -401,7 +428,7 @@ def validate(ws, actor_id: str, T, r, feat=None) -> Checked:
                                            why=r.why))
     if not v["ok"]:
         return Checked(False, r, v["answer"], v["instead"], v["why"])
-    kept_changes, dropped = _chain(ws, actor_id, T, r)
+    kept_changes, dropped = _chain(ws, actor_id, T, r, source=source)
     out = r.model_copy(update={"changes": kept_changes, "needs": v["needs"]})
     enabled = any((t := T.get(u)) is not None and (t.kind == "part" or (t.kind == "object" and t.tags)) for u in r.uses)
     return Checked(True, out, "", [], r.why, dropped, enabled, cap if how == "stand_in" else "", j, _deadly(ws, actor_id, j))
@@ -476,8 +503,8 @@ def fell(ws, actor_id: str, j, degree: str) -> str:
             f"and come away {body.word(took)}. Show the landing as that hard, never softer.")
 
 
-def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
-    from engine import entities, features, situation_parts, targets
+def _chain(ws, actor_id: str, T, r, *, source=None) -> tuple[list, list]:
+    from engine import act_object_scope, entities, features, situation_parts, targets, world_improv
     store, world = ws.store, ws.world
     kept, dropped, gone = [], [], set()
     sits: dict[str, list] = {}
@@ -489,8 +516,12 @@ def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
     layer = {w: x.get("layer") for w, x in situation_parts.S["rulings"]["changes"].items()}
     group = {l: i for i, g in enumerate(A["one_a_person"]) for l in g}
     taken: dict[tuple, str] = {}                                  # (f613) (a person, a group of layers): the change that took it
+    proposed_ref = world_improv.covered_ref(ws, actor_id, T, r)
     for ch in r.changes:
         t = T.get(ch.target)
+        if proposed_ref and world_improv.covered_change(r.place_effect, proposed_ref, ch, t):
+            gone.add(ch.n)
+            continue
         if t is not None and t.kind == "person" and t.ref in part_of and ch.becomes in situation_parts.S["rulings"]["changes"]:
             ch = ch.model_copy(update={"target": part_of[t.ref]})   # the situation's own rules hold for them
             t = T.get(ch.target)
@@ -505,6 +536,8 @@ def _chain(ws, actor_id: str, T, r) -> tuple[list, list]:
             why = "no such target"
         elif not targets.lands_on(ch.becomes, t.kind):
             why = f"{ch.becomes} does not land on a {t.kind}"
+        elif t.kind == "object" and source is not None and not act_object_scope.allows(ws, T, t, ch, source, A["object_methods"]):
+            why = act_object_scope.UNBOUND
         elif set(ch.needs) & gone:
             why = "it needs a change that did not hold"
         elif ch.becomes == "state" and ch.state not in features.F["becomes"]:
@@ -632,7 +665,15 @@ def problems() -> list[str]:
     hand = A.get("hand_checks")
     if not (isinstance(hand, list) and hand and set(hand) <= set(checks.CHECKS) | set(ruling.ATTRS) and not set(hand) & set(talk or ())):
         bad.append("act.yaml hand_checks: a list of the checks a hand's work is tested on, none of talk_checks")
-    from engine import situation_parts
+    private = A.get("private_actions")
+    if not isinstance(A.get("unsettled"), str) or not A["unsettled"].strip():
+        bad.append("act.yaml unsettled: needs a nonempty outcome line")
+    if (not isinstance(private, dict) or set(private) != {"gesture", "motion", "sound", "senses", "speech", "manner", "quality"}
+            or not all(isinstance(row, list) and row and all(isinstance(w, str) and re.fullmatch("[a-z]+", w) for w in row)
+                       for row in private.values())):
+        bad.append("act.yaml private_actions: expected lists of simple words for the transient action grammar")
+    from engine import act_object_scope, situation_parts, targets
+    bad.extend(act_object_scope.problems(A.get("object_methods"), [k for k in targets.CH["changes"] if targets.lands_on(k, "object")]))
     B = A.get("beyond") or {}
     if not (isinstance(B, dict) and str(B.get("answer") or "").strip() and str(B.get("why") or "").strip()):
         bad.append("act.yaml beyond: needs an answer and a why")
@@ -665,6 +706,8 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
     the world's words; with no ruling, the act waits for one (never rolled unruled). (f824) Returns how it ended: the roll's degree, or
     "" when it was not made (waiting, refused, warned)."""
     from engine import targets
+    if ws.step is not None:
+        ws.step._improv_outcome_checked = True
     T = targets.targets_for(ws, actor_id)
     r = kept(ws, actor_id, T, text)
     fresh = r is None
@@ -679,15 +722,59 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
 def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "") -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
-    from engine import body, markers, ruling
+    from engine import act_object_scope, act_outcome, body, markers, ruling
     put = markers.reading(text)
+    if not config.IMPROVISED_EFFECT_CHOICES and r.place_effect:
+        r = r.model_copy(update={"place_effect": None})
     if not put and markers.proposal(text):
         ws.refuse_for(actor_id, markers.words("unconfirmed"))
         return ""
-    own = words or text
+    projection = ""
+    body_source = text or words
     if continuing:
         words = f"{continuing} {words or text}"
-    v = validate(ws, actor_id, T, r, body.reading(ws, actor_id, text or own))
+    # (c201) A wholly personal action gives no authority to invent prerequisites or change another subject.
+    if (not put and r.sense != "no" and (r.changes or r.needs or r.place_effect or A["fails"].get(r.fail, {}).get("breaks")
+                                        or A["fails"].get(r.fail, {}).get("health_pct"))
+            and act_outcome.private_action(text, T, A["private_actions"], self_only=True)):
+        r = r.model_copy(update={"needs": [], "uses": [], "changes": [], "place_effect": None, "requires": [],
+                                 "sense": "yes", "stakes": type(r.stakes)(), "fail": "time_lost"})
+    v = validate(ws, actor_id, T, r, body.reading(ws, actor_id, body_source), source=text if not put else None)
+    if v.ok and not put:
+        if A["fails"].get(v.ruling.fail, {}).get("breaks") and (v.ruling.sense == "cost" or v.ruling.stakes.check):
+            bearing, projection = act_object_scope.load_bearing(ws, T, v.ruling, text, A["object_methods"])
+            if not bearing:
+                return act_outcome.unsupported(ws, actor_id, T, v.dropped)
+            v.ruling = v.ruling.model_copy(update={"uses": [bearing]})
+        if any(why == act_object_scope.UNBOUND for _, why in v.dropped):
+            if not (v.ruling.changes or projection):
+                return act_outcome.unsupported(ws, actor_id, T, v.dropped)
+            v.ruling = v.ruling.model_copy(update={"needs": []})
+    opening = None
+    opening_checked = config.REGISTERED_OPENING and config.OWNED_ACT_SEMANTIC and v.ok and not put
+    if opening_checked:
+        from engine import registered_opening
+        opening = registered_opening.selection(ws, actor_id, T, r, text)
+    if config.OWNED_ACT_SEMANTIC and v.ok and not put:
+        from engine import improv_material
+        supported, reason, verified = (v.ruling, "", "") if opening else improv_material.check(ws, actor_id, T, v.ruling, text)
+        if reason:
+            ws.refuse_for(actor_id, reason)
+            return ""
+        if supported is not v.ruling:
+            r = r.model_copy(update={"works": ""})
+            v.ruling = supported
+        projection = verified or projection
+    elif config.OWNED_ACT_AUTHORITY and v.ok and not put:
+        from engine import owned_act
+        supported, reason, verified = owned_act.check(ws, actor_id, T, v.ruling, text)
+        if reason:
+            ws.refuse_for(actor_id, reason)
+            return ""
+        if supported is not v.ruling:
+            r = r.model_copy(update={"works": supported.works})
+            v.ruling = supported
+        projection = verified or projection
     if fresh:
         keep(ws, actor_id, T, text, r)
     else:
@@ -716,9 +803,15 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if reason:
             ws.refuse_for(actor_id, reason)
             return ""
-        return resolve(ws, actor_id, T, v, words, text, [], own, placement=(put, prepared))
+        return resolve(ws, actor_id, T, v, words, text, [], placement=(put, prepared))
+    if config.REGISTERED_OPENING:
+        from engine import registered_opening
+        if not opening_checked:
+            opening = registered_opening.selection(ws, actor_id, T, r, text)
+        if opening is not None:
+            return resolve(ws, actor_id, T, v, words, text, [], opening=opening)
     made = make_needs(ws, actor_id, v.ruling)
-    return resolve(ws, actor_id, T, v, words, text, made, own)
+    return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing)
 
 
 def _good_of(name: str) -> str:
@@ -886,17 +979,36 @@ def _said(T, ch) -> str:
     return f"{name}: {ch.becomes.replace('_', ' ')}" + (f" {ch.state}" if ch.state else "")
 
 
-def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], own: str = "", placement=None) -> str:
+def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], *, placement=None, opening=None,
+            projection="", continuing="") -> str:
     """The roll and what came of it. A plain yes needs no roll; a cost is rolled on the ruling's check and how hard it is. A strong
     success counts as such only when a real thing enables it (the owner, 2026-11-11); a partial success makes only what can be half
     made (a part's state, for less time). The narrator is told what changed and what the engine refused, never to show the latter.
     The act is a deed when anything was at stake, made or changed. Returns the degree."""
-    from engine import checks, ruling, world_improv
+    from engine import act_outcome, checks, ruling, world_improv
     from engine.domain_events import Acted
     from ui import console
     r = v.ruling
     c = ws.player_of(actor_id).character
     what = world_improv.what_of(words or text)
+    if opening is not None:
+        from engine import registered_opening
+        _, reason = registered_opening.check(ws, actor_id, opening)
+        if reason:
+            ws.refuse_for(actor_id, reason)
+            return ""
+    moment = projection or act_outcome.private_action(text, T, A["private_actions"])
+    if not moment:
+        moment = act_outcome.addressed_step(ws, actor_id, T, text)
+    if not moment and ws.step and ws.step.kind == "talk" and getattr(ws.step, "force", False):
+        spoken = getattr(ws.step, "speech", "")
+        if spoken and re.fullmatch(r'[^"“”]+[.!?]\s+["“]' + re.escape(spoken.rstrip(".!?")) + r'[.!?]?["”]', text):
+            moment = "speak"
+    if not moment and v.body and v.body.kind:
+        from engine import body
+        moment = f"{v.body.kind.replace('_', ' ')} ({v.body.size:g} {body.K[v.body.kind]['unit']})"
+    if not (placement or opening or r.place_effect or moment or v.without or made or r.changes):
+        return act_outcome.unsupported(ws, actor_id, T, v.dropped)
     rolled = not (r.sense == "yes" and not r.stakes.check)
     if not rolled:
         degree = "success"
@@ -905,9 +1017,14 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         degree, _ = checks.roll(odds, ws.rng, c=c)
     if degree == "strong success" and not v.enabled:
         degree = "success"
+    if opening is not None:
+        minutes = A["success_minutes"]
+        if degree not in {"success", "strong success"}:
+            missed = A["partial"] if degree == "partial" else A["fails"].get(r.fail, A["fails"]["time_lost"])
+            minutes = missed.get("minutes", 0)
+        return registered_opening.finish(ws, actor_id, opening, degree, int(minutes))
     falls = v.body is not None and v.body.how == "fall"
     drop = fell(ws, actor_id, v.body, degree) if falls else ""      # (f623) made however it goes, and paid for
-    safe = "" if falls else ", and no one is harmed"
     worked = degree in ("success", "strong success", "partial")
     if placement:
         from engine import markers
@@ -937,26 +1054,33 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     if config.LODGING_AGREEMENTS and any(ch.becomes == "mended" for ch in r.changes):
         # (c155) Force used for a repair cannot publish a second, contradictory break or rumor.
         no.update(("broken", "destroyed"))
-    landed = world_improv.land(ws, own or words or text, degree, no)   # (f603) what the retired path made true besides, kept
-    if rolled or changes or made or landed:
-        if rolled:
-            console.ledger(f"Attempt: {degree.replace('_', ' ')}")
-        ws.notice(Acted(minute=ws.minutes, place=ws.player_of(actor_id).location, what=world_improv.what_of(own or words or text), degree=degree, by=actor_id,
-                        changes=tuple(ch.becomes for ch in changes), heat=0.0 if worked else float(F.get("heat", 0) or 0),
-                        considered=tuple(t.ref for t in T.rows if t.kind == "situation")))
-    if worked and not rolled:                                                  # (f703) a plain yes: the player reads what it came to
-        from engine import told as told_
-        comes_to = purse.without(r.works or "").strip().rstrip(" .!?")        # the ruling's own words (f609), never the line's claim; (f797) no coin
-        what_done = comes_to[:1].lower() + comes_to[1:] if comes_to else world_improv.what_of(own or words or text)
-        console.note(told_.say("act_done", ws.store.meta.turn, what=what_done))
-    seq = int((ws.store.load_world_state() or {}).get("seq") or 0)
+    proposed = bool(getattr(r, "place_effect", None))
+    # (c201) Record only changes the writer made; situation rulings retain their deed's sequence number.
+    local = [ch for ch in changes if "." not in ch.target]
+    situations = [ch for ch in changes if "." in ch.target]
     effects = []
-    told = apply(ws, actor_id, T, changes, degree, seq, r.stakes.check, effects=effects) if changes else []
+    applied = []
+    told = apply(ws, actor_id, T, local, degree, check=r.stakes.check, effects=effects, applied=applied) if local else []
+    method = moment or (ruling.C[v.without]["without"]["told"] if v.without else "")
+    if worked and not (method or proposed or told or situations or made or drop):
+        return act_outcome.unsupported(ws, actor_id, T, refused)
+    if (rolled and (method or not worked)) or proposed:
+        console.ledger(f"Attempt: {degree.replace('_', ' ')}")
+    if (rolled or applied or situations or made or drop) and not (proposed and worked and not (applied or situations or made or drop)):
+        details = told + [_said(T, ch) for ch in situations] + made
+        deed = " ".join(details) or method or "an attempt"
+        if not worked:
+            deed = world_improv.what_of(text)
+        ws.notice(Acted(minute=ws.minutes, place=ws.player_of(actor_id).location, what=deed, degree=degree, by=actor_id,
+                        changes=tuple(ch.becomes for ch in applied + situations), heat=0.0 if worked else float(F.get("heat", 0) or 0),
+                        considered=tuple(t.ref for t in T.rows if t.kind == "situation")))
+    if situations:
+        seq = int((ws.store.load_world_state() or {}).get("seq") or 0)
+        told += apply(ws, actor_id, T, situations, degree, seq, r.stakes.check)
     room = (" THE WORLD NOW HOLDS (made for this, and real from now on; show it): " + "; ".join(made) + ".") if made else ""
-    lasting = (" WHAT IS DIFFERENT NOW (real from now on; show it): " + " ".join(told + [x + "." for x in landed])) if told or landed else ""
+    lasting = (" WHAT IS DIFFERENT NOW (real from now on; show it): " + " ".join(told)) if told else ""
     nots = (" WHAT DID NOT HAPPEN (the game refused it; never show it happening): " + "; ".join(_said(T, ch) for ch, _ in refused) + ".") \
         if refused and worked else ""
-    comes = purse.without(r.works or "").strip().rstrip(" .!?")           # (f797) a ruling moves no coin: its words claim none
     lack = ""
     if v.without:                                    # (f618) how it is done by one who lacks the power it would take
         W = ruling.C[v.without]
@@ -968,34 +1092,36 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
             for evidence in effects:
                 if evidence.effect == "mended":
                     lodging_agreement.settle_object(ws, evidence)
-        if v.without:                               # (f618) bound by what stands in: a ruling's own words for it assumed the power
-            ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({what}) WORKS only as far as it can for one without the power "
-                       f"it would take.{lack} It comes to what that way alone can bring about"
-                       + (f", at the most this: {comes}" if comes else "") + ". Show that, as it would be seen, and nothing beyond it"
-                       + (", with what is different now." if (told or made or landed) else ". Nothing lasting is different.")
-                       + f" Nothing is gained that was not there{safe}." + room + lasting + nots + drop, text)
-            return degree
-        if comes:                                   # (f609) a success is what the ruling says it comes to, never what the words claim
-            ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({what}) WORKS" + (" cleanly and well" if degree == "strong success" else "")
-                       + (", and this is what it comes to, short of what did not happen (below)" if nots else ", and this is what it comes to")
-                       + f": {comes}. Show that, as it would be seen, and nothing beyond it"
-                       + (", with what is different now." if (told or made or landed) else ". Nothing lasting is different.")
-                       + f" Nothing is gained that was not there{safe}." + lack + room + lasting + nots + drop, text)
-            return degree
-        ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({what}) WORKS" + (" cleanly and well" if degree == "strong success" else "")
-                   + (". Show it done, as it would be seen, and what is different now." if (told or made or landed)
-                      else ". Show it done, as it would be seen. Nothing lasting is different.")
-                   + f" Nothing is gained that was not there{safe}." + lack + room + lasting + nots + drop, text)
+    if worked and proposed:
+        # (c181) A ruling's success prose can already assert its unconfirmed consequence.
+        if degree == "partial":
+            ws.advance(int(A["partial"]["minutes"]))
+        if room or lasting or drop:
+            act_outcome.tell(ws, (room + lasting + drop).strip())
+        world_improv.offer_effect(ws, actor_id, T, r, text, degree, no)
         return degree
-    if degree == "partial":
-        ws.advance(int(A["partial"]["minutes"]))
-        ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({what}) half works: {A['partial']['text']}"
-                   + (f"; it falls short of this, which is the most it could have come to: {comes}" if comes else "")
-                   + ". Show it as it would be seen, the flaw in it plain. Nothing is gained that was not there." + lack + room + lasting + nots
-                   + drop, text)
+    if worked:
+        if ws.step is not None and moment and not (told or made or falls or v.without):
+            ws.step._improv_personal = True  # (c201) A private action supplies no change to a road stop.
+        if degree == "partial":
+            ws.advance(int(A["partial"]["minutes"]))
+        if not rolled:
+            if told or made:
+                console.note(" ".join(told + made))
+            elif moment:
+                from engine import told as wording
+                console.note(wording.say("act_done", ws.store.meta.turn, what="you " + moment))
+        outcome = "half works" if degree == "partial" else "WORKS" if method else "was resolved"
+        subject = f"the attempt to {method}" if method else "the attempt"
+        if v.without:
+            subject = "the stand-in"
+        event = f"THE GAME HAS DECIDED: {continuing + ' ' if continuing else ''}{subject} {outcome}. Show only what is established and nothing beyond it."
+        if not (told or made or drop):
+            event += " Nothing lasting is different. Nothing is gained that was not there."
+        act_outcome.tell(ws, event + lack + room + lasting + nots + drop)
         return degree
     cost = fail(ws, actor_id, T, r, F, health=not falls)
-    ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({what}) FAILS: {F['text']}. Show the failure as it happens and what it "
+    ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({world_improv.what_of(text)}) FAILS: {F['text']}. Show the failure as it happens and what it "
                "costs them, and stop there; nothing it was meant to change has changed, no one gives them anything, and nobody speaks "
                "beyond a look or a word." + room + cost + drop, text)
     return degree
@@ -1023,7 +1149,7 @@ def fail(ws, actor_id: str, T, r, F: dict, health: bool = True) -> str:
     return out
 
 
-def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str = "", *, effects=None) -> list[str]:
+def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str = "", *, effects=None, applied=None) -> list[str]:
     """Each checked change written through the game's own writers; returns what the narrator is told is different now."""
     from engine import entities, features, objects
     store = ws.store
@@ -1036,6 +1162,7 @@ def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str =
         if t.code.startswith("s") and "." in t.code:
             sits.setdefault(t.code.split(".")[0], []).append(ch)
             continue
+        before = len(told)
         if t.kind == "part":
             e = store.load_entity(t.ref)
             word = ch.state if ch.becomes == "state" else {"open": "opened", "closed": "barred"}.get(ch.state, "")
@@ -1061,6 +1188,8 @@ def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str =
                     told.append(f"{e.name} is {'hidden away' if ch.becomes == 'hidden_here' else ch.becomes} now.")
         elif t.kind == "person":
             told += _person(ws, actor_id, t, ch)
+        if applied is not None and len(told) > before:
+            applied.append(ch)
     for scode, chs in sits.items():
         told += _situation(ws, actor_id, T, scode, chs, degree, seq, check)
     return [x for x in told if x]

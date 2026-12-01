@@ -73,7 +73,7 @@ class MountActions:
             return None
         return named, offers, mounts.stable_town(self.world, where), words
 
-    def mount_buy(self, intent, text: str) -> bool:
+    def mount_buy(self, intent, text: str, *, promised=None) -> bool:
         """Buying a mount at a city stable. True if the purchase was about a mount."""
         asked = self.mount_asked(self.acting, intent.ware, intent.item, text)
         if asked is None:
@@ -97,6 +97,11 @@ class MountActions:
             return True
         customer = self.player_of(self.acting)
         c = customer.character
+        if promised is not None:
+            if (promised.actor, promised.place, promised.seller, promised.kind, promised.key, promised.count) != (
+                    self.acting, customer.location, "stable:" + customer.location, "mount", mount["id"], 1):
+                return False
+            price = promised.total
         before = c.coins
         result = mounts.buy(customer, c, mount, price)
         if result == "short":

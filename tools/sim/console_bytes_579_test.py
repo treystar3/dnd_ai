@@ -113,6 +113,10 @@ SHEET = {
 }
 
 now = {"data": statehash.data_hash(), "plain": {k: shown(f) for k, f in PLAIN.items()}, "sheet": {k: shown(f) for k, f in SHEET.items()}}
+inventory_view = console.inventory_snapshot(char, ())
+mirrors = {"inventory_observation": (lambda: console.inventory_observation(*inventory_view), "show_inventory")}
+for name, (draw, original) in mirrors.items():
+    check(f"{name}: the same terminal bytes as {original}", shown(draw) == now["sheet"][original])
 again = {"plain": {k: shown(f) for k, f in PLAIN.items()}, "sheet": {k: shown(f) for k, f in SHEET.items()}}
 check("(the same call writes the same text twice in one run)", again["plain"] == now["plain"] and again["sheet"] == now["sheet"],
       [k for g in ("plain", "sheet") for k in now[g] if now[g][k] != again[g][k]])
@@ -155,7 +159,8 @@ def as_print(fn) -> str:
     return buf.getvalue()
 
 
-off = [k for group in (PLAIN, SHEET) for k, f in group.items() if as_print(f) != shown(f)]
+off = [k for group in (PLAIN, SHEET, {key: pair[0] for key, pair in mirrors.items()}) for k, f in group.items()
+       if as_print(f) != shown(f)]
 check("every function writes exactly what the built-in print writes for its calls (the sheets too, whatever the data)", not off, off)
 
 check("the one print that ends without a newline is the load bar's", now["plain"]["setup_progress, part"].startswith("\r")
@@ -167,7 +172,7 @@ check("a function that draws nothing in the terminal writes nothing", now["plain
 tree = ast.parse(Path(console.__file__).read_text(encoding="utf-8"))
 prints = {f.name for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
           for c in ast.walk(f) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "print"}
-called = {k.split(",")[0] for k in list(PLAIN) + list(SHEET)}
+called = {k.split(",")[0] for k in list(PLAIN) + list(SHEET) + list(mirrors)}
 check("every function of the console that prints is called here", prints <= called, sorted(prints - called))
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))

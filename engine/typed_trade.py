@@ -126,6 +126,17 @@ def _names_lot(noun, names, count):
     return noun in names or (count > 1 and any(noun == _plural(label) for label in names))
 
 
+def names_offered_lot(words: str, quote: Quote, listings, title: str) -> bool:
+    quantity = _quantity(words, False, ("a", "an", "the"))
+    if not quantity or quantity[0] != quote.count:
+        return False
+    if quantity == _quantity(_words(title), False, ("a", "an", "the")):
+        return True
+    return any(
+        (row.seller, row.kind, row.key) == (quote.seller, quote.kind, quote.key)
+        and _names_lot(quantity[1], row.names, quote.count) for row in listings)
+
+
 def _order(words: str, listings, bare: bool, speaker: str = ""):
     wanted, addressed, seller = words.partition(" from ")
     lot = _quantity(wanted, bare, ("a", "an", "the"))
@@ -300,18 +311,23 @@ def suggested_listing(text: str, listings, model_ware: str, speaker: str = ""):
     return Quote(row.actor, row.place, row.seller, row.kind, row.key, count, row.unit_price)
 
 
-def live_quote(quote: Quote, listings) -> bool:
-    """A current listing must still sell the whole quoted lot on its original terms."""
+def available_listing(quote: Quote, listings) -> Listing | None:
+    """(c182) A posted price may change while the seller still has the identical promised lot."""
     if not isinstance(quote, Quote) or type(quote.count) is not int or not 1 <= quote.count <= inventory.RULES["most_at_once"]:
-        return False
+        return None
     if type(quote.unit_price) is not int or quote.unit_price < 0:
-        return False
+        return None
     matches = [row for row in listings if (row.actor, row.place, row.seller, row.kind, row.key) ==
                (quote.actor, quote.place, quote.seller, quote.kind, quote.key)]
     if len(matches) != 1:
-        return False
+        return None
     row = matches[0]
-    return quote.unit_price == row.unit_price and (row.available is None or row.available >= quote.count)
+    return row if row.available is None or row.available >= quote.count else None
+
+
+def live_quote(quote: Quote, listings) -> bool:
+    row = available_listing(quote, listings)
+    return row is not None and quote.unit_price == row.unit_price
 
 
 def accept_trade(text: str, quotes, listings, *, actor: str, place: str, speaker: str = "") -> Quote | None:

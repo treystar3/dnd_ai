@@ -118,15 +118,16 @@ stub.plan = [{"kind": "other", "summary": "leaning against the wall and watching
 ws.turn("I lean against the wall and just watch the shadows.")
 check("...and leaves nothing behind: no mark, nothing barred", store.load_place("trading_square").marks == marks
       and not pulse.closed_reason(store, "trading_square", ws.minutes + 1), store.load_place("trading_square").marks[-2:])
-real = world_improv.read_effect
-from engine import checks
-real_roll = checks.roll
-world_improv.read_effect = lambda w: "block"
-checks.roll = lambda odds, *a, **k: ("success", 1)
-world_improv.land(ws, "bar the gate with the cart", "success")      # (f603) what an act that worked makes true besides
-world_improv.read_effect, checks.roll = real, real_roll
-check("a way the player barred themselves never bars them", pulse.closed_reason(store, "trading_square", ws.minutes + 1) == "")
-check("...and the world tells it as theirs", any("barred the way here themselves" in h for h in pulse.happenings_at(store, world, "trading_square", ws.minutes + 1)))
+# (c181) Previously saved place-wide closures retain their existing travel and narration rules.
+from engine import worldstate
+old_state = store.load_world_state()
+worldstate.add_effect(old_state, dict(kind="closed", place="trading_square", until=ws.minutes + 90,
+                                      cause="improvised", text="barred from inside: bar the gate with the cart"))
+store.save_world_state(old_state)
+check("a legacy improvised closure never bars the character from the square", pulse.closed_reason(store, "trading_square", ws.minutes + 1) == "")
+check("...and the world still tells it as theirs until it expires",
+      any("barred the way here themselves" in h for h in pulse.happenings_at(store, world, "trading_square", ws.minutes + 1))
+      and not any("barred the way here themselves" in h for h in pulse.happenings_at(store, world, "trading_square", ws.minutes + 90)))
 before = ws.minutes
 stub.plan = [{"kind": "other", "summary": "going to sleep"}]
 ws.turn("I go to sleep")

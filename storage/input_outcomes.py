@@ -117,6 +117,10 @@ class InputOutcomes:
             effect = {"id": op.id, "kind": op.kind, "world": world, "rows": op.rows, "stood": stood,
                       "undone": op.undone, "did": op.did if stood else [], "result": op.result_note if own else "",
                       "result_facts": op.result_facts if own else {}}
+            if own and op.purchase:
+                effect["purchase"] = op.purchase
+            if own and op.purchase_authority:
+                effect["purchase_authority"] = op.purchase_authority
             written = self.store._db.execute("""UPDATE input_outcomes SET operations = json_insert(operations, '$[#]', json(?))
                                                  WHERE character_id = ? AND request_id = ? AND state = 'running'""",
                                              (json.dumps(effect, ensure_ascii=False), character_id, request_id))

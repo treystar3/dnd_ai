@@ -60,6 +60,12 @@ class AcceptedPaneAction(dict):
         self.payload = dict(choice)
 
 
+@dataclass(frozen=True)
+class DesktopHelp:
+    text: str
+    ticket: Ticket
+
+
 class ScreenGate:
     def __init__(self, campaign_id: str, character_id: str, epoch: str, lock, outcomes=None, *, on_change=None):
         self._lock = lock
@@ -154,18 +160,23 @@ class ScreenGate:
                 and self._ticket.prompt is not None and observed == self._ticket)
 
     def submit(self, screen: Screen, observed: Ticket, text: str | dict, *, request_id: str | None = None) -> bool:
-        from core.typed import is_pane_action
+        from core.typed import help_question, is_pane_action
         with self._lock:
             if not self._can_answer(screen, observed):
                 return False
             if not isinstance(text, str) and not (screen is self.desktop and self.at_main and is_pane_action(text)):
                 return False
-            if self._outcomes is None or not self.at_main:
-                self._ticket = replace(self._ticket, prompt=None)
-                self.inbox.put_nowait(text)
-                return True
-            if self._proposal is not None or request_id is None or request_id != self._ticket.request_id:
+            tracked = self._outcomes is not None and self.at_main
+            if tracked and (self._proposal is not None or request_id is None or request_id != self._ticket.request_id):
                 return False
+            private_help = self.at_main and help_question(text) is not None
+            if private_help and screen is not self.desktop:
+                return False
+            if private_help or not tracked:
+                self._ticket = replace(self._ticket, prompt=None, request_id=None)
+                # (c207) Only the requesting desktop can see the answer, and the campaign needs no receipt.
+                self.inbox.put_nowait(DesktopHelp(text, observed) if private_help else text)
+                return True
             proposal = _Proposal(screen, observed, text, request_id, Future())
             self._proposal = proposal
             if not self._wake_queued:
@@ -173,7 +184,7 @@ class ScreenGate:
                 self.inbox.put_nowait(_RESERVE)
         return proposal.admitted.result()
 
-    def read(self) -> tuple[str | dict | None, str | None]:
+    def read(self) -> tuple[str | dict | DesktopHelp | None, str | None]:
         while True:
             wake = self.inbox.get()
             if wake is not _RESERVE:

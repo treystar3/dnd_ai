@@ -1,0 +1,8 @@
+# (c201) Two different supports at one table let the player choose what opening changes.
+place: parth
+closure_name: sliding drawer
+motion: slide
+moving_name: drawer front
+frame_name: frame
+support_name: fixed writing shelf
+item_name: folded note

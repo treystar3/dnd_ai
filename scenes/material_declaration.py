@@ -178,15 +178,15 @@ def ground_condition(scene, c, names):
     return BoundCondition(c, actor, place, appearance, verdict)
 
 
-def complete_spans(text, pieces):
+def complete_spans(text, pieces, *, separators=" \t\r\n,.;:!?"):
     # (c162) Keep every substantive word in order, including negations and intervening clauses.
     for piece in pieces:
         if not piece.strip():
             return False
         gap, matched, text = text.partition(piece)
-        if not matched or gap.strip(" \t\r\n,.;:!?").casefold() not in {"", "and", "then", "and then"}:
+        if not matched or gap.strip(separators).casefold() not in {"", "and", "then", "and then"}:
             return False
-    return bool(pieces) and not text.strip(" \t\r\n,.;:!?")
+    return bool(pieces) and not text.strip(separators)
 
 
 def physical_words(text):
@@ -351,6 +351,10 @@ def prepare(scene, text, plan):
 
 
 def blocked(scene, step):
+    if (job := getattr(step, "_spoken_job", None)) and not job.holds(scene):
+        return "The prerequisite is unverified: " + step._source_clause
+    if (route := getattr(step, "_route_guard", None)) and not route.holds(scene):
+        return "The prerequisite does not hold: " + step._source_clause
     guard = getattr(step, "_material_guard", None)
     if guard:
         fact = current(scene, guard)
@@ -372,6 +376,9 @@ def blocked(scene, step):
 
 
 def withhold(scene, step, reason):
+    alternative = getattr(step, "_settle_alternative", None)
+    if alternative and alternative(scene):
+        return
     operation.not_done(reason)
     scene.refuse_for(scene.acting, reason, shown=False, needed_by_rest=True)
     if getattr(step, "_private_delivery", None):

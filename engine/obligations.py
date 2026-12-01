@@ -163,6 +163,10 @@ def trim(store, minute: int) -> int:
     from engine import entities
     for kind in ("offer", "obligation"):
         for e in store.find_entities(kind=kind):
+            expires = (e.data.get("terms") or {}).get("expires") if e.data.get("family") == "shop_quote" else None
+            if e.state == "offered" and expires is not None and minute - expires > keep:
+                # (c182) Keep expired terms for a returning buyer only within the existing history window.
+                close(store, e, "withdrawn", "day_over", expires, remember=False)
             if entities.final(e) and minute - e.since > keep:
                 store.delete_entity(e.ref)
                 gone += 1

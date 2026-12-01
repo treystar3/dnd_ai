@@ -154,9 +154,9 @@ class LawActions:
             noticed.append(owner)
         noticed += [w for w in watchers if law.notices(degree, w.role)]
         took = (not nothing) and degree != "failure"
-        if took:
-            self.take_loot(loot, owner, holder)
-        else:
+        if took and not self.take_loot(loot, owner, holder):
+            took, nothing = False, self.STALE_OFFER
+        if not took:
             self.failed(self.acting, intent, after=self.loot_sought(intent, loot), why=nothing or degree)   # (f839) not got
         self.record_theft(loot, owner, noticed, took, degree, nothing, day, turn)
         if took and loot["mode"] == "hidden" and loot["record"].get("opens"):
@@ -171,22 +171,23 @@ class LawActions:
             return self.after_of(intent)
         return {"item": loot["label"]} if loot["mode"] != "new" and loot.get("label") else {}
 
-    def take_loot(self, loot: dict, owner, holder: str) -> None:
+    def take_loot(self, loot: dict, owner, holder: str) -> bool:
         mode = loot["mode"]
         if mode == "stock":
             item, npc = loot["item"], loot["npc"]
             if item.uid.startswith("relic_"):
                 self.player.relics_bought.append(item.uid[len("relic_"):])
             else:
-                from engine import crafting
-                crafting.remove_from_stock(npc, item.uid)
-            self.store.save_npc(npc)
+                item = self.store.take_merchant_stock(npc, item.uid)
+                if item is None:
+                    return False
             self.to_pack(item)
         elif mode == "ware":
             w = loot["ware"]
             if w.id.startswith("stock:"):                             # (f545) taken from what they hold: one fewer, and lost to them
                 from engine import situation_parts
-                situation_parts.take_stock(self.store, loot["npc"].id, w.item, 1, self.minutes, "lost")
+                if not situation_parts.take_stock(self.store, loot["npc"].id, w.item, 1, self.minutes, "lost"):
+                    return False
             self.to_pack(items.make_raw(w.item) if w.kind == "material" else inv.make_good(w.item, 1))
         else:
             rec = loot["record"]
@@ -199,6 +200,7 @@ class LawActions:
             operation.transfer(self.acting, "in", rec["name"])
             console.ledger(f"Key item taken: {rec['name']}. {rec['description']}")
         console.note(f"You take {loot['label']}.")
+        return True
 
     def record_theft(self, loot, owner, noticed, took, degree, nothing, day, turn) -> None:
         """The world learns of it (engine/reactions.py): who saw it remembers and trusts less, the tale starts, the watch may hear."""

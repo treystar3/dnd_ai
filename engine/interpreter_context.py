@@ -20,7 +20,7 @@ def excerpt(text, limit):
     return words[:cut] + "…" + words[-(limit - cut - 1):]
 
 
-def page(calls):
+def page(calls, *, price_note="", support_note="", declaration_note=""):
     """Only the actor's displayed words, including labeled receipts. Raw ledger and pane data stay out."""
     from engine import quirks
     limit = I["recent_inputs"]["excerpt_chars"]
@@ -29,10 +29,20 @@ def page(calls):
         def arg(index, field):
             return args[index] if index < len(args) else kw.get(field, "")
 
-        if name in {"narrate", "ledger"}:
+        if name == "note" and price_note and arg(0, "message") == price_note:
+            out.append(("listed_price", excerpt(price_note, limit)))
+        elif name == "note" and support_note and arg(0, "message") == support_note:
+            out.append(("support_result", excerpt(support_note, limit)))
+        elif name == "note" and declaration_note and arg(0, "message") == declaration_note:
+            out.append(("declaration", excerpt(declaration_note, limit)))
+        elif name in {"narrate", "ledger"}:
             text = arg(0, "message" if name == "ledger" else "text")
             if text:
                 out.append(("narration" if name == "narrate" else "ledger", excerpt(text, limit)))
+        elif name == "inventory_observation":
+            view = arg(0, "view")
+            names = [row["name"] for key in ("items", "keys", "carried", "equipped") for row in view[key]]
+            out.append(("inventory", excerpt(", ".join(names) or "INVENTORY", limit)))
         elif name == "dialogue":
             speaker, speech = arg(1, "speaker"), arg(2, "speech")
             before, after = arg(0, "before"), arg(3, "after")
@@ -210,7 +220,8 @@ def visible(turns, unshown, current, *, decisions=False):
             item["attempted_kind"] = turn["single_action"]
         if decisions:
             item["decisions"] = turn.get("decisions", [])
-        item["shown"] = [{"kind": kind, "text": words} for op, kind, words in turn.get("page", ()) if op not in unshown]
+        item["shown"] = [{"kind": kind, "text": words} for op, kind, words in turn.get("page", ())
+                         if op not in unshown and kind != "listed_price"]
         out.append(item)
     return out[-I["recent_inputs"]["turns"]:]
 

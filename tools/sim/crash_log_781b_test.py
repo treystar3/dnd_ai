@@ -163,6 +163,9 @@ def unwhole(text: str) -> tuple[list[str], int]:
         if isinstance(cls, ast.ClassDef):
             for fn in cls.body:
                 if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.name == "ask":
+                    if (len(fn.body) == 1 and isinstance(fn.body[0], ast.Raise) and fn.body[0].cause is None
+                            and dotted(fn.body[0].exc) == "EOFError"):
+                        continue  # (c178) This channel can neither read input nor return a line.
                     seen += 1
                     if not any(isinstance(c, ast.Call) and (dotted(c.func) or "").rpartition(".")[2] == "whole" for c in ast.walk(fn)):
                         out.append(f"{cls.name}.ask")
@@ -170,6 +173,9 @@ def unwhole(text: str) -> tuple[list[str], int]:
 
 
 PLANTED = {
+    "class Detached:\n    def ask(self):\n        raise EOFError\n": [],
+    "class Detached:\n    def ask(self):\n        raise EOFError(input())\n": ["Detached.ask"],
+    "class Detached:\n    def ask(self):\n        if self.offline: raise EOFError\n        return input()\n": ["Detached.ask"],
     "class Net(Channel):\n    def ask(self, main=False, menu=False):\n        return self.sock.recv().decode().strip()\n": ["Net.ask"],
     "class Window:\n    def ask(self, main=False):\n        text = self.inbox.get()\n        return text.strip()\n": ["Window.ask"],
     "class Outer:\n    class Seat(Channel):\n        def ask(self):\n            return input('> ')\n": ["Seat.ask"],

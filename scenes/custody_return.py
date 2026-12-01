@@ -236,6 +236,10 @@ def prepare(ws, intent, text, *, proposed=False):
         last = next((turn for turn in reversed(turns) if not ws.input_count or turn["steps"] < ws.input_count[0]), {})
         if last.get("steps") != recent.get("steps"):
             recent = {}
+    if (inventory.RULES.get("verify_purchase_authority") and not part and not proposed and not lots
+            and not recent and actor not in npc.known_givers):
+        # (c182) Ownership in the speaker's pack alone gives this listener no return to resolve.
+        return None
     if not part and not lots and not intent.item and not proposed and not recent and actor not in npc.known_givers:
         # (c169) A named article already in this character's pack warrants checking even after a return or failed gift.
         carried = {i.uid: (i.name, items.display_name(i)) for i in player.character.inventory}

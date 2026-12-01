@@ -137,7 +137,8 @@ rerun.ROOT = W
 folder = W / "rec"
 shutil.rmtree(folder, ignore_errors=True)
 kept = ROOT / "data/replay/sessions" / name
-with budget.priced(**rerun.prices_of(json.loads((kept / "meta.json").read_text()))):
+kept_meta = json.loads((kept / "meta.json").read_text())
+with budget.priced(**rerun.prices_of(kept_meta)), rerun.ruling_protocol(kept_meta):
     if name == "stub_short":
         rerun.make_stub_recording(folder, 40)
     else:

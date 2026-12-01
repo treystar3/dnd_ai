@@ -5,7 +5,7 @@ Mixed into WorldScene, so every method can use the scene's state (player, place,
 
 import random
 import re
-from typing import NamedTuple
+from dataclasses import dataclass
 
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
@@ -23,14 +23,20 @@ def key_item_receipt(key):
     return f"{'Quest' if key.kind == 'quest' else 'Key'} item received: {key.name}{meant}. {key.description}"
 
 
-class Stowed(NamedTuple):
+@dataclass(frozen=True)
+class Stowed:
     """(f417) What to_pack did with a thing: the part that went into the pack, and the part left on the ground for want of room."""
     kept: Item | None
     left: Item | None
+    packed_ids: tuple[str, ...] = ()
+
+    def __iter__(self):
+        return iter((self.kept, self.left))
 
     @property
     def stock_ids(self) -> tuple[str, ...]:
-        return tuple(item.uid for item in self if item is not None)
+        packed = self.packed_ids or ((self.kept.uid,) if self.kept else ())
+        return packed + ((self.left.uid,) if self.left else ())
 
     @property
     def custody(self) -> str:
@@ -56,11 +62,18 @@ class InventoryActions:
         """Add to the pack; anything that does not fit is left on the ground here. (f417) It says which, and the turn's record keeps both,
         so no passage pockets what lies on the ground: a night's after-fight passage slid an amulet into a pocket a line after the game
         had left it on the ground, and the player reached for it later and was told it was not there."""
-        leftover = inv.add(self.pack, item, self.pack_slots())
+        # (c182) Reference the stacks that actually received the goods, including a partly filled existing stack.
+        credited = {} if getattr(operation.current(), "purchase_rule", None) else None
+        leftover = inv.add(self.pack, item, self.pack_slots(), credited=credited)
         kept = item if leftover is None else item.model_copy(update={"quantity": item.quantity - leftover.quantity}) \
             if leftover.quantity < item.quantity else None
+        fields = {}
+        if credited:
+            kept = item.model_copy(update={"uid": next(iter(credited)), "quantity": sum(credited.values())})
+            fields = dict(lots=list(credited), quantities=credited)
         if kept is not None:
-            row = ledger.add("gained", item=kept.uid, say=f"{inv.label(kept)} is in the player's pack now.")
+            row = ledger.add("gained", item=kept.uid, **fields,
+                             say=f"{inv.label(kept)} is in the player's pack now.")
             operation.transfer(self.acting, "in", inv.label(kept), row)
         if leftover:
             state = self.store.load_place(self.player.location)
@@ -70,7 +83,7 @@ class InventoryActions:
             ledger.add("left", item=leftover.uid, say=f"{inv.label(leftover)} is LEFT LYING here: there was no room in the player's pack. "
                                                        "Never show it taken, pocketed or carried.")
             operation.transfer(self.acting, "left", inv.label(leftover))
-        return Stowed(kept, leftover)
+        return Stowed(kept, leftover, tuple(credited or ()))
 
     def ground_here(self) -> list[Item]:
         """(f492) What lies here, read and never written: the understanding asks it outside any operation, with the write fence armed (a
@@ -390,6 +403,10 @@ class InventoryActions:
         obj = next((e for e in here if e.ref == bound_ref), None) if bound_ref else objects.find(here, words)
         if obj is None:
             return False
+        if "physical_item" in obj.data:
+            from engine import physical_placement
+            self.refuse_for(self.acting, physical_placement.refusal()["text"], private=True)
+            return True
         good = inv.is_good(obj.name)
         if good and good in inv.GOODS:
             objects.change(self.store, obj, "gone", self.minutes, "taken into the pack")
@@ -859,6 +876,11 @@ class InventoryActions:
                 return
             if self.contract_wanting(intent.item, intent.target) is not None:
                 proof = intent._scoped_gift
+                import config
+                if config.deed_rules_enabled():
+                    from scenes import quest_handover
+                    quest_handover.propose_give(self, intent.target, held, intent.count, proof.contract)
+                    return
                 if (proof.contract and not (R["bind_typed_trades"] and self.market_people_here()) and
                         self.turn_in(intent.target, delivery=proof)):
                     self.on_talk(intent, text, answer_only=True)
@@ -963,6 +985,12 @@ class InventoryActions:
             return False
         q, pays, ready, have = wanted
         if pays and ready:                                    # (f676) to the one who pays: on_talk's turn_in hands it in
+            import config
+            if config.deed_rules_enabled():
+                from scenes import quest_handover
+                held = inv.find(self.player_of(self.acting).character.inventory, intent.item, unambiguous=True)
+                quest_handover.propose_give(self, to, held, intent.count, str(q["id"]))
+                return True
             intent.target = to
             self.on_talk(intent, text)
             return True
@@ -1313,19 +1341,21 @@ class InventoryActions:
 
     def ensure_stock(self, npc) -> None:
         rule = self.world.roles[npc.role].stock
+        if rule:
+            self.store.refresh_merchant_stock(npc)
         if rule and crafting.restock_due(npc, rule, clock.day(self.minutes)):
             crafting.lay_out_stock(npc, rule, self.place.trade_level, clock.day(self.minutes), self.store.meta.seed)
-            if self.store.writable():
-                self.store.save_npc(npc)
-            else:
-                self.store.save_npc_later(npc)            # (f470) read during the understanding, outside any operation: the next operation saves it
+            self.store.save_merchant_restock(npc)
 
-    def stock_here(self, people=None) -> list[tuple]:
+    def stock_here(self, people=None, *, refresh=True) -> list[tuple]:
         """(npc, item, price) for every piece of gear on sale from merchants present (or from `people` among them, f845)."""
         out = []
         for n in (self.present if people is None else people):   # (f418) priced as everything else is (scenes/shop_actions.py price_of)
             if self.world.roles[n.role].stock:
-                self.ensure_stock(n)
+                if refresh:
+                    self.ensure_stock(n)
+                else:
+                    n = self.store.load_npc(n.id)    # (c182) Read the published shelf without generating a new one during consent.
                 out += [(n, i, self.price_of(items.price(i) * self.stock_multiplier(n, i), n)) for i in crafting.stock_items(n)]
             if self.world.roles[n.role].relics:
                 town = property_rules.town_of(self.world, self.player.location)

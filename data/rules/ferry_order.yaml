@@ -1,0 +1,60 @@
+# (c200) The experimental ferry lies within a single local landing.
+place: parth
+ref: ferry:parth
+name: ferry
+lit_after_dark: false
+hold_minutes: 30
+passenger_slots: 12
+hands: 2
+rope_hands: 1
+tackle_hands: 2
+notes:
+  held: You hold the ferry rope.
+  armed: You hold the rope. The release is armed.
+  amended: You keep hold of the rope and change the release order.
+  cancelled: You cancel the release order and keep hold of the rope.
+  released: You let go of the ferry rope.
+  released_on_admission: The passenger is already aboard. You let go of the rope.
+  condition_false: The passenger is ashore. You keep hold of the rope without a standing release.
+  boarded: You step aboard the ferry.
+  left: You step ashore.
+  launched: You push the ferry out from its berth.
+  moored: You bring the ferry back alongside the berth.
+  tackle_raised: You raise the cargo tackle with both hands.
+  already_raised: The tackle is already raised.
+  hands_occupied: You need both hands free to raise the cargo tackle.
+  hand_unavailable: You need a free hand to take the rope.
+  tethered: The taut rope holds the ferry at the berth.
+  wrong_actor: That choice belongs to another person.
+  out_of_reach: The ferry is out of reach.
+  unavailable: That action is unavailable here.
+  order_changed: The release order has changed since that choice was made.
+  no_order: You have no standing release to change.
+  not_holding: You have no hold on the rope.
+  already_holding: You are already holding the rope.
+  held_elsewhere: The rope is already in use.
+  target_changed: You can no longer identify that passenger here.
+  observation_unavailable: You cannot arrange to let go only after personally seeing the boarding.
+  already_aboard: You are already aboard.
+  ashore: You must be aboard to do that.
+  away_from_berth: The ferry is away from the berth.
+  already_berthed: The ferry is already alongside.
+  aboard_holding: Let go of the shore rope before boarding.
+  aboard_cannot_hold: The shore rope must be held from the berth.
+  ferry_full: The ferry has no room for another passenger.
+  other_hold: You are holding a rope at another berth.
+  observed: You inspect the ferry.
+  berthed: The ferry lies alongside the berth.
+  away: The ferry is out on the water.
+  rope_held: The shore rope is taut.
+  rope_free: The shore rope hangs free.
+  aboard_self: You are aboard.
+  raised: The tackle is raised.
+  lowered: The tackle is lowered.
+  deadline: "You can hold on until minute {minute}."
+  order_until_aboard: "You will let go when {name} is aboard."
+  order_next_board: "You will let go the next time {name} boards."
+  order_observe_board: "You will let go when you see {name} board."
+  fulfilled: Your release order has taken effect.
+  expired: Your grip lapsed when its time ran out.
+  interrupted: Leaving the berth ended your hold.

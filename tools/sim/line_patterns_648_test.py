@@ -122,7 +122,7 @@ CENSUS = {
     "engine/objects.py": 1, "engine/orenna.py": 1, "engine/partings.py": 2,
     "engine/party_director.py": 1, "engine/property.py": 0, "engine/questions.py": 1,
     "engine/severity.py": 3, "engine/situation_parts.py": 2, "engine/taming.py": 2,
-    "engine/world_improv.py": 7, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
+    "engine/world_improv.py": 4, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 15, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
     "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 4,
@@ -132,19 +132,42 @@ CENSUS = {
     "scenes/trial_actions.py": 5, "scenes/world.py": 35,  # (c108) Every ability checks its written name in one place.
 }
 RAISED = {                 # {file: (how many more, "fNNN: the guard it adds over the line, and why")}
+    "scenes/field_actions.py": (2, "c202: verify an affirmative cast and the actual recipient in the submitted words "
+                                    "before resolving competing remains or charging the spell"),
+    "scenes/quest_site.py": (1, "c202: bypass a time-cost offer only for an entire unqualified instruction to search the site"),
+    "engine/act.py": (1, "c201: a separately quoted, already bound utterance can survive a failed physical act without granting its proposed consequences"),
+    "engine/act_object_scope.py": (2, "c201: distinguish the authorized patient's clause from a tool, landmark or qualified proposal before changing a portable object"),
+    "engine/act_outcome.py": (7, "c201: bind the actor's present personal act or separately addressed utterance to its original clause and listener before confirming it"),
+    "scenes/placement_reading.py": (3, "c201: bind verbatim actor and spatial evidence and the intended consequence before a placement, retrieval or closure change"),
+    "scenes/support_inference.py": (2, "c199: withhold work phrased as a question; bind the whole independent command "
+                                      "when a physical reading cannot confirm which action owns the line"),
+    "scenes/support_terms.py": (1, "c199: require each source clause at its own consecutive occurrence so a condition or "
+                                  "independent action cannot disappear before a support rule spends material"),
+    "scenes/spoken_commitment.py": (2, "c191: identify work and gaming mentions in the submitted words before checking "
+                                      "whether the actor actually undertakes either deed or asks the listener about it"),
+    "engine/improv_material.py": (14, "c187: verify the reader's literal custody and tool spans, the grammatical owner of the "
+                                    "object and any remaining qualifications before using a held item or admitting a scene trifle"),
     "engine/interpreter_context.py": (2, "c160: compare proposed words with the acting character's current and earlier text to decide when to ask the reader again"),
     "scenes/investigation.py": (6, "c158: verify attribution and explicit recipients before delivery and when retaining words; "
                                   "c162: inspect address frames and references to an ongoing partner without treating quoted names as listeners"),
     "scenes/physical_request.py": (2, "c162: bind verbatim physical requirements to their positions and verify complete source coverage "
                                        "before a proposed adjustment can alter an object"),
     "scenes/object_inspection.py": (1, "c162: match a noun-phrase reply only to the alternatives saved for this actor"),
-    "scenes/part_actions.py": (1, "c164: verify that a proposed object reference or quoted question occurs in the player's "
-                                 "submission before binding it to the last inspected object"),
+    "scenes/part_actions.py": (2, "c164: verify a proposed object reference or quoted question against the original submission; "
+                                 "c189: tokenize the observer's words to bind only facts in the public setting"),
     "scenes/agreement_reader.py": (5, "c156: align the model's verbatim clauses with the complete original input, including "
                                      "outer quotation marks, two adjacent actions and a neutral conjunction between them"),
-    "engine/typed_trade.py": (7, "c132: bind the gift or listed purchase; c129: distinguish a separate deed from a condition on the exchange"),
+    "engine/typed_trade.py": (16, "c132: bind the gift or listed purchase; c129: distinguish a separate deed from a condition on the exchange; "
+                              "c182: reuse the nine existing whole-order form checks on the original submission before a listed buy can settle"),
+    "scenes/purchase_declaration.py": (5, "c182: ground the lot and trailing total, verify the quoted question and order, "
+                                         "and keep an unbound priced tender from purchasing an unrelated listing"),
+    "scenes/local_journey.py": (1, "c183: bind the proposed destination words to a distinct neighboring place"),
+    "scenes/purchase_terms.py": (1, "c182: reject literal role markers so a customer cannot type an engine-grounded payer, seller or lot"),
+    "scenes/trade_narration.py": (1, "c182: reuse the full coin-amount check on the player's cited terms before comparing the total; "
+                                    "an amount alone cannot authorize a purchase"),
     "scenes/work_barter.py": (8, "c130: check who the worker addresses and distinguish acceptance, questions and independent labor before settling a wage"),
-    "scenes/typed_market.py": (2, "c132: disambiguate an explicitly named seller; c148: the whole question must concern the current booking's expiry"),
+    "scenes/typed_market.py": (3, "c132: disambiguate an explicitly named seller; c148: the whole question must concern the current booking's expiry; "
+                                  "c182: an amount in the customer's words identifies a price-sensitive reply even when the seller omits the coin unit"),
     "engine/arrival_people.py": (1, "c150: the addressee's observed activity can supply the referent of a question about it"),
     "engine/markers.py": (17, "c151: distinguish commitment from a proposed placement, and qualify marker inspection by name and ownership"),
     "engine/wages.py": (1, "c101: the words of the offered task matched against what the character undertakes"),
@@ -187,7 +210,7 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                   "the room taken before it; f716: a line in the wilds that asks to make camp, and does not say no to one, "
                                   "read once for the camp made first"),
     "engine/candidates.py": (1, "f713: whether a line after a question points back at it ('I go there', 'the far one'), read once to keep an answer with its question"),
-    "scenes/road_actions.py": (1, "f709: where a way out says it goes (after to / toward / for / at), read once for a thing kept on its road"),
+    "scenes/road_actions.py": (2, "f709: read where a road leads; c201: bind help to the named beneficiary and their stated need before paying"),
     "scenes/guild_actions.py": (1, "f691: the listener a hand-in's line names by name, kept as the one handed to (else the one who pays)"),
     "scenes/combat_scene.py": (6, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
                                   "the player's words name, kept as the target"),

@@ -232,7 +232,7 @@ def budget_problems(B: dict | None = None, found: dict | None = None) -> list[st
     if all(isinstance(B.get(k), (int, float)) for k in ("limit_seconds", "margin_seconds", "floor_seconds")):
         need(B["floor_seconds"] + B["margin_seconds"] < B["limit_seconds"], "budget.yaml: the floor and the margin must leave room under the limit")
     R = B.get("retention") or {}
-    for k in ("operations", "deferred_turns", "input_outcomes", "input_outcome_days"):
+    for k in ("operations", "deferred_turns", "input_outcomes", "input_outcome_days", "contract_pages", "contract_offer_minutes"):
         need(isinstance(R.get(k), int) and not isinstance(R.get(k), bool) and R[k] > 0, f"budget.yaml retention.{k}: needs a whole number above 0")
     T = B.get("tasks")
     if not isinstance(T, dict) or not T:
@@ -440,12 +440,12 @@ def priced_on_problems(C: dict | None = None, profile: dict | None = None) -> li
 def grammar_problems() -> list[str]:
     """(f527) Every contract's schema converts to the grammar llama-server is sent (llm/gbnf.py), the many-reply ones built at run time
     included: a schema outside the converter's subset (a string pattern, say) is named here, before a call could be refused for it."""
-    from llm import contracts, gbnf
+    from llm import action_reading, contracts, gbnf
     from pydantic import BaseModel
     bad: list[str] = []
     classes = [o for o in vars(contracts).values() if isinstance(o, type) and issubclass(o, BaseModel) and o is not BaseModel
                and o.__module__ == contracts.__name__]
-    items = [(c.__name__, c) for c in classes] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
+    items = [(c.__name__, c) for c in [*classes, action_reading.ContractReading]] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
                                                   ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True)),
                                                   ("NPCReply(no note)", contracts.reply_contract(False, noted=False)),      # (f808)
                                                   ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False))]
@@ -568,12 +568,19 @@ def check() -> list[str]:
             bad.append(msg)
 
     # (c125) A heard remark or its absence must have viewer-safe wording on the trial camp route.
-    camp_words = _load("data/rules/arcs.yaml")["camp_approach"].get("observation")
+    arc_rules = _load("data/rules/arcs.yaml")
+    camp_words = arc_rules["camp_approach"].get("observation")
     for name in ("voice", "unclear_words", "distant_words", "close", "distant", "watching", "asleep", "awake",
                  "wary", "alarm", "withdraw"):
         line = camp_words.get(name) if isinstance(camp_words, dict) else None
         need(isinstance(line, str) and line.strip() and not DASHED.search(line),
              f"arcs.yaml camp_approach.observation.{name}: needs a line of story text")
+
+    # (c202) Each site can expose a public landmark without revealing its private clue.
+    for template in [arc_rules["template_defaults"], *_load("data/world/arcs.yaml")]:
+        landmark = template.get("site_landmark", arc_rules["template_defaults"].get("site_landmark"))
+        need(isinstance(landmark, str) and landmark.strip() and not DASHED.search(landmark),
+             f"arcs.yaml {template.get('id', 'template_defaults')}.site_landmark: needs public story text")
 
     # (c111) A rejected hunting passage must always have a renderable account of the encounter.
     from string import Formatter
@@ -764,6 +771,18 @@ def check() -> list[str]:
     from llm.contracts import WorldEffect as _WE
     import typing as _ty
     _pl = {p_["id"] for p_ in _load("data/world/places.yaml")}
+    from engine import shared_support
+    from scenes import support_actions
+    bad.extend(shared_support.problems(_load("data/rules/shared_support.yaml"), {row["id"] for row in _load("data/world/roads.yaml")}, _pl))
+    bad.extend(support_actions.problems())
+    from engine import ferry_order, folio_seal, physical_placement
+    from scenes import declaration_play
+    from scenes import placement_pilot
+    bad.extend(placement_pilot.problems(_pl))
+    bad.extend(ferry_order.problems(ferry_order.RULES))
+    bad.extend(folio_seal.problems())
+    bad.extend(physical_placement.problems())
+    bad.extend(declaration_play.problems())
     _cr = {c_["id"] for c_ in _load("data/world/bestiary.yaml")}
     for p_ in _th.problems({pr["id"]: pr for pr in _load("data/world/pressures.yaml")}, _ty.get_args(_WE.model_fields["kind"].annotation), _pl, _cr):
         need(False, p_)
@@ -1189,6 +1208,8 @@ def check() -> list[str]:
     bad += statehash.wording_problems()                                # (f718) the list of what is wording, held to the tree
     bad += gate_problems()                                             # (f719) the live gate's floors, and its last measure's shape
     bad += grammar_problems()                                          # (f527) every contract has its grammar
+    from engine import contract_limits
+    bad += contract_limits.problems()
     from llm import runtime as _runtime
     bad += _runtime.runtime_problems()                                 # (f522) the server's settings hold what the game sends
     from llm import launch as _launch
@@ -1792,6 +1813,7 @@ def reader_number_problems() -> list[str]:
                 bad.append(f"{path}.{name}: needs {sorted(fields)}")
     check_receipts("inventory.yaml trade_receipts", inventory.get("trade_receipts"), {
         "purchase": {"seller", "amount", "item"}, "bid": {"seller", "amount", "item"},
+        "purchase_choice": {"seller", "item", "price"},
         "room_until": {"until"}, "room_ended": {"until"}, "room_answer": {"until", "remaining"}, "already_booked": {"until"},
         "quote": {"seller", "amount", "item"}, "coverage": {"item"}, "excludes": {"item"}, "unsettled": {"parties"},
         "unaffordable": {"item", "price", "balance"}})
@@ -1800,8 +1822,9 @@ def reader_number_problems() -> list[str]:
         "offer": work_terms, "counter": work_terms, "completed": work_terms,
         "no_agreement": {"seller", "reward"}, "no_employer": set(), "declined": {"seller", "reward"}, "conditional": {"reward"},
         "room": {"until"}, "pack": set(), "ground": set(), "meal": set(), "drink": set(), "ambiguous": set()})
-    if not isinstance(inventory.get("bind_shop_clicks"), bool):
-        bad.append("inventory.yaml bind_shop_clicks: expected true or false")
+    for switch in ("bind_shop_clicks", "verify_purchase_authority"):
+        if not isinstance(inventory.get(switch), bool):
+            bad.append(f"inventory.yaml {switch}: expected true or false")
     if not whole(inventory.get("most_at_once")):
         bad.append("inventory.yaml most_at_once: the most of a thing bought at once, a whole number")
     if not whole((_load("data/rules/guild.yaml") or {}).get("request_count_most")):

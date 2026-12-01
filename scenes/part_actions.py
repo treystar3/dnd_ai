@@ -699,7 +699,10 @@ class PartActions:
         if same_place and at is not None:
             return
         entry = features.entry_of(self, place_id)
-        self.player.spot = entry.ref if entry is not None else ""
+        from engine import deed_marks
+        state = self.player_of(self.acting)
+        deed_marks.arrived(state, entry, "")
+        state.spot = entry.ref if entry is not None else ""
         from engine import party
         party.rejoin_at_station(self.player_of(self.acting))
 
@@ -745,8 +748,14 @@ class PartActions:
         return True
 
     def go_to_part(self, e, text: str) -> None:
+        import config
+        origin = self.player_of(self.acting).spot if config.deed_rules_enabled() else ""
         arrival = self.walk_to_part(e)
         if arrival:
+            if config.deed_rules_enabled():
+                from scenes import deed_first
+                if deed_first.arrival(self, origin, e, text):
+                    return
             if self.__dict__.get("_following"):
                 self.buffering = True                             # (c104) arrival and what the signs reveal share the line's passage
             else:
@@ -767,8 +776,9 @@ class PartActions:
         return f"The player walks a short way within {self.place.name}, to {e.name}: {e.data.get('what', '')} {sign}"
 
     def reach_part(self, e):
-        from engine import entities, party
+        from engine import deed_marks, entities, party
         state = self.player_of(self.acting)
+        deed_marks.arrived(state, e, state.spot)
         state.spot = e.ref
         party.rejoin_at_station(state)
         first = e.state in ("unseen", "known")

@@ -9,7 +9,7 @@ import yaml
 from core import yamlio
 from pydantic import BaseModel
 
-from core.models import Character, ModifierTarget, Trigger
+from core.models import Character, Companion, ModifierTarget, Trigger
 from core.rules import ATTRIBUTES
 
 RULES_PATH = Path(__file__).resolve().parent.parent / "data" / "rules" / "pools.yaml"
@@ -177,7 +177,7 @@ def recover(c: Character, minutes: int, in_combat: bool = False, conditions: set
         setattr(c, pool, min(float(top), current(c, pool) + gained))
 
 
-def mechanic(c: Character, mechanic_id: str) -> float | None:
+def mechanic(c: Character, mechanic_id: str, *, companions: list[Companion] | None = None) -> float | None:
     """Total value of a passive mechanic the character has, or None if they don't have it."""
     found = [p.value for p in c.passives if p.mechanic == mechanic_id]
     from engine import items
@@ -186,7 +186,8 @@ def mechanic(c: Character, mechanic_id: str) -> float | None:
         if le and le.world == mechanic_id:
             found.append(le.value)
         found += [v for k, v in ((item.trait or {}).get("world") or {}).items() if k == mechanic_id]
-    found += [comp.perks[mechanic_id] for comp in c.companions if mechanic_id in comp.perks]
+    animals = c.companions if companions is None else companions
+    found += [comp.perks[mechanic_id] for comp in animals if mechanic_id in comp.perks]
     from engine import sets
     if mechanic_id in sets.world(c.equipment):
         found.append(sets.world(c.equipment)[mechanic_id])

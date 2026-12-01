@@ -1,0 +1,31 @@
+# (c198) The road position, material affordances and costs of the opt-in crossing.
+site:
+  ref: support:kings_road_crossing
+  name: damaged crossing
+  aliases: [crossing, support]
+  road: kings_road
+  fraction: 0.5
+  near: support_kings_road_parth_bank
+  far: support_kings_road_willowmead_bank
+  near_name: Parth bank
+  far_name: Willowmead bank
+  blocked: The crossing cannot support this load.
+travel:
+  crossed: "You cross from {origin} to {destination}."
+  stayed: "You stay at {place}."
+  loaded_cart: "Your {carrier} is with you at {place}, holding {cargo}."
+  empty_cart: "Your empty {carrier} is with you at {place}."
+  pack: "You are carrying {cargo}."
+initial: closed
+heavy_goods: [grain]
+carrier_name: handcart
+carrier_slots: 4
+inspect_minutes: 2
+work_minutes: 10
+check: strength
+material_tags:
+  rope: binding
+  sawn_planks: brace
+recipes:
+  binding: {units: 1, partial: light, success: light}
+  brace: {units: 1, partial: light, success: laden}

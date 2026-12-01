@@ -141,7 +141,3 @@ def lay_out_stock(npc, stock_rule: dict, trade_level: tuple[int, int], day: int,
 
 def stock_items(npc) -> list[Item]:
     return [Item.model_validate(i) for i in npc.stock]
-
-
-def remove_from_stock(npc, uid: str) -> None:
-    npc.stock = [i for i in npc.stock if i["uid"] != uid]

@@ -71,6 +71,8 @@ For Codex on this branch, the following rules take precedence over the numbering
   agents may have uncommitted work in this folder: if you are asked to change code, work on your own branch or git worktree.
 - **Never write to saves/ or logs/** (the owner's own games). Tests use scratch folders: set MERAVIA_SAVES and MERAVIA_LOGS to a
   temporary folder for anything that opens a campaign. Never edit data/measured/ by hand.
+- **Save compatibility during early development.** Until the owner requests support for earlier versions, design changes may
+  use a fresh campaign. Check reopening, interrupted actions and retries on campaigns created by the build under test.
 - **Never start the model server** (llama-server): the graphics card is shared with the owner's game.
 - **Infrastructure over patches:** fix the class of fault, never one scenario (a special case, a prompt line, a corpus entry so a
   measure passes), and test it on a case other than the one that found it.

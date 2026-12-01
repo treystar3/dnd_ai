@@ -33,6 +33,7 @@ deed:
   yield: answer
   sale_buyer: [command, deed]
   wait_long: [command, deed]
+  site_investigation: [command, deed]
   wait_hours: [command, deed]
   coin_for: [command, deed]
 # (f846) The words a bare command opens on, one list read through one test (engine/questions.py command), not followed by a comma

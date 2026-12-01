@@ -19,6 +19,7 @@ from enum import Enum
 
 from character import creation
 from core.models import Attributes, Character
+from core.typed import help_question
 from engine import stats
 from llm.contracts import GoddessLine, PlayerTurn
 from llm.gateway import LLMError, generate
@@ -90,6 +91,19 @@ class ThresholdScene:
         self.session = session                             # (f453) the campaign being made, which waits for the call below if the player leaves
         self.skip_first = False                            # (f855) the first contract skipped, for the one character being made (main.py carries it)
 
+    def read_creation_choice(self) -> str:
+        from ui import help_reference
+        while True:
+            text = console.ask(menu=True)
+            question = help_question(text)
+            if question is None:
+                return text
+            answer = help_reference.answer(question)
+            if self.drawn:
+                self.show(note=answer)
+            else:
+                console.show_help(answer)
+
     def run(self) -> Character | None:
         """The character made, or None when the player goes back to the main menu (#menu) before it is finished."""
         if not self.who():
@@ -97,7 +111,7 @@ class ThresholdScene:
         self.opening()
         self.show()
         while self.step != Step.DONE:
-            text = console.ask(menu=True)
+            text = self.read_creation_choice()
             from llm import audit
             audit.note_turn(-1, f"(creation) {text}")      # the Threshold's calls, filed under what the player answered (f314)
             if text.lower() in {"quit", "exit", "/quit", "/exit"}:
@@ -144,7 +158,7 @@ class ThresholdScene:
             console.note("Who were you? Your people: " + ", ".join(p["name"] for p in page["peoples"]) + ". Say which, whether others say "
                          "he, she or they, and how you look (build, age, hair, anything else). Or press Enter to be surprised.")
         while True:
-            text = console.ask(menu=True)
+            text = self.read_creation_choice()
             if text.lower() in {"quit", "exit", "/quit", "/exit"}:
                 console.out("\nYou leave the Threshold. No character was saved. Start the game again to begin.")
                 raise SystemExit(0)

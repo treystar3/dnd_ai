@@ -139,7 +139,8 @@ try:
 finally:
     checks.roll = real_roll
 event = told_events[-1] if told_events else ""
-check("the narrator is told the ruling's success without the coins it claimed", "WORKS" in event and "clink" not in event and "Heads turn" in event,
+check("the narrator gets the performance, with neither invented coins nor invented listeners (c201)",
+      "play a song WORKS" in event and "clink" not in event and "Heads turn" not in event,
       event[:300])
 
 # ---- a gift is decided before any coin moves

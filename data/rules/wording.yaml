@@ -17,6 +17,8 @@ wording:
   rules/failures.yaml: ["**"]          # what stood when a passage could not be written (engine/failures.py)
   rules/launch.yaml: ["**"]            # the load screen (llm/launch.py)
   rules/stay.yaml: [lines]             # who comes and goes while the player stays (engine/stay.py)
+  rules/shared_support.yaml: [site.blocked, travel]  # (c198) A change of wording cannot change the weight the support can carry.
+  rules/support_actions.yaml: [capacity, result, cost]
   rules/questions.yaml: [dropped]      # a question let go (engine/questions.py)
   rules/voice.yaml: [frame_stand_in, no_words, observation_answers.wording, observation_speech]
   rules/arcs.yaml: [camp_approach.observation]

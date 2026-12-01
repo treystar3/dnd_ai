@@ -34,6 +34,8 @@ class ShopOffer(NamedTuple):
     seller: str
     key: str
     price: int
+    quote_ref: str = ""
+    quantity: int = 1
 
 
 class ShopActions:
@@ -226,7 +228,8 @@ class ShopActions:
         none = st.kept is None
         return f"They have {what}, but no room to carry {'them' if none else 'all of them'}: {'they are' if none else 'the rest is'} set down here."
 
-    def buy_ware(self, seller, ware, text: str = "", quiet: bool = False, count: int = 1, *, displayed_price: int | None = None) -> bool:
+    def buy_ware(self, seller, ware, text: str = "", quiet: bool = False, count: int = 1, *, displayed_price: int | None = None,
+                 promised=None) -> bool:
         """Pay for a seller's listed ware (food, rooms, materials, goods), `count` of it (f646). ware is the unpriced listing."""
         c = self.player.character
         n = held = max(1, int(count))                         # (f646) held: how many of them come out of what the seller holds
@@ -244,7 +247,10 @@ class ShopActions:
             else:
                 console.action_result("You already have a room here until mid-morning tomorrow. No charge.")
             return True
-        ware = self.quote_ware(seller, ware, announce=displayed_price in (None, 0))
+        if promised is not None and (promised.actor, promised.place, promised.seller, promised.kind, promised.key,
+                                     promised.count) != (self.acting, customer.location, seller.id, "ware", ware.id, n):
+            return False
+        ware = self.quote_ware(seller, ware, announce=promised is None and displayed_price in (None, 0))
         if n > 1:                                             # (f646) a count asked for is kept whole, or refused in a line
             total = ware.price * n
             if ware.id.startswith("stock:"):                  # what they hold first; the rest from their trade's own list, at its price
@@ -256,11 +262,17 @@ class ShopActions:
                 held = min(have, n)
                 if held < n:
                     total = ware.price * held + self.quote_ware(seller, trade).price * (n - held)
+            if promised is not None:
+                total = promised.total
             if c.coins < total:
                 self.refuse(f"{cap_first(self.ware_several(ware, n))} come to {money.words(total)}, and you have {money.words(c.coins)}.")
                 return False
             ware = ware.model_copy(update={"price": total, "name": self.ware_several(ware, n)})
+        elif promised is not None:
+            ware = ware.model_copy(update={"price": promised.total})
         if displayed_price is not None and ware.price != displayed_price:
+            if R["verify_purchase_authority"]:
+                self.refuse_for(self.acting, self.STALE_OFFER, needed_by_rest=False, shown=False, private=True)
             console.action_result(self.STALE_OFFER)
             return False
         offered = getattr(self, "_coin_ceiling", None)
@@ -269,9 +281,11 @@ class ShopActions:
                         "and your coin stays in your purse.")
             return False
         if c.coins < ware.price:
+            reason = f"You can't afford {ware.name} ({money.fmt(ware.price)}). Purse: {money.fmt(c.coins)}"
+            self.refuse_for(self.acting, reason, needed_by_rest=False, shown=False, private=True)
             if quiet:
-                console.action_result(f"You can't afford {ware.name} ({money.fmt(ware.price)}). Purse: {money.fmt(c.coins)}")
-            elif R["bind_typed_trades"]:
+                console.action_result(reason)
+            elif R["bind_typed_trades"] or R.get("verify_purchase_authority"):
                 self.narrate(trade_narration.unaffordable(seller.label(self.acting), ware.name, ware.price, c.coins), text)
                 self.halted = True
             else:
@@ -279,16 +293,27 @@ class ShopActions:
                              f"but they only have {money.words(c.coins)}. Show the awkward moment.", text)
                 self.halted = True
             return False
+        lot = rule = None
+        if R.get("verify_purchase_authority") and ware.kind in ("item", "material") and ware.item:
+            from engine import purchase_writes
+            lot = self.ware_lot(ware, n)
+            rule = purchase_writes.enroll(self, seller, ware.id, ware.name, ware.price, lot,
+                                   held=held if ware.id.startswith("stock:") else 0)
         self.use_barter()                                    # (f418) the price it bought was the bargained one
-        effect, stowed = self.fulfill_ware(self.acting, seller, ware, n, held)
+        effect, stowed = self.fulfill_ware(self.acting, seller, ware, n, held, lot=lot)
         from engine.domain_events import Traded
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(seller.id,), npc=seller.id, name=seller.label(self.acting),
                            item=ware.name, coins=ware.price, bought=True), seller)
         from engine import purse                        # (f417) settled: what the seller says after it, and the passage, read it; (f802) one purse
         paid = -purse.move(c, -ware.price, "price", to=seller.id, say=f"The player has paid {seller.label(self.acting)} for {ware.name}; it is settled.",
                            facts={"who": seller.label(self.acting), "amount": money.fmt(ware.price), "what": ware.name})
+        if rule:
+            rule.check_delivery(stowed, paid)
         self.store.save_player(self.player)
-        console.ledger(f"Paid {money.fmt(ware.price)} for {ware.name}. Purse: {money.fmt(c.coins)}")
+        paid_line = f"Paid {money.fmt(ware.price)} for {ware.name}. Purse: {money.fmt(c.coins)}"
+        console.ledger(paid_line)
+        if rule and quiet:
+            rule.page = {"type": "ledger", "text": console.as_shown("ledger", paid_line)}
         console.action_result(facts={"bought": ware.id, "quantity": n, "paid": paid, "seller": seller.id})
         if quiet:
             if ware.kind == "room":
@@ -296,7 +321,8 @@ class ShopActions:
                              else "A room upstairs is yours until mid-morning tomorrow.")
             elif ware.kind in ("meal", "drink"):
                 console.note("You eat, and feel better for it." if ware.kind == "meal" else "You drink.")   # (f712) the player's, not the narrator's
-        elif R["bind_typed_trades"]:
+        elif R["bind_typed_trades"] or rule is not None:
+            # (c197) Narrate the verified delivery and actual debit through the same trade contract.
             self.narrate(trade_narration.purchase(seller.label(self.acting), ware.name, paid, effect,
                                                   stock_ids=stowed.stock_ids if stowed else (),
                                                   custody=stowed.custody if stowed else ware.kind,
@@ -307,7 +333,13 @@ class ShopActions:
                          f"hands. {effect} Describe the exchange.", text)
         return True
 
-    def fulfill_ware(self, actor_id, seller, ware, n, held):
+    @staticmethod
+    def ware_lot(ware, count):
+        if ware.kind == "material":
+            return items.make_raw(ware.item).model_copy(update={"quantity": count})
+        return inv.make_good(ware.item, count)
+
+    def fulfill_ware(self, actor_id, seller, ware, n, held, *, lot=None):
         """(c130) A ware earned by labor has the same stock, custody or service as one bought with coin."""
         customer = self.player_of(actor_id)
         c = customer.character
@@ -319,14 +351,14 @@ class ShopActions:
             customer.room, customer.room_until = customer.location, nights_end
             effect = "They are shown a small room upstairs that is theirs until mid-morning tomorrow."
         elif ware.kind == "material" and ware.item:
-            st = self.to_pack(items.make_raw(ware.item).model_copy(update={"quantity": n}))
+            st = self.to_pack(lot or self.ware_lot(ware, n))
             effect = (f"They take {ware.name}." if st.left is None
                       else f"They have {ware.name}, but no room to carry it: it is set down here." if n == 1 else self.set_down(st, ware.name))
         elif ware.kind == "item" and ware.item:
             if ware.id.startswith("stock:"):                          # (f545) from what they hold: that many fewer, until it is gone
                 from engine import situation_parts
                 situation_parts.take_stock(self.store, seller.id, ware.item, held, self.minutes, "sold_out")
-            st = self.to_pack(inv.make_good(ware.item, n))           # (f417) a full pack: it is bought, and set down here, not pocketed
+            st = self.to_pack(lot or self.ware_lot(ware, n))           # (f417) a full pack: it is bought, and set down here, not pocketed
             what = inv.GOODS[ware.item].name if n == 1 else ware.name
             effect = (f"They put {what} in their pack." if st.left is None
                       else f"They have {what}, but no room in their pack for it: it is set down here." if n == 1 else self.set_down(st, what))
@@ -348,9 +380,11 @@ class ShopActions:
         """Buy a piece of gear (or a relic) from a merchant's stock at the quoted price."""
         c = self.player.character
         if c.coins < price:
+            reason = f"You can't afford {item.name} ({money.fmt(price)}). Purse: {money.fmt(c.coins)}"
+            self.refuse_for(self.acting, reason, needed_by_rest=False, shown=False, private=True)
             if quiet:
-                console.action_result(f"You can't afford {item.name} ({money.fmt(price)}). Purse: {money.fmt(c.coins)}")
-            elif R["bind_typed_trades"]:
+                console.action_result(reason)
+            elif R["bind_typed_trades"] or R.get("verify_purchase_authority"):
                 self.narrate(trade_narration.unaffordable(npc.label(self.acting), item.name, price, c.coins), text)
                 self.halted = True
             else:
@@ -358,11 +392,20 @@ class ShopActions:
                              f"only have {money.words(c.coins)}. Show the moment.", text)
                 self.halted = True
             return False
-        self.use_barter()
+        rule = None
+        if R.get("verify_purchase_authority"):
+            from engine import purchase_writes
+            rule = purchase_writes.enroll(self, npc, item.uid, item.name, price, item, gear=True)
         if item.uid.startswith("relic_"):
             self.player.relics_bought.append(item.uid[len("relic_"):])
         else:
-            crafting.remove_from_stock(npc, item.uid)
+            item = self.store.take_merchant_stock(npc, item.uid)
+            if item is None:
+                self.refuse_for(self.acting, self.STALE_OFFER, needed_by_rest=False, shown=not quiet, private=True)
+                if quiet:
+                    console.action_result(self.STALE_OFFER)
+                return False
+        self.use_barter()
         from engine.domain_events import Traded
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(self.acting),
                            item=item.name, coins=price, bought=True), npc)
@@ -370,13 +413,18 @@ class ShopActions:
         from engine import purse                                                                        # (f802) one purse
         paid = -purse.move(c, -price, "price", to=npc.id, say=f"The player has bought {item.name} from {npc.label(self.acting)}; it is settled.",
                            facts={"who": npc.label(self.acting), "amount": money.fmt(price), "what": item.name})
+        if rule:
+            rule.check_delivery(st, paid)
         self.store.save_player(self.player)
         console.action_result(f"Bought {quality_name(item)} (lv {item.item_level}) for {money.fmt(price)}. "
                               f"Purse: {money.fmt(c.coins)}", facts={"bought": item.uid, "quantity": 1, "paid": price, "seller": npc.id})
+        if rule and quiet:
+            from engine import operation
+            rule.page = {"type": "note", "text": operation.current().result_note}
         if item.uid.startswith("relic_"):
             self.weight_hint = "major"
         if not quiet:
-            if R["bind_typed_trades"]:
+            if R["bind_typed_trades"] or rule is not None:
                 effect = "Their pack is full: it is set down here, not carried." if st.left is not None else "They put it in their pack."
                 self.narrate(trade_narration.purchase(npc.label(self.acting), item.name, paid, effect,
                                                       stock_ids=st.stock_ids, custody=st.custody), text)
@@ -540,7 +588,23 @@ class ShopActions:
                               "price": price, "price_text": money.fmt(price), "price_short": money.short(price), "afford": c.coins >= price, "note": note})
             sellers.append({"id": n.id, "name": n.label(self.acting), "wares": lines,
                             "buys": [b for b in role.buys if b != "any"] or (["anything"] if "any" in role.buys else [])})
-        if R["bind_shop_clicks"]:
+        if R["verify_purchase_authority"]:
+            from scenes import typed_market
+            shelves = {seller["id"]: seller for seller in sellers}
+            listings, goods = typed_market.catalog(self, self.acting, refresh=False)
+            for entry, quote in typed_market.binding_offers(self, self.acting, listings):
+                shelf = shelves.get(quote.seller)
+                if not shelf:
+                    continue
+                row = next((w for w in shelf["wares"] if (w["kind"], w["key"]) == (quote.kind, quote.key)), None)
+                if row is None:
+                    continue
+                seller_name, label = typed_market.names(self, quote, goods)
+                detail = trade_narration.seller_quote(seller_name, label, quote.total).public
+                shelf["wares"].append({**row, "name": label, "detail": detail, "quote_ref": entry.ref, "quantity": quote.count,
+                                       "price": quote.total, "price_text": money.fmt(quote.total),
+                                       "price_short": money.short(quote.total), "afford": c.coins >= quote.total})
+        if R["bind_shop_clicks"] or R["verify_purchase_authority"]:
             self.bind_shop_offers(self.acting, sellers)
         sell = []
         present = [n for n in self.present if regard.of(n, self.acting).met]     # (f480)
@@ -566,8 +630,11 @@ class ShopActions:
         self._shop_offers[buyer] = offers
         for seller in sellers:
             for row in seller["wares"]:
-                terms = ShopOffer(buyer, place, row["kind"], seller["id"], row["key"], row["price"])
-                reference = hashlib.sha256(json.dumps((origin, terms)).encode()).hexdigest()
+                terms = ShopOffer(buyer, place, row["kind"], seller["id"], row["key"], row["price"],
+                                  row.get("quote_ref", ""), row.get("quantity", 1))
+                # (c182) Unquoted selections retain their identity in prior recordings.
+                identity = terms if terms.quote_ref else terms[:6]
+                reference = hashlib.sha256(json.dumps((origin, identity)).encode()).hexdigest()
                 cmd = f"#shopbuy offer {reference}"
                 offers[cmd] = terms
                 row["buy_command"] = cmd
@@ -584,17 +651,19 @@ class ShopActions:
         if buyer != self.acting:
             return False
         displayed_price = None
-        if R["bind_shop_clicks"]:
+        if R["bind_shop_clicks"] or R["verify_purchase_authority"]:
             from engine import operation
             op = operation.current()
             if op is None or op.kind != "command:shopbuy" or op.actor != buyer:
                 return False
             offer = getattr(self, "_shop_offers", {}).get(buyer, {}).pop(" ".join(parts), None)
-            if offer is None:
+            if (offer is None or offer.buyer != buyer or offer.place != self.player_of(buyer).location
+                    or self.place.type not in self.BUSINESS_PLACES):
                 return False
-            owner, place, kind, seller_id, key, displayed_price = offer
-            if owner != buyer or place != self.player_of(buyer).location or self.place.type not in self.BUSINESS_PLACES:
-                return False
+            if offer.quote_ref:
+                from scenes import typed_market
+                return typed_market.accept_displayed_offer(self, buyer, offer, op.text)
+            kind, seller_id, key, displayed_price = offer.kind, offer.seller, offer.key, offer.price
         elif len(parts) >= 4:
             kind, seller_id, key = parts[1:4]
         else:
@@ -618,6 +687,30 @@ class ShopActions:
                 return True
         return False
 
+    def authorize_shop_selection(self, op, submitted: str) -> None:
+        from engine import purchase_writes, typed_trade
+        from scenes import typed_market
+        # (c182) The displayed selection remains authoritative even if checkout skips its usual handler.
+        selected = getattr(self, "_shop_offers", {}).get(op.actor, {}).get(" ".join(submitted.split()))
+        if (self.combat or selected is None or selected.buyer != op.actor
+                or selected.place != self.player_of(op.actor).location or self.place.type not in self.BUSINESS_PLACES):
+            purchase_writes.expect(self, None)
+            return
+        op.purchase_authority = {"source": op.text, "selection": selected._asdict()}
+        rows, goods = typed_market.catalog(self, selected.buyer, refresh=False)
+        item = goods.get((selected.seller, selected.kind, selected.key))
+        if item and selected.kind == "ware" and item[1].kind not in ("item", "material"):
+            return
+        terms = typed_trade.Quote(selected.buyer, selected.place, selected.seller, selected.kind,
+                                  selected.key, selected.quantity, selected.price // selected.quantity)
+        if selected.quote_ref:
+            valid = any(entry.ref == selected.quote_ref and quote == terms
+                        for entry, quote in typed_market.binding_offers(self, selected.buyer, rows))
+        else:
+            valid = typed_trade.live_quote(terms, rows)
+        can_pay = self.player_of(selected.buyer).character.coins >= terms.total
+        purchase_writes.expect(self, terms, transfer=valid and can_pay, offer_ref=selected.quote_ref)
+
     def close_bought_quote(self, buyer, kind, seller_id, key):
         from engine import obligations
         for entry in obligations.open_ones(self.store, "shop_quote", seller_id, buyer):
@@ -640,12 +733,13 @@ class ShopActions:
                 self.settle_sale(self.acting, item.uid, inv.stacked_count(mine, item), buyer.id, quiet=True)
                 done = True
         if not done:
+            self.refuse_for(self.acting, self.STALE_OFFER, needed_by_rest=False, shown=False, private=True)
             console.action_result(self.STALE_OFFER)
         return self.refresh_shop(after_click=True)
 
     @staticmethod
     def shop_window_trial() -> bool:
-        return R["bind_shop_clicks"] and console.channel().windowed
+        return (R["bind_shop_clicks"] or R["verify_purchase_authority"]) and console.channel().windowed
 
     def refresh_shop(self, *, after_click: bool = False) -> list | None:
         from contextlib import nullcontext

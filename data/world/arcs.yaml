@@ -40,6 +40,7 @@
   lair_desc: a workshop of coiners behind a false front
   boss_desc: a hidden mint under a ruined keep
   site_desc: a cache of bad coin, or a smith's back room
+  site_landmark: a smith's back room
   effect: {kind: prices, value: 15}
 
 - id: poisoned_wells
@@ -152,6 +153,7 @@
   lair_desc: a thieves' reliquary
   boss_desc: the cult's hidden sanctum
   site_desc: a shrine whose relic is false
+  site_landmark: a shrine
   effect: {kind: none, value: 0}
 
 - id: gravediggers_master
@@ -247,6 +249,7 @@
   lair_desc: a retainer's hall
   boss_desc: the pretender's hold
   site_desc: a court record room
+  site_landmark: a court record room
   effect: {kind: none, value: 0}
 
 - id: border_provocations
@@ -449,6 +452,7 @@
   lair_desc: the expedition's camp, now a monster's den
   boss_desc: the expedition's last camp, where the thing that killed them lairs
   site_desc: an abandoned campsite along the expedition's route
+  site_landmark: an abandoned campsite along the expedition's route
   effect: {kind: none, value: 0}
 
 - id: dead_kings_crown
@@ -507,6 +511,7 @@
   lair_desc: a back room of paid scribes
   boss_desc: the house that profits from the lie
   site_desc: an original source in an archive
+  site_landmark: an original source in an archive
   effect: {kind: none, value: 0}
 
 # ---------------------------------------------------------------- personal and faction

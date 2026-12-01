@@ -38,7 +38,7 @@ COUNTS: dict[str, int] = {}          # handled_by -> lines this session
 _writes = 0
 _lock = threading.Lock()
 SHOWN_KINDS = {"narrate": "narration", "say": "speech", "npc_says": "speech", "dialogue": "speech", "note": "note", "wait": "wait",
-               "ledger": "ledger", "combat_numbers": "numbers"}
+               "ledger": "ledger", "combat_numbers": "numbers", "inventory_observation": "inventory"}
 FIRST_RESULT, FIRST_RESULT_BY = "first_result", "first_result_by"   # (f821) a harness row's fields: seconds to the first result, what it was
 PANE_DRAWN, PANE_HANDED = "pane_drawn", "pane_handed"                # (f821) the fight pane's state as the channel answered: drawn, or only handed
 RESULTS = ("note", "ledger", "combat_numbers", "combat_panel", "legendary_reveal", "combat_state")   # (f821) what can show a result
@@ -107,7 +107,8 @@ def begin(taps: bool = False) -> None:
 
 
 def end(rolled_back: bool = False, command: dict | None = None, failure: str = "", crash: str = "", stood: str = "", stand_in: bool = False,
-        world_failed: list | None = None, budget: dict | None = None, ops: list | None = None, recovered: int = 0, let_go: str = "", kept: str = "") -> None:
+        world_failed: list | None = None, budget: dict | None = None, ops: list | None = None, recovered: int = 0, let_go: str = "", kept: str = "",
+        deeds: list | None = None) -> None:
     """(f385) The turn is over: its rows are written, the last carrying what was shown, when it began and how long it took. `command`
     is a # command's row (its text, and whether it changed anything), written only when it did something or told the player
     something in the story's column. (f437) `failure`: why a turn rolled back, when a model call it needed failed; the row says the model
@@ -135,7 +136,8 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         if not t["shown"]:
             return
         rows = [{**_head(), "handled_by": "unrecorded", "text": ""}]
-    rows[-1].update(started=t["started"], turn_seconds=round(time.perf_counter() - t["t0"], 2), shown=t["shown"])
+    rows[-1].update(started=t["started"], turn_seconds=round(time.perf_counter() - t["t0"], 2), shown=t["shown"],
+                    **({"deeds": deeds} if deeds else {}))
     if t["rewrites"]:
         rows[-1]["rewrites"] = t["rewrites"]
     if t.get("observations"):
@@ -251,6 +253,11 @@ def tap() -> None:
         if getattr(fn, "_turnlog", False):
             continue
         def wrapped(*a, _fn=fn, _name=name, _kind=kind, **k):
+            if _name == "inventory_observation":
+                visible = _fn(*a, **k)                         # (c190) A disconnected display still owes this private receipt.
+                if visible:
+                    shown(_kind, visible)
+                return visible
             if _kind in PROSE:
                 _prose_called()                                # (f821) empty words too, as the harness's first word counts them
             shown(_kind, _shown_text(_name, a, k))
@@ -280,6 +287,8 @@ def _shown_text(name: str, a: tuple, k: dict) -> str:
         return "\n".join(x for x in (before, f'{speaker}: "{speech}"', after) if x and x.strip())
     if name == "combat_numbers":
         return "\n".join(str(l) for l in (a[0] if a else k.get("lines", [])))
+    if name == "inventory_observation":
+        return a[1] if len(a) > 1 else k["terminal"]
     return str(a[0] if a else next(iter(k.values()), ""))
 
 

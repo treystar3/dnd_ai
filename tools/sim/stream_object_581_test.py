@@ -102,7 +102,12 @@ for path in game_files():
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "Streams" or \
                 isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Streams":
             if path.as_posix() != "engine/streams.py":
-                second.append(f"{path.as_posix()}:{node.lineno}")
+                field = parent[node]
+                up = field
+                while up in parent and not isinstance(up, ast.FunctionDef):
+                    up = parent[up]
+                second.append((path.as_posix(), getattr(parent.get(up), "name", ""), getattr(up, "name", ""),
+                               field.arg if isinstance(field, ast.keyword) else "", ast.unparse(node)))
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get"):
             continue
         v = node.func.value
@@ -124,7 +129,8 @@ check("a stream kept on a module, a class or an object is one of the recorded ho
 check("...a stream passed straight into a call is one of the recorded hand-offs", handed <= HANDED, sorted(handed - HANDED))
 check("...and one that is gone is taken off its list (they only shrink)", KEPT <= kept and HANDED <= handed,
       (sorted(KEPT - kept), sorted(HANDED - handed)))
-check("no game code makes a set of dice of its own yet: the process has the one", not second and D._process
+check("only a guest's actor factory allocates private dice; the default alone seeds the process",
+      second == [("engine/actor.py", "ActorContext", "for_guest", "dice", "streams.Streams()")] and D._process
       and not streams.Streams()._process, second)
 
 # ---- a line tried again meets the same dice

@@ -136,6 +136,7 @@ check("no code reads or writes a person's old view-of-the-player fields", legacy
 # where the acting character's id is taken from the one player: pinned, so a new site is a choice made on purpose
 SITES = {"scenes/world.py": 1, "engine/starts.py": 1, "engine/mentor.py": 1,   # canon's ids; a start's character; Maren
          "storage/campaign.py": 1,                                              # (f630) a saved record's own id, for its hires' rows
+         "engine/session.py": 1,                                                # (c178) construct a scene for its explicit character
          "engine/actor.py": 1}                                                  # (f632) the actor's own id, which the scene's acting reads
 found = {}
 for p in CODE:
@@ -143,6 +144,12 @@ for p in CODE:
     if k:
         found[p.as_posix()] = k
 check("the call sites that take the acting character from the one player are the named ones", found == SITES, found)
+
+session_tree = ast.parse(Path("engine/session.py").read_text(encoding="utf-8"))
+factory = next(node for node in ast.walk(session_tree) if isinstance(node, ast.FunctionDef) and node.name == "scene")
+check("the session reads its scene caller's character, including a guest",
+      "player" in [arg.arg for arg in factory.args.args] and
+      sum(isinstance(node, ast.Attribute) and ast.unparse(node) == "player.character.id" for node in ast.walk(factory)) == 1)
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

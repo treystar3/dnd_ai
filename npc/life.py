@@ -243,6 +243,16 @@ def promote(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog)
     have one, is kept in meaning: the profile restates it in their own words."""
     if npc.tier != "background":
         return
+    prepare_profile(npc, store, world, catalog)
+    store.save_npc(npc)
+    console.debug(f"promoted {npc.name}: traits {npc.traits}; knows {npc.knowledge_groups}")
+    console.debug(f"  personality: {npc.personality} | concern: {npc.concern}")
+
+
+def prepare_profile(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog) -> None:
+    """(c208) Prepare an unsaved person's profile so a first conversation can commit it with the reply."""
+    if npc.tier != "background":
+        return
     if not npc.traits:
         assign_traits(npc, catalog, npc_rng(store.meta.seed, npc.id))
     inner_life(npc, store, world)                            # an older save's person, or one made without a catalogue
@@ -266,9 +276,6 @@ def promote(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog)
     if npc.motive and not npc.motive_since:
         npc.motive_since = store.meta.minutes
     npc.tier = "known"
-    store.save_npc(npc)
-    console.debug(f"promoted {npc.name}: traits {npc.traits}; knows {npc.knowledge_groups}")
-    console.debug(f"  personality: {npc.personality} | concern: {npc.concern}")
 
 
 def ensure_speech(npc: NPC, store: CampaignStore, world: World) -> dict:
@@ -488,6 +495,13 @@ def remark(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, 
                     validation_context=req.context, relaxed_context=req.relaxed)
 
 
+def draft_reply(request, reason: str = ""):
+    """(c208) A checked answer can be discarded before anyone remembers it."""
+    return generate("npc_conversation", request.system + reason, request.prompt, request.contract,
+                    temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
+                    validation_context=request.context, relaxed_context=request.relaxed)
+
+
 def converse(
     npc: NPC,
     store: CampaignStore,
@@ -516,6 +530,7 @@ def converse(
     page_review=None,
     perceived=None,
     face: str = "",
+    seller_publication=None,
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
@@ -528,14 +543,15 @@ def converse(
     promised = brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one; (f825) said
     if decision is not None:                                # (f726) decide, then speak: the words are asked for with the decision made
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
-                     given_also, exemplars, decision, story, fair, promised, said, page_review, perceived, face)
+                     given_also, exemplars, decision, story, fair, promised, said, page_review, perceived, face, seller_publication)
     req = reply_request(perceived or npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who=who,
                         pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face)
     def draft(reason):
-        return generate("npc_conversation", req.system + reason, req.prompt, req.contract, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
-                        validation_context=req.context, relaxed_context=req.relaxed)
+        return draft_reply(req, reason)
 
     reply = page_review.choose(draft) if page_review else draft("")
+    if seller_publication:
+        reply, _ = seller_publication.review(reply, reply)
     facts = req.facts
     from engine import partings
     if page_review and page_review.turn_account:
@@ -563,7 +579,7 @@ def converse(
 
 def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str, extra, truth_text,
           known, stance, rng, worn, house, wares, who: str, pronoun, given_also, exemplars, decision, story=None, fair=None, promised=False,
-          aloud: str | None = None, page_review=None, perceived=None, face: str = ""):
+          aloud: str | None = None, page_review=None, perceived=None, face: str = "", seller_publication=None):
     """(f726) Decide, then speak (docs/design/28_phase4_plan.md A4). The reading settles what they do with the line (decide); then
     they are asked only to say it: who they are, what is plainly around them, what was said, and last the decision in plain
     words and what they tell (npc/prompts.py speak_prompt). The answer is speech and a gesture. What the reply means is taken
@@ -599,13 +615,15 @@ def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, c
         )
 
     said = page_review.choose(draft, decision) if page_review else draft("")
+    ans = page_review.spoken_answer(decision.answer) if page_review and page_review.turn_account else decision.answer
+    if seller_publication:
+        said, ans = seller_publication.review(said, ans)
     npc = speaker
     if not (page_review and page_review.turn_account):
         partings.remember(npc, player_text, said.speech)
     by = {c.id: c for c in decision.candidates}
     revealed = [i for i in decision.shares if i in by and by[i].kind in ("lore", "clue") and carries(said.speech, by[i].text)]
     named = bool(re.search(rf"(?<![A-Za-z]){re.escape(npc.name.split()[0])}(?![a-z])", said.speech))   # by the words, whatever was read
-    ans = page_review.spoken_answer(decision.answer) if page_review and page_review.turn_account else decision.answer
     step, seen = apply_answer(npc, store, ans, who, player_text, decision.intent, named, said.speech, aloud, face=face)
     store.save_npc(npc)
     console.debug(f"{npc.name}: intent={decision.intent} trust {seen.trust} ({step:+d}) reveals={revealed} remember={ans.remember!r}")

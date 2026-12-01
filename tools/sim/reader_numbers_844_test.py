@@ -23,7 +23,7 @@ Held here:
 - work: an offer whose line states no length is the job's default whatever the model said (0, 60, 6000000000000000), a greeting or a
   rate backs none; a stated length stands; past the job's longest or under its shortest it is held to them (named: still bent);
 - doc 45 rule 8: two characters, the second asked "How many hours?": the question is theirs, answered by them, the first's record
-  untouched; and, stated as it is today, what the first character's line does to the second's question (the scene's one question slot).
+  untouched; the second character's question survives an unrelated line from the first.
 Run: python tools/sim/reader_numbers_844_test.py"""
 import inspect
 import sys
@@ -187,7 +187,7 @@ def play(text: str, plan: list) -> int:
 
 
 def asked() -> dict:
-    return store.load_question() or {}
+    return store.load_question(ws.acting) or {}
 
 
 DROPPED = set(questions.Q["dropped"])
@@ -416,13 +416,12 @@ check("rule 8: the second character's wait asks them: the question's actor is th
 ws.player = first                                          # the scene's own again: the first character types an answer
 took = play("3", [{"kind": "look"}])
 check("rule 8: the first character's '3' is not the second's answer: no three hours pass", took < 180, (took, play.shown))
-check("...and, as it is today, the first character's line lets the second's question go: the scene holds one question slot "
-      "(the question rule's existing debt)", not asked(), asked())
+check("the first character has no question and the second's original question still stands",
+      not asked() and store.load_question(second.character.id) == q, (asked(), store.load_question(second.character.id)))
 ws.player = second
-play("I wait until the lantern swings away.", [{"kind": "wait", "wait_until": "night"}])
 first_before = first.model_dump()
 took = play("3", [{"kind": "look"}])
-check("...asked again and answered by the second, three hours pass", took == 180 and not asked(), (took, asked()))
+check("the second answers the original question and three hours pass", took == 180 and not asked(), (took, asked()))
 check("...and the first character's record is untouched by the second's wait", first.model_dump() == first_before)
 ws.player = first
 store.save_player(first)

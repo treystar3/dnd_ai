@@ -11,10 +11,11 @@ The service holds no state of its own: everything it changes is on the player's 
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 from typing import Callable
 
-from engine import money, party as rules, purse
-from engine.domain_events import (MemberCarried, MemberDied, MemberJoined, MemberLeft, MemberPromoted, PartyModeChanged, current)
+from engine import actor, money, party as rules, purse
+from engine.domain_events import (MemberCarried, MemberDied, MemberJoined, MemberLeft, MemberPromoted, PartyModeChanged, PartyOrder, current)
 from engine.party import P
 
 
@@ -40,7 +41,13 @@ class PartyService:
         return self.actor.player
 
     def _publish(self, event):
-        return (self._bus or current()).publish(event)
+        if isinstance(event, PartyOrder):
+            event = replace(event, by=self.actor.character_id)
+        bus = self._bus or current()
+        if actor.current() is self.actor:
+            return bus.publish(event)
+        with actor.bind(self.actor):
+            return bus.publish(event)
 
     # ---- reading
 

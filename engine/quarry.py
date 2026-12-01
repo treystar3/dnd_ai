@@ -204,7 +204,7 @@ def npc_place(scene, actor_id, npc_id):
     return npc_position(scene, actor_id, npc_id)[0]
 
 
-def npc_position(scene, actor_id, npc_id):
+def npc_position(scene, actor_id, npc_id, *, visitors=None):
     from engine import entities, field
     state = scene.player_of(actor_id)
     if npc_id == mentor.M["npc"]["id"]:
@@ -232,7 +232,7 @@ def npc_position(scene, actor_id, npc_id):
             owner = character_state(scene, row.owner)
             if owner is not None:
                 return owner.location, position_detail(owner)
-    for visitor, until, place in scene.visitors:
+    for visitor, until, place in scene.visitors if visitors is None else visitors:
         if visitor == npc_id and until > scene.minutes:
             return place, {}
     if npc.location == state.location and (roads.is_stop(scene.world, npc.location) or npc.id == scene.open_contact()):

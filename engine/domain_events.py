@@ -67,17 +67,27 @@ class StateChanged(Event):
 # ---- the party
 
 @dataclass(frozen=True)
-class MemberJoined(Event):
+class PartyOrder(Event):
+    by: str = field(kw_only=True, default="player")
+
+    @property
+    def actor(self) -> str:
+        return self.by
+
+    def data(self) -> dict:
+        data = super().data()
+        del data["by"]  # (c180) The journal already stores the issuer in its actor column.
+        return data
+
+
+@dataclass(frozen=True)
+class MemberJoined(PartyOrder):
     kind: str = field(init=False, default="party_joined")
     member_id: str = ""
     name: str = ""
     role: str = ""
     fee: int = 0
     how: str = "hired"            # hired | companion (an npc who joins for a thread) | story (Maren)
-
-    @property
-    def actor(self) -> str:
-        return "player"
 
     @property
     def target(self) -> str:
@@ -88,7 +98,7 @@ class MemberJoined(Event):
 
 
 @dataclass(frozen=True)
-class MemberLeft(Event):
+class MemberLeft(PartyOrder):
     kind: str = field(init=False, default="party_left")
     member_id: str = ""
     name: str = ""
@@ -96,7 +106,7 @@ class MemberLeft(Event):
 
     @property
     def actor(self) -> str:
-        return "player" if self.how == "dismissed" else ""
+        return self.by if self.how == "dismissed" else ""
 
     @property
     def target(self) -> str:
@@ -137,17 +147,13 @@ class MemberCarried(Event):
 
 
 @dataclass(frozen=True)
-class MemberPromoted(Event):
+class MemberPromoted(PartyOrder):
     kind: str = field(init=False, default="party_promoted")
     member_id: str = ""
     name: str = ""
     old_rank: str = ""
     new_rank: str = ""
     fee: int = 0
-
-    @property
-    def actor(self) -> str:
-        return "player"
 
     @property
     def target(self) -> str:
@@ -158,13 +164,9 @@ class MemberPromoted(Event):
 
 
 @dataclass(frozen=True)
-class PartyModeChanged(Event):
+class PartyModeChanged(PartyOrder):
     kind: str = field(init=False, default="party_mode")
     mode: str = "with"            # with | hold
-
-    @property
-    def actor(self) -> str:
-        return "player"
 
     def text(self) -> str:
         return "the party moves with the player" if self.mode == "with" else "the party holds back"

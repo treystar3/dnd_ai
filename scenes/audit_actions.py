@@ -173,7 +173,10 @@ class AuditActions:
         sit.withheld = tuple(first_overflow)
         if getattr(config, "AUDIT_ENABLED", True):
             asker = self.audit_asker(inputs) if inputs else self.audit_asker()
-            res = ia.audit(text, plan, sit, asker)
+            from engine import inventory
+            # (c176) Each repeated order must reach the market's check for separate buyer authorizations.
+            scoped = ("buy", "haggle") if inventory.RULES["bind_typed_trades"] and not self.let_go else ()
+            res = ia.audit(text, plan, sit, asker, scoped_repeats=scoped)
         else:
             res = ia.Result("skipped", ia.fix(plan))              # the model calls are off; the plain repairs (repeats, an 'other' restating a step) still run
         if res.status != "changed":

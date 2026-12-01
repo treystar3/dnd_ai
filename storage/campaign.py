@@ -29,10 +29,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
+import config
 from storage import input_outcomes
-from storage.playerstable import FIRST, TablePlayers
+from storage.playerstable import FIRST, TablePlayers, text_of
 
 from core.models import Item, Character, PublicPersona
 from npc.models import NPC, Memory
@@ -60,6 +61,7 @@ class CampaignMeta(BaseModel):
 
 
 class PlaceState(BaseModel):
+    workshop_offcut_born: bool = Field(default=False, exclude_if=lambda value: not value)
     id: str
     chalk_doors: dict[str, dict] = Field(default_factory=dict, exclude_if=lambda value: not value)
     populated: bool = False
@@ -82,6 +84,7 @@ class PlaceState(BaseModel):
 
 
 class PlayerState(BaseModel):
+    _host_row: tuple[str, str] | None = PrivateAttr(default=None)
     character: Character
     location: str
     quarry_ref: str = Field(default="", exclude_if=lambda value: not value)
@@ -97,6 +100,7 @@ class PlayerState(BaseModel):
     hunt: dict | None = None       # (c104) one encountered group, as tracks or in sight, for this character
     delve: dict | None = None      # inside a dungeon: {"dungeon", "floor", "chamber", "rest"}
     spot: str = ""                 # (f394) the part of the place the player stands at (a feature's ref, engine/features.py), or "" anywhere
+    deed_arrival: tuple[str, str] | None = Field(default=None, exclude_if=lambda value: value is None)
     reputation: dict[str, int] = {}  # how each town regards the player, -100..100
     visited: list[str] = []        # places the player has been
     last_in: dict[str, int] = {}   # (f331) town id -> the game minute the player last left it, for "since you were last here"
@@ -252,6 +256,22 @@ class StaleOperation(RuntimeError):
     """(f462) An operation tried to commit over a record revision it had not seen: another writer committed meanwhile."""
 
 
+class StalePlayer(StaleOperation):
+    """A prepared operation no longer owns the actor row it read."""
+
+
+def _refresh_fields(live, old, new):
+    # (c198) Rebase only fields another writer changed; preserve this scene's pending work on other fields.
+    for name in type(old).model_fields:
+        previous, updated, current = getattr(old, name), getattr(new, name), getattr(live, name)
+        if previous == updated:
+            continue
+        if isinstance(previous, BaseModel) and type(previous) is type(updated) is type(current):
+            _refresh_fields(current, previous, updated)
+        else:
+            setattr(live, name, updated)
+
+
 class WriteOutsideOperation(RuntimeError):
     """(f462) With the write fence armed, a row was written outside any operation (CampaignStore.in_operation)."""
 
@@ -289,6 +309,10 @@ class CampaignStore:
         self._lock = threading.RLock()
         self._owner_lock = None
         self._depth = 0
+        self._player_versions = {}     # (c198) A speculative save must give its actor's version back with a rolled-back row.
+        self._shared_actor_rows = None
+        self.contract_pilot = False
+        self.contract_discovery = False
         self._armed = False            # (f462) the write fence
         self._in_operation = 0         # (f462) operations open (the executor's, f463)
         self._exempt = 0               # (f462) writes the fence lets through (mark_shown)
@@ -361,6 +385,18 @@ class CampaignStore:
                           "AND json_extract(json, '$.data.interview_contact') IS NOT NULL LIMIT 1").fetchone():
                 store._index_interview_sources()
             import config
+            if fresh and config.ACTION_CONTRACT_PILOT:
+                from storage import contract_pages
+                with store.transaction():
+                    contract_pages.install(store)
+                    store._put("action_contract_version", "1")
+                    store._put("action_contract_discovery", json.dumps(config.ACTION_CONTRACT_DISCOVERY))
+            store.contract_pilot = store._kv("action_contract_version") == 1
+            if store.contract_pilot:
+                store.contract_discovery = store._kv("action_contract_discovery") is not False
+                from storage import action_programs
+                with store.transaction():
+                    action_programs.install(store)
             if config.LODGING_AGREEMENTS:
                 db.execute("CREATE INDEX IF NOT EXISTS agreement_object ON entities "
                            "(json_extract(json, '$.data.terms.objective.target_ref'), "
@@ -423,11 +459,15 @@ class CampaignStore:
                 self._depth -= 1
                 if self._depth == 0:
                     self._db.execute("ROLLBACK")
+                    for player, version in self._player_versions.values():
+                        player._host_row = version
+                    self._player_versions.clear()
                 raise
             else:
                 self._depth -= 1
                 if self._depth == 0:
                     self._db.execute("COMMIT")
+                    self._player_versions.clear()
 
     # ---------- the small blobs ----------
 
@@ -468,6 +508,8 @@ class CampaignStore:
 
     def save_entity(self, e) -> None:
         with self._lock, self.transaction():
+            if e.kind in {"shared_support", "folio_kit", "ferry"}:
+                self._shared_actor_rows = None
             if e.kind == "feature" and e.data.get("interview_contact"):
                 self._index_interview_sources()
             self._db.execute("INSERT INTO entities (ref, kind, state, place, owner, deadline, json) VALUES (?, ?, ?, ?, ?, ?, ?) "
@@ -610,6 +652,11 @@ class CampaignStore:
     def player_exists(self) -> bool:
         return self._players.exists()
 
+    @property
+    def active_player_slot(self) -> str:
+        """(c182) The physical row follows the bound character even if the first character was renamed."""
+        return self._player_row.get()
+
     @contextmanager
     def character_rows(self, actor_id: str):
         # (c131) A renamed first character still owns the original slot; every other customer owns their own.
@@ -633,13 +680,35 @@ class CampaignStore:
     def characters(self) -> list[PlayerState]:
         """(f733) Every character's record the save holds, in the order they were first saved (the one player's today), as written: for
         what is read of them all at once, as the map an open puts back. The acting character's own is load_player's."""
-        return [PlayerState.model_validate_json(t) for t in map(self._players.text, self._players.ids()) if t]
+        return [self._player_from_row(slot, raw) for slot in self._players.ids() if (raw := self._players.text(slot))]
 
     def other_warrant_heat(self, actor_id: str, alias_prefix: str, town: str, day: int) -> int:
         return self._players.other_warrant_heat(actor_id, alias_prefix, town, day)
 
+    @property
+    def versioned_actor_rows(self) -> bool:
+        if self.contract_pilot:
+            return True
+        if self._shared_actor_rows is None:
+            with self._lock:
+                # (c198) Migration reads the character before it creates the entity registry.
+                registry = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='entities'").fetchone()
+                present = bool(registry and self._db.execute(
+                    "SELECT 1 FROM entities WHERE kind IN ('shared_support','folio_kit','ferry') LIMIT 1").fetchone())
+                if not self._depth:
+                    self._shared_actor_rows = present
+                return present
+        return self._shared_actor_rows
+
+    def _player_from_row(self, slot, raw):
+        player = PlayerState.model_validate_json(raw)
+        if config.SHARED_CONSEQUENCES or config.DECLARATION_READING in {"graph", "direct"} or self.versioned_actor_rows:
+            player._host_row = (slot, raw)
+        return player
+
     def load_player(self, who: str | None = None) -> PlayerState:
-        player = PlayerState.model_validate_json(self.player_text(who) or "")
+        slot = self.active_player_slot if who is None else who
+        player = self._player_from_row(slot, self.player_text(slot) or "")
         if self._memory_typed():                     # (f479) each hire's window, from their rows
             from engine import memory
             for m in player.party:
@@ -647,11 +716,32 @@ class CampaignStore:
                     m["memories"] = memory.hire_window(memory.records(self, f"hire:{m['id']}"))
         return player
 
+    def require_current_player(self, player: PlayerState, slot: str, *, creating: bool = False) -> None:
+        seen = player._host_row
+        current = self.player_text(slot)
+        if seen == (slot, current) or (creating and current is None and (seen is None or seen[0] != slot)):
+            return
+        raise StalePlayer("The character's saved state changed while this action was being prepared.")
+
+    def refresh_player(self, player: PlayerState) -> None:
+        """Read the acting slot before binding input. After binding, a changed row rejects the operation."""
+        slot = self.active_player_slot
+        with self._lock:
+            raw = self.player_text(slot)
+            if not raw or player._host_row == (slot, raw):
+                return
+            old = PlayerState.model_validate_json(player._host_row[1]) if player._host_row and player._host_row[0] == slot else player
+            _refresh_fields(player, old, self.load_player(slot))
+            player._host_row = (slot, raw)
+
     def save_player(self, player: PlayerState, who: str | None = None) -> None:
         """The acting character's record, the first; (f736) another the save holds by its id (`who`), as characters() reads it."""
         with self.transaction():                     # the clock and turn count live beside the player; one without the other lost the time on reload
-            body = json.loads(player.model_dump_json())
+            slot = self.active_player_slot if who is None else who
             owner = player.character.id
+            if self.versioned_actor_rows:
+                self.require_current_player(player, slot, creating=slot in {FIRST, owner})
+            body = json.loads(player.model_dump_json())
             if body.get("hunt") is None:
                 body.pop("hunt", None)
             from engine import quarry
@@ -674,8 +764,11 @@ class CampaignStore:
                         self._save_hire_memories(m, owner)
                     out.pop("memories", None)
                     out.pop("memories_unsaved", None)
-            self._players.put(body, self._player_row.get() if who is None else who)
+            self._players.put(body, slot)
             self.save_meta()
+            if config.SHARED_CONSEQUENCES or config.DECLARATION_READING in {"graph", "direct"} or self.versioned_actor_rows:
+                self._player_versions.setdefault(id(player), (player, player._host_row))
+                player._host_row = (slot, text_of(body))
 
     def _save_hire_memories(self, member: dict, owner: str) -> None:
         """(f479) A hire's new memories become rows under hire:<id> (the ones culled from the window before they were written too), the
@@ -706,15 +799,15 @@ class CampaignStore:
     # ---- (f485) the conversation under way (scenes/world.py talk_record): a kv row there only while one is, written with the operation
     # that moved it, so it rolls back with that operation and is there again when the save is opened.
     def load_talk(self) -> dict | None:
-        return self._kv("talk")
+        return self._kv(self.character_key("talk"))
 
     def save_talk(self, rec: dict) -> None:
         with self.transaction():
-            self._put("talk", json.dumps(rec, ensure_ascii=False))
+            self._put(self.character_key("talk"), json.dumps(rec, ensure_ascii=False))
 
     def clear_talk(self) -> None:
         with self.transaction():
-            self._drop("talk")
+            self._drop(self.character_key("talk"))
 
     # ---- (f759) who came looking and stands in the room until their hour (scenes/world.py visit): a kv row there only while someone does
     def load_visitors(self) -> list:
@@ -747,28 +840,45 @@ class CampaignStore:
     @staticmethod
     def _question_owner(question):
         data = (question or {}).get("data", {})
-        return (data.get("compound") or {}).get("actor") or data.get("compound_restate")
+        return (data.get("compound") or {}).get("actor") or data.get("compound_restate") or (data.get("place_effect") or {}).get("actor")
+
+    def _first_question_actor(self):
+        # (c181) An untagged question in an older save belongs to the character in its first slot.
+        record = self._players.text(FIRST)
+        return json.loads(record)["character"].get("id", FIRST) if record else FIRST
 
     def load_question(self, who=None) -> dict | None:
         question = self._kv("question")
-        if who:
-            own = self._kv(f"pending_question:{who}")
-            if own or self._question_owner(question) not in (None, who):
-                return own
-        return question
+        if who is None:
+            return question
+        own = self._kv(f"pending_question:{who}")
+        if own or not question:
+            return own
+        return question if (self._question_owner(question) or self._first_question_actor()) == who else None
 
     def save_question(self, question: dict, who=None) -> None:
         with self.transaction():
-            # (c170) A question about one character's unperformed deed still belongs to them if another character acts.
-            separate = who and (self._question_owner(self._kv("question")) not in (None, who) or self._kv(f"pending_question:{who}"))
-            self._put(f"pending_question:{who}" if separate else "question", json.dumps(question, ensure_ascii=False))
+            key = "question"
+            if who is not None:
+                old_owner = self._question_owner(self._kv(key))
+                if who != self._first_question_actor():
+                    if old_owner == who:
+                        self._drop(key)
+                    key = f"pending_question:{who}"
+                elif old_owner not in (None, who) or self._kv(f"pending_question:{who}"):
+                    key = f"pending_question:{who}"
+            self._put(key, json.dumps(question, ensure_ascii=False))
 
     def clear_question(self, who=None) -> None:
         with self.transaction():
             if who and self._kv(f"pending_question:{who}"):
                 self._drop(f"pending_question:{who}")
-            elif not who or self._question_owner(self._kv("question")) in (None, who):
+            elif who is None:
                 self._drop("question")
+            else:
+                question = self._kv("question")
+                if question and (self._question_owner(question) or self._first_question_actor()) == who:
+                    self._drop("question")
 
     # ---------- (f462) the operation record: the history of what committed, and what of it is left to show; outside the state digest ----------
 
@@ -786,6 +896,11 @@ class CampaignStore:
     def load_operations(self) -> dict:
         """{"revision": n, "ops": [record, ...]}: the last RETENTION operations committed, oldest first (engine/operation.py)."""
         return self._kv("operations") or {"revision": 0, "ops": []}
+
+    def deeds_for(self, actor_id: str, submission: int) -> list:
+        """(c175) Read this actor's own recent action history, within the existing operation retention window."""
+        from engine import deed_history
+        return deed_history.recent(self.load_operations()["ops"], actor_id, submission)
 
     def recent_inputs(self, actor_id: str, current: int | None, *, decisions=False) -> list:
         from engine import interpreter_context
@@ -903,16 +1018,19 @@ class CampaignStore:
         ensure_stock) keeps its result in memory and hands the record to save_npc_later: the next operation saves it first thing."""
         return not self._armed or self._in_operation > 0 or self._exempt > 0
 
-    def save_npc_later(self, npc) -> None:
+    def save_npc_later(self, npc, *, stock_only=False) -> None:
         """(f470) A person changed by a read outside any operation (a lazy fill): saved by the next operation (flush_later), so the save
         reads as it did when the fill was saved at once."""
-        if all(x is not npc for x in self._later):
-            self._later.append(npc)
+        if all(saved is not npc or only != stock_only for saved, only in self._later):
+            self._later.append((npc, stock_only))
 
     def flush_later(self) -> None:
         later, self._later = list(self._later), []
-        for npc in later:
-            self.save_npc(npc)
+        for npc, stock_only in later:
+            if stock_only:
+                self.save_merchant_restock(npc)
+            else:
+                self.save_npc(npc)
 
     def arm(self, on: bool = True) -> None:
         """Armed, the store refuses a row written outside any operation (in_operation): the executor (f463) arms it for the life of a
@@ -983,17 +1101,17 @@ class CampaignStore:
         self.save_combat(None)
         self.leave_notice("fight_let_go", json.dumps({"fight": {"purpose": said}}) if said else "1")
 
-    def _story_key(self) -> str:
-        # (c154) The original character keeps the existing story row when a second guest joins.
-        row = self._player_row.get()
-        return f"story:{row}" if row != FIRST else "story"
+    def character_key(self, name: str) -> str:
+        # (c182) Story and dialogue resume for the shopper who actually heard them.
+        row = self.active_player_slot
+        return f"{name}:{row}" if row != FIRST else name
 
     def save_story(self, recent: list[str], shown: dict) -> None:
-        self._put(self._story_key(), json.dumps({"recent": recent, "shown": shown}))
+        self._put(self.character_key("story"), json.dumps({"recent": recent, "shown": shown}))
 
     def load_story(self) -> tuple[list[str], dict]:
         try:
-            data = self._kv(self._story_key()) or {}
+            data = self._kv(self.character_key("story")) or {}
             recent = [t for t in data.get("recent", []) if isinstance(t, str)]
             shown = data.get("shown", {})
             if isinstance(shown, str):
@@ -1061,12 +1179,52 @@ class CampaignStore:
             self._attach_memories(n)
         return npcs
 
+    def refresh_merchant_stock(self, npc: NPC) -> bool:
+        """(c179) Keep a newer restock being prepared, otherwise read the authoritative shelf."""
+        with self._lock:
+            row = self._db.execute("""SELECT json_extract(json, '$.stock_day'), json_extract(json, '$.stock')
+                                      FROM npcs WHERE id = ? AND json_extract(json, '$.stock_day') >= ?""",
+                                   (npc.id, max(0, npc.stock_day))).fetchone()
+        if row is None:
+            return False
+        npc.stock_day, npc.stock = row[0], json.loads(row[1] or "[]")
+        return True
+
+    def save_merchant_restock(self, npc: NPC) -> None:
+        """(c179) Lay out a newer shelf without replacing the seller's other changes."""
+        if not self.writable():
+            self.save_npc_later(npc, stock_only=True)
+            return
+        with self.transaction():
+            changed = self._db.execute("""UPDATE npcs SET json = json_set(json, '$.stock', json(?), '$.stock_day', ?)
+                                          WHERE id = ? AND coalesce(json_extract(json, '$.stock_day'), -1) < ?""",
+                                       (json.dumps(npc.stock), npc.stock_day, npc.id, npc.stock_day)).rowcount
+            if not changed and not self.refresh_merchant_stock(npc):
+                self.save_npc(npc)
+
+    def take_merchant_stock(self, npc: NPC, uid: str):
+        """(c179) Remove one persisted gear lot in the transaction that pays for or takes it."""
+        from core.models import Item
+        with self.transaction():
+            if not self.refresh_merchant_stock(npc):
+                return None
+            for index, item in enumerate(npc.stock):
+                if item["uid"] == uid:
+                    self._db.execute("UPDATE npcs SET json = json_remove(json, ?) WHERE id = ?",
+                                     (f"$.stock[{index}]", npc.id))
+                    return Item.model_validate(npc.stock.pop(index))
+        return None
+
     def save_npc(self, npc: NPC) -> None:
         idx = _npc_index(npc)
         cols = ("id", "json") + NPC_COLUMNS
-        sets = ", ".join(f"{c} = excluded.{c}" for c in cols[1:])
+        sets = ", ".join(f"{c} = excluded.{c}" for c in NPC_COLUMNS)
         with self._lock, self.transaction():
-            self._db.execute(f"INSERT INTO npcs ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))}) ON CONFLICT(id) DO UPDATE SET {sets}",
+            # (c179) Only an explicit stock write can publish a shelf, including one left in memory after rollback.
+            self._db.execute(f"""INSERT INTO npcs ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})
+                                 ON CONFLICT(id) DO UPDATE SET {sets}, json = json_set(excluded.json,
+                                     '$.stock', json(coalesce(json_extract(npcs.json, '$.stock'), '[]')),
+                                     '$.stock_day', coalesce(json_extract(npcs.json, '$.stock_day'), -1))""",
                              (npc.id, npc.model_dump_json(exclude={"memories", "memory_total"})) + tuple(idx[c] for c in NPC_COLUMNS))
             kinds = set()
             for m in npc.memories:                        # a memory made this turn becomes a row; the ones already rows are left alone
@@ -1099,8 +1257,15 @@ class CampaignStore:
                                    (npc_id, m.day, m.turn, "event", int(m.importance), m.text))
             return int(cur.lastrowid)
         if m.about:
-            got = self._db.execute("SELECT id FROM npc_memory WHERE npc_id = ? AND kind = ? AND about = ? AND forgotten = 0 ORDER BY id DESC LIMIT 1",
-                                   (npc_id, m.kind, m.about)).fetchone()
+            extra, identity = "", ()
+            if m.about.startswith("deed:trade:"):
+                from engine import inventory
+                if inventory.RULES.get("verify_purchase_authority"):
+                    # (c182) Only the same buyer's purchase on the same terms repeats a trade memory.
+                    extra, identity = " AND subject = ? AND text = ?", (m.subject, m.text)
+            got = self._db.execute(f"SELECT id FROM npc_memory WHERE npc_id = ? AND kind = ? AND about = ? "
+                                   f"AND forgotten = 0{extra} ORDER BY id DESC LIMIT 1",
+                                   (npc_id, m.kind, m.about, *identity)).fetchone()
             if got:
                 self._db.execute("UPDATE npc_memory SET times = times + 1, day = ?, turn = ?, minute = ?, importance = MAX(importance, ?) WHERE id = ?",
                                  (m.day, m.turn, m.minute, int(m.importance), got[0]))

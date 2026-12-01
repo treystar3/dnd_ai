@@ -14,7 +14,7 @@ import yaml
 from core import yamlio
 
 from ui import console
-from engine import invitations
+from engine import actor, invitations
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,14 +40,15 @@ def is_keeper(world, npc) -> bool:
     return bool(g) and npc.role == g.get("keeper")
 
 
-def admitted(ws, place_id: str) -> bool:
-    state = ws.player_of(ws.acting)
-    return state.audiences.get(place_id, -1) > ws.minutes or invitations.until(ws, place_id, ws.acting) > ws.minutes
+def admitted(ws, place_id: str, actor_id=None) -> bool:
+    who = actor.actor_of(ws).character_id if actor_id is None else actor_id
+    state = ws.player_of(who)
+    return state.audiences.get(place_id, -1) > ws.minutes or invitations.until(ws, place_id, who) > ws.minutes
 
 
-def visible(ws, npc) -> bool:
+def visible(ws, npc, actor_id=None) -> bool:
     """Whether this person is met where they are: anyone not behind a door, and the gated once the player has been admitted."""
-    return not is_gated(ws.world, npc) or admitted(ws, npc.location)
+    return not is_gated(ws.world, npc) or admitted(ws, npc.location, actor_id)
 
 
 def asks_audience(text: str) -> bool:

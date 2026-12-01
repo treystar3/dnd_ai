@@ -9,6 +9,9 @@ character. Every function takes the character's id, never the one player.
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
+
+import random
 import re
 from pathlib import Path
 
@@ -99,17 +102,41 @@ def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", m
          mark: str = "") -> Entity:
     """A thing, kept where it lies; a second of the same name at the same place gets its own ref. Unowned ones past the place's cap go,
     the oldest untouched first. `mark`: the words the place keeps of it (its marks), taken off when it leaves."""
-    base = f"object:{place}:{_slug(name_of(name))}"
-    ref, n = base, 1
-    while store.load_entity(ref) is not None:
-        n += 1
-        ref = f"{base}:{n}"
-    name = name_of(name)
-    e = entities.begin(store, "object", ref, name, minute, place=place, owner=owner,
-                       data={"what": (what or "").strip(), "tags": tags_for(name, what), "made_by": made_by, "part": part,
-                             "touched": minute, "how": made_by, "mark": mark})
-    trim(store, place, minute)
-    return store.load_entity(ref) or e
+    with store.transaction() if getattr(store, "contract_pilot", False) else nullcontext():
+        base = f"object:{place}:{_slug(name_of(name))}"
+        ref, n = base, 1
+        while store.load_entity(ref) is not None:
+            n += 1
+            ref = f"{base}:{n}"
+        name = name_of(name)
+        e = entities.begin(store, "object", ref, name, minute, place=place, owner=owner,
+                           data={"what": (what or "").strip(), "tags": tags_for(name, what), "made_by": made_by, "part": part,
+                                 "touched": minute, "how": made_by, "mark": mark})
+        if getattr(store, "contract_pilot", False):
+            from engine import physical_placement
+            physical_placement.initialize_item(store, e)
+            if "physical_item" in e.data:
+                e.data["physical_item"]["birth"] = "native"
+                # (c209) A room-wide mark would disclose a loose object's position outside the viewer's reach.
+                _unmark(store, e)
+                store.save_entity(e)
+        trim(store, place, minute)
+        return store.load_entity(ref) or e
+
+
+def station_offcut(store, place, minute, stock):
+    stations = sorted(place.stations.keys() & stock.keys())
+    if not stations:
+        return
+    with store.transaction():
+        state = store.load_place(place.id)
+        if state.workshop_offcut_born:
+            return
+        rng = random.Random(f"{store.meta.seed}:{place.id}:workshop")
+        row = rng.choice(stock[rng.choice(stations)])
+        state.workshop_offcut_born = True
+        store.save_place(state)
+        make(store, place.id, row["name"], row["what"], made_by="workshop", minute=minute)
 
 
 def _unmark(store, e) -> None:
@@ -128,13 +155,20 @@ def _unmark(store, e) -> None:
         store.save_place(st)
 
 
-def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
+def lying_unmarked(store, place: str, now: int | None = None, *, viewer=None) -> list[str]:
     """The things lying at a place that its marks do not tell (set down there, or their words since dropped from the place), as the
     narrator is given them."""
     marks = {m.lower() for m in store.load_place(place).marks}
     from engine import markers
     out = []
     for e in here(store, place, now):
+        if "physical_item" in e.data:
+            from engine import physical_placement
+            if viewer is not None and physical_placement.item_here(viewer, viewer.acting, e):
+                position = physical_placement.observed(store, e)
+                appearance = e.data.get("what") if e.data["physical_item"].get("birth") == "native" else ""
+                out.append(" ".join(filter(None, (position, appearance))))
+            continue
         condition = condition_of(e)
         if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition or e.data.get("configured")):
             continue
@@ -177,6 +211,13 @@ def here(store, place: str, now: int | None = None) -> list[Entity]:
     return [e for e in rows if not _faded(e, now)] if now is not None else rows
 
 
+def within_reach(ws, actor_id):
+    """A mounted object's supporting room limits what this actor can see on the ground (c201)."""
+    from engine import physical_placement
+    return [e for e in here(ws.store, ws.player_of(actor_id).location, ws.minutes)
+            if "physical_item" not in e.data or physical_placement.item_here(ws, actor_id, e)]
+
+
 def carried(store, cid: str) -> list[Entity]:
     """The things a character carries that are no item of the pack."""
     return store.find_entities(kind="object", state="carried", owner=cid)
@@ -207,6 +248,9 @@ def take(store, e, cid: str, minute: int) -> str:
     if config.LODGING_AGREEMENTS and e.state == "broken":
         e.data["condition"] = "broken"
     e.owner = cid
+    if "physical_item" in e.data:
+        from engine import physical_placement
+        physical_placement._set(e, "hand")
     e.data["touched"] = minute
     entities.move(store, e, "carried", minute, "picked up")
     return ""
@@ -215,6 +259,11 @@ def take(store, e, cid: str, minute: int) -> str:
 def drop(store, e, place: str, minute: int) -> None:
     """A character sets a thing down where they stand: it lies there, nobody's (the cap and the fading apply to it again)."""
     displace(store, e)
+    if "physical_item" in e.data and getattr(store, "contract_pilot", False) and e.owner:
+        from engine import actor
+        live = actor.current().player
+        holder = live if live and live.character.id == e.owner else store.load_player(e.owner)
+        e.data["part"] = holder.spot if holder and holder.location == place else ""
     e.owner, e.place = "", place
     e.data["touched"] = minute
     entities.move(store, e, "here", minute, "set down")
@@ -271,6 +320,9 @@ def trim(store, place: str, minute: int) -> int:
 def displace(store, e) -> None:
     """A sign ceases to mark its spot when the sign or its anchor is displaced (c151)."""
     e.data.pop("placement", None)
+    if "physical_item" in e.data:
+        from engine import physical_placement
+        physical_placement.displaced(e)
     for other in here(store, e.place):
         if (other.data.get("placement") or {}).get("anchor") == e.ref:
             other.data.pop("placement")

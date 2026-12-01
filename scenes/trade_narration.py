@@ -22,16 +22,17 @@ class Terms:
     custody: str = ""
     room_until: int | None = None
     shown_at: int | None = None
+    fixed_scope: bool = False
 
 
 class ActionOutcome(str):
     """The engine's brief, the public receipt and the terms carried through buffering."""
     def __new__(cls, brief, *, public=None, kind="unsettled", seller="", item="", amounts=(), stock_ids=(),
-                custody="", room_until=None, shown_at=None, before_room=""):
+                custody="", room_until=None, shown_at=None, before_room="", fixed_scope=False):
         obj = super().__new__(cls, brief)
         obj.public = public if public is not None else hygiene.second_person(brief)
         obj.before_room = before_room
-        obj.terms = (Terms(kind, seller, item, tuple(amounts), tuple(stock_ids), custody, room_until, shown_at),)
+        obj.terms = (Terms(kind, seller, item, tuple(amounts), tuple(stock_ids), custody, room_until, shown_at, fixed_scope),)
         return obj
 
     @classmethod
@@ -134,18 +135,27 @@ def open_offer(seller: str, item: str, offered: int) -> ActionOutcome:
                          kind="bid", seller=seller, item=item, amounts=(offered,))
 
 
-def seller_quote(seller: str, item: str, price: int, *, condition="") -> ActionOutcome:
+def seller_quote(seller: str, item: str, price: int, *, condition="", standing=True, unmet=None) -> ActionOutcome:
     amount = money.words(price)
+    if unmet is not None:
+        # (c197) A failed price condition explains the unpaid lot even when the player's assent was clear.
+        requested = money.words(unmet.copper)
+        basis = "unit price" if unmet.basis == "unit" else "total"
+        return ActionOutcome(f"{seller} asks {amount} in all for {item}. The buyer required a {unmet.relation} "
+                             f"{basis} of {requested}. The shelf price does not meet this condition. No coin or goods "
+                             "changed hands.", public=_receipt("unsettled", parties=""), kind="quote", seller=seller,
+                             item=item, amounts=(price, unmet.copper))
     public = _receipt("quote", seller=seller[:1].upper() + seller[1:], item=item, amount=amount)
-    return ActionOutcome(f"{seller} offers {item} for {amount} in all. This is a standing seller quote. "
+    terms = "This is a standing seller quote." if standing else "This is the current shelf price."
+    return ActionOutcome(f"{seller} offers {item} for {amount} in all. {terms} "
                          f"The buyer has paid nothing and received nothing. {condition}".strip(),
                          public=(public + " " + condition).strip(), kind="quote", seller=seller, item=item, amounts=(price,))
 
 
-def unsettled(seller="", item="", *, detail="") -> ActionOutcome:
+def unsettled(seller="", item="", *, detail="", fixed_scope=False) -> ActionOutcome:
     parties = (f" with {seller}" if seller else "") + (f" for {item}" if item else "")
     public = (_receipt("unsettled", parties=parties) + " " + detail).strip()
-    return ActionOutcome(public, public=public, kind="unsettled", seller=seller, item=item)
+    return ActionOutcome(public, public=public, kind="unsettled", seller=seller, item=item, fixed_scope=fixed_scope)
 
 
 def unaffordable(seller: str, item: str, price: int, balance: int) -> ActionOutcome:
@@ -347,7 +357,8 @@ def checkable(event, draft):
 
 
 def read_candidates(event: ActionOutcome, draft: str, movement, rows, recent) -> tuple[bool, str]:
-    full = checkable(event, draft)
+    # (c182) A disputed fee's verified scope stays on the page even if the writer and audit invent an agreement.
+    full = not any(t.fixed_scope for t in event.terms) and checkable(event, draft)
     gesture = ""
     if movement:
         phrase = movement.phrase()

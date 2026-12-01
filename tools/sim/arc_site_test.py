@@ -81,17 +81,18 @@ data, arc = ws.my_arc(); done = next((x for x in arc["nodes"] if x["kind"] == "s
 check("searching the site with a good roll finds what it hides and the arc moves on", done is not None and done["clue_given"] and done["status"] == "done"
       and any("searches at" in e for e in narrated), (done and (done["clue_given"], done["status"]), narrated[-1:][0][:80] if narrated else ""))
 
-# ---- a search that keeps failing costs time, and three tries find the thread another way
+# ---- each deliberately repeated search costs time; the expensive fallback remains a choice
 data, arc, tpl = start_with(site_tpl, "site")
 n = walk_to(data, arc, "site")
 checks.roll = lambda odds, rng=None, c=None: ("failure", 99)
 t0 = ws.minutes
 data, arc = ws.my_arc(); n = arcs.current(arc)
 if n and n["kind"] == "site" and n["status"] != "done":
-    ws.work_site(data, arc, n, tpl)
+    for _ in range(arcs.A["max_attempts"]):
+        ws.work_site(data, arc, n, tpl)
 data, arc = ws.my_arc(); done = next((x for x in arc["nodes"] if x["kind"] == "site"), None)
-check("three failed searches cost hours and the thread turns up another way, at a cost", done is not None and done["attempts"] == arcs.A["max_attempts"] and done["partial"]
-      and ws.minutes - t0 >= (arcs.A["max_attempts"] - 1) * arcs.A["site"]["hours_per_try"] * 60, (done and (done["attempts"], done["partial"]), ws.minutes - t0))
+check("three separate failed searches cost exactly their hours and leave the lead unclaimed", done is not None and done["attempts"] == arcs.A["max_attempts"] and not done["clue_given"]
+      and ws.minutes - t0 == arcs.A["max_attempts"] * arcs.A["site"]["hours_per_try"] * 60, (done and (done["attempts"], done["partial"]), ws.minutes - t0))
 
 # ---- a confrontation finale is settled by evidence
 conf_tpl = next(t for t, tpl in arcs.TEMPLATES.items() if tpl.get("finale") == "confront")

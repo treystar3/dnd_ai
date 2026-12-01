@@ -19,7 +19,29 @@ def public_receipts(receipts: list, character_id: str) -> list:
                and not gameplay("#" + op["kind"][8:]) for op in row["operations"]):
             continue
         # (c139) Background world upkeep shares a receipt transaction and may involve other characters.
-        visible.append({**row, "operations": [op for op in row["operations"] if not op["world"]]})
+        operations = []
+        for op in row["operations"]:
+            if op["world"]:
+                continue
+            if contract := op.get("result_facts", {}).get("action_contract"):
+                # (c208) The witness roster and rejected drafts belong to the host. Each seat receives its own page.
+                result = {key: contract[key] for key in ("source", "effect", "status")}
+                if "ordinal" in contract:
+                    result.update(ordinal=contract["ordinal"], clause=contract["occurrence"]["source"])
+                evidence = contract.get("evidence", {})
+                result["evidence"] = {key: evidence[key] for key in ("reply", "words", "elapsed", "stake",
+                                      "change", "payout", "minutes", "page", "source_status", "selected_alternative") if key in evidence}
+                op = {**op, "result_facts": {"action_contract": result}, "rows": [], "did": []}
+            elif rows := op.get("result_facts", {}).get("declaration"):
+                # (c200) Screens receive the actor's result and costs; bound objects, lot IDs and rule witnesses stay on the host.
+                facts = {"declaration": [dict(status=item["status"], minutes=item["minutes"],
+                                              spent=[{"name": lot["name"], "quantity": lot["quantity"]}
+                                                     for lot in item.get("spent", [])]) for item in rows]}
+                if all(item["status"] in {"refused", "unresolved"} for item in rows):
+                    facts["refused"] = True
+                op = {**op, "result_facts": facts, "rows": [], "did": []}
+            operations.append(op)
+        visible.append({**row, "operations": operations})
     return visible
 
 

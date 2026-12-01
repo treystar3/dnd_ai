@@ -9,13 +9,47 @@ import re
 from collections import Counter
 
 from engine import regard                                   # (f480)
-from engine import clock, dungeons, encounters, field, forge, inventory as inv, items, money, pools, pulse, purse, questions
+from engine import actor, arcs, clock, dungeons, encounters, field, forge, inventory as inv, items, money, pools, pulse, purse, questions
 from engine.field import F, tier_value
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 LIGHT_WORDS = ("light", "glow", "illumin", "flame", "lantern", "radian", "torch", "shine", "luminous", "ember", "spark")
 DARK_PENALTY_DEFAULT = 20
+
+
+def _corpse_cast_subject(spell, source):
+    """The direct object of an affirmative cast, using the ability's actual prepared name."""
+    if not isinstance(source, str):
+        return ""
+    line = source.strip().rstrip(".!").strip()
+    spell = re.escape(spell)
+    cast = rf"(?:I\s+)?(?:cast|use|invoke|channel)\s+{spell}"
+    question = r"(?:question|ask|speak\s+(?:with|to))"
+    before = rf"{cast}\s+(?:on|upon|to\s+{question})|(?:with|using)\s+{spell},?\s+(?:I\s+)?{question}"
+    direct = re.fullmatch(rf"(?:{before})\s+(.+)", line, re.I)
+    if direct:
+        return direct[1]
+    after = re.fullmatch(rf"(?:I\s+)?{question}\s+(.+?)\s+(?:using|with)\s+{spell}", line, re.I)
+    return after[1] if after else ""
+
+
+def _body_words(words):
+    return re.sub(r"^(?:(?:a|an|the|this|that)\s+)+", "", words.strip().casefold())
+
+
+def _named_bodies(words, site, landmark, bodies):
+    subject = _body_words(words)
+    corpse = r"(?:body|corpse|remains)"
+    site_label = r"(?:(?:quest|contract)\s+)?site"
+    where = rf"(?:{site_label}|{re.escape(_body_words(landmark))})"
+    if re.fullmatch(rf"{site_label}\s+{corpse}|{corpse}\s+(?:at|by|beside|from)\s+(?:the\s+)?{where}", subject):
+        return [site]
+    if re.fullmatch(corpse, subject):
+        return [site, *bodies]
+    name = re.sub(rf"^{corpse}\s+of\s+(?:the\s+)?", "", subject)
+    name = re.sub(rf"(?:['’]s)?\s+{corpse}$", "", name).removeprefix("dead ")
+    return [b for b in bodies if name in {b["name"].casefold(), b["creature"].replace("_", " ").casefold()}]
 
 
 class FieldActionsBase:
@@ -267,8 +301,10 @@ class FieldActionsBase:
             return "You've already tried them today. Their guard is up."
         if fn == "bind_beast":
             return f"{ability.name} is used in a fight, on a creature you face. Wound one first, or hit it with all you have."
-        if fn == "speak_corpse" and not self.bodies_here():
-            return "There is no body here that can still answer you."
+        if fn == "speak_corpse":
+            state = self.store.load_place(self.player_of(self.acting).location)
+            _, _, reason = self.speaking_body(self.acting, ability, intent, text, self.keep_bodies(state.bodies))
+            return reason
         if fn == "shelter" and not (self.place.danger or self.player.delve):
             return "There's no need to make camp here. This place already has shelter."
         if fn == "influence" and not self.influence_target(intent):
@@ -730,19 +766,65 @@ class FieldFunctions:
         return field.keep_bodies(bodies, self.minutes)
 
     def bodies_here(self) -> list[dict]:
-        state = self.store.load_place(self.player.location)
+        state = self.store.load_place(self.player_of(self.acting).location)
         return [b for b in self.keep_bodies(state.bodies) if not b.get("asked")]
+
+    def speaking_body(self, actor_id, ability, intent, text, bodies):
+        """Select an answerable body before charging the spell, and again when it takes effect."""
+        absent = "There is no body here that can still answer you."
+        choose = "Say who you mean."
+        fresh = [body for body in bodies if not body.get("asked")]
+        target = (intent.target or "").strip()
+        site_target = target.startswith("quest-site:")
+        site = self.quest_site(actor_id)
+        if site and not arcs.site_body(self.store.meta.seed, site[1], site[2]):
+            site = None
+        if site_target and (not site or target != self.site_key(site[1], site[2])):
+            return None, None, absent
+        if not site:
+            if not fresh:
+                return None, None, absent
+            low = f"{target} {intent.item} {text}".lower()
+            body = next((b for b in fresh if b["creature"].replace("_", " ") in low or b["name"].lower() in low), fresh[-1])
+            return body, None, None
+
+        # (c202) Only the declared recipient of the cast can yield its account or its clue.
+        original = actor.actor_of(self).input_line
+        subject = _corpse_cast_subject(ability.name, text if original is None else original)
+        reference = _body_words(intent.item or ("" if site_target else target))
+        if not subject:
+            return None, None, self.SILENT
+        if not reference:
+            return None, None, choose
+        landmark = self.site_landmark(site[1])
+        direct = subject
+        named = _named_bodies(subject, site, landmark, bodies)
+        if not named:
+            located = re.fullmatch(r"(.+?)\s+(?:beside|near|next to)\s+(.+)", subject, re.I)
+            if located and len(_named_bodies(located[2], site, landmark, bodies)) == 1:
+                direct = located[1]
+                named = _named_bodies(direct, site, landmark, bodies)
+        if len(named) != 1 or reference not in {_body_words(direct), _body_words(subject)}:
+            return None, None, choose
+        selected = named[0]
+        if selected is site:
+            return (None, site, None) if site_target else (None, None, choose)
+        if site_target or selected.get("asked"):
+            return None, None, choose
+        if target and _body_words(target) not in (reference, selected["name"].casefold(), selected["creature"].casefold()):
+            return None, None, choose
+        return selected, None, None
 
     def field_speak_corpse(self, ability, intent, text: str) -> str | None:
         S = F["speak_corpse"]
-        state = self.store.load_place(self.player.location)
+        state = self.store.load_place(self.player_of(self.acting).location)
         state.bodies = self.keep_bodies(state.bodies)
-        fresh = [b for b in state.bodies if not b.get("asked")]
-        if not fresh:
-            console.note("There is no body here that can still answer you.")
+        body, site, reason = self.speaking_body(self.acting, ability, intent, text, state.bodies)
+        if reason:
+            console.note(reason)
             return None
-        low = f"{intent.target} {intent.item} {text}".lower()
-        body = next((b for b in fresh if b["creature"].replace("_", " ") in low or b["name"].lower() in low), None) or fresh[-1]
+        if site:
+            return self.site_body_result(*site, ability)
         body["asked"] = True
         self.store.save_place(state)
         self.advance(S["minutes"])

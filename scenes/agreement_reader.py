@@ -123,7 +123,7 @@ Copy governing_words from the beginning of the clause through its main verb, inc
 class AgreementPlan(ActionPlan):
     actions: list[Annotated[OrdinaryAction | ProposalAction | ReplyAction | AgreementAction, Field(discriminator="purpose")]]
 
-    def distinct_actions(self):
+    def distinct_actions(self, player_line=""):
         # (c156) The same words said to distinct people can accept different terms.
         return self.actions
 

@@ -14,6 +14,8 @@ floor_seconds: 8              # the least a required call is still given before 
 reserve_seconds: 20           # what an optional call must leave for the required calls still ahead of it (the passage, mostly)
 chars_per_token: 4.0          # prompt characters per token, the estimate's one calibration (English prose on this model)
 retention:
+  contract_pages: 128         # (c208) Pending witnessed exchanges per character in the contract pilot.
+  contract_offer_minutes: 60  # Time an issued action can wait without fresh terms.
   operations: 200             # operations kept in a save's record (about a hundred typed lines)
   input_outcomes: 64          # (c138) finished receipts kept per character
   input_outcome_days: 7       # (c138) how long a finished receipt can be recovered

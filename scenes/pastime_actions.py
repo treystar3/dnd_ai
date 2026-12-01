@@ -14,11 +14,22 @@ import yaml
 from core import yamlio
 
 from engine import regard                                   # (f480)
-from engine import checks, clock, money, purse
+from engine import checks, clock, money, presence, purse
 from ui import console
 
 ROOT = Path(__file__).resolve().parent.parent
 PT = yamlio.safe_load((ROOT / "data" / "rules" / "pastimes.yaml").read_text(encoding="utf-8"))
+
+
+def public_wager_rules(npc):
+    """(c208) A player may ask about the table before they put any coin on it."""
+    rules = PT["gamble"]
+    if npc.role not in rules["roles"]:
+        return {}
+    return {"wager": {"usual_stake": money.words(rules["default_stake"]),
+                      "minimum_stake": money.words(1), "required_entry_fee": money.words(0),
+                      "stake_chosen_by": "the person proposing a wager", "minutes": rules["minutes"],
+                      "net_change_in_stakes": rules["payout"].copy()}}
 
 
 class PastimeActions:
@@ -48,12 +59,35 @@ class PastimeActions:
                      "nothing is gained but the moment.", text)
 
     # ---------- gamble
+    def wager_opponent(self, goal):
+        return next((n for n in presence.people_at_station(self, goal.actor)
+                     if n.id == goal.target and n.role in PT["gamble"]["roles"]), None)
+
+    def wager_terms(self, goal):
+        """Bind an exact offer to this character, a present eligible opponent and the native game."""
+        player = self.player_of(goal.actor)
+        game = PT["gamble"]
+        who = self.wager_opponent(goal)
+        if who is None or goal.actor != self.acting or not 0 < goal.stake <= int(player.character.coins * game["max_share"]):
+            return None
+        return dict(actor=goal.actor, target=who.id, name=who.label(goal.actor), place=player.location, spot=player.spot,
+                    stake=goal.stake, minutes=game["minutes"], odds=self.wager_odds(player.character),
+                    payouts={degree: round(goal.stake * factor) for degree, factor in game["payout"].items()})
+
+    @staticmethod
+    def wager_odds(character):
+        game = PT["gamble"]
+        odds = game["odds"] + (character.attributes.wisdom - checks.RULES["attribute_center"]) * game["insight_weight"]
+        return max(checks.RULES["min"], min(checks.RULES["max"], odds))
 
     def on_gamble(self, intent, text: str) -> None:
         """Dice or cards with whoever will play: a stake, a roll with the house's edge and a little wit, coin won or lost, and a word that goes round."""
-        from engine.domain_events import Gambled
         G = PT["gamble"]
-        c = self.player.character
+        if self.store.contract_pilot:
+            # (c208) A legacy repair cannot spend a stake in an enrolled campaign.
+            self.refuse("That choice is no longer available.")
+            return
+        c = self.player_of(self.acting).character
         who = next((n for n in self.present if n.id == intent.target), None) or next((n for n in self.present if n.role in G["roles"]), None)
         if who is None:
             self.refuse("Nobody here will play.")
@@ -63,22 +97,37 @@ class PastimeActions:
         if stake <= 0:
             self.refuse(f"You have nothing to stake. Purse: {money.fmt(c.coins)}")
             return
-        odds = G["odds"] + (c.attributes.wisdom - checks.RULES["attribute_center"]) * G["insight_weight"]
-        degree, rolled = checks.roll(max(checks.RULES["min"], min(checks.RULES["max"], odds)), self.rng, c=c)
+        self.settle_wager(self.acting, who, stake, intent.summary or text, text)
+
+    def settle_wager(self, actor_id, who, stake, description, text, *, contract=False):
+        """Settle the native throw using the opponent and stake the caller has bound."""
+        from engine.domain_events import Gambled
+        G = PT["gamble"]
+        c = self.player_of(actor_id).character
+        before = c.coins
+        start = self.minutes
+        odds = self.wager_odds(c)
+        degree, rolled = checks.roll(odds, self.rng, c=c)
         console.debug(f"gamble: {odds:.0f}% - rolled {rolled}: {degree}; stake {stake}")
         won = round(stake * G["payout"][degree])
         won = max(won, -c.coins)                                         # (f805) the clamp first, so the words, the deed and the line agree
         if won:                                                          # (f805) one purse: the play's passage names no amount
-            name = who.label(self.acting)
+            name = who.label(actor_id)
             purse.move(c, won, "wager", **({"by": who.id} if won > 0 else {"to": who.id}),
                        say=(f"The player has won {money.words(won)} at a game with {name}" if won > 0 else
                             f"The player has lost {money.words(-won)} at a game with {name}") + "; it is settled.")
         self.advance(G["minutes"])
-        self.notice(Gambled(minute=self.minutes, place=self.player.location, witnesses=(who.id,), npc=who.id, name=who.label(self.acting), amount=stake, won=won), who)
-        self.store.save_player(self.player)
-        console.ledger((f"Won {money.fmt(won)}" if won > 0 else f"Lost {money.fmt(-won)}" if won < 0 else "Broke even") + f" at {money.fmt(stake)} a throw. Purse: {money.fmt(c.coins)}")
+        event = Gambled(minute=self.minutes, place=self.player_of(actor_id).location, by=actor_id, witnesses=(who.id,),
+                        npc=who.id, name=who.label(actor_id), amount=stake, won=won)
+        self.notice(event, who)
+        self.store.save_player(self.player_of(actor_id))
+        line = (f"Won {money.fmt(won)}" if won > 0 else f"Lost {money.fmt(-won)}" if won < 0 else "Broke even") + f" at {money.fmt(stake)} a throw. Purse: {money.fmt(c.coins)}"
+        console.ledger(line)
+        if contract:
+            return dict(branch=degree, actor=event.by, target=event.npc, stake=event.amount, change=c.coins - before,
+                        payout=event.won, minutes=self.minutes - start, page=line)
         outcome = ("WINS, and well" if degree == "strong success" else "WINS" if won > 0 else "LOSES the stake" if won < 0 else "comes out even")
-        self.narrate(f"THE GAME HAS DECIDED: the player gambles with {who.label(self.acting)} ({intent.summary or text}) and {outcome}. "
+        self.narrate(f"THE GAME HAS DECIDED: the player gambles with {who.label(actor_id)} ({description}) and {outcome}. "
                      "Show the play as it would be seen - hands, dice or cards, the faces round the table - and the coin changing hands. "
                      "Nothing else is won or lost.", text)
 

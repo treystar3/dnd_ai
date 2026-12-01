@@ -8,7 +8,7 @@ from llm.contracts import ActionIntent, fight_intent_contract
 
 def choices(scene, who):
     state = scene.player_of(who)
-    if scene.store.load_question():
+    if scene.store.load_question(who):
         return {}
     picks = {}
     stamp = [who, state.location, state.spot, scene.minutes]

@@ -126,8 +126,8 @@ check("...a no the engine turned into a cost, when it succeeds, comes to what th
       rolled == [{"check": "stealth", "hard": "hard"}] and "WORKS" in said and "Show it done" not in said and "nothing beyond it" in said
       and C["invisibility"]["without"]["told"] in said and "Nothing is gained that was not there" in said, (rolled, said[-500:]))
 said = attempt("I read the stallholder's mind.", {"sense": "yes", "why": "x", "works": "You hear every thought he has.", "requires": ["mind_reading"]})
-check("...and a ruling's own words for it, written as if they had the power, are the most it could come to, not what it comes to",
-      "at the most" in said and "and this is what it comes to" not in said and C["mind_reading"]["without"]["told"] in said, said[-500:])
+check("...the stand-in establishes only what someone can observe; the promised thoughts are absent (c201)",
+      "every thought" not in said and C["mind_reading"]["without"]["told"] in said, said[-500:])
 lines = []
 for cap in STOOD:
     lines.append(attempt(f"I try the {cap} of it.", {"sense": "yes", "why": "x", "works": "It is done.", "requires": [cap]}))

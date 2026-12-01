@@ -36,8 +36,10 @@ module name the game writes is declared in engine/owned.py, or tools/sim/owned_s
 from __future__ import annotations
 
 import copy
+import json
 import threading
 import time
+import weakref
 from typing import Callable
 
 import config
@@ -78,6 +80,9 @@ class CampaignSession:
         self.recorder = None
         self.closed = False
         self._threads: list[threading.Thread] = []
+        self._first_character = None
+        self._primary_scene = None
+        self._guests = weakref.WeakValueDictionary()   # (c178) Closed guest scenes do not accumulate in a long-lived campaign.
 
     @classmethod
     def open(cls, name: str, saves_dir=None) -> "CampaignSession":
@@ -107,12 +112,60 @@ class CampaignSession:
         a session, and what the test or the harness set up around it stands."""
         return cls(store, world, adopted=True)
 
-    def scene(self, catalog, player):
+    def scene(self, catalog, player, *, out=None):
+        from engine import actor
         from scenes.world import WorldScene
-        made = WorldScene(self.store, self.world, catalog, player, session=self)
-        made.restore_map()                                 # (f733) the save's own places on its map, whoever builds the scene and runs it or not
-        made.stand_read()                                  # (f736) ...and its character, if the save stands them off it, where they would wake
-        return made
+        from storage.playerstable import FIRST
+        from ui import console
+
+        who = player.character.id
+        if self._first_character is None:
+            first = self.store.player_text(FIRST) if who != FIRST else None
+            self._first_character = json.loads(first)["character"].get("id", FIRST) if first else who
+
+        def build(context=None):
+            with self.store.character_rows(who) as present:
+                if not present and who != self._first_character:
+                    raise ValueError(f"No campaign character for {who!r}")
+                made = WorldScene(self.store, self.world, catalog, player, session=self, context=context)
+                made.restore_map()
+                made.stand_read()
+            return made
+
+        if who == self._first_character:
+            if out is None and actor.current() is actor.PROCESS:
+                return build()
+            context = actor.ActorContext(player=player, clock=actor.Clock(self.store), out=out)
+        else:
+            previous = self._guests.get(who)
+            if out is None and actor.current() is actor.PROCESS:
+                out = console.scoped_channel()
+            if out is None:
+                out = previous.out if previous is not None else console.Unattached()
+            context = actor.ActorContext.for_guest(player, actor.Clock(self.store), out, previous)
+        with actor.bind(context):
+            scene = build(context)
+        if who != self._first_character:
+            self._guests[who] = context
+        return scene
+
+    def attach_scene(self, scene):
+        from engine import actor
+        ref = weakref.ref(scene)
+        actor.actor_of(scene).scene_ref = ref
+        if self._first_character is None:
+            self._first_character = scene.acting
+        if scene.acting == self._first_character:
+            self._primary_scene = ref
+
+    def acting_scene(self):
+        from engine import actor
+        context = actor.current()
+        ref = self._primary_scene if context is actor.PROCESS else context.scene_ref
+        scene = ref() if ref else None
+        if scene is None or scene.session is not self:
+            raise RuntimeError("No acting scene for this campaign")
+        return scene
 
     def record(self, apart: bool = False, folder=None, rows: bool = False):
         """(f440) Record this session, so the real turn can replay it (tools/rerun.py); closed first when the session closes. (f476) `rows`:

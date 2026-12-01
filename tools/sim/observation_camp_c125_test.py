@@ -5,7 +5,7 @@ from unittest.mock import patch
 sys.path.insert(0, ".")
 import simlib
 from core.interrupts import Interrupt
-from engine import actor, arcs, ledger, observation_answers
+from engine import actor, arcs, ledger, observation_answers, quests
 from llm.gateway import LLMError
 from llm.observation_reading import ObservedCampIntent
 from ui import console
@@ -17,9 +17,14 @@ console.put("npc_says", lambda name, line, *args: shown.append(("speech", (name,
 game = simlib.campaign("observation_camp_c125", cls="ranger", seed=61, location="greywood")
 w = game.scene
 w.opening()
-arc = arcs.build(w.world, w.store, {"id": "listen", "template": "smuggling_ring"},
+quest = quests._quest("missing", "F", "Find the smuggler's camp", w.minutes, hall="guild_house", template="smuggling_ring")
+quest["id"] = "listen"
+arc = arcs.build(w.world, w.store, quest,
                  "guild_house", 1, "arc", "fixture", w.minutes, 61)
-arc["story"] = {}
+arc["story"] = w.plain_story(arc, [dict(**n, next="") for n in arc["nodes"]], [])
+quest["arc"] = arc["id"]
+w.player_of(w.acting).quests.append(quest)
+w.store.save_player(w.player_of(w.acting), w.acting)
 node = next(n for n in arc["nodes"] if n["kind"] in ("lair", "boss"))
 for step in arc["nodes"]:
     if step == node:

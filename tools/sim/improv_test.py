@@ -3,13 +3,15 @@ answered with a question in character, logged as a refusal, and the next line is
 import sys, random, shutil
 sys.path.insert(0, ".")
 import simlib
+import config
+config.IMPROVISED_EFFECT_CHOICES = True
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 from world.loader import load_world
 from storage.campaign import CampaignStore, PlayerState
 from scenes.world import WorldScene
 from npc.traits import load_traits
-from engine import world_improv, refusals, pools
+from engine import features, objects, targets, world_improv, refusals, pools
 from llm.contracts import ActionIntent
 from ui import console
 import engine.checks as _checks
@@ -43,10 +45,18 @@ check("the odds come from the attribute that would do it", 10 <= world_improv.od
 # ---- a success leaves a mark; the narrator is told it worked
 _roll = _checks.roll
 _checks.roll = lambda odds, rng=None, c=None: ("success", 1)
-ws.on_other(ActionIntent(kind="other", summary="prop the door shut with the barrel"), "I prop the door shut with the barrel")
-marks = store.load_place("trading_square").marks
-check("a success leaves a lasting mark on the place", any("the way is blocked: prop the door shut with the barrel" in m for m in marks), marks)
-check("...and the narrator is told it worked as a decided fact", narrated and "WORKS" in narrated[-1], narrated[-1:])
+def effect_attempt(source, effect, entity):
+    code = next(t.code for t in targets.targets_for(ws, ws.acting).rows if t.ref == entity.ref)
+    stub.act_ruling = {"sense": "cost", "stakes": {"check": "strength", "hard": "fair"},
+                       "place_effect": dict(effect=effect, target=code, subject=entity.name.removeprefix("the "), source=source, eligibility="unconditional")}
+    ws.on_other(ActionIntent(kind="other", summary=source), source)
+    ws.handle("yes")
+
+
+door = features.register(ws, "trading_square", "the door", "tunnel", "A tunnel opening.", "known", "authored")
+effect_attempt("I prop the door shut with the barrel", "block", door)
+check("a confirmed success leaves the door blocked", not features.open_now(store.load_entity(door.ref), ws.minutes)[0])
+check("...and the narrator is told which door is blocked", narrated and "door is blocked" in narrated[-1], narrated[-1:])
 
 # ---- a failure is a real event
 hp_before = pools.current(char, "health")
@@ -58,14 +68,19 @@ check("a failed climb hurts and is told as a failure", pools.current(char, "heal
 from engine import law, clock
 heat_before = law.current_heat(ws.player, "parth", clock.day(ws.minutes))
 narrated.clear()
-stub.act_ruling = {"sense": "cost", "stakes": {"check": "strength", "hard": "fair"}, "fail": "noise"}
+shutter = objects.make(store, "trading_square", "a shutter", made_by="authored", minute=ws.minutes)
+shutter_code = next(t.code for t in targets.targets_for(ws, ws.acting).rows if t.ref == shutter.ref)
+stub.act_ruling = {"sense": "cost", "stakes": {"check": "strength", "hard": "fair"}, "fail": "noise",
+                   "changes": [{"target": shutter_code, "becomes": "broken"}]}
 ws.on_other(ActionIntent(kind="other", summary="kick the shutter in"), "I kick the shutter in")
 stub.act_ruling = None
 check("a failed forcing is loud: the watch hears of it", law.current_heat(ws.player, "parth", clock.day(ws.minutes)) > heat_before and "loudly" in narrated[-1])
 _checks.roll = lambda odds, rng=None, c=None: ("partial", 50)
 narrated.clear()
-ws.on_other(ActionIntent(kind="other", summary="rig a snare at the gate"), "I rig a snare at the gate")
-check("a partial is done roughly, and marked so", any(m.startswith("roughly, rigged: rig a snare") for m in store.load_place("trading_square").marks) and "half works" in narrated[-1])
+snare = objects.make(store, "trading_square", "a snare", minute=ws.minutes)
+effect_attempt("I rig a snare at the gate", "rig", snare)
+check("a partial is done roughly, and marked so", any(m.startswith("roughly, rigged: the snare") for m in store.load_place("trading_square").marks)
+      and "roughly, rigged: the snare" in narrated[-1])
 _checks.roll = _roll
 
 # ---- a line that cannot be read: the world asks
@@ -75,6 +90,7 @@ said = []
 console.put("npc_says", lambda who, line, g="": said.append((who, line)))
 stub.a_Clarify = lambda u, k: {"speaker": clerk.id, "line": "Pay the fee, or something else?"}
 refusals.SESSION.clear()
+ws.last_text = "i hand it over"  # The normal input entry point sets this before it reaches ask_back.
 ws.ask_back("audit_failed", "i hand it over", "the plan named someone who is not here")
 check("the one being spoken to asks, in one line, instead of a system note", said == [(clerk.label("player"), "Pay the fee, or something else?")] and not any("not sure" in n for n in notes), (said, notes[-1:]))
 check("...the refusal is logged with what was asked", refusals.SESSION and refusals.SESSION[-1]["kind"] == "audit_failed" and refusals.SESSION[-1]["asked"].startswith("Pay the fee"))

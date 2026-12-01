@@ -189,6 +189,15 @@ def begin(store, kind: str, ref: str, name: str, minute: int, *, initial: str = 
 
 def move(store, e: Entity, to: str, minute: int, why: str = "") -> Entity:
     """Move it to another state of its lifecycle: refused (ValueError) if its kind does not allow it. Kept, and published."""
+    was = e.state
+    transition(e, to, minute, why)
+    store.save_entity(e)
+    _publish(e, was, to, minute, why)
+    return e
+
+
+def transition(e: Entity, to: str, minute: int, why: str) -> None:
+    # (c182) Committing and independently projecting a lifecycle change use the same transition rule.
     spec = L[e.kind]
     if to not in (spec.get("moves") or {}).get(e.state, []):
         raise ValueError(f"a {e.kind} cannot go from {e.state} to {to}")
@@ -197,9 +206,6 @@ def move(store, e: Entity, to: str, minute: int, why: str = "") -> Entity:
     if to in spec.get("final", []):
         e.owner, e.deadline = "", 0
     e.history = (e.history + [[minute, was, to, why]])[-HISTORY_KEPT:]
-    store.save_entity(e)
-    _publish(e, was, to, minute, why)
-    return e
 
 
 def final(e: Entity) -> bool:

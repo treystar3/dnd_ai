@@ -64,8 +64,8 @@ def the_name(name: str) -> str:
 
 def _person_status(ws, actor_id: str, label: str) -> tuple[str, str]:
     """(c100) A proper name outranks even a local double's epithet. A familiar description belongs to this character."""
-    from engine import regard
-    present = {n.id: n for n in ws.present if not n.gone}
+    from engine import presence, regard
+    present = {n.id: n for n in presence.people_for(ws, actor_id)}
     rows = {r.id: r for r in ws.store.npc_rows(called=label)}
     names = {nid: r.name for nid, r in rows.items()}
     names.update((nid, n.name) for nid, n in present.items())
@@ -76,7 +76,7 @@ def _person_status(ws, actor_id: str, label: str) -> tuple[str, str]:
             continue
         nid = member.get("npc") or "hire:" + member["id"]
         names.setdefault(nid, member.get("name", ""))
-        if actor.party_mode == "with" and member.get("active", True) and not any(member.get(k) for k in ("held_at", "fallen", "down")):
+        if presence.hire_here(actor, member, assisting=True):
             here.add(nid)
     head = re.split(r",|\s+(?:of|from|for|by|with|to)\s+", label, maxsplit=1)[0].strip()
     named = []

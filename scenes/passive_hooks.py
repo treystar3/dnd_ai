@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 from core import yamlio
 
-from engine import clock, items, pools
+from engine import clock, items, pools, presence
 from ui import console
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,8 +32,8 @@ class PassiveHooks:
         return self.has(mid) is not None
 
     def companion_here(self) -> bool:
-        c = self.player.character
-        return any(m.active for m in c.companions) or bool(c.bound_summon and not c.bound_broken)   # a companion, or the Bound summon
+        actor = self.player_of(self.acting)
+        return bool(presence.companions_here(actor) or (actor.character.bound_summon and not actor.character.bound_broken))
 
     # ---------- checks ----------
 
@@ -45,7 +45,9 @@ class PassiveHooks:
             if when and self.owns(mid):
                 out.append((label or mid.replace("_", " "), sign * self.mech(mid)))
         from engine import world_perks
-        who, lent = world_perks.best_hands(self.player.character, check, self.player.party)
+        actor = self.player_of(self.acting)
+        who, lent = world_perks.best_hands(actor.character, check, presence.hires(self, self.acting, assisting=True),
+                                           companions=presence.companions_here(actor))
         if lent > 0:
             out.append((f"borrowed hands ({who})", lent))
         shadow = self.fld.get("shadow")
@@ -408,9 +410,8 @@ class PassiveHooks:
         if not any(inv.GOODS[g].kind == "food" for g in made):
             return
         R = world_perks.P["campfire_cook"]
-        c = self.player.character
-        needs.eat(c, R["feeds"])
-        fed = [m for m in self.player.party if m.get("active", True) and not m.get("fallen")]
+        needs.eat(self.player_of(self.acting).character, R["feeds"])
+        fed = presence.hires(self, self.acting)
         for m in fed:
             m["bond"] = m.get("bond", 0) + R["trust"]
             party_rules.set_mood(m, "warmed by a hot meal", self.minutes)
@@ -420,11 +421,9 @@ class PassiveHooks:
     def pious_hospitality(self) -> None:
         """Pious Path: the temple feeds you and yours, and asks nothing."""
         from engine import needs, party as party_rules, world_perks
-        c = self.player.character
-        needs.eat(c, world_perks.P["pious_path"]["feeds"])
-        for m in self.player.party:
-            if m.get("active", True) and not m.get("fallen"):
-                party_rules.set_mood(m, "fed and rested under a temple roof", self.minutes)
+        needs.eat(self.player_of(self.acting).character, world_perks.P["pious_path"]["feeds"])
+        for m in presence.hires(self, self.acting):
+            party_rules.set_mood(m, "fed and rested under a temple roof", self.minutes)
         console.note("The temple gives bread and a bed to you and yours, and asks nothing (Pious Path).")
 
     def study_overnight(self) -> None:

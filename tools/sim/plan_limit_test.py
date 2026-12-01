@@ -12,9 +12,8 @@ from storage.campaign import CampaignStore, PlayerState
 from scenes.world import WorldScene
 from npc.traits import load_traits
 from llm.contracts import ActionIntent, ActionPlan
-from engine import candidates, pulse, refusals, world_improv
+from engine import candidates, features, pulse, refusals, world_improv
 from storage import saves
-import engine.checks as _checks
 from ui import console
 
 bad = []
@@ -61,34 +60,29 @@ check("...and nothing is said when a line fits", not any("Left undone:" in n for
 
 # ---- an improvisation's success makes something true
 ws.enter("greywood")
-_roll = _checks.roll
-_checks.roll = lambda odds, rng=None, c=None: ("success", 1)
-world_improv.read_effect = lambda words: "rig"
 t = ws.minutes
-world_improv.land(ws, "rig a snare across the deer path", "success")   # (f603) kept from the retired resolve
+world_improv.land(ws, "rig a snare across the deer path", "success", effect="rig")
 st = store.load_world_state()
 mine = [e for e in st["effects"] if e.get("cause") == "improvised"]
 check("a snare rigged in the wood makes it a little safer for a day", any(e["kind"] == "danger" and e["place"] == "greywood" and e["value"] == -10 and e["until"] == t + 1440 for e in mine), mine)
 check("...and the place carries the mark", any(m.startswith("rigged: rig a snare") for m in store.load_place("greywood").marks))
 ws.enter("trading_square")
-world_improv.read_effect = lambda words: "block"
 t = ws.minutes
-world_improv.land(ws, "bar the gate with the cart", "success")
-st = store.load_world_state()
-seen = pulse.happenings_at(store, world, "trading_square", ws.minutes + 1)
-check("a way barred is closed for a while, and the world says so - as the player's own doing (f386)", any("barred the way here themselves" in h and "barred from inside" in h for h in seen)
-      and not any("barred" in h for h in pulse.happenings_at(store, world, "trading_square", t + 91)), seen)
-check("...and it never bars the player who barred it (f386)", pulse.closed_reason(store, "trading_square", ws.minutes + 1) == "")
-world_improv.read_effect = lambda words: "signal"
-world_improv.land(ws, "ring the alarm bell", "success")
+gate = features.register(ws, "trading_square", "the garden gate", "tunnel", "A narrow gate into the garden.", "known", "authored")
+other = features.register(ws, "trading_square", "the east arch", "tunnel", "The arch at the east end.", "known", "authored")
+told = world_improv.land(ws, "bar the garden gate with the cart", "success", effect="block", subject=gate)
+saved_gate = store.load_entity(gate.ref)
+check("the named gate is blocked for 90 minutes and the outcome names it",
+      any(gate.name in s.lower() for s in told) and not features.open_now(saved_gate, t + 89)[0] and features.open_now(saved_gate, t + 90)[0], told)
+check("the other opening and travel across the square remain open",
+      features.open_now(store.load_entity(other.ref), t + 1)[0] and not pulse.closed_reason(store, "trading_square", t + 1)
+      and not any("barred" in h for h in pulse.happenings_at(store, world, "trading_square", t + 1)))
+world_improv.land(ws, "ring the alarm bell", "success", effect="signal")
 st = store.load_world_state()
 check("a signal is talked of", any("signal was raised" in n["text"] and n["origin"] == "trading_square" for n in st["news"]), st["news"][-1:])
-_checks.roll = lambda odds, rng=None, c=None: ("partial", 50)
-world_improv.read_effect = lambda words: "rig"
-world_improv.land(ws, "rig a tripwire", "partial")
+world_improv.land(ws, "rig a tripwire", "partial", effect="rig")
 st = store.load_world_state()
 check("a partial in the square rigs nothing the wood would feel (no danger here), and spreads no word", not any(e["kind"] == "danger" and e["place"] == "trading_square" for e in st["effects"]) and not any("tripwire" in n["text"] for n in st["news"]))
-_checks.roll = _roll
 check("the improv changes check clean", world_improv.problems() == [])
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), bad if bad else "")

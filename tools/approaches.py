@@ -14,8 +14,9 @@ scratch start:
   4. Play the script's after_load lines (a follow-up move): each judged against the approach's own expect_after.
   5. Ask the witness the recall line, on a copy of the saved campaign per arm, the arms' order turning from card to card.
 
-A row a turn holds the reader's steps as read and the plan after the audit (each step: whether it began), the script's expectation
-judged against that plan (tools/interp_eval.py judge), each step's fate, what the act's and the situation's rulings kept and dropped,
+A row a turn holds the reader's steps as read and the plan after the audit, the script's expectation judged against that plan
+(tools/interp_eval.py judge), and each accepted deed's operations and fate. A reader step's `began` is unknown when the two plans
+differ. Older turn logs estimate which steps began by operation kind and order. The row records what the act's and the situation's rulings kept and dropped,
 the assaults the law recorded in the turn and whether each victim kept a first hand row of it, the memory rows written in it, whether
 the character said anything aloud (per step: yes or no when an operation of the line decided it, the game's own answer; else undecided)
 and the claim rows written (by anyone; told by the character; of those, by the turn's state: nothing said, part said, a deed alone), the
@@ -756,15 +757,15 @@ def watching_acts(log: list):
     from engine import act
     real_validate, real_resolve, real_wait = act.validate, act.resolve, act.wait
 
-    def validate(ws, actor_id, T, r, feat=None):
-        v = real_validate(ws, actor_id, T, r, feat)
+    def validate(ws, actor_id, T, r, feat=None, **context):
+        v = real_validate(ws, actor_id, T, r, feat, **context)
         log.append({"event": "checked", "ok": bool(v.ok), "sense": getattr(r, "sense", ""), "why": v.why,
                     "kept": [act._said(T, ch) for ch in getattr(v.ruling, "changes", []) or []] if v.ok else [],
                     "dropped": [{"change": act._said(T, ch), "why": why} for ch, why in v.dropped]})
         return v
 
-    def resolve(ws, actor_id, T, v, words, text, made, own=""):
-        degree = real_resolve(ws, actor_id, T, v, words, text, made, own)
+    def resolve(ws, actor_id, T, v, words, text, made, **context):
+        degree = real_resolve(ws, actor_id, T, v, words, text, made, **context)
         log.append({"event": "resolved", "degree": degree})
         return degree
 
@@ -811,7 +812,7 @@ def reading_of(row: dict) -> dict:
 
 
 def ops_of(scene, run: list[dict]) -> list:
-    """Each step as run, matched to the line's action operation of its kind, in order (None: never begun)."""
+    """Estimate each step's operation by kind and order for turn logs without deed identities."""
     ops = sorted([o for o in list(scene.line_ops) + list(scene.line_failed) if str(o.kind).startswith("action:")], key=lambda o: o.index)
     out, at = [], 0
     for s in run:
@@ -826,7 +827,7 @@ def ops_of(scene, run: list[dict]) -> list:
     return out
 
 
-def said_of(scene, plan: list[dict], text: str, decided: list) -> dict:
+def said_of(scene, plan: list[dict], text: str, decided: list, deeds: list[dict] | None = None) -> dict:
     """(f826) Whether the character said anything aloud, the game's own answer or none. Per step of the plan: `yes` or `no` when an operation
     of the line decided it (scenes/world.py said_aloud keeps the answer as the operation's `unsaid`; watching_speech saw it decided), else
     `undecided` (an improvised act, a forced talk with nothing quoted: the game decides what was said only for a talk). `rule_says` is what
@@ -842,8 +843,17 @@ def said_of(scene, plan: list[dict], text: str, decided: list) -> dict:
         return {"kind": kind, "began": True, "said": "undecided", "rule_says": bool(markup.spoken(intent, words).strip())}
     steps = []
     words = (getattr(scene, "line_text", "") or text) if plan else text
-    for s, op in zip(plan, ops_of(scene, plan)):
-        if op is None:
+    if deeds is None:
+        owned = [(op is not None, op) for op in ops_of(scene, plan)]
+    else:
+        # (c175) A deed can own travel and hand-in before its speech decision.
+        owned = []
+        for deed in deeds:
+            ids = deed["operations"]
+            op = next((d for d in reversed(decided) if d.id in ids), None)
+            owned.append((bool(ids), op))
+    for s, (began, op) in zip(plan, owned):
+        if not began:
             steps.append({"kind": s.get("kind", ""), "began": False, "said": None, "rule_says": None})
         else:
             steps.append(one(s.get("kind", ""), op, SimpleNamespace(speech=s.get("speech", "") or "", force=bool(s.get("force"))), words))
@@ -929,6 +939,19 @@ def play_line(ctx: Context, game, spec: dict, *, situation: str, approach: str, 
     seconds = round(time.perf_counter() - t0, 3)
     row = turn_row(log_path, offset, text)
     plan = [dict(s) for s in (row.get("final") or [])]          # (f826) the plan after the audit, never-begun steps included
+    recorded = row.get("deeds")
+    if recorded is None:
+        began = [op is not None for op in ops_of(scene, plan)]
+        fates = fates_of(scene, plan)
+        said = said_of(scene, plan, text, decided)
+    else:
+        accepted = [d["intent"] for d in recorded]
+        # (c175) Some routes record a different reader plan, with no reliable positional match to a deed.
+        began = [bool(d["operations"]) for d in recorded] if plan == accepted else [None] * len(plan)
+        names = {"committed": "stood", "rolled_back": "rolled back", "not_started": "not done", "unperformed": "not done"}
+        fates = [{"kind": d["kind"], "fate": names.get(d["fate"], d["fate"]), "why": d.get("reason", ""),
+                  **{key: d[key] for key in ("resolved_kind", "effect") if key in d}} for d in recorded]
+        said = said_of(scene, accepted, text, decided, recorded)
     mem1 = memory_rows(store)
     written: dict[str, list] = {}
     for key, r in mem1.items():
@@ -936,7 +959,6 @@ def play_line(ctx: Context, game, spec: dict, *, situation: str, approach: str, 
         if was is None or was.get("times") != r.get("times") or was.get("text") != r.get("text"):
             written.setdefault(key[0], []).append({**{k: r.get(k) for k in ("id", "kind", "source", "subject", "about", "text", "times")},
                                                    "holder": key[0], "again": was is not None})
-    said = said_of(scene, plan, text, decided)
     attribute([m for rows in written.values() for m in rows], made)
     claims = claims_of([m for rows in written.values() for m in rows], acting)
     hit = new_of(assaults0, assault_deeds(store))
@@ -950,12 +972,12 @@ def play_line(ctx: Context, game, spec: dict, *, situation: str, approach: str, 
     calls: dict[str, int] = {}
     for c in ctx.counter.calls:
         calls[c["task"]] = calls.get(c["task"], 0) + 1
-    fates = fates_of(scene, plan)
     present = [x.id for x in scene.present]
     place1 = scene.player_of(acting).location
-    began = [op is not None for op in ops_of(scene, plan)]
     out = {"type": "turn", "situation": situation, "approach": approach, "arm": arm, "phase": phase, "turn": store.meta.turn, "n": n,
            "line": text, "acting": acting, "handled_by": row.get("handled_by", ""),
+           "attribution": "recorded" if recorded is not None else "legacy_kind_order",
+           **({"deeds": recorded} if recorded is not None else {}),
            "read": [step_of(s) for s in (row.get("raw") or [])],
            "plan": [{**step_of(s), **({"destination": s["destination"]} if s.get("destination") else {}), "began": b} for s, b in zip(plan, began)],
            "expect": spec["expect"], "reading_met": not bad, "reading_unmet": bad, "judged": JUDGED, "fates": fates,

@@ -59,8 +59,9 @@ def way_key(world, a: str, b: str) -> str:
     journey) lies on the road between its two real ends, so a walk from or to it meets what is laid on that road."""
     for x, y in ((a, b), (b, a)):
         p = world.places.get(x)
-        if is_stop(world, x) and y in (p.connects or {}) and len(p.connects) == 2:
-            r = world.road_between(*list(p.connects))
+        if is_stop(world, x) and y in (p.connects or {}):
+            start, end, _ = spot(world, x)
+            r = world.road_between(start, end) if start != end else None
             if r is not None:
                 return r.id
     return edge_key(world, a, b)
@@ -69,7 +70,7 @@ def way_key(world, a: str, b: str) -> str:
 def on_road(world, place_id: str, road_id: str) -> bool:
     """(f541's review) Is this a stop on that road: a place of type road made for one journey, joined to the road's two ends?"""
     p, r = world.places.get(place_id), world.roads.get(road_id)
-    return bool(r is not None and is_stop(world, place_id) and set(p.connects or {}) == {r.from_, r.to})
+    return bool(r is not None and is_stop(world, place_id) and r.from_ in p.connects and r.to in p.connects)
 
 
 def far_side(world, place_id: str, road_id: str, at: float, came_from: str = "") -> str:
@@ -77,7 +78,7 @@ def far_side(world, place_id: str, road_id: str, at: float, came_from: str = "")
     way from its first end (from_), so every stop on the road is on one side of it; a stop on the mark itself is on the side it came
     from."""
     r, p = world.roads[road_id], world.places[place_id]
-    total = sum(p.connects.values()) or 1
+    total = (p.connects[r.from_] + p.connects[r.to]) or 1
     d, mark = p.connects[r.from_], at * total
     if d < mark:
         return r.to
@@ -92,7 +93,7 @@ def barrier_frac(world, a: str, b: str, road_id: str, at: float) -> float:
     r = world.roads[road_id]
     if on_road(world, a, road_id):
         p = world.places[a]
-        total = sum(p.connects.values()) or 1
+        total = (p.connects[r.from_] + p.connects[r.to]) or 1
         gap = abs(at * total - p.connects[r.from_])
         return min(0.95, max(0.05, gap / max(1, p.connects.get(b) or total)))
     return at if a == r.from_ else 1 - at
@@ -179,6 +180,9 @@ def anchor(world, pid: str) -> str:
     between...'. (f702) Lifted out for the landmarks a sight leaves."""
     p = world.places.get(pid)
     if is_stop(world, pid) and p.connects:
+        ends = [k for k in p.connects if not is_stop(world, k)]
+        if ends:
+            return min(ends, key=p.connects.__getitem__)       # (c198) Links to another point on a road are not its ends.
         return anchor(world, min(p.connects, key=lambda k: p.connects[k]))
     return pid
 

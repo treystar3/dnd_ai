@@ -13,6 +13,7 @@ from engine.road_prompts import SYSTEM, user
 from engine.roads import R
 from llm.contracts import ActionIntent, RoadEvent
 from llm.gateway import LLMError, generate
+from scenes import shared_road
 from ui import console
 from world.loader import Place
 
@@ -36,6 +37,8 @@ class RoadActions:
         road = (self.player if record is None else record).road     # (f733) a saved character's record: restore_map reads every one
         if road and road["id"] not in self.world.places:
             self.world.add_place(Place(**road["place"]))             # (f451) through the campaign's world
+            if shared_road.active(self):
+                shared_road.link_stop(self.world, road["id"])
 
     def mend_road_place(self, record) -> None:
         """(f734) A stop put back from the save keeps only its ways to places on the map, asked once the whole map is back (restore_map):
@@ -66,7 +69,31 @@ class RoadActions:
 
     # ---------- walking ----------
 
-    def run_journey(self, route: list[str], walk: int, text: str, events: int = 0, barrier: tuple | None = None, goal: str = "") -> None:
+    def enter_from_road(self, place):
+        if shared_road.active(self):
+            from engine import shared_support
+            shared_support.move_carrier(self.store, self.acting, self.player_of(self.acting).location, place)
+        self.enter(place)
+
+    def journey_stop(self, a, b, fraction, elapsed, scene, role, title, detail, name=""):
+        if shared_road.active(self):
+            geometry = shared_road.stop_geometry(self.world, a, b)
+            if geometry:
+                elapsed, road_name = geometry
+                name = name or road_name
+        return roads.make_stop(self.world, a, b, fraction, elapsed, scene, role, title, detail, name)
+
+    def travel_action_result(self, start, **selection):
+        from engine import operation
+        own = self.player_of(self.acting)
+        facts = {"from": start, **selection, "location": own.location, "on_road": bool(own.road)}
+        op = operation.current()
+        if op and op.actor == self.acting and "shared_support" in op.result_facts:
+            facts["shared_support"] = op.result_facts["shared_support"]
+        console.action_result(facts=facts)
+
+    def run_journey(self, route: list[str], walk: int, text: str, events: int = 0, barrier: tuple | None = None, goal: str = "",
+                    *, fatigue_factor=None, passage=None) -> None:
         """`barrier` (f541): (stretch index, road id, why) of a road a situation has shut, met on this walk for the first time: the walk
         goes as far as the barrier and stops there, and nothing on the road happens on the shut stretch itself. `goal` (f734): where the
         walk is bound when that is not the route's end (a kept sight, whose stop goes when the walk is stopped short of it)."""
@@ -96,12 +123,19 @@ class RoadActions:
                 events += 1
                 since = self.minutes
             if outcome in ("stopped", "fight"):
+                if fatigue_factor is not None:
+                    self.travel_fatigue(done, fatigue_factor)
+                if passage and passage.assessment.admitted and passage.reached(stretches, done):
+                    shared_road.acknowledge(self, passage)
                 return
+        if fatigue_factor is not None:
+            self.travel_fatigue(done, fatigue_factor)
         interval = journey_clock.span(since, self.minutes)
         if barrier:
-            self.meet_barrier(route, stretches, barrier, text, log, upto, goal, interval=interval)
+            reached = passage if passage and passage.reached(stretches, done) else None
+            self.meet_barrier(route, stretches, barrier, text, log, upto, goal, interval=interval, passage=reached)
             return
-        self.finish_journey(route, walk, text, log, interval=interval)
+        self.finish_journey(route, walk, text, log, interval=interval, passage=passage)
 
     # ---------- (f541) a road a situation has shut, met at the barrier (the owner, 2026-11-07) ----------
 
@@ -136,6 +170,10 @@ class RoadActions:
         key = roads.way_key(self.world, x, y)
         if key not in shut:
             return ""
+        if shared_road.active(self):
+            leg = shared_road.closure_leg(self, x, y, key, R["barrier"]["at"])
+            if leg:
+                return key if leg[0] else ""
         stop = self.here_stop()
         if stop and x == stop["id"]:
             if stop.get("barrier") == key:
@@ -183,7 +221,15 @@ class RoadActions:
         """How long the walk to the barrier takes: the stretches before the shut one, and the part of it walked before the barrier."""
         i, key = barrier[0], barrier[1]
         a, b, m = stretches[i]
-        return max(1, sum(m_ for _, _, m_ in stretches[:i]) + max(1, round(roads.barrier_frac(self.world, a, b, key, R["barrier"]["at"]) * m)))
+        return max(1, sum(m_ for _, _, m_ in stretches[:i]) + max(1, round(self.closure_fraction(a, b, key) * m)))
+
+    def closure_fraction(self, a, b, key):
+        at = R["barrier"]["at"]
+        if shared_road.active(self):
+            leg = shared_road.closure_leg(self, a, b, key, at)
+            if leg:
+                return leg[1]
+        return roads.barrier_frac(self.world, a, b, key, at)
 
     def met_closure(self, key: str) -> bool:
         """Has the acting character met this closure at its barrier (so their walks go round it, or are refused before setting out)?"""
@@ -199,7 +245,7 @@ class RoadActions:
         self.store.save_world_state(state)
 
     def meet_barrier(self, route: list[str], stretches: list, barrier: tuple, text: str, log: list[str], walked: int, goal: str = "",
-                     interval=None) -> None:
+                     interval=None, passage=None) -> None:
         """The walk comes to where a situation has shut the road: a stop on the road at the barrier, told; the way back open, the way
         on shut until the situation lifts it (no pushing through, as a hazard may be got past), the long way round named when there is
         one."""
@@ -208,19 +254,20 @@ class RoadActions:
         r = self.world.roads[key]
         B = R["barrier"]
         name = r.name[:1].upper() + r.name[1:]
-        stop = roads.make_stop(self.world, a, b, roads.barrier_frac(self.world, a, b, key, B["at"]), m, why, "", f"{name} shut", why)
+        stop = self.journey_stop(a, b, self.closure_fraction(a, b, key), m, why, "", f"{name} shut", why)
         ends = list(stop["place"]["connects"])
         stop.update(log=log[-6:], text=text, resume="", bound=goal or route[-1], kind="barrier", tier="normal", barrier=key, behind=ends[0])
         if (self.player.road or {}).get("id") not in stop["place"]["connects"]:
             self.leave_road(stop["id"])                     # the stop they set out from is tidied away, as a road event's is
         self.player.road = stop
         self.ensure_road_place()
-        self.enter(stop["id"])
+        self.enter_from_road(stop["id"])
+        crossed = shared_road.acknowledge(self, passage) if passage else ""
         self.meet_closure(key)
         back, onward = self.world.places[ends[0]].name, self.world.places[ends[-1]].name
         happened = (f" On the way (the player has read this already: do not tell it again): {' '.join(log[-4:])}") if log else ""
         event = (f"After {clock.describe_duration(walked)} on foot, the player comes to where {r.name} is shut: {why.rstrip('.')}."
-                 f"{happened} Tell the road, then what bars the way, as it is seen. The way on cannot be passed here while it is "
+                 f"{' ' + crossed if crossed else ''}{happened} Tell the road, then what bars the way, as it is seen. The way on cannot be passed here while it is "
                  "shut. The scene ends before the player does anything: whether to turn back or go round is theirs.")
         self.narrate(journey_clock.passage(event, interval, self.time_label), text)
         around = self.route_round(stop["id"], route[-1])
@@ -230,9 +277,10 @@ class RoadActions:
         self.show_exits()
         self.store.save_player(self.player)
 
-    def finish_journey(self, route: list[str], walk: int, text: str, log: list[str], interval=None) -> None:
+    def finish_journey(self, route: list[str], walk: int, text: str, log: list[str], interval=None, passage=None) -> None:
         dest = route[-1]
-        self.enter(dest)
+        self.enter_from_road(dest)
+        crossing = shared_road.acknowledge(self, passage) if passage else ""
         via = [self.world.places[p].name for p in route[1:-1] if p in self.world.places]
         passing = f" They pass through {', '.join(via)} on the way." if via else ""
         named = [r for r in (self.world.road_between(a, b) for a, b in zip(route, route[1:])) if r]
@@ -258,7 +306,7 @@ class RoadActions:
             from engine import arrival_people
             arrival = arrival_people.resolve(self, self.acting)
             event = (f"After {clock.describe_duration(walk)} on foot, the player arrives at {self.place.name}.{passing}{happened} "
-                     f"{road}{arrival.directive}{self.brevity()}")
+                     f"{crossing + ' ' if crossing else ''}{road}{arrival.directive}{self.brevity()}")
             self.narrate(journey_clock.passage(arrival_people.bind(event, arrival), interval, self.time_label), text)
         self.show_exits()
         if self.arc_arrival():
@@ -420,7 +468,7 @@ class RoadActions:
         if stops:
             role = "" if hostile else ev.meets_role if ev.meets_role in self.world.invented_roles() else \
                 R["stop_roles"].get(kind, "") if kind in ("aid", "meeting") else ""      # (f427) someone in need is someone there
-            stop = roads.make_stop(self.world, a, b, frac, minutes, ev.scene, role, ev.title, ev.detail, stop_name)
+            stop = self.journey_stop(a, b, frac, minutes, ev.scene, role, ev.title, ev.detail, stop_name)
             bound = goal or route[-1]                                # (f734) a kept sight's own id: its stop goes when the walk stops short
             stop.update(log=log[-6:], text=text, resume=(bound if resume is None else resume) if hostile else "",
                         bound=bound, kind=kind, tier=tier)
@@ -432,7 +480,7 @@ class RoadActions:
                 self.leave_road(stop["id"])                 # (f423) the stop they stood at is tidied away before the new one: its people too
             self.player.road = stop
             self.ensure_road_place()
-            self.enter(stop["id"])
+            self.enter_from_road(stop["id"])
             if matter and not hostile and role:
                 self.hold_road_clue(matter[0]["id"], role, stop["id"])     # (f710) the one met there knows the matter's next clue
             if hostile:
@@ -602,31 +650,62 @@ class RoadActions:
                 road["aid"] = {"who": who.id, "name": who.label(self.acting), "need": (ev.detail or ev.title).strip(), "tier": tier}
         self.store.save_player(self.player)
 
+    def perform_road_aid(self, actor_id: str, intent, text: str) -> bool:
+        """A plain undertaking of the waiting person's need is an action the road can settle."""
+        from engine import addressing, quirks
+        player = self.player_of(actor_id)
+        road = player.road
+        if not road or road["id"] != player.location:
+            return False
+        aid = road.get("aid")
+        if not aid or aid.get("helped") or (intent.target and intent.target != aid["who"]):
+            return False
+        words = " ".join(text.casefold().replace("’", "'").split()).rstrip(".!")
+        help_verb = r"(?:help|aid|assist)"
+        # (c201) The actual beneficiary must be named by this actor's present deed.
+        named = []
+        for npc in self.present:
+            forms = {form.removeprefix("~").casefold().replace("’", "'") for form in addressing.forms_of(npc, actor_id)}
+            name = "(?:" + "|".join(re.escape(form) for form in forms) + ")"
+            possessive, objective, subject, _ = quirks.PRONOUNS[entities.GENDER.get(npc.gender, "they")]
+            direct = rf"{help_verb} {name}|(?:give|lend) (?:{name} a hand|a hand to {name})"
+            approach = rf"(?:go|walk|step) (?:over )?to {name} and (?:i )?{help_verb}(?: (?:them|{objective}))?"
+            deed = re.fullmatch(rf"(?:i )?(?:{direct}|{approach})(?: with (.+))?", words)
+            if not deed:
+                continue
+            task = deed[1]
+            if task and task not in {"what they need", f"what {subject} needs", "the task at hand"}:
+                phrase = re.fullmatch(rf"(?:the|their|{possessive}) ([\w'-]+(?: [\w'-]+)*)", task)
+                if not phrase or not re.search(rf"(?<!\w){re.escape(phrase[1])}(?!\w)", aid["need"], re.I):
+                    continue
+                if set(phrase[1].split()).intersection({"and", "or", "if", "unless", "when", "before", "after", "provided"}):
+                    continue
+            named.append(npc.id)
+        if named != [aid["who"]]:
+            return False
+        self.settle_road_aid(road, aid)
+        self.store.save_player(player, actor_id)
+        return True
+
+    def settle_road_aid(self, road, aid):
+        aid["helped"] = True
+        behind, ahead = roads.stop_ends(self.world, road)                # (f734) never a stop tidied away
+        if behind:
+            self.road_outcome(type("Aid", (), {"kind": "aid", "check": ""})(), aid.get("tier", "normal"), behind, ahead, behind)
+        self.need_deed("road_help")
+
     def stop_step(self, intent, refused: bool) -> None:
         """After each thing the player does at a stop: was it help for the one in need there, or their own way past the hazard?"""
         road = self.player.road
         if not road or self.player.location != road.get("id") or refused:
             return
         aid = road.get("aid")
-        if aid and not aid.get("helped") and self.helps(intent, aid):
-            aid["helped"] = True
-            behind, ahead = roads.stop_ends(self.world, road)                # (f734) never a stop tidied away
-            if behind:
-                self.road_outcome(type("Aid", (), {"kind": "aid", "check": ""})(), aid.get("tier", "normal"), behind, ahead, behind)
-            self.need_deed("road_help")
+        if aid and not aid.get("helped") and intent.kind in ("give", "use", "ability") and intent.target == aid["who"]:
+            self.settle_road_aid(road, aid)
         hz = road.get("hazard")
-        if hz and not hz.get("dealt") and intent.kind == "other":       # their own way past it, ruled as any attempt is (engine/ruling.py)
+        if hz and not hz.get("dealt") and intent.kind == "other" and not getattr(intent, "_improv_personal", False):
             hz["dealt"] = True
         self.store.save_player(self.player)
-
-    def helps(self, intent, aid: dict) -> bool:
-        """Is this a hand for the one in need: something given or done for them, never only a word or a question."""
-        if intent.kind not in ("give", "use", "ability", "other"):
-            return False
-        if intent.target == aid["who"]:
-            return True
-        words = f"{intent.summary} {intent.speech}".lower()
-        return intent.kind in ("other", "use") and bool(re.search(R["aid"]["help_words"], words))
 
     def leaving_stop(self, route: list[str], text: str) -> None:
         """Setting off from a stop: the hazard ahead is got past (or gone around), and walking past someone in need is seen by the party."""
@@ -785,7 +864,7 @@ class RoadActions:
         road = self.player_of(self.acting).road or {}
         if not (road.get("won") and road.get("resume")) or self.combat:
             return False
-        return self.store.load_question() is None
+        return self.store.load_question(self.acting) is None
 
     def resume_road(self) -> None:
         road = self.player_of(self.acting).road or {}

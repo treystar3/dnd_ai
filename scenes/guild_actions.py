@@ -3,6 +3,7 @@ and personal requests from the people of the world."""
 
 import random
 import re
+import config
 
 from core.models import KeyItem
 from engine import public_identity, regard
@@ -207,8 +208,13 @@ class GuildActions:
     def show_board(self) -> None:
         self.first_outing(self.acting)
         data = self.board_data()
+        if config.PREPARED_OFFER_TRIAL:
+            from scenes import offer_controls
+            offer_controls.add_to_panel(self, data)
         if console.panel("board", data):                   # the window draws this one with Accept buttons
             return
+        if config.PREPARED_OFFER_TRIAL:
+            offer_controls.terminal_hint(data)
         if not data["hall"]:
             console.note("There is no guild hall here. Each hall keeps its own contract board.")
             return
@@ -359,11 +365,16 @@ class GuildActions:
     def show_quests(self) -> None:
         import config
         data = {"rows": self.quest_rows(), "rank": self.rank_data()}
+        if config.PREPARED_OFFER_TRIAL:
+            from scenes import offer_controls
+            offer_controls.add_to_panel(self, data)
         if config.LODGING_AGREEMENTS:
             from scenes import lodging_agreement
             data["agreements"] = lodging_agreement.journal(self, self.acting)
         if console.panel("quests", data):
             return
+        if config.PREPARED_OFFER_TRIAL:
+            offer_controls.terminal_hint(data)
         if not self.player.quests and not data.get("agreements"):
             console.note("You have no contracts or requests in hand.")
         for line in data.get("agreements", []):
@@ -670,17 +681,25 @@ class GuildActions:
                    and quests.done(q, player.character.inventory, player.quests)]
         return matches[0] if len(matches) == 1 else None
 
-    def turn_in(self, to: str | None = None, *, delivery=None) -> list[str]:
+    def turn_in(self, to: str | None = None, *, delivery=None, selection=None) -> list[str]:
         """Pay out finished contracts to the clerk (a guild contract) or the one who asked (a personal request). (f378) `to` is the person
         the player is speaking to or handing the work to, and only what they pay for is handed in: walking into the hall no longer does
         it. None pays everything whose payer is present (tests and tools). Returns what was handed in, for the payer's reply."""
+        from scenes import quest_handover
+        if config.deed_rules_enabled() or selection is not None:
+            if not config.deed_rules_enabled() or not isinstance(selection, quest_handover.Selection) or not selection.authorizes(self, to):
+                return []
+            delivery = selection.choice
         clerk = self.clerk_here()
         present = {n.id: n for n in self.present}
-        bonus = self.guild_perks()["reward_bonus"]
         player = self.player_of(self.acting)
         c = player.character
         jobs = list(player.quests)
-        if delivery is not None:
+        if selection is not None:
+            jobs = [q for q in jobs if str(q["id"]) == delivery.contract]
+            if len(jobs) != 1:
+                return []
+        elif delivery is not None:
             held = next((i for i in c.inventory if i.uid == delivery.uid), None)
             job = self.surrender_job(to, held, delivery.count) if held else None
             if (job is None or str(job["id"]) != delivery.contract or
@@ -692,7 +711,7 @@ class GuildActions:
             payer = clerk if q["guild"] else present.get(q["issuer"])
             if not payer or not self.recognizes_contract(payer, q) or not quests.done(q, self.pack, self.player_of(self.acting).quests) or (to is not None and payer.id != to):
                 continue
-            if delivery is not None:
+            if delivery is not None and delivery.uid:
                 # (c170) Only this contract's authorized lots are surrendered before the existing owner pays.
                 moved = inv.move_lots(c.inventory, [], delivery.uid, delivery.count, len(c.inventory))
                 if not moved:
@@ -702,13 +721,10 @@ class GuildActions:
             elif q["kind"] == "materials":
                 from engine import crafting
                 crafting.use_material(self.pack, q["material"], q["count"])
-            coins, xp = quests.reward(q["letter"], q["guild"], bonus if q["guild"] else 0)
-            coins, xp = round(coins * q.get("multiplier", 1)), round(xp * q.get("multiplier", 1))
-            if q["kind"] in ("hunt", "bounty", "dungeon_boss") and self.has("blood_price"):
-                coins = round(coins * (1 + self.has("blood_price") / 100))
-            coins = round(coins * self.contract_multiplier(q))
-            purse.move(c, coins, "reward", say="", by=payer.id)       # (f803) the payer's reply is told it as handed in and paid (handed)
-            if delivery is not None:
+            coins, xp = self.handin_reward(q)
+            contract = {"contract": str(q["id"]), "offer_op": selection.offer_op} if selection is not None else {}
+            purse.move(c, coins, "reward", say="", by=payer.id, **contract)
+            if delivery is not None and delivery.uid:
                 from engine import ledger, operation
                 what = self.counted(moved[0], delivery.count)
                 fact = f"The player handed {what} to {payer.label(self.acting)} to complete '{q['title']}'."
@@ -755,6 +771,13 @@ class GuildActions:
             self.promote_if_due()
         self.store.save_player(self.player)
         return handed
+
+    def handin_reward(self, q: dict) -> tuple[int, int]:
+        coins, xp = quests.reward(q["letter"], q["guild"], self.guild_perks()["reward_bonus"] if q["guild"] else 0)
+        coins, xp = round(coins * q.get("multiplier", 1)), round(xp * q.get("multiplier", 1))
+        if q["kind"] in ("hunt", "bounty", "dungeon_boss") and self.has("blood_price"):
+            coins = round(coins * (1 + self.has("blood_price") / 100))
+        return round(coins * self.contract_multiplier(q)), xp
 
     def promote_if_due(self) -> None:
         if not self.rank:

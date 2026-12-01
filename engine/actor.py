@@ -94,6 +94,8 @@ FIELDS: dict[str, Field] = {
     "line_log": _f(LINE),                                  # where the journal stood when it began
     "line_losses": _f(LINE, ROLLED, fresh=int),            # deaths this line
     "line_plan": _f(LINE, fresh=list),                     # the steps it was read as, all of them (f715)
+    "accepted_deeds": _f(LINE, fresh=list),                # (c175) Preserve this character's pre-routing plan.
+    "active_deed": _f(LINE, fresh=type(None), default=None),
     "own_steps": _f(LINE, fresh=bool),                     # a passage asked for now is its own, not the world's (f715)
     "silent": _f(LINE, ROLLED, fresh=bool),                # the tail found it showed the player nothing (f721): the close says so
     "stood": _f(LINE, fresh=type(None)),                   # how the input stood, once settled (f721): True, "part" or False
@@ -383,6 +385,13 @@ class ActorContext:
     prefs: Prefs = SHARED_PREFS                # (f636) what the player chose for their screen: the process's, likewise
     input_request: str | None = None           # (c138) only this character's current input owns its committed operations
     input_line: str | None = None              # (c139) Keep a host-only input's output local through its presentation and close.
+    scene_ref: Callable[[], object] | None = None  # (c180) A reaction uses the live scene that issued this action.
+
+    @classmethod
+    def for_guest(cls, player, clock, out, previous=None):
+        """(c178) A recreated scene binds fresh turn state and callbacks to its new character record."""
+        return cls(player=player, clock=clock, out=out, dice=streams.Streams(), registers=Registers(), caches=Caches(),
+                   prefs=previous.prefs if previous is not None else Prefs())
 
     @property
     def character_id(self) -> str:
@@ -455,9 +464,14 @@ def bind(mine: ActorContext):
     are this thread's. (f635) So is a channel of its own: everything the game shows or asks on this thread goes to it
     (ui/console.py use), and another thread keeps its own, or the process's."""
     from ui import console
+    previous = current()
+    out = mine.out
+    if isinstance(out, console.Unattached) and previous is PROCESS:
+        out = console.scoped_channel() or out  # (c178) An explicit caller can supply the guest's screen for one entry.
+    switch_actor = previous is not PROCESS and previous is not mine
     token = _bound.set(mine)
     try:
-        with streams.use(mine.dice), (console.use(mine.out) if mine.out is not None else contextlib.nullcontext()):
+        with streams.use(mine.dice), (console.use(out) if out is not None or switch_actor else contextlib.nullcontext()):
             yield mine
     finally:
         _bound.reset(token)
@@ -484,6 +498,14 @@ def bound(entry):
             return entry(scene, *args, **kwargs)
     run.binds_actor = True
     return run
+
+
+def participant(scene, character_id):
+    """Return the requested seat's local player record when this scene is entitled to use it (c200)."""
+    try:
+        return scene.player_of(character_id)
+    except ValueError:
+        return None
 
 
 def turn_of(scene) -> TurnContext:

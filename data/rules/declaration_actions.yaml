@@ -1,0 +1,44 @@
+# (c200) Each purchased property names the ordinary consumer that establishes its value.
+owners:
+  folio:
+    aliases: [folio, journal]
+    actions:
+      seal: [tamper_evidence, "Leave evidence of a later opening with sealing wax and hair.", "Open breaks the seal. Inspect reveals its condition."]
+      decorate: [decoration, "Add a visible wax and hair decoration.", "Inspect shows the decoration after opening."]
+      open: [open, "Open the folio.", "Close and Inspect read its closure."]
+      close: [closed, "Close the folio.", "Open and Inspect read its closure."]
+      inspect: [seal_condition, "Examine the folio's visible closure and marks without opening it.", "The actor receives a current observation."]
+  ferry:
+    aliases: [ferry, ferry rope, mooring line, tackle]
+    actions:
+      hold: [tethered, "Hold the mooring line, optionally until a named passenger boards.", "Launch checks whether the ferry is tethered. Hoist checks the holder's hands."]
+      release: [rope_released, "Let go of the mooring line.", "Launch checks the tether."]
+      cancel: [order_cancelled, "Cancel the future release and keep holding.", "Boarding no longer releases this hold."]
+      amend: [order_amended, "Revise when your standing order releases the line.", "Board checks the amended order."]
+      board: [aboard, "Board the ferry yourself.", "Inspect and addressed release orders read boarding."]
+      leave: [ashore, "Step ashore from the ferry.", "Inspect reads who is aboard."]
+      launch: [away_from_berth, "Cast off and take the ferry away from its berth.", "Inspect and Moor read its position."]
+      moor: [berthed, "Bring the ferry back to its berth.", "Board checks its position."]
+      hoist: [tackle_raised, "Work the cargo tackle with two free hands.", "Inspect reads the tackle."]
+      inspect: [ferry_observed, "Look at the ferry and your own standing order.", "The actor receives the observable conditions."]
+ferry_controls:
+  hold the ferry rope: hold
+  release the ferry rope: release
+  cancel the ferry release order: cancel
+  hoist the cargo tackle: hoist
+  hoist the tackle: hoist
+wording:
+  options_control: "Show options for {object}"
+  options_hint: "To review the available fittings, type «{command}»."
+  options_materials: "Each fitting needs one identifiable unit of sealing wax and one horsehair from your pack."
+  cancel: "Cancel"
+  spent: "You use {materials}. This takes {minutes} minutes."
+  visible: "Within reach: {subjects}."
+  unavailable: "Your action could not be settled. Nothing was spent or moved."
+  unsupported: "That work has no settled outcome. Your supplies are still yours."
+  withheld: "You have not undertaken that work."
+  limits: "The proposed work does not establish all your terms. Nothing was spent."
+  changed: "The circumstances of that action have changed. Nothing further was done."
+  costs: "Fitting it uses one unit of sealing wax and one hair."
+  time: "The fitting takes {minutes} minutes."
+

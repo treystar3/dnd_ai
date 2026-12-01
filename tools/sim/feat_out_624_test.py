@@ -11,7 +11,7 @@ import simlib
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 simlib.quiet_console()
-from engine import act, body, checks, pools, pulse, ruling, targets
+from engine import act, body, checks, features, pools, pulse, ruling, targets
 from llm import contracts
 from llm.contracts import ActRuling, Ruling
 
@@ -87,12 +87,13 @@ def attempt(text, d, feat=None, roll="success"):
     return told[-1] if told else ""
 door = {"sense": "cost", "why": "x", "works": "It comes away.", "stakes": {"check": "strength", "hard": "fair"}}
 said = attempt("I lift the granary door off its hinges.", {**door, "feat": {"kind": "lift", "size": 900}})
-check("with no reading an act stands as ruled, on the ruling's own check and difficulty, whatever feat its ruling may still carry",
-      rolled == [{"check": "strength", "hard": "fair"}] and "WORKS" in said, (rolled, said[-200:]))
+check("without a body reading or a state writer the speculative door removal stays unsettled (c201)",
+      not rolled and not said and "It comes away" not in " ".join(shown), (rolled, said[-200:]))
 said = attempt("I heave the granary door off its hinges.", door, body.read("lift", 900))
 check("...and the same ruling with a reading past the body is never rolled: a no", not rolled and "does not happen" in said, (rolled, said[-200:]))
 top = float(pools.maximum(c, "health"))
 down = {"sense": "cost", "why": "x", "works": "You are down.", "stakes": {"check": "dexterity", "hard": "fair"}, "fail": "noise"}
+features.register(ws, ws.place.id, "the bell tower", "tunnel", "An old tower.", "known", "authored")
 attempt("I step off the top of the bell tower.", {**down, "feat": {"kind": "drop", "size": 90}}, roll="failure")
 check("a drop no one has read is an act like any other, landed badly or not: rolled, no warning, no health taken",
       rolled and not act.warned(ws, ws.acting) and float(pools.current(c, "health")) == top, (rolled, pools.current(c, "health")))

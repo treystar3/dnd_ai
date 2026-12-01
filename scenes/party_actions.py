@@ -456,19 +456,21 @@ class PartyActions:
         return [step if a is talks[0] else a for a in plan] if step else plan
 
     def hire_people(self) -> list[tuple[str, str, str, str]]:
-        """The hired adventurers travelling with the player, as people here: (id, name, description, what they are doing). Nobody is listed
-        while the party holds back, or in a fight (the fight has its own view)."""
-        if self.combat or self.player.party_mode != "with":
+        """Hires in this scene, including an individual waiting here. A party holding back leaves the acting character out front."""
+        state = self.player_of(self.acting)
+        if self.combat or state.party_mode != "with":
             return []
+        from engine import presence
         out = []
-        for m in self.player.party:
-            if not m.get("permanent") or m.get("story") or not rules.stationed_here(self.player_of(self.acting), m.get("station")):
+        for m in presence.hires(self, self.acting):
+            if not m.get("permanent") or m.get("story"):
                 continue
             rank = m.get("rank") or rules.rank_of(m["level"])
-            p = rules.pronoun_pair(rules.pronoun_of(m, self.store.meta.seed, self.player.party_used))         # (f385) the same she or he every time
+            p = rules.pronoun_pair(rules.pronoun_of(m, self.store.meta.seed, state.party_used))         # (f385) the same she or he every time
             folk = entities.people_word(self.world, m.get("people", ""))                                      # (f392) and their people
-            out.append((f"hire:{m['id']}", m["name"], f"(a hired {m['role']}, rank {rank}; {p}{', ' + folk if folk else ''}) {m.get('blurb', '')} Manner: {self.temper_text(m)}.",
-                        "travelling with the player, close at hand"))
+            doing = ("travelling with the player, close at hand" if presence.hire_here(state, m, assisting=True)
+                     else "holding back here, ready to come if there is trouble")
+            out.append((f"hire:{m['id']}", m["name"], f"(a hired {m['role']}, rank {rank}; {p}{', ' + folk if folk else ''}) {m.get('blurb', '')} Manner: {self.temper_text(m)}.", doing))
         return out
 
     def hire_by_id(self, hid: str) -> dict | None:

@@ -206,7 +206,7 @@ def category(item: Item) -> str:
     return "jewelry" if b.slot in ("neck", "ring") else "armor"
 
 
-def add(bag: list[Item], item: Item, capacity: int) -> Item | None:
+def add(bag: list[Item], item: Item, capacity: int, *, credited: dict[str, int] | None = None) -> Item | None:
     """Put an item (or stack) into a bag. Returns whatever did not fit, or None."""
     left = item.quantity
     if stack_size(item) > 1:
@@ -215,10 +215,15 @@ def add(bag: list[Item], item: Item, capacity: int) -> Item | None:
                 room = stack_size(have) - have.quantity
                 moved = min(room, left)
                 have.quantity += moved
+                if credited is not None:
+                    credited[have.uid] = moved
                 left -= moved
     while left and len(bag) < capacity:
         moved = min(stack_size(item), left)
-        bag.append(item.model_copy(update={"uid": streams.new_id(10), "quantity": moved}))
+        stack = item.model_copy(update={"uid": streams.new_id(10), "quantity": moved})
+        bag.append(stack)
+        if credited is not None:
+            credited[stack.uid] = moved
         left -= moved
     return item.model_copy(update={"quantity": left}) if left else None
 

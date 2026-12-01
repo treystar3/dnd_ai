@@ -26,6 +26,7 @@ import json
 import os
 import shutil
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,6 +51,23 @@ def prices_of(meta: dict) -> dict:
 def golden(name: str = "stub_short") -> Path:
     """(f476) A kept recording by name: stub_short (the night bot's), stub_party and stub_fight (f495) (each a script's)."""
     return ROOT / "data" / "replay" / "sessions" / name
+
+
+@contextmanager
+def ruling_protocol(meta: dict | None):
+    """(c181) Repeat the recorded ruling contract and choice setting, using today's for a first recording."""
+    import config
+    from engine import act
+    before = act.RULING_PROTOCOL
+    preview_before = config.IMPROVISED_EFFECT_CHOICES
+    if meta is not None:
+        act.RULING_PROTOCOL = meta.get("act_ruling_protocol", 1)
+        config.IMPROVISED_EFFECT_CHOICES = bool(meta.get("improvised_effect_choices"))
+    try:
+        yield
+    finally:
+        act.RULING_PROTOCOL = before
+        config.IMPROVISED_EFFECT_CHOICES = preview_before
 
 
 from core.interrupts import Interrupt    # (f449) raised on purpose, and let through every catch that would otherwise make it a failed try
@@ -507,13 +525,16 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     from engine import inventory
     typed_before = inventory.RULES["bind_typed_trades"]
     shop_before = inventory.RULES["bind_shop_clicks"]
+    authority_before = inventory.RULES["verify_purchase_authority"]
     lodging_before = config.LODGING_AGREEMENTS
     console.put("ask", ask)
     try:
         config.LODGING_AGREEMENTS = rec["meta"].get("lodging_agreements", False)
         inventory.RULES["bind_typed_trades"] = rec["meta"].get("typed_trades", False)
-        inventory.RULES["bind_shop_clicks"] = "shop_scope" in rec["meta"]   # (c131) the saved arm understands the buttons in this recording
-        ws.run()
+        inventory.RULES["bind_shop_clicks"] = rec["meta"].get("bind_shop_clicks", "shop_scope" in rec["meta"])
+        inventory.RULES["verify_purchase_authority"] = rec["meta"].get("verify_purchase_authority", False)
+        with ruling_protocol(rec["meta"]):
+            ws.run()
         if state["input"]:
             check_input()
         state["parted"] = short_of()
@@ -523,6 +544,7 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
         config.LODGING_AGREEMENTS = lodging_before
         inventory.RULES["bind_typed_trades"] = typed_before
         inventory.RULES["bind_shop_clicks"] = shop_before
+        inventory.RULES["verify_purchase_authority"] = authority_before
         crashlog.run_every("ending a replay", ("its session", session.close), ("its source", undo_source),
                            ("the server guard", no_server.__exit__), ("the embedder", embed.reset), ("the strict session", strict_off),
                            ("the budget", budget_back), ("the settings", settings_back), ("its save", save_gone))
@@ -726,7 +748,7 @@ def main() -> int:
         print("prices: " + (", ".join(f"{k} {v:g}" for k, v in sorted(prices.items())) + " (the kept recording's own)" if prices
                             else ", ".join(f"{k} {v:g}" for k, v in sorted(budget.PROFILE.items())) + " (today's card profile: no kept prices)"))
         try:                                                           # (f517) a re-record that cannot be replayed is never kept,
-            with budget.priced(**prices):
+            with budget.priced(**prices), ruling_protocol(old["meta"] if old else None):
                 if (SCRIPTS / f"{a.golden}.py").exists():              # whichever way it was made (a script's census loads it too)
                     make_scripted_recording(tmp, a.golden)                # (f476) a script's recording
                 else:

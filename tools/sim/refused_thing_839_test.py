@@ -166,8 +166,10 @@ got = line("I tear the steel breastplate off her rack. \"I'm taking this. Try an
            {"sense": "cost", "why": "a threat", "stakes": {"check": "intimidation", "hard": "fair"}, "needs": [],
             "works": "She steps back from you, wary.", "changes": []})
 told_all = " ".join(got["told"])
-check("B. a ruling that needs nothing is ruled as before: its result stands, told as working (the threat is not lost)",
-      len(got["asked"]) == 1 and "WORKS" in told_all and "wary" in told_all and not rows(got, "refused"), (got["rows"], told_all[-1200:]))
+check("B. the quoted threat needs no item and can be spoken independently of the failed theft",
+      len(got["asked"]) == 1 and "attempt to speak WORKS" in told_all and not rows(got, "refused"), (got["rows"], told_all[-1200:]))
+check("B. the unsupported retreat and changed attitude are never reported as facts",
+      not any("She steps back from you" in s for s in [told_all, *got["page"]]), got["page"])
 check("B. ...and the theft's failure still has its row", len(rows(got, "failed")) == 1, got["rows"])
 
 # ---------------------------------------------------------------- C. a buy refused because the ware is not sold here
@@ -418,8 +420,10 @@ got = line("I reach for the brass key on her belt, then call Bea Marrow over to 
 f_rows = rows(got, "failed")
 check("L. a failed theft from someone here keeps the thing it was after, never its holder",
       f_rows and f_rows[0].get("after") == {"item": "brass key"}, f_rows)
-check("L. ...so a ruling that needs the holder is not refused", not any(r.get("step") == "other" for r in rows(got, "refused"))
-      and len(got["asked"]) == 1, got["rows"])
+check("L. ...so they can call to the holder without bringing them over",
+      not any(r.get("step") == "other" for r in rows(got, "refused")) and len(got["asked"]) == 1
+      and "attempt to speak WORKS" in " ".join(got["told"]) and not rows(got, "made")
+      and store.load_npc(bea.id).location == PLACE and not lying("brass key"), got["rows"])
 
 # ---------------------------------------------------------------- M. a theft with no item that chose its loot by the line's words
 pell = person("Odda Pell", "farmer")

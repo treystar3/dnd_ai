@@ -23,8 +23,6 @@ def check(n, ok, x=""):
 g = simlib.campaign("vantage_704", seed=5, location="greywood")
 ws = g.scene
 ws.enter("greywood")
-real_read = wi.read_effect
-wi.read_effect = lambda words: "climb"
 spec = next((c for c in wi.W["effects"]["climb"].get("changes") or [] if c.get("kind") == "vantage"), {})
 check("(the climb's vantage is declared in improv.yaml)", bool(spec) and spec.get("minutes") and spec.get("most") and spec.get("from"), spec)
 while clock.is_dark(ws.minutes):
@@ -36,7 +34,7 @@ UP = "I climb the tallest pine to get a view over the forest"
 def look(words=UP, degree="success", minutes=None):
     ws.store.meta.minutes = minutes if minutes is not None else day
     ws.player.heard, ws.player.visited = [], ["greywood"]
-    return wi.land(ws, words, degree)
+    return wi.land(ws, words, degree, effect="climb")
 
 
 told = look()
@@ -60,7 +58,6 @@ ws.player.location = inn
 told = look()
 check("...nor one from indoors", not ws.player.heard, ws.player.heard)
 ws.player.location = "greywood"
-wi.read_effect = real_read
 g.close()
 shutil.rmtree("saves/vantage_704", ignore_errors=True)
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)

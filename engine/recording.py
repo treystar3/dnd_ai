@@ -43,6 +43,7 @@ from pathlib import Path
 
 import config
 from core import paths
+from core.typed import help_question
 from engine import actor
 from llm.errors import Failure                  # (f527) the interface's own failure kinds, no model client
 
@@ -228,6 +229,7 @@ class Recorder:
             finally:
                 out.close()
         streams.STRICT = True
+        from engine import act
         from core.version import VERSION
         from engine import budget
         from llm import embed
@@ -240,11 +242,18 @@ class Recorder:
             "profile": dict(budget.PROFILE), "limit_seconds": budget.B.get("limit_seconds"),     # (f468) the speeds the budget priced calls at
             "budget_cached": bool(budget.CACHED)}                  # (f538) and whether a reused prompt was charged as reused
         from engine import inventory
+        if act.RULING_PROTOCOL > 1:                    # (c181) An older recording had no marker and keeps its original shape.
+            self.meta["act_ruling_protocol"] = act.RULING_PROTOCOL
+        if config.IMPROVISED_EFFECT_CHOICES:
+            self.meta["improvised_effect_choices"] = True
         if config.LODGING_AGREEMENTS:                       # (c154) Replay uses the same reader and offer authority.
             self.meta["lodging_agreements"] = True
         if inventory.RULES["bind_typed_trades"]:
             self.meta["typed_trades"] = True
-        if inventory.RULES["bind_shop_clicks"]:
+        if inventory.RULES["verify_purchase_authority"]:
+            self.meta["verify_purchase_authority"] = True
+            self.meta["bind_shop_clicks"] = inventory.RULES["bind_shop_clicks"]
+        if inventory.RULES["bind_shop_clicks"] or inventory.RULES["verify_purchase_authority"]:
             self.meta["shop_scope"] = store.shop_scope      # (c131) replay the same buttons from a scratch slot
         if budget.SLOW:                                     # (f526) made below the minimum card: a replay lifts the same time limits
             self.meta["slow"] = True
@@ -288,6 +297,8 @@ class Recorder:
                 text = self._apart(real_ask, a, k) if apart and main else real_ask(*a, **k)
             finally:
                 self.asking = None
+            if (main or k.get("menu")) and help_question(text) is not None:
+                return text  # (c207) Private reference lookups are outside the recorded campaign.
             self.inputs.write(json.dumps({"i": self.n_input + (1 if main else 0), "main": main, "text": text, "turn": self.store.meta.turn,
                                           "steps": self.store.meta.steps, "actor": actor.who()}, ensure_ascii=False) + "\n")   # (f629) whose line
             self.inputs.flush()

@@ -145,6 +145,8 @@ def restored(ws, text, saved):
             action.target = choice
             action._compound_answer = text
         action._compound, action._source_clause = p, p.source
+        if saved.get("submission") is not None:
+            action._resumed_submission = saved["submission"]
         action._compound_receipts = saved["receipts"]
         plan.append(action)
     return plan
@@ -159,6 +161,11 @@ def understand(ws, text):
     plan = restored(ws, text, saved) if saved else None
     if plan is None:
         reading = compound_routing.interpret(ws, ws.acting, text)
+        from engine import inventory
+        if inventory.RULES.get("verify_purchase_authority"):
+            for step in reading.actions:
+                if step.kind == "buy":
+                    step._compound_context = tuple(part for part in reading.parts if part.mode == "permission")
         ws.dropped_steps = list(reading.dropped)
         plan = list(reading.actions)
         if reading.problem or not plan:
@@ -230,11 +237,14 @@ def question(ws, plan, i):
         question_why = "Ask about the unresolved requirement for this deed: " + part.source
     ws.ask_back("material_scope", step._source_clause, question_why, compound_restate=True)
     existing = ws.pending_clarify
+    if existing and operation.current():
+        operation.current().deed_effect = "clarification"
     if existing and missing_person:
         receipts = dict(getattr(step, "_compound_receipts", {}))
         receipts.update({str(op.compound_occurrence): receipt_of(op) for op in ws.line_ops
                          if getattr(op, "compound_occurrence", 0) and op.actor == ws.acting})
-        saved = dict(actor=ws.acting, place=ws.player_of(ws.acting).location, submission=operation.current().steps,
+        submission = step._deed_key[0] if step._deed_key else operation.current().steps
+        saved = dict(actor=ws.acting, place=ws.player_of(ws.acting).location, submission=submission,
                      choices=list(choices), receipts=receipts,
                      outstanding=[dict(action=s.model_dump(exclude_defaults=True), part=asdict(s._compound))
                                   for s in plan[i:]])
@@ -261,8 +271,13 @@ def execute(ws, i, plan, text):
         question(ws, plan, i)
         return True
     if step.kind == "buy":
-        from scenes import typed_market
-        if typed_market.scoped_purchase(ws, step, text):
+        from scenes import purchase_declaration, typed_market
+        if getattr(step, "_purchase_declaration", None):
+            purchase_declaration.resolve(ws, step)
+            bought = op.deed_effect == "purchase"
+        else:
+            bought = typed_market.scoped_purchase(ws, step, text)
+        if bought:
             actor.turn_of(ws).add("ran", step.kind)
             if step.kind in TIME_COST:
                 ws.advance(TIME_COST[step.kind])

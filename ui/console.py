@@ -124,6 +124,16 @@ class Channel:
         return False
 
 
+class Unattached(Channel):
+    """(c178) A character without a screen cannot write to the host or read the host's keyboard."""
+
+    def write(self, text: str, end: str = "\n") -> None:
+        pass
+
+    def ask(self, main: bool = False, menu: bool = False) -> str:
+        raise EOFError
+
+
 class Stdout(Channel):
     """Whatever sys.stdout is when the line is written (the window swaps it in), in the built-in print's own pieces."""
 
@@ -149,10 +159,15 @@ def channel() -> Channel:
     return _process if mine is None else mine
 
 
+def scoped_channel() -> Channel | None:
+    """A caller's explicit output scope, if it supplied one."""
+    return _bound.get()
+
+
 @contextlib.contextmanager
-def use(ch: Channel):
+def use(ch: Channel | None):
     """(f580) This channel is the console's until the block ends; the one before it is back after, a fault or not. (f635) On this
-    thread: another thread's turn has its own, or the process's."""
+    thread: another thread's turn has its own, or the process's. None selects the process channel inside a nested actor entry."""
     token = _bound.set(ch)
     try:
         yield ch
@@ -598,6 +613,7 @@ def ability_tip(a, level: int = 1, rank: bool = True) -> list[list[str]]:
 
 
 DISGUISE_COMMAND = "#disguise <worn slot> as <name>"
+EQUIP_HELP = "#equip <number or name>   #unequip <slot or name>"
 QUARRY_TIP = 'Try “Mark the guard as my quarry” or “Which way is my quarry?”'
 MERCY_TIP = 'Try “Mark the guard as my quarry” and “Take my quarry alive.”'
 
@@ -857,6 +873,40 @@ def key_item_rows(c) -> list[dict]:
     return out
 
 
+def inventory_snapshot(c, carried):
+    """(c190) Freeze only the public inventory output, so a retry or later transfer cannot change this receipt."""
+    class Snapshot(Channel):
+        def __init__(self):
+            self.parts = []
+            self.data = {}
+
+        def write(self, text, end="\n"):
+            self.parts.extend((text, end))
+
+        def panel(self, name, data):
+            self.data = data
+            return False
+
+    snapshot = Snapshot()
+    snapshot.width = width()
+    with use(snapshot):
+        show_inventory(c, carried)
+    snapshot.data["equipped"] = [dict(slot=slot.replace("_", " "), name=items.display_name(item))
+                                 for slot, item in c.equipment.items()]
+    return snapshot.data, "".join(snapshot.parts)
+
+
+@_out
+def inventory_observation(view, terminal):
+    with scope("#inventory"):
+        if panel("inventory", view):
+            entries = [row["name"] + (f" ×{row['qty']}" if row.get("qty", 1) > 1 else "")
+                       for key in ("items", "keys", "carried", "equipped") for row in view[key]]
+            return "\n".join(["INVENTORY", *entries])
+        print(terminal, end="")
+        return terminal if not isinstance(channel(), Unattached) else ""
+
+
 @_out
 def show_inventory(c, carried=()) -> None:
     """The pack and what is worn; (f592) `carried`: the things in the world the character carries in hand (engine/objects.py)."""
@@ -898,7 +948,7 @@ def show_inventory(c, carried=()) -> None:
         _section("CARRIED IN HAND  (no pack slots · set down with 'drop')")
         for h in held:
             print(textwrap.fill(f"  {told(h['name'])}" + (f" - {told(h['detail'])}" if h["detail"] else ""), width(), subsequent_indent="      "))
-    print("\n  #equip <number or name>   #unequip <slot or name>   #stash to see your item box")
+    print(f"\n  {EQUIP_HELP}   #stash to see your item box")
     print("  Or just say it: drink a draught, drop the hides, sell the pelts to the hunter, brew a tonic...")
     print("═" * min(width(), 92))
 
@@ -932,43 +982,58 @@ def show_journal(facts: list[str], people: list[str], history: list[str] = ()) -
     print("═" * min(width(), 92))
 
 
+HELP_COMMANDS = (
+    "  #character your character: attributes, wealth, equipment, abilities, passives",
+    "  #stats     every combat number: attack power, hit and crit chance, armor, ward, evasion",
+    "  #journal  people you've met and things you've learned",
+    "  #events   what has happened, in order",
+    "  #audit    where this session's record of every model call is kept",
+    "  #refusals the lines the game could not act on this session, and what it asked",
+    "  #report [note]  flag what you just read: it is saved with the calls behind it under logs/reports, and sent nowhere",
+    "  #credits  who made what the game is built from",
+    "  #inventory  what you carry and wear (#equip / #unequip to change it)",
+    "  #book     your abilities: what you bring (5 spells and 5 techniques at first) and what stays in your book",
+    "  #prepare  change what you bring, out of a fight and once a day, e.g. #prepare 1 3 4 or #prepare Firebolt, Ice Wall",
+    "  #prebuff  the buffs you cast before the first blow of a fight you start, e.g. #prebuff Stoneskin, Frost Armor (#prebuff none clears)",
+    "  #allocate spend attribute points from leveling, e.g. #allocate str 3 dex 2",
+    "  #enchant  see enchantments an enchanter here can bind into your gear",
+    "  #pronoun  how people see you: #pronoun she, #pronoun he or #pronoun they",
+    "  #resetlayout  put the info pane's buttons back in their original order (drag a button to move it; game window only)",
+    "  #help     this list",
+    "  #help <question>",
+    "  quit      save and exit",
+    "  *text*    in asterisks is something you do, never say:  \"I'll get to it.\" *I lift the sacks*",
+    "  \"text\"    in quotes is always said aloud. Plain text is read as usual.",
+    "  #stash    see what's in your item box (stored at inns with storage)",
+    "  #shop     see what the merchants here sell and buy, with prices",
+    "  #mount    your mounts and the stable here; #mount <name> to ride one, #mount none to walk",
+    "  #board    the adventurers' guild contract board (at the guild house)",
+    "  #quests   your contracts and requests, progress and guild rank",
+    "  #party    your companions and the adventurers travelling with you (#name <companion> = <new name> renames one)",
+    "  #standing how the groups of this town regard you; #rumors what is said of you; #correct <n> sets a false tale straight",
+    "  #dungeon  the floors of the dungeon here, what you've cleared, and when it will be remade",
+    "  #dialogue switch conversations between narrated and plain dialogue",
+    "  #numbers  show or hide the numbers under each round of combat",
+    "  #menu     save and go back to the main menu: continue, load another game, or start a new one",
+    "  #debug    toggle debug mode (shows what the engine decides)",
+)
+HELP_DEBUG = "  #levelup [n]  (debug) gain n levels"
+
+
+def help_rows(*, debug: bool):
+    yield from HELP_COMMANDS
+    if debug:
+        yield HELP_DEBUG
+
+
 @_out
-def show_help() -> None:
+def show_help(answer: str | None = None) -> None:
+    if answer is not None:
+        print(answer)
+        return
     print("\nCOMMANDS (these don't take any game time)")
-    print("  #character your character: attributes, wealth, equipment, abilities, passives")
-    print("  #stats     every combat number: attack power, hit and crit chance, armor, ward, evasion")
-    print("  #journal  people you've met and things you've learned")
-    print("  #events   what has happened, in order")
-    print("  #audit    where this session's record of every model call is kept")
-    print("  #refusals the lines the game could not act on this session, and what it asked")
-    print("  #report [note]  flag what you just read: it is saved with the calls behind it under logs/reports, and sent nowhere")
-    print("  #credits  who made what the game is built from")
-    print("  #inventory  what you carry and wear (#equip / #unequip to change it)")
-    print("  #book     your abilities: what you bring (5 spells and 5 techniques at first) and what stays in your book")
-    print("  #prepare  change what you bring, out of a fight and once a day, e.g. #prepare 1 3 4 or #prepare Firebolt, Ice Wall")
-    print("  #prebuff  the buffs you cast before the first blow of a fight you start, e.g. #prebuff Stoneskin, Frost Armor (#prebuff none clears)")
-    print("  #allocate spend attribute points from leveling, e.g. #allocate str 3 dex 2")
-    print("  #enchant  see enchantments an enchanter here can bind into your gear")
-    print("  #pronoun  how people see you: #pronoun she, #pronoun he or #pronoun they")
-    print("  #resetlayout  put the info pane's buttons back in their original order (drag a button to move it; game window only)")
-    print("  #help     this list")
-    print("  quit      save and exit")
-    print("  *text*    in asterisks is something you do, never say:  \"I'll get to it.\" *I lift the sacks*")
-    print("  \"text\"    in quotes is always said aloud. Plain text is read as usual.")
-    print("  #stash    see what's in your item box (stored at inns with storage)")
-    print("  #shop     see what the merchants here sell and buy, with prices")
-    print("  #mount    your mounts and the stable here; #mount <name> to ride one, #mount none to walk")
-    print("  #board    the adventurers' guild contract board (at the guild house)")
-    print("  #quests   your contracts and requests, progress and guild rank")
-    print("  #party    your companions and the adventurers travelling with you (#name <companion> = <new name> renames one)")
-    print("  #standing how the groups of this town regard you; #rumors what is said of you; #correct <n> sets a false tale straight")
-    print("  #dungeon  the floors of the dungeon here, what you've cleared, and when it will be remade")
-    print("  #dialogue switch conversations between narrated and plain dialogue")
-    print("  #numbers  show or hide the numbers under each round of combat")
-    print("  #menu     save and go back to the main menu: continue, load another game, or start a new one")
-    print("  #debug    toggle debug mode (shows what the engine decides)")
-    if actor.prefs().debug:
-        print("  #levelup [n]  (debug) gain n levels")
+    for row in help_rows(debug=actor.prefs().debug):
+        print(row)
     print("Anything else you type is something your character does or says.")
 
 

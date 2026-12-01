@@ -11,6 +11,8 @@ and adoption, when a passage of the narrator names one, or the player goes to on
 The player stands at a part (PlayerState.spot); everything here is the engine's, the model only tells it."""
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import random
 import re
 from pathlib import Path
@@ -195,25 +197,57 @@ def now_of(e, minutes: int) -> dict[str, int]:
     return {k: int(u) for k, u in (e.data.get("now") or {}).items() if k in F["becomes"] and (not u or int(u) > minutes)}
 
 
-def change(ws, e, becomes: str, degree: str = "success") -> str:
+def change_description(e, becomes):
+    shown = (F["becomes"].get(becomes) or {}).get("shows") or becomes
+    return f"{e.name[0].upper() + e.name[1:]} is {shown} now"
+
+
+def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None = None, opening=None) -> str:
     """(f395) A part made different by an attempt (features.yaml becomes): kept on the part, told on the turn. The line told, or ''."""
     from engine import ledger
     spec = F["becomes"].get(becomes)
-    if spec is None or e is None:
+    closing = bool(e and becomes == "closed" and operable(e) and "physical_support" in e.data)
+    if e is None or spec is None and not closing:
         return ""
-    now = {k: u for k, u in (e.data.get("now") or {}).items() if k not in spec.get("undoes", []) and k != becomes}
-    hours = spec.get("hours", 0) / (2 if degree == "partial" else 1)
-    if spec.get("shows"):
+    operating = closing or becomes == "opened" and operable(e)
+    said = change_description(e, becomes)
+    mechanical = None
+    if operating:
+        # (c183) Moving an operable panel never removes a bar, a collapse or another cause of obstruction.
+        from engine import actor, operation, registered_opening
+        op = operation.current()
+        if (not op or not isinstance(opening, registered_opening.Opening) or not opening.authorized
+                or (op.actor, op.text, op.revision_seen, e.ref) != (opening.actor, opening.source, opening.revision, opening.ref)
+                or actor.actor_of(ws).character_id != opening.actor or not registered_opening.reachable(ws, opening.actor, e)
+                or e.data["operable"]["position"] != ("open" if closing else "closed") or not obstruction(e, ws.minutes)[0]):
+            return ""
+        setting = "closed" if closing else "open"
+        e.data["operable"] = {"initial_description": e.data.get("what", ""), **e.data["operable"], "position": setting}
+        e.data["what"] = said + "."
+        if "physical_support" in e.data:
+            from engine import physical_placement
+            mechanical = physical_placement.motion(ws, e, setting)
+    now = dict(e.data.get("now") or {}) if operating else {
+        k: u for k, u in (e.data.get("now") or {}).items() if k not in spec.get("undoes", []) and k != becomes}
+    hours = ((spec or {}).get("hours", 0) if minutes is None else minutes / 60) / (2 if degree == "partial" else 1)
+    if (spec or {}).get("shows"):
         now[becomes] = int(ws.minutes + hours * 60) if hours else 0
     e.data["now"] = now
     ws.store.save_entity(e)
-    said = f"{e.name[0].upper() + e.name[1:]} is {spec['shows'] or becomes} now" + (", for a while" if spec.get("shows") and hours else "") + "."
-    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=said)
+    said += (", for a while" if (spec or {}).get("shows") and hours else "") + "."
+    if mechanical and mechanical["text"]:
+        said += " " + mechanical["text"]
+    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=said, **({"actor": opening.actor} if operating else {}))
     return said
 
 
-def open_now(e, minutes: int) -> tuple[bool, str]:
-    """Whether the way to this part is open now; when not, why and when it opens, in the world's words."""
+def operable(e):
+    data = e.data.get("operable")
+    return (isinstance(data, dict) and data.get("position") in {"open", "closed"}
+            and data.get("motion") in {"lift", "swing", "slide"})
+
+
+def obstruction(e, minutes: int) -> tuple[bool, str]:
     for k, until in now_of(e, minutes).items():
         if F["becomes"][k].get("shuts"):
             from engine import clock
@@ -226,6 +260,14 @@ def open_now(e, minutes: int) -> tuple[bool, str]:
             return False, (f"The tide is in over the way to {e.name}; the water should be out again in about "
                            f"{clock.describe_duration(max(15, round(until / 15) * 15))}.")
     return True, ""
+
+
+def open_now(e, minutes: int) -> tuple[bool, str]:
+    """Whether the way to this part is open now; when not, why and when it opens, in the world's words."""
+    clear, reason = obstruction(e, minutes)
+    if clear and operable(e) and e.data["operable"]["position"] == "closed":
+        return False, f"The way to {e.name} is closed."
+    return clear, reason
 
 
 # ---------- what a part holds
@@ -263,37 +305,58 @@ def register(ws, place_id: str, name: str, kind: str, what: str, state: str, ori
     """A part, kept: in the registry, in its first state, published. What it holds is rolled now unless the spec says."""
     from engine import entities, ledger
     place = ws.world.places[place_id]
-    ref = ref_of(place_id, slug(name))
-    old = ws.store.load_entity(ref)
-    if old is not None:
-        return old
-    rng = rng or random.Random(f"{ws.store.meta.seed}:{ref}")
-    data = {"kind": kind, "what": what, "depth": depth_, "links": list(links or []), "origin": origin, "made": ws.minutes}
-    data.update(extra or {})
-    for k, v in roll_holds(ws.world, ws.store, place, kind, rng, want=data.get("holds", "")).items():
-        data.setdefault(k, v)                                     # what the place's own list says is kept; the roll fills the rest
-    e = entities.begin(ws.store, "feature", ref, name, ws.minutes, place=place_id, data=data)
-    if state != "unseen":
-        e = entities.move(ws.store, e, state, ws.minutes, origin)
-    for other in data["links"]:                                    # a link goes both ways
-        o = ws.store.load_entity(other)
-        if o is not None and ref not in o.data.get("links", []):
-            o.data["links"] = o.data.get("links", []) + [ref]
-            ws.store.save_entity(o)
-    if origin not in ("authored", "first_visit"):
-        ledger.add("made", ref=ref, name=name, how=origin, say=f"{name} is real now: {what}")
-    return e
+    with ws.store.transaction() if getattr(ws.store, "contract_pilot", False) else nullcontext():
+        ref = ref_of(place_id, slug(name))
+        old = ws.store.load_entity(ref)
+        if old is not None:
+            return old
+        rng = rng or random.Random(f"{ws.store.meta.seed}:{ref}")
+        data = {"kind": kind, "what": what, "depth": depth_, "links": list(links or []), "origin": origin, "made": ws.minutes}
+        data.update(extra or {})
+        for k, v in roll_holds(ws.world, ws.store, place, kind, rng, want=data.get("holds", "")).items():
+            data.setdefault(k, v)                                     # what the place's own list says is kept; the roll fills the rest
+        e = entities.begin(ws.store, "feature", ref, name, ws.minutes, place=place_id, data=data)
+        if getattr(ws.store, "contract_pilot", False) and operable(e):
+            from engine import physical_placement
+            mechanic = e.data["operable"]
+            faces = physical_placement.RULES["native_faces"]
+            physical_placement.initialize_support(ws.store, e, mechanic.get("site", e.ref),
+                                                  moving=mechanic.get("moving", faces["moving"]),
+                                                  frame=mechanic.get("frame", faces["frame"]))
+            ws.store.save_entity(e)
+        if state != "unseen":
+            e = entities.move(ws.store, e, state, ws.minutes, origin)
+        for other in data["links"]:                                    # a link goes both ways
+            o = ws.store.load_entity(other)
+            if o is not None and ref not in o.data.get("links", []):
+                o.data["links"] = o.data.get("links", []) + [ref]
+                ws.store.save_entity(o)
+        if origin not in ("authored", "first_visit"):
+            ledger.add("made", ref=ref, name=name, how=origin, say=f"{name} is real now: {what}")
+        return e
 
 
 def ensure(ws, place_id: str) -> None:
     """A place's parts, made once: its own list, or the templates' first few for a wild place without one."""
     place = ws.world.places.get(place_id)
+    if place and getattr(ws.store, "contract_pilot", False):
+        from engine import objects, physical_placement
+        objects.station_offcut(ws.store, place, ws.minutes, physical_placement.RULES["station_offcuts"])
+        templates = physical_placement.RULES["interior_closures"].get(place.type)
+        if templates and not place.features:
+            # (c209) The building owns its seeded closure independently of any objects that players bring.
+            rng = random.Random(f"{ws.store.meta.seed}:{place_id}:storage")
+            row = rng.choice(templates)
+            mechanic = dict(position="closed", motion=row["motion"], moving=row["moving"], frame=row["frame"], site="")
+            register(ws, place_id, row["name"], "chamber", "", "known", "authored", depth_=1,
+                     extra=dict(operable=mechanic, holds="none"))
+            return
     if not grows_here(place) or here(ws.store, place_id):
         return
     if place.features:
         refs = {spec["id"]: ref_of(place_id, slug(spec["name"])) for spec in place.features}
         for spec in place.features:
-            extra = {k: spec[k] for k in ("open", "clue", "tags", "entry") if k in spec}
+            extra = {k: spec[k] for k in ("open", "clue", "tags", "entry", "operable") if k in spec}
             if spec.get("holds") or spec.get("entry"):
                 extra["holds"] = spec.get("holds") or "none"          # the way in holds nothing unless the place says
             register(ws, place_id, spec["name"], spec["kind"], spec["what"], "known", "authored",
@@ -437,6 +500,14 @@ def entry_of(ws, place_id: str):
     return next((e for e in parts if e.data.get("entry")), None) or next((e for e in parts if depth(e) == 0), None)
 
 
+def at_entry(store, place, spot_ref):
+    # (c200) A fixture at the landing cannot be touched from a different room in town.
+    if not spot_ref:
+        return True
+    spot = store.load_entity(spot_ref)
+    return bool(spot and spot.kind == "feature" and spot.place == place and spot.state != "gone" and spot.data.get("entry"))
+
+
 # ---------- what writers are told
 
 def lines(ws) -> list[str]:
@@ -444,13 +515,25 @@ def lines(ws) -> list[str]:
     at = spot_of(ws)
     out = []
     for e in sorted(here(ws.store, ws.player.location), key=depth):
-        if e.state == "unseen":
+        if e.state == "unseen" or not in_sight(ws, e):
             continue
         ok, why = open_now(e, ws.minutes)
         shows = [F["becomes"][k]["shows"] for k in now_of(e, ws.minutes) if F["becomes"][k].get("shows") and not F["becomes"][k].get("shuts")]
-        out.append(f"{e.name}{' (where the player stands)' if at is not None and e.ref == at.ref else ''}: {e.data.get('what', '')}"
+        what = e.data.get("what", "")
+        if getattr(ws.store, "contract_pilot", False) and "physical_support" in e.data:
+            from engine import physical_placement
+            initial = e.data.get("operable", {}).get("initial_description", what)
+            what = " ".join(filter(None, (initial, physical_placement.surface_description(e))))
+        out.append(f"{e.name}{' (where the player stands)' if at is not None and e.ref == at.ref else ''}: {what}"
                    + (f" Now {', '.join(shows)}." if shows else "") + ("" if ok else f" Closed now: {why}"))
     return out
+
+
+def in_sight(ws, e, who=None):
+    if "physical_support" not in e.data:
+        return True
+    from engine import physical_placement
+    return physical_placement.support_here(ws, who or ws.acting, e)
 
 
 def offered(ws, place_id: str) -> list:
@@ -458,7 +541,7 @@ def offered(ws, place_id: str) -> list:
     on a road or in a dungeon, whose moves keep their own rules."""
     if not walked_to(ws.world.places.get(place_id)):
         return []
-    return [e for e in here(ws.store, place_id) if e.state != "unseen"]
+    return [e for e in here(ws.store, place_id) if e.state != "unseen" and in_sight(ws, e)]
 
 
 def candidates(ws, parts=None) -> list[tuple[str, str]]:

@@ -25,6 +25,15 @@ def whole(text: str) -> str:
     return text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "ignore")
 
 
+def help_question(value: object) -> str | None:
+    """(c207) Only an explicit help request takes the player's words outside the game."""
+    if isinstance(value, str) and value.lstrip().startswith("#"):
+        parts = whole(value[:LINE_MAX]).split(maxsplit=1)
+        if len(parts) == 2 and parts[0].casefold() == "#help":
+            return parts[1].strip()
+    return None
+
+
 CHARACTER_ACTIONS = ("mark_quarry", "use_ability")
 
 
@@ -33,6 +42,14 @@ def is_pane_action(value: object) -> bool:
     return (isinstance(value, dict) and value.keys() == {"pane", "action", "choice"}
             and value["pane"] == "character" and value["action"] in CHARACTER_ACTIONS
             and isinstance(value["choice"], str) and re.fullmatch(r"[0-9a-f]{24}", value["choice"]) is not None)
+
+
+def command_name(text: str) -> str:
+    """Keep the two actions in the Story view distinct in the input receipt (c202)."""
+    name = text.removeprefix("#").strip().lower()
+    if name in ("arc search", "arc legwork"):
+        return name
+    return (name.split(maxsplit=1) or ["command"])[0]
 
 
 def gameplay(text: str | dict, *, phone: bool = False) -> bool:
@@ -47,6 +64,8 @@ def gameplay(text: str | dict, *, phone: bool = False) -> bool:
     if not fields:
         return False
     command = fields[0]
+    if command == "arc" and len(fields) > 1:
+        return command_name(line) != "arc"
     if phone:
         return command in PANE_ACTIONS or (len(fields) == 1 and command in GAME_VIEWS)
     return command in GAME_VIEWS or command in PANE_ACTIONS or command in TYPED_ACTIONS

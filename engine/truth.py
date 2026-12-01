@@ -114,12 +114,16 @@ class Scene:
 
     @staticmethod
     def key(ws) -> tuple:
-        key = (ws.store.meta.turn, ws.minutes, ws.player.location, tuple(n.id for n in ws.present), len(ws.player.quests),
-                tuple(m.get("id") for m in ws.player.party), ws.player.party_mode, bool(ws.combat), bool(ws.wildlife),
-                ws.player.mentor.get("stage", ""), ws.player.guild_rank, player_pronoun(ws.player.character))     # (f386) '#pronoun' is seen at once
-        if ws.player_of(ws.acting).public_persona:
+        from engine import presence
+        state = ws.player_of(ws.acting)
+        hires = tuple((m.get("id"), presence.hire_here(state, m), presence.hire_here(state, m, assisting=True)) for m in state.party)
+        animals = tuple(c.id for c in presence.companions_here(state))
+        key = (ws.acting, ws.store.meta.turn, ws.minutes, state.location, tuple(n.id for n in ws.present), len(state.quests),
+               hires, animals, state.party_mode, bool(ws.combat), bool(ws.wildlife),
+               state.mentor.get("stage", ""), state.guild_rank, player_pronoun(state.character))
+        if state.public_persona:
             from engine import public_identity
-            return (*key, public_identity.visible_ref(ws.player_of(ws.acting), ws.acting))
+            return (*key, public_identity.visible_ref(state, ws.acting))
         return key
 
     def facts(self, name: str) -> list[Fact]:
@@ -325,9 +329,11 @@ def _present_people(ws) -> list[Present]:
                            note="travelling with the player; speech to her is talk with target maren"))
     for hid, name, desc, doing in ws.hire_people():
         out.append(Present(id=hid, name=name, label=name, desc=desc, doing=doing, kind="hire",
-                           note=f"hired, travelling with the player; speech to them is talk with target {hid}"))
-    from engine import party
-    for comp in [c for c in getattr(ws.player.character, "companions", None) or [] if c.active and c.name and party.stationed_here(ws.player_of(ws.acting), c.station)]:
+                           note=f"hired, {doing.partition(',')[0]}; speech to them is talk with target {hid}"))
+    from engine import presence
+    for comp in presence.companions_here(ws.player_of(ws.acting)):
+        if not comp.name:
+            continue
         kind_of = (ws.world.bestiary[comp.creature].name.lower() if comp.creature in ws.world.bestiary else (comp.kind or "animal"))
         out.append(Present(id=f"companion:{comp.id}", name=comp.name, label=comp.name,
                            desc=f"({entities.identity(ws, f'companion:{comp.id}').pronoun}) the player's own {kind_of}, at the player's side",

@@ -459,7 +459,25 @@ function renderPulse(d) {
 }
 
 // ---------- board pane: contracts to take (Accept runs the same code as typing it), the ones you hold, and requests from people here ----------
+function availableActions(d) {
+  if (!d.prepared_offers) return;
+  const p = d.prepared_choices;
+  if (!p) {
+    side.appendChild(shopButton("Available actions", d.prepared_offers, true));
+    return;
+  }
+  for (const choice of p.rows) {
+    const row = el("div", "shoprow");
+    row.append(el("div", "info", choice.label), shopButton("Choose", choice.input, true));
+    side.appendChild(row);
+  }
+  if (p.back) side.appendChild(shopButton("Previous options", "Previous options", true));
+  if (p.next) side.appendChild(shopButton("More options", "More options", true));
+  side.appendChild(shopButton("Decline", "No", true));
+}
+
 function renderBoard(d) {
+  availableActions(d);
   side.appendChild(el("div", "purse", d.member ? `Guild rank ${d.rank}` : "Not a guild member"));
   if (!d.member) {
     const row = el("div", "shoprow"), info = el("div", "info");
@@ -526,6 +544,7 @@ function renderBoard(d) {
 
 // ---------- places pane: where you can go from here, with walking times and Go buttons (same travel code as typing it) ----------
 function renderPlaces(d) {
+  availableActions(d);
   if (!d.here) { side.appendChild(el("div", "dimrow", "You don't know your way anywhere from here.")); return; }
   side.appendChild(el("div", "purse", `${d.here_name} · ${d.town}`));
   const block = (title, rows) => {
@@ -782,6 +801,14 @@ function renderInventory(d) {
     for (const x of rows) side.appendChild(itemRow(x, true));
   }
   if (!d.items.length) side.appendChild(el("div", "dimrow", "Your pack is empty."));
+  if (d.equipped?.length) {
+    side.appendChild(h2("EQUIPPED"));
+    for (const worn of d.equipped) {
+      const row = el("div", "row2");
+      row.append(el("span", "nm", worn.name), el("span", "dimrow", worn.slot));
+      side.appendChild(row);
+    }
+  }
   if ((d.carried || []).length) {                                          // (f592) things in the world carried in hand
     side.appendChild(h2("CARRIED IN HAND", "no pack slots · say 'drop' to set one down"));
     for (const k of d.carried) {
@@ -816,6 +843,7 @@ function renderStash(d) {
 
 // ---------- quests pane: what you hold, how far along, how long is left; the next rank as bars ----------
 function renderQuests(d) {
+  availableActions(d);
   side.appendChild(purse(d.rank ? `Guild rank ${d.rank.rank}` : "Not a guild member"));
   side.appendChild(h2("IN HAND"));
   const agreements = d.agreements || [];
@@ -1114,8 +1142,11 @@ function applyMeasure() {                                   // the story column'
 function applyLayout() {
   applyTheme(); applyMeasure();
   $("side").style.width = state.prefs.width + "px";
-  document.body.classList.toggle("pane-hidden", !!state.prefs.hidden);
-  $("show").hidden = !state.prefs.hidden;
+  setPaneHidden(!!state.prefs.hidden);
+}
+function setPaneHidden(hidden) {
+  document.body.classList.toggle("pane-hidden", hidden);
+  $("show").hidden = !hidden;
 }
 $("hide").onclick = () => { state.prefs.hidden = true; applyLayout(); setPrefs({ hidden: true }); };
 $("show").onclick = () => { state.prefs.hidden = false; applyLayout(); setPrefs({ hidden: false }); };
@@ -1150,8 +1181,12 @@ $("form").onsubmit = async (e) => {
     addBlock("note", "The info pane's buttons are back in their original order.");
     return;
   }
-  if (text) { history.push(text); hpos = history.length; }
-  if (isViewCmd(text)) combat.mode = "view";                    // (f672) a view typed is a view, as one clicked: the pane leaves the fight
+  // (c207) Keep private questions out of recall; their answers open the Help pane during a fight.
+  const words = text.replace(/[\uD800-\uDFFF]/gu, "").split(/[\p{White_Space}\u001c-\u001f]+/u).filter(Boolean);
+  const privateHelp = state.atMain && words.length > 1 && words[0].toLowerCase() === "#help";
+  if (state.prefs.hidden) setPaneHidden(!privateHelp);
+  if (text && !privateHelp) { history.push(text); hpos = history.length; }
+  if (privateHelp || isViewCmd(text)) combat.mode = "view";
   state.prompt = false; updateInput();
   const question = state.question;
   const r = await api("/input", { text });
@@ -1461,7 +1496,11 @@ async function sendPageInput(text, page) {
   if (page.hidden || !state.prompt || !question || question.control) return;
   state.prompt = false; updateInput();
   const reply = await api("/input", { text });
-  if (!reply.ok && state.question === question && !page.hidden) { state.prompt = true; updateInput(); }
+  if (state.question !== question || page.hidden) return;
+  if (page === $("creation") && typeof reply.data?.help_answer === "string") {
+    state.prompt = true; updateInput();
+    showCreationHelp(reply.data.help_answer);
+  } else if (!reply.ok) { state.prompt = true; updateInput(); }
 }
 function homeSend(text) { return sendPageInput(text, $("homepage")); }
 function homeMeta(s) {
@@ -1469,6 +1508,7 @@ function homeMeta(s) {
 }
 let homeData = null, homeView = "menu";                      // menu, quit (asked), load, settings, credits
 function showHome(d) {
+  $("crhelp")?.remove();
   homeData = d;
   $("homepage").hidden = false;
   $("hometitle").textContent = d.title || "";
@@ -1560,6 +1600,7 @@ function hideHome() {
   input.focus();
 }
 function clearGameView() {
+  setPaneHidden(!!state.prefs.hidden);
   log.textContent = "";                                   // the story of the game left behind is not this character's
   cur = null; lastBlank = true;                           // (f458) nor its last block: the new game's first line starts a block of its own
   turnLine = null; follow = true; moreBelow(false);
@@ -1665,7 +1706,18 @@ function crInput() {
   $("crinput").disabled = !ready; $("crsend").disabled = !ready;
   pageButtons("#crcard button");
 }
+function showCreationHelp(answer) {
+  let note = $("crhelp");
+  if (!note) {
+    note = el("section", "cr-card"); note.id = "crhelp"; note.setAttribute("role", "status");
+    $("crform").after(note);
+  }
+  note.replaceChildren(el("h3", "", labelOf("#help")), ...answer.split("\n").filter(Boolean).map(line => el("p", "", line)));
+  $("crinput").focus({preventScroll: true});
+  note.scrollIntoView({block: "nearest"});
+}
 function showCreation(d) {
+  if (d !== cr.d) $("crhelp")?.remove();
   if (cr.step !== d.step) { cr.picks = []; cr.filter = "all"; cr.vals = null; cr.skip = false; }
   cr.step = d.step; cr.d = d;
   if (!$("homepage").hidden) hideHome();                   // a game is being made: the home page has gone
@@ -1689,7 +1741,7 @@ function showCreation(d) {
   crInput();
   $("creation").scrollTop = 0;
 }
-function hideCreation() { $("creation").hidden = true; cr.d = null; cr.step = ""; input.focus(); }
+function hideCreation() { $("crhelp")?.remove(); $("creation").hidden = true; cr.d = null; cr.step = ""; input.focus(); }
 $("crform").onsubmit = (e) => {
   e.preventDefault();
   const t = $("crinput").value.trim();

@@ -248,6 +248,7 @@ class PlanRepairs:
     def talk_to_deed(self, text: str, plan: list) -> None:
         """A talk whose words are a pastime or a request the game has a kind for: a hand of cards is gamble, beating a price down is
         haggle (when a ware of the seller's is named), asking the instructor to teach is train, taking the job offered is work."""
+        import config
         here = self.here_map()
         line = text.lower()
         question = line.strip().endswith("?")
@@ -259,7 +260,7 @@ class PlanRepairs:
             low = " . ".join([a.speech.lower(), a.summary.lower(), part]).strip(" .")
             asks = lambda pat: any(pat.search(c) and not TELLS.search(c) for c in CLAUSE.split(low))   # (f653) asked, not told of, clause by clause
             who = here.get(a.target)
-            if asks(GAMBLE):
+            if not config.SPOKEN_COMMITMENTS and asks(GAMBLE):
                 a.kind = "gamble"
             elif asks(HAGGLE) and not question:
                 sellers = [n for n in here.values() if self.wares_of(n)]
@@ -272,7 +273,7 @@ class PlanRepairs:
                 teacher = who if who is not None and who.role == "guild_instructor" else (self.instructor_here() if who is None else None)
                 if teacher is not None:
                     a.kind, a.target, a.item = "train", teacher.id, a.item or a.speech
-            elif asks(JOB) and who is not None and not question and not re.search(r"\b(don'?t|do not|won'?t|not|never)\b", low):
+            elif not config.SPOKEN_COMMITMENTS and asks(JOB) and who is not None and not question and not re.search(r"\b(don'?t|do not|won'?t|not|never)\b", low):
                 a.kind = "work"
         for a in plan:                                                # an 'other' that is a small rite is a prayer, anywhere
             own = f"{a.summary} . {self.line_part(text, a.summary) if alone or not a.summary else ''}".lower()   # (f653) the deed's own words

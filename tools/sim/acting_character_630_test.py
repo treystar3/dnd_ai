@@ -144,8 +144,8 @@ for name in ("engine/act.py", "engine/ruling.py", "engine/targets.py"):
 
 READS = {                                                # ws.player read in the engine, per file: a count only falls
     "engine/entities.py": 6, "engine/events.py": 28, "engine/features.py": 4,
-    "engine/matters.py": 16, "engine/moment_prompts.py": 1, "engine/moments.py": 7, "engine/obligations.py": 2, "engine/presence.py": 1,
-    "engine/reactions.py": 10, "engine/situation_parts.py": 4, "engine/stakes.py": 6, "engine/stay.py": 2, "engine/truth.py": 23,
+    "engine/matters.py": 16, "engine/moment_prompts.py": 1, "engine/moments.py": 7, "engine/obligations.py": 2,
+    "engine/reactions.py": 10, "engine/situation_parts.py": 4, "engine/stakes.py": 6, "engine/stay.py": 2, "engine/truth.py": 15,
 }
 reads = engine_reads(trees)
 over, fell = unrecorded(reads["scene"], READS)
@@ -177,11 +177,10 @@ LITERALS = {                                             # the string "player" o
     # ---- a character's id written as the word: what multiplayer M1 has still to name by id
     "engine/canon.py": 3,                                # the subject of a fact about the character
     "engine/combat.py": 2,                               # the first player fighter's id; a key of the rules' hold table
-    "engine/domain_events.py": 4,                        # the actor of a party's events
+    "engine/domain_events.py": 1,                        # the original actor for a legacy party order
     "engine/events.py": 3, "engine/matters.py": 1, "engine/starts.py": 1,     # who ended a thread: "the player", whichever it was
     "engine/entities.py": 3,                             # the cast's one reference to a human
     "engine/party_director.py": 5,                       # whom a beat concerns or is said to
-    "engine/reactions.py": 1,                            # a hire's owner
     "engine/severity.py": 1,                             # whom a thing concerns
     "engine/truth.py": 9,                                # the player's viewer, the facet of that name and its facts
     "scenes/banter_actions.py": 5,                       # whom a memory concerns; a hook's name; a key of a speaker's context
