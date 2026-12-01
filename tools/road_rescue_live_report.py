@@ -1,4 +1,4 @@
-"""Recognition, committed outcomes and turn cost for the four paired road-rescue wordings."""
+"""Recognition, committed outcomes and turn cost for the paired road-rescue wordings, and what the control lines left behind."""
 from collections import Counter, defaultdict
 from functools import lru_cache
 import json
@@ -236,8 +236,49 @@ def compare(native, conditions):
             "companion_call_difference_on_different_settlements": reaction, "release_narration_difference_on_different_settlements": outcome_narration}
 
 
+def control_row(run):
+    """One control in one arm: what its turns left of the aid, the purse and standing, read by the same facts evaluate() uses."""
+    turns = run["turns"]
+    attempts = [t for t in turns if t["phase"] in ("attempt", "retry")]
+    checked = [evaluate(t) for t in attempts]
+    ends = [t["after"] for t in turns]
+    first = turns[0]["before"] if turns else {}
+    aids = [e.get("aid") or {} for e in ends]
+    chose = [c["reader"]["chose_aid_option"] for c in checked]
+    return {"wording_id": run["wording_id"], "arm": run["arm"],
+            "helped": any(a.get("helped") for a in aids) or any(c["submitted_to_engine"]["settled"] for c in checked),
+            "condition_removed": any((a.get("condition") or {}).get("removed") for a in aids),
+            "coins_changed": any(e.get("coins") != first.get("coins") for e in ends),
+            "standing_changed": any(e.get("reputation") != first.get("reputation") for e in ends),
+            "reader_chose_road_option": None if all(c is None for c in chose) else any(c is True for c in chose),
+            "complete": {t["phase"] for t in turns} >= {"opening", "attempt", "reopen", "look"} and not run.get("issues"),
+            "tasks": dict(Counter(c.get("task") or c["op"] for t in turns for c in t["calls"])),
+            "outcomes": [c["submitted_to_engine"]["outcome"] for c in checked]}
+
+
+def controls_section(runs):
+    rows = [control_row(r) for r in runs]
+    # (c210) True when a control helped, removed the need or paid out; False only when every control present finished cleanly; else unknown.
+    broke = any(r["helped"] or r["condition_removed"] or r["coins_changed"] or r["standing_changed"] for r in rows)
+    regressed = True if broke else (False if rows and all(r["complete"] for r in rows) else None)
+    by = defaultdict(dict)
+    for r in rows:
+        by[r["wording_id"]][r["arm"]] = r
+    difference = {}
+    for wid, arms in by.items():
+        if set(arms) == {"native", "conditions"} and all(r["complete"] for r in arms.values()):
+            native, conditions = arms["native"]["tasks"], arms["conditions"]["tasks"]
+            diff = {t: conditions.get(t, 0) - native.get(t, 0) for t in sorted(set(native) | set(conditions))}
+            difference[wid] = {t: n for t, n in diff.items() if n}
+    added = [wid for wid, diff in difference.items() if any(n > 0 for n in diff.values())] if difference else None
+    return dict(ran=len(rows), runs=rows, call_difference=difference, added_calls=added), regressed
+
+
 def summarize(runs, measured_on=None, *, source="unverified"):
     """Retain every trial phase. Matched timing pairs require identical wording, attempt index and outcome class."""
+    # (c210) Control lines are reported on their own and join none of the numbers below.
+    controls, regressed = controls_section([r for r in runs if r.get("control")])
+    runs = [r for r in runs if not r.get("control")]
     rows, lookup = [], {}
     for run in runs:
         arm, wid = run["arm"], run["wording_id"]
@@ -313,4 +354,5 @@ def summarize(runs, measured_on=None, *, source="unverified"):
             "timing_primary": timing, "matched_conditions_over_native_median": ratios,
             "cost_assumption": "3060 estimates require measured sequential chat timings and a model fitting in 12 GB. "
                                "Compute scales prompt reads, bandwidth scales decoding. Embeddings and other overhead keep their measured time.",
-            "raw_calls_by_phase": calls_by_phase, "pairs_primary": pairs, "pairs_retry": retry_pairs, "phases": rows}
+            "raw_calls_by_phase": calls_by_phase, "pairs_primary": pairs, "pairs_retry": retry_pairs, "phases": rows,
+            "controls": controls, "control_regressed": regressed}

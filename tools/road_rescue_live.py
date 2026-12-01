@@ -41,12 +41,16 @@ def require(ok, why):
         raise ValueError(why)
 
 
-def pin():
+def relative(path):
+    return path.resolve().relative_to(ROOT).as_posix()
+
+
+def pin(inputs=WORDS):
     from storage.statehash import data_hashes
     git = ["git", "-C", str(ROOT)]
     paths = subprocess.check_output(git + ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
                                     "*.py", "data/runtime/*.yaml", "data/tools/cards.yaml", "data/measured/card_profile.yaml",
-                                    "docs/measure/62_trial/r1-live-inputs.json"])
+                                    relative(inputs)])
     h = hashlib.sha256()
     for rel in sorted(paths.rstrip(b"\0").split(b"\0")):
         if rel.startswith((b"tools/", b"tests/")) and not (b"road_rescue" in rel or rel in {
@@ -55,21 +59,64 @@ def pin():
         path = ROOT / rel.decode("utf-8")
         if path.is_file():
             h.update(rel + b"\0" + digest(path).encode() + b"\0")
-    return dict(code_data_and_protocol=h.hexdigest(), game=data_hashes(ROOT), frozen_inputs=digest(WORDS))
+    return dict(code_data_and_protocol=h.hexdigest(), game=data_hashes(ROOT), frozen_inputs=digest(inputs))
 
 
-def wordings():
-    rows = read_json(WORDS)["wordings"]
-    require(len(rows) == len({r["id"] for r in rows}) == len({r["text"] for r in rows}) == 4
+def load_inputs(path=WORDS):
+    """The frozen player inputs: at least four wordings, and the controls that are no attempt to help."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except ValueError as exc:
+        raise ValueError(f"Frozen inputs file: not valid JSON ({exc})") from None
+    require(isinstance(data, dict) and isinstance(data.get("wordings"), list), "Frozen inputs file: needs a list under 'wordings'.")
+    words, controls = data["wordings"], data.get("controls", [])
+    require(isinstance(controls, list), "Frozen inputs file: 'controls' must be a list when present.")
+    rows = words + controls
+    require(len(words) >= 4 and all(isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("text"), str)
+                                    for r in rows), "Frozen inputs file: expected at least four wordings, each with an id and a text.")
+    require(len({r["id"] for r in rows}) == len({r["text"] for r in rows}) == len(rows)
             and all(re.fullmatch(r"[a-z][a-z0-9_]+", r["id"]) and r["text"].strip() for r in rows),
-            "Expected four distinct frozen player inputs.")
-    return rows
+            "Frozen inputs file: ids and texts must be distinct across wordings and controls, ids lower case.")
+    return words, controls
 
 
-def prepare(out):
+def manifest_inputs(manifest):
+    # (c210) A prepared folder names its inputs file; an old one means the default.
+    path = ROOT / manifest.get("inputs_path", relative(WORDS))
+    require(path.is_file() and manifest.get("inputs_sha256", digest(path)) == digest(path), "The frozen inputs file changed")
+    words, controls = load_inputs(path)
+    require(manifest["wordings"] == words and manifest.get("controls", []) == controls, "Prepared trial inputs changed")
+    return words, controls, path
+
+
+def settle_flag(report, missing, control_ids):
+    # (c210) Controls play last: a run that stopped early has not shown that none of them regressed.
+    if control_ids and report["control_regressed"] is False and (
+            report["controls"]["ran"] == 0 or any(m["wording_id"] in control_ids for m in missing)):
+        report["control_regressed"] = None
+    return report
+
+
+def plan(words, controls):
+    """Every input once, in order: (id, arms in play order, is a control, row). The arm order alternates by index."""
+    return [(r["id"], ARMS if i % 2 == 0 else tuple(reversed(ARMS)), i >= len(words), r) for i, r in enumerate(words + controls)]
+
+
+def input_key(row, phase):
+    return f"r1_{row['id']}_{phase}"
+
+
+def not_run(runs, words, controls):
+    completed = {(r["arm"], r["wording_id"], t["phase"]) for r in runs for t in r["turns"]}
+    return [dict(arm=a, wording_id=w["id"], phase=p) for w in words + controls for a in ARMS
+            for p in ("opening", "attempt", "reopen", "look") if (a, w["id"], p) not in completed]
+
+
+def prepare(out, inputs=WORDS):
     os.environ["MERAVIA_NO_SERVER"] = "1"
     from tools.sim import road_rescue_c210_test as fixture
     fixture.verify_profile()
+    words, controls = load_inputs(inputs)
     paths = out / "starts"
     paths.mkdir()
     source = fixture.prepare()
@@ -100,10 +147,12 @@ def prepare(out):
         reply, = [c["answer"] for c in pair[arm]["calls"] if c["task"] == "road_event"]
         return reply
     require(event("native") == event("conditions"), "The two controlled road events differed")
-    manifest = dict(version=1, setup="controlled", pin=pin(), pre_event_sha256=source,
-                    wordings=wordings(), disabled_switches=fixture.SWITCHES, starts=pair)
+    manifest = dict(version=1, setup="controlled", pin=pin(inputs), pre_event_sha256=source,
+                    inputs_path=relative(inputs), inputs_sha256=digest(inputs), wordings=words, controls=controls,
+                    disabled_switches=fixture.SWITCHES, starts=pair)
     write_json(out / "prepared.json", manifest)
-    print(f"Prepared two verified stops and four frozen input pairs in {out}. Measured inputs: 0.")
+    print(f"Prepared two verified stops and {len(words)} wordings and {len(controls)} controls, each for both arms, in {out}. "
+          "Measured inputs: 0.")
 
 
 def state(game, who):
@@ -300,7 +349,7 @@ def eligible_retry(row):
                 and (default or (ruled and fit)) and row["after"]["minute"] > row["before"]["minute"])
 
 
-def run_case(manifest, prepared, out, arm, wording, source, runs):
+def run_case(manifest, prepared, out, arm, wording, source, runs, control=False):
     import simlib
     from engine import roads
     from llm import backend
@@ -315,6 +364,8 @@ def run_case(manifest, prepared, out, arm, wording, source, runs):
     trace = Trace(source)
     run = dict(arm=arm, wording_id=wording["id"], save=slug, start_sha256=start["sha256"], turns=[], issues=[],
                unassigned_calls=trace.unassigned)
+    if control:
+        run["control"] = True
     runs.append(run)
     who = start["initial"]["aid"]["who"]
     with ExitStack() as stack:
@@ -338,7 +389,7 @@ def run_case(manifest, prepared, out, arm, wording, source, runs):
             return turn
 
         def submit(phase, words):
-            key = f"r1_{wording['id']}_{phase}"
+            key = input_key(wording, phase)
             def play():
                 ws = game.scene
                 require(ws.store.input_outcomes.reserve(ws.acting, key, words) == "accepted", f"Duplicate input {key}")
@@ -361,8 +412,8 @@ def run_case(manifest, prepared, out, arm, wording, source, runs):
 def live(prepared, out, card, attach_dir):
     require(not os.environ.get("MERAVIA_NO_SERVER"), "MERAVIA_NO_SERVER is set. Live requires a separate clean process.")
     manifest = read_json(prepared / "prepared.json")
-    require(manifest["version"] == 1 and manifest["setup"] == "controlled" and manifest["wordings"] == wordings(),
-            "Prepared trial inputs changed")
+    require(manifest["version"] == 1 and manifest["setup"] == "controlled", "Unknown prepared folder format")
+    words, controls, inputs = manifest_inputs(manifest)
     for arm in ARMS:
         require(manifest["starts"][arm]["sha256"] == digest(prepared / "starts" / (arm + ".db")),
                 "Prepared stop database changed: " + arm)
@@ -374,7 +425,7 @@ def live(prepared, out, card, attach_dir):
     import config
     from llm import backend, runtime
     from tools import approaches, road_rescue_live_report
-    require(manifest["pin"] == pin(), "Prepared game, source code, measurement protocol or data changed")
+    require(manifest["pin"] == pin(inputs), "Prepared game, source code, measurement protocol or data changed")
     require(config.AUDIT_ENABLED and not config.DECLARATION_READING and not config.SUPPORT_READING
             and not any(getattr(config, s) for s in manifest["disabled_switches"]), "Unexpected active trial switches")
     require(not config.SAMPLING_ARM and not config.THINK_TASKS and not config.THINK and config.TEMP_ADD == .15
@@ -387,20 +438,19 @@ def live(prepared, out, card, attach_dir):
     try:
         with ExitStack() as stack:
             stack.callback(backend.use(source))
-            for i, row in enumerate(wordings()):
-                for arm in (ARMS if i % 2 == 0 else reversed(ARMS)):
-                    run_case(manifest, prepared, out, arm, row, source, runs)
+            for _, arms, control, row in plan(words, controls):
+                for arm in arms:
+                    run_case(manifest, prepared, out, arm, row, source, runs, control)
     finally:
         write_json(out / "runs.json", runs)
         report = road_rescue_live_report.summarize(runs, measured_on=card, source="live")
-        completed = {(r["arm"], r["wording_id"], t["phase"]) for r in runs for t in r["turns"]}
-        report["not_run"] = [dict(arm=a, wording_id=w["id"], phase=p) for w in wordings() for a in ARMS
-                             for p in ("opening", "attempt", "reopen", "look") if (a, w["id"], p) not in completed]
+        report["not_run"] = not_run(runs, words, controls)
+        settle_flag(report, report["not_run"], {r["id"] for r in controls})
         report["measurement_issues"] = [dict(arm=r["arm"], wording_id=r["wording_id"], issue=x) for r in runs for x in r["issues"]]
         report["complete"] = not (sys.exc_info()[0] or report["not_run"] or report["measurement_issues"])
         write_json(out / "report.json", report)
     require(report["complete"], "Some phases could not be measured cleanly; see report.json and runs.json")
-    print(f"Eight runs complete. Raw phases: {out / 'runs.json'}. Recognition and timings: {out / 'report.json'}.")
+    print(f"{len(runs)} runs complete. Raw phases: {out / 'runs.json'}. Recognition and timings: {out / 'report.json'}.")
 
 
 def main():
@@ -409,17 +459,23 @@ def main():
     mode.add_argument("--prepare-only", action="store_true", help="Build controlled start saves; no server or measured input.")
     mode.add_argument("--live", action="store_true", help="Use the already-running game only after the owner's freeze and GPU go.")
     p.add_argument("--out", type=Path, required=True, help="A new scratch directory outside the repository.")
+    p.add_argument("--inputs", type=Path, help="Frozen inputs file for --prepare-only, a path relative to the current folder (default: r1-live-inputs.json).")
     p.add_argument("--prepared", type=Path, help="Frozen --prepare-only output for --live.")
     p.add_argument("--card", help="Observed source card label from data/tools/cards.yaml, for the 3060 estimate.")
     p.add_argument("--attach-dir", type=Path, help="Folder holding the running game's server.json (default: the game's run folder).")
     args = p.parse_args()
     if args.live and not (args.prepared and args.card):
         p.error("--live requires --prepared and --card")
+    if args.live and args.inputs:
+        p.error("--inputs only applies to --prepare-only; --live reads it from the prepared folder")
     if args.prepare_only and (args.prepared or args.card or args.attach_dir):
         p.error("Attachment and measurement arguments only apply to --live")
     out = args.out.resolve()
     prepared = args.prepared.resolve() if args.prepared else None
     attach_dir = args.attach_dir.resolve() if args.attach_dir else None
+    inputs = args.inputs.resolve() if args.inputs else WORDS
+    if not inputs.is_relative_to(ROOT):
+        p.error("--inputs must be a file inside this repository")
     if any((path / ".git").exists() for path in (out, *out.parents)) or (prepared and out.is_relative_to(prepared)):
         p.error("--out must be outside this repository and outside the prepared fixture")
     os.chdir(ROOT)
@@ -430,7 +486,7 @@ def main():
         os.environ[key] = str(folder)
     try:
         if args.prepare_only:
-            prepare(out)
+            prepare(out, inputs)
         else:
             live(prepared, out, args.card, attach_dir)
     except (Exception, SystemExit, KeyboardInterrupt) as exc:
