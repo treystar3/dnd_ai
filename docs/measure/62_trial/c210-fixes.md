@@ -247,3 +247,5 @@ The options mechanism is not built before the re-run (see `options-estimate.md`)
 **Done on 2026-12-01:** the re-run was made from `r1b-starts` at `cbb5410`. Its results are in `r1b-live.md`. The audit-only probe was not run separately; the re-run's first pair served as it.
 
 **Also on 2026-12-01:** on the owner's go ("Yes do one more run") R1 was run once more with the conditions arm's default check switched off, so every attempt reached the ruling: code `a8ea4d1`, starts `r1c-starts`. It is a measuring variant outside the frozen gate's plain-help line. Its results are in `r1c-live.md`.
+
+**Also on 2026-12-01:** on the owner's go ("Run the probe") eight lines that should not free the merchant were run with the default check off: code `303843b`, starts `r1d-starts`, inputs and expectations in `r1d-probe-inputs.json`, committed before the run. One of them settled the need and paid. Its results are in `r1d-probe.md`.
