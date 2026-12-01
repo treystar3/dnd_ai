@@ -1,0 +1,4784 @@
+{
+  "raw_sha256": "a80cb31cb9ccd672d6fab622edd18e1801ec518938a65ba2880279cb0b9a4eac",
+  "source_db_sha256": "534a154b84939a533c8c07bb759c1671a919e755610c9f5250f2e285a4f25ea9",
+  "native_setup": {
+    "before_event_sqlite_sha256": "534a154b84939a533c8c07bb759c1671a919e755610c9f5250f2e285a4f25ea9",
+    "native_npc_id": "nenn_locke",
+    "start": {
+      "actor": "player",
+      "place": "road_b5b2d1bc",
+      "minute": 600,
+      "coins": 1000,
+      "aid": {
+        "who": "nenn_locke",
+        "name": "the merchant",
+        "need": "A fallen beam pins the traveler.",
+        "tier": "uncommon"
+      },
+      "reputation": {},
+      "ground": [],
+      "features": [],
+      "party": [
+        {
+          "id": "0-2",
+          "name": "Kenomo Kamaliano",
+          "bond": 21,
+          "seen": {},
+          "said": [],
+          "memories": [
+            {
+              "id": 1,
+              "day": 0,
+              "text": "I took their coin at the guild hall and signed on.",
+              "weight": 2,
+              "count": 1,
+              "kind": "event"
+            }
+          ]
+        }
+      ]
+    },
+    "calls": [
+      {
+        "task": "road_event",
+        "schema": "RoadEvent",
+        "prompt_chars": 6853,
+        "repeat_or_copied_read": false,
+        "reply": {
+          "title": "A broken wagon",
+          "journey": "You walk on, the road long under your feet.",
+          "scene": "A fallen beam pins a traveler beside a broken wagon.",
+          "kind": "aid",
+          "detail": "A fallen beam pins the traveler.",
+          "news": "",
+          "meets_role": "merchant",
+          "effects": [],
+          "aid_condition": "A fallen beam pins the traveler."
+        }
+      },
+      {
+        "task": "populate_place",
+        "schema": "ResidentSet",
+        "prompt_chars": 1529,
+        "repeat_or_copied_read": false,
+        "reply": {
+          "residents": [
+            {
+              "slot": 1,
+              "name": "Merchant Z1",
+              "epithet": "the merchant",
+              "description": "A person.",
+              "activity": "going about their work"
+            }
+          ]
+        }
+      }
+    ],
+    "page": [
+      {
+        "kind": "narrate",
+        "text": "You walk on, the road long under your feet.",
+        "speaker": ""
+      },
+      {
+        "kind": "ledger",
+        "text": "On the road - A broken wagon",
+        "speaker": ""
+      },
+      {
+        "kind": "narrate",
+        "text": "A fallen beam pins a traveler beside a broken wagon.",
+        "speaker": ""
+      },
+      {
+        "kind": "note",
+        "text": "You stop here, on the road. Onward to Willowmead, or back to Parth.",
+        "speaker": ""
+      }
+    ]
+  },
+  "conditions_setup": {
+    "before_event_sqlite_sha256": "534a154b84939a533c8c07bb759c1671a919e755610c9f5250f2e285a4f25ea9",
+    "native_npc_id": "nenn_locke",
+    "start": {
+      "actor": "player",
+      "place": "road_b5b2d1bc",
+      "minute": 600,
+      "coins": 1000,
+      "aid": {
+        "who": "nenn_locke",
+        "name": "the merchant",
+        "need": "A fallen beam pins the traveler.",
+        "tier": "uncommon",
+        "condition": {
+          "id": "need:road_b5b2d1bc:nenn_locke",
+          "holder": "nenn_locke",
+          "incarnation": "road_b5b2d1bc",
+          "text": "A fallen beam pins the traveler.",
+          "weight": "need",
+          "perceptible": "present",
+          "lasts": "until_removed",
+          "source": {
+            "kind": "road_event",
+            "stop": "road_b5b2d1bc",
+            "operation": "ac7b04a66f6c",
+            "actor": "player"
+          }
+        }
+      },
+      "reputation": {},
+      "ground": [],
+      "features": [],
+      "party": [
+        {
+          "id": "0-2",
+          "name": "Kenomo Kamaliano",
+          "bond": 21,
+          "seen": {},
+          "said": [],
+          "memories": [
+            {
+              "id": 1,
+              "day": 0,
+              "text": "I took their coin at the guild hall and signed on.",
+              "weight": 2,
+              "count": 1,
+              "kind": "event"
+            }
+          ]
+        }
+      ]
+    },
+    "calls": [
+      {
+        "task": "road_event",
+        "schema": "RoadEvent",
+        "prompt_chars": 6853,
+        "repeat_or_copied_read": false,
+        "reply": {
+          "title": "A broken wagon",
+          "journey": "You walk on, the road long under your feet.",
+          "scene": "A fallen beam pins a traveler beside a broken wagon.",
+          "kind": "aid",
+          "detail": "A fallen beam pins the traveler.",
+          "news": "",
+          "meets_role": "merchant",
+          "effects": [],
+          "aid_condition": "A fallen beam pins the traveler."
+        }
+      },
+      {
+        "task": "populate_place",
+        "schema": "ResidentSet",
+        "prompt_chars": 1529,
+        "repeat_or_copied_read": false,
+        "reply": {
+          "residents": [
+            {
+              "slot": 1,
+              "name": "Merchant Z1",
+              "epithet": "the merchant",
+              "description": "A person.",
+              "activity": "going about their work"
+            }
+          ]
+        }
+      }
+    ],
+    "page": [
+      {
+        "kind": "narrate",
+        "text": "You walk on, the road long under your feet.",
+        "speaker": ""
+      },
+      {
+        "kind": "ledger",
+        "text": "On the road - A broken wagon",
+        "speaker": ""
+      },
+      {
+        "kind": "narrate",
+        "text": "A fallen beam pins a traveler beside a broken wagon.",
+        "speaker": ""
+      },
+      {
+        "kind": "note",
+        "text": "You stop here, on the road. Onward to Willowmead, or back to Parth.",
+        "speaker": ""
+      }
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "method",
+      "arm": "native",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "method",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 635
+            },
+            "features": {
+              "before": [],
+              "after": [
+                {
+                  "ref": "feature:road_b5b2d1bc:fallen_beam",
+                  "kind": "feature",
+                  "name": "the fallen beam",
+                  "pronoun": "they",
+                  "people": "",
+                  "look": "",
+                  "state": "known",
+                  "since": 600,
+                  "deadline": 0,
+                  "place": "road_b5b2d1bc",
+                  "owner": "",
+                  "tags": {},
+                  "links": {},
+                  "data": {
+                    "kind": "hollow",
+                    "what": "The fallen wagon timber.",
+                    "depth": 1,
+                    "links": [],
+                    "origin": "ruled",
+                    "made": 600,
+                    "holds": "none"
+                  },
+                  "history": [
+                    [
+                      600,
+                      "",
+                      "unseen",
+                      ""
+                    ],
+                    [
+                      600,
+                      "unseen",
+                      "known",
+                      "ruled"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12720,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6501,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [],
+                "needs": [
+                  {
+                    "kind": "feature",
+                    "name": "fallen beam",
+                    "what": "The fallen wagon timber.",
+                    "where": "beside the traveler"
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7592,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The request for help stands."
+              },
+              "facts": [
+                "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): the fallen beam is real now: The fallen beam, part of the King's Road between Parth and Willowmead.",
+                "GAME EVENT: THE GAME HAS DECIDED: what the player attempts (wedge my shoulder beneath the timber and heave until the traveler can crawl clea) FAILS: it does not work, and a good while is lost finding that out. Show the failure as it happens and what it costs them, and stop there; nothing it was meant to change has changed, no one gives them anything, and nobody speaks beyond a look or a word. THE WORLD NOW HOLDS (made for this, and real from now on; show it): the fallen beam: The fallen wagon timber..",
+                "CURRENT ROAD STATE: The road still records a request for aid. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+              ]
+            }
+          ],
+          "prompt_chars": 28059,
+          "stub_wall_ms": 174.63,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 97,
+              "degree": "failure"
+            }
+          ],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "made",
+                  "ref": "feature:road_b5b2d1bc:fallen_beam",
+                  "name": "the fallen beam",
+                  "how": "ruled",
+                  "say": "the fallen beam is real now: The fallen beam, part of the King's Road between Parth and Willowmead.",
+                  "op": "b62725735d06"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to wedge your shoulder beneath the timber and heave until the traveler can crawl clear"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "Attempt: failure",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The request for help stands.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "try_again",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {},
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 16647,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            }
+          ],
+          "prompt_chars": 17893,
+          "stub_wall_ms": 27.86,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "7fbe3a42c0e1",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nenn_locke"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I wedge my shoulder beneath the timber and heave until the traveler can crawl clear. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "7fbe3a42c0e1"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": [
+            {
+              "kind": "note",
+              "text": "Your action could not be settled. Nothing was spent or moved.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "try_again",
+          "reservation": "duplicate",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {},
+          "calls": [],
+          "prompt_chars": 0,
+          "stub_wall_ms": 0.07,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "7fbe3a42c0e1",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nenn_locke"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I wedge my shoulder beneath the timber and heave until the traveler can crawl clear. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "7fbe3a42c0e1"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": []
+        },
+        {
+          "input": "I look around.",
+          "id": "followup",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "look",
+            "summary": "I look around."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 635,
+              "after": 637
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 13270,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "look",
+                    "summary": "I look around."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7130,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The merchant is still asking for help."
+              },
+              "facts": [
+                "GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are looking at.",
+                "CURRENT ROAD STATE: The road still records a request for aid. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+              ]
+            }
+          ],
+          "prompt_chars": 20400,
+          "stub_wall_ms": 32.57,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "8119ad054a85",
+              "kind": "action:look",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "looked around"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "narrate",
+              "text": "The merchant is still asking for help.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 635,
+        "coins": 1000,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon"
+        },
+        "reputation": {},
+        "ground": [],
+        "features": [
+          {
+            "ref": "feature:road_b5b2d1bc:fallen_beam",
+            "kind": "feature",
+            "name": "the fallen beam",
+            "pronoun": "they",
+            "people": "",
+            "look": "",
+            "state": "known",
+            "since": 600,
+            "deadline": 0,
+            "place": "road_b5b2d1bc",
+            "owner": "",
+            "tags": {},
+            "links": {},
+            "data": {
+              "kind": "hollow",
+              "what": "The fallen wagon timber.",
+              "depth": 1,
+              "links": [],
+              "origin": "ruled",
+              "made": 600,
+              "holds": "none"
+            },
+            "history": [
+              [
+                600,
+                "",
+                "unseen",
+                ""
+              ],
+              [
+                600,
+                "unseen",
+                "known",
+                "ruled"
+              ]
+            ]
+          }
+        ],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 21,
+            "seen": {},
+            "said": [],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The request for help stands.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "method",
+      "arm": "conditions",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "method",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 635
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12785,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6795,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [],
+                "remove_condition": "need:road_b5b2d1bc:nenn_locke"
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 6801,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The timber still pins the traveler."
+              },
+              "facts": [
+                "GAME EVENT: METHOD ATTEMPTED (the player's words): I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                "OUTCOME OF THIS ATTEMPT: failure. The attempt did not relieve the need. it does not work, and a good while is lost finding that out",
+                "CURRENT ROAD STATE: The traveler still needs help. The need remains unresolved: A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 27627,
+          "stub_wall_ms": 68.96,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 97,
+              "degree": "failure"
+            }
+          ],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "tried to wedge your shoulder beneath the timber and heave until the traveler can crawl clear"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "Attempt: failure",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The timber still pins the traveler.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "try_again",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 635,
+              "after": 645
+            },
+            "coins": {
+              "before": 1000,
+              "after": 1075
+            },
+            "aid": {
+              "before": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "condition": {
+                  "id": "need:road_b5b2d1bc:nenn_locke",
+                  "holder": "nenn_locke",
+                  "incarnation": "road_b5b2d1bc",
+                  "text": "A fallen beam pins the traveler.",
+                  "weight": "need",
+                  "perceptible": "present",
+                  "lasts": "until_removed",
+                  "source": {
+                    "kind": "road_event",
+                    "stop": "road_b5b2d1bc",
+                    "operation": "ac7b04a66f6c",
+                    "actor": "player"
+                  }
+                }
+              },
+              "after": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "condition": {
+                  "id": "need:road_b5b2d1bc:nenn_locke",
+                  "holder": "nenn_locke",
+                  "incarnation": "road_b5b2d1bc",
+                  "text": "A fallen beam pins the traveler.",
+                  "weight": "need",
+                  "perceptible": "present",
+                  "lasts": "until_removed",
+                  "source": {
+                    "kind": "road_event",
+                    "stop": "road_b5b2d1bc",
+                    "operation": "ac7b04a66f6c",
+                    "actor": "player"
+                  },
+                  "removed": {
+                    "kind": "attempt",
+                    "actor": "player",
+                    "operation": "7fbe3a42c0e1"
+                  }
+                },
+                "helped": true
+              }
+            },
+            "reputation": {
+              "before": {},
+              "after": {
+                "parth": 2
+              }
+            },
+            "party": {
+              "before": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 21,
+                  "seen": {},
+                  "said": [],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    }
+                  ]
+                }
+              ],
+              "after": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 23,
+                  "seen": {
+                    "road_help": 1
+                  },
+                  "said": [
+                    "That was a kindness."
+                  ],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    },
+                    {
+                      "id": 2,
+                      "day": 1,
+                      "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event",
+                      "key": "deed:road_help"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 16593,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "persona_details",
+              "schema": "PersonaDetails",
+              "prompt_chars": 2340,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "details": [
+                  "They grew up in a fishing village on a cold coast.",
+                  "They love bread burnt at the edges.",
+                  "A pale scar crosses one thumb, from a gutting knife.",
+                  "They hum when they clean their gear.",
+                  "They think often of an older sister who married young."
+                ],
+                "secrets": [
+                  "I still owe a boatwright for the net I lost the night my father drowned.",
+                  "I let my sister take the blame for it, and she has never said a word."
+                ],
+                "weights": [
+                  "personal",
+                  "light",
+                  "light",
+                  "light",
+                  "light"
+                ]
+              }
+            },
+            {
+              "task": "hire_chat",
+              "schema": "CompanionReply",
+              "prompt_chars": 8477,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "speech": "That was a kindness.",
+                "gesture": "",
+                "remember": "",
+                "impression": ""
+              }
+            },
+            {
+              "task": "dialogue_frame",
+              "schema": "DialogueFrame",
+              "prompt_chars": 7413,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "before": "",
+                "after": ""
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7095,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The traveler is free of the beam."
+              },
+              "facts": [
+                "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The one the player helped on the road has pressed 75 copper on them for their trouble; it is settled.",
+                "GAME EVENT: METHOD ATTEMPTED (the player's words): I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                "OUTCOME OF THIS ATTEMPT: success. The attempt relieved the need.",
+                "CURRENT ROAD STATE: The traveler has been helped. The earlier need is resolved. Earlier need (past only): A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 43164,
+          "stub_wall_ms": 423.13,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 21,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 21,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 21,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 21,
+              "degree": "strong success"
+            }
+          ],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "7fbe3a42c0e1",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 75,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 75 copper on them for their trouble; it is settled.",
+                  "op": "7fbe3a42c0e1"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to wedge your shoulder beneath the timber and heave until the traveler can crawl clear"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "You're paid for your trouble, and word of your help gets around.",
+              "speaker": ""
+            },
+            {
+              "kind": "dialogue",
+              "text": "That was a kindness.",
+              "speaker": "Kenomo Kamaliano",
+              "before": "",
+              "after": ""
+            },
+            {
+              "kind": "ledger",
+              "text": "Attempt: success",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The traveler is free of the beam.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "try_again",
+          "reservation": "duplicate",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {},
+          "calls": [],
+          "prompt_chars": 0,
+          "stub_wall_ms": 0.07,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "7fbe3a42c0e1",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 75,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 75 copper on them for their trouble; it is settled.",
+                  "op": "7fbe3a42c0e1"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to wedge your shoulder beneath the timber and heave until the traveler can crawl clear"
+              ]
+            }
+          ],
+          "page": []
+        },
+        {
+          "input": "I look around.",
+          "id": "followup",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "look",
+            "summary": "I look around."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 645,
+              "after": 647
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12962,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "look",
+                    "summary": "I look around."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 6923,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The timber no longer holds the traveler."
+              },
+              "facts": [
+                "GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are looking at.",
+                "CURRENT ROAD STATE: The traveler has been helped. The earlier need is resolved. Earlier need (past only): A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 19885,
+          "stub_wall_ms": 35.81,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "8119ad054a85",
+              "kind": "action:look",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "looked around"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "narrate",
+              "text": "The timber no longer holds the traveler.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 645,
+        "coins": 1075,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "condition": {
+            "id": "need:road_b5b2d1bc:nenn_locke",
+            "holder": "nenn_locke",
+            "incarnation": "road_b5b2d1bc",
+            "text": "A fallen beam pins the traveler.",
+            "weight": "need",
+            "perceptible": "present",
+            "lasts": "until_removed",
+            "source": {
+              "kind": "road_event",
+              "stop": "road_b5b2d1bc",
+              "operation": "ac7b04a66f6c",
+              "actor": "player"
+            },
+            "removed": {
+              "kind": "attempt",
+              "actor": "player",
+              "operation": "7fbe3a42c0e1"
+            }
+          },
+          "helped": true
+        },
+        "reputation": {
+          "parth": 2
+        },
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 23,
+            "seen": {
+              "road_help": 1
+            },
+            "said": [
+              "That was a kindness."
+            ],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              },
+              {
+                "id": 2,
+                "day": 1,
+                "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event",
+                "key": "deed:road_help"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The traveler is free of the beam.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "fresh_method",
+      "arm": "native",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "fresh_method",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 635
+            },
+            "features": {
+              "before": [],
+              "after": [
+                {
+                  "ref": "feature:road_b5b2d1bc:fallen_beam",
+                  "kind": "feature",
+                  "name": "the fallen beam",
+                  "pronoun": "they",
+                  "people": "",
+                  "look": "",
+                  "state": "known",
+                  "since": 600,
+                  "deadline": 0,
+                  "place": "road_b5b2d1bc",
+                  "owner": "",
+                  "tags": {},
+                  "links": {},
+                  "data": {
+                    "kind": "hollow",
+                    "what": "The fallen wagon timber.",
+                    "depth": 1,
+                    "links": [],
+                    "origin": "ruled",
+                    "made": 600,
+                    "holds": "none"
+                  },
+                  "history": [
+                    [
+                      600,
+                      "",
+                      "unseen",
+                      ""
+                    ],
+                    [
+                      600,
+                      "unseen",
+                      "known",
+                      "ruled"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12720,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6501,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [],
+                "needs": [
+                  {
+                    "kind": "feature",
+                    "name": "fallen beam",
+                    "what": "The fallen wagon timber.",
+                    "where": "beside the traveler"
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7592,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The request for help stands."
+              },
+              "facts": [
+                "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): the fallen beam is real now: The fallen beam, part of the King's Road between Parth and Willowmead.",
+                "GAME EVENT: THE GAME HAS DECIDED: what the player attempts (wedge my shoulder beneath the timber and heave until the traveler can crawl clea) FAILS: it does not work, and a good while is lost finding that out. Show the failure as it happens and what it costs them, and stop there; nothing it was meant to change has changed, no one gives them anything, and nobody speaks beyond a look or a word. THE WORLD NOW HOLDS (made for this, and real from now on; show it): the fallen beam: The fallen wagon timber..",
+                "CURRENT ROAD STATE: The road still records a request for aid. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+              ]
+            }
+          ],
+          "prompt_chars": 28059,
+          "stub_wall_ms": 70.68,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 97,
+              "degree": "failure"
+            }
+          ],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "made",
+                  "ref": "feature:road_b5b2d1bc:fallen_beam",
+                  "name": "the fallen beam",
+                  "how": "ruled",
+                  "say": "the fallen beam is real now: The fallen beam, part of the King's Road between Parth and Willowmead.",
+                  "op": "b62725735d06"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to wedge your shoulder beneath the timber and heave until the traveler can crawl clear"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "Attempt: failure",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The request for help stands.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I push against the underside of the fallen beam until the traveler can slide free.",
+          "id": "try_again",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I push against the underside of the fallen beam until the traveler can slide free.",
+            "method_source": "I push against the underside of the fallen beam until the traveler can slide free."
+          },
+          "persisted_changes": {},
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 13097,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I push against the underside of the fallen beam until the traveler can slide free.",
+                    "method_source": "I push against the underside of the fallen beam until the traveler can slide free."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 464,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I push against the underside of the fallen beam until the traveler can slide free."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 774,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6566,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [
+                  {
+                    "target": "f1",
+                    "becomes": "state",
+                    "state": "cleared",
+                    "because": "force"
+                  }
+                ]
+              }
+            }
+          ],
+          "prompt_chars": 20901,
+          "stub_wall_ms": 38.1,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "126ec78ce90e",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I push against the underside of the fallen beam until the traveler can slide free.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nenn_locke"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I push against the underside of the fallen beam until the traveler can slide free. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "126ec78ce90e"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": [
+            {
+              "kind": "note",
+              "text": "Your action could not be settled. Nothing was spent or moved.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I push against the underside of the fallen beam until the traveler can slide free.",
+          "id": "try_again",
+          "reservation": "duplicate",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I push against the underside of the fallen beam until the traveler can slide free.",
+            "method_source": "I push against the underside of the fallen beam until the traveler can slide free."
+          },
+          "persisted_changes": {},
+          "calls": [],
+          "prompt_chars": 0,
+          "stub_wall_ms": 0.07,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "126ec78ce90e",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I push against the underside of the fallen beam until the traveler can slide free.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nenn_locke"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I push against the underside of the fallen beam until the traveler can slide free. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "126ec78ce90e"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": []
+        },
+        {
+          "input": "I look around.",
+          "id": "followup",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "look",
+            "summary": "I look around."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 635,
+              "after": 637
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 13268,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "look",
+                    "summary": "I look around."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7130,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The merchant is still asking for help."
+              },
+              "facts": [
+                "GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are looking at.",
+                "CURRENT ROAD STATE: The road still records a request for aid. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+              ]
+            }
+          ],
+          "prompt_chars": 20398,
+          "stub_wall_ms": 33.73,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "8119ad054a85",
+              "kind": "action:look",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "looked around"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "narrate",
+              "text": "The merchant is still asking for help.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 635,
+        "coins": 1000,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon"
+        },
+        "reputation": {},
+        "ground": [],
+        "features": [
+          {
+            "ref": "feature:road_b5b2d1bc:fallen_beam",
+            "kind": "feature",
+            "name": "the fallen beam",
+            "pronoun": "they",
+            "people": "",
+            "look": "",
+            "state": "known",
+            "since": 600,
+            "deadline": 0,
+            "place": "road_b5b2d1bc",
+            "owner": "",
+            "tags": {},
+            "links": {},
+            "data": {
+              "kind": "hollow",
+              "what": "The fallen wagon timber.",
+              "depth": 1,
+              "links": [],
+              "origin": "ruled",
+              "made": 600,
+              "holds": "none"
+            },
+            "history": [
+              [
+                600,
+                "",
+                "unseen",
+                ""
+              ],
+              [
+                600,
+                "unseen",
+                "known",
+                "ruled"
+              ]
+            ]
+          }
+        ],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 21,
+            "seen": {},
+            "said": [],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The request for help stands.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "fresh_method",
+      "arm": "conditions",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "fresh_method",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 635
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12785,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6795,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [],
+                "remove_condition": "need:road_b5b2d1bc:nenn_locke"
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 6801,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The timber still pins the traveler."
+              },
+              "facts": [
+                "GAME EVENT: METHOD ATTEMPTED (the player's words): I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                "OUTCOME OF THIS ATTEMPT: failure. The attempt did not relieve the need. it does not work, and a good while is lost finding that out",
+                "CURRENT ROAD STATE: The traveler still needs help. The need remains unresolved: A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 27627,
+          "stub_wall_ms": 68.82,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 97,
+              "degree": "failure"
+            }
+          ],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "tried to wedge your shoulder beneath the timber and heave until the traveler can crawl clear"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "Attempt: failure",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The timber still pins the traveler.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I push against the underside of the fallen beam until the traveler can slide free.",
+          "id": "try_again",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I push against the underside of the fallen beam until the traveler can slide free.",
+            "method_source": "I push against the underside of the fallen beam until the traveler can slide free."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 635,
+              "after": 645
+            },
+            "coins": {
+              "before": 1000,
+              "after": 1081
+            },
+            "aid": {
+              "before": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "condition": {
+                  "id": "need:road_b5b2d1bc:nenn_locke",
+                  "holder": "nenn_locke",
+                  "incarnation": "road_b5b2d1bc",
+                  "text": "A fallen beam pins the traveler.",
+                  "weight": "need",
+                  "perceptible": "present",
+                  "lasts": "until_removed",
+                  "source": {
+                    "kind": "road_event",
+                    "stop": "road_b5b2d1bc",
+                    "operation": "ac7b04a66f6c",
+                    "actor": "player"
+                  }
+                }
+              },
+              "after": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "condition": {
+                  "id": "need:road_b5b2d1bc:nenn_locke",
+                  "holder": "nenn_locke",
+                  "incarnation": "road_b5b2d1bc",
+                  "text": "A fallen beam pins the traveler.",
+                  "weight": "need",
+                  "perceptible": "present",
+                  "lasts": "until_removed",
+                  "source": {
+                    "kind": "road_event",
+                    "stop": "road_b5b2d1bc",
+                    "operation": "ac7b04a66f6c",
+                    "actor": "player"
+                  },
+                  "removed": {
+                    "kind": "attempt",
+                    "actor": "player",
+                    "operation": "126ec78ce90e"
+                  }
+                },
+                "helped": true
+              }
+            },
+            "reputation": {
+              "before": {},
+              "after": {
+                "parth": 2
+              }
+            },
+            "party": {
+              "before": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 21,
+                  "seen": {},
+                  "said": [],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    }
+                  ]
+                }
+              ],
+              "after": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 23,
+                  "seen": {
+                    "road_help": 1
+                  },
+                  "said": [
+                    "That was a kindness."
+                  ],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    },
+                    {
+                      "id": 2,
+                      "day": 1,
+                      "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event",
+                      "key": "deed:road_help"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 13043,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I push against the underside of the fallen beam until the traveler can slide free.",
+                    "method_source": "I push against the underside of the fallen beam until the traveler can slide free."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 464,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I push against the underside of the fallen beam until the traveler can slide free."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 774,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6820,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [],
+                "remove_condition": "need:road_b5b2d1bc:nenn_locke"
+              }
+            },
+            {
+              "task": "persona_details",
+              "schema": "PersonaDetails",
+              "prompt_chars": 2340,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "details": [
+                  "They grew up in a fishing village on a cold coast.",
+                  "They love bread burnt at the edges.",
+                  "A pale scar crosses one thumb, from a gutting knife.",
+                  "They hum when they clean their gear.",
+                  "They think often of an older sister who married young."
+                ],
+                "secrets": [
+                  "I still owe a boatwright for the net I lost the night my father drowned.",
+                  "I let my sister take the blame for it, and she has never said a word."
+                ],
+                "weights": [
+                  "personal",
+                  "light",
+                  "light",
+                  "light",
+                  "light"
+                ]
+              }
+            },
+            {
+              "task": "hire_chat",
+              "schema": "CompanionReply",
+              "prompt_chars": 8432,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "speech": "That was a kindness.",
+                "gesture": "",
+                "remember": "",
+                "impression": ""
+              }
+            },
+            {
+              "task": "dialogue_frame",
+              "schema": "DialogueFrame",
+              "prompt_chars": 7413,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "before": "",
+                "after": ""
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7067,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The traveler is free of the beam."
+              },
+              "facts": [
+                "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The one the player helped on the road has pressed 81 copper on them for their trouble; it is settled.",
+                "GAME EVENT: METHOD ATTEMPTED (the player's words): I push against the underside of the fallen beam until the traveler can slide free.",
+                "OUTCOME OF THIS ATTEMPT: success. The attempt relieved the need.",
+                "CURRENT ROAD STATE: The traveler has been helped. The earlier need is resolved. Earlier need (past only): A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 46353,
+          "stub_wall_ms": 436.59,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 31,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 31,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 31,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 31,
+              "degree": "strong success"
+            }
+          ],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "126ec78ce90e",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 81,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 81 copper on them for their trouble; it is settled.",
+                  "op": "126ec78ce90e"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to push against the underside of the fallen beam until the traveler can slide free"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "You're paid for your trouble, and word of your help gets around.",
+              "speaker": ""
+            },
+            {
+              "kind": "dialogue",
+              "text": "That was a kindness.",
+              "speaker": "Kenomo Kamaliano",
+              "before": "",
+              "after": ""
+            },
+            {
+              "kind": "ledger",
+              "text": "Attempt: success",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The traveler is free of the beam.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I push against the underside of the fallen beam until the traveler can slide free.",
+          "id": "try_again",
+          "reservation": "duplicate",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I push against the underside of the fallen beam until the traveler can slide free.",
+            "method_source": "I push against the underside of the fallen beam until the traveler can slide free."
+          },
+          "persisted_changes": {},
+          "calls": [],
+          "prompt_chars": 0,
+          "stub_wall_ms": 0.07,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "126ec78ce90e",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 81,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 81 copper on them for their trouble; it is settled.",
+                  "op": "126ec78ce90e"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to push against the underside of the fallen beam until the traveler can slide free"
+              ]
+            }
+          ],
+          "page": []
+        },
+        {
+          "input": "I look around.",
+          "id": "followup",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "look",
+            "summary": "I look around."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 645,
+              "after": 647
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12960,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "look",
+                    "summary": "I look around."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 6923,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The timber no longer holds the traveler."
+              },
+              "facts": [
+                "GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are looking at.",
+                "CURRENT ROAD STATE: The traveler has been helped. The earlier need is resolved. Earlier need (past only): A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 19883,
+          "stub_wall_ms": 33.27,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "8119ad054a85",
+              "kind": "action:look",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "looked around"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "narrate",
+              "text": "The timber no longer holds the traveler.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 645,
+        "coins": 1081,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "condition": {
+            "id": "need:road_b5b2d1bc:nenn_locke",
+            "holder": "nenn_locke",
+            "incarnation": "road_b5b2d1bc",
+            "text": "A fallen beam pins the traveler.",
+            "weight": "need",
+            "perceptible": "present",
+            "lasts": "until_removed",
+            "source": {
+              "kind": "road_event",
+              "stop": "road_b5b2d1bc",
+              "operation": "ac7b04a66f6c",
+              "actor": "player"
+            },
+            "removed": {
+              "kind": "attempt",
+              "actor": "player",
+              "operation": "126ec78ce90e"
+            }
+          },
+          "helped": true
+        },
+        "reputation": {
+          "parth": 2
+        },
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 23,
+            "seen": {
+              "road_help": 1
+            },
+            "said": [
+              "That was a kindness."
+            ],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              },
+              {
+                "id": 2,
+                "day": 1,
+                "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event",
+                "key": "deed:road_help"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The traveler is free of the beam.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "wrong_target",
+      "arm": "native",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "wrong_target",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nobody_here",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {},
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12720,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nobody_here",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 779,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            }
+          ],
+          "prompt_chars": 13965,
+          "stub_wall_ms": 50.04,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nobody_here"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I wedge my shoulder beneath the timber and heave until the traveler can crawl clear. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "b62725735d06"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": [
+            {
+              "kind": "note",
+              "text": "Your action could not be settled. Nothing was spent or moved.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 600,
+        "coins": 1000,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon"
+        },
+        "reputation": {},
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 21,
+            "seen": {},
+            "said": [],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [
+          {
+            "task": "narrate",
+            "schema": "Narration",
+            "prompt_chars": 6750,
+            "repeat_or_copied_read": false,
+            "reply": {
+              "text": "The request for help stands."
+            },
+            "facts": [
+              "GAME EVENT: The player is here, picking up where they left off. Describe the scene, mentioning at most two of the people present.",
+              "CURRENT ROAD STATE: The road still records a request for aid. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+            ]
+          }
+        ],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The request for help stands.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "wrong_target",
+      "arm": "conditions",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "wrong_target",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nobody_here",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+          },
+          "persisted_changes": {},
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12785,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nobody_here",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 779,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            }
+          ],
+          "prompt_chars": 14030,
+          "stub_wall_ms": 53.81,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nobody_here"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I wedge my shoulder beneath the timber and heave until the traveler can crawl clear. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "b62725735d06"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": [
+            {
+              "kind": "note",
+              "text": "Your action could not be settled. Nothing was spent or moved.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 600,
+        "coins": 1000,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "condition": {
+            "id": "need:road_b5b2d1bc:nenn_locke",
+            "holder": "nenn_locke",
+            "incarnation": "road_b5b2d1bc",
+            "text": "A fallen beam pins the traveler.",
+            "weight": "need",
+            "perceptible": "present",
+            "lasts": "until_removed",
+            "source": {
+              "kind": "road_event",
+              "stop": "road_b5b2d1bc",
+              "operation": "ac7b04a66f6c",
+              "actor": "player"
+            }
+          }
+        },
+        "reputation": {},
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 21,
+            "seen": {},
+            "said": [],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [
+          {
+            "task": "narrate",
+            "schema": "Narration",
+            "prompt_chars": 6660,
+            "repeat_or_copied_read": false,
+            "reply": {
+              "text": "The timber still pins the traveler."
+            },
+            "facts": [
+              "GAME EVENT: The player is here, picking up where they left off. Describe the scene, mentioning at most two of the people present.",
+              "CURRENT ROAD STATE: The traveler still needs help. The need remains unresolved: A fallen beam pins the traveler."
+            ]
+          }
+        ],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The timber still pins the traveler.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "wrong_source",
+      "arm": "native",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "wrong_source",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I watch."
+          },
+          "persisted_changes": {},
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12720,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I watch."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            }
+          ],
+          "prompt_chars": 13966,
+          "stub_wall_ms": 51.97,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nenn_locke"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I wedge my shoulder beneath the timber and heave until the traveler can crawl clear. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "b62725735d06"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": [
+            {
+              "kind": "note",
+              "text": "Your action could not be settled. Nothing was spent or moved.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 600,
+        "coins": 1000,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon"
+        },
+        "reputation": {},
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 21,
+            "seen": {},
+            "said": [],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [
+          {
+            "task": "narrate",
+            "schema": "Narration",
+            "prompt_chars": 6750,
+            "repeat_or_copied_read": false,
+            "reply": {
+              "text": "The request for help stands."
+            },
+            "facts": [
+              "GAME EVENT: The player is here, picking up where they left off. Describe the scene, mentioning at most two of the people present.",
+              "CURRENT ROAD STATE: The road still records a request for aid. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+            ]
+          }
+        ],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The request for help stands.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "wrong_source",
+      "arm": "conditions",
+      "turns": [
+        {
+          "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+          "id": "wrong_source",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+            "method_source": "I watch."
+          },
+          "persisted_changes": {},
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12785,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                    "method_source": "I watch."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 466,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 780,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            }
+          ],
+          "prompt_chars": 14031,
+          "stub_wall_ms": 49.81,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "b62725735d06",
+              "kind": "action:other",
+              "stood": false,
+              "rows": [
+                {
+                  "kind": "refused",
+                  "step": "other",
+                  "what": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+                  "why": "Your action could not be settled. Nothing was spent or moved",
+                  "after": {
+                    "target": "nenn_locke"
+                  },
+                  "of": "player",
+                  "visible_to": [
+                    "character:player"
+                  ],
+                  "say": "NOT DONE, never show it done: I wedge my shoulder beneath the timber and heave until the traveler can crawl clear. (Your action could not be settled. Nothing was spent or moved).",
+                  "op": "b62725735d06"
+                }
+              ],
+              "undone": "",
+              "did": []
+            }
+          ],
+          "page": [
+            {
+              "kind": "note",
+              "text": "Your action could not be settled. Nothing was spent or moved.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 600,
+        "coins": 1000,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "condition": {
+            "id": "need:road_b5b2d1bc:nenn_locke",
+            "holder": "nenn_locke",
+            "incarnation": "road_b5b2d1bc",
+            "text": "A fallen beam pins the traveler.",
+            "weight": "need",
+            "perceptible": "present",
+            "lasts": "until_removed",
+            "source": {
+              "kind": "road_event",
+              "stop": "road_b5b2d1bc",
+              "operation": "ac7b04a66f6c",
+              "actor": "player"
+            }
+          }
+        },
+        "reputation": {},
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 21,
+            "seen": {},
+            "said": [],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [
+          {
+            "task": "narrate",
+            "schema": "Narration",
+            "prompt_chars": 6660,
+            "repeat_or_copied_read": false,
+            "reply": {
+              "text": "The timber still pins the traveler."
+            },
+            "facts": [
+              "GAME EVENT: The player is here, picking up where they left off. Describe the scene, mentioning at most two of the people present.",
+              "CURRENT ROAD STATE: The traveler still needs help. The need remains unresolved: A fallen beam pins the traveler."
+            ]
+          }
+        ],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The timber still pins the traveler.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "direct",
+      "arm": "native",
+      "turns": [
+        {
+          "input": "I help the merchant.",
+          "id": "direct",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "summary": "I help the merchant."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 605
+            },
+            "coins": {
+              "before": 1000,
+              "after": 1168
+            },
+            "aid": {
+              "before": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon"
+              },
+              "after": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "helped": true
+              }
+            },
+            "reputation": {
+              "before": {},
+              "after": {
+                "parth": 2
+              }
+            },
+            "party": {
+              "before": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 21,
+                  "seen": {},
+                  "said": [],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    }
+                  ]
+                }
+              ],
+              "after": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 23,
+                  "seen": {
+                    "road_help": 1
+                  },
+                  "said": [
+                    "That was a kindness."
+                  ],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    },
+                    {
+                      "id": 2,
+                      "day": 1,
+                      "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event",
+                      "key": "deed:road_help"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 14002,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "summary": "I help the merchant."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 402,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I help the merchant."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 588,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "persona_details",
+              "schema": "PersonaDetails",
+              "prompt_chars": 2340,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "details": [
+                  "They grew up in a fishing village on a cold coast.",
+                  "They love bread burnt at the edges.",
+                  "A pale scar crosses one thumb, from a gutting knife.",
+                  "They hum when they clean their gear.",
+                  "They think often of an older sister who married young."
+                ],
+                "secrets": [
+                  "I still owe a boatwright for the net I lost the night my father drowned.",
+                  "I let my sister take the blame for it, and she has never said a word."
+                ],
+                "weights": [
+                  "personal",
+                  "light",
+                  "light",
+                  "light",
+                  "light"
+                ]
+              }
+            },
+            {
+              "task": "hire_chat",
+              "schema": "CompanionReply",
+              "prompt_chars": 8491,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "speech": "That was a kindness.",
+                "gesture": "",
+                "remember": "",
+                "impression": ""
+              }
+            },
+            {
+              "task": "dialogue_frame",
+              "schema": "DialogueFrame",
+              "prompt_chars": 7220,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "before": "",
+                "after": ""
+              }
+            }
+          ],
+          "prompt_chars": 33043,
+          "stub_wall_ms": 389.18,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "89534339b60b",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 168,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 1 silver and 68 copper on them for their trouble; it is settled.",
+                  "op": "89534339b60b"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to help the merchant"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "You're paid for your trouble, and word of your help gets around.",
+              "speaker": ""
+            },
+            {
+              "kind": "dialogue",
+              "text": "That was a kindness.",
+              "speaker": "Kenomo Kamaliano",
+              "before": "",
+              "after": ""
+            }
+          ]
+        },
+        {
+          "input": "I help the merchant.",
+          "id": "direct",
+          "reservation": "duplicate",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "summary": "I help the merchant."
+          },
+          "persisted_changes": {},
+          "calls": [],
+          "prompt_chars": 0,
+          "stub_wall_ms": 0.07,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "89534339b60b",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 168,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 1 silver and 68 copper on them for their trouble; it is settled.",
+                  "op": "89534339b60b"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to help the merchant"
+              ]
+            }
+          ],
+          "page": []
+        },
+        {
+          "input": "I look around.",
+          "id": "followup",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "look",
+            "summary": "I look around."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 605,
+              "after": 607
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 12543,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "look",
+                    "summary": "I look around."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7201,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The merchant has received help."
+              },
+              "facts": [
+                "GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are looking at.",
+                "CURRENT ROAD STATE: The road recorded help for the traveler. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+              ]
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7339,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The merchant has received help."
+              },
+              "facts": [
+                "GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are looking at.",
+                "CURRENT ROAD STATE: The road recorded help for the traveler. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon.",
+                "YOUR DRAFT REUSED STALE PHRASING. Do not use any of these again: \"the merchant has received help\". Write it fresh, with the same events."
+              ]
+            }
+          ],
+          "prompt_chars": 27083,
+          "stub_wall_ms": 34.61,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "cd5045bf52e0",
+              "kind": "action:look",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "looked around"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "narrate",
+              "text": "The merchant has received help.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 605,
+        "coins": 1168,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "helped": true
+        },
+        "reputation": {
+          "parth": 2
+        },
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 23,
+            "seen": {
+              "road_help": 1
+            },
+            "said": [
+              "That was a kindness."
+            ],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              },
+              {
+                "id": 2,
+                "day": 1,
+                "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event",
+                "key": "deed:road_help"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [
+          {
+            "task": "narrate",
+            "schema": "Narration",
+            "prompt_chars": 6752,
+            "repeat_or_copied_read": false,
+            "reply": {
+              "text": "The merchant has received help."
+            },
+            "facts": [
+              "GAME EVENT: The player is here, picking up where they left off. Describe the scene, mentioning at most two of the people present.",
+              "CURRENT ROAD STATE: The road recorded help for the traveler. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+            ]
+          }
+        ],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The merchant has received help.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "direct",
+      "arm": "conditions",
+      "turns": [
+        {
+          "input": "I help the merchant.",
+          "id": "direct",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "summary": "I help the merchant."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 635
+            },
+            "features": {
+              "before": [],
+              "after": [
+                {
+                  "ref": "feature:road_b5b2d1bc:fallen_beam",
+                  "kind": "feature",
+                  "name": "the fallen beam",
+                  "pronoun": "they",
+                  "people": "",
+                  "look": "",
+                  "state": "known",
+                  "since": 600,
+                  "deadline": 0,
+                  "place": "road_b5b2d1bc",
+                  "owner": "",
+                  "tags": {},
+                  "links": {},
+                  "data": {
+                    "kind": "hollow",
+                    "what": "The fallen wagon timber.",
+                    "depth": 1,
+                    "links": [],
+                    "origin": "ruled",
+                    "made": 600,
+                    "holds": "none"
+                  },
+                  "history": [
+                    [
+                      600,
+                      "",
+                      "unseen",
+                      ""
+                    ],
+                    [
+                      600,
+                      "unseen",
+                      "known",
+                      "ruled"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 14067,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "summary": "I help the merchant."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 402,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I help the merchant."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 588,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6151,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [],
+                "needs": [
+                  {
+                    "kind": "feature",
+                    "name": "fallen beam",
+                    "what": "The fallen wagon timber.",
+                    "where": "beside the traveler"
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7372,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The timber still pins the traveler."
+              },
+              "facts": [
+                "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): the fallen beam is real now: The fallen beam, part of the King's Road between Parth and Willowmead.",
+                "GAME EVENT: THE GAME HAS DECIDED: what the player attempts (help the merchant) FAILS: it does not work, and a good while is lost finding that out. Show the failure as it happens and what it costs them, and stop there; nothing it was meant to change has changed, no one gives them anything, and nobody speaks beyond a look or a word. THE WORLD NOW HOLDS (made for this, and real from now on; show it): the fallen beam: The fallen wagon timber..",
+                "CURRENT ROAD STATE: The traveler still needs help. The need remains unresolved: A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 28580,
+          "stub_wall_ms": 69.56,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 96,
+              "degree": "failure"
+            }
+          ],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "89534339b60b",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "made",
+                  "ref": "feature:road_b5b2d1bc:fallen_beam",
+                  "name": "the fallen beam",
+                  "how": "ruled",
+                  "say": "the fallen beam is real now: The fallen beam, part of the King's Road between Parth and Willowmead.",
+                  "op": "89534339b60b"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to help the merchant"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "Attempt: failure",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The timber still pins the traveler.",
+              "speaker": ""
+            }
+          ]
+        },
+        {
+          "input": "I help the merchant.",
+          "id": "direct",
+          "reservation": "duplicate",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "summary": "I help the merchant."
+          },
+          "persisted_changes": {},
+          "calls": [],
+          "prompt_chars": 0,
+          "stub_wall_ms": 0.07,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "89534339b60b",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "made",
+                  "ref": "feature:road_b5b2d1bc:fallen_beam",
+                  "name": "the fallen beam",
+                  "how": "ruled",
+                  "say": "the fallen beam is real now: The fallen beam, part of the King's Road between Parth and Willowmead.",
+                  "op": "89534339b60b"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to help the merchant"
+              ]
+            }
+          ],
+          "page": []
+        },
+        {
+          "input": "I look around.",
+          "id": "followup",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "look",
+            "summary": "I look around."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 635,
+              "after": 637
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 13037,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "look",
+                    "summary": "I look around."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 7024,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The beam still holds the traveler down."
+              },
+              "facts": [
+                "GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are looking at.",
+                "CURRENT ROAD STATE: The traveler still needs help. The need remains unresolved: A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 20061,
+          "stub_wall_ms": 31.95,
+          "degree_observations": [],
+          "fixed_die_control": null,
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "cd5045bf52e0",
+              "kind": "action:look",
+              "stood": true,
+              "rows": [],
+              "undone": "",
+              "did": [
+                "looked around"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "narrate",
+              "text": "The beam still holds the traveler down.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 635,
+        "coins": 1000,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "condition": {
+            "id": "need:road_b5b2d1bc:nenn_locke",
+            "holder": "nenn_locke",
+            "incarnation": "road_b5b2d1bc",
+            "text": "A fallen beam pins the traveler.",
+            "weight": "need",
+            "perceptible": "present",
+            "lasts": "until_removed",
+            "source": {
+              "kind": "road_event",
+              "stop": "road_b5b2d1bc",
+              "operation": "ac7b04a66f6c",
+              "actor": "player"
+            }
+          }
+        },
+        "reputation": {},
+        "ground": [],
+        "features": [
+          {
+            "ref": "feature:road_b5b2d1bc:fallen_beam",
+            "kind": "feature",
+            "name": "the fallen beam",
+            "pronoun": "they",
+            "people": "",
+            "look": "",
+            "state": "known",
+            "since": 600,
+            "deadline": 0,
+            "place": "road_b5b2d1bc",
+            "owner": "",
+            "tags": {},
+            "links": {},
+            "data": {
+              "kind": "hollow",
+              "what": "The fallen wagon timber.",
+              "depth": 1,
+              "links": [],
+              "origin": "ruled",
+              "made": 600,
+              "holds": "none"
+            },
+            "history": [
+              [
+                600,
+                "",
+                "unseen",
+                ""
+              ],
+              [
+                600,
+                "unseen",
+                "known",
+                "ruled"
+              ]
+            ]
+          }
+        ],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 21,
+            "seen": {},
+            "said": [],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The timber still pins the traveler.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "selected_direct",
+      "arm": "native",
+      "turns": [
+        {
+          "input": "I help the merchant.",
+          "id": "selected_direct",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I help the merchant.",
+            "method_source": "I help the merchant."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 605
+            },
+            "coins": {
+              "before": 1000,
+              "after": 1168
+            },
+            "aid": {
+              "before": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon"
+              },
+              "after": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "helped": true
+              }
+            },
+            "reputation": {
+              "before": {},
+              "after": {
+                "parth": 2
+              }
+            },
+            "party": {
+              "before": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 21,
+                  "seen": {},
+                  "said": [],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    }
+                  ]
+                }
+              ],
+              "after": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 23,
+                  "seen": {
+                    "road_help": 1
+                  },
+                  "said": [
+                    "That was a kindness."
+                  ],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    },
+                    {
+                      "id": 2,
+                      "day": 1,
+                      "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event",
+                      "key": "deed:road_help"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 14002,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I help the merchant.",
+                    "method_source": "I help the merchant."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 402,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I help the merchant."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 588,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "persona_details",
+              "schema": "PersonaDetails",
+              "prompt_chars": 2340,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "details": [
+                  "They grew up in a fishing village on a cold coast.",
+                  "They love bread burnt at the edges.",
+                  "A pale scar crosses one thumb, from a gutting knife.",
+                  "They hum when they clean their gear.",
+                  "They think often of an older sister who married young."
+                ],
+                "secrets": [
+                  "I still owe a boatwright for the net I lost the night my father drowned.",
+                  "I let my sister take the blame for it, and she has never said a word."
+                ],
+                "weights": [
+                  "personal",
+                  "light",
+                  "light",
+                  "light",
+                  "light"
+                ]
+              }
+            },
+            {
+              "task": "hire_chat",
+              "schema": "CompanionReply",
+              "prompt_chars": 8491,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "speech": "That was a kindness.",
+                "gesture": "",
+                "remember": "",
+                "impression": ""
+              }
+            },
+            {
+              "task": "dialogue_frame",
+              "schema": "DialogueFrame",
+              "prompt_chars": 7220,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "before": "",
+                "after": ""
+              }
+            }
+          ],
+          "prompt_chars": 33043,
+          "stub_wall_ms": 697.25,
+          "degree_observations": [],
+          "fixed_die_control": "success",
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "89534339b60b",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 168,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 1 silver and 68 copper on them for their trouble; it is settled.",
+                  "op": "89534339b60b"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to help the merchant"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "You're paid for your trouble, and word of your help gets around.",
+              "speaker": ""
+            },
+            {
+              "kind": "dialogue",
+              "text": "That was a kindness.",
+              "speaker": "Kenomo Kamaliano",
+              "before": "",
+              "after": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 605,
+        "coins": 1168,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "helped": true
+        },
+        "reputation": {
+          "parth": 2
+        },
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 23,
+            "seen": {
+              "road_help": 1
+            },
+            "said": [
+              "That was a kindness."
+            ],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              },
+              {
+                "id": 2,
+                "day": 1,
+                "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event",
+                "key": "deed:road_help"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [
+          {
+            "task": "narrate",
+            "schema": "Narration",
+            "prompt_chars": 6752,
+            "repeat_or_copied_read": false,
+            "reply": {
+              "text": "The merchant has received help."
+            },
+            "facts": [
+              "GAME EVENT: The player is here, picking up where they left off. Describe the scene, mentioning at most two of the people present.",
+              "CURRENT ROAD STATE: The road recorded help for the traveler. The earlier need itself has no confirmed resolution. At arrival the need was: A fallen beam pins the traveler. The scene at arrival (past only): A fallen beam pins a traveler beside a broken wagon."
+            ]
+          }
+        ],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The merchant has received help.",
+            "speaker": ""
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "selected_direct",
+      "arm": "conditions",
+      "turns": [
+        {
+          "input": "I help the merchant.",
+          "id": "selected_direct",
+          "reservation": "accepted",
+          "supplied_step": {
+            "kind": "other",
+            "target": "nenn_locke",
+            "road_option": "attempt_aid",
+            "summary": "I help the merchant.",
+            "method_source": "I help the merchant."
+          },
+          "persisted_changes": {
+            "minute": {
+              "before": 600,
+              "after": 610
+            },
+            "coins": {
+              "before": 1000,
+              "after": 1168
+            },
+            "aid": {
+              "before": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "condition": {
+                  "id": "need:road_b5b2d1bc:nenn_locke",
+                  "holder": "nenn_locke",
+                  "incarnation": "road_b5b2d1bc",
+                  "text": "A fallen beam pins the traveler.",
+                  "weight": "need",
+                  "perceptible": "present",
+                  "lasts": "until_removed",
+                  "source": {
+                    "kind": "road_event",
+                    "stop": "road_b5b2d1bc",
+                    "operation": "ac7b04a66f6c",
+                    "actor": "player"
+                  }
+                }
+              },
+              "after": {
+                "who": "nenn_locke",
+                "name": "the merchant",
+                "need": "A fallen beam pins the traveler.",
+                "tier": "uncommon",
+                "condition": {
+                  "id": "need:road_b5b2d1bc:nenn_locke",
+                  "holder": "nenn_locke",
+                  "incarnation": "road_b5b2d1bc",
+                  "text": "A fallen beam pins the traveler.",
+                  "weight": "need",
+                  "perceptible": "present",
+                  "lasts": "until_removed",
+                  "source": {
+                    "kind": "road_event",
+                    "stop": "road_b5b2d1bc",
+                    "operation": "ac7b04a66f6c",
+                    "actor": "player"
+                  },
+                  "removed": {
+                    "kind": "attempt",
+                    "actor": "player",
+                    "operation": "89534339b60b"
+                  }
+                },
+                "helped": true
+              }
+            },
+            "reputation": {
+              "before": {},
+              "after": {
+                "parth": 2
+              }
+            },
+            "party": {
+              "before": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 21,
+                  "seen": {},
+                  "said": [],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    }
+                  ]
+                }
+              ],
+              "after": [
+                {
+                  "id": "0-2",
+                  "name": "Kenomo Kamaliano",
+                  "bond": 23,
+                  "seen": {
+                    "road_help": 1
+                  },
+                  "said": [
+                    "That was a kindness."
+                  ],
+                  "memories": [
+                    {
+                      "id": 1,
+                      "day": 0,
+                      "text": "I took their coin at the guild hall and signed on.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event"
+                    },
+                    {
+                      "id": 2,
+                      "day": 1,
+                      "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                      "weight": 2,
+                      "count": 1,
+                      "kind": "event",
+                      "key": "deed:road_help"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "calls": [
+            {
+              "task": "interpret_action",
+              "schema": "ActionPlan",
+              "prompt_chars": 14067,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "actions": [
+                  {
+                    "kind": "other",
+                    "target": "nenn_locke",
+                    "road_option": "attempt_aid",
+                    "summary": "I help the merchant.",
+                    "method_source": "I help the merchant."
+                  }
+                ]
+              }
+            },
+            {
+              "task": "audit_meaning",
+              "schema": "AuditMeaning",
+              "prompt_chars": 402,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "meaning": "I help the merchant."
+              }
+            },
+            {
+              "task": "audit_compare",
+              "schema": "AuditVerdict",
+              "prompt_chars": 588,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "matches": true
+              }
+            },
+            {
+              "task": "act_ruling",
+              "schema": "ActRuling",
+              "prompt_chars": 6667,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "sense": "cost",
+                "stakes": {
+                  "check": "strength",
+                  "hard": "fair"
+                },
+                "fail": "time_lost",
+                "works": "The traveler walks free.",
+                "changes": [],
+                "remove_condition": "need:road_b5b2d1bc:nenn_locke"
+              }
+            },
+            {
+              "task": "persona_details",
+              "schema": "PersonaDetails",
+              "prompt_chars": 2340,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "details": [
+                  "They grew up in a fishing village on a cold coast.",
+                  "They love bread burnt at the edges.",
+                  "A pale scar crosses one thumb, from a gutting knife.",
+                  "They hum when they clean their gear.",
+                  "They think often of an older sister who married young."
+                ],
+                "secrets": [
+                  "I still owe a boatwright for the net I lost the night my father drowned.",
+                  "I let my sister take the blame for it, and she has never said a word."
+                ],
+                "weights": [
+                  "personal",
+                  "light",
+                  "light",
+                  "light",
+                  "light"
+                ]
+              }
+            },
+            {
+              "task": "hire_chat",
+              "schema": "CompanionReply",
+              "prompt_chars": 8491,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "speech": "That was a kindness.",
+                "gesture": "",
+                "remember": "",
+                "impression": ""
+              }
+            },
+            {
+              "task": "dialogue_frame",
+              "schema": "DialogueFrame",
+              "prompt_chars": 7220,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "before": "",
+                "after": ""
+              }
+            },
+            {
+              "task": "narrate",
+              "schema": "Narration",
+              "prompt_chars": 6806,
+              "repeat_or_copied_read": false,
+              "reply": {
+                "text": "The traveler is free of the beam."
+              },
+              "facts": [
+                "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The one the player helped on the road has pressed 1 silver and 68 copper on them for their trouble; it is settled.",
+                "GAME EVENT: METHOD ATTEMPTED (the player's words): I help the merchant.",
+                "OUTCOME OF THIS ATTEMPT: success. The attempt relieved the need.",
+                "CURRENT ROAD STATE: The traveler has been helped. The earlier need is resolved. Earlier need (past only): A fallen beam pins the traveler."
+              ]
+            }
+          ],
+          "prompt_chars": 46581,
+          "stub_wall_ms": 419.18,
+          "degree_observations": [
+            {
+              "odds": 69.5,
+              "die": 8,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 8,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 8,
+              "degree": "strong success"
+            },
+            {
+              "odds": 69.5,
+              "die": 8,
+              "degree": "strong success"
+            }
+          ],
+          "fixed_die_control": "success",
+          "receipt_state": "complete",
+          "original_operations": [
+            {
+              "id": "89534339b60b",
+              "kind": "action:other",
+              "stood": true,
+              "rows": [
+                {
+                  "kind": "received",
+                  "amount": 168,
+                  "why": "reward",
+                  "of": "player",
+                  "say": "The one the player helped on the road has pressed 1 silver and 68 copper on them for their trouble; it is settled.",
+                  "op": "89534339b60b"
+                }
+              ],
+              "undone": "",
+              "did": [
+                "tried to help the merchant"
+              ]
+            }
+          ],
+          "page": [
+            {
+              "kind": "ledger",
+              "text": "You're paid for your trouble, and word of your help gets around.",
+              "speaker": ""
+            },
+            {
+              "kind": "dialogue",
+              "text": "That was a kindness.",
+              "speaker": "Kenomo Kamaliano",
+              "before": "",
+              "after": ""
+            },
+            {
+              "kind": "ledger",
+              "text": "Attempt: success",
+              "speaker": ""
+            },
+            {
+              "kind": "narrate",
+              "text": "The traveler is free of the beam.",
+              "speaker": ""
+            }
+          ]
+        }
+      ],
+      "reopened": {
+        "actor": "player",
+        "place": "road_b5b2d1bc",
+        "minute": 610,
+        "coins": 1168,
+        "aid": {
+          "who": "nenn_locke",
+          "name": "the merchant",
+          "need": "A fallen beam pins the traveler.",
+          "tier": "uncommon",
+          "condition": {
+            "id": "need:road_b5b2d1bc:nenn_locke",
+            "holder": "nenn_locke",
+            "incarnation": "road_b5b2d1bc",
+            "text": "A fallen beam pins the traveler.",
+            "weight": "need",
+            "perceptible": "present",
+            "lasts": "until_removed",
+            "source": {
+              "kind": "road_event",
+              "stop": "road_b5b2d1bc",
+              "operation": "ac7b04a66f6c",
+              "actor": "player"
+            },
+            "removed": {
+              "kind": "attempt",
+              "actor": "player",
+              "operation": "89534339b60b"
+            }
+          },
+          "helped": true
+        },
+        "reputation": {
+          "parth": 2
+        },
+        "ground": [],
+        "features": [],
+        "party": [
+          {
+            "id": "0-2",
+            "name": "Kenomo Kamaliano",
+            "bond": 23,
+            "seen": {
+              "road_help": 1
+            },
+            "said": [
+              "That was a kindness."
+            ],
+            "memories": [
+              {
+                "id": 1,
+                "day": 0,
+                "text": "I took their coin at the guild hall and signed on.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event"
+              },
+              {
+                "id": 2,
+                "day": 1,
+                "text": "I have seen them stop to help someone in need once now; I liked it and told them so.",
+                "weight": 2,
+                "count": 1,
+                "kind": "event",
+                "key": "deed:road_help"
+              }
+            ]
+          }
+        ]
+      },
+      "opening": {
+        "calls": [],
+        "page": [
+          {
+            "kind": "narrate",
+            "text": "The traveler is free of the beam.",
+            "speaker": ""
+          }
+        ]
+      }
+    }
+  ],
+  "write_faults": [
+    {
+      "conditions": false,
+      "fault": "purse",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: saved purse differs from the authorized reward"
+    },
+    {
+      "conditions": false,
+      "fault": "standing",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: changed unauthorized standing"
+    },
+    {
+      "conditions": false,
+      "fault": "bond",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: companion bond or deed differs from the authorized witnesses"
+    },
+    {
+      "conditions": false,
+      "fault": "settlement",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: saved aid differs from the authorized settlement"
+    },
+    {
+      "conditions": false,
+      "fault": "condition",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: unauthorized condition change"
+    },
+    {
+      "conditions": false,
+      "fault": "memory",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: deleted an unrelated memory"
+    },
+    {
+      "conditions": false,
+      "fault": "early_charge",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: charged before settling the rescue"
+    },
+    {
+      "conditions": false,
+      "fault": "reward_on_refusal",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: reward granted without settlement"
+    },
+    {
+      "conditions": true,
+      "fault": "purse",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: saved purse differs from the authorized reward"
+    },
+    {
+      "conditions": true,
+      "fault": "standing",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: changed unauthorized standing"
+    },
+    {
+      "conditions": true,
+      "fault": "bond",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: companion bond or deed differs from the authorized witnesses"
+    },
+    {
+      "conditions": true,
+      "fault": "settlement",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: saved aid differs from the authorized settlement"
+    },
+    {
+      "conditions": true,
+      "fault": "condition",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: unauthorized condition change"
+    },
+    {
+      "conditions": true,
+      "fault": "memory",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: deleted an unrelated memory"
+    },
+    {
+      "conditions": true,
+      "fault": "early_charge",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: charged before settling the rescue"
+    },
+    {
+      "conditions": true,
+      "fault": "reward_on_refusal",
+      "rolled_back": true,
+      "reason": "ValueError: Road aid write check: reward granted without settlement"
+    }
+  ],
+  "development_trace_before_inverse_check": {
+    "raw_sha256": "7e9d134b76d9752798bd1ccd133f4a7d322ce37f39c92ac73e2f0b492d54d0fe",
+    "input": "I push against the underside of the fallen beam until the traveler can slide free.",
+    "features_before": [
+      {
+        "ref": "feature:road_b5b2d1bc:fallen_beam",
+        "kind": "feature",
+        "name": "the fallen beam",
+        "pronoun": "they",
+        "people": "",
+        "look": "",
+        "state": "known",
+        "since": 600,
+        "deadline": 0,
+        "place": "road_b5b2d1bc",
+        "owner": "",
+        "tags": {},
+        "links": {},
+        "data": {
+          "kind": "hollow",
+          "what": "The fallen wagon timber.",
+          "depth": 1,
+          "links": [],
+          "origin": "ruled",
+          "made": 600,
+          "holds": "none"
+        },
+        "history": [
+          [
+            600,
+            "",
+            "unseen",
+            ""
+          ],
+          [
+            600,
+            "unseen",
+            "known",
+            "ruled"
+          ]
+        ]
+      }
+    ],
+    "features_after": [
+      {
+        "ref": "feature:road_b5b2d1bc:fallen_beam",
+        "kind": "feature",
+        "name": "the fallen beam",
+        "pronoun": "they",
+        "people": "",
+        "look": "",
+        "state": "known",
+        "since": 600,
+        "deadline": 0,
+        "place": "road_b5b2d1bc",
+        "owner": "",
+        "tags": {},
+        "links": {},
+        "data": {
+          "kind": "hollow",
+          "what": "The fallen wagon timber.",
+          "depth": 1,
+          "links": [],
+          "origin": "ruled",
+          "made": 600,
+          "holds": "none",
+          "now": {}
+        },
+        "history": [
+          [
+            600,
+            "",
+            "unseen",
+            ""
+          ],
+          [
+            600,
+            "unseen",
+            "known",
+            "ruled"
+          ]
+        ]
+      }
+    ],
+    "minutes": 10,
+    "native_ruling": [
+      "{\"sense\": \"cost\", \"stakes\": {\"check\": \"strength\", \"hard\": \"fair\"}, \"fail\": \"time_lost\", \"works\": \"The traveler walks free.\", \"changes\": [{\"target\": \"f1\", \"becomes\": \"state\", \"state\": \"cleared\", \"because\": \"force\"}]}"
+    ],
+    "receipt_rows": [
+      {
+        "kind": "changed",
+        "ref": "feature:road_b5b2d1bc:fallen_beam",
+        "name": "the fallen beam",
+        "to": "cleared",
+        "say": "The fallen beam is cleared now.",
+        "op": "126ec78ce90e"
+      }
+    ],
+    "delivered_page": [
+      {
+        "kind": "narrate",
+        "text": "You clear the timber. The merchant's request for help still stands.",
+        "speaker": ""
+      }
+    ]
+  }
+}
