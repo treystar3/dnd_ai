@@ -6,6 +6,7 @@ from typing import Literal, Union, get_args
 from pydantic import BaseModel, Field, create_model
 
 from engine import road_rescue
+from engine.names import cap_first
 
 
 class RoadFields(BaseModel):
@@ -108,23 +109,23 @@ def narrator_scene(ws, actor_id, place, event):
     if not road or road.get("id") != place.id or not (aid := road.get("aid")):
         return place, event
     option = road_rescue.option(ws, actor_id)
-    if not option or not option["condition"]:
-        arrival_scenery = road.get("place", {}).get("visible", ())
-        # (c210) The scene supplied by the encounter described arrival; it no longer describes the visible need.
-        place = place.model_copy(update={"visible": [line for line in place.visible if line not in arrival_scenery]})
-    if not option:
+    # (c210) Pending is told by the scenery and the holder's doing, in both arms.
+    if option and not option["helped"]:
+        return place, event
+    arrival_scenery = road.get("place", {}).get("visible", ())
+    # (c210) The scene supplied by the encounter described arrival; once helped, or with the holder gone, it describes no need.
+    place = place.model_copy(update={"visible": [line for line in place.visible if line not in arrival_scenery]})
+    if not option or not (label := road_rescue.holder_label(ws, actor_id, option)):
         return place, event
     condition = aid.get("condition") or {}
     cause = condition.get("removed") or {}
-    if option["condition"]:
-        state = f"The traveler still needs help. The need remains unresolved: {option['need']}"
-    elif (condition.get("holder") == option["holder"] and condition.get("incarnation") == option["stop"]
-          and cause.get("kind") == "attempt" and cause.get("actor") and cause.get("operation")):
-        state = f"The traveler has been helped. The earlier need is resolved. Earlier need (past only): {option['need']}"
+    if (condition.get("holder") == option["holder"] and condition.get("incarnation") == option["stop"]
+            and cause.get("kind") == "attempt" and cause.get("actor") and cause.get("operation")):
+        state = f"{cap_first(label)} has been helped. The earlier need is resolved. Earlier need (past only): {option['need']}"
     else:
         # (c210) A native aid receipt records assistance; it cannot certify a separate physical effect.
-        status = "The road recorded help for the traveler." if option["helped"] else "The road still records a request for aid."
-        arrival = " ".join(road.get("place", {}).get("visible", ()))
-        state = (f"{status} The earlier need itself has no confirmed resolution. At arrival the need was: {option['need']}"
-                 + (f" The scene at arrival (past only): {arrival}" if arrival else ""))
-    return place, f"{event}\nCURRENT ROAD STATE: {state}"
+        arrival = " ".join(arrival_scenery)
+        state = (f"The road recorded help for {label}. The earlier need itself has no confirmed resolution. "
+                 f"At arrival the need was: {option['need']}" + (f" The scene at arrival (past only): {arrival}" if arrival else ""))
+    # (c210) The status is a fact of the scene, named as the people list names the holder, never a tail on the event.
+    return place.model_copy(update={"visible": [*place.visible, state]}), event

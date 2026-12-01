@@ -24,6 +24,7 @@ from ui.gui.handoff import AcceptedInput  # noqa: E402
 
 FIXTURE = Path(__file__).parent / "fixtures" / "road_rescue_r1_live.json"
 UNSETTLED = "Your action could not be settled. Nothing was spent or moved."
+ARRIVAL = "A fallen beam pins a traveler beside a broken wagon."      # the controlled stop's arrival scene, as its road event wrote it
 FAILS = []
 
 # Fix 1 (c210, Claude): a copy that is a run of the input's own words binds; native c1_push gave no copy (speech) and stays refused.
@@ -42,8 +43,13 @@ EXPECT = {
     "holder_raw":   dict(fix="fix2a", now="Holder: {code} (the merchant).", what="native c1_shoulder: the ruling names the holder by code and label"),
     "plan_line":    dict(fix="fix2a", now="1. attempt to relieve the merchant's need", what="audit_compare PLAN line: holder, need and method"),
     "no_condition": dict(fix="fix3", now=True, what="conditions c1_shoulder retry: ruling offered no condition, need stays"),
-    "grateful_both": dict(fix="fix4", now=("The traveler still needs help", "is grateful now"),
-                          what="conditions c1_shoulder retry: narrate brief says both, lists the traveler as a second person"),
+    # Fix 4 (c210, Claude): the brief states no road status for a pending need; the holder's doing and the arrival scene say it.
+    "road_status":  dict(fix="fix4", now=("CURRENT ROAD STATE", "The traveler still needs help"),
+                         what="conditions c1_shoulder retry: narrate brief has no road status tail, the holder's doing and the "
+                              "arrival scenery stand"),
+    "grateful_both": dict(fix="fix3", now=("is grateful now",),
+                          what="conditions c1_shoulder retry: narrate event says the second person is grateful, lists the traveler "
+                               "(the live fault, open until fix 3 is built)"),
     # Fix 2b (c210): the holder's stored doing is the need while it is pending, in the people list and the ruling's TARGETS row.
     "holder_doing": dict(fix="fix2b", now=True, what="every narrate prompt at the stop, both arms: the holder's doing is the pending need"),
     "targets_doing": dict(fix="fix2b", now=True, what="conditions c1_shoulder retry: the ruling's TARGETS row for the holder carries the need"),
@@ -269,11 +275,19 @@ def verify(done):
           f"rolled {degrees}, the need stays")
 
     both = calls(retry, "narrate")
-    check(both and all(w in both[0] for w in EXPECT["grateful_both"]["now"])
-          and "  - the traveler:" in block(both[0], "PEOPLE HERE:\n", "\nWHO IS WHO"),
-          f"{EXPECT['grateful_both']['fix']}: conditions retry narrate brief says both and lists the traveler")
-
     held = roads.R["aid_doing"]
+    people = block(both[0], "PEOPLE HERE:\n", "\nWHO IS WHO") if both else ""
+    seen = block(both[0], "VISIBLE:\n", "\nPEOPLE HERE") if both else ""
+    doing = f"  - {retry['aid']['name']}:"
+    check(both and not any(w in both[0] for w in EXPECT["road_status"]["now"])
+          and any(line.startswith(doing) and line.endswith(f"Right now: {held.format(need=retry['aid']['need'])}")
+                  for line in people.splitlines())
+          and f"  - {ARRIVAL}" in seen.splitlines(),
+          f"{EXPECT['road_status']['fix']}: {EXPECT['road_status']['what']}")
+    event = block(both[0], "GAME EVENT: ", "\nRECENT NARRATION") if both else ""
+    check(both and all(w in event for w in EXPECT["grateful_both"]["now"]) and "  - the traveler:" in people,
+          f"{EXPECT['grateful_both']['fix']}: conditions retry narrate event says grateful and lists the traveler")
+
     for (arm, wording), ph in sorted(done.items()):
         for phase, turn in ph.items():
             if (arm, wording, phase) not in FAITHFUL:

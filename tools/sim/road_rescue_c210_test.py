@@ -4,6 +4,7 @@ from collections import Counter
 from contextlib import closing, contextmanager
 from copy import deepcopy
 import hashlib
+from itertools import takewhile
 import json
 import os
 from pathlib import Path
@@ -67,15 +68,18 @@ class RescueModel(simlib.Stub):
 
     def a_Narration(self, request, args):
         looked = "The player looks closely" in request
-        if "CURRENT ROAD STATE: The road still records a request for aid." in request:
+        seen, people = section(request, "VISIBLE"), section(request, "PEOPLE HERE")
+        pending = "Right now: " + roads.R["aid_doing"].partition("{need}")[0] in people
+        # A pending need is briefed alike in both arms; the stub knows its arm by the condition it was given at the stop.
+        if pending and not self.condition:
             if "The fallen beam is cleared now." in request and not looked:
                 return {"text": "You clear the timber. The merchant's request for help still stands."}
             return {"text": "The merchant is still asking for help." if looked else "The request for help stands."}
-        if "CURRENT ROAD STATE: The road recorded help for the traveler." in request:
+        if re.search(r"^  - The road recorded help for .+\. ", seen, re.M):
             return {"text": "The merchant has received help."}
-        if "CURRENT ROAD STATE: The traveler has been helped." in request:
+        if re.search(r"^  - .+ has been helped\. The earlier need is resolved\. ", seen, re.M):
             return {"text": "The timber no longer holds the traveler." if looked else "The traveler is free of the beam."}
-        if "CURRENT ROAD STATE: The traveler still needs help." in request:
+        if pending:
             return {"text": "The beam still holds the traveler down." if looked else "The timber still pins the traveler."}
         return super().a_Narration(request, args)
 
@@ -103,6 +107,12 @@ class RescueModel(simlib.Stub):
             result["needs"] = [dict(kind="feature", name="fallen beam", what="The fallen wagon timber.",
                                     where="beside the traveler")]
         return result
+
+
+def section(request, head):
+    """The indented lines under a header of the narrator's brief (VISIBLE, PEOPLE HERE)."""
+    lines = request.partition("\n" + head)[2].splitlines()[1:]
+    return "\n".join(takewhile(lambda line: line.startswith("  "), lines))
 
 
 def capture_page():
@@ -379,15 +389,23 @@ def verify_runs():
             if later:
                 look = later[-1]
                 facts = messages(look, "narrate")
+                seen = section(facts, "VISIBLE")
+                name = look["before"]["aid"]["name"]
                 assert look["reservation"] == "accepted" and look["before"]["aid"] == look["after"]["aid"]
-                if not arm:
-                    assert ("The road recorded help" if first["after"]["aid"].get("helped") else
-                            "The road still records a request") in facts
-                elif look["before"]["aid"].get("helped"):
-                    assert "The traveler has been helped." in facts
+                assert "CURRENT ROAD STATE" not in facts and "traveler" not in name
+                if not arm and first["after"]["aid"].get("helped"):
+                    assert f"  - The road recorded help for {name}. " in seen
+                elif arm and look["before"]["aid"].get("helped"):
+                    from engine.names import cap_first
+                    assert f"  - {cap_first(name)} has been helped. The earlier need is resolved. " in seen
                     assert "A fallen beam pins a traveler beside a broken wagon." not in facts.partition("VISIBLE:")[2].partition("PEOPLE HERE:")[0]
                 else:
-                    assert "The need remains unresolved:" in facts
+                    # A pending need, either arm: the holder's doing and the arrival scenery, no status line.
+                    assert "past only" not in facts and "no confirmed resolution" not in facts
+                    doing = roads.R["aid_doing"].format(need=NEED)
+                    assert any(line.startswith(f"  - {name}:") and line.endswith(f"Right now: {doing}")
+                               for line in section(facts, "PEOPLE HERE").splitlines())
+                    assert "A fallen beam pins a traveler beside a broken wagon." in seen
         if native["scenario"] == "method":
             assert native["turns"][0]["rolls"] == conditions["turns"][0]["rolls"]
         if native["scenario"] in ("selected_direct", "unclassified_help"):
