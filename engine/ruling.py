@@ -78,7 +78,7 @@ def _person_status(ws, actor_id: str, label: str) -> tuple[str, str]:
         names.setdefault(nid, member.get("name", ""))
         if presence.hire_here(actor, member, assisting=True):
             here.add(nid)
-    head =re.split(r",|\s+(?:of|from|for|by|with|to)\s+", label, maxsplit=1)[0].strip()
+    head = re.split(r",|\s+(?:of|from|for|by|with|to)\s+", label, maxsplit=1)[0].strip()
     named = []
     for nid, canonical in names.items():
         full = canonical.casefold()
