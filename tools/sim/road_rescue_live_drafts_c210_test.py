@@ -15,7 +15,6 @@ sys.path.insert(0, ".")
 # The controlled fixture sets the trial's switches before the game's config is read; keep it the first import.
 from tools.sim import road_rescue_c210_test as controlled  # noqa: E402
 import simlib  # noqa: E402
-from core import yamlio  # noqa: E402
 from engine import checks, roads  # noqa: E402
 from llm import backend  # noqa: E402
 from storage.campaign import DB_NAME  # noqa: E402
@@ -30,24 +29,34 @@ REFUSED = [("conditions", "c1_push"), ("native", "c1_push"), ("native", "plain_l
            ("conditions", "board_and_wheel")]
 BOUND = [("native", "c1_shoulder"), ("conditions", "c1_shoulder"), ("native", "board_and_wheel")]
 
-# Each live fault, in one place. `fix` names the later change that flips the row; `now` is what live R1 did and this replay must show.
-# A row marked NOT_REPRODUCED says what the replay showed instead.
-NOT_REPRODUCED = "not reproduced"
+# Each live fault, in one place. `fix` names the later change that flips the row; `now` is what this replay must show: what live R1
+# did, for a fix not yet built, and the fixed behaviour once it is.
 EXPECT = {
     "refused":      dict(fix="fix1", now=sorted(REFUSED), what="attempts refused with the unsettled page"),
     "bound":        dict(fix="fix1", now=sorted(BOUND), what="attempts bound and settled"),
-    "second_person": dict(fix="fix2", now="the nenn_locke", what="native c1_shoulder: a second person at the stop, named with the raw id"),
-    "holder_raw":   dict(fix="fix2", now="Holder: nenn_locke", what="native c1_shoulder: the ruling prompt names the holder by raw id"),
-    "plan_line":    dict(fix="fix2", now="1. other aimed at ", what="audit_compare PLAN line carries no method words and no road option"),
+    # Fix 2a (c210, Claude): rows below now show the fixed behaviour.
+    "second_person": dict(fix="fix2a", now=["the merchant"], what="native c1_shoulder: one person at the stop, none named with the raw id"),
+    "holder_raw":   dict(fix="fix2a", now="Holder: {code} (the merchant).", what="native c1_shoulder: the ruling names the holder by code and label"),
+    "plan_line":    dict(fix="fix2a", now="1. attempt to relieve the merchant's need", what="audit_compare PLAN line: holder, need and method"),
     "no_condition": dict(fix="fix3", now=True, what="conditions c1_shoulder retry: ruling offered no condition, need stays"),
-    "grateful_native": dict(fix="fix4", now="is grateful now", what="native c1_shoulder retry: narrate brief says grateful while aid pending"),
     "grateful_both": dict(fix="fix4", now=("The traveler still needs help", "is grateful now"),
                           what="conditions c1_shoulder retry: narrate brief says both, lists the traveler as a second person"),
-    "stood_any_look": dict(fix="fix4", now=True, what="native c1_shoulder Look: a stood_any failure line after three rejected drafts"),
+    # Dropped with fix 2a: "grateful_native" (native c1_shoulder retry) and "stood_any_look" (its Look). Both read turns that no
+    # longer replay (see FAITHFUL); the live drafts in the fixture stay the failing cases for fix 4.
 }
 
+# The turns still expected to replay faithfully after fix 2a. Native c1_shoulder made no second person on its attempt, so its retry
+# (recorded aimed at that second person, oto_hobkin) and the Look after it are no longer a replay: they run, and nothing is checked.
+FAITHFUL = {("native", "c1_shoulder", "attempt"), ("conditions", "c1_shoulder", "attempt"), ("conditions", "c1_shoulder", "retry"),
+            ("conditions", "c1_shoulder", "look"), ("conditions", "c1_push", "attempt"), ("conditions", "c1_push", "look"),
+            ("native", "c1_push", "attempt"), ("native", "c1_push", "look"), ("native", "plain_lift", "attempt"),
+            ("native", "plain_lift", "look"), ("conditions", "plain_lift", "attempt"), ("conditions", "plain_lift", "look"),
+            ("conditions", "board_and_wheel", "attempt"), ("conditions", "board_and_wheel", "look"),
+            ("native", "board_and_wheel", "attempt"), ("native", "board_and_wheel", "look")}
 
-# The one first plan line that is not method-free live: native c1_push, the genuine misread (the sentence went into speech).
+# The audited first readings that selected no option (method words on a plain other): rendered as before, "other aimed at".
+NO_OPTION = {("native", "c1_shoulder", "attempt")}
+# The one first reading that is not method-free live: native c1_push, the genuine misread (the sentence went into speech).
 PLAN_LINE_MISREAD = {("native", "c1_push", "attempt")}
 
 
@@ -131,6 +140,8 @@ def replay_run(rec, prepared, start):
 
 def fidelity(rec, turns):
     for t in turns:
+        if (rec["arm"], rec["wording_id"], t["phase"]) not in FAITHFUL:
+            continue
         where = f"{rec['arm']} {rec['wording_id']} {t['phase']}"
         got = [c["task"] for c in t["exchanges"]]
         want = t["want"]["tasks"]
@@ -149,6 +160,9 @@ def refused(turn):
 
 def main():
     runs = json.loads(FIXTURE.read_text(encoding="utf-8"))["runs"]
+    every = {(r["arm"], r["wording_id"], t["phase"]) for r in runs for t in r["turns"]}
+    check(FAITHFUL <= every and every - FAITHFUL == {("native", "c1_shoulder", "retry"), ("native", "c1_shoulder", "look")},
+          f"fix2a: only native c1_shoulder retry and look are no longer a replay ({sorted(every - FAITHFUL)})")
     scratch = Path(tempfile.mkdtemp(prefix="c210_drafts_"))
     try:
         controlled.verify_profile()
@@ -185,26 +199,36 @@ def verify(done):
     check(bound == EXPECT["bound"]["now"], f"{EXPECT['bound']['fix']}: bound {bound}")
 
     first = got("native", "c1_shoulder", "attempt")
-    people = block(calls(first, "narrate")[0], "PEOPLE HERE:\n", "\nWHO IS WHO")
-    check(f"  - {EXPECT['second_person']['now']}:" in people and "  - the merchant:" in people,
-          f"{EXPECT['second_person']['fix']}: native c1_shoulder shows a second person '{EXPECT['second_person']['now']}'")
-    check(EXPECT["holder_raw"]["now"] in calls(first, "act_ruling")[0],
-          f"{EXPECT['holder_raw']['fix']}: the ruling names the holder by raw id")
+    narrated = calls(first, "narrate")[0]
+    people = [line[4:].partition(":")[0] for line in block(narrated, "PEOPLE HERE:\n", "\nWHO IS WHO").splitlines()
+              if line.startswith("  - ")]
+    check(people == EXPECT["second_person"]["now"] and "the nenn_locke" not in narrated,
+          f"{EXPECT['second_person']['fix']}: native c1_shoulder attempt leaves one person at the stop: {people}")
+    ruling_prompt = calls(first, "act_ruling")[0]
+    code = re.search(r"^  (p\d+) the merchant, here$", ruling_prompt, re.M)
+    check(bool(code) and EXPECT["holder_raw"]["now"].format(code=code and code[1]) in ruling_prompt
+          and "Holder: nenn_locke" not in ruling_prompt,
+          f"{EXPECT['holder_raw']['fix']}: the ruling names the holder by code and label, never the raw id")
     for (arm, wording), ph in sorted(done.items()):
         for phase in ("attempt", "retry"):
-            if phase not in ph:
+            if phase not in ph or (arm, wording, phase) not in FAITHFUL:
                 continue
-            # The method's own words: every word of four letters or more in what the player typed, and the road option's name.
-            method_words = {w for w in re.findall(r"[a-z]+", ph[phase]["want"]["input"].lower()) if len(w) >= 4} | {"attempt_aid", "road"}
+            first_read = next(r for r in ph[phase]["want"]["replies"] if r["task"] == "interpret_action")
+            method = json.loads(first_read["raw"])["actions"][0].get("method_source", "")
+            need = ph[phase]["aid"]["need"]
             for prompt in calls(ph[phase], "audit_compare"):
                 line = first_plan_line(prompt)
-                clean = line.startswith(EXPECT["plan_line"]["now"]) and not any(w in line.lower() for w in method_words)
+                where = f"{arm} {wording} {phase} plan line {line!r}"
+                if (arm, wording, phase) in NO_OPTION:
+                    # A plain other with method words selected no option: it renders as before (c210 fix 2a's rule).
+                    check(line == "1. other aimed at the merchant", f"{EXPECT['plan_line']['fix']}: no option selected, unchanged: {where}")
+                    continue
+                named = (line.startswith(EXPECT["plan_line"]["now"]) and f'("{need}")' in line and f'by: "{method}"' in line
+                         and bool(method) and "nenn_locke" not in line)
                 if (arm, wording, phase) in PLAN_LINE_MISREAD:
-                    # The reader put the whole sentence in speech: the plan line repeats the method (not reproduced as the brief said).
-                    check(line.startswith(EXPECT["plan_line"]["now"]) and ' saying "' in line and not clean,
-                          f"{NOT_REPRODUCED}: {arm} {wording} {phase} plan line carries the method as speech: {line!r}")
-                else:
-                    check(clean, f"{EXPECT['plan_line']['fix']}: {arm} {wording} {phase} plan line {line!r}")
+                    # The reader also put the whole sentence in speech: the line says so beside the option.
+                    named = named and ' saying "' in line
+                check(named, f"{EXPECT['plan_line']['fix']}: holder, need and method: {where}")
 
     retry = got("conditions", "c1_shoulder", "retry")
     degrees = [r["degree"] for r in retry["rolls"]]
@@ -214,19 +238,10 @@ def verify(done):
           and retry["coins"] == 1000 and condition, f"{EXPECT['no_condition']['fix']}: conditions retry ruled with no condition, "
           f"rolled {degrees}, the need stays")
 
-    native = calls(got("native", "c1_shoulder", "retry"), "narrate")
-    check(native and all(EXPECT["grateful_native"]["now"] in p for p in native) and not got("native", "c1_shoulder", "retry")["aid"].get("helped"),
-          f"{EXPECT['grateful_native']['fix']}: native retry narrate brief says grateful while the aid is pending")
     both = calls(retry, "narrate")
     check(both and all(w in both[0] for w in EXPECT["grateful_both"]["now"])
           and "  - the traveler:" in block(both[0], "PEOPLE HERE:\n", "\nWHO IS WHO"),
           f"{EXPECT['grateful_both']['fix']}: conditions retry narrate brief says both and lists the traveler")
-    look = got("native", "c1_shoulder", "look")
-    stood_any = yamlio.safe_load(Path("data/rules/failures.yaml").read_text(encoding="utf-8"))["stood_any"]
-    drafts = [r for r in look["want"]["replies"] if r["task"] == "narrate"]
-    texts = [line["text"] for line in look["page"] if line["kind"] == "narrate"]
-    check(len(drafts) == 3 and all(r["error"] for r in drafts) and len(texts) == 1 and texts[0] in stood_any,
-          f"{EXPECT['stood_any_look']['fix']}: native Look after three rejected drafts reads {texts}")
 
 
 if __name__ == "__main__":

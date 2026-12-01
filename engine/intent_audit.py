@@ -79,6 +79,7 @@ class Situation:
     resolve: object = None                                    # (f845) step -> what a taking step takes, as the engine resolves it, or None
     purchase_listing: object = None                           # (c156) A purchase is compared with the locally listed goods or service.
     withheld: tuple[str, ...] = ()                            # (c159) The audit compares the player's words with the entire reading.
+    option_line: object = None                                # (c210) (step, cut) -> the scene option a step selects, in plain words, or ""
 
     def knows_target(self, target: str) -> bool:
         t = target.strip().lower()
@@ -281,6 +282,9 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
     for i, s in enumerate(plan, 1):
         who = sit.present.get(s.target, s.target)
         bits = [s.kind.replace("_", " ")]
+        option = sit.option_line(s, cut) if sit.option_line is not None else ""
+        if option:                                   # (c210) a selected option is shown as what it will do, its holder named in it
+            bits, who = [option], ""
         if mode := getattr(s, "approach", ""):
             from engine.actions import QUARRY_ACTIONS, QUARRY_STOPS
             if mode == "attentive_watch":
@@ -307,7 +311,8 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
             bits.append("using physical force")
         if s.speech:
             bits.append(f'saying "{cut(s.speech)}"')
-        if s.summary:
+        # (c210) An option's line already quotes its method; a summary that only repeats it is not shown twice.
+        if s.summary and not (option and " ".join(s.summary.split()) == " ".join(getattr(s, "method_source", "").split())):
             summary = cut(s.summary)
             first = summaries.setdefault(summary, i)
             reference = f"same summary as step {first}"

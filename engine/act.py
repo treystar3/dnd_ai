@@ -251,6 +251,16 @@ def shape(ws, T, *, condition=""):
     return Shaped
 
 
+def road_holder(ws, actor_id: str, T, road) -> str:
+    """(c210) The selected need's holder as the ruling can name them: their TARGETS code and label, never the id the model would copy."""
+    from engine import road_rescue
+    label = road_rescue.holder_label(ws, actor_id, road)
+    row = next((t for t in T.rows if t.kind == "person" and t.ref == road["holder"]), None)
+    if row is None:
+        return f"{label or 'someone here'}, not among TARGETS"
+    return f"{row.code} ({label})" if label else row.code
+
+
 def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None):
     """The model's ruling, or None when it cannot give one (the act is then never rolled unruled)."""
     from llm.contracts import ActRuling
@@ -268,7 +278,7 @@ def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None)
         message = request(ws, actor_id, T, words, text, scoped=scoped)
         condition = road["condition"] if road else ""
         if road:
-            message += (f"\nSELECTED ROAD NEED: {road['need']} Holder: {road['holder']}. "
+            message += (f"\nSELECTED ROAD NEED: {road['need']} Holder: {road_holder(ws, actor_id, T, road)}. "
                         "Rule the character's stated method with ordinary available changes and prerequisites. "
                         "The road's eventual settlement and rewards belong to the game.")
             if condition:

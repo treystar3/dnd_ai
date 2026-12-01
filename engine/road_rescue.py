@@ -38,6 +38,13 @@ def option(ws, actor_id):
             "condition": condition["id"] if active else "", "helped": bool(aid.get("helped"))}
 
 
+def holder_label(ws, actor_id, option):
+    """(c210) How this actor's scene names the option's holder ("the merchant"), or "" when they are not among the people here."""
+    from engine import presence
+    holder = next((n for n in presence.people_for(ws, actor_id) if n.id == option["holder"] and not n.gone), None)
+    return holder.label(actor_id) if holder is not None else ""
+
+
 def native_effect_fits(ws, actor_id, targets, ruling):
     """An inverse-only feature change needs a live state on the chosen feature to undo."""
     from engine import act, features

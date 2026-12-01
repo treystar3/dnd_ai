@@ -4916,7 +4916,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from scenes import road_reading
         road_option = road_rescue.option(self, self.acting)
         if road_option and not road_option["helped"]:
-            extra += road_reading.instructions(road_option)
+            extra += road_reading.instructions(road_option, road_rescue.holder_label(self, self.acting, road_option))
             schema = road_reading.contract(schema)
         from engine import interpreter_context
         from scenes import inference_trial

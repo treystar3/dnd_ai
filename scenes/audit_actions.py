@@ -36,13 +36,19 @@ class AuditActions:
             partner=self.partner.label(self.acting) if self.partner else "",
             workers={n.id for n in self.present if obligations.addressed(self, "work", n)}, people_at=self.people_at,
             hunts=self.hunted_here, resolve=self.taken_thing,
-            purchase_listing=self.audit_purchase_listing if config.LODGING_AGREEMENTS else None)
+            purchase_listing=self.audit_purchase_listing if config.LODGING_AGREEMENTS else None,
+            option_line=self.audit_road_option_line)
         for perk in self.quarry_perks():
             sit.abilities[perk.mechanic] = perk.name
         sit.lines = [f"Place: {sit.place}.", "People here: " + (", ".join(sit.present.values()) or "no one") + ".",
                      "Talking with: " + (sit.partner or "no one") + ".",
                      "Pack: " + (", ".join(self.pack_names()) or "empty") + "."]
         return sit
+
+    def audit_road_option_line(self, step, cut):
+        """(c210) The scene option a step selects, as the option's own module words it for this actor; "" for any other step."""
+        from scenes import road_reading
+        return road_reading.plan_line(self, self.acting, step, cut)
 
     def audit_purchase_listing(self, step):
         if not step.ware:

@@ -19,9 +19,22 @@ def step_type(base):
     return create_model("Road" + base.__name__, __base__=(base, RoadFields))
 
 
-def instructions(option):
+def plan_line(ws, actor_id, step, cut=lambda v: v):
+    """(c210) A step that selects the option offered now, as the audit is shown it: the holder as named here, the need, the method."""
+    if not getattr(step, "road_option", ""):
+        return ""
+    offered = road_rescue.option(ws, actor_id)
+    if (not offered or step.road_option != offered["id"]
+            or step.target != offered["holder"] or not (label := road_rescue.holder_label(ws, actor_id, offered))):
+        return ""
+    method = " ".join((step.method_source or "").split())
+    return f'attempt to relieve {label}\'s need ("{cut(offered["need"])}") by: ' + (f'"{cut(method)}"' if method else "no stated method")
+
+
+def instructions(option, label=""):
     condition = f" The visible need has condition id {option['condition']}." if option["condition"] else ""
-    return (f"\nROAD OPTION {option['id']}: attempt to relieve this need. Holder: {option['holder']}. "
+    holder = f"{label} (id {option['holder']})" if label else option["holder"]   # (c210) the id is the reader's handle; the label is the scene's
+    return (f"\nROAD OPTION {option['id']}: attempt to relieve this need. Holder: {holder}. "
             f"Need: {option['need']}\n{condition} For a present attempt by the player using their own method to relieve "
             "this need, choose kind other, set road_option to attempt_aid, target to the holder, and copy the complete "
             "method clause verbatim to method_source, including qualifications and punctuation. Set road_method to "

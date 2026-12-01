@@ -78,7 +78,7 @@ def _person_status(ws, actor_id: str, label: str) -> tuple[str, str]:
         names.setdefault(nid, member.get("name", ""))
         if presence.hire_here(actor, member, assisting=True):
             here.add(nid)
-    head = re.split(r",|\s+(?:of|from|for|by|with|to)\s+", label, maxsplit=1)[0].strip()
+    head =re.split(r",|\s+(?:of|from|for|by|with|to)\s+", label, maxsplit=1)[0].strip()
     named = []
     for nid, canonical in names.items():
         full = canonical.casefold()
@@ -99,6 +99,10 @@ def _person_status(ws, actor_id: str, label: str) -> tuple[str, str]:
             elif nid in here:
                 return "here", nid
         return "unavailable", ""
+    # (c210) When no name decides, a model copying someone's id means that person: identity by id, as given or spaced.
+    by_id = next((nid for nid in here if label.casefold().replace(" ", "_") == nid.casefold()), None)
+    if by_id is not None:
+        return "here", by_id
     local = {n.id for n in present.values() if _same(n.epithet, label)}
     local.update(r.id for r in rows.values() if not r.gone and r.id in here and _same(r.epithet, label))
     if not local:
