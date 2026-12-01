@@ -14,6 +14,7 @@ aid_weights:
       check: strength
       hard_by_tier: {normal: easy, uncommon: fair, rare: hard}
       minutes: 5
+aid_doing: "the one in need here: {need}"   # (c210) the holder's doing while the need is pending
 
 # Share of events that are hostile (a fight). Multiplied by the road's danger: pulse effects on the road,
 # on the places at each end, and the player's passives. A road the world has made dangerous is hostile more often.

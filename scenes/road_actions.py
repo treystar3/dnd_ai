@@ -654,6 +654,7 @@ class RoadActions:
                 road["aid"] = {"who": who.id, "name": who.label(self.acting), "need": (ev.detail or ev.title).strip(), "tier": tier}
                 from engine import road_rescue
                 road_rescue.establish(self, self.acting, road, who, ev)
+                road_rescue.hold_doing(self, self.acting, who, road["aid"])
         self.store.save_player(self.player)
 
     def perform_road_aid(self, actor_id: str, intent, text: str) -> int | None:
@@ -712,6 +713,8 @@ class RoadActions:
         from engine import road_aid_writes
         road_aid_writes.authorize_settlement(self, self.acting, aid)
         aid["helped"] = True
+        from engine import road_rescue
+        road_rescue.release_doing(self, self.acting, aid)
         behind, ahead = roads.stop_ends(self.world, road)                # (f734) never a stop tidied away
         if behind:
             self.road_outcome(type("Aid", (), {"kind": "aid", "check": ""})(), aid.get("tier", "normal"), behind, ahead, behind)
@@ -740,7 +743,8 @@ class RoadActions:
             self.get_past(hz, text)
         aid = road.pop("aid", None)
         if aid and not aid.get("helped"):
-            from engine import ledger
+            from engine import ledger, road_rescue
+            road_rescue.release_doing(self, self.acting, aid)
             ledger.add("departed", name=aid["name"], say=f"The player walked on past {aid['name']}, who needed help ({aid['need']}), "
                                                         "and did not help.")
             self.need_deed("pass_by")

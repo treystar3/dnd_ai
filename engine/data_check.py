@@ -852,6 +852,8 @@ def check() -> list[str]:
     need(isinstance(difficulties, dict) and set(difficulties) == set(RD_["tiers"])
          and all(value in _road_ruling.HARDER for value in difficulties.values()),
          "road.yaml need.default_overcome.hard_by_tier: expected a difficulty for every stop tier")
+    need(isinstance(RD_.get("aid_doing"), str) and RD_["aid_doing"].count("{need}") == 1 and not set("-–—") & set(RD_["aid_doing"]),
+         "road.yaml aid_doing: the holder's doing, with {need} once and no dash (c210)")
     for k_ in RD_.get("stops", []):
         need(k_ in RD_.get("kinds", {}), f"road.yaml stops: '{k_}' is not a kind of happening (kinds)")
     need("sight" not in RD_.get("stops", []), "road.yaml stops: a passing sight never stops the walk (the owner, review Q2)")

@@ -22,6 +22,51 @@ def establish(ws, actor_id, road, npc, event):
     aid["condition"] = condition
 
 
+def doing(need):
+    return roads.R["aid_doing"].format(need=need)
+
+
+def held_doings(ws, actor_id, place):
+    """(c210) The holder of every pending road need at `place`, with the need as their doing: a fact of the person, so shared by every
+    character who sees them. `actor_id`'s own record is the live one and always wins; the others' are as saved, read only on shared
+    travel."""
+    if not roads.is_stop(ws.world, place):
+        return {}
+    states = {actor_id: ws.player_of(actor_id)}
+    from scenes import shared_road
+    if shared_road.active(ws):
+        for state in ws.store.characters():
+            states.setdefault(state.character.id, state)
+    out = {}
+    for state in states.values():
+        road = state.road or {}
+        aid = road.get("aid") or {}
+        if aid and road.get("id") == place and state.location == place and not aid.get("helped"):
+            out[aid["who"]] = doing(aid["need"])
+    return out
+
+
+def hold_doing(ws, actor_id, npc, aid):
+    """(c210) The road gives its holder the pending need as their doing, saved on the person."""
+    npc.activity = doing(aid["need"])
+    ws.store.save_npc(npc)
+
+
+def release_doing(ws, actor_id, aid):
+    """(c210) Settled or left behind, the holder takes up an ordinary doing again, unless another pending need still holds them."""
+    from engine import doings
+    place = ws.player_of(actor_id).location
+    npc = next((n for n in ws.present if n.id == aid["who"]), None)
+    if npc is None and ws.store.npc_exists(aid["who"]):
+        npc = ws.store.load_npc(aid["who"])
+    if npc is None or npc.activity != doing(aid["need"]) or npc.id in held_doings(ws, actor_id, place):
+        return
+    kind = ws.world.places[npc.location].type if npc.location in ws.world.places else ""
+    taken = {n.activity for n in ws.present if n.id != npc.id}
+    npc.activity = doings.doing_for(npc, ws.store.meta.seed, ws.minutes, taken, place_type=kind)
+    ws.store.save_npc(npc)
+
+
 def option(ws, actor_id):
     """The ordinary reader and narrator share the visible stop and recipient, including after reopen."""
     player = ws.player_of(actor_id)

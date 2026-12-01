@@ -724,9 +724,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.partner = fresh_copy
         if not assign:
             return
-        from engine import doings, moments                                                    # (f348) what each of them is doing now: the engine's
+        from engine import doings, moments, road_rescue                                       # (f348) what each of them is doing now: the engine's
         self._doing_changes = doings.assign(self.store, self.present, self.minutes, moments.active(self.store, self.player.location, self.minutes) or street,
-                                            visiting=self._routine_here, place_type=self.place.type if self.player.location in self.world.places else "")
+                                            visiting=self._routine_here, place_type=self.place.type if self.player.location in self.world.places else "",
+                                            held=road_rescue.held_doings(self, self.acting, state.location))
 
     def take_up_acts(self, text: str) -> None:
         """(f596) The oldest act this character left waiting for its ruling, ruled on before the new line is read, in an operation of its

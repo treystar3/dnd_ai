@@ -66,16 +66,18 @@ def _state(*parts) -> str:
 def targets_for(ws, actor_id: str) -> Targets:
     """Everything an act of this character here can name: the people present, the parts of the place, the things lying here and the
     things they carry, the roads out, and each live situation whose trouble is here with its parts."""
-    from engine import features, objects, presence, pulse, roads, situation_parts
+    from engine import features, objects, presence, pulse, road_rescue, roads, situation_parts
     store, world = ws.store, ws.world
     mine = ws.player_of(actor_id)
     place = mine.location
     out: list[Target] = []
     codes: dict[str, str] = {}
+    held = road_rescue.held_doings(ws, actor_id, place)
     for i, n in enumerate(presence.people_for(ws, actor_id), 1):
         label, role = n.label(actor_id), n.role.replace("_", " ")
         codes[n.id] = f"p{i}"
-        out.append(Target(f"p{i}", "person", n.id, f"{label}{'' if role in label else f' ({role})'}, here", state=_state(n.location)))
+        now = f"; right now: {held[n.id]}" if n.id in held else ""      # (c210) a doing a situation holds says who it is about
+        out.append(Target(f"p{i}", "person", n.id, f"{label}{'' if role in label else f' ({role})'}, here{now}", state=_state(n.location)))
     for i, m in enumerate(getattr(mine, "party", None) or [], 1):          # the character's own companions
         if not presence.hire_here(mine, m, assisting=True):
             continue

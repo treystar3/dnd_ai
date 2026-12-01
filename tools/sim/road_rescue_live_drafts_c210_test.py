@@ -41,6 +41,9 @@ EXPECT = {
     "no_condition": dict(fix="fix3", now=True, what="conditions c1_shoulder retry: ruling offered no condition, need stays"),
     "grateful_both": dict(fix="fix4", now=("The traveler still needs help", "is grateful now"),
                           what="conditions c1_shoulder retry: narrate brief says both, lists the traveler as a second person"),
+    # Fix 2b (c210): the holder's stored doing is the need while it is pending, in the people list and the ruling's TARGETS row.
+    "holder_doing": dict(fix="fix2b", now=True, what="every narrate prompt at the stop, both arms: the holder's doing is the pending need"),
+    "targets_doing": dict(fix="fix2b", now=True, what="conditions c1_shoulder retry: the ruling's TARGETS row for the holder carries the need"),
     # Dropped with fix 2a: "grateful_native" (native c1_shoulder retry) and "stood_any_look" (its Look). Both read turns that no
     # longer replay (see FAITHFUL); the live drafts in the fixture stay the failing cases for fix 4.
 }
@@ -205,7 +208,7 @@ def verify(done):
     check(people == EXPECT["second_person"]["now"] and "the nenn_locke" not in narrated,
           f"{EXPECT['second_person']['fix']}: native c1_shoulder attempt leaves one person at the stop: {people}")
     ruling_prompt = calls(first, "act_ruling")[0]
-    code = re.search(r"^  (p\d+) the merchant, here$", ruling_prompt, re.M)
+    code = re.search(r"^  (p\d+) the merchant, here(?:; right now: .*)?$", ruling_prompt, re.M)
     check(bool(code) and EXPECT["holder_raw"]["now"].format(code=code and code[1]) in ruling_prompt
           and "Holder: nenn_locke" not in ruling_prompt,
           f"{EXPECT['holder_raw']['fix']}: the ruling names the holder by code and label, never the raw id")
@@ -242,6 +245,29 @@ def verify(done):
     check(both and all(w in both[0] for w in EXPECT["grateful_both"]["now"])
           and "  - the traveler:" in block(both[0], "PEOPLE HERE:\n", "\nWHO IS WHO"),
           f"{EXPECT['grateful_both']['fix']}: conditions retry narrate brief says both and lists the traveler")
+
+    held = roads.R["aid_doing"]
+    for (arm, wording), ph in sorted(done.items()):
+        for phase, turn in ph.items():
+            if (arm, wording, phase) not in FAITHFUL:
+                continue
+            aid = turn["aid"]
+            doing = f"Right now: {held.format(need=aid['need'])}"
+            for i, prompt in enumerate(calls(turn, "narrate")):
+                people = block(prompt, "PEOPLE HERE:\n", "\nWHO IS WHO").splitlines()
+                line = next((x for x in people if x.startswith(f"  - {aid['name']}:")), "")
+                if aid.get("helped"):
+                    shows = bool(line) and doing not in line
+                    what = "given back an ordinary doing once helped"
+                else:
+                    shows = line.endswith(doing) and "writing in a small book" not in line
+                    what = "shows the pending need as the holder's doing"
+                check(EXPECT["holder_doing"]["now"] == shows,
+                      f"{EXPECT['holder_doing']['fix']}: {arm} {wording} {phase} narrate {i}: {what}: {line.strip()!r}")
+    rows = [line for p in calls(retry, "act_ruling") for line in p.splitlines()
+            if re.fullmatch(r"  p\d+ the merchant, here; right now: .*", line)]
+    check(EXPECT["targets_doing"]["now"] == (len(rows) == 1 and rows[0].endswith(held.format(need=retry["aid"]["need"]))),
+          f"{EXPECT['targets_doing']['fix']}: conditions c1_shoulder retry: the ruling's TARGETS row for the holder carries the need: {rows}")
 
 
 if __name__ == "__main__":
