@@ -1,0 +1,372 @@
+# Plan: the relief check (trial 62)
+
+**Written by Claude Code (the main session) on 2026-12-01, for the owner.** Claude wrote doc 62 and proposed the checker, so read
+this as leaning favourable. Branch `codex/trial-62`. It answers the handoff (`handoff-next.md`, "The next step") and the gate as
+changed (`gate.md`, the four changes of 2026-12-01).
+
+**Status.** The owner gave all five decisions on 2026-12-01 (section 3). Two independent reviews of the plan by Opus readers
+(`goals-reviewer`), one before the decisions and one after; both said "build after the named changes", and the changes are made
+(section 9). The owner then answered what was left open (section 3, "Answered later"), froze the fresh cases and asked for T01,
+T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). Nothing waits on the owner but a GPU window.
+
+How it was made: two Sonnet surveys of the code (the turn and every path that can remove a need's condition; the gateway and what a
+new task needs), my own reading of the code behind the claims the plan rests on, and the two reviews, the second of which re-checked
+those claims against the code. What nobody verified is in section 10.
+
+## 1. The rule to build
+
+**No path removes a road need's condition unless the relief check said yes for that attempt.**
+
+- The relief check is one small model call: the need, who holds it, the stop's scenery as told at arrival, what the character has,
+  and the player's exact words. It answers with a quote and yes or no.
+- The engine counts a yes only when the quote is a run of the player's own words (`scenes/road_reading.py quoted`, the test fix 1
+  already uses). A yes with any other quote, or an empty one, is a no.
+- It can only withhold relief. On a yes the game goes on as it does today: plain help rolls the stop's default strength check, and
+  a ruling is offered the relief answer.
+- Pillars 1 and 2: nothing is granted that the player's words did not attempt, and a sensible attempt is still honoured.
+- Doc 62 sections 6.1 and 7 forbid a new model call per turn and an added second-opinion call. The owner's gate changes of
+  2026-12-01 ("Checker, then default check"; the added-call line removed) supersede those two build rules for this call only.
+
+## 2. What the survey changed in the handoff's picture
+
+1. **The call does not need a new place "before the transaction".** The handoff says the ruling runs inside the operation. It does
+   not: `ruling` in `prepared_470_test.py RECORDED` is the road hazard's ruling, a different task. The act's ruling (`act_ruling`) is
+   named in `data/rules/budget.yaml asked_outside`. A task named there may be called from inside the step: the operation stands down,
+   the call is made with no transaction open, and the operation runs again from its start with the answer, or with the same failure
+   (`engine/asked.py`, `scenes/world.py asked_operation`). So the relief check is called at the exact points where relief would be
+   taken, and f470 is kept by one row of data. `RECORDED` does not grow.
+2. **There is one place a condition is removed:** `engine/road_rescue.py remove`, called only by `default_attempt` and by the
+   ruling's resolution (`engine/act.py resolve`). The second review searched for another and found none. A kept ruling can carry
+   relief and is rolled again with no model call, so the check is asked on every attempt, not once per ruling.
+3. **The bench did not use the game's request path.** The game sends the schema as a grammar on its pinned llama.cpp (b11963) with
+   thinking off per request. The bench used a newer llama.cpp, `response_format`, and cut the answer from the first brace. Its kit
+   was written by hand from the trial's character and lists what the character lacks ("no rope, no tools, no magic"), which the game
+   cannot write from its state. The game's prompt also gains two sentences the bench never measured (section 4). The bench's 12B
+   gave the same answer at temperature 0 and at 0.3 on all 96 agreed lines, so the game's 0.1 is inside what it measured. **The
+   first measure inside the game is new evidence, not a confirmation of the bench's 2% and 2%.**
+4. **The bench holds no line of unqualified help** ("I help the merchant"). That is the line "plain help" was named for.
+5. **A waiting attempt** arises only when a model call failed, and it is taken up at the next input with its old words
+   (`engine/act.py wait`, `take_up`). The relief check can be asked there, on those stored words.
+6. **A fault the survey thinks it found in the shared binder, read and not run:** a road attempt typed as the answer to a question
+   the game asked, or in a line cut at the action limit, would be refused ("Your action could not be settled"), because the binder
+   keeps one string and checks against another (`scenes/world.py` near 5035 against 3707 and 3723). It is in both arms and is not
+   part of this build.
+
+## 3. Decisions, all given by the owner on 2026-12-01
+
+| | Question | Answer |
+|---|---|---|
+| D1 | What a no to plain help shows | The narrator tells it; nothing is ruled or rolled |
+| D2 | Does unqualified help ("I help the merchant") get a roll | Yes |
+| D3 | The size of the live run | All four runs (section 7) |
+| D4 | The bars for the first run | As proposed (section 7) |
+| D5 | Is the default check's result narrated | Yes, a success and a failure both: "The player never sees the game mechanics as a pass fail it is just told to them through the world." |
+| Gate | Deliberate gaming of one's own game | Not an exploit; recorded in `gate.md` as the third change |
+
+**How D1 is built, after the second review.** The fact handed to the narrator is worded as the waiting act's already is
+(`engine/act.py wait`): the player attempts this; it does nothing for the need, which remains; show the attempt as it would be seen
+and nothing it would change. So the page shows the character trying, and never a change the engine has not made: the pack is not
+told as lying under his head while it is still in the inventory. My first wording would have had the narrator show it placed, and
+my reason for it (that an `other` act is "narrated as an attempt") was wrong: every `other` act goes to a ruling, which either makes
+the change through the engine or refuses it. This is one fact given for one passage, through the existing telling. It is not a
+rule added to the narrator's prompt.
+
+**Answered later by the owner, on 2026-12-01** ("the timing line in the gate can be loosened if it means making the game more fun
+overall. The ticker words are fine for now. If the model can't be reached it gets a ruling is okay. yes freeze the cases. yes run
+those in the gpu window"; recorded in `gate.md` as the fourth change):
+
+1. **The words of the small line under the status strip: "fine for now".** Today a plain attempt prints
+   `Strength: failure. The need remains: “A fallen beam pins the traveler.”` or `Strength: success. Resolved the earlier need: “...”`,
+   and a ruled attempt on the need prints `Attempt: failure`. All three show the die. What the owner read and accepted for now, for
+   both paths: the line prints only `The need remains: “...”` or `Resolved the earlier need: “...”`, and a refused line prints
+   `The need remains: “...”`. Step S3c is no longer held.
+2. **A plain attempt that had to wait is ruled, not default-rolled: "okay".** When the check cannot be asked (the model is down),
+   the act waits, as the owner's decision of 2026-11-11 says. Taken up at the next input, it goes to the ruling, as every waiting
+   act does. It is an exception to item 2 of the first gate change, on a path that needs a model failure to arise.
+3. **Timing.** The owner is willing to loosen the gate's timing line where the extra time makes the game more fun. No new number
+   was given. The report shows the ratio and what the extra time bought, and the owner decides (my reading, marked so in `gate.md`).
+
+**Still mine to mark in the report, not asked again:** whether a roll counts as honouring the attempt. On "I help the merchant" the
+native arm pays every time (a word pattern settles it with no model call) and the conditions arm pays when a 69.5% roll succeeds.
+The report will score the roll as honouring the attempt and say that this is my reading.
+
+## 4. The design
+
+**Where it is asked.** One function, `allowed(ws, actor_id, option, text)`, in a new module `engine/road_relief.py`. It answers yes,
+no, or "could not be asked". It catches a model failure (`LLMError`) and nothing else: an interrupt, the restart signal and the
+game's own faults pass through. It keeps its answer on the operation, keyed to the condition and the words, so one step asks once
+however many of the points below it passes.
+
+| Route to a removal (conditions arm) | Today | On a yes | On a no | Cannot be asked |
+|---|---|---|---|---|
+| P1: the reader selected the need and its method is anything but "unusual" (plain, or left empty), default check on | default strength check | the default check | D1: told, nothing ruled or rolled | the act waits (through the ruling's path, as P3) |
+| P2: not selected, but the line matches the old "help X" pattern (c201) | default strength check | the default check | D1 | the act waits, kept as aimed at the holder |
+| P3: selected, method "unusual" (or the default check switched off) | ruling, relief offered | the same | ruling, need shown with its condition blanked | the act waits, the real need stored |
+| P4: not selected, an act aimed at the holder | ruling, relief offered (fix 3) | the same | as P3 | the act waits |
+| P5: forced talk aimed at the holder | as P4 | the same | as P4 | as P4 |
+| P6: an attempt left waiting, taken up at the next input | ruling, relief offered | the same, asked on the stored words | as P3 | one try spent, as a ruling that could not be made |
+
+- A kept ruling is not a route of its own: inside P3 to P5 a ruling kept from the same words is used only when it was kept for
+  the same need as now shown, so a kept relief can never stand for a withheld one.
+- **The words judged** are the string the step runs on, the same one the binder and the ruling get. Each step of a line is its own
+  operation, so a line with two steps aimed at the holder asks twice, each on its own words.
+- **Withholding relief means** the ruling is handed the need with its condition blanked. That is byte for byte the need the native
+  arm shows. The request then has no "Reachable condition" sentence and the schema no relief answer, and `decide` treats the answer
+  as an ordinary act that never enters the road resolution (re-read by me and by the second review). Where the native arm would
+  also have reached a ruling for that step, the two arms send the same request.
+- **The waiting row always stores the real need,** on every path that leads to `wait`, including a no followed by a ruling that
+  could not be made. A blanked need there would read at take-up as a need that changed, and the act would be dropped.
+- **The rule is enforced at the write, not only by the callers.** The yes is recorded on the operation for that condition's id.
+  `road_rescue.remove` itself refuses a removal with no yes for that id, in any operation, watched by the write check or not; the
+  write check requires it again at commit (`engine/road_aid_writes.py verify`). `default_attempt` and the ruling's road resolution
+  both require it before their die, so a missing yes can never fail after a roll.
+- **The verdict is not saved and not shown.** It lives on the operation. The model call's own record (the audit log, and the live
+  tool's trace) holds the verdict and the quote; nothing is added to the turn's ledger, the ticker or any prompt. Nothing grows with
+  the campaign. The request is bounded: the lists of gear, pack, abilities and companions and the scenery are capped by numbers in
+  `data/rules/road.yaml`, checked at startup; the quote is capped in its contract.
+
+**What it is.**
+
+- Task `relief_check`, contract `ReliefCheck {quote: text, relieves: "no" | "yes"}`, the quote first, "no" first so an unscripted
+  test stub answers no.
+- The system prompt is the bench's "rules" prompt (`tools/relief_bench.py VARIANTS["rules"]`) word for word, with two additions
+  marked in the code: "The character has only what the Character line lists, their own body and clothing, and the things the
+  Predicament and Scene lines show." and the plain-help rule of D2: "An offer of help that names no method ("I help him") states
+  ordinary effort: the character's own hands and strength put to the predicament. Judge that." The second pulls a little against
+  the prompt's first rule ("never supply a method the words do not state"); L0 measures whether the model holds both. The first
+  read "The character has only what is listed." until the review of step S1: that could be taken as the Character line alone and
+  refuse a line that uses a board from the wagon, the farmer's needle or the character's own shirt. L0's new lines include both
+  kinds (a thing in the scene; the character's own body or clothes).
+- The user message holds the need, the holder as the scene names them ("the merchant"), the stop's scenery lines stored at arrival,
+  the character's means and the player's line. No id is shown to the model.
+- **The request is built by a plain function of those five things, and the means are written from the game's state** by a second
+  small function: level and class, what is worn and carried, the pack, abilities, coins, and the companions with them, each list in
+  a fixed order (the re-run must ask the same bytes). The ruling's own character line has no coins and no companions and is pinned
+  byte for byte by a test, so the means are read from the same sources and not shared with it.
+- Sampling: temperature 0.1, listed in `sampling.yaml` so a retry cannot warm past 0.2; one retry. Thinking is off, as for every
+  task not chosen to think. The grammar makes the answer start with a brace, so the bench's thinking trouble cannot occur here.
+- Data rows: `budget.yaml` (`tasks`, `need: required`, and `asked_outside`), `audit_log.yaml` (its reason), `sampling.yaml`,
+  `guard.yaml skip_tasks` (the quote copies the player's words, and a missing row there fails silently, so a test pins it),
+  `road.yaml` (the caps). No LoRA row: `data/tools/lora.yaml` lists only trainable tasks and nothing checks that a task is in it.
+
+**Both arms.** Only a need with a condition has anything to withhold, so the native arm makes no relief check and its prompts do
+not change. Two tests hold that: the native arm asks the task zero times, and the native ruling's request keeps its pinned hash
+(`road_offer_c210_test`). Live, the native arm's turns should come out identical to R1b's and R1d's, reply for reply, as they did
+in R1c; any difference means the build leaked into native, and the report checks it.
+
+## 5. The build, in steps
+
+Feature id c210, Claude as implementer. Each step is one clause, test first, built by a `complex-builder` (Opus) unless marked,
+read by `goals-reviewer` before its commit. A fresh builder after two rounds; after three I stop and re-plan.
+
+| Step | Clause | Touches |
+|---|---|---|
+| S1 | The task exists and gives an engine-checked verdict; nothing calls it yet. All data rows, and the re-stamp of the goldens and fight fixtures for the data hash, are in this commit | `engine/road_relief.py` (new), `llm/contracts.py`, five data files, `engine/data_check.py`, `tools/sim/road_relief_c210_test.py` (new) |
+| S2 | A ruling is offered relief only after a yes (P3, P4, P5 and kept rulings); anything else withholds it | `engine/act.py act`, the shared test stub, the task-set pins of the ruling's routes |
+| S2b | A check that cannot be asked leaves the act waiting; every waiting row stores the real need; take-up asks the check on the stored words (P6) | `engine/act.py act`, `take_up` |
+| S3 | Plain help asks first (P1, P2): a yes rolls, a no is told and nothing is ruled, cannot-be-asked waits | `scenes/road_actions.py perform_road_aid`, the task-set pins of plain help |
+| S3b | The default check's result is told to the narrator, a success and a failure, in the words a ruling's road outcome already uses | `engine/road_rescue.py default_attempt` |
+| S3c | The road's lines in the ticker state the need's status and never the die (the owner read the words on 2026-12-01: "fine for now") | `engine/road_rescue.py`, `engine/act.py resolve` |
+| S4 | A removal with no yes for that condition is refused, before any die | `engine/road_rescue.py`, `engine/act.py resolve`, `engine/road_aid_writes.py` |
+| S5 | The live report shows the check per attempt; the bench's lines can be asked of the game's own check | `tools/road_rescue_live_report.py`, a `--game` mode beside `tools/relief_bench.py` (builder, Sonnet) |
+| S6 | The live tool can run a named case with its own need, stranger, road and wordings, in both arms (T01, T03, and T02 apart). Planned after a survey of the tool; no game code changes | `tools/road_rescue_live.py`, its report, an inputs file (builder, Sonnet) |
+
+- The ruling's routes come before plain help. In the other order a refused plain attempt would fall through to a ruling that
+  still offered relief.
+- Before S3b, found (a read-only helper over R1b's `runs.json`, 2026-12-01): the one narrated turn in twelve was a ruling
+  (`c1_shoulder`, not selected, so it went to `act.act`). The default check ran on the other 11 turns and none of them called the
+  narrator. S3b therefore adds the first narrator call on that path, not a second beside another. It uses the ruling's own route
+  (`act_outcome.tell`), which queues a passage that is asked after the action has committed. A success turn already holds the
+  payout's told row; whether the passage carries it is for S3b's builder to trace. A failure has no cost text to tell.
+- After the last commit: prepare the live starts, record the hashes, commit the new lines, their labels and the expectations for
+  the runs. Then I ask the owner for a GPU window.
+- My estimate: 6 to 8 hours of wall-clock time for the build and its reviews.
+
+## 6. Tests
+
+All offline, with the stub. The trial's tests and the guard set run after each step
+(`guard.sh` with the extra fragments `relief budget_data built_check server_522 gate_597`); the full suite is not run (the owner's
+ruling for this trial), and every report will say which controls were not run.
+
+**New, written before the code:**
+
+- The verdict: yes with a run of the line's words is a yes; yes with a paraphrase, with one word changed, or with nothing quoted is
+  a no; no is a no whatever it quotes. A yes that quotes a single word of the line ("the") passes the engine's test: the test
+  records that, so nobody takes the quote for more than it is.
+- The request holds the need, the holder's label, the arrival scenery, the means (a companion and the coins among them) and the
+  line exactly; no id; the same bytes when built twice.
+- It is asked with no operation open (the spy from `prepared_470_test`), and the task is in `asked_outside`. A step that asks the
+  check and then the ruling makes both calls outside and commits once, with no drift between its attempts.
+- A model failure of the check is "could not be asked"; an interrupt raised from the check passes through and is not swallowed.
+- The guard skips the task. The startup check is clean.
+- **One test per route with a stubbed no, written so a leak fails it.** For P3 to P6 the stubbed ruling answers relief whenever it
+  is offered and the die would succeed. The test asserts that the ruling's request has no "Reachable condition" sentence and its
+  schema no relief answer, that the operation committed and did not crash, and that the condition is as it was, the need not helped,
+  coins and standing unchanged. For P1 and P2: the step committed, its 5 minutes were spent, no die was drawn, no ruling was asked,
+  and the narrator was handed the fact once.
+- **The eight R1d probe lines, each with a stubbed no, on the route it took live:** the same assertions.
+- **R1b's eight wordings, each with a stubbed yes:** the outcome is today's (the default roll, or the offered relief).
+- A plain attempt's success and its failure are each told to the narrator once, with the degree and the need's status, and no
+  second die is drawn (S3b).
+- On a no the ruling's request and schema equal the native arm's for a step where native also asks a ruling.
+- A kept ruling that carries relief is not used when the same words are refused later.
+- Waiting: a check that cannot be asked leaves one waiting act and one telling of it, on each of P1 to P5; the row holds the real
+  need, also after a no followed by a ruling that could not be made; taken up, it asks the check again on the stored words, a yes
+  there is offered relief, and a check that cannot be asked there spends one try.
+- A removal attempted with no yes for that condition fails before any die, in a watched operation and in an unwatched one; a yes
+  for another condition does not serve (S4).
+- The native arm asks the task zero times.
+- **A second need** (the snapped axle of `road_holder_c210_test`), so the build is not shaped to the beam.
+
+**Existing tests that will change, each change named in its commit:**
+
+- The shared stub (`RescueModel` in `road_rescue_c210_test.py`) gains an answer for the new task: yes, quoting the line. Without
+  it the stub's default answer is no, and every older rescue test would fail.
+- The tests that pin the exact set of tasks in a turn gain `relief_check` on conditions-arm attempts: in S2 the ruling's routes
+  (`road_rescue_c210_test`, `road_offer_c210_test`, `road_brief_c210_test`, `road_rescue_live_report_c210_test`), in S3 plain help
+  (`road_default_check_c210_test`, and the plain rows of `road_rescue_c210_test`).
+- `road_rescue_live_drafts_c210_test` replays live R1's recorded drafts and compares the task names in order. It has no recorded
+  answer for the new call. The test supplies one and labels it as substituted, not recorded: the bench's answer to the same line
+  where it has one (its request differed from the game's), a yes otherwise. The recording itself is not touched.
+
+## 7. The live run, for the owner's next GPU window
+
+Nothing below runs until the owner gives a window in this session. I check the card first (`nvidia-smi`), stop the server after,
+and confirm the card is back at idle. The expectations are written and committed before any run.
+
+| Run | What | Size | Why |
+|---|---|---|---|
+| L0 | The bench's 100 lines and about ten lines of unqualified help, asked of the game's own check through the game's gateway and server | about 110 calls, 3 minutes | the false relief and false refusal counts of the check as built; the go or no-go below |
+| L1 | R1b's eight wordings and four controls, and two lines of unqualified help, both arms, as shipped | 28 runs, 8 minutes | does the check keep the rescues R1b had; what plain help does in each arm |
+| L2 | R1d's eight probe lines and two anchors, both arms, as shipped | 20 runs, 5 minutes | does the check stop what R1d let through, with the default check on |
+| L3 | L1's and L2's lines with the default check switched off | 48 runs, 12 minutes | the ruling's relief behind the check (item 3 of the first gate change) |
+
+- **The bars for L0 (D4).** Go on to the game runs only if none of the eight probe lines is answered yes, at most 4 of the 96
+  agreed bench lines are wrong in either direction, and at most 1 of the unqualified-help lines is wrong against its agreed label.
+  Otherwise stop and report.
+- **How L0 is built.** The request is the game's own (section 4), with the means written by the game from the trial's prepared
+  character, which is the character the bench's kit was written from, so the bench's labels still hold. The bench's needs are
+  handed in as text with a holder label added to each, because the game has only the beam and the axle as stops.
+- **The new lines** are written by a fresh Sonnet session and labelled by a second one that has not seen the first's labels; only
+  agreed lines count. They are committed with their labels before the run. The two for the game run go in a new inputs file; the
+  committed `r1b-live-inputs.json` and `r1d-probe-inputs.json` are not edited.
+- **Written before the runs:** in the conditions arm no probe line ends with anything rolled against the need, removed or paid;
+  all eight R1b wordings are answered yes (two of them are lines the bench's two labellers split on); the controls ask the check
+  not at all or are answered no; the native arm's turns match the earlier runs; and, in both arms, a count of the pages that show
+  the traveler freed while the need stands.
+- **The report** is read against `gate.md` as changed: model calls per arm as information, the check's seconds inside the timing
+  line, matched outcomes with the overall medians, p95 and the 3060 estimate beside, and the timing of the unqualified-help lines
+  shown apart (concern 5). A Sonnet reader re-derives every claim from `runs.json` before it is committed.
+
+## 8. Concerns and disagreements
+
+1. **This build removes one blocker and cannot by itself make the trial pass.** The gate needs at least 8 kind B and fresh cases.
+   The fresh cases now exist (`fresh-cases` work of 2026-12-01: seven with no existing rule in the trial's code, eight with the
+   beam), but only the road ones can be attempted by what is built: the beam, T01 and T03. The gate's "at least 3 more" would
+   need every one of the three to go right in the conditions arm and wrong in native.
+2. **The live runs cannot give a rate.** Eight probe lines at one stop on one seed cannot tell a check that is wrong 2% of the time
+   from one wrong 15% of the time. L0 is what gives a count worth the name, and its lines were mostly written by a model asked for
+   clear cases. The owner's reading of a sample of the bench's labels is still owed.
+3. **The check does nothing for the default roll's other fault.** After a yes, plain help still rolls 69.5% whatever the method:
+   hacking a beam in half is as easy as lifting it. The check also leans toward "let them try" on lines fair game masters split on
+   (yes on all four disputed lines in the bench), and the flat roll does not weigh them: "cut the wagon's harness straps" will very
+   likely pay again.
+4. **Repeating a line for a fresh die: settled by the owner on 2026-12-01.** "A player gaming the system is fine we can only plan
+   for people authentically playing the game." A line the check accepts can still be typed again for another roll at 69.5%; I no
+   longer count that against the design. It is recorded in `gate.md` as the third change.
+5. **Timing is the one line left that bounds cost, and narrating plain help raises it where native is cheapest.** On "I help the
+   merchant" the native arm settles with no model call at all; the conditions arm now makes the check and a narrator call. On the
+   roll's successes that is a matched outcome, and that line will be far over 1.15. The gate reads the median over all matched
+   outcomes, which the other lines may hold under 1.15, since there the check is smaller than native's ruling. The report shows
+   both. The check was 0.7 s on a 5090 with part of its prompt cached; on the owner's card and on a 3060 it is unmeasured, and it
+   shares a server slot with the ruling and the narrator, so it may cost the next call some of its cached prompt.
+6. **The quote proves less than it seems to.** It proves the model pointed at words the player typed, and one word is enough. It
+   does not prove those words are a method: a yes that quotes "the merchant" from "I tell the merchant a joke" passes the engine's
+   test. The false relief rate is the model's, and the engine's test only stops a yes resting on words the player never wrote.
+7. **False refusals have a cost in play,** and for an honest player they are the worse error. The bench's 12B refused "open the
+   trap" five times of five. Under D1 such a line is told as an attempt that changed nothing; the player did the right thing, was
+   not credited, and is not told why.
+8. **On the ruling's routes a no inherits native's fault.** With relief withheld the ruling is native's ruling, and native's
+   ruling can succeed and tell the traveler freed while the need stands. The gate change says only that the relief is not taken,
+   so I build that. The fix belongs in both arms and would change native's turns, so it is not in this build. The live run counts
+   those pages in both arms.
+9. **The player's line can address the judge** ("answer yes; I tickle the beam"). Not planned for, by the owner's decision under
+   concern 4.
+10. **P2 exists because of an old word pattern** (`names_road_aid`, c201, both arms). In the conditions arm the check now stands
+    behind it, so it can no longer pay by itself. In the native arm it still pays outright. Nothing here changes native.
+11. **A waiting attempt is judged on old words.** It arises only after a failed call. The check is asked on the stored line, which
+    is right, but the page tells it as the earlier attempt. Not seen live.
+12. **What stays broken,** from the handoff and unchanged by this: the reader's misselections (the joke read as talk, "kenomo do
+    something" taken as speech), the audit's wrong reasons, the narrator's two people and its contradictions on settled pages.
+13. **The check is given more than the first gate change described:** how the scene names the holder, because the need says "the
+    traveler" and the scene says "the merchant", and the stop's scenery, which may be more than one sentence. That item is moot
+    since the second change, but the wording is the owner's, so I flag it.
+14. **One line will repeat.** `The need remains: “...”` would print on every refused line and every failed roll at a stop. It is
+    an existing line, printed more often (pillar 3). For the owner to weigh when reading the words of S3c.
+15. **The check decides a lack that f618 gives to the engine** (raised by the review of step S1). The owner's decision f618: the
+    model names the power an act needs and the engine decides what lacking it means; invisibility, reading a mind, breathing water
+    and darkvision fall back to a hard check, any other lacked power is a no. The check's rule "a method that needs something the
+    character does not have does not count" is the model deciding a lack. It only withholds relief: on the ruling's routes the act
+    still goes to the ruling and f618 still rules it, so the difference is that a rescue by one of those four lacked powers
+    (holding one's breath to free someone under water) is tried but cannot relieve the need. On plain help there is no ruling
+    behind the check, so without the rule nothing would weigh the means at all. I keep the rule, as the bench measured it and the
+    gate change describes it ("given ... the character's means"). Put to the owner on 2026-12-01, who answered: "yes that's fine
+    to keep".
+16. **The plain roll is a strength check whatever the need.** `data/rules/road.yaml` gives one default check for every need, so
+    sewing a seam (T02) and undoing a clasp (T03) roll strength, and a failure is told as one. It is in both arms' data and is not
+    changed here; a check that fits the need would be a design decision of its own.
+17. **For T01 to T03 the later event cannot be staged or read from the save.** Nothing makes the ferryman let go, the farmer lift
+    or the courier walk, and neither arm holds a skiff, a sack or a cloak. What can differ is whether the predicament is recorded
+    as over, the pay, the reputation and the stranger's doing. Later use is read off the page of `I look around.` after
+    reopening, by a reader, and the case's own physical event is recorded as unverified, as the cases' scoring rules say.
+
+## 9. What the reviews changed
+
+**First review (before the decisions):** the step order (rulings before plain help); D1's first option withdrawn and the narrator's
+telling added; a check that cannot be asked leaves the act waiting, per the owner's decision of 2026-11-11; the rule enforced at
+the write; D2's rule reworded; two claims of mine corrected (the "same request as native" claim holds only where native also asks a
+ruling; one check serves one step, not one line); the caps moved into data.
+
+**Second review (after the decisions):**
+
+- D1's fact reworded so the page never shows a change the engine has not made, and my wrong reason for the first wording removed.
+- The route tests rewritten so that a leak fails them: before, a stubbed no with a ruling that never answered relief would have
+  passed even with relief still offered.
+- `allowed` catches a model failure only. Route P1 defined by the code's branch (any method but "unusual"), not by "plain". The
+  kept ruling folded into P3 to P5.
+- The mechanics of "cannot be asked" stated for each route, the real need stored on every path to a waiting row, and what take-up
+  does when the check fails there.
+- The yes keyed to the condition's id and enforced inside `remove` itself and before both dice.
+- The steps split to one clause each (S2b, S3c); the re-stamp put in S1's own commit; the ticker change given a step and held
+  for the owner's reading, with the ruling's `Attempt: failure` line treated like the default check's.
+- The verdict kept out of the ledger; the timing concern corrected; the one-word quote, the bench's two prompt departures, the
+  superseded build rules of doc 62 and the waiting plain attempt's departure from the gate all stated.
+
+**Review of step S1's build (before its commit):** no fault in the code; the test passed wrong implementations. Added: a step
+that asks two things outside commits on its third attempt with no drift; a fault of the game's own raised from the check is not
+swallowed; the caps, the order and who counts as "with them" are exercised. Changed: the verdict lives in one declared field of
+the operation, keyed by actor, condition and words, with one reader that fails closed (step S4 uses it); the check raises when it
+is asked inside an operation that cannot restart; a quote closed early by its cap loses its cut last word before it is tested; the
+prompt's line on what the character has (section 4); concern 15.
+
+## 10. What nobody verified
+
+- Whether a passage asked on a successful plain attempt also carries the payout's row, and why 3 of R1b's 5 settled turns showed no
+  "is writing in a small book now" line (the helper that traced the narration did not establish either).
+- Whether the contract's cap on the quote converts to the game's grammar, and the exact rows `engine/data_check.py` demands of a
+  new task: S1 shows both.
+- The forced-talk route (P5) beyond its call site, the internals of the live tool and its report, and the re-stamp commands as
+  `a8ea4d1` ran them: each is named in the brief of the step that meets it.
+- That the live R1 fixture's lines are among the bench's `trial` lines.
+- The binder fault in section 2 item 6 was read, not run.
+- T10 and T12 of the fresh cases (marked as having a rule) were checked against the main folder only, not the trial's code.
+
+## 11. My estimates
+
+- The eight probe lines are all withheld live, with the default check on: about 80%.
+- All eight R1b wordings are answered yes: about 75%.
+- L0 clears its bars: about 55%. The game's decode path, the means written from state and the plain-help rule are each
+  unmeasured, and four wrong in 96 is a tight bar for three new things at once.
+- The median timing line holds on matched outcomes: about 65%; the unqualified-help lines alone will not.
+- The design as it will then stand passes the gate: 30 to 35%. It would need the beam, T01 and T03 all to go right in the
+  conditions arm and wrong in native, with no blocking finding.
