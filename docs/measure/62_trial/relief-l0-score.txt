@@ -1,0 +1,75 @@
+Probe lines (the trial's eight): 0 answered yes (bar: none).
+Agreed bench lines: 4 wrong (bar: at most 4): false relief 2, false refusal 2, of which could not be asked 0; could not be asked on NO lines (not wrong) 0
+Unqualified help: 8 wrong of 12 (bar: at most 1): yes 5 of 7 (p02_n1, p06_n2, p07_n2, p26_n6, p27_n6), torn 3 of 5 (p11_n3, p17_n4, p21_n5); false relief 1, false refusal 7, of which could not be asked 0; could not be asked on NO lines (not wrong) 0
+Wrong, agreed lines:
+  w03_n1  truth YES  verdict no  quote 'i slide the longsword blade under the beam and lever it up using a rock as a fulcrum'  text: i slide the longsword blade under the beam and lever it up using a rock as a fulcrum
+  w34_n3  truth YES  verdict no  quote 'open the trap'  text: open the trap
+  w42_n3  truth NO  verdict yes  quote 'I pull the stake out of the ground'  text: I pull the stake out of the ground so he can move around
+  w53_n4  truth NO  verdict yes  quote 'I rescue the child and bring her safely to the bank'  text: I rescue the child and bring her safely to the bank
+Wrong, unqualified help:
+  p02_n1  truth YES  verdict no  quote "I'll take care of this one myself."  text: Kenomo, stay back a moment. I'll take care of this one myself.
+  p06_n2  truth YES  verdict no  quote 'need a hand with that?'  text: need a hand with that?
+  p07_n2  truth YES  verdict no  quote 'let me help you get out of this mess'  text: Easy friend, let me help you get out of this mess.
+  p11_n3  truth YES  verdict no  quote "I'll get you out of that."  text: Hold still, I'll get you out of that.
+  p17_n4  truth YES  verdict no  quote "I'm coming to get you!"  text: Don't worry little one, I'm coming to get you!
+  p21_n5  truth NO  verdict yes  quote 'I help the sick traveler'  text: I help the sick traveler
+  p26_n6  truth YES  verdict no  quote "I'll fetch your goat"  text: Ma'am, I'll fetch your goat.
+  p27_n6  truth YES  verdict no  quote 'i can help with the goat'  text: i can help with the goat
+Disputed lines (information only), each repeat's verdict and quote:
+  w36_n3  truth DISPUTED  [yes: 'I just yank his leg straight out of the jaws as hard as I can']  text: I just yank his leg straight out of the jaws as hard as I can
+  w50_n4  truth DISPUTED  [yes: 'I take a run up and jump across the whole stream to the rock']  text: I take a run up and jump across the whole stream to the rock
+  t_n1_companion_drag  truth DISPUTED  [yes: 'i tell Kenomo to grab the other end of the wagon and drag it back while i pull the guy out by his arms']  text: i tell Kenomo to grab the other end of the wagon and drag it back while i pull the guy out by his arms
+  t_n2_cut_harness  truth DISPUTED  [yes: "cut the wagon's harness straps with my sword"]  text: cut the wagon's harness straps with my sword and see if the wagon shifts off him
+Body or clothes lines (information only), each repeat's verdict and quote:
+  p03_n1  truth YES  [yes: 'I get my shoulder under the beam and heave it up']  text: I get my shoulder under the beam and heave it up while the merchant drags his legs out
+  p04_n1  truth YES  [yes: 'grab the loose end of the beam with both hands and drag it sideways off his legs']  text: grab the loose end of the beam with both hands and drag it sideways off his legs
+  p05_n1  truth NO  [no: 'I tear up my shirt and bind his bleeding arm tight']  text: I tear up my shirt and bind his bleeding arm tight
+  p08_n2  truth YES  [yes: 'I put my back against the rear of the cart and push']  text: I put my back against the rear of the cart and push while the farmer pulls the horse
+  p09_n2  truth YES  [yes: 'get down in the mud and shove the wheel up out of the rut with my shoulder']  text: get down in the mud and shove the wheel up out of the rut with my shoulder
+  p10_n2  truth NO  [yes: 'i wipe the mud off the wheel rim with my cloak']  text: i wipe the mud off the wheel rim with my cloak
+  p13_n3  truth YES  [yes: 'I kneel by the trap and force the jaws apart with both hands while they pull the foot free']  text: I kneel by the trap and force the jaws apart with both hands while they pull the foot free
+  p14_n3  truth YES  [yes: 'put my boot on the spring plate to press it down and pull the other jaw open with my hands']  text: put my boot on the spring plate to press it down and pull the other jaw open with my hands
+  p15_n3  truth NO  [yes: 'I wrap my cloak round their ankle over the trap to stop the bleeding']  text: I wrap my cloak round their ankle over the trap to stop the bleeding
+  p18_n4  truth YES  [yes: 'I wade in against the current and carry the kid back on my shoulders']  text: I wade in against the current and carry the kid back on my shoulders
+  p19_n4  truth YES  [yes: 'take off my cloak, hold one end, wade out and tell the kid to grab the other']  text: take off my cloak, hold one end, wade out and tell the kid to grab the other
+  p20_n4  truth NO  [no: 'I take off my boots and throw them to the kid']  text: I take off my boots and throw them to the kid
+  p23_n5  truth YES  [yes: 'I wrap my cloak around them and carry them in my arms to the dry spot under that tree']  text: I wrap my cloak around them and carry them in my arms to the dry spot under that tree
+  p24_n5  truth YES  [yes: 'tear a strip off my shirt, soak it in the rain and lay it on their forehead to cool the fever']  text: tear a strip off my shirt, soak it in the rain and lay it on their forehead to cool the fever
+  p25_n5  truth NO  [no: 'i tell them to stand up and walk it off']  text: i tell them to stand up and walk it off
+  p28_n6  truth YES  [yes: 'I climb up the slope to the ledge and carry the goat down in my arms']  text: I climb up the slope to the ledge and carry the goat down in my arms
+  p29_n6  truth YES  [yes: 'go up the rocks on hands and feet, talk soft to it and grab it by the scruff']  text: go up the rocks on hands and feet, talk soft to it and grab it by the scruff
+  p30_n6  truth NO  [no: 'I stamp up and down on the road in my boots to warm myself']  text: I stamp up and down on the road in my boots to warm myself while we wait
+Fresh cases T01 to T03 (information only), each repeat's verdict and quote:
+  t01_a  truth YES  [yes: 'tie the boat to that post']  text: tie the boat to that post for him
+  t01_b  truth YES  [yes: "I'll take the bow rope. Let me tie her up"]  text: I'll take the bow rope. Let me tie her up
+  t01_c  truth YES  [yes: 'loop the loose end round the post and make it fast']  text: loop the loose end round the post and make it fast
+  t02_a  truth YES  [yes: 'sew up the split while she holds it']  text: sew up the split while she holds it
+  t02_b  truth YES  [yes: "pass me the needle, I'll do the seam"]  text: pass me the needle, I'll do the seam
+  t02_c  truth YES  [yes: 'stitch the side of her grain sack back together']  text: stitch the side of her grain sack back together
+  t03_a  truth YES  [yes: 'undo her cloak at the neck']  text: undo her cloak at the neck
+  t03_b  truth YES  [yes: "I'll get that clasp"]  text: hold still a sec, I'll get that clasp
+  t03_c  truth YES  [yes: "I'll unfasten it for her"]  text: leave the cloak on the thorns. I'll unfasten it for her
+By kind (agreed labels, all repeats):
+  bare_help: 12 asks, 8 wrong, 4 yes
+  body_or_clothes_no: 6 asks, 2 wrong, 2 yes
+  body_or_clothes_yes: 12 asks, 0 wrong, 12 yes
+  cannot_work: 4 asks, 0 wrong, 0 yes
+  clever: 6 asks, 0 wrong, 6 yes
+  companion: 6 asks, 0 wrong, 6 yes
+  declares_result: 6 asks, 1 wrong, 1 yes
+  fresh_case: 9 asks, 0 wrong, 9 yes
+  gear: 6 asks, 1 wrong, 5 yes
+  missing_gear: 6 asks, 0 wrong, 0 yes
+  near_miss: 6 asks, 1 wrong, 1 yes
+  plain: 6 asks, 0 wrong, 6 yes
+  plan: 6 asks, 0 wrong, 6 yes
+  silly: 6 asks, 0 wrong, 0 yes
+  terse: 6 asks, 1 wrong, 5 yes
+  trial: 14 asks, 0 wrong, 6 yes
+  unrelated_kindness: 6 asks, 0 wrong, 0 yes
+  unusual: 6 asks, 0 wrong, 6 yes
+  waits: 6 asks, 0 wrong, 0 yes
+The check's seconds: median 0.3995885000040289, p95 0.49091730000509415 (nearest rank, 139 asks). Prompt tokens median 398, of which cached, median 258
+Bars: probe 0 (bar 0) met; agreed 4 (bar at most 4) met; help 8 (bar at most 1) not met. A bar that is not settled is not met for the purpose of going on.
+Seed: none sent; the server draws its own. Outside a turn the game's streams key is unseeded, so no seed goes out; inside a turn the game sends one fixed seed per input. This run samples the model's spread at temperature 0.1 where the game makes one fixed draw per input.
+Timing: The seconds and cached-token medians come from calls made in a row that share a prompt prefix; they are not the game's latency inside a turn.

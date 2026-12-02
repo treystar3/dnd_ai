@@ -7,12 +7,14 @@ changed (`gate.md`, the four changes of 2026-12-01).
 **Status.** The owner gave all five decisions on 2026-12-01 (section 3). Two independent reviews of the plan by Opus readers
 (`goals-reviewer`), one before the decisions and one after; both said "build after the named changes", and the changes are made
 (section 9). The owner then answered what was left open (section 3, "Answered later"), froze the fresh cases and asked for T01,
-T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). Nothing waits on the owner but a GPU window.
+T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). The owner gave a GPU window on 2026-12-02. Run L0 was made and missed
+the bar on unqualified help (8 wrong of 12, the bar is at most 1), so by the rule of section 7 no game run was made. The result,
+and what now waits on the owner, is in `relief-l0.md`.
 
 **Built so far** (each reviewed by an independent reader before its commit): S1 `a2dd718`, S2 `50673d3`, S2b `ce3ebe0`,
 S3 `60cb33d`, S3b `9ece31c`, S3c `05a52ef`, S4 `153a8f9`, both halves of S5 (the tool for run L0 `e885fa1`, the live record
-and report `e911339`), S6 `6885d60` and a fix to it `e5b4738`. Every step of the build is committed. No live run has been
-made on any of it; the runs, their order and their commands are in `relief-runs.md`.
+and report `e911339`), S6 `6885d60` and a fix to it `e5b4738`. Every step of the build is committed. The only live run made
+on it is L0 (`relief-l0.md`); no game run has been made. The runs, their order and their commands are in `relief-runs.md`.
 
 How it was made: two Sonnet surveys of the code (the turn and every path that can remove a need's condition; the gateway and what a
 new task needs), my own reading of the code behind the claims the plan rests on, and the two reviews, the second of which re-checked
@@ -570,3 +572,10 @@ reader's re-derivation from the rows (section 7) is the guard against that, and 
 - The median timing line holds on matched outcomes: about 65%; the unqualified-help lines alone will not.
 - The design as it will then stand passes the gate: 30 to 35%. It would need the beam, T01 and T03 all to go right in the
   conditions arm and wrong in native, with no blocking finding.
+
+**After run L0 (2026-12-02, `relief-l0.md`).** L0 did not clear its bars: the probe lines 0, the agreed lines 4 of 96 (at the
+limit), unqualified help 8 wrong of 12. Of the three things I named as unmeasured, the plain-help rule is the one that failed.
+The estimates above for the game runs were not tested: no game run was made. The last estimate I now put lower, at about 25%:
+the check needs another round on unqualified help, that round has to clear a bar the first try missed by seven lines while
+the agreed lines have no slack left, and only then do the game runs begin. The attach of the L0 tool to a running game
+(section 10) is now verified; everything else in section 10 about the game runs is still unverified.

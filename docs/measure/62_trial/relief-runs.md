@@ -93,6 +93,19 @@ says which head each run was made on. I do not edit and run again inside the win
 **If a run reports "Some phases could not be measured cleanly".** Its `report.json` and `runs.json` are kept and read; the run
 is not repeated to get a cleaner one unless the owner says so, and a repeat is reported as a repeat.
 
+## What was done on 2026-12-02
+
+- **Before the window.** Steps 2 to 5 at head `6593e26`, tree clean: seven sets of starts prepared; the head, each pin and each
+  sha256 written to `$BASE/starts.sha256.txt`; all eight commands rehearsed against an empty attach folder, each stopping with "no
+  game's server to attach to"; the host folder made. The folders `l1-starts` and `l3a-starts` share a pin, and so do `l2-starts`
+  and `l3b-starts`, because a pin covers the inputs file and not the default check's switch.
+- **The window** (the owner: "You can start now with the card"). Step 0: the card held 2479 MiB of desktop programs, no
+  `llama-server`. Step 1: the host started. Step 2: L0 ran, 139 lines in 58 seconds, and **missed the bar on unqualified help**
+  (8 wrong of 12; the probe lines 0 and the agreed lines 4 of 96 met theirs). Steps 3 to 6 were not run, by the rule of step 2.
+  Step 7: the host stopped. Step 8: 2485 MiB, no `llama-server`, no Python process. The result is `relief-l0.md`.
+- **The starts** are untouched and still match their recorded hashes. They stay valid only while no `.py` file changes; a change
+  to the check is such a change.
+
 ## After the window (offline)
 
 - `$PY docs/measure/62_trial/scripts/relief_table.py <out folder>` for each game run; `case_sheet.py <out folder>` for each case.
