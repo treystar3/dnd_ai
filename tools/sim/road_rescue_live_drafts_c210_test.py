@@ -89,6 +89,7 @@ class Replay:
         self.queues = {}
         self.exchanges = []
         self.missing = []
+        self.defaulted = set()                           # the step operations that rolled the stop's default check this turn
 
     def load(self, replies):
         self.queues = {}
@@ -99,6 +100,12 @@ class Replay:
 
     def chat(self, **kwargs):
         task = backend.current_task()
+        request = kwargs["messages"][-1]["content"]
+        if task == "narrate" and self.defaulted and "METHOD ATTEMPTED (the player's words): " in request:
+            # SUBSTITUTED, NOT RECORDED: live R1's default checks told the narrator nothing (c210 step S3b tells their outcome).
+            raw = json.dumps({"text": "You set your hands to it and heave."})
+            self.exchanges.append(dict(task=task, messages=[dict(m) for m in kwargs["messages"]], answer=raw, substituted=True))
+            return SimpleNamespace(done_reason="stop", message=SimpleNamespace(content=raw))
         if task == "relief_check" and task not in self.queues:
             # SUBSTITUTED, NOT RECORDED: live R1 ran before the relief check existed (c210 steps S2, S3); a yes quoting the typed line.
             line = kwargs["messages"][-1]["content"].rpartition("Player typed: ")[2]
@@ -172,6 +179,13 @@ def replay_run(rec, prepared, start):
                 routed.add(op.id if op else id(ws_.step))
             return real_allowed(ws_, actor_id, option, text)
         stack.enter_context(patch.object(road_relief, "allowed", allowed_spy))
+        real_default = road_rescue.default_attempt
+
+        def default_spy(ws_, actor_id, option, text):
+            op = operation.current()
+            stub.defaulted.add(op.id if op else id(ws_.step))
+            return real_default(ws_, actor_id, option, text)
+        stack.enter_context(patch.object(road_rescue, "default_attempt", default_spy))
         game.scene.opening()
         for want in rec["turns"]:
             if want["phase"] == "look":
@@ -181,6 +195,7 @@ def replay_run(rec, prepared, start):
             rolls.clear()
             bindings.clear()
             routed.clear()
+            stub.defaulted.clear()
             ws = game.scene
             key = f"c210_{rec['wording_id']}_{want['phase']}"
             assert ws.store.input_outcomes.reserve(ws.acting, key, want["input"]) == "accepted"
@@ -188,7 +203,7 @@ def replay_run(rec, prepared, start):
             after = live.state(game, who)
             out.append(dict(phase=want["phase"], want=want, exchanges=list(stub.exchanges), missing=list(stub.missing),
                             rolls=list(rolls), bindings=list(bindings), page=list(page), aid=after["aid"], coins=after["coins"], people=after["entities"],
-                            crash=str(ws.last_crash or ""), ruling_routes=len(routed)))
+                            crash=str(ws.last_crash or ""), ruling_routes=len(routed), defaulted=len(stub.defaulted)))
     return out
 
 
@@ -197,8 +212,13 @@ def fidelity(rec, turns):
         where = f"{rec['arm']} {rec['wording_id']} {t['phase']}"
         # Every turn, replayed or not: one substituted relief check per step that went down a ruling route or plain help in the conditions arm,
         # none in native and none on a turn the binder refused, so a double ask fails.
-        subs = [c["task"] for c in t["exchanges"] if c.get("substituted")]
+        subs = [c["task"] for c in t["exchanges"] if c.get("substituted") and c["task"] == "relief_check"]
         want_subs = 0 if rec["arm"] == "native" or refused(t) else t["ruling_routes"]
+        told = [c["task"] for c in t["exchanges"] if c.get("substituted") and c["task"] != "relief_check"]
+        check(told == ["narrate"] * (0 if rec["arm"] == "native" or refused(t) else t["defaulted"])
+              and (rec["arm"] == "conditions" or not t["defaulted"]),
+              f"fidelity {where}: one substituted narration per default check rolled in the conditions arm, none in native ({told}, "
+              f"{t['defaulted']} default check(s))")
         check(subs == ["relief_check"] * want_subs and (rec["arm"] == "conditions" or not t["ruling_routes"]),
               f"fidelity {where}: {len(subs)} substituted relief checks for {t['ruling_routes']} ruling-route or plain-help step(s) "
               f"({'binder refused' if refused(t) else rec['arm']}, {subs})")

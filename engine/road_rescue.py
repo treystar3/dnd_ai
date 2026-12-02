@@ -139,8 +139,20 @@ def unrelieved(ws, actor_id, option, text):
     return default["minutes"]
 
 
-def default_attempt(ws, actor_id, option):
-    """Resolve ordinary effort against this visible need and return its total time charge."""
+def attempt_status(degree):
+    """How an attempt on a road need left it, as the narrator is told."""
+    return "The attempt relieved the need." if degree in ("success", "strong success") else "The attempt did not relieve the need."
+
+
+def tell_attempt(ws, text, degree, cost=""):
+    """(c210) One wording for an attempt on a road need, ruled or rolled on the stop's default check: queued, told after commit."""
+    from engine import act_outcome
+    act_outcome.tell(ws, f"METHOD ATTEMPTED (the player's words): {text}\n"
+                         f"OUTCOME OF THIS ATTEMPT: {degree}. {attempt_status(degree)}{cost}")
+
+
+def default_attempt(ws, actor_id, option, text):
+    """Resolve ordinary effort against this visible need, tell how it went, and return its total time charge."""
     from engine import checks, ledger, road_aid_writes, ruling
     from ui import console
     aid = ws.player_of(actor_id).road["aid"]
@@ -157,4 +169,6 @@ def default_attempt(ws, actor_id, option):
     console.ledger(f"{checks.label(check, degree)}. {status}: “{option['need']}”")
     ledger.add("happened", activity="need_check", of=actor_id, holder=option["holder"], condition=option["condition"],
                check=check, hard=hard, degree=degree, minutes=default["minutes"], removed=success)
+    # (c210) told as a ruling tells a strong success nothing enables: the engine gives nothing more for one here
+    tell_attempt(ws, text, "success" if degree == "strong success" else degree)
     return default["minutes"]

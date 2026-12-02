@@ -345,8 +345,9 @@ def verify_runs():
             arm, case = run["conditions"], run["scenario"]
             first, *later = run["turns"]
             if arm and case in ("direct", "selected_direct", "plain_effort", "unclassified_help"):
-                assert first["rolls"] and not {"act_ruling", "narrate"}.intersection(first["tasks"]), (
-                    "Plain aid must use the need's own die with no ruling or additional passage", case, first["tasks"])
+                # (c210) The default check's outcome is told in one passage (step S3b).
+                assert first["rolls"] and "act_ruling" not in first["tasks"] and first["tasks"].get("narrate") == 1, (
+                    "Plain aid must use the need's own die with no ruling and one passage, its outcome", case, first["tasks"])
                 # (c210) Plain help asks the relief check first, once (step S3); the stub answers yes.
                 assert first["tasks"].get("relief_check") == 1, (case, first["tasks"])
                 default = roads.R["aid_weights"]["need"]["default_overcome"]
@@ -416,9 +417,11 @@ def verify_runs():
             assert native["turns"][0]["rolls"] == conditions["turns"][0]["rolls"]
         if native["scenario"] in ("selected_direct", "unclassified_help"):
             n, c = native["turns"][0], conditions["turns"][0]
-            # (c210) The conditions arm's one relief check is the only task native does not ask (step S3).
-            less = {k: v for k, v in c["tasks"].items() if k != "relief_check"}
+            # (c210) The conditions arm's one relief check (S3) and its outcome's one passage (S3b) are all native does not ask.
+            less = {k: v - (k == "narrate") for k, v in c["tasks"].items() if k != "relief_check"}
+            less = {k: v for k, v in less.items() if v}
             assert c["tasks"].get("relief_check") == 1 and "relief_check" not in n["tasks"], (n["tasks"], c["tasks"])
+            assert c["tasks"].get("narrate", 0) == n["tasks"].get("narrate", 0) + 1, (n["tasks"], c["tasks"])
             assert n["tasks"] == less and n["after"]["minute"] == c["after"]["minute"]
 
 

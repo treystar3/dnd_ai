@@ -1156,12 +1156,10 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
             failure = A["fails"][r.fail]
             cost = " " + failure["text"] + fail(ws, actor_id, T, r, failure)
         console.ledger(f"Attempt: {degree}")
-        status = "The attempt relieved the need." if success else "The attempt did not relieve the need."
-        ws.notice(Acted(minute=ws.minutes, place=road["stop"], what=status, degree=degree, by=actor_id,
+        ws.notice(Acted(minute=ws.minutes, place=road["stop"], what=road_rescue.attempt_status(degree), degree=degree, by=actor_id,
                         changes=("overcome",) if success else (),
                         heat=0.0 if success or degree == "partial" else float(A["fails"][r.fail].get("heat", 0))))
-        act_outcome.tell(ws, f"METHOD ATTEMPTED (the player's words): {text}\n"
-                             f"OUTCOME OF THIS ATTEMPT: {degree}. {status}{cost}")
+        road_rescue.tell_attempt(ws, text, degree, cost)
         return degree
     if opening is not None:
         minutes = A["success_minutes"]

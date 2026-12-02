@@ -694,7 +694,7 @@ class RoadActions:
             return None    # (c210) could not be asked: the ruling's path finds the verdict kept and leaves the act waiting
         if verdict is not True:
             return road_rescue.unrelieved(self, actor_id, offered, text)
-        return road_rescue.default_attempt(self, actor_id, offered)
+        return road_rescue.default_attempt(self, actor_id, offered, text)
 
     def names_road_aid(self, actor_id, holder, need, text):
         from engine import addressing, quirks
