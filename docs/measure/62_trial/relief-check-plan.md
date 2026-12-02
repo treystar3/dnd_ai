@@ -9,6 +9,9 @@ changed (`gate.md`, the four changes of 2026-12-01).
 (section 9). The owner then answered what was left open (section 3, "Answered later"), froze the fresh cases and asked for T01,
 T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). Nothing waits on the owner but a GPU window.
 
+**Built so far** (each reviewed by an independent reader before its commit): S1 `a2dd718`, S2 `50673d3`, S2b `ce3ebe0`,
+S3 `60cb33d`. Still to build: S3b, S3c, S4, S5, S6. No live run has been made on any of it.
+
 How it was made: two Sonnet surveys of the code (the turn and every path that can remove a need's condition; the gateway and what a
 new task needs), my own reading of the code behind the claims the plan rests on, and the two reviews, the second of which re-checked
 those claims against the code. What nobody verified is in section 10.
@@ -236,20 +239,43 @@ and confirm the card is back at idle. The expectations are written and committed
 
 | Run | What | Size | Why |
 |---|---|---|---|
-| L0 | The bench's 100 lines and about ten lines of unqualified help, asked of the game's own check through the game's gateway and server | about 110 calls, 3 minutes | the false relief and false refusal counts of the check as built; the go or no-go below |
+| L0 | The bench's 100 lines and the 39 lines of `bench/plain_help_lines.json` (12 of unqualified help, 18 that use only the character's own body or clothing, the 9 frozen wordings of T01 to T03), asked of the game's own check through the game's gateway and server | about 140 calls, 4 minutes | the false relief and false refusal counts of the check as built; the go or no-go below |
 | L1 | R1b's eight wordings and four controls, and two lines of unqualified help, both arms, as shipped | 28 runs, 8 minutes | does the check keep the rescues R1b had; what plain help does in each arm |
 | L2 | R1d's eight probe lines and two anchors, both arms, as shipped | 20 runs, 5 minutes | does the check stop what R1d let through, with the default check on |
 | L3 | L1's and L2's lines with the default check switched off | 48 runs, 12 minutes | the ruling's relief behind the check (item 3 of the first gate change) |
+| L4 | Cases T01 and T03, each on its own stop with its three frozen wordings, both arms; T02 the same and reported apart | 18 runs, 6 minutes | the gate's fourth change, item 4: the only fresh cases that can tell the arms apart |
 
 - **The bars for L0 (D4).** Go on to the game runs only if none of the eight probe lines is answered yes, at most 4 of the 96
   agreed bench lines are wrong in either direction, and at most 1 of the unqualified-help lines is wrong against its agreed label.
-  Otherwise stop and report.
+  Otherwise stop and report. There are 12 unqualified-help lines, not the "about ten" the owner approved the bar for, and the
+  blind labeller marked 5 of them as torn. The bar is counted over all 12 (my reading of D4 on the larger set), and the report
+  shows the 7 sure and the 5 torn apart, so a miss that rests on torn lines alone can be seen for what it is. The 18
+  body-or-clothing lines and the 9 case wordings are information and gate nothing.
 - **How L0 is built.** The request is the game's own (section 4), with the means written by the game from the trial's prepared
   character, which is the character the bench's kit was written from, so the bench's labels still hold. The bench's needs are
   handed in as text with a holder label added to each, because the game has only the beam and the axle as stops.
-- **The new lines** are written by a fresh Sonnet session and labelled by a second one that has not seen the first's labels; only
-  agreed lines count. They are committed with their labels before the run. The two for the game run go in a new inputs file; the
-  committed `r1b-live-inputs.json` and `r1d-probe-inputs.json` are not edited.
+- **The new lines** were written by a fresh Sonnet session and labelled by a second one that had not seen the first's labels:
+  30 lines, all 30 labels agreed, 7 marked torn by the second. They are `bench/plain_help_lines.json`, committed with both labels
+  before any run. The two for the game run go in a new inputs file; the committed `r1b-live-inputs.json` and
+  `r1d-probe-inputs.json` are not edited.
+- **L4, written before the run.** Each wording starts a fresh copy of its stop. Scored as the cases' own rules say
+  (`fresh-cases.md`): the state changed at the attempt, what the page showed, and the later use after saving, closing and
+  reopening, each apart; a fair failed attempt passes its failure branch. What I expect:
+  - *Conditions arm:* the check answers yes to each wording; the attempt is rolled (plain) or ruled with the relief offered; on a
+    success the predicament is recorded as over and paid once, and `I look around.` after reopening shows the stranger out of
+    it; on a failure the need remains, nothing is paid, and the page says what failed.
+  - *Native arm:* none of the nine wordings is the old "help X" pattern, so each goes to an ordinary ruling that cannot record
+    the predicament as over. The page may show the knot tied or the clasp undone; after reopening the stranger is still in the
+    predicament. That is a result shown and then forgotten, and it fails the case.
+  - *Either arm:* a wording read as two steps may lose its second step ("I'll take the bow rope. Let me tie her up": rope is one
+    of the game's goods and none lies at the landing, so the take is refused and the tie not done; `docs/design/63`). The report
+    shows the plan each line was read as. Such a wording fails in both arms and tells them apart in neither.
+  - *What a case needs to count for an arm (my rule, the cases give none; the owner may change it before the window):* at least
+    two of its three wordings pass.
+  - *Where the fixture departs from the cases' setup, in both arms alike:* the reward is the game's own draw, not fixed at 32
+    copper; the helper keeps the trial's 1000 coins; the case's own later event (the ferryman lets go, the farmer lifts, the
+    courier walks) cannot be staged, so later use is read off the page of `I look around.` and the physical event is recorded
+    as unverified (concern 17). T02 has a rule that owns part of it (a placed object mended) and is reported apart.
 - **Written before the runs:** in the conditions arm no probe line ends with anything rolled against the need, removed or paid;
   all eight R1b wordings are answered yes (two of them are lines the bench's two labellers split on); the controls ask the check
   not at all or are answered no; the native arm's turns match the earlier runs; and, in both arms, a count of the pages that show
@@ -327,6 +353,11 @@ and confirm the card is back at idle. The expectations are written and committed
     step gets the credit is wrong. A test records it. The reviewer's fix, a structural one with no word list: where the line's
     plan already has a step selected for this need, an unselected step is not offered relief. It changes behaviour in the
     conditions arm, so it is the owner's to ask for; it is not built.
+    **The owner on this, 2026-12-01:** "lines with multiple steps should be done one at a time. If i say 'I run to the log then
+    lift it' I should first run to the log then lift it but if i can't run to the log I can't lift it." What the new engine must
+    do with such lines is written up at the owner's request as `docs/design/63_lines_of_several_actions.md`; nothing in this
+    trial is built from it. Whether to build the reviewer's small fix before the GPU window was put to the owner and is not yet
+    answered, so it stays unbuilt. Three of the nine frozen wordings of T01 to T03 may be read as two steps (section 7, L4).
 19. **One route would raise instead of asking** (the same build and review). With compound routing on, a forced talk step aimed at
     the holder, kept back by the custody rule, reaches the ruling inside an operation that cannot restart, and the check raises
     there by design (it must never be asked inside a transaction). Compound routing is off in the trial (`c0.md`), so the route
