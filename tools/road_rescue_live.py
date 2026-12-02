@@ -183,8 +183,8 @@ def prepare(out, inputs=WORDS, default_check=True):
 
 def prepare_folder(out, inputs, default_check):
     os.environ["MERAVIA_NO_SERVER"] = "1"
+    from tools.sim import road_rescue_c210_test as fixture      # (c210) first: it sets the trial's switches before config is read
     from engine import road_rescue
-    from tools.sim import road_rescue_c210_test as fixture
     fixture.verify_profile()
     words, controls, case = read_inputs(inputs)
     paths = out / "starts"
