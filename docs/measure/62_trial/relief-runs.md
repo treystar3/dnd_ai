@@ -28,12 +28,13 @@ check off.
 
 ## Before the window (offline, no card)
 
-1. The head is committed, the tree is clean, the guard set has passed at that head. Done on 2026-12-02 at `6885d60`, the last
-   commit that changes a `.py` file: `guard.sh checkpoint relief budget_data built_check gate_597`, 42 tests, 0 failed (the
-   commits after it add this sheet, `l1-inputs.json` and the plan's update, and no code). The full suite was not run, by the
-   owner's ruling for this trial; controls outside the guard set were not run. No `.py` file anywhere in the repo is edited
-   or added after this point: the pin of a prepared start covers every `.py` file the game and these tools use, and the
-   scripts under `docs/measure/62_trial/scripts/` as well.
+1. The head is committed, the tree is clean, the guard set has passed at that head. Done on 2026-12-02 at `e5b4738`, the last
+   commit that changes a `.py` file: `guard.sh checkpoint2 relief budget_data built_check gate_597`, 43 tests, 0 failed,
+   the command-line test among them (it had passed at `6885d60` too, 42 tests, before the fault below was found; commits
+   after `e5b4738` change this sheet and the plan only). The full suite was not run, by the owner's ruling for this trial;
+   controls outside the guard set were not run. No `.py` file anywhere in the repo is edited or added after this point: the
+   pin of a prepared start covers every `.py` file the game and these tools use, and the scripts under
+   `docs/measure/62_trial/scripts/` as well.
 2. Prepare the starts, each into a new folder (`$PY tools/road_rescue_live.py --prepare-only ...`):
 
    | Folder | Arguments |
@@ -47,15 +48,26 @@ check off.
    | `$BASE/l3b-starts` | `--no-default-check --inputs docs/measure/62_trial/r1d-probe-inputs.json` |
 
 3. Record the head, each folder's pin and the sha256 of each `prepared.json` and start save in `$BASE/starts.sha256.txt`.
-4. Make the host folder `$BASE/host/` with empty `logs/`, `run/` and `saves/` and a copy of `live_host_server.py`.
+4. Rehearse every command of the window as far as it goes without a model: each `--live` command on its prepared folder, and
+   the L0 command, with `MERAVIA_RUN` and `--attach-dir` both set to an empty folder and an `--out` under `$BASE/rehearsal/`.
+   Each must stop with the reason "no game's server to attach to" and nothing else: that shows the pin, the inputs and the
+   trial's switches all pass in a clean process. Nothing can start or attach, because the folder is empty.
+5. Make the host folder `$BASE/host/` with empty `logs/`, `run/` and `saves/` and a copy of `live_host_server.py`.
+
+Step 4 was added on 2026-12-02 after the first try at step 2 failed: the commit `6885d60` had broken `--prepare-only` from the
+command line (a game module imported before the trial's switches were set), and no test ran a command line in a process of
+its own. Fixed and tested in `e5b4738`; found before any window was asked for.
 
 ## In the window
 
 The environment for the host and for every tool: `MERAVIA_RUN=$BASE/host/run`,
 `MERAVIA_MODELS=C:/Users/tstil/Projects/dnd_ai/models`, `MERAVIA_RUNTIME=C:/Users/tstil/Projects/dnd_ai/runtime` (the model
-files are read there and nothing is written), and `MERAVIA_NO_SERVER` not set. The host also gets
-`MERAVIA_SAVES=$BASE/host/saves` and `MERAVIA_LOGS=$BASE/host/logs`; each tool makes its own saves and logs inside its `--out`
-folder. Never the owner's saves or logs.
+files are read there and nothing is written), `MERAVIA_NO_SERVER` not set, and no `DND_` variable set at all (the tools set
+the trial's switches themselves; a stray sampling or thinking variable stops a run at its first check, and `DND_RECORD`,
+`DND_NUM_CTX` and `DND_BACKEND` are checked by nothing). The host also gets `MERAVIA_SAVES=$BASE/host/saves` and
+`MERAVIA_LOGS=$BASE/host/logs`; each tool makes its own saves and logs inside its `--out` folder. Never the owner's saves or
+logs. The host script reads `MERAVIA_RUN` only after the server has started, so the command that starts it sets the variable
+in the same line; a host started without it would leave the server running on the card.
 
 0. `nvidia-smi`: the card is free and no `llama-server` runs. Note the memory in use. If the card is busy, stop and say so.
 1. Start the host in the background from `$REPO`: `$PY $BASE/host/live_host_server.py`, output to `$BASE/host/host.log`. Wait

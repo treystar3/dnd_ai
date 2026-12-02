@@ -11,8 +11,8 @@ T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). Nothing waits on the o
 
 **Built so far** (each reviewed by an independent reader before its commit): S1 `a2dd718`, S2 `50673d3`, S2b `ce3ebe0`,
 S3 `60cb33d`, S3b `9ece31c`, S3c `05a52ef`, S4 `153a8f9`, both halves of S5 (the tool for run L0 `e885fa1`, the live record
-and report `e911339`) and S6 `6885d60`. Every step of the build is committed. No live run has been made on any of it; the
-runs, their order and their commands are in `relief-runs.md`.
+and report `e911339`), S6 `6885d60` and a fix to it `e5b4738`. Every step of the build is committed. No live run has been
+made on any of it; the runs, their order and their commands are in `relief-runs.md`.
 
 How it was made: two Sonnet surveys of the code (the turn and every path that can remove a need's condition; the gateway and what a
 new task needs), my own reading of the code behind the claims the plan rests on, and the two reviews, the second of which re-checked
@@ -527,6 +527,16 @@ removed, or belonging to another stop, had passed); a refused `prepare` cleans u
 that mixes cases. Six of nine wrong versions of my own passed the first round's tests and all but two harmless ones fail
 now. Concerns 25 and 26 came from this step.
 
+**A fault that got past that review and my own check (`e5b4738`).** Round two of S6 moved an import, and from then on the
+tool's `--prepare-only` refused when run from the command line, for the beam and every case: a game module read the trial's
+switches before they were set. Every test passed, the review passed it and so did I, because all of us ran `prepare` from
+inside a test process, where the switches are already set. I found it only when I ran the run sheet's own commands to prepare
+the starts. Had the live command had the same fault (it did not; a reviewer showed that by running), it would have shown at
+the start of the owner's window. The fix is one moved line and a test that runs each real command line in a process of its
+own, as far as it goes without a model. The run sheet now has that rehearsal as a step before any window. What it does not
+cover is everything from the attach on: the attach, the check of the server's identity and a run against a real model have
+only ever been made on the earlier code (a run's own steps are exercised offline with the stub, through the tool's wrappers).
+
 What this says about the report: it took three reviews to stop it misleading on lines of several steps, each review finding
 faults the one before had not. I would not read that as "now right"; I would read the live report with the per-check lines
 open, and treat any number that surprises as the report's fault until the rows in `runs.json` say otherwise. The Sonnet
@@ -548,8 +558,8 @@ reader's re-derivation from the rows (section 7) is the guard against that, and 
   unverified until the window. The L0 tool's attach to a running game is unverified the same way.
 - The live tool's `live()` function is held offline only by a check of its source; a case has never run against a real model;
   of the nine frozen wordings only T01's first is played through the offline test's own assertions.
-- The guard set was run at the checkpoint after S6 (`relief-runs.md` records the result and the head). The full suite has not
-  been run on this branch since the trial began, by the owner's ruling.
+- The guard set was run at the checkpoint after S6 and again after its fix (`relief-runs.md` records the results and the
+  heads). The full suite has not been run on this branch since the trial began, by the owner's ruling.
 
 ## 11. My estimates
 
