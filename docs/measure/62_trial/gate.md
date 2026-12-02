@@ -81,3 +81,25 @@ Recorded by Claude Code. Where this section and anything above disagree, this se
 Noted when it was made: doc 62's exploit cases (section 6.3) were written before this change and have not been re-read against it.
 Whether it reaches one player acting on another player's character was asked and not answered separately; item 1 says "their own
 game" and so does not cover it.
+
+## Changed by the owner on 2026-12-01, fourth change
+
+The owner's words, answering five questions Claude had left open: "the timing line in the gate can be loosened if it means making
+the game more fun overall. The ticker words are fine for now. If the model can't be reached it gets a ruling is okay. yes freeze
+the cases. yes run those in the gpu window". Recorded by Claude Code. Where this section and anything above disagree, this section
+stands.
+
+1. **Timing.** The owner is willing to loosen the timing line where the extra time makes the game more fun. No number replaces
+   1.15, and the line's wording above is unchanged. *Claude's reading, not the owner's words:* a ratio over 1.15 is reported with
+   what the extra time bought (the relief check, and the narrated plain attempt the owner asked for), and whether it blocks is the
+   owner's decision at that report, not an automatic fail.
+2. **A plain attempt whose relief check could not be asked** (the model cannot be reached) waits, and is ruled at the next input.
+   It is not given the default roll. This is an exception to item 2 of the first change.
+3. **The fresh cases are frozen:** `fresh-cases.md`, with the check against this branch and the count in `fresh-cases-freeze.md`.
+   Clarification 3's floor of 8 is met with 9: the beam, the rope tied for a later pull, and 7 fresh cases with no native home.
+4. **T01 and T03 are run in both arms in the next live window, and T02 beside them, reported apart** because a native rule owns
+   part of it. This item is not a GPU window.
+
+Noted when it was made: of the 9 cases only the beam, T01 and T03 can tell the arms apart with what the trial built (see the
+freeze record), so "at least 3 more" needs all three. "The ticker words are fine for now" is not a gate matter; it is recorded in
+`relief-check-plan.md` (step S3c).
