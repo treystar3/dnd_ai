@@ -109,10 +109,14 @@ def native_effect_fits(ws, actor_id, targets, ruling):
     return False
 
 
-def remove(ws, actor_id, condition_id):
-    """Recheck the offered incarnation at commit. Its first causal removal owns the single settlement."""
+def remove(ws, actor_id, condition_id, text):
+    """Recheck the offered incarnation at commit. Its first causal removal owns the single settlement. (c210) Only with a yes of the
+    relief check held by the operation open now, for this actor, this condition and the words `text` the attempt was judged on."""
+    from engine import road_relief
     op = operation.current()
     if not op or op.actor != actor_id or not condition_id:
+        return False
+    if text is None or not road_relief.granted(actor_id, condition_id, text):
         return False
     current = option(ws, actor_id)
     if not current or current["condition"] != condition_id or current["helped"]:
@@ -160,7 +164,9 @@ def tell_attempt(ws, text, degree, cost=""):
 
 def default_attempt(ws, actor_id, option, text):
     """Resolve ordinary effort against this visible need, tell how it went, and return its total time charge."""
-    from engine import checks, ledger, road_aid_writes, ruling
+    from engine import checks, ledger, road_aid_writes, road_relief, ruling
+    if not road_relief.granted(actor_id, option["condition"], text):   # (c210) a caller's fault: never a die drawn for a need not judged yes
+        raise ValueError("The road need changed during its check: no yes of the relief check for this need and these words")
     aid = ws.player_of(actor_id).road["aid"]
     default = roads.R["aid_weights"][aid["condition"]["weight"]]["default_overcome"]
     check = default["check"]
@@ -169,7 +175,7 @@ def default_attempt(ws, actor_id, option, text):
     odds = ruling.odds(ws, actor_id, "attempt", {"check": check, "hard": hard})
     degree, _ = checks.roll(odds, ws.rng, c=ws.player_of(actor_id).character)
     success = degree in {"success", "strong success"}
-    if success and not remove(ws, actor_id, option["condition"]):
+    if success and not remove(ws, actor_id, option["condition"], text):
         raise ValueError("The road need changed during its check")
     show_status(option["need"], success)
     ledger.add("happened", activity="need_check", of=actor_id, holder=option["holder"], condition=option["condition"],

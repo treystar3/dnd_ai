@@ -385,7 +385,7 @@ def live_lines(quick):
     for row in wordings:
         where = f"live {row['id']} P1 yes"
         yes = attempt(True, "P1", "yes", line=row["text"])
-        with patch.object(road_relief, "allowed", lambda *a: True):
+        with patch.object(road_relief, "allowed", routes.unasked_yes):
             today = attempt(True, "P1", "yes", line=row["text"])
         asked_once_outside(where, yes)
         tasks = {k: v for k, v in yes["tasks"].items() if k != "relief_check"}

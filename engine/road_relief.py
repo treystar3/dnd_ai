@@ -137,7 +137,11 @@ def allowed(ws, actor_id: str, option: dict | None, text: str) -> bool | None:
 def granted(actor_id: str, condition_id: str, text: str | None = None) -> bool:
     """Whether the operation open now holds a yes of the relief check for this actor and condition (and for these exact words, when
     given). Never asks the model; False with no operation open, and for a no or a check that could not be asked: it fails closed."""
-    op = operation.current()
+    return held(operation.current(), actor_id, condition_id, text)
+
+
+def held(op, actor_id: str, condition_id: str, text: str | None = None) -> bool:
+    """granted, read from the operation given: the road write check's commit reads the one it verifies (c210)."""
     if op is None:
         return False
     return any(verdict is True and who == actor_id and condition == condition_id and (text is None or words == text)

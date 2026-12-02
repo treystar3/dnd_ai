@@ -422,11 +422,24 @@ def data():
 # The game's only callers of the relief check, each (module, function) calling road_relief.allowed exactly once: act (S2), take_up
 # (S2b) and plain help (S3).
 CALLERS = {("engine/act.py", "act"), ("engine/act.py", "take_up"), ("scenes/road_actions.py", "perform_road_aid")}
+# The readers of a verdict already given (S4), which never ask: the three locks, each (module, function) -> the one function it reads.
+READERS = {("engine/road_rescue.py", "remove"): "granted", ("engine/road_rescue.py", "default_attempt"): "granted",
+           ("engine/act.py", "resolve"): "granted", ("engine/road_aid_writes.py", "verify"): "held"}
 
 
-def stray_uses(source, path, callers=CALLERS):
-    """Every use of engine.road_relief in this module that is not an allowed site's one import and one call of allowed, and every
-    allowed site here that does not call it exactly once: (line, why)."""
+GAME = ("engine", "scenes", "services", "npc", "llm", "storage", "core", "ui", "character", "world", "data")
+
+
+def game_sources():
+    """Every module of the game's own code: its packages and the root modules. tools/ (with its tests) and docs/ are not game code."""
+    files = [f for d in GAME for f in sorted(Path(d).rglob("*.py"))] + sorted(Path(".").glob("*.py"))
+    return [f for f in files if "__pycache__" not in f.parts]
+
+
+def stray_uses(source, path, callers=CALLERS, readers=READERS):
+    """Every use of engine.road_relief in this module that is not an allowed site's one import and one call of allowed, or a reader's
+    one import and calls of its one reading function, and every allowed site here that does not call allowed exactly once:
+    (line, why)."""
     import ast
     tree = ast.parse(source)
     parent = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
@@ -444,19 +457,23 @@ def stray_uses(source, path, callers=CALLERS):
                 or (isinstance(n, ast.Name) and n.id == "road_relief")
                 or (isinstance(n, ast.Constant) and n.value in ("engine.road_relief", "road_relief")))
 
-    def the_call(n):
+    def the_call(n, name="allowed"):
         a = parent.get(n)
-        return (isinstance(a, ast.Attribute) and a.attr == "allowed" and isinstance(parent.get(a), ast.Call) and parent[a].func is a)
+        return (isinstance(a, ast.Attribute) and a.attr == name and isinstance(parent.get(a), ast.Call) and parent[a].func is a)
 
-    def the_import(n):
-        return isinstance(n, ast.ImportFrom) and n.module == "engine" and [a.name for a in n.names] == ["road_relief"] and not n.names[0].asname
+    def the_import(n, among=False):
+        names = [a.name for a in n.names] if isinstance(n, ast.ImportFrom) else []
+        return (isinstance(n, ast.ImportFrom) and n.module == "engine" and (names == ["road_relief"] or among and "road_relief" in names)
+                and not any(a.asname for a in n.names if a.name == "road_relief"))
 
     bad, calls = [], {}
     for n in ast.walk(tree):
         if not use(n):
             continue
         site = (path, within(n))
-        if site in callers and the_import(n):
+        if (site in callers and the_import(n)) or (site in readers and the_import(n, among=True)):
+            continue
+        if site in readers and the_call(n, readers[site]):
             continue
         if site in callers and the_call(n):
             calls[site] = calls.get(site, 0) + 1
@@ -482,15 +499,19 @@ def callers_only():
              ("another use in act (granted)", head + "    road_relief.granted('p', 'c')\n", True),
              ("the call not made (allowed named, not called)", "def act(ws):\n    from engine import road_relief\n"
                                                                "    f = road_relief.allowed\n    f(ws, 'p', {}, 't')\n", True))
+    reader = head + "def resolve(ws):\n    from engine import road_relief, road_rescue\n"
+    cases += (("a reader's import and its one reading function (S4)", reader + "    road_relief.granted('p', 'c', 't')\n", False),
+              ("a reader asking the check (S4)", reader + "    road_relief.allowed(ws, 'p', {}, 't')\n", True),
+              ("a reader reading through another function (S4)", reader + "    road_relief.held(None, 'p', 'c')\n", True))
     for what, source, fails in cases:
         got = stray_uses(source, "engine/act.py", {("engine/act.py", "act")})
         check(bool(got) == fails, f"the scan, planted in engine/act.py: {what} {'fails' if fails else 'passes'} ({got})")
     users = []
-    for folder in ("engine", "scenes", "services", "npc", "llm"):
-        for f in sorted(Path(folder).rglob("*.py")):
-            if f.as_posix() != "engine/road_relief.py":
-                users += [f"{f.as_posix()}:{line} {why}" for line, why in stray_uses(f.read_text(encoding="utf-8"), f.as_posix())]
-    check(not users, f"only {sorted(CALLERS)} use the relief check, each calling road_relief.allowed exactly once ({users})")
+    for f in game_sources():
+        if f.as_posix() != "engine/road_relief.py":
+            users += [f"{f.as_posix()}:{line} {why}" for line, why in stray_uses(f.read_text(encoding="utf-8"), f.as_posix())]
+    check(not users, f"only {sorted(CALLERS)} use the relief check, each calling road_relief.allowed exactly once, and only the "
+                     f"readers {sorted(READERS)} read a verdict given ({users})")
 
 
 def guarded(name, fn):

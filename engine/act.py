@@ -1112,8 +1112,10 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     from ui import console
     r = v.ruling
     if road:
-        from engine import road_rescue
+        from engine import road_relief, road_rescue
         if road["helped"] or road_rescue.option(ws, actor_id) != road:
+            return act_outcome.unsupported(ws, actor_id, T, [])
+        if not road_relief.granted(actor_id, road["condition"], text):   # (c210) refused before the die, as remove would refuse after it
             return act_outcome.unsupported(ws, actor_id, T, [])
     c = ws.player_of(actor_id).character
     what = world_improv.what_of(words or text)
@@ -1147,7 +1149,7 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         success = degree in ("success", "strong success")
         cost = ""
         if success:
-            if not road_rescue.remove(ws, actor_id, road["condition"]):
+            if not road_rescue.remove(ws, actor_id, road["condition"], text):
                 return act_outcome.unsupported(ws, actor_id, T, [])
             ws.advance(int(A["success_minutes"]))
         elif degree == "partial":

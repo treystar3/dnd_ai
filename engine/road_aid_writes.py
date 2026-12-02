@@ -203,6 +203,10 @@ def check_condition(op, permission, old, new):
 def verify(ws, op, writes):
     permission = op.road_permissions
     require(writes is not None and not writes.overflow, "material writes exceeded the observation window")
+    if permission.removal is not None:
+        from engine import road_relief
+        # (c210) the second lock: a removal stands only with a yes of the relief check held by the operation verified
+        require(road_relief.held(op, op.actor, permission.removal["id"]), "removal has no yes of the relief check for this need")
     settlement = permission.settlement
     scoped = bool(permission.attempted or settlement)
     own = False

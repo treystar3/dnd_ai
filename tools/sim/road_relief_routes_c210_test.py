@@ -426,6 +426,15 @@ TWO_TODAY = {"success": dict(checks=1, offered=[True], helped=True),
 UNDRIVEN = {"p7_kenomo": "taken as speech to the companion before any reading, as live R1d took it"}
 
 
+def unasked_yes(ws, actor_id, option, text):
+    """Today's outcome before the check (S2): relief offered with nothing asked. The yes is put on the operation as allowed puts it,
+    since the write itself requires one (S4); no model call is made."""
+    from engine import operation
+    if option and option["condition"] and operation.current() is not None:
+        operation.current().relief[(actor_id, option["condition"], text)] = True
+    return True
+
+
 def live_lines(quick):
     from engine import road_relief
     lines = PROBES + WORDINGS
@@ -445,7 +454,7 @@ def live_lines(quick):
             withheld(f"{where} no", no)
             yes = attempt(True, route, row["text"], "yes")
             # Today's outcome: the same line with relief offered and nothing asked first.
-            with patch.object(road_relief, "allowed", lambda *a: True):
+            with patch.object(road_relief, "allowed", unasked_yes):
                 today = attempt(True, route, row["text"], "yes")
             asked_yes = asked(yes, "ReliefCheck")
             check(len(asked_yes) == 1 and not asked_yes[0]["open"] and asked_yes[0]["user"].endswith("Player typed: " + row["text"]),
