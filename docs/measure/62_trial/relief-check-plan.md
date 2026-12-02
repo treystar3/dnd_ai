@@ -10,8 +10,8 @@ changed (`gate.md`, the four changes of 2026-12-01).
 T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). Nothing waits on the owner but a GPU window.
 
 **Built so far** (each reviewed by an independent reader before its commit): S1 `a2dd718`, S2 `50673d3`, S2b `ce3ebe0`,
-S3 `60cb33d`, S3b `9ece31c`, and the tool for run L0 (the second half of S5) `e885fa1`. Still to build or commit: S3c, S4, the
-live report's half of S5, S6. No live run has been made on any of it.
+S3 `60cb33d`, S3b `9ece31c`, S3c `05a52ef`, S4 `153a8f9`, and both halves of S5: the tool for run L0 `e885fa1` and the live
+record and report `e911339`. Still to build: S6. No live run has been made on any of it.
 
 How it was made: two Sonnet surveys of the code (the turn and every path that can remove a need's condition; the gateway and what a
 new task needs), my own reading of the code behind the claims the plan rests on, and the two reviews, the second of which re-checked
@@ -299,6 +299,20 @@ and confirm the card is back at idle. The expectations are written and committed
 - **The report** is read against `gate.md` as changed: model calls per arm as information, the check's seconds inside the timing
   line, matched outcomes with the overall medians, p95 and the 3060 estimate beside, and the timing of the unqualified-help lines
   shown apart (concern 5). A Sonnet reader re-derives every claim from `runs.json` before it is committed.
+- **How the report is read** (as built, `e911339`; the table is `scripts/relief_table.py`). A line is often read as two or three
+  steps, so the check is reported per operation: each check has its own verdict, the model's quote, what followed in that
+  operation (the default roll, told unrelieved, a ruling offered or not offered the relief, left waiting), its die and whether
+  it removed the need. Against "plain help becomes the check, then the default roll" read the per-arm count of checks by
+  verdict and what followed, not the route counts, which are one label per turn. The count named "without a yes" (a default
+  roll, a ruling shown the relief, or a removal beside a check that was not a yes, in an operation that stood) must be 0; any
+  other number is a blocking finding. Three things to keep in mind when reading:
+  - On a step the reader selected for the need, a ruling that is shown the relief and does not take it reads
+    `attempt_<degree>`, as it always has in both arms, so that the arms still pair for timing. Whether the relief was taken
+    is in the ruling relief cell beside it.
+  - The split of narrator calls by route (`narrations_by_route`) depends on the order of the steps when one line has both a
+    default check and a ruling. Not fixed; it is information only and no bar reads it.
+  - Seconds are given twice: the need step's own check, and every check call of the turn. A line with two checks is
+    understated by the first.
 
 ## 8. Concerns and disagreements
 
@@ -395,6 +409,12 @@ and confirm the card is back at idle. The expectations are written and committed
 23. **The status line will repeat** (concern 14, now measured by the S3c review): `The need remains: “...”` prints in identical
     words on every refused plain line and every failed or partial roll at a stop. It is one stop and one need, and the owner
     read the words ("fine for now"); pillar 3's rule on often-printed lines still applies to it after the trial.
+24. **A need with no condition is still settled by plain help with no check, in the conditions arm too** (found by the review of
+    step S4; the design as it was before this plan, `scenes/road_actions.py perform_road_aid`). When a need's condition is not
+    made (its creation returns early, for instance for an event that has effects), "help X" settles and pays as in the native
+    arm. Every lock of step S4 is about removing a condition, so none of them sees it. The trial's prepared starts always carry
+    the condition, and preparing a start fails when the conditions arm has none (step S6 makes that a stated check); in the
+    wider game it is a route to a paid need that the check never judges. Not changed here; for the owner if conditions outlive the trial.
 
 ## 9. What the reviews changed
 
@@ -443,6 +463,40 @@ has no answer (before, a server failure on exactly those lines read as "met"); a
 folder's pin and the config switches are required and recorded; a row holds only its own calls; the rule for more than one
 pass is stated. The note on the means line and the ten companion lines (section 7) came from this review.
 
+**Review of step S4's build:** no fault in the game code. It compared 56 cases at the code before and after on both needs (plain
+help with a yes, a no and a check that could not be asked; rulings on P3 to P5; a waiting act taken up; a kept ruling; a
+success given back and run again; the native arm): all the same, except that a removal forced with no yes is now refused
+before its die. On every route it drove, the words the check judged and the words handed to the write were the same string, so
+it found no honest yes that is now refused. Six wrong versions of its own passed the first test (the ruling's guard without
+the words; the commit lock without the condition, and without the actor; a minute spent before the guard; `remove` accepting
+no words; a second writer of a verdict); the test was extended for each and now has 712 checks. Left as it is: the commit lock
+is keyed on the actor and the condition, not the words (`remove`'s own guard holds the words); a write to an operation's
+verdicts through a local alias would pass the scan. Not run by anyone: a save closed and reopened between leaving an act
+waiting and taking it up, and two characters at one stop. Concern 24 came from this review.
+
+**Three reviews of the live report's build (the first half of S5), four rounds of building.** Each review drove real offline
+turns of its own on a plain copy of the tree and read the table line by line. None found a fault in the record itself (the
+wrappers only look, and are the same in both arms); all three found ways the report or the table could mislead a reader.
+
+- *First:* the report gave one verdict per turn, taken from the last check, so on a line of two steps a "no" could print
+  beside the other step's die; and a ruling's relief read "withheld" when it had been offered and taken on the routes where
+  the need comes in as offered. Now the check is reported per operation, and the ruling's row records which way the need was
+  shown and whether it was taken.
+- *Second:* the table's row for a turn with several checks still mixed one step's verdict with the turn's die and payment; no
+  test held which check removed the need; "taken up" counted a try that was never ruled; an attempt's outcome ignored a
+  ruling on an unselected step and a taken-up act. Each fixed with a check that fails without it.
+- *Third:* my own rule for that last point required a saved condition, which the native arm never has, so native's ruled
+  attempts read as "other action" and the timing line lost the very pairs it is computed on (the mistake was mine, in the
+  brief, not the builder's). And an attempt left waiting was counted from the turn's one route label, so a wait beside a ruled
+  step counted as 0. Both fixed; real native turns are now pinned to what the report at the earlier head gives for them.
+- After the third round one wrong version of my own still passed every test (a wait in an operation that was rolled back
+  counted as a wait); a check was added for it before the commit.
+
+What this says about the report: it took three reviews to stop it misleading on lines of several steps, each review finding
+faults the one before had not. I would not read that as "now right"; I would read the live report with the per-check lines
+open, and treat any number that surprises as the report's fault until the rows in `runs.json` say otherwise. The Sonnet
+reader's re-derivation from the rows (section 7) is the guard against that, and it is not optional.
+
 ## 10. What nobody verified
 
 - Established since by step S3b: a passage asked on a successful plain attempt carries the payout's row, in the same request,
@@ -454,6 +508,11 @@ pass is stated. The note on the means line and the ten companion lines (section 
 - That the live R1 fixture's lines are among the bench's `trial` lines.
 - The binder fault in section 2 item 6 was read, not run.
 - T10 and T12 of the fresh cases (marked as having a rule) were checked against the main folder only, not the trial's code.
+- The live record and report were tested offline with the stub only: the record against a running game and a real model, real
+  seconds and token counts, and whether a check that cannot be asked live shows as the reasons the report names, are all
+  unverified until the window. The L0 tool's attach to a running game is unverified the same way.
+- The guard set has not been run since step S4 (41 tests, one failing in the report step's then half-built test). It runs at
+  the checkpoint after S6, before any start is prepared.
 
 ## 11. My estimates
 
