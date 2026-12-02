@@ -100,7 +100,7 @@ class Replay:
     def chat(self, **kwargs):
         task = backend.current_task()
         if task == "relief_check" and task not in self.queues:
-            # SUBSTITUTED, NOT RECORDED: live R1 ran before the relief check existed (c210 step S2); a yes quoting the typed line.
+            # SUBSTITUTED, NOT RECORDED: live R1 ran before the relief check existed (c210 steps S2, S3); a yes quoting the typed line.
             line = kwargs["messages"][-1]["content"].rpartition("Player typed: ")[2]
             raw = json.dumps({"quote": line, "relieves": "yes"})
             self.exchanges.append(dict(task=task, messages=[dict(m) for m in kwargs["messages"]], answer=raw, substituted=True))
@@ -152,7 +152,7 @@ def replay_run(rec, prepared, start):
             return ok
         stack.enter_context(patch.object(road_reading, "fits", fits))
         from engine import act as engine_act, operation, road_rescue
-        routed = set()                                   # the step operations whose act was shown a need with a condition
+        routed = set()                                   # the step operations that asked the check: act shown a need with a condition, or plain help
         real_act = engine_act.act
 
         def act_spy(ws_, actor_id, words, text):
@@ -163,6 +163,15 @@ def replay_run(rec, prepared, start):
                 routed.add(op.id if op else id(step))
             return real_act(ws_, actor_id, words, text)
         stack.enter_context(patch.object(engine_act, "act", act_spy))
+        from engine import road_relief
+        real_allowed = road_relief.allowed
+
+        def allowed_spy(ws_, actor_id, option, text):
+            if sys._getframe(1).f_code.co_name == "perform_road_aid":     # (c210) plain help asks the check too (step S3)
+                op = operation.current()
+                routed.add(op.id if op else id(ws_.step))
+            return real_allowed(ws_, actor_id, option, text)
+        stack.enter_context(patch.object(road_relief, "allowed", allowed_spy))
         game.scene.opening()
         for want in rec["turns"]:
             if want["phase"] == "look":
@@ -186,12 +195,12 @@ def replay_run(rec, prepared, start):
 def fidelity(rec, turns):
     for t in turns:
         where = f"{rec['arm']} {rec['wording_id']} {t['phase']}"
-        # Every turn, replayed or not: one substituted relief check per step that went down a ruling route in the conditions arm,
+        # Every turn, replayed or not: one substituted relief check per step that went down a ruling route or plain help in the conditions arm,
         # none in native and none on a turn the binder refused, so a double ask fails.
         subs = [c["task"] for c in t["exchanges"] if c.get("substituted")]
         want_subs = 0 if rec["arm"] == "native" or refused(t) else t["ruling_routes"]
         check(subs == ["relief_check"] * want_subs and (rec["arm"] == "conditions" or not t["ruling_routes"]),
-              f"fidelity {where}: {len(subs)} substituted relief checks for {t['ruling_routes']} ruling-route step(s) "
+              f"fidelity {where}: {len(subs)} substituted relief checks for {t['ruling_routes']} ruling-route or plain-help step(s) "
               f"({'binder refused' if refused(t) else rec['arm']}, {subs})")
         if (rec["arm"], rec["wording_id"], t["phase"]) in TO_THE_BINDER:
             before = [c["task"] for c in t["exchanges"][:t["bindings"][0][1]]] if t["bindings"] else None

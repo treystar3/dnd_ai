@@ -127,6 +127,18 @@ def remove(ws, actor_id, condition_id):
     return True
 
 
+def unrelieved(ws, actor_id, option, text):
+    """Plain help the relief check did not count: told to the narrator as an attempt that changes nothing, no die drawn, nothing
+    ruled, removed or paid; the default check's time is still spent."""
+    from engine import world_improv
+    aid = ws.player_of(actor_id).road["aid"]
+    default = roads.R["aid_weights"][aid["condition"]["weight"]]["default_overcome"]
+    ws.narrate(f"THE GAME HAS DECIDED: the player attempts this ({world_improv.what_of(text)}). It does nothing for the need here "
+               f"({option['need'].removesuffix('.')}), which remains as it was. Show the attempt as it would be seen, and nothing it "
+               "would change.", text)
+    return default["minutes"]
+
+
 def default_attempt(ws, actor_id, option):
     """Resolve ordinary effort against this visible need and return its total time charge."""
     from engine import checks, ledger, road_aid_writes, ruling

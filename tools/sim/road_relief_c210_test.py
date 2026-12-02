@@ -419,9 +419,9 @@ def data():
           "operation: relief is a declared field, empty by default, kept out of the record and the repr")
 
 
-# The game's only callers of the relief check, each (module, function) calling road_relief.allowed exactly once: act (S2) and take_up
-# (S2b). Step S3 adds the plain-help caller.
-CALLERS = {("engine/act.py", "act"), ("engine/act.py", "take_up")}
+# The game's only callers of the relief check, each (module, function) calling road_relief.allowed exactly once: act (S2), take_up
+# (S2b) and plain help (S3).
+CALLERS = {("engine/act.py", "act"), ("engine/act.py", "take_up"), ("scenes/road_actions.py", "perform_road_aid")}
 
 
 def stray_uses(source, path, callers=CALLERS):

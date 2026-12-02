@@ -668,6 +668,7 @@ class RoadActions:
         if not aid or aid.get("helped") or (intent.target and intent.target != aid["who"]):
             return None
         offered = None
+        selected = False
         default_check = roads.R["condition_default_check"]     # (c210) off, a measuring variant, sends plain help on to the ruling
         if aid.get("condition"):
             offered = road_rescue.option(self, actor_id)
@@ -676,14 +677,24 @@ class RoadActions:
             if getattr(intent, "road_option", ""):
                 if intent.road_method == "unusual" or not default_check:
                     return None
-                return road_rescue.default_attempt(self, actor_id, offered)
-        if not self.names_road_aid(actor_id, aid["who"], aid["need"], text):
+                selected = True
+        if not selected and not self.names_road_aid(actor_id, aid["who"], aid["need"], text):
             return None
-        if offered:
-            return road_rescue.default_attempt(self, actor_id, offered) if default_check else None
-        self.settle_road_aid(road, aid)
-        self.store.save_player(player, actor_id)
-        return actions.TIME_COST["other"]
+        if not offered:
+            self.settle_road_aid(road, aid)
+            self.store.save_player(player, actor_id)
+            return actions.TIME_COST["other"]
+        if not default_check:
+            return None
+        from engine import road_relief
+        verdict = road_relief.allowed(self, actor_id, offered, text)
+        if verdict is None:
+            if not selected and not intent.target:
+                intent.target = aid["who"]   # (c210) names_road_aid found the line names the holder alone: it waits as aimed at them
+            return None    # (c210) could not be asked: the ruling's path finds the verdict kept and leaves the act waiting
+        if verdict is not True:
+            return road_rescue.unrelieved(self, actor_id, offered, text)
+        return road_rescue.default_attempt(self, actor_id, offered)
 
     def names_road_aid(self, actor_id, holder, need, text):
         from engine import addressing, quirks

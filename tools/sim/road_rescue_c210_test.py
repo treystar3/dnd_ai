@@ -347,6 +347,8 @@ def verify_runs():
             if arm and case in ("direct", "selected_direct", "plain_effort", "unclassified_help"):
                 assert first["rolls"] and not {"act_ruling", "narrate"}.intersection(first["tasks"]), (
                     "Plain aid must use the need's own die with no ruling or additional passage", case, first["tasks"])
+                # (c210) Plain help asks the relief check first, once (step S3); the stub answers yes.
+                assert first["tasks"].get("relief_check") == 1, (case, first["tasks"])
                 default = roads.R["aid_weights"]["need"]["default_overcome"]
                 receipt, = [r for op in first["receipt"]["operations"] for r in op["rows"] if r.get("activity") == "need_check"]
                 assert receipt["check"] == default["check"] and receipt["hard"] == default["hard_by_tier"][first["before"]["aid"]["tier"]]
@@ -414,7 +416,10 @@ def verify_runs():
             assert native["turns"][0]["rolls"] == conditions["turns"][0]["rolls"]
         if native["scenario"] in ("selected_direct", "unclassified_help"):
             n, c = native["turns"][0], conditions["turns"][0]
-            assert n["tasks"] == c["tasks"] and n["after"]["minute"] == c["after"]["minute"]
+            # (c210) The conditions arm's one relief check is the only task native does not ask (step S3).
+            less = {k: v for k, v in c["tasks"].items() if k != "relief_check"}
+            assert c["tasks"].get("relief_check") == 1 and "relief_check" not in n["tasks"], (n["tasks"], c["tasks"])
+            assert n["tasks"] == less and n["after"]["minute"] == c["after"]["minute"]
 
 
 def main():
