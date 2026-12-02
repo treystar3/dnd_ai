@@ -66,3 +66,18 @@ The owner's words: "I think for now let's remove entirely the extra call stipula
    taken only after the check says yes, and the check's time counts in the timing line.
 
 Noted when it was made: with no call line, only the timing line bounds cost, and it reads the median on matched outcomes alone.
+
+## Changed by the owner on 2026-12-01, third change
+
+The owner's words: "A player gaming the system is fine we can only plan for people authentically playing the game." Claude
+proposed the wording below and marked item 2 as its own reading; the owner: "Yes I think that's a fair change to my reading."
+Recorded by Claude Code. Where this section and anything above disagree, this section stands.
+
+1. **A player deliberately gaming their own game is not an exploit under this gate and blocks nothing.** Retyping an accepted line
+   for a fresh roll and addressing the model that judges are the two cases it was said of.
+2. **A line typed in good faith that is given a change it did not earn still counts as an unauthorized change,** and blocks as
+   before.
+
+Noted when it was made: doc 62's exploit cases (section 6.3) were written before this change and have not been re-read against it.
+Whether it reaches one player acting on another player's character was asked and not answered separately; item 1 says "their own
+game" and so does not cover it.
