@@ -19,7 +19,7 @@ script:
   words: [avec, nicht, sehr, und, très, também, porque, dass, mais, leurs, leur, mentre, của]     # leurs, mentre, của: the f395 night's prose; leur (f424)
 
 skip_tasks: [interpret_action, combat_interpret, audit_meaning, audit_compare, canon_extract, canon_check, overheard, party_intent,
-             work_offer_read, classify_field, camp_intent, event_judge, clarify, plausible_object]
+             work_offer_read, classify_field, camp_intent, event_judge, clarify, plausible_object, relief_check]
 
 categories:
   sexual:

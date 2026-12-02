@@ -54,3 +54,4 @@ tasks:
   persona_details:  {temperature: 0.8, top_p: 0.95, top_k: 64}        # a hire's small personal details, written once
   live_judge:       {temperature: 0.1}
   canon_check:      {temperature: 0.1}
+  relief_check:     {temperature: 0.1}                                # (c210) a verdict: a retry warms no further than 0.2

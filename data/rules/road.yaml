@@ -16,6 +16,7 @@ aid_weights:
       hard_by_tier: {normal: easy, uncommon: fair, rare: hard}
       minutes: 5
 aid_doing: "the one in need here: {need}"   # (c210) the holder's doing while the need is pending
+relief_check: {list_items: 12, scenery_chars: 600, quote_chars: 300}   # (c210) the relief check's request and quote stay bounded (engine/road_relief.py)
 
 # Share of events that are hostile (a fight). Multiplied by the road's danger: pulse effects on the road,
 # on the places at each end, and the player's passives. A road the world has made dangerous is hostile more often.

@@ -75,6 +75,7 @@ class Operation:
     deed_outcomes: list = field(default_factory=list)
     purchase: dict | None = None
     purchase_authority: dict | None = None
+    relief: dict = field(default_factory=dict, repr=False)  # (c210) relief checks given to this attempt, (actor, condition, words) -> verdict; not saved
 
     def record(self) -> dict:
         """What the save keeps of it: no lines (they are the presentation entry's) and no state (a record is a commit)."""

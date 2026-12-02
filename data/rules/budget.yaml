@@ -37,7 +37,8 @@ asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, work
                 situation_parts, situation_agree,                                                            # (f546) a situation's parts, at its birth
                 act_ruling,                                                                                  # (f594) an act's ruling
                 event_judge,                                                                                 # (f597) a situation's ruling
-                npc_remark, read_trade_passage]                                                              # (c128) the reading of a proposed trade passage
+                npc_remark, read_trade_passage,                                                              # (c128) the reading of a proposed trade passage
+                relief_check]                                                                                # (c210) whether a line could relieve a road need
 asked_max: 48                 # (f489) the most calls one operation may ask outside it (each one runs the operation again from its start)
 tasks:
   # ---- understanding the line
@@ -64,6 +65,7 @@ tasks:
   mentor_voice:             {need: required, answer_tokens: 200}
   ruling:                   {need: required, answer_tokens: 200}
   act_ruling:               {need: required, answer_tokens: 260}     # (f594) an act's ruling and its changes: a first estimate, to measure
+  relief_check:             {need: required, answer_tokens: 60}      # (c210) a quote of the line and yes or no: a first estimate, to measure
   plausible_object:         {need: required, answer_tokens: 80}
   classify_field:           {need: required, answer_tokens: 400}
   discovery:                {need: required, answer_tokens: 300}

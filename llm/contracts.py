@@ -2384,6 +2384,16 @@ class Extracted(BaseModel):
         return self
 
 
+_RELIEF_QUOTE_CHARS = int(((__import__("engine.roads", fromlist=["R"]).R.get("relief_check") or {}).get("quote_chars")) or 300)
+
+
+class ReliefCheck(BaseModel):
+    """(c210) Whether the player's line could relieve a road need: first the words of the line that act on it, then yes or no. The engine
+    counts a yes only when the quote is a run of the line's own words (engine/road_relief.py allowed); a bad quote is a no, never a retry."""
+    quote: str = Field(json_schema_extra={"maxLength": _RELIEF_QUOTE_CHARS})   # (c210) road.yaml relief_check, held by the grammar
+    relieves: Literal["no", "yes"]
+
+
 class CanonCheck(BaseModel):
     """A new statement against what is already true of a person: the same fact again, a contradiction, or something new; which listed fact
     (1-based) it repeats or contradicts, 0 if none. (f519) The verdict has no default: an empty answer is no verdict, so it is refused

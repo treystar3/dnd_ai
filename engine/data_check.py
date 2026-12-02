@@ -855,6 +855,10 @@ def check() -> list[str]:
          "road.yaml need.default_overcome.hard_by_tier: expected a difficulty for every stop tier")
     need(isinstance(RD_.get("aid_doing"), str) and RD_["aid_doing"].count("{need}") == 1 and not set("-–—") & set(RD_["aid_doing"]),
          "road.yaml aid_doing: the holder's doing, with {need} once and no dash (c210)")
+    relief_ = RD_.get("relief_check")
+    need(isinstance(relief_, dict) and set(relief_) == {"list_items", "scenery_chars", "quote_chars"}
+         and all(type(v) is int and v > 0 for v in relief_.values()),
+         "road.yaml relief_check: list_items, scenery_chars and quote_chars, each a whole number above 0 (c210)")
     for k_ in RD_.get("stops", []):
         need(k_ in RD_.get("kinds", {}), f"road.yaml stops: '{k_}' is not a kind of happening (kinds)")
     need("sight" not in RD_.get("stops", []), "road.yaml stops: a passing sight never stops the walk (the owner, review Q2)")
