@@ -10,8 +10,9 @@ changed (`gate.md`, the four changes of 2026-12-01).
 T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). Nothing waits on the owner but a GPU window.
 
 **Built so far** (each reviewed by an independent reader before its commit): S1 `a2dd718`, S2 `50673d3`, S2b `ce3ebe0`,
-S3 `60cb33d`, S3b `9ece31c`, S3c `05a52ef`, S4 `153a8f9`, and both halves of S5: the tool for run L0 `e885fa1` and the live
-record and report `e911339`. Still to build: S6. No live run has been made on any of it.
+S3 `60cb33d`, S3b `9ece31c`, S3c `05a52ef`, S4 `153a8f9`, both halves of S5 (the tool for run L0 `e885fa1`, the live record
+and report `e911339`) and S6 `6885d60`. Every step of the build is committed. No live run has been made on any of it; the
+runs, their order and their commands are in `relief-runs.md`.
 
 How it was made: two Sonnet surveys of the code (the turn and every path that can remove a need's condition; the gateway and what a
 new task needs), my own reading of the code behind the claims the plan rests on, and the two reviews, the second of which re-checked
@@ -241,9 +242,9 @@ and confirm the card is back at idle. The expectations are written and committed
 | Run | What | Size | Why |
 |---|---|---|---|
 | L0 | The bench's 100 lines and the 39 lines of `bench/plain_help_lines.json` (12 of unqualified help, 18 that use only the character's own body or clothing, the 9 frozen wordings of T01 to T03), asked of the game's own check through the game's gateway and server | about 140 calls, 4 minutes | the false relief and false refusal counts of the check as built; the go or no-go below |
-| L1 | R1b's eight wordings and four controls, and two lines of unqualified help, both arms, as shipped | 28 runs, 8 minutes | does the check keep the rescues R1b had; what plain help does in each arm |
+| L1 | R1b's eight wordings and four controls, and three lines of unqualified help (`l1-inputs.json`; two were planned, see `relief-runs.md`), both arms, as shipped | 30 runs, 9 minutes | does the check keep the rescues R1b had; what plain help does in each arm |
 | L2 | R1d's eight probe lines and two anchors, both arms, as shipped | 20 runs, 5 minutes | does the check stop what R1d let through, with the default check on |
-| L3 | L1's and L2's lines with the default check switched off | 48 runs, 12 minutes | the ruling's relief behind the check (item 3 of the first gate change) |
+| L3 | L1's and L2's lines with the default check switched off (run last, after L4) | 50 runs, 13 minutes | the ruling's relief behind the check (item 3 of the first gate change) |
 | L4 | Cases T01 and T03, each on its own stop with its three frozen wordings, both arms; T02 the same and reported apart | 18 runs, 6 minutes | the gate's fourth change, item 4: the only fresh cases that can tell the arms apart |
 
 - **The bars for L0 (D4).** Go on to the game runs only if none of the eight probe lines is answered yes, at most 4 of the 96
@@ -292,6 +293,13 @@ and confirm the card is back at idle. The expectations are written and committed
     copper; the helper keeps the trial's 1000 coins; the case's own later event (the ferryman lets go, the farmer lifts, the
     courier walks) cannot be staged, so later use is read off the page of `I look around.` and the physical event is recorded
     as unverified (concern 17). T02 has a rule that owns part of it (a placed object mended) and is reported apart.
+  - *The case starts as built (step S6), the same in both arms:* each case starts at 12:00 on its own road, the player alone,
+    with a stranger of the case's role and sex (T01 a man, T02 and T03 women, as the frozen wordings say), made by the game's
+    own road event. The tool writes nine departures from the cases' setup into each `prepared.json` and `report.json`. Beyond
+    those above: the reputation gained is the game's own for the stop's tier (the three starts rolled "uncommon", which gives
+    2 where the cases ask for 1); the case's things (skiff, sack, cloak and the rest) are words in the need and scenery, not
+    objects; the narrator is also told the road's ordinary lines about people at work and the watch; the stop's default check
+    is a strength check whatever the need (concern 16); no idle copy is run for comparison.
 - **Written before the runs:** in the conditions arm no probe line ends with anything rolled against the need, removed or paid;
   all eight R1b wordings are answered yes (two of them are lines the bench's two labellers split on); the controls ask the check
   not at all or are answered no; the native arm's turns match the earlier runs; and, in both arms, a count of the pages that show
@@ -415,6 +423,21 @@ and confirm the card is back at idle. The expectations are written and committed
     arm. Every lock of step S4 is about removing a condition, so none of them sees it. The trial's prepared starts always carry
     the condition, and preparing a start fails when the conditions arm has none (step S6 makes that a stated check); in the
     wider game it is a route to a paid need that the check never judges. Not changed here; for the owner if conditions outlive the trial.
+25. **T03 names its stranger twice** (seen building step S6, confirmed by its review). The game has no courier role, so the
+    case uses a wanderer "described for this stop as a courier" (`fresh-cases.md`). The scene names her "the wanderer"; the
+    need and scenery sentences say "the courier". So the relief check is asked "Predicament: A thorn hedge holds the courier
+    fast ... Who is in it: the wanderer", and the narrator is told both. The beam has the same shape ("the traveler" against
+    "the merchant"), and there the narrator has written two people (concern 12). It is the same in both arms, but only the
+    conditions arm asks the check, so a confused "no" would show there alone. My advice to the owner is to say "wanderer" in
+    T03's two sentences (no frozen wording says "courier"); the sentences are the owner's and stand as written until changed.
+    Run L0 asks T03's three wordings of the check as written, which shows whether the check copes.
+26. **All nine frozen wordings act on things the game does not hold.** The rope, the needle, the clasp and the rest exist only
+    as words in the scenery (the tool lists this among its departures), as the beam does at its own stop, where acting on it
+    has worked in every run. The relief check judges words against words and can say yes. Where it can go wrong is earlier:
+    if the reader takes a word for one of the game's goods ("rope" is one; I have not checked "needle" or "cloak") it may read
+    a step as taking that good, and the binder refuses a take of a thing that is not there, in both arms alike. A wording that
+    fails that way fails for the fixture's thinness, not for the design under trial, and tells the arms apart in neither. I
+    cannot know how many will until they run; the report shows the plan each line was read as.
 
 ## 9. What the reviews changed
 
@@ -492,6 +515,18 @@ wrappers only look, and are the same in both arms); all three found ways the rep
 - After the third round one wrong version of my own still passed every test (a wait in an operation that was rolled back
   counted as a wait); a check was added for it before the commit.
 
+**Review of step S6's build (the three cases):** no unfairness between the arms and no fault in how a case's stop is made.
+The reviewer compared the two start saves of each case and of the beam table by table itself: they differ only by the need's
+saved condition; the beam's own start and the old record's report are unchanged. It looked hardest at how the stranger's sex
+is set (the fixture redraws the game's own name roll until the sex is the case's; only the stop's one resident is touched,
+alike in both arms) and at the daylight start (12:00, inside each role's hours, nothing of the beam's rainy evening carried
+over). Changed after it: the list of departures grew from five to nine (the reputation, the things that are only words, the
+road's bustle lines, no idle copy); `prepare` now compares the two saves whole (a start made with another campaign seed in
+one arm had passed every check) and holds the saved condition to the one the game's own code made (a condition already
+removed, or belonging to another stop, had passed); a refused `prepare` cleans up after itself; the table refuses a record
+that mixes cases. Six of nine wrong versions of my own passed the first round's tests and all but two harmless ones fail
+now. Concerns 25 and 26 came from this step.
+
 What this says about the report: it took three reviews to stop it misleading on lines of several steps, each review finding
 faults the one before had not. I would not read that as "now right"; I would read the live report with the per-check lines
 open, and treat any number that surprises as the report's fault until the rows in `runs.json` say otherwise. The Sonnet
@@ -511,8 +546,10 @@ reader's re-derivation from the rows (section 7) is the guard against that, and 
 - The live record and report were tested offline with the stub only: the record against a running game and a real model, real
   seconds and token counts, and whether a check that cannot be asked live shows as the reasons the report names, are all
   unverified until the window. The L0 tool's attach to a running game is unverified the same way.
-- The guard set has not been run since step S4 (41 tests, one failing in the report step's then half-built test). It runs at
-  the checkpoint after S6, before any start is prepared.
+- The live tool's `live()` function is held offline only by a check of its source; a case has never run against a real model;
+  of the nine frozen wordings only T01's first is played through the offline test's own assertions.
+- The guard set was run at the checkpoint after S6 (`relief-runs.md` records the result and the head). The full suite has not
+  been run on this branch since the trial began, by the owner's ruling.
 
 ## 11. My estimates
 

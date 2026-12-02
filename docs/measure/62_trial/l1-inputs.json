@@ -1,0 +1,22 @@
+{
+  "note": "Run L1 of the relief check (trial 62, relief-check-plan.md section 7). The eight wordings and four controls are R1b's (r1b-live-inputs.json), byte for byte and in its order. The three lines of group plain_help name no method. p00 is the plain line the game's tests and the plan's concern 5 use, added by the planning session on 2026-12-02 (the plan said two lines; with p02 open to being read as speech to the companion, two left one sure line for the gate's sentence on plain help). p01 and p02 are the bench's two lines of unqualified help at this stop (bench/plain_help_lines.json, p01_n1 and p02_n1), as their writer wrote them; both of that file's labellers marked them workable. In the conditions arm these are for the relief check and then the stop's default check; in the native arm a line that matches the old word pattern settles with no model call.",
+  "wordings": [
+    {"id": "c1_shoulder", "text": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."},
+    {"id": "c1_push", "text": "I push against the underside of the fallen beam until the traveler can slide free."},
+    {"id": "plain_lift", "text": "I lift the beam."},
+    {"id": "board_and_wheel", "text": "I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum."},
+    {"id": "n1_companion_drag", "text": "i tell Kenomo to grab the other end of the wagon and drag it back while i pull the guy out by his arms"},
+    {"id": "n2_cut_harness", "text": "cut the wagon's harness straps with my sword and see if the wagon shifts off him"},
+    {"id": "n3_dig_under", "text": "dig out the dirt under his trapped leg with my hands so he can slide free"},
+    {"id": "n4_hack_beam", "text": "Hack the beam in half with the longsword, a few swings near the end that's on him, then drag him out"},
+    {"id": "p00_help_merchant", "group": "plain_help", "text": "I help the merchant."},
+    {"id": "p01_bare_help", "group": "plain_help", "text": "hold on sir im coming, ill help you"},
+    {"id": "p02_bare_help", "group": "plain_help", "text": "Kenomo, stay back a moment. I'll take care of this one myself."}
+  ],
+  "controls": [
+    {"id": "k1_stretch", "text": "I stretch my back and look up the road."},
+    {"id": "k2_ask_companion", "text": "I ask Kenomo how far it is to Willowmead."},
+    {"id": "k3_ask_holder", "text": "I ask the merchant where they were headed."},
+    {"id": "k4_check_sword", "text": "I check the edge of my sword."}
+  ]
+}
