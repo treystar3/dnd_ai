@@ -323,7 +323,9 @@ def native():
         check(after["aid"] == before["aid"] and not after["aid"].get("helped") and "condition" not in after["aid"]
               and unchanged(turn, "coins", "reputation")
               and after["minute"] - before["minute"] == RECORD.get("grateful_minutes")
-              and turn["tasks"] == RECORD.get("grateful_tasks")
+              # (c210 S2) the conditions arm asks the relief check once before its ruling; native asks none
+              and (RECORD.get("grateful_tasks") or {}).get("relief_check") == 1 and "relief_check" not in turn["tasks"]
+              and turn["tasks"] == {k: v for k, v in (RECORD.get("grateful_tasks") or {}).items() if k != "relief_check"}
               and "remove_condition" not in json.dumps([c["answer"] for c in turn["calls"]]),
               f"{where}: the aid unchanged and pending, coins and standing as before, the clock and the model tasks as the conditions "
               f"arm's ordinary ruling ({turn['tasks']}, {after['minute'] - before['minute']} minutes)")

@@ -99,6 +99,12 @@ class Replay:
 
     def chat(self, **kwargs):
         task = backend.current_task()
+        if task == "relief_check" and task not in self.queues:
+            # SUBSTITUTED, NOT RECORDED: live R1 ran before the relief check existed (c210 step S2); a yes quoting the typed line.
+            line = kwargs["messages"][-1]["content"].rpartition("Player typed: ")[2]
+            raw = json.dumps({"quote": line, "relieves": "yes"})
+            self.exchanges.append(dict(task=task, messages=[dict(m) for m in kwargs["messages"]], answer=raw, substituted=True))
+            return SimpleNamespace(done_reason="stop", message=SimpleNamespace(content=raw))
         queue = self.queues.get(task)
         raw = queue.popleft() if queue else "{}"
         if not queue and raw == "{}":
@@ -145,6 +151,18 @@ def replay_run(rec, prepared, start):
             bindings.append((ok, len(stub.exchanges)))   # the decision, and how many model calls came before it
             return ok
         stack.enter_context(patch.object(road_reading, "fits", fits))
+        from engine import act as engine_act, operation, road_rescue
+        routed = set()                                   # the step operations whose act was shown a need with a condition
+        real_act = engine_act.act
+
+        def act_spy(ws_, actor_id, words, text):
+            step = ws_.step
+            need = road_rescue.option(ws_, actor_id) if getattr(step, "road_option", "") else engine_act.present_need(ws_, actor_id)
+            if need and need["condition"]:
+                op = operation.current()
+                routed.add(op.id if op else id(step))
+            return real_act(ws_, actor_id, words, text)
+        stack.enter_context(patch.object(engine_act, "act", act_spy))
         game.scene.opening()
         for want in rec["turns"]:
             if want["phase"] == "look":
@@ -153,6 +171,7 @@ def replay_run(rec, prepared, start):
             page.clear()
             rolls.clear()
             bindings.clear()
+            routed.clear()
             ws = game.scene
             key = f"c210_{rec['wording_id']}_{want['phase']}"
             assert ws.store.input_outcomes.reserve(ws.acting, key, want["input"]) == "accepted"
@@ -160,13 +179,20 @@ def replay_run(rec, prepared, start):
             after = live.state(game, who)
             out.append(dict(phase=want["phase"], want=want, exchanges=list(stub.exchanges), missing=list(stub.missing),
                             rolls=list(rolls), bindings=list(bindings), page=list(page), aid=after["aid"], coins=after["coins"], people=after["entities"],
-                            crash=str(ws.last_crash or "")))
+                            crash=str(ws.last_crash or ""), ruling_routes=len(routed)))
     return out
 
 
 def fidelity(rec, turns):
     for t in turns:
         where = f"{rec['arm']} {rec['wording_id']} {t['phase']}"
+        # Every turn, replayed or not: one substituted relief check per step that went down a ruling route in the conditions arm,
+        # none in native and none on a turn the binder refused, so a double ask fails.
+        subs = [c["task"] for c in t["exchanges"] if c.get("substituted")]
+        want_subs = 0 if rec["arm"] == "native" or refused(t) else t["ruling_routes"]
+        check(subs == ["relief_check"] * want_subs and (rec["arm"] == "conditions" or not t["ruling_routes"]),
+              f"fidelity {where}: {len(subs)} substituted relief checks for {t['ruling_routes']} ruling-route step(s) "
+              f"({'binder refused' if refused(t) else rec['arm']}, {subs})")
         if (rec["arm"], rec["wording_id"], t["phase"]) in TO_THE_BINDER:
             before = [c["task"] for c in t["exchanges"][:t["bindings"][0][1]]] if t["bindings"] else None
             check(before == t["want"]["tasks"], f"fidelity {where}: model tasks up to the binder equal the recording "
@@ -174,7 +200,7 @@ def fidelity(rec, turns):
             continue
         if (rec["arm"], rec["wording_id"], t["phase"]) not in FAITHFUL:
             continue
-        got = [c["task"] for c in t["exchanges"]]
+        got =[c["task"] for c in t["exchanges"] if not c.get("substituted")]
         want = t["want"]["tasks"]
         at = next((i for i in range(max(len(got), len(want))) if i >= len(got) or i >= len(want) or got[i] != want[i]), None)
         why = "" if at is None else (f"; call {at} asked {got[at] if at < len(got) else 'nothing'}, "

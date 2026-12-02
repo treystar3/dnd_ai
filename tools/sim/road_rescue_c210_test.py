@@ -96,6 +96,10 @@ class RescueModel(simlib.Stub):
                      detail=NEED, aid_condition=NEED, effects=[], news="")
         return reply
 
+    def a_ReliefCheck(self, request, args):
+        # The relief check says yes, quoting the player's whole line; an unscripted stub would answer no.
+        return {"quote": request.rpartition("Player typed: ")[2], "relieves": "yes"}
+
     def a_ActRuling(self, request, args):
         result = dict(sense="cost", stakes=dict(check="strength", hard="fair"), fail="time_lost",
                       works="The traveler walks free.", changes=[])

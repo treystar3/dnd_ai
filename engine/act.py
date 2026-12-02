@@ -774,15 +774,22 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
         road = road_rescue.option(ws, actor_id)
     else:
         offered = present_need(ws, actor_id)           # (c210) a step aimed at the holder is told the need is here
-    key = ruled_key(ws, actor_id, text, road=road, offered=offered)
+    shown = road or offered
+    if shown and shown["condition"]:
+        from engine import road_relief
+        if road_relief.allowed(ws, actor_id, shown, text) is not True:
+            shown = {**shown, "condition": ""}         # (c210) relief only after the check's yes; withheld, the need is shown as native shows it
+    road_shown, offered_shown = (shown, None) if road else (None, shown)
+    key = ruled_key(ws, actor_id, text, road=road_shown, offered=offered_shown)
     r = kept(ws, actor_id, T, text, key=key)
     fresh = r is None
     if fresh:
-        r = ask(ws, actor_id, T, words, text, road=road, offered=offered)
+        r = ask(ws, actor_id, T, words, text, road=road_shown, offered=offered_shown)
     if r is None:
+        # (c210) The real need, never the one shown: take-up compares the stored need with the need as it then stands.
         wait(ws, actor_id, words, text, road=road, offered=offered)   # (f596) it waits for its ruling, never rolled unruled
         return ""
-    return decide(ws, actor_id, T, r, fresh, words, text, road=road, offered=offered)
+    return decide(ws, actor_id, T, r, fresh, words, text, road=road_shown, offered=offered_shown)
 
 
 def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "", *, road=None, offered=None) -> str:
