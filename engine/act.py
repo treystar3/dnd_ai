@@ -1155,7 +1155,7 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         else:
             failure = A["fails"][r.fail]
             cost = " " + failure["text"] + fail(ws, actor_id, T, r, failure)
-        console.ledger(f"Attempt: {degree}")
+        road_rescue.show_status(road["need"], success)
         ws.notice(Acted(minute=ws.minutes, place=road["stop"], what=road_rescue.attempt_status(degree), degree=degree, by=actor_id,
                         changes=("overcome",) if success else (),
                         heat=0.0 if success or degree == "partial" else float(A["fails"][r.fail].get("heat", 0))))

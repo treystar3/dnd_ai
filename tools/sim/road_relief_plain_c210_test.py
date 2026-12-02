@@ -151,8 +151,8 @@ def refused(where, turn, need, minutes=None):
     check(world_improv.what_of(turn["input"]) in want and need.removesuffix(".") in want
           and not any(w in want.lower() for w in ("success", "failure", "pass", "fail", "strength")),
           f"{where}: the fact holds the typed words and the need, and no word of pass or fail")
-    check(not any("Resolved the earlier need" in x["text"] or "The need remains" in x["text"] for x in turn["page"]),
-          f"{where}: no check's line on the page")
+    lines = [x["text"] for x in turn["page"] if "Resolved the earlier need" in x["text"] or "The need remains" in x["text"]]
+    check(lines == [f"The need remains: “{need}”"], f"{where}: the need's status on the page once, for that need (c210 S3c) ({lines})")
     aid = a["aid"]
     check(routes.unchanged(turn) and not aid.get("helped") and not (aid.get("condition") or {}).get("removed") and not turn["waiting"],
           f"{where}: the condition is as it was, the need not helped, coins and standing unchanged, nothing waiting")

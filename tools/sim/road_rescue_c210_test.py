@@ -357,8 +357,10 @@ def verify_runs():
                 assert receipt["removed"] == bool(first["after"]["aid"].get("helped")) and any(
                     receipt["degree"] == roll["degree"] for roll in first["rolls"])
                 status = "Resolved the earlier need" if receipt["removed"] else "The need remains"
-                current = f"{checks.label(receipt['check'], receipt['degree'])}. {status}: “{NEED}”"
-                assert any(line["text"] == current for line in first["page"]), (case, first["page"])
+                # (c210) The ticker states the need's status once and never the die (step S3c, the owner's D5).
+                current = f"{status}: “{NEED}”"
+                assert [line["text"] for line in first["page"] if NEED in line["text"]] == [current], (case, first["page"])
+                assert not any(checks.label(receipt["check"], "") in line["text"] for line in first["page"]), (case, first["page"])
             if case == "selected_unusual":
                 assert first["tasks"].get("act_ruling", 0) == int(arm)
                 assert not any(r.get("activity") == "need_check" for op in first["receipt"]["operations"] for r in op["rows"])

@@ -133,10 +133,17 @@ def unrelieved(ws, actor_id, option, text):
     from engine import world_improv
     aid = ws.player_of(actor_id).road["aid"]
     default = roads.R["aid_weights"][aid["condition"]["weight"]]["default_overcome"]
+    show_status(option["need"], False)
     ws.narrate(f"THE GAME HAS DECIDED: the player attempts this ({world_improv.what_of(text)}). It does nothing for the need here "
                f"({option['need'].removesuffix('.')}), which remains as it was. Show the attempt as it would be seen, and nothing it "
                "would change.", text)
     return default["minutes"]
+
+
+def show_status(need, relieved):
+    """(c210) The ticker's one line for an attempt on a road need: the need's status, never the die (the owner's D5)."""
+    from ui import console
+    console.ledger(f"{'Resolved the earlier need' if relieved else 'The need remains'}: “{need}”")
 
 
 def attempt_status(degree):
@@ -154,7 +161,6 @@ def tell_attempt(ws, text, degree, cost=""):
 def default_attempt(ws, actor_id, option, text):
     """Resolve ordinary effort against this visible need, tell how it went, and return its total time charge."""
     from engine import checks, ledger, road_aid_writes, ruling
-    from ui import console
     aid = ws.player_of(actor_id).road["aid"]
     default = roads.R["aid_weights"][aid["condition"]["weight"]]["default_overcome"]
     check = default["check"]
@@ -165,8 +171,7 @@ def default_attempt(ws, actor_id, option, text):
     success = degree in {"success", "strong success"}
     if success and not remove(ws, actor_id, option["condition"]):
         raise ValueError("The road need changed during its check")
-    status = "Resolved the earlier need" if success else "The need remains"
-    console.ledger(f"{checks.label(check, degree)}. {status}: “{option['need']}”")
+    show_status(option["need"], success)
     ledger.add("happened", activity="need_check", of=actor_id, holder=option["holder"], condition=option["condition"],
                check=check, hard=hard, degree=degree, minutes=default["minutes"], removed=success)
     # (c210) told as a ruling tells a strong success nothing enables: the engine gives nothing more for one here
