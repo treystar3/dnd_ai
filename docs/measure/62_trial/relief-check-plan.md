@@ -319,6 +319,18 @@ and confirm the card is back at idle. The expectations are written and committed
     or the courier walk, and neither arm holds a skiff, a sack or a cloak. What can differ is whether the predicament is recorded
     as over, the pay, the reputation and the stranger's doing. Later use is read off the page of `I look around.` after
     reopening, by a reader, and the case's own physical event is recorded as unverified, as the cases' scoring rules say.
+18. **On a line of several steps the check judges the whole line** (found building step S2, confirmed by its review). With no
+    source clause for a step (compound routing is off in the trial), every step of a line is handed the whole typed line, which
+    is also the string the ruling is asked and kept under. So in "I tell the merchant a joke, then lift the beam" the joke step,
+    if it is an act aimed at the holder, gets the yes the lifting earned and its ruling is offered relief. This is the exposure
+    the ruling already had, not a new one, and the need is still relieved at most once by a line that did attempt it; only which
+    step gets the credit is wrong. A test records it. The reviewer's fix, a structural one with no word list: where the line's
+    plan already has a step selected for this need, an unselected step is not offered relief. It changes behaviour in the
+    conditions arm, so it is the owner's to ask for; it is not built.
+19. **One route would raise instead of asking** (the same build and review). With compound routing on, a forced talk step aimed at
+    the holder, kept back by the custody rule, reaches the ruling inside an operation that cannot restart, and the check raises
+    there by design (it must never be asked inside a transaction). Compound routing is off in the trial (`c0.md`), so the route
+    cannot be reached in it. It fails closed. Before the check is used with compound routing on, that route needs handling.
 
 ## 9. What the reviews changed
 
