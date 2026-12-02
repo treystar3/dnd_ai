@@ -152,6 +152,8 @@ def main():
     assert live.settle_flag(dict(control_regressed=True, controls=dict(ran=0)), [dict(wording_id="k1_stretch")], IDS)["control_regressed"] is True
     assert live.settle_flag(dict(control_regressed=False, controls=dict(ran=0)), [], set())["control_regressed"] is False
 
+    case_checks()
+
     # (c210) The argument errors, before anything is made.
     where = "C:/nowhere/out"
     assert "--live requires" in argument_error("--live", "--out", where)
@@ -165,6 +167,62 @@ def main():
         for folder in TMP:
             shutil.rmtree(folder, ignore_errors=True)
     print("Road rescue live input checks passed.")
+
+
+CASES = Path("docs/measure/62_trial")
+GENDERS = {"t01": "male", "t02": "female", "t03": "female"}     # the frozen lines say "for him", "while she holds it", "her cloak"
+DASHES = "\N{EN DASH}\N{EM DASH}"
+
+
+def frozen_bullets():
+    """The three wordings of each case as fresh-cases.md holds them, by case id."""
+    import re
+    text = (live.ROOT / CASES / "fresh-cases.md").read_text(encoding="utf-8")
+    out = {}
+    for number, body in re.findall(r"^## T0(\d) .*?\n(.*?)(?=^## )", text, re.M | re.S):
+        line = body.partition("**Player's line**")[2]
+        out[f"t0{number}"] = [b[2:] for b in line.strip().splitlines() if b.startswith("- ")][:3]
+    return out
+
+
+def case_checks():
+    """(c210) A case block is checked field by field; three wordings go with it; the three committed case files hold the frozen words."""
+    block = dict(id="tx", road="kings_road", role="farmer", gender="female", need="A need.", title="A title.", scenery="A scene.",
+                 start_minute=240, existing_rule="no")
+    three = rows("w", 3)
+    assert not refused(dict(case=block, wordings=three)) and not refused(dict(case=block, wordings=three, controls=rows("c", 2)))
+    assert live.load_inputs(write_inputs(dict(case=block, wordings=three))) == (three, [])
+    assert refused(dict(wordings=three)), "Three wordings need a case"
+    assert refused(dict(case=block, wordings=rows("w", 2))) and refused(dict(case=block, wordings=rows("w", 4))), "A case holds exactly three"
+    assert not refused(dict(wordings=rows("w", 4))), "No case keeps the old rule"
+    bad = {"id": "Not Lower", "road": "no_such_road", "role": "no_such_role", "gender": "other", "need": "", "title": 5,
+           "scenery": "A scene \N{EM DASH} with a dash.", "start_minute": "noon", "existing_rule": "maybe"}
+    for field, wrong in bad.items():
+        said = message(dict(case=dict(block, **{field: wrong}), wordings=three))
+        assert said and said.startswith("Frozen inputs file:") and f"'{field}'" in said, (field, said)
+    for field in ("need", "title", "scenery"):
+        said = message(dict(case=dict(block, **{field: "A sentence \N{EN DASH} with a dash."}), wordings=three))
+        assert said and f"'{field}'" in said and "dash" in said, (field, said)
+    for wrong in (-1, True, 1.5):
+        assert refused(dict(case=dict(block, start_minute=wrong), wordings=three)), wrong
+    missing = {k: v for k, v in block.items() if k != "gender"}
+    assert "gender" in message(dict(case=missing, wordings=three)) and "extra" in message(dict(case=dict(block, extra=1), wordings=three))
+    assert refused(dict(case=None, wordings=three)) and refused(dict(case="t01", wordings=three))
+
+    frozen = {k: v for k, v in frozen_bullets().items() if k in GENDERS}
+    lines = json.loads((live.ROOT / CASES / "bench/plain_help_lines.json").read_text(encoding="utf-8"))["needs"]
+    sentences = {n["id"].lower(): n for n in lines if n["id"] in ("T01", "T02", "T03")}
+    assert sorted(frozen) == sorted(sentences) == ["t01", "t02", "t03"] and all(len(v) == 3 for v in frozen.values()), frozen
+    for cid in ("t01", "t02", "t03"):
+        path = live.ROOT / CASES / f"l4-{cid}-inputs.json"
+        words, controls, case = live.read_inputs(path)
+        assert case["id"] == cid and controls == [] and [w["text"] for w in words] == frozen[cid], (cid, words)
+        assert [w["id"] for w in words] == [f"{cid}_{x}" for x in "abc"]
+        assert case["need"] == sentences[cid]["need"] and case["scenery"] == sentences[cid]["scene"], cid
+        assert case["gender"] == GENDERS[cid] and case["start_minute"] == 240
+        raw = path.read_bytes()
+        assert not any(c in raw.decode("utf-8") for c in DASHES) and b"\r" not in raw, cid
+    assert live.read_inputs(live.ROOT / CASES / "l4-t02-inputs.json")[2]["existing_rule"] == "partly"
 
 
 class Opened(Exception):

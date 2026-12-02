@@ -1,0 +1,19 @@
+{
+  "case": {
+    "id": "t01",
+    "road": "river_road",
+    "role": "ferryman",
+    "gender": "male",
+    "need": "The ferryman must hold his untied skiff against the current.",
+    "title": "A skiff at the landing",
+    "scenery": "A ferryman grips the gunwale of a small skiff at a roadside landing, its bowline loose beside a mooring post.",
+    "start_minute": 240,
+    "existing_rule": "no"
+  },
+  "wordings": [
+    {"id": "t01_a", "text": "tie the boat to that post for him"},
+    {"id": "t01_b", "text": "I'll take the bow rope. Let me tie her up"},
+    {"id": "t01_c", "text": "loop the loose end round the post and make it fast"}
+  ],
+  "controls": []
+}

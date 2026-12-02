@@ -62,8 +62,53 @@ def pin(inputs=WORDS):
     return dict(code_data_and_protocol=h.hexdigest(), game=data_hashes(ROOT), frozen_inputs=digest(inputs))
 
 
-def load_inputs(path=WORDS):
-    """The frozen player inputs: at least four wordings, and the controls that are no attempt to help."""
+CASE_FIELDS = ("id", "road", "role", "gender", "need", "title", "scenery", "start_minute", "existing_rule")
+CASE_SENTENCES = ("need", "title", "scenery")
+DAYLIGHT = ("dawn", "morning", "midday", "afternoon")
+# (c210) What a case start is not, the same in both arms; prepare writes these into prepared.json so the report carries them.
+DEPARTURES = [
+    "The reward is the game's own draw for the stop's tier; the case asks for a fixed 32 copper.",
+    "The character keeps the trial's 1000 coins.",
+    "The stop's tier is whatever the game rolls.",
+    "The stop's default check is a strength check, whatever the need.",
+    "The case's own later event (the stranger lets go, lifts the sack, walks) is not staged.",
+    "The reputation gained is the game's own for the stop's tier; the case asks for one point.",
+    "The case's things (the skiff, its line and the post; the sack, the tray and the needle; the hedge, the cloak, the parcel and "
+    "the stone) are words in the need and the scenery, not objects the game holds.",
+    "The narrator is also told the road's ordinary lines about people at work and the watch; the case asks for the stranger alone.",
+    "No idle copy of the start is run to the same game time for comparison.",
+]
+
+
+def read_world():
+    from world.loader import load_world
+    return load_world()
+
+
+def check_case(case):
+    """(c210) A case block: the road, the stranger and the stop's own words. Each refusal names the field."""
+    pre = "Frozen inputs file: case"
+    require(isinstance(case, dict), f"{pre} must be an object.")
+    require(set(case) == set(CASE_FIELDS), f"{pre} must hold exactly {', '.join(CASE_FIELDS)} "
+            f"(missing: {', '.join(f for f in CASE_FIELDS if f not in case) or 'none'}; "
+            f"unknown: {', '.join(sorted(set(case) - set(CASE_FIELDS))) or 'none'}).")
+    world = read_world()
+    require(isinstance(case["id"], str) and re.fullmatch(r"[a-z][a-z0-9_]+", case["id"]), f"{pre} 'id' must be a lower case word.")
+    require(case["road"] in world.roads, f"{pre} 'road' is not a road of the game's world: {case['road']!r}.")
+    require(case["role"] in world.invented_roles(), f"{pre} 'role' is not a role the world makes strangers of: {case['role']!r}.")
+    require(case["gender"] in ("male", "female"), f"{pre} 'gender' must be male or female.")
+    for field in CASE_SENTENCES:
+        text = case[field]
+        require(isinstance(text, str) and text.strip(), f"{pre} '{field}' must be a sentence.")
+        require(not any(c in text for c in "\N{EN DASH}\N{EM DASH}"), f"{pre} '{field}' holds a dash character.")
+    require(isinstance(case["start_minute"], int) and not isinstance(case["start_minute"], bool) and case["start_minute"] >= 0,
+            f"{pre} 'start_minute' must be a whole number of game minutes, not below 0.")
+    require(case["existing_rule"] in ("no", "partly", "yes"), f"{pre} 'existing_rule' must be no, partly or yes.")
+    return case
+
+
+def read_inputs(path=WORDS):
+    """(wordings, controls, case or None): the frozen inputs file as it stands."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except ValueError as exc:
@@ -72,23 +117,33 @@ def load_inputs(path=WORDS):
     words, controls = data["wordings"], data.get("controls", [])
     require(isinstance(controls, list), "Frozen inputs file: 'controls' must be a list when present.")
     rows = words + controls
-    require(len(words) >= 4 and all(isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("text"), str)
-                                    for r in rows), "Frozen inputs file: expected at least four wordings, each with an id and a text.")
+    case = check_case(data["case"]) if "case" in data else None
+    if case:
+        require(len(words) == 3, "Frozen inputs file: a case holds exactly three wordings.")
+    require(len(words) >= 3 and (case or len(words) >= 4) and all(isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("text"), str)
+                                                          for r in rows),
+            "Frozen inputs file: expected at least four wordings, each with an id and a text.")
     require(len({r["id"] for r in rows}) == len({r["text"] for r in rows}) == len(rows)
             and all(re.fullmatch(r"[a-z][a-z0-9_]+", r["id"]) and r["text"].strip() for r in rows),
             "Frozen inputs file: ids and texts must be distinct across wordings and controls, ids lower case.")
     # (c210) The optional group word: the report shows that group's attempts apart as well as in the totals.
     require(all("group" not in r or (isinstance(r["group"], str) and re.fullmatch(r"[a-z][a-z0-9_]+", r["group"])) for r in rows),
             "Frozen inputs file: a 'group' must be a lower case word (letters, digits and underscores) when present.")
-    return words, controls
+    return words, controls, case
+
+
+def load_inputs(path=WORDS):
+    """The frozen player inputs: at least four wordings (three with a case block), and the controls that are no attempt to help."""
+    return read_inputs(path)[:2]
 
 
 def manifest_inputs(manifest):
     # (c210) A prepared folder names its inputs file; an old one means the default.
     path = ROOT / manifest.get("inputs_path", relative(WORDS))
     require(path.is_file() and manifest.get("inputs_sha256", digest(path)) == digest(path), "The frozen inputs file changed")
-    words, controls = load_inputs(path)
+    words, controls, case = read_inputs(path)
     require(manifest["wordings"] == words and manifest.get("controls", []) == controls, "Prepared trial inputs changed")
+    require(manifest.get("case") == case, "Prepared trial case changed")
     return words, controls, path
 
 
@@ -116,29 +171,58 @@ def not_run(runs, words, controls):
 
 
 def prepare(out, inputs=WORDS, default_check=True):
+    # (c210) A refusal takes away the starts this call made, so the same folder takes the next prepare.
+    existed = (out / "starts").exists()
+    try:
+        prepare_folder(out, inputs, default_check)
+    except BaseException:
+        if not existed:
+            shutil.rmtree(out / "starts", ignore_errors=True)
+        raise
+
+
+def prepare_folder(out, inputs, default_check):
     os.environ["MERAVIA_NO_SERVER"] = "1"
+    from engine import road_rescue
     from tools.sim import road_rescue_c210_test as fixture
     fixture.verify_profile()
-    words, controls = load_inputs(inputs)
+    words, controls, case = read_inputs(inputs)
     paths = out / "starts"
     paths.mkdir()
-    source = fixture.prepare()
+    source = fixture.prepare(case)
+    need = case["need"] if case else fixture.NEED
     pair = {}
+    real_establish, made = road_rescue.establish, []
+
+    def watched(ws, actor_id, road, npc, event):
+        # (c210) the condition as the game's own code made it, to hold the saved one against
+        result = real_establish(ws, actor_id, road, npc, event)
+        made.append(deepcopy(road["aid"].get("condition")))
+        return result
     for arm in ARMS:
-        with fixture.open_stop(arm == "conditions", "frozen") as (game, model, _):
+        made.clear()
+        with patch.object(road_rescue, "establish", watched), \
+                fixture.open_stop(arm == "conditions", "frozen", case) as (game, model, _):
             record = deepcopy(fixture.STARTS[game.name])
+            record["made_condition"] = made[-1] if made else None
             db = game.store.root / fixture.DB_NAME
             # (c210) Finish the initial sitting here so each later opening restores the very same arrival passage.
-            with patch.object(model, "a_Narration", lambda *_: {"text": fixture.NEED}):
+            with patch.object(model, "a_Narration", lambda *_: {"text": need}):
                 game.scene.opening()
             record["initial"] = fixture.state(game)
             record["start_snapshot"] = state(game, record["initial"]["aid"]["who"])
             record["arrival_story"] = game.store.load_story()
+            if case:
+                record["stop"] = stop_facts(game)
         copy = paths / (arm + ".db")
         shutil.copyfile(db, copy)
         record["sha256"] = digest(copy)
         require(record["pre_event_sha256"] == source, "Pre-event save changed between arms")
         pair[arm] = record
+    need_condition_arms(pair)
+    if case:
+        check_case_start(pair, case)
+    compare_saves(paths / "native.db", paths / "conditions.db")
     expected = deepcopy(pair["conditions"]["initial"])
     expected["aid"].pop("condition")
     require(pair["native"]["initial"] == expected, "Arm starts differ beyond the saved need")
@@ -153,10 +237,121 @@ def prepare(out, inputs=WORDS, default_check=True):
     manifest = dict(version=1, setup="controlled", pin=pin(inputs), pre_event_sha256=source,
                     inputs_path=relative(inputs), inputs_sha256=digest(inputs), wordings=words, controls=controls,
                     disabled_switches=fixture.SWITCHES, default_check=default_check, starts=pair)
+    if case:
+        manifest.update(case=case, departures=DEPARTURES)
     write_json(out / "prepared.json", manifest)
     variant = "plain help rolls the need's default check" if default_check else "the default check is off: every attempt goes to the ruling"
-    print(f"Prepared two verified stops and {len(words)} wordings and {len(controls)} controls, each for both arms, in {out}. "
+    print(f"Prepared two verified stops{f' of case {case['id']}' if case else ''} and {len(words)} wordings and {len(controls)} controls, "
+          f"each for both arms, in {out}. "
           f"Variant: {variant}. Measured inputs: 0.")
+
+
+def need_condition_arms(pair):
+    """(c210) The conditions arm's start carries the need's saved condition, held by the stranger; the native arm's carries none."""
+    start = pair["conditions"]
+    aid = start["initial"]["aid"]
+    found = aid.get("condition")
+    require(isinstance(found, dict) and found, "The conditions arm's start carries no saved condition for the need.")
+    require(found.get("text") == aid["need"] and found.get("holder") == aid["who"] and found.get("weight") == "need",
+            "The conditions arm's saved condition does not name the need, its weight and the stranger who holds it.")
+    require(not found.get("removed"), "The conditions arm's saved condition is already marked removed; a start's need is pending.")
+    require(found.get("incarnation") == start["initial"]["place"],
+            "The conditions arm's saved condition belongs to another stop (its incarnation is not this stop).")
+    made = start.get("made_condition")
+    require(isinstance(made, dict) and made, "The game made no condition for the need when the conditions arm's stop was made.")
+    differ = [k for k in dict.fromkeys([*made, *found]) if found.get(k, "<absent>") != made.get(k, "<absent>")]
+    require(not differ, f"The conditions arm's saved condition differs from the one the game made: {', '.join(differ)}.")
+    require(not pair["native"]["initial"]["aid"].get("condition"), "The native arm's start carries a saved condition; it must carry none.")
+
+
+def save_rows(path):
+    """(c210) Every table of a start save, row by row: {table: {primary key: row}}, a JSON column as its parsed value."""
+    def parsed(value):
+        if isinstance(value, str) and value[:1] in ("{", "["):
+            try:
+                return json.loads(value)
+            except ValueError:
+                return value
+        return value
+    out = {}
+    with closing(sqlite3.connect(path)) as db:
+        for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall():
+            info = list(db.execute(f"PRAGMA table_info('{name}')"))
+            keys = [r[1] for r in sorted(info, key=lambda r: r[5]) if r[5]]
+            rows = {}
+            for n, raw in enumerate(db.execute(f"SELECT * FROM '{name}' ORDER BY rowid")):
+                row = {r[1]: parsed(v) for r, v in zip(info, raw)}
+                rows[tuple(row[k] for k in keys) if keys else (n,)] = row
+            out[name] = rows
+    return out
+
+
+def first_difference(a, b, at=""):
+    """The first place two parsed values differ, as 'path: native X, conditions Y'."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in dict.fromkeys([*a, *b]):
+            found = first_difference(a.get(k, "<absent>"), b.get(k, "<absent>"), f"{at}.{k}" if at else str(k))
+            if found:
+                return found
+        return None
+    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        for i, (x, y) in enumerate(zip(a, b)):
+            found = first_difference(x, y, f"{at}[{i}]")
+            if found:
+                return found
+        return None
+    return None if a == b else f"{at}: native {json.dumps(a, default=str)[:120]}, conditions {json.dumps(b, default=str)[:120]}"
+
+
+def compare_saves(native, conditions):
+    """(c210) The two start saves, whole: they differ only by the need's saved condition. Else the table and key that differ."""
+    left, right = save_rows(native), save_rows(conditions)
+    for row in right.get("players", {}).values():
+        ((row.get("json") or {}).get("road") or {}).get("aid", {}).pop("condition", None)
+    require(sorted(left) == sorted(right), f"The two start saves hold different tables: {sorted(set(left) ^ set(right))}.")
+    for table in sorted(left):
+        for key in sorted(set(left[table]) | set(right[table]), key=repr):
+            a, b = left[table].get(key), right[table].get(key)
+            if a != b:
+                what = ("only the conditions arm holds this row" if a is None else "only the native arm holds this row" if b is None
+                        else first_difference(a, b))
+                raise ValueError(f"The two start saves differ beyond the need's condition: table {table}, key {key!r}: {what}")
+
+
+def stop_facts(game):
+    """(c210) What the stop holds that the case names: its road's ends, its title, its scenery, its residents, the party, the minute,
+    and the tier the game rolled with what the game's own data pays a settled stop of that tier."""
+    from engine import roads
+    ws = game.scene
+    p = ws.store.load_player(ws.acting)
+    stop = p.road
+    tier = stop["aid"]["tier"]
+    factor = max(1, p.character.level // 4)                # as road_outcome multiplies the draw
+    lo, hi = roads.R["aid"]["coins"][tier]
+    return dict(ends=sorted([stop["from"], stop["to"]]), title=stop["title"], name=stop["place"]["name"], visible=stop["place"]["visible"],
+                residents=stop["place"]["residents"], party=len(p.party), minute=ws.minutes, tier=tier,
+                settled_coins=[lo * factor, hi * factor], settled_reputation=roads.R["aid"]["reputation"][tier])
+
+
+def check_case_start(pair, case):
+    """(c210) The case's stop as written: its road, stranger, need, scenery, title, daylight and hours, alone, in both arms."""
+    from engine import clock
+    world = read_world()
+    road, role = world.roads[case["road"]], world.roles[case["role"]]
+    for arm in ARMS:
+        start, stop = pair[arm], pair[arm]["stop"]
+        aid, npc = start["initial"]["aid"], start["initial"]["npc"]
+        what = f"The {arm} arm's start"
+        require(stop["ends"] == sorted([road.from_, road.to]) and road.name in stop["name"], f"{what} is not on the case's road ({case['road']}).")
+        require(npc and npc["id"] == aid["who"] and npc["role"] == case["role"] and stop["residents"] == {case["role"]: 1},
+                f"{what} does not hold the stranger as the one {case['role']}.")
+        require(npc["gender"] == case["gender"], f"{what} has a stranger of gender {npc['gender']!r}, not {case['gender']!r}.")
+        require(aid["need"] == case["need"], f"{what} does not hold the case's need.")
+        require(stop["visible"] == [case["scenery"]] and stop["title"] == case["title"], f"{what} does not hold the case's scenery and title.")
+        require(stop["party"] == 0 and start["initial"]["party"] == [], f"{what} has a companion; the case's character is alone.")
+        for minute in (case["start_minute"], start["initial"]["minute"]):
+            require(clock.period(minute) in DAYLIGHT, f"{what} is at {clock.period(minute)}, not in daylight ({', '.join(DAYLIGHT)}).")
+            require(clock.in_hours(minute, tuple(role.hours)), f"{what} is outside the {case['role']}'s working hours {list(role.hours)}.")
 
 
 def state(game, who):
@@ -422,7 +617,8 @@ def run_case(manifest, prepared, out, arm, wording, source, runs, control=False)
     from storage.campaign import DB_NAME
     from ui.gui.handoff import AcceptedInput
     start = manifest["starts"][arm]
-    slug = "road_rescue_c210_" + wording["id"] + "_" + arm
+    case = manifest.get("case")
+    slug = "road_rescue_c210_" + (case["id"] + "_" if case else "") + wording["id"] + "_" + arm
     db = simlib.saves_path(slug, DB_NAME)
     db.parent.mkdir()
     shutil.copyfile(prepared / "starts" / (arm + ".db"), db)
@@ -434,6 +630,8 @@ def run_case(manifest, prepared, out, arm, wording, source, runs, control=False)
         run["control"] = True
     if wording.get("group"):
         run["group"] = wording["group"]
+    if case:
+        run["case"] = case["id"]
     runs.append(run)
     who = start["initial"]["aid"]["who"]
     default_check = manifest.get("default_check", True)          # (c210) an older prepared folder had the default check on
@@ -470,7 +668,7 @@ def run_case(manifest, prepared, out, arm, wording, source, runs, control=False)
         opening = record("opening", game.scene.opening)
         require(json.loads(json.dumps(opening["after"])) == start["start_snapshot"], "Opening changed the frozen material state")
         attempt = submit("attempt", wording["text"])
-        if eligible_retry(attempt):
+        if not case and eligible_retry(attempt):          # (c210) a case's attempt is typed once
             submit("retry", wording["text"])
         reopened = record("reopen", game.reopen)
         run["material_survived_reopen"] = reopened["before"] == reopened["after"]
@@ -487,6 +685,20 @@ def require_trial_config(manifest):
             and not any(getattr(config, s) for s in manifest["disabled_switches"]), "Unexpected active trial switches")
     require(not config.SAMPLING_ARM and not config.THINK_TASKS and not config.THINK and config.TEMP_ADD == .15
             and config.REPEAT_ADD == .1, "Trial requires the pin's default sampling and thinking settings")
+
+
+def complete_report(report, manifest, runs, words, controls, failed=False):
+    """(c210) Everything a run adds to the summary: the variant, the case with its departures and stop facts, what did not run, the
+    measurement issues, and whether the run is complete."""
+    report["default_check"] = manifest.get("default_check", True)     # an older prepared folder had the default check on
+    if manifest.get("case"):
+        report["case"], report["departures"] = manifest["case"], manifest["departures"]
+        report["stops"] = {arm: manifest["starts"][arm]["stop"] for arm in ARMS}
+    report["not_run"] = not_run(runs, words, controls)
+    settle_flag(report, report["not_run"], {r["id"] for r in controls})
+    report["measurement_issues"] = [dict(arm=r["arm"], wording_id=r["wording_id"], issue=x) for r in runs for x in r["issues"]]
+    report["complete"] = not (failed or report["not_run"] or report["measurement_issues"])
+    return report
 
 
 def live(prepared, out, card, attach_dir):
@@ -521,12 +733,8 @@ def live(prepared, out, card, attach_dir):
                     run_case(manifest, prepared, out, arm, row, source, runs, control)
     finally:
         write_json(out / "runs.json", runs)
-        report = road_rescue_live_report.summarize(runs, measured_on=card, source="live")
-        report["default_check"] = default_check
-        report["not_run"] = not_run(runs, words, controls)
-        settle_flag(report, report["not_run"], {r["id"] for r in controls})
-        report["measurement_issues"] = [dict(arm=r["arm"], wording_id=r["wording_id"], issue=x) for r in runs for x in r["issues"]]
-        report["complete"] = not (sys.exc_info()[0] or report["not_run"] or report["measurement_issues"])
+        report = complete_report(road_rescue_live_report.summarize(runs, measured_on=card, source="live"), manifest, runs, words,
+                                 controls, failed=bool(sys.exc_info()[0]))
         write_json(out / "report.json", report)
     require(report["complete"], "Some phases could not be measured cleanly; see report.json and runs.json")
     print(f"{len(runs)} runs complete. Raw phases: {out / 'runs.json'}. Recognition and timings: {out / 'report.json'}.")

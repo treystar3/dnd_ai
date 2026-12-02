@@ -50,6 +50,8 @@ STARTS = {}
 
 
 class RescueModel(simlib.Stub):
+    case = None                      # (c210) a named case (the live tool's) in place of the beam; None is the beam
+
     def __init__(self):
         super().__init__("warrior", SEED)
         self.exchanges = []
@@ -92,8 +94,13 @@ class RescueModel(simlib.Stub):
 
     def a_RoadEvent(self, request, args):
         reply = super().a_RoadEvent(request, args)
-        reply.update(title=TITLE, scene="A fallen beam pins a traveler beside a broken wagon.",
-                     detail=NEED, aid_condition=NEED, effects=[], news="")
+        case = self.case
+        need = case["need"] if case else NEED
+        reply.update(title=case["title"] if case else TITLE,
+                     scene=case["scenery"] if case else "A fallen beam pins a traveler beside a broken wagon.",
+                     detail=need, aid_condition=need, effects=[], news="")
+        if case:
+            reply["meets_role"] = case["role"]
         return reply
 
     def a_ReliefCheck(self, request, args):
@@ -135,15 +142,44 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def prepare():
-    with simlib.install(RescueModel()), closing(simlib.campaign(SOURCE, location="parth", seed=SEED)) as game:
+def source_of(case):
+    return SOURCE + ("_" + case["id"] if case else "")
+
+
+def prepare(case=None):
+    """The save before the stop. A case starts at its road's first end, at its own minute, with nobody hired."""
+    from world.loader import load_world
+    where = load_world().roads[case["road"]].from_ if case else "parth"
+    minutes = dict(minutes=case["start_minute"]) if case else {}
+    with simlib.install(RescueModel()), closing(simlib.campaign(source_of(case), location=where, seed=SEED, **minutes)) as game:
         capture_page()
         ws = game.scene
-        ws.enter("parth")
-        hire_party(ws, 1)
-        crew, = ws.store.load_player(ws.acting).party
-        assert crew["permanent"] and crew["temper"][0] == "gentle"
-    return digest(simlib.saves_path(SOURCE, DB_NAME))
+        ws.enter(where)
+        if not case:
+            hire_party(ws, 1)
+            crew, = ws.store.load_player(ws.acting).party
+            assert crew["permanent"] and crew["temper"][0] == "gentle"
+    return digest(simlib.saves_path(source_of(case), DB_NAME))
+
+
+@contextmanager
+def gender_set(case):
+    """(c210) The stranger's gender as the case says, through the game's own naming (a name is built for that gender); same in both arms."""
+    wanted = (case or {}).get("gender")
+    if not wanted:
+        yield
+        return
+    from npc import names
+    real = names.pick
+
+    def pick(people, taken, rng):
+        for _ in range(200):
+            name, gender = real(people, taken, rng)
+            if gender == wanted:
+                return name, gender
+        raise AssertionError("no name of that gender: " + wanted)
+    with patch.object(names, "pick", pick):
+        yield
 
 
 def state(game):
@@ -162,14 +198,15 @@ def state(game):
 
 
 @contextmanager
-def open_stop(arm, name):
-    slug = "road_rescue_c210_" + ("conditions_" if arm else "native_") + name
-    src = simlib.saves_path(SOURCE, DB_NAME)
+def open_stop(arm, name, case=None):
+    slug = "road_rescue_c210_" + (case["id"] + "_" if case else "") + ("conditions_" if arm else "native_") + name
+    src = simlib.saves_path(source_of(case), DB_NAME)
     dest = simlib.saves_path(slug, DB_NAME)
     dest.parent.mkdir(exist_ok=True)
     shutil.copyfile(src, dest)
     assert digest(src) == digest(dest)
     stub = RescueModel()
+    stub.case = case
     # Reset stand-in counters so sibling arms see the same controlled fiction at generation.
     with (patch.object(simlib, "NAME_COUNTER", [0]), patch.object(simlib, "NARR_COUNTER", [0]),
           patch.object(simlib, "MOMENT_COUNTER", [0]), simlib.install(stub),
@@ -177,14 +214,15 @@ def open_stop(arm, name):
           closing(simlib.campaign(slug, fresh=False)) as game):
         shown = capture_page()
         ws = game.scene
-        route = next(r for r in ws.world.roads.values() if ws.world.travel_minutes(r.from_, r.to) >= 180)
+        route = ws.world.roads[case["road"]] if case else next(
+            r for r in ws.world.roads.values() if ws.world.travel_minutes(r.from_, r.to) >= 180)
         ws.enter(route.from_)
-        with actor.bind(ws.actor), ws.operation("action:go", "I walk on.") as op:
+        with actor.bind(ws.actor), gender_set(case), ws.operation("action:go", "I walk on.") as op:
             result = ws.road_event([route.from_, route.to], route.from_, route.to, ws.world.travel_minutes(route.from_, route.to),
                                    0.5, "I walk on.", [], walked=120)
         assert op.state == "committed" and result == "stopped", (op.state, ws.last_crash, shown)
         start = state(game)
-        assert start["aid"]["need"] == NEED and ws.store.npc_exists(start["aid"]["who"])
+        assert start["aid"]["need"] == (case["need"] if case else NEED) and ws.store.npc_exists(start["aid"]["who"])
         condition = start["aid"].get("condition")
         assert bool(condition) == arm, start
         if condition:

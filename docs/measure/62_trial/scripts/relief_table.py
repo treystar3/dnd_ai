@@ -158,7 +158,41 @@ def render(out):
     out = Path(out)
     runs = json.loads((out / "runs.json").read_text(encoding="utf-8"))
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
-    lines = ["| " + " | ".join(HEAD) + " |", "| " + " | ".join("---" for _ in HEAD) + " |"]
+    cases = list(dict.fromkeys(r["case"] for r in runs if r.get("case")))
+    if cases and any(not r.get("case") for r in runs):
+        raise ValueError(f"The record mixes runs of case {', '.join(cases)} with runs that name no case; give each folder one case.")
+    if len(cases) > 1:
+        raise ValueError(f"The record holds more than one case ({', '.join(cases)}); give each folder one case.")
+    if cases:
+        return render_cases(runs, report, cases[0])
+    lines, missing, bad, known = table_of(runs)
+    lines += ["", LEGEND]
+    lines += counts_lines(report, bad if known else None)
+    if missing:
+        lines += ["", "Runs with no attempt turn, not in the table", ""] + [f"- {m}" for m in missing]
+    return "\n".join(lines)
+
+
+def render_cases(runs, report, cid):
+    """(c210) A record of one named case: its own heading, its case id in a column of its own."""
+    info = report.get("case") or {}
+    info = info if info.get("id") == cid else {}
+    lines = ["", f"## Case {cid}" + (f": {info['need']}" if info.get("need") else "")]
+    if info.get("existing_rule") == "partly":
+        lines += ["", "This case has a rule that owns part of it; reported apart."]
+    table, missing, bad, known = table_of(runs, cid)
+    lines += [""] + table
+    lines += ["", LEGEND]
+    lines += counts_lines(report, bad if known else None)
+    if missing:
+        lines += ["", "Runs with no attempt turn, not in the table", ""] + [f"- {m}" for m in missing]
+    return "\n".join(lines)
+
+
+def table_of(runs, case=None):
+    """(lines, runs with no attempt turn, the count rows, whether any row was recorded by the tool); a case adds its id as a column."""
+    head = HEAD if case is None else ("case",) + HEAD
+    lines = ["| " + " | ".join(head) + " |", "| " + " | ".join("---" for _ in head) + " |"]
     missing, bad, known = [], [], False
     for run in runs:
         typed = [t for t in run["turns"] if t["phase"] in ("attempt", "retry", "look") and t.get("receipt")]
@@ -173,19 +207,18 @@ def render(out):
                 if e["relief_without_yes"]:
                     bad.append(1)
             if turn["phase"] != "look" or interesting(turn, e):
-                lines += ["| " + " | ".join(cell(c) for c in row) + " |" for row in rows]
-    lines += ["", LEGEND]
-    lines += counts_lines(report, bad if known else None)
-    if missing:
-        lines += ["", "Runs with no attempt turn, not in the table", ""] + [f"- {m}" for m in missing]
-    return "\n".join(lines)
+                lines += ["| " + " | ".join(cell(c) for c in ([case] if case else []) + row) + " |" for row in rows]
+    return lines, missing, bad, known
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 1:
         raise SystemExit("usage: relief_table.py <out dir holding runs.json and report.json>")
-    print(render(argv[0]))
+    try:
+        print(render(argv[0]))
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
 
 
 if __name__ == "__main__":

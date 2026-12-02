@@ -534,7 +534,8 @@ def summarize(runs, measured_on=None, *, source="unverified"):
             index = indices[phase]
             indices[phase] += 1
             row = {"arm": arm, "wording_id": wid, "phase": phase, "index": index, "input": turn.get("input"),
-                   **({"group": run["group"]} if run.get("group") else {}), **cost(turn, measured_on, source == "live")}
+                   **({"group": run["group"]} if run.get("group") else {}), **({"case": run["case"]} if run.get("case") else {}),
+                   **cost(turn, measured_on, source == "live")}
             if phase in ("attempt", "retry") or (phase == "look" and turn.get("receipt")):
                 row["recognition"] = evaluate(turn)
             key = wid, phase, index, arm
