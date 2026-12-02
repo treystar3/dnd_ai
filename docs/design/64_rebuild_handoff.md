@@ -2,7 +2,8 @@
 
 **Written by Claude Code on 2026-12-02 for the owner, as a handoff to a new session.** The owner asked: "I want you to do a full
 write up of the current state of the rewrite. This is going to be a pass off to a new session to do a think and research on what
-infrastructure would best work for this game". This file is that write up. It is not a design and it proposes no build.
+infrastructure would best work for this game". This file is that write up. It says what the rewrite is, what is built and
+measured of it, and what surrounds it. It adds no new design and proposes no new build.
 
 **Read this with three cautions.**
 1. The session that wrote it also wrote doc 62 (the conditions trial) and built the relief check that run L0 measured. Its
@@ -35,9 +36,13 @@ has for a kind of state (coin, health, an item's place). "Kind A" and "kind B" a
 
 ## 1. The short version
 
-1. **No rebuild has started.** There is no design for one, no code, and no decision on its scope. What exists is the owner's
-   statement that one is very likely, the evidence of where the present engine fails, one requirement document (doc 63), one
-   experiment that was meant to inform the choice (trial 62, stopped on 2026-12-02), and a long record of what Codex tried.
+1. **The rewrite is under way, and it is the method of trial 62.** The owner, 2026-12-02: "this new method of holds and
+   freeing holds is the rewrite". A fact the engine has no rule for (a traveler pinned under a beam) is held on a person or
+   thing, and the player's attempt frees it only when the engine can verify that. The documents call a hold a condition, or a
+   need, and freeing it relief. It is built for one kind of hold on one kind of place (a need at a road stop), in 25 commits
+   on `codex/trial-62`, switched off by default, and measured through run L0 on 2026-12-02. It has not passed its gate. Beside
+   it stand the evidence of where the present engine fails, one requirement document (doc 63) and a long record of what Codex
+   tried. An earlier draft of this file said no rebuild had started; that was wrong, and the owner corrected it.
 2. **The owner's reason** (2026-12-01): a whole engine rebuild is "very likely as of now. The engine has shown faults in
    carrying out tasks that weren't expected, to truly be a sandbox game a better engine may be needed to accommodate this."
    And the aim, in the owner's later words: "it shouldn't be that anything is possible but that the game responds and feels
@@ -57,24 +62,60 @@ has for a kind of state (coin, health, an item's place). "Kind A" and "kind B" a
    work when asked inside the big ruling: it supplies a method the player never stated. It cannot be relied on to copy the
    player's words exactly. The narrator invents people and claims outcomes that did not happen unless it is told the exact
    outcome.
-7. **Trial 62 did not show that conditions work, and did not show that they fail.** The condition held the fact. The step
+7. **The runs so far do not show that holds work, and do not show that they fail.** The hold kept the fact. The step
    that judges whether an attempt relieves it was the weak point at every live run after the first; in the first, the binding
    failed before that question was reached. The last run (L0, 2026-12-02) missed its bar on lines of unqualified help, 8 wrong
    of 12, and by the rule written before the run nothing further was run (section 6.6).
 8. **The limits a design must keep** are in section 3: the engine decides every number and state change; the model runs on
    the player's own card (RTX 3060 12 GB minimum, 60 seconds of model time for the longest turn as the long-term target);
    multiplayer is a goal; no dash in story text; no patches for single scenarios.
-9. **Open and the owner's to decide:** the rebuild's scope (the whole engine, or the path from a typed line to its effect),
-   whether main-line work pauses, who designs it, and how it is measured before it is believed.
+9. **Open and the owner's to decide:** how far the method reaches (the whole engine, or the path from a typed line to its
+   effect), what infrastructure carries it, whether main-line work pauses, and how each step is measured before it is
+   believed.
 10. **The trees.** The trial branch `codex/trial-62` is committed and never pushed. The main folder is on `play/faults` with
     53 uncommitted files, and doc 62 and the 2026-12-01 review exist only there as untracked files. Nothing is running and
     the card is free.
 
 ## 2. What "the rewrite" is today
 
+**What it is, in the owner's words (2026-12-02).** "We've been working on the rewrite." "this new method of holds and freeing
+holds is the rewrite". Doc 62 presented the same work as a bounded trial whose result would inform a later rebuild. The
+owner's words are later and they are the frame: the method is the rewrite, and trial 62 is where it is being built and
+measured.
+
+**The method in plain words** (the mapping of the owner's words onto the documents' is mine).
+- **A hold** is a fact that holds a person or a thing in some state and that no existing rule owns: pinned under a beam, a
+  cart stuck in mud, a foot in a snare. The model names it in a short text; the engine keeps it on its holder, with what it
+  weighs, how long it lasts and who can perceive it. Docs 62 and after call it a condition; the kind built so far is a need.
+- **Freeing a hold** is the only way it ends: the player's attempt, in the player's own words, is judged to relieve it, the
+  die is rolled where one is due, and the engine checks that the write removes that hold and nothing else. The documents
+  call this relief, the relief check and the write check.
+- **Native rules come first.** Where a rule already owns the state (coin, health, an item's place, a door), the change goes
+  through that rule and no hold is made.
+
+**What is built of it** (branch `codex/trial-62`, feature id c210: 25 of the 52 commits between the sandbox pin `092ca27`
+and `5e988de`, about 12,600 lines of Python added with tests and tools; my counts from the history).
+- The hold is made and kept on a road stop, and removed (`engine/road_rescue.py`).
+- The step that binds an attempt to the hold accepts any run of the player's own words (`scenes/road_reading.py`).
+- The ruling can ask to remove the hold (`engine/act.py`, `OvercomeRuling` in `llm/contracts.py`).
+- One small model call judges whether the attempt relieves the hold, asked before any die and outside the transaction; it
+  can only withhold relief (`engine/road_relief.py`).
+- A write check makes sure only that hold is removed (`engine/road_aid_writes.py`).
+- Tools that run both arms live and report them, a bench of 139 labelled lines, and twelve frozen fresh cases.
+- All of it sits behind one data switch, `data/rules/road.yaml condition_needs`, which ships off.
+
+**What is measured of it.** Section 6.6. In short: the hold is kept and removed correctly; the judging of relief is the weak
+step; the gate is not passed; the last run stopped on lines of help that state no method.
+
+**What is designed and not built** (doc 62, section 4). Holds on anything but a road stop. Every weight but the need: a
+modifier, blocking one named action, enabling one, hiding or revealing, a trigger. Triggers themselves (a hold that fires on
+an event, such as a thimble that falls when the door opens). A fight reading a hold. Two holds together. What the screen
+shows of a hold. A hold one player places on another player's character.
+
 **Decided by the owner.**
-- A whole engine rebuild is very likely (2026-12-01, words above). Memory note of the same day: favour experiments that inform
-  the rebuild over cleanup of the present engine.
+- The method of holds and freeing holds is the rewrite (2026-12-02, words above).
+- A whole engine rebuild is very likely (2026-12-01, words in section 1). Memory note of the same day: favour experiments
+  that inform the rebuild over cleanup of the present engine.
 - No compatibility with past saves: "For now we shouldn't worry about past saves as a whole engine rebuild is being discussed"
   (recorded in the 2026-12-01 review, "Owner decisions"). Saves must still reopen within one build.
 - The `codex/*` branches are a sandbox. Nothing reaches the main line without Claude's review and the owner's approval. A "not
@@ -85,17 +126,20 @@ has for a kind of state (coin, health, an item's place). "Kind A" and "kind B" a
   line wrongly paid or wrongly refused.
 
 **Not decided.**
-- The scope: the whole engine, or only the path from the typed line to the effect and its telling.
+- How far the method reaches: the whole engine rebuilt around it, or only the path from the typed line to the effect and
+  its telling, with the rest kept.
 - Whether work on the main line (`play/faults`, doc 42's playable hour, doc 48's Maren) pauses.
-- Who designs it. Doc 62 left this open in its section 8 and it is still open.
-- Whether the older rebuild plan (Bundles A to F) is the frame, or a new plan replaces it. That plan is mostly built
+- Who designs what comes next. Doc 62 left this open in its section 8 and it is still open.
+- Whether the older rebuild plan (Bundles A to F) is still a frame beside the method. That plan is mostly built
   (section 6.1) and its unbuilt parts are the ones about open-ended creation and narration from committed outcomes.
-- Which tree a rebuild starts from: the main line at f867, Codex's integration of c100 to c171, or the sandbox with c172 to
-  c209 and the trial on top.
+- Which tree the rewrite continues on. What is built of it sits on the trial branch, on top of the sandbox with c172 to
+  c209. The other trees are the main line at f867 and Codex's integration of c100 to c171.
 
-**Not in any repo document.** The owner's sentence that a rebuild is very likely is quoted in doc 62 (untracked, main folder)
-and kept in the session memory. It is in no GOALS.md row. GOALS.md does hold the older row that permits it: "we are in pre
-alpha so major reconstructions of the game should be done now rather than later if it helps serve the game overall".
+**Not in any repo document but this one.** The owner's sentence that a rebuild is very likely is quoted in doc 62
+(untracked, main folder) and kept in the session memory. The owner's sentence that the method of holds is the rewrite is in
+this file and the session memory only. Neither is in a GOALS.md row. GOALS.md does hold the older row that permits it: "we
+are in pre alpha so major reconstructions of the game should be done now rather than later if it helps serve the game
+overall".
 
 ## 3. The game and what a design must keep
 
@@ -464,7 +508,7 @@ are the core or one subsystem.
 4. **By the reader's search, no round looked at any system outside the project,** none measured the time of a new design on
    a card, none counted the cost of authoring rule contracts, and every case came from an AI reader or the author.
 
-### 6.6 Trial 62: conditions and triggers
+### 6.6 Trial 62: holds and freeing them (the rewrite's method; "conditions and triggers" in the documents)
 
 **The idea (doc 62, written by Claude, 2026-12-01).** Native rules first. For a fact no native rule holds ("pinned under a
 beam", "winded and wary", "a rope tied to a branch"), a **condition**: a short text the model proposes, on a holder, with a
@@ -628,10 +672,10 @@ Either can be challenged with evidence; neither is free.
 
 ## 10. What is open
 
-**The owner's, on the rebuild itself.**
-1. Scope: the whole engine, or the path from the typed line to the effect and its telling.
-2. Whether main-line work pauses, and which tree a rebuild starts from.
-3. Who designs it, and whether Codex has a part.
+**The owner's, on the rewrite itself.**
+1. How far the method of holds reaches: the whole engine, or the path from the typed line to the effect and its telling.
+2. Whether main-line work pauses, and which tree the rewrite continues on.
+3. Who designs what comes next, and whether Codex has a part.
 4. How a design is believed before it is built wide: what is measured, on what cases, written by whom.
 
 **The owner's, left from trial 62 (asked, not answered; do not assume answers).**
@@ -639,7 +683,8 @@ Either can be challenged with evidence; neither is free.
    rescue declared in the first person the same? My answer to both was yes; a bare question is talk; only a line that says the
    world changed with no act of the character stays refused.
 6. May a small measure of two shapes of the relief check be planned (one merged rule; or three answers in place of two)?
-7. Whether trial 62 continues at all, now that a rebuild is being researched.
+7. What the rewrite's next step is. Questions 5 and 6 block the relief check as built. Triggers, other holders and the
+   other weights are designed and not built. The research this file hands over may change the order.
 
 **The owner's, from doc 63.**
 8. In a fight, does one action a round stay, and what happens to further actions typed in the same line?
@@ -660,8 +705,13 @@ Either can be challenged with evidence; neither is free.
 
 ## 11. Questions for the research session
 
-These are the questions the record leaves, put as neutrally as I can. My leanings are in section 14.
+These are the questions the record leaves, put as neutrally as I can. My leanings are in section 14. The rewrite's method is
+given (section 2): holds and freeing them. The research is into what infrastructure carries it best across the whole game.
 
+0. **What do holds need in order to be general?** Where a hold is stored and on what kinds of holder (a person, a thing, a
+   place, a road stop, a fighter). Who may place one and from what evidence. What may free one, and who judges that. How
+   native rules, a fight, the reader's options and the narrator's brief each read a hold. How a hold is capped and ended so
+   nothing grows without bound. How a hold is known per character, for several players.
 1. **What is the smallest set of mechanisms that covers kind A and kind B together?** The record treats them apart. Is there
    one representation of "what the scene offers" that the reader chooses from, the rule acts on and the narrator is told?
 2. **Representation of world facts.** The options doc 62 weighed were prose as state, deep simulation, typed effects per
@@ -703,7 +753,7 @@ no mention of any outside system. Not yet looked at, as far as I can tell:
 | Tree | Path | Head |
 |---|---|---|
 | Main line (the owner's working folder) | `C:/Users/tstil/Projects/dnd_ai`, branch `play/faults` | `61b06eb` (f867), 53 uncommitted files |
-| Trial 62 (this file lives here) | `C:/Users/tstil/.codex/worktrees/meravia-trial-62/dnd_ai`, `codex/trial-62` | the commit that adds this file, on top of `2a2eaf4` |
+| Trial 62, where the rewrite is built (this file lives here) | `C:/Users/tstil/.codex/worktrees/meravia-trial-62/dnd_ai`, `codex/trial-62` | `5e988de` adds this file and the next commit corrects it, on top of `2a2eaf4` |
 | Sandbox pin, c172 to c209 | `C:/Users/tstil/.codex/worktrees/meravia-commission-design/dnd_ai`, `codex/commission-design` | `092ca27` |
 | Integration of c100 to c171 | `C:/Users/tstil/.codex/worktrees/meravia-integration/dnd_ai`, `codex/integration` | `9df9f86` |
 | Market pilot | `C:/Users/tstil/.codex/worktrees/meravia-market-pilot/dnd_ai` | `9bffcfb` |
@@ -763,7 +813,7 @@ nothing live without a GPU window given in the session; never the owner's saves 
 meaning, consent or effect; no new narrator rule; an independent reader re-derives every live report's claims from the
 record before it is committed.
 
-**The state of things at the time of writing.** The trial worktree is clean after the commit that adds this file. Nothing is
+**The state of things at the time of writing.** The trial worktree is clean after the commit that corrects this file. Nothing is
 pushed. No game server or model is running; the card showed about 3.2 GB in use by desktop programs and no `llama-server`.
 The main folder has 53 uncommitted files and several untracked documents this handoff depends on (doc 62, doc 62a, the
 reviews, the fresh cases). **Those exist nowhere else. They should be committed or copied before anything cleans that folder.**
@@ -778,6 +828,12 @@ reviews, the fresh cases). **Those exist nowhere else. They should be committed 
   wrong case in the approaches table; and the number of the scene's base classes (34, not about 40). Of 33 quotations, 31 were
   found word for word. The code counts all matched. It did not read sections 12 to 14 or the appendices. Its report is
   `64_rebuild_handoff/E_handoff_check.md`; its line numbers are those of the file before the corrections.
+- **The correction of 2026-12-02 was not checked by that reader.** After the first commit the owner said the method of
+  holds and freeing holds is the rewrite. Section 1 items 1, 7 and 9, the first five blocks of section 2, item 7 of
+  section 10 and question 0 of section 11 were rewritten for that, with smaller wordings in the header and in sections 2,
+  6.6, 10, 12 and 14. The words "hold" and "freeing a hold" are the owner's;
+  their mapping onto "condition", "need" and "relief" is mine. The counts of commits and lines are mine, from the history.
+  The appendices and the older records still describe the work as a trial that would inform a later rebuild.
 - **The appendices were not corrected and hold errors I know of.** Appendix A reverses doc 58's thinking comparison (doc 58:
   thinking gave 3 of 8 matching verdicts against 2 without it). Appendix A and `c1-live.md` say 5 runs were refused in R1 for
   the reader's copy; `c210-fixes.md` corrects that to 4 from the run's own record. Appendix C says "about 40 mixins". Where an
@@ -811,6 +867,11 @@ reviews, the fresh cases). **Those exist nowhere else. They should be committed 
 
 Marked as mine. The owner asked for the state of things; these are what I would say if asked what I make of it. I proposed the
 conditions design and I estimated 55% that L0 would clear its bars; it did not. Weigh what follows with that in mind.
+
+These views were written before the owner said, on 2026-12-02, that the method of holds is the rewrite. Views 3 and 4 treat
+that method as one candidate still to be proven, and view 5 speaks of a rebuild as something yet to begin when what is built
+of it already sits on the trial branch. They are left as written, as a challenge the owner may weigh; the owner's statement
+stands and nothing here is built against it.
 
 1. **The front door matters more than the effect store.** The largest measured lever is what the engine offers the reader and
    how a reading is bound. A new engine that keeps a closed list of 41 kinds with slots filled from hand-built lists will
