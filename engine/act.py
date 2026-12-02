@@ -777,7 +777,11 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
     shown = road or offered
     if shown and shown["condition"]:
         from engine import road_relief
-        if road_relief.allowed(ws, actor_id, shown, text) is not True:
+        verdict = road_relief.allowed(ws, actor_id, shown, text)
+        if verdict is None:                            # (c210) a check that could not be asked waits, as a ruling that could not be made
+            wait(ws, actor_id, words, text, road=road, offered=offered)
+            return ""
+        if verdict is not True:
             shown = {**shown, "condition": ""}         # (c210) relief only after the check's yes; withheld, the need is shown as native shows it
     road_shown, offered_shown = (shown, None) if road else (None, shown)
     key = ruled_key(ws, actor_id, text, road=road_shown, offered=offered_shown)
@@ -999,15 +1003,25 @@ def take_up(ws, actor_id: str, text: str) -> None:
             return
     # (c210) Aimed at the holder when it began, and the need here still theirs: re-asked with it told, never from the new line's step.
     offered = present_need(ws, actor_id, row["holder"]) if not road and row.get("holder") else None
+    shown = road or offered
+    if shown and shown["condition"]:
+        from engine import road_relief
+        verdict = road_relief.allowed(ws, actor_id, shown, row["text"])   # (c210) on the stored words, never the new line's
+        if verdict is None:
+            missed(ws, actor_id)
+            return
+        if verdict is not True:
+            shown = {**shown, "condition": ""}
+    road_shown, offered_shown = (shown, None) if road else (None, shown)
     T = targets.targets_for(ws, actor_id)
-    r = ask(ws, actor_id, T, row["words"], row["text"], road=road, offered=offered)
+    r = ask(ws, actor_id, T, row["words"], row["text"], road=road_shown, offered=offered_shown)
     if r is None:
         missed(ws, actor_id)
         return
     data[actor_id] = rows[1:]
     ws.store.save_act_pending(data)
     when = "the attempt they began a moment ago," if since <= int(P_["moment_minutes"]) else "the attempt they began earlier,"
-    decide(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, road=road, offered=offered)
+    decide(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, road=road_shown, offered=offered_shown)
 
 
 def missed(ws, actor_id: str) -> None:

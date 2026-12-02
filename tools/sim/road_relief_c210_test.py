@@ -3,8 +3,8 @@
 The task `relief_check` asks whether the player's words are an attempt that could relieve a road need, and quotes the words that do.
 The engine counts a yes only when the quote is a run of the player's own words. It is asked outside the operation that needs it
 (budget.yaml asked_outside), only inside a restartable operation, kept on that operation (Operation.relief, read by granted()), and a
-model failure is "could not be asked" (None); the game's own faults pass through. Step S2 made engine/act.py act its first caller
-(CALLERS); a use anywhere else fails."""
+model failure is "could not be asked" (None); the game's own faults pass through. Steps S2 and S2b made engine/act.py act and take_up its
+callers (CALLERS); a use anywhere else fails."""
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -419,9 +419,9 @@ def data():
           "operation: relief is a declared field, empty by default, kept out of the record and the repr")
 
 
-# The game's only callers of the relief check, each (module, function) calling road_relief.allowed exactly once. Later steps add
-# act.take_up (S2b) and the plain-help caller (S3).
-CALLERS = {("engine/act.py", "act")}
+# The game's only callers of the relief check, each (module, function) calling road_relief.allowed exactly once: act (S2) and take_up
+# (S2b). Step S3 adds the plain-help caller.
+CALLERS = {("engine/act.py", "act"), ("engine/act.py", "take_up")}
 
 
 def stray_uses(source, path, callers=CALLERS):
@@ -483,7 +483,7 @@ def callers_only():
              ("the call not made (allowed named, not called)", "def act(ws):\n    from engine import road_relief\n"
                                                                "    f = road_relief.allowed\n    f(ws, 'p', {}, 't')\n", True))
     for what, source, fails in cases:
-        got = stray_uses(source, "engine/act.py")
+        got = stray_uses(source, "engine/act.py", {("engine/act.py", "act")})
         check(bool(got) == fails, f"the scan, planted in engine/act.py: {what} {'fails' if fails else 'passes'} ({got})")
     users = []
     for folder in ("engine", "scenes", "services", "npc", "llm"):

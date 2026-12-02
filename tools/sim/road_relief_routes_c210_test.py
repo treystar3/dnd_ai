@@ -2,8 +2,9 @@
 
 Every route that reaches engine/act.py act in the conditions arm: a selected step read "unusual" (P3), a selected plain step with the
 default check switched off (P3 off), an unselected act aimed at the holder (P4) and forced talk aimed at the holder (P5), with a kept
-ruling used inside any of them. On a no, a yes whose quote is not the line's words, or a check that could not be asked, the ruling is
-shown the need with its condition blanked, as the native arm shows it; the waiting row keeps the real need. The stubbed ruling answers
+ruling used inside any of them. On a no, or a yes whose quote is not the line's words, the ruling is shown the need with its
+condition blanked, as the native arm shows it; a check that could not be asked leaves the act waiting (S2b); the waiting row keeps the
+real need. The stubbed ruling answers
 relief whenever it is offered one and the die would succeed, so a leak settles the need and fails these checks.
 
 Run: python tools/sim/road_relief_routes_c210_test.py [--quick]"""
@@ -211,24 +212,32 @@ def routes(axle_stop=False, names=ROUTES):
         withheld(f"{at}{route} yes quoting words not in the line", turn, native)
         turn = attempt(True, route, line, "summary", axle_stop=axle_stop)
         withheld(f"{at}{route} yes quoting only the reader's summary", turn, native)
+        # (S2b) A check that could not be asked leaves the act waiting, the ruling not asked (road_relief_waiting_c210_test takes it up).
         turn = attempt(True, route, line, "down", axle_stop=axle_stop)
-        withheld(f"{at}{route} check could not be asked", turn, native, checks=2)
-        if axle_stop:
-            continue
-        turn = attempt(True, route, line, "down", ruling="down")
-        waits = turn["waiting"]
-        rulings = asked(turn, "ActRuling")
-        check(rulings and all(REACHABLE not in x["user"] for x in rulings),
-              f"{route} check and ruling down: the ruling tried was withheld relief ({len(rulings)} tries)")
-        if route in ("P3", "P3 off"):
-            check(len(waits) == 1 and waits[0].get("road") == turn["option"] and waits[0]["road"]["condition"] == turn["option"]["condition"]
-                  and turn["option"]["condition"],
-                  f"{route} check and ruling down: the waiting row stores the real need, condition {turn['option']['condition']!r} "
-                  f"intact ({waits})")
-        else:
-            check(len(waits) == 1 and waits[0].get("holder") == turn["option"]["holder"] and "road" not in waits[0],
-                  f"{route} check and ruling down: the waiting row is aimed at the holder, as before ({waits})")
-        check(committed(turn) and unchanged(turn), f"{route} check and ruling down: committed, nothing moved")
+        waiting(f"{at}{route} check could not be asked", route, turn, checks=2)
+        # A no, then a ruling that could not be made: the row holds the real need too.
+        turn = attempt(True, route, line, "no", ruling="down", axle_stop=axle_stop)
+        check(asked(turn, "ActRuling") and all(REACHABLE not in x["user"] for x in asked(turn, "ActRuling")),
+              f"{at}{route} a no, then the ruling down: the ruling tried was withheld relief ({len(asked(turn, 'ActRuling'))} tries)")
+        waiting(f"{at}{route} a no, then the ruling down", route, turn, checks=1)
+
+
+def waiting(where, route, turn, *, checks):
+    """The act waits: the check asked (`checks` times, a retry counted) outside any operation on the typed line, no ruling made, one
+    row holding the real need, nothing moved, no drift."""
+    checked = asked(turn, "ReliefCheck")
+    check(len(checked) == checks and not any(x["open"] for x in checked)
+          and all(x["user"].endswith("Player typed: " + turn["input"]) for x in checked),
+          f"{where}: the check asked {checks} time(s), with no operation open, on the typed line ({len(checked)})")
+    waits = turn["waiting"]
+    if route in ("P3", "P3 off"):
+        check(len(waits) == 1 and waits[0].get("road") == turn["option"] and bool(turn["option"]["condition"]),
+              f"{where}: the waiting row stores the real need, condition {turn['option']['condition']!r} intact ({waits})")
+    else:
+        check(len(waits) == 1 and waits[0].get("holder") == turn["option"]["holder"] and "road" not in waits[0],
+              f"{where}: the waiting row is aimed at the holder ({waits})")
+    check(not turn["rolls"] and committed(turn) and unchanged(turn) and "Drift" not in turn["crash"],
+          f"{where}: no die, committed, no drift, nothing moved ({turn['crash'][:80]!r})")
 
 
 # ---------------------------------------------------------------- 5: kept rulings
@@ -336,24 +345,33 @@ def interrupt():
 
 # ---------------------------------------------------------------- 7: native, a waiting act taken up
 
+ROW_KIND = {"P3": "a road with an empty condition", "P4": "aimed at the holder"}
+
+
 def native_take_up():
-    where = "native: an act left waiting and taken up"
-    MODE.update(ruling="down")
-    try:
-        with stop(False) as (game, stub, shown):
-            ws = game.scene
-            first = one(game, stub, shown, "P4", controlled.METHOD)
-            check(len(first["waiting"]) == 1 and not asked(first, "ReliefCheck"), f"{where}: no ruling, the act waits, no check asked")
-            MODE.update(ruling="offered")
-            stub.log.clear()
-            RUNS[0] += 1
-            later = controlled.play(game, stub, shown, f"look_{RUNS[0]}", controlled.LOOK, dict(kind="look", summary=controlled.LOOK),
-                                    "success", allow_crash=True)
-            later["log"] = list(stub.log)
-            check(len(asked(later, "ActRuling")) == 1 and not asked(later, "ReliefCheck") and not act.waiting(ws, ws.acting),
-                  f"{where}: taken up and ruled, the relief check asked zero times ({later['tasks']})")
-    finally:
-        MODE.update(verdict="yes", ruling="offered")
+    """The native arm: a waiting act, a selected one (its row a road with condition "") or one aimed at the holder, is taken up and
+    ruled with the relief check asked zero times."""
+    for route in ("P3", "P4"):
+        where = f"native {route}: an act left waiting and taken up"
+        MODE.update(ruling="down")
+        try:
+            with stop(False) as (game, stub, shown):
+                ws = game.scene
+                first = one(game, stub, shown, route, controlled.METHOD)
+                rows = first["waiting"]
+                kept_as = (rows[0].get("road") or {}).get("condition") if route == "P3" and rows else rows[0].get("holder") if rows else None
+                check(len(rows) == 1 and not asked(first, "ReliefCheck") and (kept_as == "" if route == "P3" else bool(kept_as)),
+                      f"{where}: no ruling, the act waits ({ROW_KIND[route]}), no check asked ({rows})")
+                MODE.update(ruling="offered")
+                stub.log.clear()
+                RUNS[0] += 1
+                later = controlled.play(game, stub, shown, f"look_{RUNS[0]}", controlled.LOOK, dict(kind="look", summary=controlled.LOOK),
+                                        "success", allow_crash=True)
+                later["log"] = list(stub.log)
+                check(len(asked(later, "ActRuling")) == 1 and not asked(later, "ReliefCheck") and not act.waiting(ws, ws.acting),
+                      f"{where}: taken up and ruled, the relief check asked zero times ({later['tasks']})")
+        finally:
+            MODE.update(verdict="yes", ruling="offered")
 
 
 # ---------------------------------------------------------------- a two-step line, as it stands today
