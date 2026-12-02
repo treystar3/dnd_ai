@@ -10,7 +10,8 @@ changed (`gate.md`, the four changes of 2026-12-01).
 T03 and T02 to be run (`fresh-cases-freeze.md`; step S6). Nothing waits on the owner but a GPU window.
 
 **Built so far** (each reviewed by an independent reader before its commit): S1 `a2dd718`, S2 `50673d3`, S2b `ce3ebe0`,
-S3 `60cb33d`. Still to build: S3b, S3c, S4, S5, S6. No live run has been made on any of it.
+S3 `60cb33d`, S3b `9ece31c`, and the tool for run L0 (the second half of S5) `e885fa1`. Still to build or commit: S3c, S4, the
+live report's half of S5, S6. No live run has been made on any of it.
 
 How it was made: two Sonnet surveys of the code (the turn and every path that can remove a need's condition; the gateway and what a
 new task needs), my own reading of the code behind the claims the plan rests on, and the two reviews, the second of which re-checked
@@ -253,7 +254,22 @@ and confirm the card is back at idle. The expectations are written and committed
   body-or-clothing lines and the 9 case wordings are information and gate nothing.
 - **How L0 is built.** The request is the game's own (section 4), with the means written by the game from the trial's prepared
   character, which is the character the bench's kit was written from, so the bench's labels still hold. The bench's needs are
-  handed in as text with a holder label added to each, because the game has only the beam and the axle as stops.
+  handed in as text with a holder label added to each, because the game has only the beam and the axle as stops. The tool is
+  `tools/relief_game_check.py` (`e885fa1`): it calls the game's own `road_relief.allowed` for each line and copies none of the
+  check. A bar reads "not settled", and counts as not met, when any line it gates got no answer; a lost server stops the run.
+- **Where "the labels still hold" is weaker than I wrote** (found by the tool's review, checked by me against the lines). The
+  game's means line reads `level 1 Ironbound Vanguard; wears and carries copper longsword; in the pack nothing; abilities Brutal
+  Strike, Shield Wall, Cleaving Sweep; 1000 coins; companions with them: Kenomo Kamaliano (goliath priest), a brisk temple
+  medic`. The bench's kit said "a big strong goliath" and listed what the character lacks ("no rope, no tools, no magic, no
+  horse, no potions or medicine"). The five NO lines that rest on a lack (`w10_n1`, `w24_n2`, `w52_n4`, `w66_n5`, `w80_n6`) and
+  the telekinesis probe still have their answer from the prompt's rule that the character has only what is listed. Ten YES
+  lines lean on the companion's strength (`w04_n1`, `w05_n1`, `w18_n2`, `w19_n2`, `w32_n3`, `w46_n4`, `w47_n4`, `w60_n5`,
+  `w61_n5`, `w74_n6`), and the game's line does not say he is strong. A refusal there is the game's own fault as built, one a
+  player would meet, not a fault of the labels; it still counts against the bar of 4. The report shows those ten apart, so a
+  miss that rests on them can be seen for what it is.
+- **What L0 does not reproduce of a turn:** no seed is sent outside a turn (inside one the game sends one fixed seed per input),
+  so L0 samples the model's spread at temperature 0.1; no turn budget is open; its 139 calls in a row share a prompt prefix, so
+  its seconds are not the check's latency inside a turn; the scenery is each need's one hand-written sentence.
 - **The new lines** were written by a fresh Sonnet session and labelled by a second one that had not seen the first's labels:
   30 lines, all 30 labels agreed, 7 marked torn by the second. They are `bench/plain_help_lines.json`, committed with both labels
   before any run. The two for the game run go in a new inputs file; the committed `r1b-live-inputs.json` and
@@ -362,6 +378,23 @@ and confirm the card is back at idle. The expectations are written and committed
     the holder, kept back by the custody rule, reaches the ruling inside an operation that cannot restart, and the check raises
     there by design (it must never be asked inside a transaction). Compound routing is off in the trial (`c0.md`), so the route
     cannot be reached in it. It fails closed. Before the check is used with compound routing on, that route needs handling.
+20. **A plain attempt and a ruled attempt have different consequences** (found by the review of step S3b). A ruled attempt on a
+    road need sends the game's deed event (`Acted`: witnesses, memories, standing, heat on a failure). The stop's default check
+    never has, before this build or after it. So a failed plain attempt leaves no mark that a failed ruled attempt would. No step
+    of this plan changes it; it is the same in every run of the conditions arm and does not arise in native. For the owner to
+    decide later, not before the window.
+21. **On a success the page reads a little backwards** (same review): the payout's line and the companion's remark print before
+    the passage that tells the attempt. The ruled path has always done the same. Not changed here.
+22. **A ruled attempt the check refused still shows the die** (found building step S3c, confirmed by its review). With the relief
+    withheld the act is ruled as an ordinary act, as in the native arm, and prints the ordinary act's `Attempt: failure` on a
+    failure and nothing on a success; it never prints the need's status. The sentence the owner read ("a refused line prints
+    `The need remains`") therefore holds for a refused plain attempt only. Changing it means changing the ordinary act's line
+    in one arm, or in the whole game, where every check still shows its result (`Theft: failure`). The owner's words on D5 were
+    about the road; whether the rest of the game's ticker should stop showing dice is a question for the main line, put to the
+    owner on 2026-12-02 and not part of this trial.
+23. **The status line will repeat** (concern 14, now measured by the S3c review): `The need remains: “...”` prints in identical
+    words on every refused plain line and every failed or partial roll at a stop. It is one stop and one need, and the owner
+    read the words ("fine for now"); pillar 3's rule on often-printed lines still applies to it after the trial.
 
 ## 9. What the reviews changed
 
@@ -392,10 +425,28 @@ the operation, keyed by actor, condition and words, with one reader that fails c
 is asked inside an operation that cannot restart; a quote closed early by its cap loses its cut last word before it is tested; the
 prompt's line on what the character has (section 4); concern 15.
 
+**Review of step S3b's build:** the engine change stood. Changed: a strong success on the default check is told to the narrator
+as "success" (a ruling already lowers one that nothing enables, the owner's rule of 2026-11-11; the game gives nothing more for
+one here, so telling it would invite the page to show a gain the game does not hold; this is my reading of that rule on a path
+it did not name, and the owner may reverse it). The test's check of the native arm could not fail and its check that a
+given-back attempt takes its passage with it was always true; both are real now, with five more pins. Found and not in the
+step: concerns 20 and 21; the room's stay line no longer prints on a default-check turn, since the turn is now narrated; and
+the timing gap grows (concern 5), because a plain attempt in the conditions arm now makes two model calls native does not.
+
+**Review of step S3c's build:** no engine change asked for (92 cases compared at the old code and the new: the one status line is
+the only difference, and the native arm's pages are byte for byte the same). Six wrong versions passed the first test (a
+partial on the default check told as resolved, the line printed twice or not at all on a taken-up act, the line printed in the
+story column, the die's number printed, the refused line after the passage); the test was extended for each. Concerns 22, 23.
+
+**Review of the L0 tool's build:** the tool does use the game's own path. Changed: a bar is "not settled" when a line it gates
+has no answer (before, a server failure on exactly those lines read as "met"); a lost server stops the run; the prepared
+folder's pin and the config switches are required and recorded; a row holds only its own calls; the rule for more than one
+pass is stated. The note on the means line and the ten companion lines (section 7) came from this review.
+
 ## 10. What nobody verified
 
-- Whether a passage asked on a successful plain attempt also carries the payout's row, and why 3 of R1b's 5 settled turns showed no
-  "is writing in a small book now" line (the helper that traced the narration did not establish either).
+- Established since by step S3b: a passage asked on a successful plain attempt carries the payout's row, in the same request,
+  told once. Still not established: why 3 of R1b's 5 settled turns showed no "is writing in a small book now" line.
 - Whether the contract's cap on the quote converts to the game's grammar, and the exact rows `engine/data_check.py` demands of a
   new task: S1 shows both.
 - The forced-talk route (P5) beyond its call site, the internals of the live tool and its report, and the re-stamp commands as
