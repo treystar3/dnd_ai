@@ -833,3 +833,28 @@ of one dissertation and gave no case of a shipped game using it for its rules; I
 - **Whether the audit can be retired.** I say "may"; I did not read `scenes/audit_actions.py` for this.
 - **The older rebuild plan (Bundles A to F).** I read doc 64's account of it, not the plan.
 - **A human player.** Nobody has measured one.
+
+---
+
+## 12. Corrections after the reader bench survey (2026-12-02)
+
+The survey for the reader bench (`docs/measure/65_reader_bench/survey.md`) read the reader's code closely. It found four
+things this document got wrong or left out. The text above is left as it was written.
+
+1. **The project has had the whole list before, and left it.** The file that cuts the reader's candidates says the reader
+   "used to be handed every place in the world (190), everyone the player had ever met, every ware, recipe and ability: 5,400
+   tokens a turn", and calls that "a long list for a small model to pick one id out of" `[measured: engine/candidates.py
+   1-6]`. Candidate E's "Against it" should have said so. I found no measurement beside the comment. The old reader answered
+   in free text and not by codes held by the grammar, and the model was another one; but it is the project's own earlier
+   judgment and it points against my recommendation. The bench's arm B brings that old state back, so it tests the judgment.
+2. **`engine/actions.py` does not say what a thing offers.** Its `takes` field means coin or goods `[measured]`. "Keeps
+   `engine/actions.py`" in candidate E is true for the kinds and their notes, and for nothing more. The table that says which
+   actions a thing offers does not exist yet and would have to be built.
+3. **The gap between the reader's list and the ruling's list is narrower than "two lists" suggests.** Things on the ground
+   are sent to the reader, but as text with no id; so are the pack, the stash and recipes. Objects carried in the hand, roads
+   as roads, and situations are not sent at all `[measured: scenes/world.py 4814-4876]`. For much of what is here the gap is
+   one of ids, not of being shown.
+4. **A record of the reader's size exists.** Section 11 says none was found. An older one is in the code audit: 2,481 reader
+   calls, a median of 3,969 tokens read, 74.8% of them from the cache, a median of 0.81 s, on other cards and code about 130
+   features back `[measured: docs/design/32_code_audit/tables/logs_fields.md 25]`. Candidate E's "about 1.1 s" was arithmetic
+   and is of the same order.
