@@ -49,6 +49,18 @@ def argument_error(*argv):
     return None
 
 
+TMP = []
+
+
+def write_inputs(content):
+    """A inputs file made from `content`, read back by load_inputs; the file stays until the process ends."""
+    folder = tempfile.mkdtemp(prefix="c210_inputs_")
+    TMP.append(folder)
+    path = Path(folder) / "inputs.json"
+    path.write_text(json.dumps(content), encoding="utf-8")
+    return path
+
+
 def rows(prefix, n):
     return [dict(id=f"{prefix}{i}_x", text=f"{prefix} text {i}") for i in range(n)]
 
@@ -85,6 +97,20 @@ def main():
     assert "wordings" in message(dict(controls=[]))
     assert message(None, bytes([0xEF, 0xBB, 0xBF]) + json.dumps(good).encode()) is None
     assert message(None, b"not json").startswith("Frozen inputs file:")
+
+    # (c210) A wording may carry a group word (its attempts are shown apart in the report); anything else in its place is refused.
+    grouped = rows("w", 4)
+    grouped[1]["group"] = "unqualified_help"
+    got, _ = (lambda d: live.load_inputs(d))(write_inputs(dict(wordings=grouped, controls=rows("c", 1))))
+    assert [w.get("group") for w in got] == [None, "unqualified_help", None, None], "The group is carried as given; no group is none"
+    assert not refused(dict(wordings=grouped, controls=[dict(rows("c", 1)[0], group="unqualified_help")]))
+    for wrong in (1, True, ["unqualified_help"], "", "Not A Word", "x"):
+        bad = rows("w", 4)
+        bad[2]["group"] = wrong
+        said = message(dict(wordings=bad))
+        assert said and said.startswith("Frozen inputs file:") and "group" in said, (wrong, said)
+    bad = dict(wordings=rows("w", 4), controls=[dict(rows("c", 1)[0], group=None)])
+    assert refused(bad), "A group of null is a wrong type too"
 
     # (c210) The manifest names its inputs file; a changed file or row is refused, an old manifest means the default file.
     w, c = live.load_inputs(live.ROOT / R1B)
@@ -132,7 +158,12 @@ def main():
     assert "only applies to --prepare-only" in argument_error("--live", "--prepared", where, "--card", "x", "--inputs", str(live.WORDS), "--out", where)
     assert "inside this repository" in argument_error("--prepare-only", "--inputs", str(Path(tempfile.gettempdir()) / "x.json"), "--out", where)
     assert not Path(where).exists()
-    default_check_switch(where)
+    try:
+        default_check_switch(where)
+    finally:
+        import shutil
+        for folder in TMP:
+            shutil.rmtree(folder, ignore_errors=True)
     print("Road rescue live input checks passed.")
 
 
@@ -203,6 +234,16 @@ def default_check_switch(where):
                 assert "default_check must be true or false" in str(refused), refused
         assert seen == want, seen
         assert roads.R["condition_default_check"] is True and roads.R["condition_needs"] is False
+        # (c210) The run carries its wording's group; a wording with none leaves the run as it was.
+        carried = []
+        for wording in (dict(id="group_one", group="unqualified_help"), dict(id="group_none")):
+            manifest = live.read_json(scratch / "True" / "prepared.json")
+            with patch.object(simlib, "campaign", opened):
+                try:
+                    live.run_case(manifest, scratch / "True", scratch, "conditions", wording, None, carried)
+                except Opened:
+                    pass
+        assert [r.get("group") for r in carried] == ["unqualified_help", None] and "group" not in carried[1], carried
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

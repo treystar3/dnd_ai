@@ -50,14 +50,10 @@ def switches():
 
 def verify_prepared(manifest):
     """The prepared start is the one the code and data now in the tree made, and the config is the trial's own: as --live requires."""
-    import config
     live.require(manifest["version"] == 1 and manifest["setup"] == "controlled", "Unknown prepared folder format")
     inputs = live.manifest_inputs(manifest)[2]
     live.require(manifest["pin"] == live.pin(inputs), "Prepared game, source code, measurement protocol or data changed")
-    live.require(config.AUDIT_ENABLED and not config.DECLARATION_READING and not config.SUPPORT_READING
-                 and not any(getattr(config, s) for s in manifest["disabled_switches"]), "Unexpected active trial switches")
-    live.require(not config.SAMPLING_ARM and not config.THINK_TASKS and not config.THINK and config.TEMP_ADD == .15
-                 and config.REPEAT_ADD == .1, "Trial requires the pin's default sampling and thinking settings")
+    live.require_trial_config(manifest)
 
 
 def sha(path) -> str:

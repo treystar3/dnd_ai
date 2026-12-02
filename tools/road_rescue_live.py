@@ -77,6 +77,9 @@ def load_inputs(path=WORDS):
     require(len({r["id"] for r in rows}) == len({r["text"] for r in rows}) == len(rows)
             and all(re.fullmatch(r"[a-z][a-z0-9_]+", r["id"]) and r["text"].strip() for r in rows),
             "Frozen inputs file: ids and texts must be distinct across wordings and controls, ids lower case.")
+    # (c210) The optional group word: the report shows that group's attempts apart as well as in the totals.
+    require(all("group" not in r or (isinstance(r["group"], str) and re.fullmatch(r"[a-z][a-z0-9_]+", r["group"])) for r in rows),
+            "Frozen inputs file: a 'group' must be a lower case word (letters, digits and underscores) when present.")
     return words, controls
 
 
@@ -237,7 +240,12 @@ class Trace:
 
         def decide(old, scene, actor_id, targets, proposal, fresh, words, text, *args, **kw):
             road = kw.get("road") or {}
+            # (c210) The relief shown the ruling comes in as road (selected) or offered (P4 to P6): record which, its id, and whether taken.
+            offered = kw.get("offered") or {}
+            shown_condition = (road or offered).get("condition", "") or ""
             row = dict(site="decide", fresh=fresh, condition=road.get("condition", ""), road_holder=road.get("holder"), **operation_id(),
+                       shown="road" if road else "offered" if offered else "none", shown_condition=shown_condition,
+                       taken=bool(shown_condition and getattr(proposal, "remove_condition", "") == shown_condition),
                        proposal=proposal.model_dump(mode="json"), refused=None)
             self.turn["decisions"].append(row)
             self.active.append(row)
@@ -270,7 +278,7 @@ class Trace:
 
         def roll(old, *args, **kw):
             degree, die = old(*args, **kw)
-            self.turn["rolls"].append(dict(odds=args[0] if args else kw["odds"], degree=degree, die=die))
+            self.turn["rolls"].append(dict(odds=args[0] if args else kw["odds"], degree=degree, die=die, **operation_id()))
             return degree, die
 
         def handled(old, ws, text, by, **fields):
@@ -281,7 +289,7 @@ class Trace:
             return old(ws, text, by, **fields)
 
         def wait(old, *args, **kw):
-            self.turn["decisions"].append(dict(site="wait", deferred=True))
+            self.turn["decisions"].append(dict(site="wait", deferred=True, **operation_id()))
             return old(*args, **kw)
 
         def settle(old, ws, road, aid):
@@ -303,6 +311,57 @@ class Trace:
         wrap(checks, "roll", roll)
         wrap(type(ws), "handled", handled)
         wrap(gateway, "_log", attempt_log)
+        self.observe_relief(stack, wrap)
+
+    def observe_relief(self, stack, wrap):
+        """(c210) Rows for the relief check and the two things that follow it. They only look: same arguments, same return, every
+        exception (the game's signals too) leaves as it came, and a call outside a measured turn is not recorded."""
+        from engine import road_relief, road_rescue
+
+        def put(row, actor_id):
+            # (c210) The actor, and how many model-call rows the turn held then: the report gives each operation its own calls.
+            if self.turn is not None:
+                row.update(actor=actor_id, calls_before=len(self.turn["calls"]))
+                self.turn["decisions"].append(row)
+
+        def close(row):
+            if self.turn is not None and "calls_before" in row:
+                row["calls_after"] = len(self.turn["calls"])
+
+        def relief(old, ws, actor_id, option, text):
+            from engine import operation
+            op = operation.current()
+            offered = isinstance(option, dict) and bool(option.get("condition"))
+            # (c210) kept: the verdict was read from the operation and no call was made
+            kept = bool(offered and op is not None and (actor_id, option["condition"], text) in getattr(op, "relief", {}))
+            row = dict(site="relief", condition=option["condition"] if offered else "", words=text, operation_open=op is not None,
+                       kept=kept, **operation_id())
+            put(row, actor_id)
+            try:
+                result = old(ws, actor_id, option, text)
+            except BaseException as exc:
+                row["exception"] = type(exc).__name__
+                close(row)
+                raise
+            row["result"] = {True: "yes", False: "no"}.get(result) or ("could_not_be_asked" if offered else "not_offered")
+            close(row)
+            return result
+
+        def ran(site):
+            def observed(old, *args, **kw):
+                row = dict(site=site, **operation_id())
+                put(row, args[1] if len(args) > 1 else kw.get("actor_id"))
+                try:
+                    return old(*args, **kw)
+                except BaseException as exc:
+                    row["exception"] = type(exc).__name__
+                    raise
+                finally:
+                    close(row)
+            return observed
+        wrap(road_relief, "allowed", relief)
+        wrap(road_rescue, "default_attempt", ran("default"))
+        wrap(road_rescue, "unrelieved", ran("unrelieved"))
 
 
 def operation_id():
@@ -328,6 +387,12 @@ def measure(trace, game, who, page, phase, action, text=None, key=None):
     row["page"] = deepcopy(page)
     row["after"] = state(game, who)
     if key:
+        # (c210) The typed turn's budget (what it refused) and what became of each step of the plan, as the game's own turn log keeps them.
+        row["budget"] = deepcopy(getattr(ws, "last_budget", None) or {})
+        try:
+            row["deeds"] = deepcopy(ws.deed_outcomes())
+        except Exception as exc:
+            row["deeds_error"] = f"{type(exc).__name__}: {exc}"
         row["reads"] = deepcopy(getattr(ws, "interpret_calls", []))
         row["receipt"] = ws.store.input_outcomes.get(ws.acting, key)
     row["crash"] = row["crash"] or str(game.scene.last_crash or "")
@@ -367,6 +432,8 @@ def run_case(manifest, prepared, out, arm, wording, source, runs, control=False)
                unassigned_calls=trace.unassigned)
     if control:
         run["control"] = True
+    if wording.get("group"):
+        run["group"] = wording["group"]
     runs.append(run)
     who = start["initial"]["aid"]["who"]
     default_check = manifest.get("default_check", True)          # (c210) an older prepared folder had the default check on
@@ -413,6 +480,15 @@ def run_case(manifest, prepared, out, arm, wording, source, runs, control=False)
     write_json(out / "runs.json", runs)
 
 
+def require_trial_config(manifest):
+    # (c210) The trial's config switches in one place, so the game check tool asks what --live asks.
+    import config
+    require(config.AUDIT_ENABLED and not config.DECLARATION_READING and not config.SUPPORT_READING
+            and not any(getattr(config, s) for s in manifest["disabled_switches"]), "Unexpected active trial switches")
+    require(not config.SAMPLING_ARM and not config.THINK_TASKS and not config.THINK and config.TEMP_ADD == .15
+            and config.REPEAT_ADD == .1, "Trial requires the pin's default sampling and thinking settings")
+
+
 def live(prepared, out, card, attach_dir):
     require(not os.environ.get("MERAVIA_NO_SERVER"), "MERAVIA_NO_SERVER is set. Live requires a separate clean process.")
     manifest = read_json(prepared / "prepared.json")
@@ -430,10 +506,7 @@ def live(prepared, out, card, attach_dir):
     from llm import backend, runtime
     from tools import approaches, road_rescue_live_report
     require(manifest["pin"] == pin(inputs), "Prepared game, source code, measurement protocol or data changed")
-    require(config.AUDIT_ENABLED and not config.DECLARATION_READING and not config.SUPPORT_READING
-            and not any(getattr(config, s) for s in manifest["disabled_switches"]), "Unexpected active trial switches")
-    require(not config.SAMPLING_ARM and not config.THINK_TASKS and not config.THINK and config.TEMP_ADD == .15
-            and config.REPEAT_ADD == .1, "Trial requires the pin's default sampling and thinking settings")
+    require_trial_config(manifest)
     source = runtime.attach(attach_dir)
     identity = approaches.check_attached(source)
     require("chat" in identity, "Attachment lacks verified game chat model")
