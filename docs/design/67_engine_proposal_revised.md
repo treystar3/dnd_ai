@@ -1,6 +1,7 @@
 # 67. The proposed engine, revised
 
-**Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner. Third draft, corrected after two newcomers' readings.**
+**Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner. Third draft, corrected after two newcomers' readings,
+and patched on 2026-12-03 after a third pair of readers who had the code open (section 20.4).**
 
 This is a proposal. Nothing in it is approved, built or measured. No code was changed and nothing was run to write it.
 
@@ -12,11 +13,13 @@ This is a proposal. Nothing in it is approved, built or measured. No code was ch
 
 **It is not there yet on point 2.** Two readers who knew nothing of the project each tried to build from it. The second
 said a newcomer still could not build the first four steps from this file alone. Section 20 says what they found, what
-was corrected, and what I think that means.
+was corrected, and what I think that means. A third pair, reading it with docs 68 and 69 and the code, judged it "a sound
+direction, but not yet a guide anyone could build from". I agree. **Read it as the direction. Where docs 68 and 69
+differ from it, they are the later word** (section 16.1).
 
 **Marks.** `[owner]` your own words or ruling. `[measured]` read by me in the code or a record. `[checker]` found by a
 helper; I did not open those lines myself. `[review]` from the review of 2026-12-02. `[reader 1]`, `[reader 2]` found by
-the newcomers of section 20. Everything not marked is my own design or judgment.
+the newcomers of section 20. `[pair 3]` found by the third pair. Everything not marked is my own design or judgment.
 
 ---
 
@@ -196,7 +199,7 @@ Thing is a Record with
     origin      { place: id, how: found | made | bought | given | looted }       # written once, never changed
     words       optional: what is written or carved on it
 
-move(thing, to, by, count=all) -> write:     # the ONLY function that changes who holds a thing
+move(thing, to, by, count=all) -> (write, the record it ended in):     # the ONLY function that changes a holder
     require thing.holder != to
     require room(to, thing, count)           # DATA.sizes: what a character can carry, what a place or a thing can hold
     if count < thing.count:
@@ -204,8 +207,10 @@ move(thing, to, by, count=all) -> write:     # the ONLY function that changes wh
     was = thing.holder
     thing.holder = to
     thing.version += 1
-    if `to` already holds a stack of the same base and origin: merge the two
-    return write(kind="moved", thing=thing.id, count=count, was=was, now=to, by=by)
+    if `to` already holds a stack of the same base and origin: thing = merge(the two)
+    return write(kind="moved", thing=thing.id, count=count, was=was, now=to, by=by), thing
+    # A split or a merge means the record handed in is not always the record it ended as. A caller names
+    # the one given back, in its row and to any later step, never the one it handed in.            [pair 3]
 
 make_thing(grade, base, name, size, tags, takeable, holder, origin, count=1, known_by=all, words=none) -> Thing
     # game_good: only ever called by a rule working from DATA.goods. Never from the model's say-so.
@@ -296,14 +301,21 @@ DATA.tags:              # one row a tag. A tag that no rule reads fails the star
     eases    families of rule. An effect with this tag makes such an act on its holder one band easier.
     helps    kinds of improvised attempt (section 8). A thing or effect with this tag enables such an attempt.
 
-blocked(family, subjects, except_effect=none) -> none | Effect:      # asked inside EVERY rule's check
+blockers(family, subjects, except_effect=none) -> [Effect]:          # EVERY effect that stops it, in a fixed order
+    found = []
     for id in subjects:                               # the one acting, and everything the act is aimed at or done with
         for e in effects_on(id):
             if e is except_effect: continue           # an act aimed at ending an effect is not stopped by that effect
             for t in e.tags:
                 if any(matches(b, family) for b in DATA.tags[t].blocks):
-                    return e
-    return none
+                    found.append(e)
+    return found
+
+blocked(family, subjects, except_effect=none, known_to=none) -> none | Effect:      # asked inside EVERY rule's check
+    b = blockers(family, subjects, except_effect)
+    return none if not b else (the first of b that `known_to` knows, if there is one, else b[0])
+    # An earlier form gave back the first effect found. One the actor did not know could then hide one they
+    # did: CANNOT stayed empty for a door they knew was wedged, and the refusal named the wrong cause. [pair 3]
 
 eased(family, subjects) -> yes | no:                  # asked by every rule that rolls, before it rolls
     the same walk as blocked(), over the `eases` column
@@ -595,16 +607,17 @@ list_for(actor) -> List:
     cannot = []                                       # PART 3: what the actor already KNOWS will be refused
     for o in offers that have a listed slot:          # not g4: what kind of act it is, is not known until it is judged
         for r in things that slot accepts:
-            e = blocked(o.rule.family, [actor, r.id])
-            if e and actor in e.known_by:
-                cannot.append((o.code, r.code, e.label))
+            known = [e for e in blockers(o.rule.family, [actor, r.id]) if actor in e.known_by]
+            if known: cannot.append((o.code, r.code, known[0].label))
 
     give every entry a code
     return List(things, offers, cannot, codes = {every code: the id it stands for, or the offer's key})
 ```
 
 **A code belongs to one list.** A plan keeps the `codes` map of the list it was read against (section 4), and every
-code in the plan is looked up there, never in a later list `[reader 1]`.
+code in the plan is looked up there, never in a later list `[reader 1]`. The same holds for every other call: a code
+in a model's answer is looked up in the list **that call** was shown, and turned into an id at once. The judge (section
+8) is shown the list as it is when its step is reached, so its codes are that list's and not the plan's `[pair 3]`.
 
 What the model is shown looks like this. It is an example.
 
@@ -918,7 +931,8 @@ never_keeps            every try is rolled fresh: a sword stroke, a throw of dic
 keeps_until_changed    the outcome is kept under a key:
 
 key(actor, rule, ids, terms, prepared) =
-    (actor, rule.name, ids, terms, the version of every record and effect in ids,
+    (actor, rule.name, ids, terms, the version of the actor's own record and of every effect on the actor,
+     the version of every record and effect in ids,
      and for an improvised act: the kind of attempt and what it relied on)
 ```
 
@@ -927,6 +941,9 @@ key(actor, rule, ids, terms, prepared) =
   fresh. A weak try that eases a hold changes the hold's version, so the next try is a new roll against the easier band.
 - Trying with a different tool is a different key, because the tool is one of the ids.
 - The key starts with the actor, so a second character's try at the same thing is that character's own.
+- The actor's own version is in the key `[pair 3]`. A character who has changed (hurt, rested, freed of an effect) is
+  not handed an outcome rolled for who they were. It is a coarse key: any write to the actor, a purchase included,
+  frees a new roll. I leave it coarse, by your word of 2026-12-01 that a player working the system is fine.
 - For an improvised act, a different kind of attempt is a different try: picking a lock and kicking the door in are
   not the same act. Saying the same act in other words is the same key only if the judge names the same kind.
 
@@ -1059,7 +1076,9 @@ make_real(place, c) -> record:                             # called only from wo
                                         a trifle with the name the page gave it. NEVER the game good itself.
     a person, a place:                  never. RULES.appear and the map decide those alone.
 
-roll_once(seed):   a die decided by the seed alone, so the answer is the same for every character and every asking
+roll_once(seed):   a die decided by the campaign's own seed and this seed, and by nothing else. So within one campaign
+                   the answer is the same for every character and every asking, and another campaign rolls its own.
+                   An earlier form used this seed alone: every campaign's inn had the same back door.     [pair 3]
 ```
 
 - **The engine rules.** For parts, ways out, places, people, goods and services the model only names the kind. The yes
@@ -1311,6 +1330,8 @@ While an effect lasts:
 Your decision `[owner: doc 42, decision 2, approved 2026-11-23]`: "For trades, items, kills and refusals, the engine
 states the result before the prose, and the prose may not contradict it." And when a protected passage fails twice:
 "the engine's lines alone." Doc 42 plans this as its step 4d; it is not built `[measured: doc 42, the status table]`.
+Doc 69 designs it for the trial branch, and tells each step as it commits where this section tells once a round
+(section 16.1).
 The second draft said "the engine's checks stay as they are", which left it out.
 
 It is built for whoever is in the place, from the start. A player alone is one viewer.
@@ -1347,7 +1368,7 @@ line_of(row):      done: row.rule.lines.done.   refused: row.rule.lines.refused.
 
 narrate_checked(brief) -> a passage | none:
     draft  = MODEL.narrate(brief)
-    faults = check_passage(draft, brief.rows)            # the engine's checks on prose (doc 42's step 4d)
+    faults = check_passage(draft, brief.rows)            # the engine's checks on prose (doc 69, c223)
     if not faults: return draft
     if no time is left in the turn for a second passage:
         return none if any fault is on a protected row else draft        # logged either way
@@ -1370,8 +1391,9 @@ build_brief(P, facts, person):                           # facts only. Never a c
 - **The scene's context stays as rich as it is today.** "Short instructions once a seat is trained" (section 12) means
   the rules text only, never the scene. In a paired study the rich brief did a little better, 21 good pages of 30 against
   18 `[review; AI graders, a small sample]`.
-- **The exact checks are doc 42's,** not designed again here. They read prose with no model, so the guarantee is only
-  as good as their aim; doc 42 says the same of itself `[measured: doc 42 line 1315]`.
+- **The checks are doc 69's:** sums and counts, read with no model, for the framework the code already has. They are
+  noisy and ship counting only, so the guarantee is only as good as their aim; doc 42 says the same of its own
+  `[measured: doc 42 line 1315]`.
 - **Result first limits the harm; it does not make the page true.** In the dagger record the engine's line was on the
   screen and the page still said the dagger flew `[review; I read the trace]`. What removes that fault at its source is
   section 8: a success that says what it left.
@@ -1682,7 +1704,7 @@ document has been broken by every reader so far, and the review is right that it
 it binds anything.
 
 **This file is not everything a builder needs.** Steps 1 and 2 below have their own documents and cannot be built from
-this one. Each later step would need its own build plan with its tests, as doc 66a is for step 1.
+this one. Each later step would need its own design with its tests, as docs 68 and 69 are for steps 1 and 2.
 
 The parts can be built one at a time, each useful without the next. This is the order I would suggest **if** you approve
 the design. I am not proposing a build here. The last column is what each part must do now so that several players fit
@@ -1690,8 +1712,8 @@ later; its test runs for a second character.
 
 | Step | What | Where it is specified | Model? | For several players, now |
 |---|---|---|---|---|
-| 1 | Things held one way: every move leaves a row that says whose it was; a thing in hand can be shown; a trifle is an item | Doc 68, which replaces doc 66a (waiting on its nine questions) | Four of its five features need none; the fifth asks one short question | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
-| 2 | The result first: every protected row has an engine line before the prose; a passage is held to counts and sums | Doc 69, which redesigns doc 42's rows 4b to 4d (those stand until you approve a change) | No | Lines name no person. The checks read one character's operations. |
+| 1 | Things held one way: every move leaves a row that says whose it was; a thing in hand can be shown; a keepsake is an item | Doc 68, which replaces doc 66a (eleven questions, two decided on 2026-12-02) | Four of its five features need none; the fifth asks one short question | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
+| 2 | The result first: a step that writes a protected row declares its result, shown before the passage that tells it; a passage is held to counts and sums | Doc 69, which redesigns doc 42's rows 4b to 4d (those stand until you approve a change; seven questions, one decided) | No | Lines name no person. The checks read one character's rows. |
 | 3 | The effect view, the tags table, `blocked()` and `eased()` inside two or three rules' checks; the general store for any holder (the holds of c210 are its start) | Sections 1.3, 1.4, 8.3, 9 | No | `known_by` and `helped_by` hold ids. A block stops a second character and a guard alike. |
 | 4 | Offers, slots and terms for a few rules; the reader under a grammar, behind a setting, beside today's reader | Sections 2 to 5 | Yes | `round()` takes lines by character id, even with one. A step keeps its own codes. Nothing on a module. |
 | 5 | Asking the world | Section 6 | Yes | The kept answer is the place's; only `for_asker` looks at who asked. |
@@ -1706,6 +1728,30 @@ I would add four things.
 3. Two scenes on day one cannot test what this design claims for a long campaign or a party. "The ordinary path does as
    well" would mean "do not rebuild now", not "the list is wrong".
 4. The bars are written before the run, and you read the pages yourself. AI graders have not predicted play here.
+
+### 16.1 Where docs 68 and 69 differ from this document
+
+Docs 68 and 69 were written after this one, against the code, and read three times by readers who had the code open.
+**Where they differ from this document, they stand and this does not.** The differences are real, and a builder who
+reads all three will meet each of them `[pair 3]`.
+
+| This document | Docs 68 and 69 | Why they differ, and what becomes of it |
+|---|---|---|
+| One function, `move()`, changes who holds a thing. Its row is `moved`, with `was` and `now`. | Each of today's handlers stays. Every one writes a row with `of` and `transfer {name, n}`; four new kinds (`left`, `given`, `stored`, `sold`). | The handlers cannot be lifted into one function at once: there are experimental branches and 28 callers of `to_pack` `[reader]`. One `move()` is where it ends, once the rows are alike. |
+| A thing's first place is `origin` | `came_from` | An item already has a field named `origin` `[code: core/models.py]` |
+| A trifle | A keepsake | The code already uses "trifles" for something else `[reader]` |
+| A kept answer is filed under the kind the model named: (place, kind, which) | Filed under the words asked for, on the place | Step 1 asks about one sort of thing only. The kinds arrive with step 5. Two wordings of one thing are asked apart until then. |
+| The model's `classify` names one of six kinds, and the engine rules | `thing_reading` gives three short answers about a thing, and the engine rules | The same split of work, for one kind. Step 5 widens it. |
+| A refused step is told and the line goes on; only steps that named it in `needs` are held back | A refusal halts the rest of the line when the handler says the rest leans on it, as today | Steps have no `needs` until step 4. Doc 69 writes a row for what was left unrun, so nothing vanishes meanwhile. |
+| Steps not run are `not_tried`; a player's own condition failing is `not_done` | Both are today's kind `not_done` | The kind exists and the narrator is already told it. The two are split at step 4. |
+| A question the engine asks back is a row of its own, `asked`, kept under its character | A sale that stops to ask who buys writes `not_done` | One new kind fewer now. `asked` arrives with step 4, with the store that keeps the question. |
+| A row is protected when its rule says so, or by what its writes did | A row is protected by its kind, from a list in data | There are no rules in this document's sense yet. The list is what `rule.protected` is filled in from. |
+| A rule owns its result lines (`rule.lines`) | A handler declares its result with a call the code already has; a told line stands in when it declared none | The same promise by a means that exists today |
+| The telling is once a round: every result line, then the passages | A step's declared result is shown when the step commits, ahead of the line's passage | Today's turn tells as it goes. Doc 69 says plainly that its two branches in `release` and `flush` are taken out again when a round is built. |
+| `check_passage` gives faults "on a protected row" | Two checks that read numbers, each with a mode and a setting for withholding | Nothing that reads prose without a model can say which row a fault is on |
+
+**What this means for the later steps.** Steps 3 to 7 are still specified only here. Each needs a design of its own,
+written against the code as steps 1 and 2 were, before anyone builds it.
 
 ---
 
@@ -1739,6 +1785,17 @@ For several players:
 - The words of older engine lines for a group ("you" against a name) wait for the group work, by your answer of
   2026-11-24.
 
+For a builder `[pair 3]`:
+- **Every native store of effects needs five functions it does not have:** `effects_view`, `land`, `ease`, `credit`
+  and `end`. Each is new work inside a rule that exists (the fight, moods, afflictions, the states of a place's
+  parts), and none is designed here. Step 3 is not small.
+- **Steps 3 and 7 have no survey of the code behind them.** Step 3 leans on a view no store offers yet. Step 7 leans
+  on a round across players that nothing in the code holds.
+- **This document's `operation(rule, actor, ids, terms, prepared)` is not today's.** Today an operation is a block a
+  handler runs inside (doc 69 section 1.1), with no `check`, `resolve` or `apply`. How one becomes the other, rule by
+  rule and with both alive in one turn, is not designed.
+- **The repeat key is coarse** (section 5.5).
+
 Other:
 - A clever act that leans on a thing nobody tagged is under-rewarded.
 - The result-first guarantee is only as good as checks that read prose without a model.
@@ -1763,6 +1820,9 @@ Other:
    Here it is one setting, `DATA.world.unbacked_good_as_trifle`.
 8. **When to train.** Every source says after the formats stop changing.
 9. **The trial of section 16:** whether to run it, with which sides, and to what bars.
+
+Docs 68 and 69 carry their own questions, eleven and seven. Three of those were decided on 2026-12-02 and are
+recorded there. Doc 68's question 3 is question 1 above.
 
 ---
 
@@ -1802,6 +1862,8 @@ Other:
 | The die, and the shape of every data table (appendix A) | Reader 1 |
 | The list split into things, offers and what is known to be refused; three kinds of slot | Mine, to make it buildable |
 | Pseudocode for every mechanism, and six cases walked through | Your request |
+| `move()` gives back the record it ended in; `blockers()` gives every blocking effect; a model's codes are looked up in the list that call was shown; the repeat key holds the actor's own version; the world's die is seeded by the campaign | The third pair |
+| Where docs 68 and 69 differ from this document, and that they stand (section 16.1) | The third pair |
 
 Unchanged from the second draft: the list built from state; steps bound when reached; the enabler rule; one way of
 holding things, trifles and crude goods; a shared passage in the third person; seats with fixed, versioned formats and
@@ -1839,7 +1901,7 @@ they checked, they judged three made, six made only in part, and two only claime
 
 | Found | What was done |
 |---|---|
-| Steps 1 and 2 are other documents' plans | Said plainly (section 16). Not changed: they are specified in doc 66a and doc 42. |
+| Steps 1 and 2 are other documents' plans | Said plainly (section 16). They were then specified in doc 66a and doc 42; since then docs 68 and 69 design them. |
 | Only `buy` was written out as a rule; gathering could never happen; nothing could hold "lit" | Sheets for the rules a first build needs; `gather` reached from the world's answer; `use` places and ends effects (sections 2.5, 5.2) |
 | A step that waited went behind its own player's later steps; a step could need a later step | It takes them with it; the grammar allows only earlier steps (sections 4, 5.1) |
 | The world was asked, and changed, before a step's condition was tested | The condition is tested first (section 5.1) |
@@ -1871,7 +1933,41 @@ find more.
   gaps, because most of what is missing is detail that belongs to one build step at a time.
 - **What I would do next is not a fourth reading.** It is a build plan for one step, small enough to be read until
   nothing is found and then tested in play: step 1 already has one (doc 66a), and step 3 is the next that needs no
-  model. That is a recommendation, not something I have started.
+  model. That is a recommendation, not something I have started. (Written before docs 68 and 69. Section 20.4 says
+  what three rounds of reading those two taught, and it changes this advice.)
+
+### 20.4 The third pair, with the code open
+
+On 2026-12-02 you asked for a new pair to read all three documents (this one, doc 68 and doc 69), one for the quality
+of the design and one for whether they could build it. Both had the code and none of the project's other writing.
+
+**Their verdict on this document:** "a sound direction, but not yet a guide anyone could build from" (the quality
+reader), and not usable as the guide for the later steps' build designs (the build reader).
+
+| Found | What was done |
+|---|---|
+| A kept outcome ignored a change in the actor | The actor's own version is in the key (section 5.5) |
+| The first blocking effect hid the others, so a known block could be missing from CANNOT | `blockers()` (sections 1.4, 3) |
+| The judge's codes were looked up in the plan's list, not the list the judge was shown | Section 3 |
+| The world's die gave every campaign the same answer | Seeded by the campaign (section 6) |
+| After a split or a merge, a caller of `move()` held the wrong record | It gives back the record it ended in (section 1.2) |
+| Docs 68 and 69 contradict this document in a dozen places and nothing said which stands | Section 16.1 |
+| Each native effect store needs five functions it lacks; steps 3 and 7 rest on nothing surveyed; this `operation()` is not today's | Not mended. Said in section 17. |
+
+**What I take from it.**
+
+- **This document is a direction, and I should stop calling it something to build from.** Its header said "written
+  to be built from". Three readers have now said it cannot be, and the two step designs written after it had to
+  depart from it in a dozen places to fit the code.
+- **Reading with the code open finds a different kind of fault** than reading the file alone: not gaps in the
+  writing, but places where the design does not fit what is there. Every later step needs that kind of reading, and
+  before that a survey of the code it touches.
+- **Paper has stopped converging for the hard parts.** In docs 68 and 69, two features (c216, c219) were judged
+  buildable in every round. Four (c217, c220, c221, c223) failed every round, each time for a new fact about the
+  code, and one (c218) passed a round and failed the next. For those five the next useful thing is a builder with
+  a test written first, not a fifth reading. That is a recommendation; this session writes documents only, and
+  nothing is started.
+- **Nobody has read the patches of 2026-12-03.**
 
 ---
 
@@ -1936,6 +2032,6 @@ fight_of(actor).actions_left / spend_action     the fight's own count of a round
 RULES.appear                           the engine's rule for a person appearing          [measured: engine/ruling.py]
 RULES.move.may_carry, RULES.move.carry the move rule's own check and write, for moving someone else
 the MAP                                which places lie next to which, and how long the way is
-check_passage                          doc 42, step 4d
+check_passage                          doc 69, features c223 and c224
 order(plans) for a party               your question 5
 ```
