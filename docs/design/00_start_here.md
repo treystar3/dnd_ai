@@ -33,7 +33,7 @@ as the first thing to read, at the owner's word of 2026-12-03 (section 7). The w
 
 **Codex branches are a sandbox** `[owner, 2026-11-30; recorded in doc 64]`: nothing on a `codex/*` branch is part of
 the game until the owner approves merging it. Which tree the engine's rewrite stands on is not decided (doc 70,
-decision 1).
+decision 1; doc 71 surveys it and recommends this branch, with its switched-off features removed first).
 
 **This page lives on the trial branch for now.** A session on the working line will not find it there until the owner
 chooses the tree or copies it across.
@@ -70,6 +70,7 @@ decision 7).
 | What | Where |
 |---|---|
 | Eight decisions on the engine: the tree, switches, moving the handlers, and five more | Doc 70, section 9 |
+| The tree, as three questions: whether 45 Codex features that run for every player are accepted; one that took away a behaviour (c181); whether the suite may be run on this branch | Doc 71, section 8 |
 | Nine, eleven and eight questions on the proposals they belong to. Most lose their subject if doc 70 is taken. | Docs 67 (section 18), 68 (section 9), 69 (section 10) |
 | Combat on the one ruling: written, not yet read by the owner | Doc 43 |
 | Play first: a draft with questions | Doc 35 (main checkout only) |
@@ -94,7 +95,7 @@ Read this page, then `GOALS.md` (the pillars, "How it is built", "Checking a cha
 | People, speech, Maren | Doc 48 | Docs 28 and 09 |
 | The narrator and pre-written lines | Docs 40 and 37 | Docs 09, 36, 24 |
 | Tests, the suite, the recordings | Doc 27 | Surveys S06 and S08; the `rebless` skill |
-| What Codex built in its sandbox | Doc 64 | Docs 49 to 61 |
+| What Codex built in its sandbox, and which of it runs for every player | Doc 71 | Doc 64, docs 49 to 61 |
 | A measurement or a live run | `docs/measure/` (332 files) | `docs/play/` (blind plays) |
 
 The surveys S01 to S10 are in `docs/design/70_engine_map/`. They describe the trial branch on 2026-12-03.
@@ -186,6 +187,7 @@ no branch.
 | 68 | Step 1: things held one way | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 69 | Step 2: the result first | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 70 | The engine we have against the engine we want | proposal | Eight decisions wait on the owner | T |
+| 71 | What the trial branch adds, feature by feature | report | For doc 70's first decision; three questions wait on the owner | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |

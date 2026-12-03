@@ -485,7 +485,7 @@ Each stage gets its own design, taken to the bar of section 0.2, before any of i
 
 | Stage | What | Model? | What it deletes |
 |---|---|---|---|
-| 0 | Decisions 1 and 2. If wanted, a survey of what the trial branch does with every switch off, feature by feature. | No | |
+| 0 | Decisions 1 and 2. The survey of what the trial branch does with every switch off is doc 71. If the trial branch is chosen, the 50 features that are off or tools-only are removed here. | No | Those 50 features |
 | 1 | The safety net: the re-stamp tool, and a recording of what each kind does today (3.6). | No | |
 | 2 | The commitments, each built once: the one way to reduce a word and `resolve`; `move`; `result`. No handler is changed yet, so no behaviour changes. | No | The finder and the tags that nothing uses |
 | 3 | Kinds moved onto them, a few at a time, the most played first. Each feature states the behaviour it changes, by name. | No | That kind's look-ups, moves and result notes |
@@ -513,12 +513,12 @@ leaves the game playable.
 
 ## 9. Yours to decide
 
-1. **Which tree does the engine stand on?** The working line, with a short named list brought over from the trial
-   branch; or the trial branch, with its trial paths removed. I lean to the working line: it is the code you approved
-   feature by feature, every touch list is about a third shorter, and under this map most of what the trial branch
-   adds is either removed or replaced by one of the commitments. Against it: c210 stands on trial-branch code and
-   would be carried over by hand, and I have not surveyed what the trial branch does with every switch off. That
-   survey would settle it and needs nothing.
+1. **Which tree does the engine stand on?** Surveyed later on 2026-12-03 in doc 71, which replaces this question with
+   three. In the first form of this draft I leaned to the working line, believing the trial branch added mostly
+   switched-off trials and a short list of pieces worth carrying over. The survey says otherwise: 45 of Codex's 95
+   built features run for every player, two of them are the owner's own decisions, and nothing can be carried across
+   piece by piece. I now recommend the trial branch, with the 50 features that are off or tools-only removed first
+   (doc 71, section 7).
 2. **May a change still be built as a second path behind a switch?** I recommend no: a change replaces what it changes
    in the same feature, and measuring a model is done in a tool outside the game. This would be a rule in GOALS.md. I
    will propose exact wording only if you say yes.
