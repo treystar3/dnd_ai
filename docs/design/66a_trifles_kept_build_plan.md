@@ -3,6 +3,9 @@
 **Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner's approval.** This is the plan for the small half of
 doc 66 (`docs/design/66_things_taken_and_made.md`). The owner said "Yes, draft it".
 
+**Superseded on 2026-12-02 by doc 68** (`68_step1_things_held_one_way.md`), if the owner approves that one. This plan is
+kept for its history.
+
 **Nothing is built. Nothing was run. No code was changed.** This session writes documents only. A builder starts only on
 your yes, and only after the gates in section 2 are answered.
 

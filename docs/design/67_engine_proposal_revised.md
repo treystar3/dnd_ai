@@ -1118,7 +1118,8 @@ RULE take:
 - **With several players:** two characters reaching for the same thing are two operations in the host's order. The
   second one's check finds the thing already held and refuses.
 
-Doc 66 has the reasoning, and doc 66a is a build plan for the smallest part of this (a trifle that is kept).
+Doc 66 has the reasoning, and doc 68 is the build design for the first part of this. It does not build one `move()`: a
+reader with the code open showed that the handlers cannot be lifted into one, so that waits for step 4.
 
 ---
 
@@ -1689,8 +1690,8 @@ later; its test runs for a second character.
 
 | Step | What | Where it is specified | Model? | For several players, now |
 |---|---|---|---|---|
-| 1 | Things kept: one `move()`, a trifle is an item | Doc 66a (waiting on its five gates) | No | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
-| 2 | Result first for protected rows | Doc 42, step 4d (already approved) | No | Lines name no person. The telling is built for whoever is in the place. |
+| 1 | Things held one way: every move leaves a row that says whose it was; a thing in hand can be shown; a trifle is an item | Doc 68, which replaces doc 66a (waiting on its nine questions) | Four of its five features need none; the fifth asks one short question | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
+| 2 | The result first: every protected row has an engine line before the prose; a passage is held to counts and sums | Doc 69, which redesigns doc 42's rows 4b to 4d (those stand until you approve a change) | No | Lines name no person. The checks read one character's operations. |
 | 3 | The effect view, the tags table, `blocked()` and `eased()` inside two or three rules' checks; the general store for any holder (the holds of c210 are its start) | Sections 1.3, 1.4, 8.3, 9 | No | `known_by` and `helped_by` hold ids. A block stops a second character and a guard alike. |
 | 4 | Offers, slots and terms for a few rules; the reader under a grammar, behind a setting, beside today's reader | Sections 2 to 5 | Yes | `round()` takes lines by character id, even with one. A step keeps its own codes. Nothing on a module. |
 | 5 | Asking the world | Section 6 | Yes | The kept answer is the place's; only `for_asker` looks at who asked. |
