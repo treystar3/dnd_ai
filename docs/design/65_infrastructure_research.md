@@ -858,3 +858,18 @@ things this document got wrong or left out. The text above is left as it was wri
    calls, a median of 3,969 tokens read, 74.8% of them from the cache, a median of 0.81 s, on other cards and code about 130
    features back `[measured: docs/design/32_code_audit/tables/logs_fields.md 25]`. Candidate E's "about 1.1 s" was arithmetic
    and is of the same order.
+
+## 13. A hole found by the blind reading (2026-12-02)
+
+Six blind readers scored three engine designs, this file's recommendation among them
+(`docs/measure/65_engines_blind_read/report.md`). Five of the six found the same hole: in the recommended design an
+improvised act could leave a lasting effect and could not take or make a thing, so the fleece case had no path. Section 5,
+question 1, said kind B was answered by the store. For a thing it was not.
+
+The work on that hole is `docs/design/66_things_taken_and_made.md`. Two points from it change what this file says:
+
+1. **The fleece was not a case for holds at all.** The reader read it rightly as a pick-up, and the pick-up rule's last
+   branch narrates a taking and keeps nothing `[measured: scenes/inventory_actions.py 491 to 494]`. The trial's own review
+   had already moved it out of the cases for holds.
+2. **The reader in section 5, question 6, must be able to point at a thing an earlier step of the same line makes.** A
+   grammar built only from the codes on the list cannot do that.
