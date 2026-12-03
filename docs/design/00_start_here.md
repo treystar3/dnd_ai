@@ -187,8 +187,9 @@ no branch.
 | 69 | Step 2: the result first | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 70 | The engine we have against the engine we want | proposal | The map of what exists; its plan is carried into doc 72 | T |
 | 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree; its questions are gathered in doc 72 | T |
-| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | The plan for the rewrite, second draft: its first builds (B1 to B5) are in pseudocode. Ten decisions wait on the owner | T |
+| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | The plan and roadmap for the rewrite. Its builds are specified apart: B1 in doc 72a, B2 to B5 in doc 72b. Ten decisions wait on the owner | T |
 | 72a | Build B1: one way to reduce a word, one list, one resolver | proposal | The first build of doc 72, cut out and frozen. Checked to the owner's bar on 2026-12-03: four fact checks, then a fresh reader with no must-fix. Fifteen numbered amendments stand in its `CHECKS.md`. Not approved: it waits on the owner. Its facts are a script's output. Where it differs from doc 72 it stands | T |
+| 72b | Builds B2 to B5, amended: what passes between them | proposal | The amendment a builder review of 2026-12-03 asked for. It replaces doc 72's sections 3.3 to 3.6. Fact-checked clean and frozen on 2026-12-03; its `CHECKS.md` holds the record, the amendments and the build readers' verdicts. Not approved: it waits on the owner | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
