@@ -58,7 +58,7 @@ effort; crude goods; things that carry words; marks. They are in doc 66 and come
 | File | Change |
 |---|---|
 | `engine/equipment.py` | `check` refuses a thing whose base has no slot |
-| The data file the game's told lines live in | Three lines for that refusal, picked by turn as the other told lines are |
+| `data/rules/told.yaml` | Three lines for that refusal, picked by turn as the game's other told lines are `[measured: engine/told.py 12]` |
 | `tools/sim/no_slot_c216_test.py` | A good and a raw material cannot be equipped; the worn gear and the pack are as they were; the refusal is one of the three lines; a real piece of gear still equips; the same for a second character |
 
 It moves the data's key, so the recordings and the fight fixtures are re-stamped last (the `rebless` skill).
