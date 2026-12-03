@@ -139,6 +139,13 @@ Section 3 builds the first four. This table is the whole set.
 
 ### 3.2 Build B1: one way to reduce a word, one list, one resolver
 
+**B1 now has its own document, doc 72a, and where the two differ doc 72a stands.** It was cut out so that one
+build could be checked and frozen while this plan still moves. It differs from the text below in its word rules
+(what `stem` and `words` drop), in what counts as a thing's own name, in what `resolve` takes and returns
+(`whole_words`, true when the reader named no thing), and in the count the fence starts from (57). Each change came
+from running the rule against the game's own 190 item names, and doc 72a gives the case that showed it. Its lists,
+counts and worked cases are a script's output, not typed by hand.
+
 New module `engine/holding.py`. Nothing calls it yet, so no behaviour changes.
 
 ```
@@ -569,7 +576,9 @@ Bound                                         # NEW
 bind(ws, actor, intent, text, among) -> Bound                                   # NEW, in engine/holding.py
     phrase = strip(intent.item) or text       # as every handler does today (`intent.item or text`), but for a
                                               # blank item: today it finds nothing, here it falls to the line
-    found = resolve(reach(ws, actor, among), phrase)
+    found = resolve(reach(ws, actor, among), phrase, whole_words = not strip(intent.item))
+                                              # whole_words is doc 72a's. Whether it is passed here is the
+                                              # owner's to rule (doc 72a, section 9, item 3).
     return Bound(found.ref, found.also, phrase, not strip(intent.item))
 
 bound(ws, actor, intent, text, among) -> Bound                                  # NEW. What on_<kind> calls.
@@ -595,7 +604,7 @@ on_<kind>(self, intent, text)                 # called inside the step's operati
     self.narrate(...)                         # last. The engine's line is already held ahead of it.
 ```
 
-**Three decisions in that pattern, and why `[checked]`.**
+**Four decisions in that pattern, and why `[checked]`.**
 
 1. **`prepare` binds and never refuses.** `prepare_step` runs outside any operation. A refusal made there would
    print its note at once, outside the page the operation holds, and its row would belong to no operation, so a
@@ -608,7 +617,12 @@ on_<kind>(self, intent, text)                 # called inside the step's operati
    words: `prepare_step` takes the whole line's text only when steps were dropped, `run_step` whenever the scene
    holds one (`scenes/world.py`). So a binding made from the whole line is reused only if the handler was given
    the same words. Binding reads only, so doing it again is safe.
-3. **`on_<kind>` looks nothing up and prints no result.** Finders and `console.ledger` are gone from its body. That
+3. **Moving a kind moves a count the project already keeps `[checked: the test's header; not traced]`.**
+   `line_patterns_648_test` counts every search of a pattern or a word over the typed line, file by file, and a
+   count may only fall unless a line in its `RAISED` table names the feature and why. `words` is such a search
+   once a handler hands it the line. So the first moved kind lowers the handler's file and raises
+   `engine/holding.py`, and needs that line. Found while writing doc 72a; no build above had named this test.
+4. **`on_<kind>` looks nothing up and prints no result.** Finders and `console.ledger` are gone from its body. That
    is what the two counting fences check (3.9).
 
 ### 3.6 Build B5: the first kind moved, `drop`
@@ -777,9 +791,10 @@ view would have to return, before `holds_on` is designed. It changes nothing.
 ```
 finder_census_test                            # commitment 2
     count = call sites, outside engine/holding.py and outside tools/, of:
-            inv.find( inventory.find( inv.take( inventory.take( equipment.find( objects.find(
+            inv.find( inventory.find( inv.take( inventory.take( inv.pick_up( equipment.find( objects.find(
             .find_key( .carried_named( .ware_asked(
-    assert count <= CENSUS                    # 56 when B1 lands [counted: S03]; lowered by each kind that is moved
+    assert count <= CENSUS                    # 57 when B1 lands (doc 72a, section 7, which is the rule the test
+                                              # counts by); lowered by each kind that is moved
 
 thing_writes_test                             # commitment 3: the two functions of tools/purity.py in 3.4
     assert purity.thing_writes() == []
@@ -918,7 +933,8 @@ commission. `talk` last, as a design of its own.
    wanted before B2, because B2 puts them on the page (3.3). `stood.left` serves two different facts with one set
    of lines: leave it, or split it? And the stand-in's lines are filled with a bare label ("You now have healing
    draught in your pack.", "You've got torch x3."): leave it, or give them a name with its article and count?
-6. **The differences the builds make in which thing is meant** (3.2; 3.6, rows 7 to 14; 3.7): each a fix or a fault.
+6. **The differences the builds make in which thing is meant** (3.2; 3.6, rows 7 to 14; 3.7; and doc 72a, section
+   9, which has them measured for B1 and adds one question: how a whole typed line is matched): each a fix or a fault.
    I will bring the tool's full list. Of the eight known for `drop`, I think rows 7, 8, 9, 12 and 14 are fixes.
    Rows 10, 11 and 13 could go either way: in each the new rule picks a different thing and I cannot say the
    player meant it.

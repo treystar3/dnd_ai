@@ -188,6 +188,7 @@ no branch.
 | 70 | The engine we have against the engine we want | proposal | The map of what exists; its plan is carried into doc 72 | T |
 | 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree; its questions are gathered in doc 72 | T |
 | 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | The plan for the rewrite, second draft: its first builds (B1 to B5) are in pseudocode. Ten decisions wait on the owner | T |
+| 72a | Build B1: one way to reduce a word, one list, one resolver | proposal | The first build of doc 72, cut out to be checked and frozen by itself. Its facts are a script's output. Where it differs from doc 72 it stands | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
