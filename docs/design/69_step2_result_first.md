@@ -20,6 +20,10 @@ on every row that records a thing changing hands:
 a `left` row when an item is set down, and a `given` row for every gift of goods
 ```
 
+**Decided by the owner on 2026-12-02** ("I agree with your recommendations", to the three I had put first): in a
+line of several steps, an engine line that names a protected row comes before the line's one passage (question 2). The
+other questions of section 10 are open.
+
 **Marks.** `[owner]` your own words or ruling. `[code]` found in the code by a helper's survey, with file and line, in
 the worktree `codex/trial-62`. `[reader]` checked in the code by a blind reader of section 12. `[measured]` I read it
 myself. Everything not marked is my own design or judgment. The survey is
@@ -927,7 +931,7 @@ caught. The bar is written into this document before the window.
 | | The decision | What I recommend, and why |
 |---|---|---|
 | 1 | **Is this built on the trial branch, or does result first stay in doc 42's order on the main line?** There it is phase 2, behind phase 1's gate, the first-hour and Maren steps, and card session 1. | The trial branch, after step 1, since it leans on rows the main line does not have. Doc 42's rows are then marked as met from here when it is ported. It is your plan to change. |
-| 2 | **In a line of several steps, may the engine line of a later step come before the line's one passage?** Today it comes after, by f722. Your decision 2 says the result comes before the prose. | Yes, for a line that names a protected row, and for no other. Without it, "result first" is true only of a line's first step. |
+| 2 | **In a line of several steps, may the engine line of a later step come before the line's one passage?** Today it comes after, by f722. Your decision 2 says the result comes before the prose. | Yes, for a line that names a protected row, and for no other. Without it, "result first" is true only of a line's first step. **Decided 2026-12-02: yes.** |
 | 3 | **The checks that read verbs.** Your limit for this work is no word list deciding meaning. On this branch such a check already takes a passage off the page, and doc 42's exact checks include "told dead" and "told gained". | Leave what exists as it is. Give no new check that power unless it reads only numbers and names. A trained check of the passage (doc 67) is the way to read verbs. |
 | 4 | **Number words and coin names in a list in data.** The checks need "twelve" and "copper". | Allow it. It reads a quantity, not a meaning. |
 | 5 | **The narrator is told the sum of a purchase or a sale.** Three sentences change. | Yes. Today it has to make one up. |

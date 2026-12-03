@@ -13,6 +13,11 @@ Section 10 says what changed from doc 66a. Section 11 says what the two readers 
 code open showed that cannot be done as a clean lift (section 8.1). This step records every move in one shape and leaves
 the handlers' bodies alone.
 
+**Decided by the owner on 2026-12-02** ("I agree with your recommendations", to the three I had put first): the
+recordings may be re-stamped in c217, once the builder has shown that nothing but the named fields and rows differs
+(question 9); and a raw material's name goes to the question when the key is on (question 10). The other questions of
+section 9 are open.
+
 **Marks.** `[owner]` your own words or ruling. `[code]` found in the code by a helper's survey, with file and line, in
 the worktree `codex/trial-62`. `[reader]` checked in the code by a blind reader of section 11. `[measured]` I read it
 myself. Everything not marked is my own design or judgment. The surveys are
@@ -903,8 +908,8 @@ is the row every move must write (section 2.1).
 | 6 | **The new words.** Seven kinds of told line; the pane's word "Keepsakes"; c216's one line. | You read them first. |
 | 7 | **A refused pick-up halts the later steps** (unless they are walks), as it does today for a named good. Doc 66a had the line go on. | Halt, as the branch above it does. One behaviour for one kind of refusal. |
 | 8 | **Should keepsakes have room of their own** (say 8) and not take pack slots? Doc 66's question 2. | Not in this step. It touches every place that asks whether a pack has room. |
-| 9 | **Re-stamping the recordings in c217.** Your rule is never to re-record one to make a test pass. Here the rows themselves are what changes. | Allow it for c217, with the builder first showing that nothing but the named fields and rows differs. |
-| 10 | **A raw material's name goes to the question** when the key is on, where today it is refused as a good. | Yes. Otherwise ash, wool, bark and the like can never be a keepsake. A catalogued good is still refused, by your Q34. |
+| 9 | **Re-stamping the recordings in c217.** Your rule is never to re-record one to make a test pass. Here the rows themselves are what changes. | Allow it for c217, with the builder first showing that nothing but the named fields and rows differs. **Decided 2026-12-02: allowed, on that condition.** |
+| 10 | **A raw material's name goes to the question** when the key is on, where today it is refused as a good. | Yes. Otherwise ash, wool, bark and the like can never be a keepsake. A catalogued good is still refused, by your Q34. **Decided 2026-12-02: yes.** |
 | 11 | **The day's limit is the place's, for everyone together.** | Yes: it is the place that runs short. Each taking records who, so a limit for each character could be added without a new shape. |
 
 ---
