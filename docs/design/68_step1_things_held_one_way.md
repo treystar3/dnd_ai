@@ -1,20 +1,20 @@
 # 68. Step 1: things held one way
 
-**Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner. Second draft, after a blind reader checked the first
-against the code.**
+**Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner. Third draft, after two blind readers each checked a
+draft against the code.**
 
 This is a proposal. Nothing in it is approved, built or measured. No code was changed and nothing was run to write it.
 
 **What it is.** The first build step of the proposed engine (doc 67), designed again so that it fits that proposal and so
 that someone who has never seen this project could build it. It replaces my earlier plan, doc 66a, if you approve it.
-Section 10 says what changed from doc 66a. Section 11 says what the blind reader found in the first draft.
+Section 10 says what changed from doc 66a. Section 11 says what the two readers found.
 
-**One thing the first draft promised is gone.** It had one function, `move()`, replace the bodies of seven handlers. The
-reader showed that cannot be done as a clean lift (section 8.1). This draft gives one way to **see** what is held and one
-shape of **row** for every move, and leaves the handlers' bodies alone.
+**What it is not.** The first draft had one function, `move()`, replace the bodies of seven handlers. A reader with the
+code open showed that cannot be done as a clean lift (section 8.1). This step records every move in one shape and leaves
+the handlers' bodies alone.
 
 **Marks.** `[owner]` your own words or ruling. `[code]` found in the code by a helper's survey, with file and line, in
-the worktree `codex/trial-62`. `[reader]` checked in the code by the blind reader of section 11. `[measured]` I read it
+the worktree `codex/trial-62`. `[reader]` checked in the code by a blind reader of section 11. `[measured]` I read it
 myself. Everything not marked is my own design or judgment. The surveys are
 `docs/design/66_things_taken_and_made/A_code_survey.md`, `C_build_survey.md` beside it, and
 `docs/design/68_step1_things_held_one_way/S1_custody.md`.
@@ -49,12 +49,13 @@ and a bit of scenery belongs to none:
 before                                         after
 ------                                         -----
 a move's row says what moved, sometimes        every move leaves a row that says WHOSE act it was, WHAT moved,
-                                               HOW MANY, and FROM WHERE TO WHERE                       (c217)
-a thing in hand cannot be shown, and the       it can be shown, and the reader is told what is in hand  (c218)
-reader is not told it is held
+                                               HOW MANY, and (where the code knows) FROM WHERE TO WHERE     (c217)
+a thing in hand cannot be shown, the reader    it can be shown; the reader is told what is in hand; and it is
+is not told of it, and a pack item with a      never mistaken for a pack item                               (c218)
+like name can be taken for it
 a pebble picked up is prose only               it is a real item with no numbers, and it keeps where
-                                               it came from                                    (c219, c220)
-"not here" is left to the narrator             the engine refuses in its own line                      (c220)
+                                               it came from                                         (c219, c220)
+"not here" is left to the narrator             the engine refuses in its own line                           (c220)
 ```
 
 Five features, each its own commit, in this order (section 7):
@@ -62,8 +63,8 @@ Five features, each its own commit, in this order (section 7):
 | | The clause | Needs the model? |
 |---|---|---|
 | c216 | A thing with no slot cannot be equipped. | No |
-| c217 | Every move of a thing leaves a row that says whose act it was, what moved, and from where to where. | No |
-| c218 | A thing carried in hand can be shown, and the reader is told what is in hand. | No |
+| c217 | Every move of a thing leaves a row that says whose act it was, what moved and how many. | No |
+| c218 | A thing carried in hand can be shown, the reader is told of it, and it is never mistaken for a pack item. | No |
 | c219 | A keepsake is an item with no numbers, and it keeps where it came from. | No |
 | c220 | An ordinary bit of the place, picked up, is kept; what is not there is refused in the engine's own line. Behind a key that ships off. | **Yes** |
 
@@ -71,9 +72,8 @@ Five features, each its own commit, in this order (section 7):
 on the character, and each verb keeps its own code.
 
 **A word on a word.** Docs 66 and 67 call the new item a *trifle*. The code already uses `trifles` for something else: a
-list of words that mark a thing as not one of the game's goods `[reader: engine/inventory.py 114;
-data/rules/inventory.yaml 73]`. So in code the new item is a **keepsake**, which is the data's own word for such a
-thing. In this document "trifle" and "keepsake" mean the same item.
+list of words that mark a thing as not one of the game's goods `[reader: engine/inventory.py 114]`. So in code the new
+item is a **keepsake**. In this document "trifle" and "keepsake" mean the same item.
 
 ### 0.3 The limits every part must keep `[owner]`
 
@@ -94,18 +94,18 @@ thing. In this document "trifle" and "keepsake" mean the same item.
 | keepsake, trifle | An item with a name and no numbers: a pebble, a tuft of fleece. |
 | pack | A character's carried items. |
 | in hand | Loose things a character carries. They are not in the pack. |
-| row | One entry of the turn's record (the ledger). The narrator is told from rows. |
-| `say` | The sentence on a row that the narrator is told. The player never reads it. |
+| row | One entry of the turn's record (the ledger). |
+| `say` | The sentence on a row that the narrator is told. A row with no `say` is never handed to a narrator. |
 | told line | A line of the engine's own words that the player reads, from `data/rules/told.yaml`. |
 | the reader | The model's job of reading the typed line into actions. |
 | key | A setting in data that turns a new behaviour on. It ships off. |
-| recording | A saved play session that the tests replay, comparing every row. |
+| recording | A saved play session that the tests replay, comparing every row and the whole save. |
 | actor | The id of the character who is acting. |
 
 ### 0.5 How to read the pseudocode
 
 - It is written like Python but it is not Python. A name that is not defined here does what it says.
-- `who` and `by` are always the id of a character. Nothing new reads "the player".
+- `who` is always the id of a character. Nothing new reads "the player" as a record.
 - `R[...]` is a number or word from `data/rules/inventory.yaml`. Every number lives in data.
 - `MODEL.x(...)` is a call to the language model with its answer held to a closed form.
 - `NEW` marks what this step adds to code that exists. `->` shows what a function gives back. `#` starts a comment.
@@ -118,12 +118,12 @@ players yet. The project's eight rules `[code: doc 45 section 2.1]`, and how thi
 | The rule | Here |
 |---|---|
 | 1. The brief says whose each thing is | The table below; each feature's brief repeats it |
-| 2. Take the id, and hand it on | Every new function takes `who`. New lines in an old handler read `self.player_of(self.acting)`. Old lines of old handlers are left as they are, which the rule allows until a stage of their own. |
-| 3. What is saved or recorded says whose it is | Every row of a move carries `of`. Today `gained`, `carried` and `left` carry none `[code: inventory_actions.py 75, 426, 447]`. |
+| 2. Take the id, and hand it on | Every new function takes `who`. New lines in an old handler read `self.player_of(self.acting)`. Old lines of old handlers are left, which the rule allows until a stage of their own. |
+| 3. What is saved or recorded says whose it is | Every row of a move carries `of`. A keepsake taken records who took it. |
 | 4. What someone knows is kept by character id | Nothing new is known in this step |
-| 5. No state on a module | The view stores nothing. A kept answer is saved in its place's own state. |
-| 6. A view is built for a viewer's id | `held_by(ws, who)`; the reader's "in hand" list is built for the acting character |
-| 7. New words add nothing to the debt | New told lines and new `say` texts name no person: "lies here now, set down." |
+| 5. No state on a module | Nothing is kept on a module. A kept answer is saved in its place's own state. |
+| 6. A view is built for a viewer's id | The reader's "in hand" list is built for the acting character |
+| 7. New words add nothing to the debt | New told lines, and the new rows, do not say "you" or "the player" |
 | 8. The second case is a second character | Each feature's test does it for a second character and checks the first's pack and hand are untouched |
 
 | Thing | Whose it is |
@@ -131,29 +131,33 @@ players yet. The project's eight rules `[code: doc 45 section 2.1]`, and how thi
 | An item, a loose thing | Its holder's. Exactly one holder at a time. |
 | A row of a move | The acting character's (`of`) |
 | A kept answer about what a place holds | The place's. It is built from the thing's name and the place only, so it is the same whoever asks. |
+| The day's limit on keepsakes from one answer | The place's: a pasture has only so many loose tufts, whoever takes them. Each taking records who. |
 | The reader's list of what is in hand | The acting character's |
 
-**Debts this step does not pay and does not add to** `[reader]`: older `say` texts speak of "the player"; `to_pack` and
-its 28 callers pass no character id; `objects.drop` reads the current actor from a global.
+**Debts this step does not pay and does not add to** `[reader]`: older `say` texts speak of "the player"; `to_pack` adds
+to the acting character's pack and its 28 callers pass no character id; `objects.drop` reads the current actor from a
+global. **One thing to settle when several players are built:** a kept answer is looked for before the model is asked,
+and the game's own kept rulings work the same way today `[code: engine/act.py 788]`. If two characters ask about the
+same thing at the same moment, the first answer kept wins. How the host orders that is the host's design, for both.
 
 ### 0.7 What this step gives the later steps of doc 67
 
 | Built here | Is doc 67's |
 |---|---|
-| `Held`, `held_by`, `lying_at` | The `Thing` view, and the THINGS part of the list (its sections 1.2 and 3) |
-| The row of a move, with `of`, `thing`, `count`, `was`, `now` | What step 2's page checks read (doc 69), and what `move()` will write |
+| The row of a move, with `of` and `moved` | What step 2's page checks read (doc 69), and what `move()` will write |
 | `Item.came_from` | `origin` |
 | `thing_reading` and `rule_on_thing` | A first, narrow `classify` and `rule_on`: the model says what a thing is, the engine rules |
 | A place's kept `answers` | `KEPT_ANSWERS` |
 
-**Not built here: doc 67's one `move()`.** It comes when doc 67's rules replace the handlers (its step 4). Each verb is
-written again then, once, and not twice.
+**Not built here:** doc 67's one `move()`, and its one view of everything held. Both come when doc 67's rules replace the
+handlers (its step 4). Each verb is written again then, once, and not twice.
 
 ---
 
 ## 1. What the game has today
 
-A builder needs this to find their way. All of it is `[code]` or `[reader]`, in the worktree.
+A builder needs this to find their way. All of it is `[code]` or `[reader]`, in the worktree. Line numbers are close,
+not exact: two readers found some off by one or two.
 
 ### 1.1 The three kinds of thing
 
@@ -167,24 +171,40 @@ A builder needs this to find their way. All of it is `[code]` or `[reader]`, in 
 
 An `Item` must have `uid`, `base` and `name`; `base` must be a row of `data/world/items.yaml`.
 
+**An item's `uid` does not stay the same when it moves.** Adding an item to a pack copies it under a fresh `uid`
+`[reader: engine/inventory.py 223]`. So a row cannot follow one item from move to move by its `uid`, today or after
+this step.
+
 ### 1.2 Where a move is recorded today
 
-| The move | Handler, in scenes/inventory_actions.py | Row today | Engine line today |
-|---|---|---|---|
-| Anything into a pack | `to_pack` 61. Called from 28 places in 13 files; callers read the `Stowed(kept, leftover, credited)` it returns `[reader]` | `gained` with `item`; no `of`, no `facts` | none, except a note when something did not fit |
-| What did not fit | `to_pack` 78 to 85 | `left` with `item`; no `of` | "No room in your pack, so you leave ... on the ground here." |
-| A loose thing picked up | `take_object` 398 | `carried` with `ref` and `facts`; no `of` | none |
-| A loose thing set down | `drop_object` 437 | `left` with `ref` and `facts`; no `of` | none |
-| An item set down | `on_drop` 451 | **none** | "Left here: ..." |
-| An item given to a person | `give_goods` 1044 | `given` with `of`, `to`, `item`, `count`, `lots`, **only on the compound path** | "Gave ... to ..." |
-| An item put in the box | `on_store` 1086 | **none** | "Stored: ..." |
-| An item taken from the box | `on_retrieve` 1103, through `to_pack` | `gained`, as any item into a pack `[reader]` | "Took from the item box: ..." |
-| Goods sold | `finish_sale`, scenes/shop_actions.py 528 | **none for the goods**; the coin has one | "Sold ... to ... for ..." |
+| The move | Where, in scenes/inventory_actions.py unless said | Row today |
+|---|---|---|
+| Anything into a pack | `to_pack` 61. Called from 28 places in 13 files; callers read the `Stowed(kept, leftover, credited)` it returns | `gained` with `item`; no `of`, no `facts` |
+| What did not fit | `to_pack` 78 to 85 | `left` with `item`; no `of` |
+| A loose thing picked up | `take_object` 398; its carried branch at 426 | `carried` with `ref` and `facts`; no `of` |
+| A loose thing whose name is a good | `take_object` 410 to 416: the entity goes and `to_pack` adds that good | `gained`, through `to_pack` |
+| A loose thing set down | `drop_object` 437 | `left` with `ref` and `facts`; no `of` |
+| An item set down | `on_drop` 451 | **none** |
+| An item given to a person | `give_goods` 1044 | `given` with `of`, `to`, `item`, `count`, `lots`, `say`, **only on the compound path** (1077) |
+| An item put in the box | `on_store` 1085 | **none** |
+| An item taken from the box | `on_retrieve` 1102, through `to_pack` | `gained` |
+| Goods sold | `finish_sale`, scenes/shop_actions.py 524 | **none for the goods**; the coin has one |
+| A find on the road; a gift given back | scenes/road_actions.py 895; scenes/custody_return.py 350 | `gained`, written there and not by `to_pack` `[reader]` |
 
-Beside a row, most of these call `operation.transfer(actor, flow, name, row=None)` `[code: engine/operation.py 188]`.
-It is kept for the line only and has one reader, which holds the narrator's passage to what was and was not
-transferred. **A row handed to it is counted by that reader as something the narrator has yet to be told**
-`[reader: engine/outcome_prose.py 156]`. So which calls pass a row matters, and this step changes none of them.
+**Who reads these rows today** `[reader]`. A builder must leave each of them seeing what it sees now:
+
+| Reader | What it reads |
+|---|---|
+| The narrator's request | The `say` of every row not yet `told` |
+| `compound_turn.receipt_of`, scenes/compound_turn.py 47 | A `gained` row with a field `count` above zero counts as "moved" |
+| `custody_return.past_events`, scenes/custody_return.py 47 to 60 | Saved `given` rows that carry `to` and `say` go into that person's later conversation |
+| The fight's naming of a find, scenes/combat_scene.py 1728 | It rewrites the `say` of the find's `gained` row |
+| The stand-in for a lost passage | A plain line for each untold row that has `facts` |
+| The recordings, tools/rerun.py 443 and 448 | Every row exactly, and a hash of the whole save, which holds the saved rows |
+
+Beside a row, most moves call `operation.transfer(actor, flow, name, row=None)` `[code: engine/operation.py 188]`.
+A row handed to it is counted by its one reader as something the narrator has yet to be told `[reader:
+engine/outcome_prose.py 156]`. **This step changes no call to it.**
 
 ### 1.3 Rows, refusals and told lines today
 
@@ -199,41 +219,47 @@ self.refuse(say, needed_by_rest=None)                scenes/world.py 2851
     the player reads `say` as a note; a `refused` row is written with `of` and "NOT DONE, never show it done";
     the steps after it are halted when they rest on this one (for pick up: halted, unless they are all walks)
 
-self.failed(actor_id, why=...)                       scenes/world.py 2892
-    a `failed` row only: no line for the player, no halt
-
 told.say(kind, n, **facts) -> text                   engine/told.py 12
-    the n-th line of that kind in data/rules/told.yaml (n is usually the turn number), with the facts filled in
+    the n-th line of that kind in data/rules/told.yaml (n is usually the turn number; 0 gives the first)
 ```
-
-**The recordings compare rows exactly.** `tools/rerun.py` replays each recording and compares the turn's rows with what
-was recorded `[reader: tools/rerun.py 448]`. So any feature that adds a field to a row, or adds a row, makes every
-recording that holds such a row differ. That is expected, and it is planned for in c217 (section 7).
 
 ### 1.4 What the reader is told
 
 `interpret` gives the reader the pack, the key items, what lies on the ground here and the item box
-`[code: scenes/world.py 4843 to 4873]`. It is not told what is in hand. A second reader's request is built in
-`scenes/compound_routing.py` 403 to 421, with its own lists `[reader]`.
+`[code: scenes/world.py 4843 to 4873]`. It is not told what is in hand. A second reader's request is built as JSON in
+`scenes/compound_routing.py` (`read`, near 403 to 421) with its own lists `[reader]`. I have not opened that function.
 
-### 1.5 Asking the model from inside a handler
+### 1.5 The pick-up rule's branch for goods `[reader]`
+
+Before its last branch, `on_pick_up` refuses anything whose name matches one of the game's goods when none lies here
+(486 to 489). The match is by words, and it also matches the names of **raw materials**: "wool" and "ash" are materials
+`[reader: data/world/materials.yaml 359, 462]`. So "a tuft of wool" and "a handful of ash" are refused there, with "No
+wool lies here to take", and never reach the last branch. A name the match finds as a material comes back marked
+`material:` and is not among the catalogued goods `[code: survey A section 2]`.
+
+### 1.6 Asking the model from inside a handler
 
 A handler runs inside one transaction. A model task named under `asked_outside` in `data/rules/budget.yaml` is not
 asked inside it: the first time the handler reaches the call, the operation is undone, the question is asked with no
-transaction open, and the handler runs again from its start with the answer `[code: engine/asked.py 129 to 147]`.
+transaction open, and the handler runs again from its start with the answer `[reader: engine/asked.py 129 to 147]`.
 
 What follows for anyone writing such a handler:
 1. **The request must be the same, byte for byte, on both runs.** So it is built only from what does not change between
    them.
-2. **The undoing is signalled by raising `NeedAnswer`,** which is not an ordinary error. A handler that catches the
-   model's failure must catch `LLMError` and nothing wider `[reader]`.
-3. **In tests a stand-in answers for the model.** It fills a closed field with its first value `[code: simlib.py 60 to
-   77]`. A test that wants another answer gives its stand-in a method named for the form, `a_ThingReading`, as the
-   existing `a_ActRuling` does `[code: simlib.py 112 to 126]`.
+2. **The undoing is signalled by raising `NeedAnswer`,** which is not an ordinary error. Catching `LLMError` does not
+   catch it `[reader: engine/asked.py 48]`. A handler must catch nothing wider.
+3. **In tests a stand-in answers for the model.** It fills a closed field with its first value `[reader: simlib.py 63]`.
+   A test that wants another answer gives its stand-in a method named for the form, `a_ThingReading`, as the existing
+   `a_ActRuling` does `[reader: simlib.py 143]`.
 
 A new task also needs: a row in `budget.yaml` under `tasks`, its name under `asked_outside`, a reason in
 `data/rules/audit_log.yaml`, a form in `llm/contracts.py`, and its name written as a literal at the call
 `[code: survey C section 5]`.
+
+**A neighbour that is not reused.** The game already has a task that asks whether a thing plausibly exists on a holder,
+for stealing `[reader: scenes/law_actions.py 62 to 110]`. It is asked inside the transaction, which new calls may not
+be; it judges worth, not takeability; and what it makes is a hidden record that becomes a key item. So this step adds a
+task of its own.
 
 ---
 
@@ -241,47 +267,42 @@ A new task also needs: a row in `budget.yaml` under `tasks`, its name under `ask
 
 ### 2.1 The row of a move (c217)
 
-Every row that records a thing changing hands gains the same five fields. **Nothing a row has today is taken away.**
+Every row that records a thing changing hands gains two things. **No field a row has today is changed, and no field
+with a name the code already reads is added.**
 
 ```
-NEW fields, on every row of a move:
-    of     = the acting character's id
-    thing  = the item's uid | the loose thing's ref
-    count  = how many
-    was    = "new" | "place:<id>" | "character:<id>" | "person:<id>" | "box:<character id>"
-    now    = the same form
+NEW, on every row of a move:
+    of     = the acting character's id                    (where the row has none)
+    moved  = { "name": the thing's name,                  # items.display_name(item) | entity.name
+               "n":    how many,
+               "was":  "place:<id>" | "character:<id>" | "box:<character id>" | "unstated",
+               "now":  "place:<id>" | "character:<id>" | "person:<id>" | "box:<character id>" | "sold" }
 and where the row has no `facts` today:
     facts  = {"what": the thing's label}
 ```
 
-Rows that are new, for moves that leave none today:
+- **`moved` is one new field under a name nothing reads.** The count is `moved.n`, not a field called `count`, because
+  a field of that name on a `gained` row already means something to another reader (section 1.2).
+- **`was` is "unstated" unless the caller knows.** `to_pack` learns it by one new argument, `was=None`. Four callers
+  pass it: the ground branch of `on_pick_up` and the goods branch of `take_object` (the place), `on_retrieve` (the box),
+  and c220's keepsake (the place). The other callers mint a new item and say nothing.
+- **There is no `thing` id in it,** because an item's `uid` does not survive a move (section 1.1).
 
-| The move | New row | Its `say` | `told` |
-|---|---|---|---|
-| An item set down | `left` | "{label} lies here now, set down." | set at once: the handler's own passage tells it |
-| An item given, off the compound path | `given`, with today's fields | "{label} was handed to {person}." | set at once: the talk tells it |
-| An item put in the box | `stored` (a new kind) | "{label} is in the item box now." | set at once: it has its own line and no passage |
-| Goods sold | `sold` (a new kind) | "{label} went to {buyer} in the sale." | set at once: the coin's row tells the sale |
+Rows that are new, for the four moves that leave none today. **Each is written with no `say`.** A row with no `say` is
+never handed to a narrator, and the reader that feeds gifts into later talk takes only rows that have one. So no
+request the model is sent changes.
 
-- A new row is written with `told` set, so **no narrator's request changes** because of it.
-- The new `say` texts name no person (rule 7). The `say` texts that exist are left word for word.
-- **No call to `operation.transfer` is changed.** A new row is not handed to it.
-- `to_pack` learns where the item came from by one new argument, `was="new"`, which only two callers set: the ground
-  branch of `on_pick_up` passes the place, and `on_retrieve` passes the box. Its other callers and what it returns are
-  untouched.
+| The move | New row |
+|---|---|
+| An item set down | `left`, with `of`, `moved`, `facts` |
+| An item given, off the compound path | `given`, with `of`, `moved`, `facts`; no `to` and no `say` |
+| An item put in the box | `stored` (a new kind), with `of`, `moved`, `facts`. `moved.n` is what stayed in the box, less anything a full box sent back. |
+| Goods sold | `sold` (a new kind), with `of`, `moved` (`now: "sold"`), `facts` |
 
-### 2.2 One view of what is held (c218)
+And one fix so a name does not go stale: where the fight renames a find and rewrites its row's `say`, it rewrites
+`facts.what` and `moved.name` too (scenes/combat_scene.py 1728).
 
-```
-Held                                    # a view. It stores nothing.
-    kind      item | loose | key
-    id        the item's uid | the loose thing's ref | the key item's id
-    name      items.display_name(item) | entity.name | key.name
-    count     item.quantity | 1
-    record    the Item, the Entity or the KeyItem itself
-```
-
-### 2.3 An item says where it came from (c219)
+### 2.2 An item says where it came from (c219)
 
 ```
 Item gains ONE field:
@@ -289,14 +310,13 @@ Item gains ONE field:
                                 # left out of the save when empty
 ```
 
-- **"Left out of the save when empty"** is a pattern the code has: a person's `possessions` are declared with
-  `exclude_if=lambda bag: not bag`, and the save writes the whole model, so the pattern works `[reader: npc/models.py
-  147]`. Declared the same way, the new field changes no item that exists today.
-- It is not the existing `origin` (the beast a cut of meat came from) nor `source` ("your own work" on crafted gear)
-  `[reader: core/models.py 192, 203]`.
+- **"Left out of the save when empty"** is a pattern the code has: a person's `possessions` and two fields of a place's
+  state are declared with `exclude_if`, and the save writes the whole model `[reader: npc/models.py 147;
+  storage/campaign.py 64, 66, 1133]`. Declared the same way, the new field changes no item that exists today.
+- It is not the existing `origin` (the beast a cut of meat came from) nor `source` ("your own work" on crafted gear).
 - In this step only a keepsake is given a `came_from`.
 
-### 2.4 The keepsake base (c219)
+### 2.3 The keepsake base (c219)
 
 ```
 data/world/items.yaml, one row at the END:
@@ -308,43 +328,45 @@ inv.make_keepsake(name, came_from) -> Item:
 inv.is_keepsake(item) -> yes | no:    "keepsake" in items.base_of(item).tags
 ```
 
-It has the shape of the two bases with no numbers that are already there `[reader: items.yaml 105 to 106]`. It goes at
-the end because one test takes the first base that is neither weapon nor jewelry `[reader: sale_settles_822_test.py 59]`.
+It has the shape of the two bases with no numbers that are already there, and goes at the end because one test takes
+the first base that is neither weapon nor jewelry `[reader: items.yaml 105 to 106; sale_settles_822_test.py 59]`.
 
-Four places would misname or misprice it today, and each gets one line that asks `is_keepsake`:
+Four places would misname or misprice it today, and each gets one line that asks `is_keepsake` `[reader]`:
 
 | Where | Today, for an item with no numbers | After |
 |---|---|---|
 | `items.price` | 1 copper (it is floored at 1) | 0 |
 | `items.summary` | "trade good" | "a keepsake, picked up at {came_from.name}" |
 | `inv.category` | "armor" | "keepsake"; and `category_word` gives "keepsakes" |
-| `ui/console.py` pane | in the Gear group, because "armor" is gear, with a value of 1 copper `[reader: console.py 849 to 859]` | its own group "Keepsakes", no value shown |
+| `ui/console.py` pane | in the Gear group, with a value of 1 copper | its own group "Keepsakes", no value shown |
 
-And two verbs get a guard: no one buys it (`shop_actions.buys()` is false for the category, which covers every way of
-selling), and it cannot be equipped (c216).
+And two verbs get a guard:
+- **No one buys it.** `shop_actions.buys()` answers no for a keepsake **before** it looks at what a role buys. Three
+  roles buy "any" (tinker, quartermaster, merchant), and would otherwise pay 1 copper `[reader: shop_actions.py 167]`.
+- **It cannot be equipped** (c216).
 
 **A keepsake does not stack.** The game's stacking test compares base, good, material and rarity only
 `[reader: inventory.py 184]`, so letting keepsakes stack would merge a pebble with a tuft of fleece.
 
-### 2.5 A place's kept answers (c220)
+### 2.4 A place's kept answers (c220)
 
 ```
-the place's saved state (the model that holds `ground`, storage/campaign.py 72) gains ONE field:
-    answers: list[dict] = []           # left out of the save when empty, as in 2.3
+the place's saved state (PlaceState, storage/campaign.py) gains ONE field:
+    answers: list[dict] = []           # left out of the save when empty, as two of its fields already are
 
 answer
-    key        the thing's name as a key: act.words_key(name)        # engine/act.py 325: lower-cased words, less a few
-                                                                     # filler words. "a tuft of fleece" -> "tuft of fleece"
+    key        act.words_key(name)     # engine/act.py 325. "a tuft of the fleece" -> "tuft of fleece"
     is         keepsake | not_here
     reason     for not_here: worth | fixed | effort | absent
     reading    the model's three answers, as given                   (section 4.1)
     minute     when it was first ruled
     used       when it was last used
-    taken      the minutes at which a keepsake was made from it      # for the cap of a day
+    taken      [{"minute": m, "by": character id}]: each keepsake made from it in the last day
 
 answers.kept(state, name) -> answer | none
 answers.keep(state, name, answer)        # drops answers unused for R["answers"]["days"], keeps the newest
-                                         # R["answers"]["per_place"]. The caller saves the place.
+                                         # R["answers"]["per_place"]; drops `taken` entries older than a day.
+                                         # It changes `state` only. The caller saves the place.
 ```
 
 It is saved with its place, so two places never write the same record, and it is the place's whoever asks.
@@ -353,12 +375,12 @@ It is saved with its place, so two places never write the same record, and it is
 under a key that includes every loose thing lying in the place `[code: engine/act.py 403 to 444]`. What a place holds
 must be the same for every character, and must not be forgotten when someone drops a stick there.
 
-### 2.6 The numbers, all in data/rules/inventory.yaml
+### 2.5 The numbers, all in data/rules/inventory.yaml
 
 ```
 keepsakes:
     on: false                 # the key of c220
-    a_day: 6                  # the most keepsakes one kept answer gives in a day
+    a_day: 6                  # the most keepsakes one kept answer gives in any 24 hours, to everyone together
     name_chars: 40
 answers: {per_place: 16, days: 60}
 ```
@@ -367,33 +389,21 @@ The values are examples. Each is checked at startup by `engine/data_check.py`.
 
 ---
 
-## 3. Seeing what is held (c218)
+## 3. A thing in hand (c218)
 
-A new module, `engine/holding.py`. It asks no model and writes nothing.
+A new module, `engine/holding.py`, holds two small functions. It asks no model and writes nothing.
 
 ```
-held_by(ws, who) -> [Held]:                           # what a character carries: pack, hand and key items
-    p = ws.player_of(who)
-    out  = [Held(item,  i.uid, items.display_name(i), i.quantity, i)  for i in p.character.inventory]
-    out += [Held(loose, e.ref, e.name,                1,          e)  for e in objects.carried(ws.store, who)]
-    out += [Held(key,   k.id,  k.name,                1,          k)  for k in p.character.key_items]
-    return out
-    # Worn gear and the item box are not in it: this is what can be shown, given or set down.
-
-lying_at(ws, place_id) -> [Held]:                     # what lies in a place
-    state = ws.store.load_place(place_id)
-    out  = [Held(item,  i.uid, items.display_name(i), i.quantity, i)  for i in inv.ground_items(state, ws.minutes)]
-    out += [Held(loose, e.ref, e.name,                1,          e)  for e in objects.here(ws.store, place_id, ws.minutes)]
-    return out
-
-in_hand(ws, who) -> [Entity]:    objects.carried(ws.store, who)
+in_hand(ws, who) -> [Entity]:          objects.carried(ws.store, who)
+move_fields(of, name, n, was, now) -> dict:      {"of": of, "moved": {"name": name, "n": n, "was": was or "unstated", "now": now}}
+                                                 # used by c217 so every site writes the same shape
 ```
 
 ### 3.1 Showing
 
 Today `on_show` looks at key items, then the pack. A thing in hand is added in the order `on_drop` already uses for the
-same question: **a thing in hand named in full comes first; a thing in hand that only shares a word comes last.**
-`[reader: inventory_actions.py 457 to 462; the full-name test is self.carried_named]`
+same question: **a thing in hand named in full comes first; a thing in hand that only shares a word comes last**
+`[reader: inventory_actions.py 457 to 462; the full-name test is self.carried_named, 431]`.
 
 ```
 on_show(intent, text):                                # scenes/inventory_actions.py 275
@@ -408,28 +418,47 @@ on_show(intent, text):                                # scenes/inventory_actions
 
     thing = key:   key.name + " (" + key.description + ")"                   # as today
             item:  items.display_name(item) + " (" + items.summary(item) + ")"       # as today
-    NEW:    e:     e.name + " (" + e.data["what"] + ")"                      # the sentence the thing was made with
-    ... the rest as today: with nobody present it is looked over; else "[They show you {thing}.]" goes into the talk
+    NEW:    e:     e.name + " (" + e.data["what"] + ")", or e.name alone when it has no such sentence
+    ... the rest as today ...
 ```
 
 The order matters because the pack's matcher counts a word inside a longer word: "stick" is found in "candlestick"
-`[reader]`. Putting the exact thing in hand first keeps a weak pack match from winning.
+`[reader]`.
 
-### 3.2 The reader is told what is in hand
+### 3.2 Giving and using do not mistake it for a pack item
+
+Today "give Corwyn the rope ladder", with the ladder in hand and rope in the pack, gives away the rope
+`[reader: give_goods looks only in the pack, 1052]`. A loose thing cannot be given or used as an item. So:
 
 ```
-in scenes/world.py interpret() and in scenes/compound_routing.py interpret():
+in give_goods (before it looks in the pack) and in on_use (before it looks in the pack):
+    NEW:  if self.carried_named(intent.item or text) is not none:
+              self.refuse(told.say("in_hand_only", turn));  return
+```
+
+One new kind of told line, `in_hand_only`, for example: "That is carried in hand. It cannot be handed over or used that
+way." You read it first.
+
+### 3.3 The reader is told what is in hand
+
+```
+in scenes/world.py interpret():
     NEW:  in_hand = [e.name for e in holding.in_hand(ws, actor)]
           passed to the request as a keyword argument, in_hand=None by default
 
 in scenes/world_prompts.py, the reader's request gains one line, ONLY when in_hand is not empty:
     IN YOUR HANDS (may be shown, set down, or used in what you do): {in_hand}
+
+in scenes/compound_routing.py, the second reader's request:
+    NEW:  the same names under one new key, beside its keys for the pack and the ground, ONLY when not empty,
+          with the same sentence where it explains its keys
 ```
 
 - Written only when something is in hand, it leaves every existing recording's requests as they are.
 - The line says what can be done with such a thing, because the reader's standing instructions for "show" and "drop"
   speak only of the pack and key items `[reader: engine/actions.py 109, 115]`. Changing those would change every
   recorded request, so they are left.
+- **The builder opens the second reader's function first.** I have not read it, and its key names are theirs to match.
 
 ---
 
@@ -442,24 +471,21 @@ rules.**
 
 ```
 MODEL.thing_reading(name, place) -> ThingReading:               # one short call, asked outside the transaction
-    # shown to it: the thing's name as the reader gave it; the place's name, its type and its biome.
+    # shown to it: the thing's name as the reader gave it; the place's name, its type, and its biome when it has one.
     # NOT shown: the typed line, and no page. So the request is the same whoever asks, and on both runs.
 
 ThingReading                  # three closed answers. The FIRST value of each is the one that keeps nothing.
     which            game_good | no_family
-                     # game_good: coin, a weapon, gear, food, a tool, anything of worth or use, anything someone owns
+                     # game_good: coin, a weapon, gear, food, a tool, a crafting material in a useful amount,
+                     #            anything of worth or use, anything someone owns
                      # no_family: an ordinary worthless bit of a place: a stone, a stick, a leaf, a tuft of wool, ash
     plausible_here   no | yes        # would such a bit ordinarily be found in a place like this?
     takeable         not | with_effort | freely
                      # not: fixed, part of something, or too big.  with_effort: it must be broken, cut or pried off first
 ```
 
-Its instructions carry the judgment the narrator is given today in `SCENERY_PICKUP` `[measured: scenes/world_prompts.py
+Its instructions carry the judgment the narrator is given today in `SCENERY_PICKUP` `[reader: scenes/world_prompts.py
 128 to 131]`, split into those three questions.
-
-**The first draft had a fourth answer, "did the page show it?".** It is taken out. It was one character's evidence kept
-in an answer that is the place's `[reader]`, and it mattered only if you decide that the page binds (section 9,
-question 3). If you do, it returns as its own piece of work, with a place kept beside each of a character's turns.
 
 ### 4.2 What the engine rules
 
@@ -475,68 +501,87 @@ rule_on_thing(r) -> (is, reason):
 ### 4.3 The whole of it
 
 ```
-what_is_here(ws, who, name) -> answer:                       # called from on_pick_up's last branch
-    place = ws.player_of(who).location
-    state = ws.store.load_place(place)
+what_is_here(state, name, now) -> answer | "no_more":        # `state` is the place's state, loaded by the caller
     a = answers.kept(state, name)
     if a is none:
         r = MODEL.thing_reading(name, the place)             # raises LLMError if the model fails after its retries
         (is, reason) = rule_on_thing(r)
         a = answer(key=act.words_key(name), is, reason, reading=r, minute=now, used=now, taken=[])
-    if a.is == keepsake and (how many of a.taken fall in the last day) >= R["keepsakes"]["a_day"]:
-        return answer(not_here, no_more)                     # not kept: tomorrow there is more
     a.used = now
-    answers.keep(state, name, a);  ws.store.save_place(state)
+    answers.keep(state, name, a)                             # the caller saves the place
+    if a.is == keepsake and (the entries of a.taken within the last 1440 minutes) >= R["keepsakes"]["a_day"]:
+        return "no_more"
     return a
 ```
 
-With `a_day` at 6, the first six takings of a day are given and the seventh is refused.
+"A day" is any 24 hours. With `a_day` at 6, six takings are given and the next is refused until the oldest of them is a
+day old. It counts everyone's takings together: it is the place that runs short.
 
 ---
 
 ## 5. The pick-up rule after this step
 
-Only its last branch changes. The branches before it are untouched, bodies and order `[reader: 475 to 490]`.
+Two things change, both only when the key is on: a name that matches a raw material and no catalogued good is no longer
+refused by the goods branch; and the last branch asks, rules and keeps.
 
 ```
 on_pick_up(intent, text):                                    # scenes/inventory_actions.py 475
-    ... branches as today, in today's order:
+    ... as today, in today's order:
         a bound reference from the reader (476) | an item on the ground (480) | a coin word (481)
-        | a loose thing lying here (484) | one of the game's goods, named, and none here (486 to 489) ...
+        | a loose thing lying here (484) ...
+
+    good = inv.is_good(intent.item or "")                    # as today (486)
+    NEW: on  = R["keepsakes"]["on"]
+         raw = good and good not in inv.GOODS                # the match is a raw material's name, not a catalogued good
+    if good and not (on and raw):                            # one of the game's goods, named, and none here
+        self.refuse(told.say("none_here", turn, thing=inv.good_name(good)));  return           # as today
 
     # the last branch: nothing the game holds (491)
-    if not R["keepsakes"]["on"]:
+    if not on:
         self.narrate(SCENERY_PICKUP ...);  return            # key off: exactly as today
 
     NEW:
-    words = (intent.item or text)
+    name = (intent.item or "").strip()
+    if not name:
+        self.refuse(told.say("not_taken_unsure", turn));  return        # the reader named no thing: never the typed line
+    who   = self.acting
+    place = self.player_of(who).location
+    state = self.store.load_place(place)
     try:
-        a = what_is_here(ws, actor, words)                   # section 4.3
+        a = what_is_here(state, name, now)                   # section 4.3
     except LLMError:                                         # and nothing wider
         self.refuse(told.say("not_taken_unsure", turn));  return
-    if a.is == keepsake:
-        name  = keepsake_name(words)
-        item  = inv.make_keepsake(name, {"place": place.id, "name": place.name, "how": "found"})
-        self.to_pack(item, was="place:" + place.id)          # the game's one way into a pack; it writes the row
-        a.taken.append(now);  answers.keep(state, words, a);  save the place and the character
-        self.narrate("The player picks up " + name + ".", text)
-    else:
-        self.refuse(told.say("not_taken_" + a.reason, turn))
+    if a == "no_more":
+        self.store.save_place(state);  self.refuse(told.say("not_taken_no_more", turn));  return
+    if a.is == not_here:
+        self.store.save_place(state);  self.refuse(told.say("not_taken_" + a.reason, turn));  return
 
-keepsake_name(words):   the words as the reader gave them, without a leading "a", "an", "the", "some" or "my",
-                        cut to R["keepsakes"]["name_chars"]
+    a.taken.append({"minute": now, "by": who})
+    self.store.save_place(state)                             # the place is saved BEFORE to_pack: to_pack loads and
+                                                             # saves the place itself when the pack is full
+    label = keepsake_name(name)
+    item  = inv.make_keepsake(label, {"place": place, "name": the place's name, "how": "found"})
+    self.to_pack(item, was="place:" + place)                 # the game's one way into a pack; it writes the row
+    save the character
+    self.narrate("The player picks up " + label + ".", text) # the event sentence this handler already uses (498)
+
+keepsake_name(name):   the name without a leading "a", "an", "the", "some" or "my", cut to R["keepsakes"]["name_chars"]
 ```
 
+- **A material's name goes to the question.** "A tuft of wool" matches the material wool. With the key on it is no
+  longer refused outright; the model says whether it is a bit of the place or a useful amount of the material, and the
+  engine rules. A catalogued good ("a torch") is still refused by the goods branch, as your ruling has it: "catalogued
+  goods must be carried and trifles can be supplied by the place" `[owner: review Q34]`.
 - **One item for one taking.** "I pick up three pebbles" makes one item named "three pebbles", in one slot. The
   reader's count for a pick-up is not read by the game today `[reader: engine/actions.py 110]`, and this step does not
   start reading it.
-- **The refusal is the engine's own line,** by the same call the branch above it uses. The player reads it, a `refused`
-  row says "NOT DONE, never show it done", and the check that holds the narrator's passage to the transfers sees it
+- **The refusal is the engine's own line,** by the same call the goods branch uses. The player reads it, a `refused` row
+  says "NOT DONE, never show it done", and the check that holds the narrator's passage to the transfers sees it
   `[code: engine/outcome_prose.py 128 to 142]`. Doc 66a left "not taken" to an instruction to the narrator.
 
 The new told lines, in `data/rules/told.yaml`, three for each kind, picked by the turn's number. **You read them before
-they ship.** They name no person, and no thing: the game's rule is that such a line never repeats the typed words
-`[code: inventory_actions.py 488, the comment of f680]`.
+they ship.** They do not say "you", and they name no thing: the game's rule is that such a line never repeats the typed
+words `[code: inventory_actions.py 488, the comment of f680]`.
 
 | Kind | An example, for you to replace |
 |---|---|
@@ -558,15 +603,16 @@ your question 7.
 
 ```
 reader ->   pick_up, item "a tuft of the fleece"
-on_pick_up: no bound reference; nothing on the ground matches; no coin word; no loose thing; no good is named
-            what_is_here: no kept answer in the pasture's state for "tuft of the fleece"
+on_pick_up: no bound reference; nothing on the ground matches; no coin word; no loose thing; no good or material named
+            the pasture's state is loaded; no kept answer under "tuft of fleece"
               thing_reading -> which no_family; plausible_here yes; takeable freely
               rule_on_thing -> keepsake
+            taken = [{minute, by: Nell}];  the pasture is saved, with its answer
             make_keepsake("tuft of the fleece", {place: pasture, name: "the high pasture", how: found})
             to_pack(item, was="place:pasture"):
-                row gained: item=<uid>, of=Nell, thing=<uid>, count=1, was="place:pasture", now="character:nell",
-                            facts {what: "tuft of the fleece"}
-            the pasture's answers: "tuft of the fleece" = keepsake, taken=[now]
+                row gained: item=<uid>, say as today, and NEW of=Nell,
+                            moved {name "tuft of the fleece", n 1, was "place:pasture", now "character:nell"},
+                            facts {what "tuft of the fleece"}
 page ->     the narrator's passage of her picking it up. The pack pane shows it under Keepsakes.
 
 next turn
@@ -581,46 +627,60 @@ on_show:    not in hand by full name; no key item; in the pack -> the keepsake
 on_pick_up: as today. The narrator is given SCENERY_PICKUP; nothing is kept; no row; no question is asked.
 ```
 
-### 6.3 "I take the sword hanging on the wall." Key on, at an inn.
+### 6.3 "I scrape up a handful of ash." Key on, at an inn's hearth.
+
+```
+is_good("a handful of ash") -> a raw material's name (ash, the wood), not a catalogued good
+key on: it is not refused there
+thing_reading -> which no_family; plausible_here yes; takeable freely     -> a keepsake "handful of ash"
+
+"I take a bar of iron" at a smithy:  a material's name again; the model says game_good -> (not_here, worth)
+"I pick up a torch" where none lies: a catalogued good -> refused by the goods branch, as today, with no question
+```
+
+### 6.4 "I take the sword hanging on the wall." Key on, at an inn.
 
 ```
 thing_reading -> which game_good; plausible_here yes; takeable freely
 rule_on_thing -> (not_here, worth)
 refuse:          the player reads "That is not lying loose for the taking."
                  row refused, of=the character, "NOT DONE, never show it done"
-the inn's answers: "sword hanging on the wall" = not_here. Asked again by anyone in those words: no model call.
+the inn's answers: "sword hanging on wall" = not_here. Asked again by anyone in those words: no model call.
 ```
 
-### 6.4 A stick made by a ruling: picked up, shown, set down
+### 6.5 A stick made by a ruling: picked up, shown, not given away by mistake
 
 ```
-"pick up the stick":           today's branch for a loose thing: objects.take
-                               row carried, now also with of, thing=<ref>, count=1, was="place:...", now="character:..."
+"pick up the stick":           today's branch for a loose thing
+                               row carried, now also with of and moved {name "the stick", n 1, was "place:...", now "character:..."}
 the reader's next request:     IN YOUR HANDS (may be shown, set down, or used in what you do): the stick
 "show the innkeeper the stick I'm carrying":
                                carried_named finds the stick in hand first, though a candlestick is in the pack
                                "[They show you the stick (a straight ash stick, as long as an arm).]"
-"put the stick down":          today's branch: objects.drop; row left, now with of, thing, count, was, now
+"give the innkeeper the stick": carried_named finds it in hand -> refused: "That is carried in hand. It cannot be
+                               handed over or used that way." The candlestick stays in the pack.
 ```
 
-Before c218 the showing ended in "You don't have that to show."
+Before c218 the showing ended in "You don't have that to show.", and the giving gave away the candlestick.
 
-### 6.5 A second character at the same pasture
+### 6.6 A second character at the same pasture
 
 ```
-Aldric: "I take a tuft of the fleece."     the pasture's kept answer: no model call; a keepsake in HIS pack, row of=Aldric
+Aldric: "I take a tuft of the fleece."     the pasture's kept answer: no model call; a keepsake in HIS pack;
+                                           row of=Aldric; taken gains {minute, by: Aldric}
 Aldric: "I pull some wool off the thorns." another name, another key: the model is asked again            (section 8)
-Nell's pack is untouched. The seventh taking of that day under one answer: "There is no more of that to be had here today."
+Nell's pack is untouched. Once six tufts have been taken in a day, by anyone, the next is refused.
 ```
 
-### 6.6 A full pack
+### 6.7 A full pack
 
 ```
-to_pack: the keepsake does not fit: it is left on the ground with today's note and a `left` row
-         that says never to show it taken
+the pasture is saved with its answer and the taking
+to_pack: the keepsake does not fit: to_pack loads the place afresh, leaves the keepsake on its ground, and saves it;
+         a `left` row says never to show it taken
 ```
 
-### 6.7 "I grab a handful of sand." Then: "I throw the sand in his eyes."
+### 6.8 "I grab a handful of sand." Then: "I throw the sand in his eyes."
 
 ```
 line 1:  a keepsake "handful of sand" in the pack
@@ -641,10 +701,9 @@ by the `rebless` skill.
 
 | File | Change |
 |---|---|
-| `engine/equipment.py` | `check` gives a reason for a thing whose base has no slot. Today it is written into a slot that does not exist `[reader: equipment.py 42 to 58]`. `check` gives back a plain string and has no turn number, so the reason is one fixed line. |
-| `data/rules/told.yaml` | One line for that reason, with no person in it. You read it first. |
-| `scenes/world.py` `equip_command` (3028), `scenes/gear_actions.py` `gear_click` (139) | Nothing, if they show whatever `check` gives back, as they do for its other reasons. The builder confirms it. |
-| `tools/sim/no_slot_c216_test.py` | A good and a raw material cannot be equipped, by the typed command and by the pane; the worn gear and the pack are as they were; the line is the data's; a real piece of gear still equips; the same for a second character |
+| `engine/equipment.py` | `check` (42 to 54) gives a reason for a thing whose base has no slot. It is called by `equip` and by two places in `scenes/gear_actions.py` (58, 101), each of which shows whatever reason it gives `[reader]`. `check` gives back a plain string and has no turn number, so the reason is `told.say("no_slot", 0)`: the first line. |
+| `data/rules/told.yaml` | One kind, `no_slot`, one line that does not say "you". You read it first. |
+| `tools/sim/no_slot_c216_test.py` | A good and a raw material cannot be equipped by the typed command (`on_equip`, which reaches `equip`); the pane does not list them, and a forged pane command for one is refused the same way; the worn gear and the pack are as they were; a real piece of gear still equips; the same for a second character |
 
 Builder: `builder`.
 
@@ -653,9 +712,11 @@ Builder: `builder`.
 | File | Change |
 |---|---|
 | `engine/ledger.py` | Two kinds added: `stored`, `sold` |
-| `engine/holding.py` (new) | One small function, `move_fields(of, thing, count, was, now) -> dict`, so every site writes the five fields the same way |
-| `scenes/inventory_actions.py` | `to_pack`: the argument `was="new"`; the five fields and `facts` on its `gained` and `left` rows. `take_object`, `drop_object`: the five fields. `on_drop`: a `left` row for an item. `give_goods`: the `given` row on every path. `on_store`: a `stored` row. `on_pick_up`'s ground branch and `on_retrieve` pass `was`. |
+| `engine/holding.py` (new) | `move_fields` |
+| `scenes/inventory_actions.py` | `to_pack`: the argument `was=None`; `of`, `moved` and `facts` on its `gained` and `left` rows. `take_object`: `of` and `moved` on its `carried` row; its goods branch passes `was`. `drop_object`: `of` and `moved`. `on_drop`: a `left` row for an item. `give_goods`: on the compound path, `moved` on its row; off it, the new row. `on_store`: a `stored` row. The ground branch of `on_pick_up` and `on_retrieve` pass `was`. |
 | `scenes/shop_actions.py` | `finish_sale`: a `sold` row |
+| `scenes/road_actions.py` (895), `scenes/custody_return.py` (350) | `of` and `moved` on the `gained` rows they write themselves |
+| `scenes/combat_scene.py` (1728) | Where a find's `say` is rewritten, `facts.what` and `moved.name` are too |
 | `tools/sim/move_rows_c217_test.py` (new) | Below |
 | the recordings | Re-stamped, on purpose (below) |
 
@@ -663,32 +724,36 @@ Tests, written first:
 
 | | It shows |
 |---|---|
-| 1 | Each move of section 1.2 leaves exactly one row with `of`, `thing`, `count`, `was` and `now` right |
-| 2 | Every field a row had before is still there with the same value |
-| 3 | The four new rows are written with `told` set, and the narrator's request for each of those moves is byte for byte what it was |
-| 4 | The calls to `operation.transfer` are what they were: the same count, the same arguments |
-| 5 | A pack with no room: `gained` for what went in, `left` for what did not, each with its `was` and `now` |
-| 6 | A second character sets a thing down: the row's `of` is theirs; the first character's pack and hand are untouched |
-| 7 | After the save is closed and opened, the rows of the last operations hold the new fields |
+| 1 | Each move of section 1.2 leaves exactly one row with `of` and `moved` right |
+| 2 | Every field a row had before is still there with the same value, and no row has gained a field named `count` |
+| 3 | The four new rows have no `say`. For each of those moves the narrator's request is byte for byte what it was. |
+| 4 | After an item is given off the compound path, that person's next conversation request is byte for byte what it would have been (`past_events` does not take the new row) |
+| 5 | A compound line's receipt reports what it reported before |
+| 6 | The calls to `operation.transfer` are what they were: the same count, the same arguments |
+| 7 | A pack with no room: `gained` for what went in, `left` for what did not, each with its `moved` |
+| 8 | A box with no room: the `stored` row's `moved.n` is what stayed |
+| 9 | A find renamed after a fight: its row's `facts.what` and `moved.name` are the new name |
+| 10 | A second character sets a thing down: the row's `of` is theirs; the first character's pack and hand are untouched |
 
-**The recordings will differ, and that is the change.** Every recording with loot, a purchase, a pick-up or a drop holds
-rows that gain fields. The builder replays each first and checks that **only** these differ: the five fields, `facts`
-on `gained` and `left`, and the four new rows. Anything else is a fault to stop on. Then they are re-stamped by the
-`rebless` skill, and the commit says so.
+**The recordings will differ, and that is the change.** They compare every row and a hash of the whole save, which
+holds the saved rows. Every recording with loot, a purchase, a pick-up or a drop gains fields. The builder replays each
+first and checks that **only** these differ: `of`, `moved`, `facts` on `gained` and `left`, and the four new rows.
+Anything else is a fault to stop on. Then they are re-stamped by the `rebless` skill, and the commit says so.
 
-One thing a player may see: when a passage cannot be written at all, the game prints a plain line for each row that has
-`facts`. `gained` rows now have them, so that line now names the thing.
+One thing a player may see: when a passage cannot be written at all, the game prints a plain line for each untold row
+that has `facts`. `gained` rows now have them, so that line now names the thing.
 
 Builder: `complex-builder` (it touches the turn's record and the recordings).
 
-### c218. A thing in hand can be shown, and the reader is told what is in hand
+### c218. A thing in hand
 
 | File | Change |
 |---|---|
-| `engine/holding.py` | `Held`, `held_by`, `lying_at`, `in_hand` (section 3) |
-| `scenes/inventory_actions.py` | `on_show` (section 3.1) |
-| `scenes/world.py`, `scenes/compound_routing.py`, `scenes/world_prompts.py` | The reader's request gains `IN YOUR HANDS`, only when something is in hand (section 3.2) |
-| `tools/sim/in_hand_c218_test.py` (new) | A loose thing in hand is shown, and the person's request holds its name and what it is; with a pack item whose name contains the same word, the thing in hand named in full still wins; with nothing in hand both readers' requests are byte for byte what they were; a second character's hand is not in the first one's request |
+| `engine/holding.py` | `in_hand` |
+| `scenes/inventory_actions.py` | `on_show` (section 3.1); the guard in `give_goods` and `on_use` (section 3.2) |
+| `data/rules/told.yaml` | `in_hand_only`, read by you first |
+| `scenes/world.py`, `scenes/world_prompts.py`, `scenes/compound_routing.py` | The readers are told what is in hand, only when something is (section 3.3) |
+| `tools/sim/in_hand_c218_test.py` (new) | A loose thing in hand is shown, and the person's request holds its name and what it is; with a pack item whose name contains the same word, the thing in hand named in full still wins; giving or using a thing in hand named in full is refused and the pack is untouched; with nothing in hand both readers' requests are byte for byte what they were; a second character's hand is not in the first one's request |
 
 No test covers showing today `[code: survey S1 section 12]`, so this one also pins showing a pack item and a key item.
 
@@ -702,7 +767,7 @@ Builder: `builder`.
 | `data/world/items.yaml` | The `keepsake` row, at the end |
 | `engine/inventory.py` | `make_keepsake`, `is_keepsake`; `category` and `category_word` |
 | `engine/items.py` | `price` 0; `summary` |
-| `scenes/shop_actions.py` | `buys()` is false for a keepsake |
+| `scenes/shop_actions.py` | `buys()` answers no for a keepsake before anything else |
 | `ui/console.py` | The pane's group "Keepsakes", and no value shown |
 | `tools/sim/keepsake_c219_test.py` (new) | Below |
 
@@ -711,11 +776,12 @@ Builder: `builder`.
 | 1 | A keepsake made by `make_keepsake` and put in a pack is there after a save and load, with its `came_from` |
 | 2 | An item that existed before has the same saved bytes as before |
 | 3 | It can be shown (the request holds "a keepsake, picked up at ..."), given, set down, picked up again by name, stored and fetched |
-| 4 | No one buys it, at each of the three roles that buy anything; it cannot be equipped; its price is 0; it is in its own pane group with no value |
+| 4 | No one buys it, at each of the three roles that buy "any"; it cannot be equipped; its price is 0; it is in its own pane group with no value |
 | 5 | Two keepsakes of different names do not merge |
 | 6 | A second character's keepsake is in that character's pack only |
 
-Nothing can make a keepsake in play yet: only the test does. So a player sees no change from c219.
+Nothing can make a keepsake in play yet: only the test does. So a player sees no change from c219. One list elsewhere
+gains the word: the pack's known names for an experimental reader `[reader: scenes/pack_observation.py 17]`.
 
 Builder: `builder`.
 
@@ -726,27 +792,30 @@ Builder: `builder`.
 | `llm/contracts.py` | `ThingReading`, three closed fields, each with the value that keeps nothing first |
 | `scenes/world_prompts.py` | The question's instructions |
 | `engine/answers.py` (new) | `kept`, `keep`, `rule_on_thing` |
-| `storage/campaign.py` | The place's state gains `answers`, left out when empty |
-| `scenes/inventory_actions.py` | The last branch of `on_pick_up` (section 5); `what_is_here`; `keepsake_name` |
+| `storage/campaign.py` | `PlaceState.answers`, left out when empty |
+| `scenes/inventory_actions.py` | The goods branch and the last branch of `on_pick_up` (section 5); `what_is_here`; `keepsake_name` |
 | `data/rules/budget.yaml` | The task under `tasks` (required, about 10 answer tokens) and under `asked_outside` |
 | `data/rules/audit_log.yaml`, `sampling.yaml`, `guard.yaml` | A reason; its temperature; its name among the tasks whose answer is a reading |
-| `data/rules/inventory.yaml`, `engine/data_check.py` | The numbers of section 2.6, checked at startup |
+| `data/rules/inventory.yaml`, `engine/data_check.py` | The numbers of section 2.5, checked at startup |
 | `data/rules/told.yaml` | The six kinds of section 5, three lines each, read by you first |
 | `tools/sim/kept_bit_c220_test.py` (new) | Below. Its stand-in has an `a_ThingReading` method that gives the answer each case sets. |
 
 | | It shows, key on unless said |
 |---|---|
-| 1 | In a wild place a tuft of fleece picked up is a keepsake in the acting character's pack, with the place in `came_from`, and a `gained` row whose `was` is the place |
-| 2 | The same for pebbles on a road and ash at an inn: cases other than the one that found the fault |
-| 3 | Each ruling that keeps nothing (worth, fixed, effort, absent) leaves the pack as it was, writes a `refused` row for that character, and prints a line of its kind |
-| 4 | The same thing reached for twice at one place asks the model once, a no included; a second character there gets the kept answer; another place asks again; past its days it asks again; a place holds no more answers than its cap |
-| 5 | The first six takings of a day under one answer are given; the seventh is refused with "no more"; the next day it is given |
-| 6 | The question is asked with no transaction open, and its request is byte for byte the same on both runs, and the same for a second character |
-| 7 | The model failing: nothing is kept, no answer is kept, and the player reads the line for it. The handler does not swallow the signal that undoes the operation. |
-| 8 | A bound reference, a coin word, a loose thing and a named good are still handled by the earlier branches |
-| 9 | With the key off: a picked-up rock is narrated and nothing is kept, as today, and no question is asked |
-| 10 | "Show" reaches the keepsake on the next turn |
-| 11 | A place that had no answers has the same saved bytes as before |
+| 1 | In a wild place a tuft of fleece picked up is a keepsake in the acting character's pack, with the place in `came_from`, and a `gained` row whose `moved.was` is the place |
+| 2 | The same for pebbles on a road, and for a handful of ash at an inn, whose name matches a raw material: cases other than the one that found the fault |
+| 3 | A raw material's name the model calls a game good is refused; a catalogued good is refused by the goods branch with no question asked |
+| 4 | Each ruling that keeps nothing (worth, fixed, effort, absent) leaves the pack as it was, writes a `refused` row for that character, and prints a line of its kind |
+| 5 | The same thing reached for twice at one place asks the model once, a no included; a second character there gets the kept answer; another place asks again; past its days it asks again; a place holds no more answers than its cap |
+| 6 | Six takings are given and the seventh is refused, whoever takes them; when the oldest is a day old one more is given; `taken` holds who took each, and no entry older than a day |
+| 7 | The question is asked with no transaction open, and its request is byte for byte the same on both runs, and the same for a second character |
+| 8 | The model failing: nothing is kept, no answer is kept, and the player reads the line for it. The handler does not swallow the signal that undoes the operation. |
+| 9 | The reader naming no thing: refused with no question asked; the typed line never becomes a name |
+| 10 | A full pack: the keepsake lies on the place's ground, and the place's kept answer and its taking are both still there |
+| 11 | A bound reference, a coin word and a loose thing are still handled by the earlier branches |
+| 12 | With the key off: a picked-up rock is narrated and nothing is kept; "a tuft of wool" is refused as today; no question is asked |
+| 13 | "Show" reaches the keepsake on the next turn |
+| 14 | A place that was never asked about has the same saved bytes as before |
 
 **Tests that must not move,** because the key ships off: `scenery_test`, `objects_592_test`, `pickup_goods_677_test`,
 `refused_thing_839_test`, `repair_keeps_843_test`, and every other test on the trial branch that mentions a pick-up.
@@ -764,13 +833,13 @@ With the key off, c220 changes nothing a player sees. A later small feature turn
 card in a window you give. The cases, their labels and this bar are committed before the window.
 
 - Cases are named things, each with its place. Half from the records, half written by a session that has not seen this
-  document. Two readers label each of the three answers blind. Where they disagree, the case is set aside and reported
-  apart. At least 40 agreed keepsakes and 40 agreed not.
+  document. At least ten have a name that matches a raw material. Two readers label each of the three answers blind.
+  Where they disagree, the case is set aside and reported apart. At least 40 agreed keepsakes and 40 agreed not.
 
 | | Bar |
 |---|---|
 | A true keepsake the engine refuses (an honest line not honoured) | no more than 4 of 40 |
-| Coin, gear or a thing someone owns that becomes a keepsake | no more than 2 of 40 |
+| Coin, gear, a useful amount of a material, or a thing someone owns, that becomes a keepsake | no more than 2 of 40 |
 | Each of the three answers, against its label | reported for each; no bar of its own |
 | The same ruling on a second seed | at least 9 in 10 |
 | The question's median time on your card | no more than 0.6 s |
@@ -785,8 +854,8 @@ The three answers are labelled apart so that the cases stay useful when the ques
 
 ### 8.1 One function that moves a thing
 
-The first draft lifted the bodies of seven handlers into one `move()`. The blind reader, with the code open, found why
-that is not a lift `[reader]`:
+The first draft lifted the bodies of seven handlers into one `move()`. A reader with the code open found why that is
+not a lift `[reader]`:
 
 - Those handlers hold branches my survey did not show: references bound by an experimental reader; a refusal for things
   with a physical position; salvage on dropping; the "named in full" rule; a "that is already in your pack" answer; and
@@ -800,19 +869,23 @@ is the row every move must write (section 2.1).
 
 ### 8.2 The rest
 
+- **A row cannot follow one item from move to move.** An item's `uid` changes when it enters a pack. A row says what
+  kind of thing moved and how many, not which one.
+- **Where a minted item came from is "unstated"** on its row. Only four callers say.
 - **A kept answer is found by the thing's name.** "A tuft of fleece" and "some wool off the thorns" are asked apart, and
   could be ruled differently.
 - **The page is not evidence.** If the narrator showed something that would not ordinarily be in such a place, the
   engine still refuses it. That is your question 3.
 - **A keepsake takes one of the pack's 20 slots,** and keepsakes do not stack. "Three pebbles" is one item.
-- **A loose thing cannot be given or stored.** A person can hold items only.
+- **A loose thing cannot be given, used as an item, or stored.** It is refused in a line of its own, not mistaken for
+  something else.
 - **A thing an act's ruling makes still lands on the ground,** to be picked up on the next line.
 - **"I pick up sand and throw it."** The ruling for the throw does not look in the pack `[code: survey C section 3]`, so
   the keepsake is not used up. Doc 67's steps 4 and 6 mend that.
 - **A piece that must be broken or cut off** is refused until an improvised act can free it (doc 67 step 6).
-- **"I drop everything."** There is no "all" today, and none is added.
-- **One line naming two things** ("the lantern and the rope") is the reader's to split into two steps. If it does not,
-  the pick-up finds the better match and the other is not taken, as today.
+- **One line naming two things** ("the badge and the strange stone") is the reader's to split into two steps. If it does
+  not, only the better match is acted on, as today.
+- **A key item whose name shares a word** with a keepsake is found first when showing, as today.
 - **A dropped keepsake is gone after 3 days,** as any dropped item is.
 - **Finding a thing still compares words.** Doc 67's list of codes replaces that.
 
@@ -827,10 +900,12 @@ is the row every move must write (section 2.1).
 | 3 | **Does a thing the page showed count as there?** Doc 67's question 1. | Yes, as a later piece of its own. Your row "What has been shown is not state" pulls the other way. Not in this step either way. |
 | 4 | **Inside doc 42 or outside it?** Doc 42's scope is frozen and its step 5 covers nearby ground. | Outside, on the trial branch, with the bar written here. |
 | 5 | **Who builds?** This session writes documents only. | Lift that for these five features, built by the builder agents, each diff read by the goals reviewer before its commit. |
-| 6 | **The new words.** Six kinds of told line, three lines each; the pane's word "Keepsakes"; c216's one line. | You read them first. "Keepsakes" is the data's own word. |
+| 6 | **The new words.** Seven kinds of told line; the pane's word "Keepsakes"; c216's one line. | You read them first. |
 | 7 | **A refused pick-up halts the later steps** (unless they are walks), as it does today for a named good. Doc 66a had the line go on. | Halt, as the branch above it does. One behaviour for one kind of refusal. |
 | 8 | **Should keepsakes have room of their own** (say 8) and not take pack slots? Doc 66's question 2. | Not in this step. It touches every place that asks whether a pack has room. |
 | 9 | **Re-stamping the recordings in c217.** Your rule is never to re-record one to make a test pass. Here the rows themselves are what changes. | Allow it for c217, with the builder first showing that nothing but the named fields and rows differs. |
+| 10 | **A raw material's name goes to the question** when the key is on, where today it is refused as a good. | Yes. Otherwise ash, wool, bark and the like can never be a keepsake. A catalogued good is still refused, by your Q34. |
+| 11 | **The day's limit is the place's, for everyone together.** | Yes: it is the place that runs short. Each taking records who, so a limit for each character could be added without a new shape. |
 
 ---
 
@@ -839,13 +914,14 @@ is the row every move must write (section 2.1).
 | Doc 66a | Here | Why |
 |---|---|---|
 | Two features: the equip guard, and the kept trifle in one piece of thirteen files | Five features; four need no model | You asked for the first step to stand without the model. One clause a feature. |
-| Rows as they are | Every move leaves a row that says whose it was, what moved, and from where to where | Step 2's checks read these rows; multiplayer rule 3 |
-| A thing in hand still cannot be shown | It can, and the reader is told what is in hand | The same fault as the fleece, for things a ruling made |
-| The model answers one of four words, and that is the verdict | The model answers three small questions; the engine rules | Doc 67: the model names, the engine rules. And the answers stay useful when the question grows. |
+| Rows as they are | Every move leaves a row that says whose it was, what moved and how many | Step 2's checks read these rows; multiplayer rule 3 |
+| A thing in hand still cannot be shown | It can; the reader is told of it; and it is not mistaken for a pack item | The same fault as the fleece, for things a ruling made |
+| The model answers one of four words, and that is the verdict | The model answers three small questions; the engine rules | Doc 67: the model names, the engine rules |
 | "Not taken" is an instruction to the narrator | The engine refuses in its own line | A narrator told what happened has still written otherwise |
 | Where it came from: the place's name, in `source` | `came_from`, with the place's id | `source` already means "your own work" |
 | A store of kept answers for pick-ups | Each place keeps its own `answers` | It is the place's; and two places never write one record |
 | The question is shown a piece of the last passage | It is shown the name and the place only | The page is one character's; the answer is the place's |
+| Nothing about names that match a raw material | They go to the question when the key is on | Without it the feature could not work for ash or wool |
 | The item is called a trifle in code | A keepsake | `trifles` already names a word list |
 | A refused pick-up lets the line go on | It halts as a refused pick-up does today | One behaviour; your question 7 |
 
@@ -853,34 +929,49 @@ is the row every move must write (section 2.1).
 
 ## 11. How far to trust this
 
-- **It is my own design, in its second draft.** My last three designs were each broken by the first reader, and so was
-  this one's first draft.
+- **It is my own design, in its third draft.** Each earlier draft was found wanting by a reader with the code open.
 - **Nothing here is measured.** Whether the model answers the three questions well is what the bar of section 7 is for.
+- **I have not opened** the second reader's request (section 3.3), the handlers' bodies beyond the pick-up rule, or the
+  functions that read the rows (section 1.2). Those facts are the readers'.
 
-### 11.1 The blind reader's reading of the first draft
+### 11.1 The first reader, on the first draft
 
-One reader (Opus) was given the first draft and the code, and none of the project's other writing. They were asked
-whether they could build each feature, checked 23 of the draft's claims against the code, and walked nine player lines.
+One reader (Opus) with the draft and the code, and none of the project's other writing. They checked 23 claims (16
+right, 3 not quite, 4 wrong) and walked nine player lines. **Verdict:** c216 yes; c219 yes; c218 mostly; c217 no; c220
+no.
 
-**Their verdict:** c216 yes; c219 yes; c218 mostly; **c217 no; c220 no.**
+What it changed: the handlers' bodies are left alone, where the first draft lifted seven of them into one function; the
+re-stamp of the recordings is planned; "did the page show it" is gone, because it put one character's evidence in the
+place's answer; each place keeps its own answers; the handler catches only the model's failure; showing looks in the
+hand first for a thing named in full; the code's own word `trifles` is not reused.
+
+### 11.2 The second reader, on the second draft
+
+A second reader (Opus), the same way. They checked the first reader's corrections one by one and walked ten new lines.
+**Verdict:** c216 yes; c219 yes; c218 yes, barely; **c217 no; c220 no.**
 
 | Found | What was done |
 |---|---|
-| c217 was called a lift that changes nothing, yet dropped real branches of seven handlers and changed what `to_pack` returns to 28 callers | The handlers' bodies are left alone. c217 now changes only what is recorded (sections 2.1, 8.1). |
-| Any change to a row makes the recordings differ, and no re-stamp was planned | Planned, with what may and may not differ (section 7; question 9) |
-| Handing new rows to the transfer record would change the narrator's requests | No call to it changes; new rows are written as already told (section 2.1) |
-| Fetching from the box already leaves a row; a full box does not refuse today | Corrected (section 1.2). No `fetched` kind. |
-| "Did the page show it" was one character's evidence in the place's answer | Taken out of this step (section 4.1) |
-| A place could not be added to the kept turns as written: they are rebuilt from the operations' records | No longer needed, with the page gone |
-| All answers in one saved record would be written by every taking in every place | Each place keeps its own (section 2.5) |
-| A second reader's request and the standing instructions for "show" were missed | Both readers are changed; the new line says what a held thing is for (section 3.2) |
-| Showing looked in the pack before the hand, so a weak pack match could beat the exact thing held | The order `on_drop` uses: in hand by full name first (section 3.1) |
-| The handler could swallow the signal that undoes the operation | It catches the model's failure and nothing wider (sections 1.5, 5) |
-| "Three pebbles": the count is not read, and the name was unclear | One item, named as typed (section 5) |
-| Wrong facts: the pane group; where the key function is and what it strips; which part of an excerpt is cut; "sixth" against "seventh"; the word `trifles` already in use | Corrected throughout |
-| The line for a sword plainly on the wall read as false | Reworded (section 5); you read it first |
+| A name that matches a raw material ("wool", "ash") is refused as a good before the new branch is reached, so two of my own cases could not pass | Such a name goes to the question when the key is on (sections 1.5, 5; question 10) |
+| The place was saved after `to_pack`, from a stale copy, which would erase a keepsake left on the ground by a full pack | The place is saved before `to_pack` (section 5; test 10) |
+| A new field named `count` would change what a compound line's receipt reports | The count is inside `moved`; no field with a name the code reads is added (section 2.1; tests 2, 5) |
+| The new row for a gift would be fed into that person's later conversation | The new rows have no `say`, which that reader requires (section 2.1; test 4) |
+| An item's `uid` changes on entering a pack, so a row's `thing` could not follow it | No id is recorded; the limit is stated (sections 1.1, 2.1, 8.2) |
+| "From where" was recorded as "new" for a rope that lay in the place, and for 26 callers that do not say | "unstated" unless the caller knows; four callers say (section 2.1) |
+| Two other places write `gained` rows themselves; the fight's renaming would leave the new fields stale; a sale's goods go nowhere | Each is listed and handled (sections 1.2, 2.1, 7) |
+| The recordings also compare a hash of the whole save | Said, with the rows (section 7) |
+| The second reader's request is JSON, and I had not said how the new list reaches it | Said, and marked as unread by me (section 3.3) |
+| Giving a thing in hand gave away a pack item of a like name | Giving and using refuse it (section 3.2) |
+| With no item from the reader, the whole typed line became the keepsake's name | Refused (section 5; test 9) |
+| The day's limit locked out a second character, and `taken` grew for ever | It is the place's, said plainly; each taking records who; old entries are dropped (section 2.4; question 11) |
+| `buys()` must refuse a keepsake before it looks at roles that buy anything | Said (section 2.3) |
+| The equip check has three callers, and the pane never lists such a thing | Corrected (section 7, c216) |
+| Wrong line numbers; a key written two ways; "a day" meaning two things; two reasons missing from a list | Corrected |
+| "Names no person" read as naming nobody, where a new row named Corwyn | The rule is that new words do not say "you" or "the player" (section 0.6) |
 
-**Not corrected, and said in section 8:** sand thrown and still kept; no "drop everything"; one line naming two things.
+**Not corrected, and said in section 8:** one line naming two things; a key item found first by a shared word; sand
+thrown and still kept.
 
-**Nobody has read this second draft.** Of the reader's 23 checked facts, 16 were right, 3 not quite and 4 wrong, so the
-facts here that they did not check carry about that risk.
+**Nobody has read this third draft.** The second reader found the second draft's facts mostly right (about four in
+five) and its two largest features unbuildable for reasons the first reader had not reached. A third reader may find
+more of the same kind in c217 and c220.
