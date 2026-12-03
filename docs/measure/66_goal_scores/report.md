@@ -58,12 +58,12 @@ mean gain they estimated, and how I would make it.
 | | Change | Proposed by | Their mean estimate |
 |---|---|---|---|
 | 1 | Bound the list: reach, families, a second pick | 6 of 6, in every reader's top three | G9 +18, G11 +15 |
-| 2 | Let the world grow, by one rule | 5 of 6 | G1 +12, G2 +13 |
+| 2 | Let the world grow, by one rule | 4 of 6; the other two would class each new name at once | G2 +14 (those four); G1 +12 (all six, with a check of the telling) |
 | 3 | Ask what in the scene enables the act | 6 of 6 | G3 +19, G2 +5 |
 | 4 | A party round | 6 of 6 | G10 +15 |
 | 5 | Steps that say what they need, bound when reached | 6 of 6 | G12 +14 |
 | 6 | Keep the ruling, the die included | 6 of 6 | G7 +12 |
-| 7 | Tags through a table | 6 of 6 | G8 +7 |
+| 7 | Tags through a table | 5 of 6 | G8 +7 |
 
 `[counted, from each reader's own figures; the grouping is mine]`
 
@@ -94,7 +94,8 @@ the records most often show hiding the right answer. The version above is decide
 
 **The fault.** A thing the narrator names becomes "scenery with no weight". It cannot be entered or used. A player who
 asks "is there a back door?" has no path at all: my rule for a thing the engine does not hold covered only taking it.
-Four readers called this the stage set again. It is, and I had missed it.
+All six readers noted that such scenery cannot be entered or used, and one called it "the stage set again". It is, and I
+had missed it.
 
 **The change.** One kept question for anything named that the engine does not hold, whoever named it:
 
@@ -120,9 +121,10 @@ real when someone reaches for it. Five readers disliked that list: it puts machi
 **Cost.** One short call the first time a new thing is reached for.
 **What it might harm.** Sprawl, which the caps must catch, and rooms that are real but hollow.
 
-**A second half the readers also wanted, which I rank lower.** Five would have the narrator list the events it told, as
-codes, so the engine can compare them with the record. That is the narrator reporting on itself. I would keep the
-engine's existing checks on a passage and add this only if they prove too weak.
+**A second half the readers also wanted, which I rank lower.** All six would check the telling against the record. Four
+would have the narrator list the events it told, as codes, for the engine to compare; two would ask a separate closed
+question about the passage. The first is the narrator reporting on itself, and the second is one more call a turn. I
+would keep the engine's existing checks on a passage and add either only if they prove too weak.
 
 ### Change 3. Ask what in the scene enables the act
 
@@ -192,7 +194,8 @@ startup check. A new tag is then a row of data.
 ## 3. What the readers proposed that I would not take
 
 - **Cutting the list by the embedder** (three readers): section 2, change 1.
-- **A cap of about four improvised steps a line, with "not this turn" for the rest** (one reader). You set fifteen.
+- **A cap on improvised steps in a line, with "not this turn" for the rest** (two readers; one said about four). You set
+  fifteen actions a line.
 - **A token budget for the narrator** (one reader). You removed length limits.
 
 ---
