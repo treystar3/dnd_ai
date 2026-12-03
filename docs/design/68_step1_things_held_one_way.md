@@ -1,7 +1,7 @@
 # 68. Step 1: things held one way
 
 **Written by Claude Code (Fable 5.2) for the owner. Fourth draft, 2026-12-03, after three rounds of blind readers with
-the code open.**
+the code open; corrected the same day after my own check of it against the code (section 11).**
 
 This is a proposal. Nothing in it is approved, built or measured. No code was changed and nothing was run to write it.
 
@@ -230,9 +230,13 @@ each kind of action has an instruction the reader is given              engine/a
 ```
 
 `interpret` gives the reader the pack, the key items, what lies on the ground here and the item box `[code:
-scenes/world.py 4843 to 4873]`. It is not told what is in hand. A second reader's request is built in `interpret` of
-`scenes/compound_routing.py` (403 to 420), and an experimental third view in `scenes/inference_frame.py` `[reader]`. I
-have opened neither.
+scenes/world.py 4843 to 4873]`. It is not told what is in hand. The second reader's request is built in `interpret` of
+`scenes/compound_routing.py` (403 to 422): a dict with the entries `pack`, `keys` and `ground` among others
+`[measured]`. An experimental third view is in `scenes/inference_frame.py` `[reader]`; I have not opened it.
+
+**The reader's instructions are fixed text, built once at start-up.** `prompt_block` (`engine/actions.py` 253) puts
+them together from each action's `prompt`, and three constants of `scenes/world_prompts.py` call it when that module
+is loaded (lines 22, 59, 69) `[measured]`. Nothing builds them again for a request.
 
 ### 1.4 Naming a thing in hand `[measured: scenes/inventory_actions.py 431 to 435; engine/objects.py 28, 60]`
 
@@ -344,7 +348,7 @@ the first base that is neither weapon nor jewelry `[reader]`.
 | `items.price` | 1 copper (it is floored at 1) | 0 |
 | `items.summary` | "trade good" | "a keepsake, picked up at {came_from.name}" |
 | `inv.category` | "armor" | "keepsake"; and `category_word` gives "keepsakes" |
-| `ui/console.py` pane | in the Gear group, with a value | its own group "Keepsakes" in the list of groups (near 917), with an empty value, so the window draws none |
+| `ui/console.py` pane | in the Gear group, with a value | its own group "Keepsakes", added to `PACK_GROUPS` (849), from which the list of groups at 917 is built; with an empty value, so the window draws none. Without the group, a category that no group lists falls to "Materials" (859) `[measured]`. |
 | `shop_actions.buys(npc, cat)` (167) | three roles buy "any" and would pay 1 copper | `if cat == "keepsake": no`, before anything else |
 
 It cannot be equipped (c216). **It does not stack:** an item with no good and no raw material already has a stack size
@@ -408,7 +412,13 @@ objects.named_in(words, name) -> yes | no:           # NEW, in engine/objects.py
     # every word of the THING'S name is among the player's words
 
 in_hand_meant(ws, who, words) -> Entity | none:      # NEW
-    the first thing in objects.carried(ws.store, who) for which objects.named_in(words, thing.name)
+    hand = the things in objects.carried(ws.store, who) for which objects.named_in(words, thing.name)
+    if there is none: return none
+    best = the one of them whose name has the most words            # "the rope ladder" before "the rope"
+    if some item of who's pack has a name N with objects.named_in(words, N),
+       and N has MORE words than best's name:  return none          # the pack's "walking stick", not the hand's "stick"
+    return best
+    # "words" of a name are counted as objects._words counts them.
 ```
 
 It is the reverse of today's `carried_named`, and it is what that function's own comment asks for:
@@ -419,8 +429,12 @@ It is the reverse of today's `carried_named`, and it is what that function's own
 | "the rope ladder I found" | meant | |
 | "the rope" | **not** meant: a rope in the pack is what they mean | |
 | "the stick I'm carrying" | | meant, though a candlestick is in the pack |
+| "the walking stick", with a walking stick in the pack | | **not** meant: the pack's item is named more fully |
 
 `carried_named` is left as it is, for `on_drop`, which uses it today.
+
+The last rule of `in_hand_meant` came from my own check. Without it a stick in hand would have refused the gift of a
+walking stick from the pack: the fault a reader found in the draft before, turned round.
 
 ### 3.2 Showing
 
@@ -465,15 +479,17 @@ in scenes/world.py interpret():
 in scenes/world_prompts.py, the reader's request gains one line, ONLY when in_hand is not empty:
     IN YOUR HANDS (may be shown or set down): {in_hand}
 
-in scenes/compound_routing.py interpret(), the second reader's request:
-    NEW:  the same names under one new entry beside its entries for the pack and the ground, ONLY when not empty
+in scenes/compound_routing.py interpret(), the second reader's request (the dict `data`, 415 to 420):
+    NEW:  data["hand"] = the same names, beside data["pack"] and data["ground"], ONLY when not empty
 ```
 
 - Written only when something is in hand, it leaves every existing recording's requests as they are.
 - It says what can be done with such a thing, because the reader's instructions for "show" and "drop" speak only of
   the pack and key items, and those are left alone.
-- **The builder opens `compound_routing.interpret` and `inference_frame` first.** I have read neither. If the third
-  view is reached with every experimental setting off, it gains the same list.
+- **The builder opens `inference_frame` first.** I have not read it. If the third view is reached with every
+  experimental setting off, it gains the same list.
+- **Where the second reader's instructions name the entries of its dict,** the new entry is named there too, in the
+  words of section 3.4's line. I have read the dict (415 to 420) and not those instructions.
 
 ---
 
@@ -524,9 +540,26 @@ engine/actions.py, the pick-up action:
           that is not listed (a stone, a stick, a handful of ash)"
 ```
 
-Where the reader's instructions are put together from each action's `prompt`, the pick-up's is the longer one when the
-switch is on. With the switch off every request is byte for byte what it was. The builder finds that place by
-searching for where `prompt` is read; I have not opened it.
+**The instructions are fixed text built at start-up** (section 1.3), so the switch cannot simply be read when a
+request is built. There must be a second copy of the text:
+
+```
+engine/actions.py:
+    the pick-up Action gains one field, prompt_loose, holding the second instruction
+    prompt_block(compact=(), loose_bits=False):                   # NEW keyword
+        for the pick-up, when loose_bits and the kind is not in `compact`: its prompt_loose.  Else as today.
+
+scenes/world_prompts.py:
+    each reader constant that holds the pick-up's instruction is built twice: as today, and with loose_bits=True
+    loose(system) -> the twin of that constant when R["keepsakes"]["on"], else `system` itself          # NEW
+
+wherever a reader's request is sent:   the system text is passed through wp.loose(...)
+```
+
+- With the switch off, `loose` gives back the very same text, so every request is byte for byte what it was.
+- The pick-up is in no `compact` list today (`world_prompts.py` 69), so only its `prompt` needs a second form.
+- **The builder lists the places a reader's request is sent** by searching for each constant's name. I have read the
+  three lines that build the constants and not the places that send them.
 
 How often the reader then sends such lines to pick up, and not to an improvised act, is measured with the switch
 (section 7).
@@ -557,7 +590,8 @@ on_pick_up(intent, text):                                    # scenes/inventory_
         self.refuse(told.say("not_taken_unsure", turn));  return        # the reader named no thing: never the typed line
     who   = self.acting
     place = self.player_of(who).location
-    state = self.store.load_place(place)
+    # `state` is the place's state this handler loaded at its top (479). Nothing has changed or saved it since:
+    # each earlier branch either returned or found nothing.
     a = answers.kept(state, name)
     if a is none:
         try:
@@ -754,7 +788,7 @@ Builder: `complex-builder` (it touches the turn's record and the recordings).
 | `scenes/inventory_actions.py` | `in_hand_meant`; `on_show` (section 3.2); the guard in `give_goods`, `on_use` and `on_store` (section 3.3) |
 | `data/rules/told.yaml` | `in_hand_only`, read by you first |
 | `scenes/world.py`, `scenes/world_prompts.py`, `scenes/compound_routing.py` | The readers are told what is in hand, only when something is (section 3.4) |
-| `tools/sim/in_hand_c218_test.py` (new) | The table of section 3.1, each cell; a thing in hand is shown and the person's request holds its name and what it is; with a rope ladder in hand and rope in the pack, "give the rope" and "use the rope" act on the pack's rope, and "give the rope ladder" is refused with the pack untouched; storing a thing in hand is refused; with nothing in hand both readers' requests are byte for byte what they were; a second character's hand is not in the first one's request |
+| `tools/sim/in_hand_c218_test.py` (new) | The table of section 3.1, each cell; a thing in hand is shown and the person's request holds its name and what it is; with a rope ladder in hand and rope in the pack, "give the rope" and "use the rope" act on the pack's rope, and "give the rope ladder" is refused with the pack untouched; with a stick in hand and a walking stick in the pack, "give the walking stick" gives the pack's; storing a thing in hand is refused; with nothing in hand both readers' requests are byte for byte what they were; a second character's hand is not in the first one's request |
 
 No test covers showing today, so this one also pins showing a pack item and a key item.
 
@@ -794,7 +828,7 @@ Builder: `builder`.
 | `scenes/world_prompts.py` | The question's instructions |
 | `engine/answers.py` (new) | `kept`, `rule`, `take`, `rule_on_thing` |
 | `storage/campaign.py` | `PlaceState.answers`, left out when empty |
-| `engine/actions.py`, and where the reader's instructions are put together | The pick-up's second instruction, used only when the switch is on (section 4.3) |
+| `engine/actions.py`, `scenes/world_prompts.py`, and each place a reader's request is sent | The pick-up's second instruction, as a second copy of the reader's fixed text, chosen only when the switch is on (section 4.3) |
 | `scenes/inventory_actions.py` | The goods branch and the last branch of `on_pick_up` (section 5); `keepsake_name` |
 | `data/rules/budget.yaml` | The task under `tasks` (required, about 10 answer tokens) and under `asked_outside` |
 | `data/rules/audit_log.yaml`, `sampling.yaml`, `guard.yaml` | A reason; its temperature; its name among the tasks whose answer is a reading |
@@ -928,14 +962,18 @@ and none of the project's other writing, found the following.
 | 1, on the first draft | c216 yes, c219 yes, c218 mostly, **c217 no, c220 no** | Seven handlers cannot be lifted into one function; the recordings compare rows exactly; one character's page was kept in the place's answer |
 | 2, on the second | c216 yes, c219 yes, c218 barely, **c217 no, c220 no** | A raw material's name is refused before the new branch; a stale save would erase a keepsake; a field named `count` already means something |
 | 3, on the third: one reader for building, one for quality | c216 yes, c219 yes, **c217 no, c218 no, c220 no**. Quality: c216 and c219 ready; the other three "needs work" | Five more places write these rows; the game's "named in full" test is looser than its comment, so my guard refused real pack items; the reader is never told a loose bit may be picked up; a taking could be lost between two calls |
+| My own check of this draft, 2026-12-03 | It changed c218 and c220 | A thing in hand with a short name would have refused the gift of a pack item with a longer one. The reader's instructions are fixed text built at start-up, so the second instruction needs a second copy of that text, not a test when the request is built. The place's state is already loaded where the new branch begins. The second reader's request, which I had not opened, is a dict with an entry for the pack and one for the ground. |
 
 **What that says.**
 
 - **Two features have been judged buildable in every round, by five readers:** c216 and c219. They are small and they
   touch little.
-- **Three have failed every round, each time for a new reason.** Each reason was a fact about the code that neither my
-  surveys nor the readers before had reached. The corrections above answer the third round. Nobody has read them, and
-  on this record a fourth reader would find a fifth set.
+- **Two have failed every round, c217 and c220, and c218 went from "mostly" to "barely" to "no".** Each reason was a
+  fact about the code that neither my surveys nor the readers before had reached. Nobody but me has read the
+  corrections, and on this record a fourth reader will find more.
+- **My own check read the functions each feature rests on.** It confirmed most of what the readers had checked, and
+  found the four things in the table's last row. It did not open `inference_frame`, the second reader's
+  instructions, or the places a reader's request is sent; each is marked where it matters.
 - **The readers' own facts are not always right either.** In each round about one claim in five that a reader checked
   in my text was wrong, and readers have contradicted each other on a line number or a function's name.
 - **What I think follows:** these three features should not be judged on paper again. Each should be handed to a

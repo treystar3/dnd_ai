@@ -311,9 +311,10 @@ blockers(family, subjects, except_effect=none) -> [Effect]:          # EVERY eff
                     found.append(e)
     return found
 
-blocked(family, subjects, except_effect=none, known_to=none) -> none | Effect:      # asked inside EVERY rule's check
+blocked(family, subjects, except_effect=none) -> none | Effect:      # asked inside EVERY rule's check
     b = blockers(family, subjects, except_effect)
-    return none if not b else (the first of b that `known_to` knows, if there is one, else b[0])
+    actor = subjects[0]                               # the one acting is always the first subject
+    return none if not b else (the first of b that `actor` knows, if there is one, else b[0])
     # An earlier form gave back the first effect found. One the actor did not know could then hide one they
     # did: CANNOT stayed empty for a door they knew was wedged, and the refusal named the wrong cause. [pair 3]
 
@@ -1713,7 +1714,7 @@ later; its test runs for a second character.
 | Step | What | Where it is specified | Model? | For several players, now |
 |---|---|---|---|---|
 | 1 | Things held one way: every move leaves a row that says whose it was; a thing in hand can be shown; a keepsake is an item | Doc 68, which replaces doc 66a (eleven questions, two decided on 2026-12-02) | Four of its five features need none; the fifth asks one short question | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
-| 2 | The result first: a step that writes a protected row declares its result, shown before the passage that tells it; a passage is held to counts and sums | Doc 69, which redesigns doc 42's rows 4b to 4d (those stand until you approve a change; seven questions, one decided) | No | Lines name no person. The checks read one character's rows. |
+| 2 | The result first: in a step that wrote a protected row the engine's own lines come before its prose, and a silent one is given a line; a passage is held to counts and sums | Doc 69, which redesigns doc 42's rows 4b to 4d (those stand until you approve a change; seven questions, one decided) | No | Lines name no person. The checks read one character's rows. |
 | 3 | The effect view, the tags table, `blocked()` and `eased()` inside two or three rules' checks; the general store for any holder (the holds of c210 are its start) | Sections 1.3, 1.4, 8.3, 9 | No | `known_by` and `helped_by` hold ids. A block stops a second character and a guard alike. |
 | 4 | Offers, slots and terms for a few rules; the reader under a grammar, behind a setting, beside today's reader | Sections 2 to 5 | Yes | `round()` takes lines by character id, even with one. A step keeps its own codes. Nothing on a module. |
 | 5 | Asking the world | Section 6 | Yes | The kept answer is the place's; only `for_asker` looks at who asked. |
@@ -1746,8 +1747,8 @@ reads all three will meet each of them `[pair 3]`.
 | Steps not run are `not_tried`; a player's own condition failing is `not_done` | Both are today's kind `not_done` | The kind exists and the narrator is already told it. The two are split at step 4. |
 | A question the engine asks back is a row of its own, `asked`, kept under its character | A sale that stops to ask who buys writes `not_done` | One new kind fewer now. `asked` arrives with step 4, with the store that keeps the question. |
 | A row is protected when its rule says so, or by what its writes did | A row is protected by its kind, from a list in data | There are no rules in this document's sense yet. The list is what `rule.protected` is filled in from. |
-| A rule owns its result lines (`rule.lines`) | A handler declares its result with a call the code already has; a told line stands in when it declared none | The same promise by a means that exists today |
-| The telling is once a round: every result line, then the passages | A step's declared result is shown when the step commits, ahead of the line's passage | Today's turn tells as it goes. Doc 69 says plainly that its two branches in `release` and `flush` are taken out again when a round is built. |
+| A rule owns its result lines (`rule.lines`) | Handlers keep their own lines. The engine puts a step's mechanical lines and marked results before its prose, and gives a silent step a told line. | There are no rules yet to own a line, and the engine cannot tell which printed line tells which row |
+| The telling is once a round: every result line, then the passages | A step's own lines are shown when the step commits, ahead of its prose | Today's turn tells as it goes. Doc 69 does it in one function, `settle_page`, and that is where the order changes when a round is built. |
 | `check_passage` gives faults "on a protected row" | Two checks that read numbers, each with a mode and a setting for withholding | Nothing that reads prose without a model can say which row a fault is on |
 
 **What this means for the later steps.** Steps 3 to 7 are still specified only here. Each needs a design of its own,
@@ -1967,7 +1968,8 @@ reader), and not usable as the guide for the later steps' build designs (the bui
   code, and one (c218) passed a round and failed the next. For those five the next useful thing is a builder with
   a test written first, not a fifth reading. That is a recommendation; this session writes documents only, and
   nothing is started.
-- **Nobody has read the patches of 2026-12-03.**
+- **Nobody has read the patches of 2026-12-03.** My own check of them found one fault: `blocked()` had been given a
+  new argument that none of its callers passed. It now takes the one acting from its subjects.
 
 ---
 
