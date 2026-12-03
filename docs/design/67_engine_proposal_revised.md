@@ -1,20 +1,22 @@
 # 67. The proposed engine, revised
 
-**Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner. Third draft, corrected after a newcomer's reading.**
+**Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner. Third draft, corrected after two newcomers' readings.**
 
 This is a proposal. Nothing in it is approved, built or measured. No code was changed and nothing was run to write it.
 
 **What this draft is for.**
 1. The points I agreed with in the review you gave me on 2026-12-02 are folded in. Section 19 lists each one.
-2. It is written so that someone who has never seen this project can read it and build it. Every mechanism is given in
-   pseudocode, section 14 walks six cases through it, and appendix A gives the shape of every data table.
+2. It is written to be built from: every mechanism is given in pseudocode, section 14 walks six cases through it, and
+   appendix A gives the shape of every data table.
 3. Every part says how it fits several players, as you asked on 2026-12-02 (section 0.6).
 
-**Marks.** `[owner]` your own words or ruling. `[measured]` read by me in the code or a record. `[checker]` found by a
-helper; I did not open those lines myself. `[review]` from the review of 2026-12-02. `[newcomer]` found by the reader of
-section 20.1. Everything not marked is my own design or judgment.
+**It is not there yet on point 2.** Two readers who knew nothing of the project each tried to build from it. The second
+said a newcomer still could not build the first four steps from this file alone. Section 20 says what they found, what
+was corrected, and what I think that means.
 
-**How far to trust it** is section 20. Read that before deciding anything from this.
+**Marks.** `[owner]` your own words or ruling. `[measured]` read by me in the code or a record. `[checker]` found by a
+helper; I did not open those lines myself. `[review]` from the review of 2026-12-02. `[reader 1]`, `[reader 2]` found by
+the newcomers of section 20. Everything not marked is my own design or judgment.
 
 ---
 
@@ -83,7 +85,7 @@ This design is where I think that work should go; it does not replace it.
 ### 0.4 How to read the pseudocode
 
 - It is written like Python but it is not Python. A name that is not defined, such as `place_of(actor)`, does what it says.
-- `actor` is always the id of the character who is acting. `viewer` is the id of a character a view is built for.
+- `actor` is always the id of the character who is acting. A viewer is a character a view is built for.
 - `MODEL.x(...)` is a call to the language model, with its answer held to a grammar. It is made for the acting
   character and runs on that player's card. Everything else is ordinary code.
 - `DATA.x` is a table in the game's data files. Every number lives there, never in code. Appendix A gives each table's
@@ -97,15 +99,15 @@ This design is where I think that work should go; it does not replace it.
 the players' lines (one line, for a player alone)
   -> read           MODEL: a line and that character's list -> a plan of up to 15 steps      section 4
   -> for each step, in order: run_step                                                       section 5
+       test its condition                                                                         section 5.3
        rebuild the list         what this character can reach and do, as the world now stands    section 3
        bind                     fill in what the step acts on                                     section 5.2
                                 (MODEL.pick for a name the engine holds; ask_world for one it does not: section 6)
-       test its condition                                                                         section 5.3
        operation                the rule's check, the engine's die, the writes: one transaction   section 5.4
                                 (an improvised act is a rule too, judged by MODEL.judge first: section 8)
        -> one row in the turn's record
-  -> tell           the engine's result lines first, then MODEL.narrate from the rows       section 10
   -> world_moves    the world's own work, through the same operations                       section 9
+  -> tell           the engine's result lines first, then MODEL.narrate from the rows       section 10
 ```
 
 Six ideas hold it together:
@@ -131,11 +133,11 @@ row of that day]`. This is how each is kept here.
 | The rule | How this design keeps it |
 |---|---|
 | 1. The brief says whose each thing is | The second table below |
-| 2. Take the id, and hand it on | Every function here takes `actor` or viewers and passes it down. None reads "the player". |
-| 3. What is saved or recorded says whose it is | A row carries its actor. A general row carries its holder and who placed it. A ledger key starts with the actor. An open question is kept under its character. |
-| 4. What someone knows is kept by character id | `known_by` on a record or an effect is a set of ids, filled in when it is made |
-| 5. No state on a module | The turn's record lives in the turn's registers under each character's id, for that turn only. Every store is saved rows. |
-| 6. A view is built for a viewer's id | `list_for(actor)`, `build_brief(..., perceived_by)`, `tell(viewers, rows)` |
+| 2. Take the id, and hand it on | Every function here takes `actor` or the viewers and passes it down. None reads "the player". |
+| 3. What is saved or recorded says whose it is | A row carries its actor and its place. A general row carries its holder and who placed it. A ledger key starts with the actor. Questions, history and pages are kept under their character. |
+| 4. What someone knows is kept by character id | `known_by` on a record or an effect is `all` or a set of ids, set when it is made (sections 1.2, 1.3) |
+| 5. No state on a module | The turn's record lives in the turn's registers, for that turn only. Everything else that is remembered is a saved store (section 1.5). |
+| 6. A view is built for a viewer's id | `list_for(actor)`; the telling is built for the characters in a place (section 10) |
 | 7. New words add nothing to the debt where a form without a person exists | The engine's result lines name no person: "Bought: 2 trail rations from Mara, 30 copper." The row carries the actor's id, so a shared log can put a name in front. |
 | 8. The second case is a second character | Each part's test runs it for a second character and checks the first is untouched (section 16) |
 
@@ -143,7 +145,7 @@ row of that day]`. This is how each is kept here.
 |---|---|
 | A record, a thing, a general row, a mark | The world's. A thing has one holder; a row has one holder. |
 | What is known (`known_by`) | Each character's |
-| The list; a plan and its codes; the last three turns the reader sees; the pages `classify` is shown | The acting character's |
+| The list; a plan and its codes; the turns the reader sees; the pages `classify` is shown | The acting character's |
 | A kept answer of the world | The place's. Nothing in it depends on who asked. |
 | A ledger entry | The acting character's. Another character trying the same thing is a fresh try. |
 | A row of the turn's record; a question the engine asks back | The acting character's. One player being asked something does not hold up another. |
@@ -152,8 +154,8 @@ row of that day]`. This is how each is kept here.
 | The clock | The world's. A rule that spends time writes it, in the order the host commits. |
 
 **A solo turn is literally a party round of one.** There is one function, `round(lines)` (section 5.1). A player alone
-is one line in it. The telling (section 10) is written for a list of viewers from the start. Section 11 adds only how
-steps are ordered across players.
+is one line in it. The telling (section 10) is built for whoever is in the place. Section 11 adds only how steps are
+ordered across players.
 
 **Not ready, and not this design's to solve** `[measured: doc 45 section 2.3]`: the engine's older lines that say
 "you", and the fact that the game can test code with two characters but cannot yet play two. Section 17 lists what
@@ -172,7 +174,7 @@ Record
     name        what the narrator calls it
     tags        a set of tags from DATA.tags                               (section 1.4)
     version     a whole number that goes up by one on every write to this record
-    known_by    all | a set of ids (characters and other people)
+    known_by    all | a set of ids (characters and other people). Set when the record is made.
                 # `all` is for what nobody has to learn: a town's name, a thing lying in plain sight
 ```
 
@@ -187,24 +189,28 @@ Thing is a Record with
     grade       game_good | crude_good | trifle
     base        game_good, crude_good: an entry of DATA.goods, which holds every number (price, weight, what it does)
                 trifle: none. A trifle has a name and a size and no numbers at all.
+    count       how many: a stack of identical goods is ONE record with a count. A trifle is always 1.
     size        tiny | small | large                    # DATA.sizes says how many of each can be carried or held
     takeable    freely | with_effort | not              # not: fixed in place or too big
     holder      exactly one id: a character, a person, a place, a part, or another thing
     origin      { place: id, how: found | made | bought | given | looted }       # written once, never changed
     words       optional: what is written or carved on it
 
-move(thing, to, by) -> write:                # the ONLY function that changes who holds a thing
+move(thing, to, by, count=all) -> write:     # the ONLY function that changes who holds a thing
     require thing.holder != to
-    require room(to, thing)                  # DATA.sizes: what a character can carry, what a place or a thing can hold
+    require room(to, thing, count)           # DATA.sizes: what a character can carry, what a place or a thing can hold
+    if count < thing.count:
+        thing = split(thing, count)          # a new record with that count and the same origin; the rest stays put
     was = thing.holder
     thing.holder = to
     thing.version += 1
-    return write(kind="moved", thing=thing.id, was=was, now=to, by=by)
+    if `to` already holds a stack of the same base and origin: merge the two
+    return write(kind="moved", thing=thing.id, count=count, was=was, now=to, by=by)
 
-make_thing(grade, base, name, size, tags, takeable, holder, origin, words=none) -> Thing
+make_thing(grade, base, name, size, tags, takeable, holder, origin, count=1, known_by=all, words=none) -> Thing
     # game_good: only ever called by a rule working from DATA.goods. Never from the model's say-so.
     # crude_good: only by an improvised act (section 8), for a family DATA.making lists.
-    # trifle: by ask_world (section 6) or by an improvised act (section 8), within DATA.caps.
+    # trifle: by the world's answer (section 6) or by an improvised act (section 8), within DATA.caps.
 ```
 
 Take, drop, give, show, put, store and loot all call `move()` or read `holder`. That is the whole of "custody". The
@@ -219,7 +225,8 @@ The second draft moved every lasting effect into one store. That is withdrawn `[
 through a chain of nine steps today (wards, resistance, perks that change the effect, one law for poison, bleeding and
 fire) `[measured: engine/effects.py 425 to 494]`. Rewriting that buys tidiness and nothing a player would see.
 
-So storage stays where it is, and what is added is **one shape to read every effect through**.
+So storage stays where it is, and what is added is **one shape to read every effect through, and three functions to
+change one. Both go through the effect's owner.**
 
 ```
 Effect                                        # a view. The owner keeps storing it its own way.
@@ -229,6 +236,7 @@ Effect                                        # a view. The owner keeps storing 
     label        words for the narrator: "bleeding", "pinned under a beam", "wedged shut with a bench"
     kind         from DATA.effect_kinds
     tags         a set of tags
+    version      goes up by one whenever its band or its credit changes
     known_by     a set of ids, filled in when it is placed with everyone who was there to perceive it
     ends         scene | rounds(n) | days(n) | when_freed | when_holder_leaves
     ways_out     up to 3 named ways to end it, from DATA.ways_out (may be none). Each becomes an offer.
@@ -242,12 +250,7 @@ effects_on(id) -> [Effect]:
             found += rule.effects_view(id)    # a native rule shows what it already stores, in this shape. Nothing moves.
     found += GENERAL.rows_on(id)              # the general store: effects that no native rule owns
     return found
-```
 
-**The general store** holds the effects that have nowhere else to live. A row is an `Effect` plus who placed it and when.
-A **hold** is a row of this store. The store takes any holder from the first day, not one kind of place.
-
-```
 place_effect(kind, holder, label, by, tier) -> write | refusal:    # the ONLY way a new lasting effect is made
     k = DATA.effect_kinds[kind]
     if kind_of(holder) not in k.may_be_on:       return refusal("that cannot be done to it")
@@ -255,39 +258,55 @@ place_effect(kind, holder, label, by, tier) -> write | refusal:    # the ONLY wa
         return RULES[k.owner].land(kind, holder, by, tier)         # the native rule's own way in, so its wards,
                                                                    # resistances and stacking law all apply
     if over DATA.caps.rows (on one holder, in one place):          return refusal("no room")
-    return GENERAL.add(Effect(owner="general", holder=holder, label=label, kind=kind, tags=k.tags,
+    return GENERAL.add(Effect(owner="general", holder=holder, label=label, kind=kind, tags=k.tags, version=1,
                               band=k.band[tier], ends=k.ends, ways_out=k.ways_out,
                               known_by=ids_present(place_of(holder)), helped_by={}), placed_by=by)
 
-end_effect(effect, by) -> write:              # through its owner; a general row is removed from GENERAL
+ease_effect(effect, by) -> write:             # the ONLY way an effect is made easier to end
+    OWNER(effect).ease(effect)                # band one step easier, in the owner's own store
+    OWNER(effect).credit(effect, by)          # helped_by.add(by)
+    effect.version += 1
+
+end_effect(effect, by) -> write:              # the ONLY way an effect is ended by an act
+    OWNER(effect).credit(effect, by)
+    OWNER(effect).end(effect)                 # a general row is removed from GENERAL
+
+OWNER(effect) = GENERAL if effect.owner == "general" else RULES[effect.owner]
 ```
 
+- **The general store** holds the effects that have nowhere else to live. A row is an `Effect` plus who placed it and
+  when. A **hold** is a row of this store. The store takes any holder from the first day, not one kind of place.
 - The band and how long it lasts come from the engine's table. The model never gives either.
-- One kind, `plain`, has no tags. It keeps a fact that fits no other kind, so the narrator is still told it.
+- **Every kind has tags that do something.** An act whose result fits no kind leaves a mark (section 1.5), which is
+  scenery and stops nobody. An earlier version had a kind with no tags; a label such as "a wall of fire" under it would
+  have been told as a barrier and blocked nothing `[reader 2]`.
 
 ### 1.4 The tags table
 
 ```
 DATA.tags:              # one row a tag. A tag that no rule reads fails the startup check.
-    tag            blocks                 eases           helps
-    wedged_shut    [move.through]         []              []
-    pinned         [move, attack, act]    []              []
-    sharp          []                     []              [deftness, force]
-    heavy          []                     []              [force]
-    slippery       []                     [escape]        [deftness]
+    tag            blocks                 eases                    helps
+    wedged_shut    [move.through]         []                       []
+    pinned         [move, attack, act]    []                       []
+    distracted     []                     [take, act.deftness]     []
+    sharp          []                     []                       [deftness, force]
+    heavy          []                     []                       [force]
 
-    blocks, eases   families of rule (section 2.1). A row with this tag stops, or makes easier, any act of that family
-                    on or by its holder.
-    helps           kinds of improvised attempt (section 8). A thing or effect with this tag enables such an attempt.
+    blocks   families of rule (section 2.1). An effect with this tag stops any act of that family on or by its holder.
+    eases    families of rule. An effect with this tag makes such an act on its holder one band easier.
+    helps    kinds of improvised attempt (section 8). A thing or effect with this tag enables such an attempt.
 
 blocked(family, subjects, except_effect=none) -> none | Effect:      # asked inside EVERY rule's check
-    for id in subjects:                               # the one acting, what the act is aimed at, the way out used
+    for id in subjects:                               # the one acting, and everything the act is aimed at or done with
         for e in effects_on(id):
             if e is except_effect: continue           # an act aimed at ending an effect is not stopped by that effect
             for t in e.tags:
                 if any(matches(b, family) for b in DATA.tags[t].blocks):
                     return e
     return none
+
+eased(family, subjects) -> yes | no:                  # asked by every rule that rolls, before it rolls
+    the same walk as blocked(), over the `eases` column
 
 matches(b, family):   family == b  or  family starts with b + "."
                       # a block on "move" stops "move.through" too; a block on "move.through" stops only that
@@ -299,13 +318,17 @@ A new tag is a row of this table. No rule's code changes.
 
 ```
 kept in the save:
-    KEPT_ANSWERS      (place, what was asked for) -> the world's answer, a "no" included         section 6
+    KEPT_ANSWERS      (place, what was asked for) -> the world's answer, a "no" included          section 6
     LEDGER            for rules whose repeats keep their outcome: a key that starts with the actor -> the outcome   section 5.5
-    MARKS             words on a place or a thing that cannot be carried; for the narrator only
-    OPEN_QUESTIONS    by character id: the one question the engine last asked that character      section 5.1
+    MARKS             words on a place or a thing that cannot be carried. For the narrator only; a mark stops nobody.
+    OPEN_QUESTIONS    by character id: the questions the engine asked that character last turn     section 5.1
+    HISTORY           by character id: that character's last DATA.reader.turns typed lines, each with the engine's
+                      lines shown for it                                                           section 4
+    PAGES             by character id: the last DATA.classify.pages passages shown to that character,
+                      each with the place it was shown in                                          section 6
 
 for one turn only, in the turn's registers:
-    rows              by character id: one row a step                                             section 5
+    rows              by character id: one row a step                                              section 5
 ```
 
 ### 1.6 Caps `[owner: every store is bounded]`
@@ -331,26 +354,28 @@ Every way of acting is one rule with the same parts.
 ```
 Rule
     name
-    family         move | take | drop | give | show | use | buy | sell | ask_price | speak | attack | use_ability |
-                   wait | free | act | ...        # a family may have kinds under it: move.through, act.force
+    family         move | take | drop | give | show | use | put | look | gather | buy | sell | ask_price | speak |
+                   attack | use_ability | wait | free | ask_world | act | ...
+                   # a family may have kinds under it: move.through, act.force
     offers(actor, reach) -> [Offer]        # what this rule lets this character try right now
     terms          the terms it takes; each is required, or optional with a default, or optional with none
-    route(actor, ids) -> another rule | none               # asked BEFORE anything is opened: "this is not mine,
-                                                           # it is that rule's" (taking from a person is theft's)
-    needs_model    none | a question it needs answered before it commits (a person's reply; a judgment)
+    route(actor, ids) -> (another rule, its ids) | none        # asked BEFORE anything is opened: "this is not mine,
+                                                               # it is that rule's"
+    ask_model(actor, bound, L) -> an answer | none             # a model call it needs BEFORE it commits
+                                                               # (a judgment, a person's reply, a classifying)
     check(actor, ids, terms, prepared) -> ok | refusal(reason)     # run INSIDE the operation, on the world as it is then
     resolve(actor, ids, terms, prepared) -> outcome                 # the engine's die and tables. Every number is set here.
     apply(outcome) -> writes                               # the changes
     may_write      the kinds of record and the fields this rule may change
-    repeat         never_keeps | keeps_until_changed       # section 5.5
+    repeat(actor)  never_keeps | keeps_until_changed       # section 5.5
     protected      yes | no                                # section 10: trades, items gained or lost, kills
-    line(row) -> text                                      # the engine's own result line for a row, from DATA.lines,
-                                                           # written with no person in it
-    effects_view(id) -> [Effect]                           # only a rule that stores lasting effects
-    land(kind, holder, by, tier) -> write | refusal        # only a rule that owns kinds of effect
+    lines          { done: a template, refused: a template }       # the engine's own result lines, from DATA.lines,
+                                                                   # written with no person in them
+    # only a rule that stores lasting effects:
+    effects_view(id) -> [Effect];  land(kind, holder, by, tier);  ease(effect);  end(effect);  credit(effect, by)
 ```
 
-`prepared` is the answer to `needs_model`, asked before the operation opens.
+`prepared` is the answer `ask_model` gave, asked before the operation opens.
 
 ### 2.2 An offer and its slots
 
@@ -358,15 +383,22 @@ Rule
 Offer
     code       short and unique in one list: "a1", "a2"
     rule
+    fixed      what the rule filled in itself: for "free: pull it free", {effect: e.id, way: pull_free}
+    key        (rule.name, fixed)             # what makes it the same offer on a later list
     words      a few words the model reads: "buy from", "go through", "give"
     slots      what it acts on. Each slot is one of three kinds:
                  listed   takes the code of a record on the list, of the kinds it names (a person here, a thing I carry)
                  named    takes the player's own words; bound by MODEL.pick among candidates the ENGINE holds
-                          (this seller's goods, the places I know, my abilities, people I know who are elsewhere)
                  open     takes the player's own words; bound by ask_world (section 6)
                A slot of a general offer (g1 to g4) takes EITHER a code from the list OR the player's words (open).
-               A slot may also arrive already filled by the rule: "free: pull it free" is aimed at one effect.
     takes      the terms the reader may fill
+
+slot.candidates(actor, ids_so_far):
+    listed:   the records on this character's list of the kinds the slot names
+    named:    the engine's own set for that slot, narrowed by the slots already filled:
+                this seller's goods in stock; the places this character knows; the people this character knows who are
+                elsewhere; the abilities this character has THAT MAY BE AIMED AT ids_so_far
+    open:     none. The world is asked.
 ```
 
 A slot is never filled by a guess. If the player did not say and there is exactly one candidate, it is that one. If
@@ -381,10 +413,10 @@ recorded trial and a later step lost the limit, so nothing was bought `[measured
 
 ```
 DATA.term_types:
-    count      a whole number, 1 to DATA.caps.count
+    count      a whole number, 1 to DATA.caps.count, or `all`
     limit      { at_most | at_least | exactly, an amount in copper }     # a bound the player puts on a price
     amount     copper offered or asked
-    minutes    a whole number                                            # the wait rule takes it and writes the clock
+    minutes    a whole number
     manner     one of a short list the rule names: quietly, at a run, hidden
 
 a term's value, as the reader gives it:
@@ -393,8 +425,8 @@ a term's value, as the reader gives it:
 
 a step's condition (`only_if`), for an "if" that no rule's term covers:
     none
-    present(code)          that person or thing is here when the step is reached
-    absent(code)           it is not here; or, for an effect's code, that effect has ended
+    present(code)          a thing or person: it is here when the step is reached. An effect: it is still on its holder.
+    absent(code)           the reverse
     cannot_test(words)     the player set a condition and it is neither of these
 ```
 
@@ -402,13 +434,14 @@ Three laws:
 1. **A rule declares its terms, and checks them again when it commits.** The price is the price at that moment.
 2. **A step whose condition cannot be tested is not run.** The player is asked. (In a recorded turn "I'll wait six
    minutes once the courier arrives" was run as a bare six-minute wait `[measured: the same report, item 2]`.)
-3. **A question and an order are different offers.** "What would two rations cost?" is `ask_price`, whose `may_write`
-   is empty, so it cannot spend. "Buy two" is `buy`.
+3. **A question and an order are different offers.** "What would two rations cost?" and "What would you pay for
+   these?" are `ask_price`, whose `may_write` is empty, so it cannot spend or sell. "Buy two" is `buy`.
 
 A clear order still runs in one line. Nothing here adds a confirming step.
 
-A condition is tested once, at the moment its step is reached. It does not wait. "Wait until the courier comes" is not
-designed here (section 17).
+A condition is tested once, at the moment its step is reached. It does not wait for the world. "Wait until the courier
+comes" is not designed here (section 17). "If the guard is still asleep" can be tested only when the engine holds his
+sleep as an effect the character knows of; then it is `present(that effect's code)`.
 
 ### 2.4 One rule in full: buy
 
@@ -418,7 +451,8 @@ RULE buy:
     terms       count: optional, default 1.   limit: optional, no default.
     repeat      never_keeps
     protected   yes
-    may_write   purse of actor, purse of seller, stock of seller, a new thing held by actor
+    may_write   purse of actor, purse of seller, stock of seller, a thing held by actor
+    lines       done: "Bought: {count} {good} from {seller}, {total} copper."    refused: "Not bought: {reason}."
 
     offers(actor, reach):
         if any person in reach sells:
@@ -430,7 +464,7 @@ RULE buy:
         e = blocked("buy", [actor, seller]);  if e: return refusal(e.label)
         if seller is not at place_of(actor):   return refusal("they are not here")
         if stock(seller, good) < count:        return refusal("not that many on offer")
-        if not room(actor, count of good):     return refusal("no more can be carried")
+        if not room(actor, good, count):       return refusal("no more can be carried")
         total = price(seller, good, actor) * count            # the engine's price, now, for this character
         if limit is said and not within(total, limit):
             return refusal("the price is " + total + " copper, outside the limit set")
@@ -440,20 +474,87 @@ RULE buy:
     resolve(...):  outcome = { total }
     apply(outcome):
         purse(actor) -= total;  purse(seller) += total;  stock(seller, good) -= count
-        repeat count times: move(make_thing(game_good, DATA.goods[good], ...), actor, by=actor)
-    line(row):     "Bought: {count} {good} from {seller}, {total} copper."
+        move(make_thing(game_good, DATA.goods[good], count=count, origin={here, bought}, ...), actor, by=actor)
 ```
 
-### 2.5 What the startup check refuses
+### 2.5 The other rules a first build needs
 
-- a tag that no rule reads; an effect kind with no owner; a term type that is not defined;
-- a rule with no `may_write`, no `repeat`, no `protected` or no `line`;
+These are sheets, not full designs. The game has a handler for each today, which I did not open for this document
+unless a line is marked. A sheet says what that handler must expose to fit this design. Every one calls `blocked()`
+first in its check, and a rule that rolls calls `eased()` before it rolls.
+
+```
+RULE move        family move.through (a way out), move.to (a place I know)
+    slots    listed(a way out)  |  named(a place I know)
+    check    the map's own rules
+    apply    place_of(actor) changes; the clock moves by the map's time
+    lines    "Gone: {to}."  |  "Not gone: {reason}."               repeat never_keeps   protected no
+    also     may_carry(who, to, by) and carry(who, to, by): the same check and the same write, for moving someone else
+
+RULE take        section 7
+
+RULE give        slots listed(a thing I carry), listed(a person here)      terms count (default: the whole stack)
+    check    the person will take it (the game's own rule for gifts)
+    apply    move(thing, person, by=actor, count)
+    lines    "Given: {count} {thing} to {person}."  |  "Not given: {reason}."         protected yes
+
+RULE show        slots listed(a thing I carry), listed(a person here)
+    check    thing.holder == actor
+    apply    nothing moves. The person now knows the thing: its name, where it first came from, what is written on it.
+    lines    "Shown: {thing} to {person}."  |  "Not shown: {reason}."                protected yes
+
+RULE use         slots listed(a thing I carry), then optionally listed(a thing, a person or an effect here)
+    check    u = DATA.goods[thing.base].use;  a trifle or a good with no `use`: refusal("it does nothing")
+             u.on accepts what the second slot holds
+    apply    what u.does says, each through its owner: place_effect(kind, on) | end_effect(an effect of that kind)
+             | restore(n) | read(words); and thing.count -= 1 if u.uses_up
+    lines    "Used: {thing}."  |  "Not used: {reason}."                              protected yes
+    # Lighting a torch: use places the effect `lit` on the torch. Water on a fire: use ends the effect `burning`.
+
+RULE put         slots listed(a thing I carry), listed(a part or a thing here)       terms manner (hidden)
+    apply    move(thing, to, by=actor);  if hidden: thing.known_by = {actor}
+    lines    "Put: {thing} in {to}."  |  "Not put: {reason}."                        protected yes
+
+RULE look        the general offer g1.  slot: a code, or the player's words
+    resolve  the engine's own search check, when something there is hidden
+    apply    the actor is added to known_by of what the check finds. Nothing else changes.
+    lines    none of its own: the row lists what is there, for the brief               protected no
+
+RULE gather      reached from g2 when the world answers at_a_cost(how=gather)        terms count
+    check    the place still has it (DATA.goods)
+    resolve  the time and the check DATA.goods names for gathering it
+    apply    the clock moves; on a success move(make_thing(game_good, ..., origin={here, found}), actor)
+    lines    "Gathered: {count} {good}."  |  "None gathered: {reason}."              protected yes
+
+RULE sell        slots listed(a person here who buys), listed(a thing I carry)      terms count, limit (at_least)
+    check, apply the mirror of buy
+    lines    "Sold: {count} {thing} to {buyer}, {total} copper."  |  "Not sold: {reason}."      protected yes
+
+RULE ask_price   slots listed(a person who sells or buys), then named(one of their goods) or listed(a thing I carry)
+    terms    count                           may_write nothing
+    lines    "Price: {count} {good}, {total} copper."                                protected no
+
+RULE speak       slots listed(a person here)
+    ask_model the person's reply                    may_write what each remembers of the other
+    lines    none: speech is prose                                                   protected no
+
+RULE wait        terms minutes (required)
+    apply    the clock moves by that many minutes. With several players, how a round shares the clock is doc 45's.
+    lines    "Waited: {minutes} minutes."                                            protected no
+
+RULE attack      the fight's own rule.                                               repeat never_keeps
+```
+
+### 2.6 What the startup check refuses
+
+- a tag that no rule reads; an effect kind with no owner or no tags; a term type that is not defined;
+- a rule with no `may_write`, no `repeat`, no `protected` or no `lines`;
 - a rule whose `check` does not call `blocked()`.
 
 A guard test plays every rule into a refusal and fails if a step stopped without a row (doc 42 already asks for this
 test `[measured: doc 42 line 387]`).
 
-### 2.6 The engine's die
+### 2.7 The engine's die
 
 ```
 roll(actor, attempt, band) -> tier:          # the game's own check. This document sets no new number.
@@ -482,6 +583,7 @@ list_for(actor) -> List:
     things = []                                       # PART 1: every record in reach, once
     for r in reach:
         notes = [e for e in effects_on(r.id) if actor in e.known_by]            # each gets a code: e1, e2
+        if r is a thing held by actor: notes += its count, and where it came from (origin)
         things.append(code=next "r" code, id=r.id, name=r.name, kind=r.kind, notes=notes,
                       out_of_reach=reason or none)    # in sight but across the river
 
@@ -491,39 +593,41 @@ list_for(actor) -> List:
     offers += DATA.general_offers                     # g1 to g4, below
 
     cannot = []                                       # PART 3: what the actor already KNOWS will be refused
-    for o in offers:
-        for r in things that a listed slot of o accepts:
+    for o in offers that have a listed slot:          # not g4: what kind of act it is, is not known until it is judged
+        for r in things that slot accepts:
             e = blocked(o.rule.family, [actor, r.id])
             if e and actor in e.known_by:
                 cannot.append((o.code, r.code, e.label))
 
     give every entry a code
-    return List(things, offers, cannot, codes = {every code: the id or the offer it stands for})
+    return List(things, offers, cannot, codes = {every code: the id it stands for, or the offer's key})
 ```
 
 **A code belongs to one list.** A plan keeps the `codes` map of the list it was read against (section 4), and every
-code in the plan is looked up there, never in a later list `[newcomer]`.
+code in the plan is looked up there, never in a later list `[reader 1]`.
 
-What the model is shown looks like this. It is an example; every rule the game has publishes its own offers.
+What the model is shown looks like this. It is an example.
 
 ```
 THINGS
   r1  Mara, a trader               person
   r2  the cellar passage           way out     [e1 wedged shut with a bench]
   r3  a bench                      thing, large
-  r4  your waterskin               thing, carried
-  r5  your torch                   thing, carried
+  r4  your waterskin               thing, carried     (bought at Parth)
+  r5  your torch                   thing, carried     [e2 lit]   (bought at Parth)
+  r6  your arrows                  thing, carried     x12   (looted at the bandit camp)
 OFFERS
   a1  go through      (a way out)
   a2  speak to        (a person here)
   a3  buy from        (a person who sells) (one of their goods, in your words)       takes: count, limit
-  a4  ask the price   (a person who sells) (one of their goods, in your words)       takes: count
-  a5  give            (a thing you carry) (a person here)                            takes: count
-  a6  use             (a thing you carry) (on: a thing, optional)
-  a7  go to           (a place you know, in your words)
-  a8  use an ability  (one of your abilities, in your words) (its targets, as that ability allows)
-  a9  wait                                                                           takes: minutes
-  a10 free: pull it free   (e1 wedged shut with a bench)
+  a4  sell to         (a person who buys) (a thing you carry)                        takes: count, limit
+  a5  ask the price   (a person who sells or buys) (their good in your words, or a thing you carry)   takes: count
+  a6  give            (a thing you carry) (a person here)                            takes: count
+  a7  use             (a thing you carry) (on: a thing, person or effect here, optional)
+  a8  go to           (a place you know, in your words)
+  a9  use an ability  (one of your abilities, in your words) (its targets, as that ability allows)
+  a10 wait                                                                           takes: minutes
+  a11 free: pull it free   (e1 wedged shut with a bench)
   g1  look closer at  (one thing: a code or your words)
   g2  take or gather  (one thing: a code or your words)                              takes: count
   g3  ask the world for (your words)
@@ -538,8 +642,9 @@ CANNOT
   against doc 39, which you approved; it is question 2 in section 18.
 - **An effect the actor does not know is not shown.** The act is refused when tried, and the actor learns of it then
   (section 5.4).
-- **A routine act has a rule, not a die.** Lighting a torch is `use`, whose result comes from the torch's entry in
-  `DATA.goods`. `g4` is for what no rule covers.
+- **A routine act has a rule, not a die.** Lighting a torch is `use`. `g4` is for what no rule covers.
+- **There is no "all of them except" form.** A line about many things is read into one step for each, up to 15. Where
+  each carried thing came from is on the list, so "everything I looted" can be picked out.
 - **With several players:** the list is built for one character's id, from where that character stands and what that
   character knows. Two characters in two places simply have two lists.
 
@@ -551,32 +656,34 @@ CANNOT
 read(actor, line) -> Plan:                    # ONE model call, before any change to the world
     L = list_for(actor)
     prompt = [ the fixed instructions of the reader's seat, with their version,
-               this character's last 3 turns: each typed line and the result lines shown for it,
-               OPEN_QUESTIONS[actor], if the engine asked this character something last turn,
+               HISTORY[actor]: this character's last turns, each typed line with the engine's lines shown for it,
+               OPEN_QUESTIONS[actor]: each question the engine asked this character last turn, with the words of the
+                   step it was about, and its candidates under their codes on THIS list,
                L as shown in section 3,
                the line ]
-    OPEN_QUESTIONS[actor] = none              # a question is answered by the next line, or it lapses
+    OPEN_QUESTIONS[actor] = []                # a question is answered by the next line, or it lapses
     plan = MODEL.answer(prompt, grammar=plan_grammar(L))
-    plan.codes = L.codes                      # the plan's own map from codes to ids and offers
+    for step in plan.steps: step.codes = L.codes          # each step keeps the map of the list it was read against
     return plan
 
-Plan = { steps: 1 to 15 Step, codes }
+Plan = { steps: 1 to 15 Step }
 
 Step
     n          its number in the plan
     words      the part of the line this step stands for, copied from the line
-    needs      none | step N                  # run only if step N of this same line was done
+    needs      none | step K, where K is LESS than n      # run only if that earlier step of this line was done
     only_if    none | present(code) | absent(code) | cannot_test("words")
     offer      the code of an offer | when_reached
                # when_reached: what it acts on will not exist until an earlier step is done ("...then light it")
     slots      for each slot of the offer, in order:
-                 listed slot:        a code it accepts | result_of(step N) | unsaid
-                 named or open slot: name("the player's words") | result_of(step N) | unsaid
-                 a general offer's slot: a code | name("the player's words") | result_of(step N) | unsaid
+                 listed slot:        a code it accepts | result_of(step K) | unsaid
+                 named or open slot: name("the player's words") | result_of(step K) | unsaid
+                 a general offer's slot: a code | name("the player's words") | result_of(step K) | unsaid
     terms      for each term the offer takes: said(value) | not_said
+    codes      the codes of the list this step was read against
 ```
 
-`result_of(step N)` means "whatever step N took, made or left" (section 5.2 says exactly what).
+`result_of(step K)` means "whatever step K took, made or left" (section 5.2 says exactly what).
 
 ```
 plan_grammar(L):
@@ -585,15 +692,15 @@ plan_grammar(L):
     for each offer x on L:
         SLOTS_x = its slots in order; a listed slot allows only the codes of records of the kinds it accepts
         TERMS_x = exactly the terms x takes, each `said(a value of its type)` or `not_said`
-    STEP = words TEXT, needs ("none" | "step" 1..15), only_if COND,
-           ( offer x, SLOTS_x, TERMS_x     for any one x
-           | offer "when_reached" )
-    PLAN = 1 to 15 STEP
+    STEP_n = words TEXT, needs ("none" | "step" 1..n-1), only_if COND,       # written out once for each n, 1 to 15,
+             ( offer x, SLOTS_x, TERMS_x     for any one x                     # so a step can only name an earlier one
+             | offer "when_reached" )
+    PLAN = STEP_1, then optionally STEP_2, and so on up to STEP_15
 ```
 
-The grammar makes four mistakes impossible to write: a code that is not on the list, a listed slot given the wrong kind
-of thing, a term the offer does not take, and a sixteenth step. What an ability may be aimed at is not known until the
-ability is picked, so that is enforced in `bind` (section 5.2), not by the grammar `[newcomer]`.
+The grammar makes five mistakes impossible to write: a code that is not on the list, a listed slot given the wrong kind
+of thing, a term the offer does not take, a step that needs a later step, and a sixteenth step. What an ability may be
+aimed at is not known until the ability is picked, so that is enforced in `bind` (section 5.2), not by the grammar.
 
 **It cannot make the choice right.** The model can still pick a legal offer that is not what the player meant, or drop
 a condition the player set. Nothing in this design removes that. What the design does is make a wrong choice cost less:
@@ -604,8 +711,8 @@ Two smaller calls do the reader's work later in the turn:
 ```
 MODEL.pick(words, candidates) -> one of candidates | nothing_fits        # binds a `named` slot
 MODEL.read_step(actor, words, L) -> one Step, under plan_grammar(L) for a single step, with codes = L.codes
-                                                                         # for when_reached, and for an offer that
-                                                                         # is gone or changed since the line was read
+                                                                         # for when_reached, for an offer that is gone
+                                                                         # or changed, and for a step that waited
 ```
 
 ---
@@ -621,84 +728,84 @@ round(lines):                                 # lines: {character id: the line t
     for actor, line in lines:                 # each on its own player's card, all at the same time
         plans[actor] = read(actor, line)
 
-    rows  = {actor: {} for actor in lines}    # the turn's record: for each character, one row a step, by step number
-    tried = {actor: 0 for actor in lines}
-    queue = order(plans)                      # one character: the plan's own order. Several: section 11.
+    rows   = {actor: {} for actor in lines}   # the turn's record: for each character, one row a step, by step number
+    waited = {}                               # the characters whose remaining steps have gone to the back once
+    queue  = order(plans)                     # one character: the plan's own order. Several: section 11.
 
-    for (actor, step) in queue:
-        if tried[actor] >= steps_allowed(actor):
-            rows[actor][step.n] = not_tried(step, "the fight moved on")
-            continue
-        row = run_step(actor, plans[actor], step, rows[actor])
-        if row is not_done and another character still has steps in the queue and step has not waited yet:
-            put (actor, step) at the back of the queue, marked as having waited      # section 11: wait once for the others
-            continue
-        rows[actor][step.n] = row
-        tried[actor] += 1
+    while queue is not empty:
+        (actor, step) = the front of the queue
+        if in_a_fight(actor) and fight_of(actor).actions_left(actor) == 0:
+            rows[actor][step.n] = not_tried(step, "the fight moved on");  drop it from the queue;  continue
 
-    tell(the characters of lines, rows)       # section 10
-    world_moves()                             # section 9
+        may_wait = (another character still has steps in the queue) and (actor not in waited)
+        row = run_step(actor, step, rows[actor], may_wait)
+
+        if row is waits:
+            move this step AND every later step of this character to the back of the queue, in their own order
+            waited.add(actor);  continue      # section 11: wait once for the others
+        rows[actor][step.n] = row;  drop it from the queue
+        if row.kind == done and in_a_fight(actor): fight_of(actor).spend_action(actor)
+
+    world_rows = world_moves()                # section 9
+    for actor, line in lines: HISTORY[actor].add(line, the engine's lines of rows[actor])
+    tell(rows, world_rows)                    # section 10
 
 turn(actor, line):  round({actor: line})
-
-steps_allowed(actor):
-    in a fight: DATA.fight.actions_a_round    # the foes act in world_moves() before this character acts again
-    else:       15
 ```
 
-- **A fight keeps its rounds** `[newcomer]`. Without `steps_allowed` a line could be fifteen blows before the foe moved.
-  One typed line spends one round today `[measured: the fight trace]`. Steps beyond the allowance are told as not tried.
+- **A fight keeps its rounds** `[reader 1]`. One typed line spends one round today `[measured: the fight trace]`. Only
+  a step that was carried out spends the fight's action: a refusal, a question back and a question to the world do not
+  `[reader 2]`. The fight's own rule says how many actions a round holds and what a character who started the fight
+  has left. Steps beyond that are told as not tried; they are not carried into the next round, so the player decides
+  again once the foes have moved.
+- **A character's steps never change their own order.** A step that waits takes that character's later steps with it.
 - **A solo turn never waits:** there is no other character in the queue.
 
 ```
-run_step(actor, plan, step, rows) -> row:     # `rows` are this character's earlier rows of this same line
+run_step(actor, step, rows, may_wait) -> row:      # `rows` are this character's earlier rows of this same line
 
     # 1. Was what it depends on done?
     if step.needs and rows[step.needs].kind != done:
         return not_tried(step, "an earlier step did not happen")
-    if step uses result_of(M) and things_of(rows[M]) is empty:
+    if step uses result_of(K) and things_of(rows[K]) is empty:
         return not_tried(step, "there was nothing to do it with")
 
-    # 2. The world as it now is
+    # 2. The player's condition, before anything is asked of the world          (section 5.3)
+    if step.only_if is cannot_test(w):
+        if step has waited: step = MODEL.read_step(actor, step.words, list_for(actor))     # the others have acted
+        if step.only_if is still cannot_test(w):
+            return waits if may_wait else asked(actor, step, "What must be true before: " + w + "?")
+    if step.only_if is present or absent, and not holds(actor, step):
+        return waits if may_wait else not_done(step, the fact that failed)
+
+    # 3. The world as it now is
     L = list_for(actor)
 
-    # 3. Fill in what it acts on                          (section 5.2)
-    bound = bind(actor, plan, step, L, rows)
+    # 4. Fill in what it acts on                          (section 5.2)
+    bound = bind(actor, step, L, rows)
     if bound is a row: return bound                       # asked, refused or answered while binding
 
-    # 4. The player's condition                           (section 5.3)
-    if bound.only_if is cannot_test(w):
-        return asked(actor, step, "What must be true before: " + w + "?")
-    if bound.only_if is set and not holds(actor, plan, bound.only_if):
-        return not_done(step, the fact that failed)
-
     # 5. Whose is it?
-    rule = bound.offer.rule
-    other = rule.route(actor, bound.ids)                  # before anything is opened
-    if other: rule = other
+    rule, ids = bound.offer.rule, bound.ids
+    other = rule.route(actor, ids)                        # before anything is opened
+    if other: rule, ids = other
 
     # 6. Do it. Every model call is made BEFORE the transaction opens.
-    if rule is ask_world:
-        return answer_row(step, ask_world(actor, bound.words, place_of(actor)))
-    prepared = none
-    if rule is something_else:
-        prepared = MODEL.judge(bound, L)                  # section 8
-        if prepared.attempt is only_says_it_happened:
-            return asked(actor, step, "What does the character do to bring that about?")
-    elif rule.needs_model:
-        prepared = MODEL.ask(rule.needs_model)
-    return operation(rule, actor, bound.ids, bound.terms, prepared)
+    prepared = rule.ask_model(actor, bound, L)            # none for most rules
+    if rule is something_else and prepared.attempt is only_says_it_happened:
+        return asked(actor, step, "What does the character do to bring that about?")
+    return operation(rule, actor, ids, bound.terms, prepared)
 
 asked(actor, step, question, candidates=none) -> row:
-    OPEN_QUESTIONS[actor] = { question, about: step.words, candidates }
-    return row(kind="asked", question)
+    OPEN_QUESTIONS[actor].append({ question, about: step.words, candidates: their ids })
+    return row(kind="asked", question, candidates)
 ```
 
-A row carries its step, its actor, and one of:
+A row carries its step, its actor, its place, and one of:
 
 ```
-done(rule, ids, terms, outcome, writes, not_possible)   the change was made. `not_possible` lists what the act could
-                                                         not do, with why (section 8)
+done(rule, ids, terms, outcome, writes, not_possible)   the rule was carried out. `outcome` holds its tier if it rolled.
+                                                         `not_possible` lists what the act could not do, with why.
 refused(reason)                               the rule's check said no; nothing changed
 not_tried(why)                                what it depended on did not happen, or the fight moved on
 not_done(fact)                                the player's own condition did not hold
@@ -707,49 +814,49 @@ answer(the world's answer)                    a question put to the world (secti
 ```
 
 - **A refused step is told, and the line goes on.** Only the steps that needed it are held back.
-- **Every step leaves a row.** A step that vanishes without one is a bug the guard test of section 2.5 catches.
-- **A question the engine asks back** is kept under that character and shown to the reader with the next line that
-  player types. The next line may answer it or do something else; either way it is read as an ordinary line. Steps that
-  needed the asked step are not tried. Nothing else waits `[owner: GOALS.md, Bundle C: "its answer is the next typed
-  line"]`.
+- **Every step leaves a row.** A step that vanishes without one is a bug the guard test of section 2.6 catches.
+- **A question the engine asks back** is shown to the player as the engine's own line (section 10), kept under that
+  character, and put before the reader with the next line that player types. That line is read as an ordinary line: it
+  may answer ("the lit one") or do something else, and then the question lapses. The step is read afresh from the
+  answer; steps that needed it were not tried and are typed again if still wanted. Nothing else waits
+  `[owner: GOALS.md, Bundle C: "its answer is the next typed line"]`.
 
 ### 5.2 Binding a step
 
 ```
-bind(actor, plan, step, L, rows) -> a bound step | a row:
+bind(actor, step, L, rows) -> a bound step | a row:
 
-    wanted = plan.codes[step.offer] if step.offer is a code else none
-    offer  = the offer on L with the same rule and the same already-filled slot as `wanted`
-    if step.offer == when_reached or offer is none:
+    offer = none
+    if step.offer is a code: offer = the offer on L whose key == step.codes[step.offer]
+    if offer is none:                                     # when_reached, or the offer is gone from the list
         step = MODEL.read_step(actor, step.words, L)      # read this one step again, against the world as it is
         if step.offer == when_reached: return asked(actor, step, "I did not follow: " + step.words)
-        offer = L.codes[step.offer];  use L.codes for this step's codes
+        offer = the offer on L with that code
 
-    ids = {}
+    ids = offer.fixed                                     # what the rule filled in itself
     for each slot of offer, the LISTED slots first, then the rest, with what the reader put in it:
 
-        a code:          id = the step's codes[code]
-                         if that record is not on L: return refused(step, "it is no longer here")
-        result_of(N):    c = things_of(rows[N])
-                         if c is one thing, or several of one good (two bandages): the first
+        a code:          id = step.codes[code]
+                         if that record or effect is not on L: return refused(step, "it is no longer here")
+        result_of(K):    c = things_of(rows[K])
+                         if c is one thing: that one
                          else: return asked(actor, step, "Which one?", candidates=c)
         unsaid:          c = slot.candidates(actor, ids)
                          if exactly one: that one
                          else: return asked(actor, step, "Which one?", candidates=c)       # never a guess
         name(w), named slot:
-                         c = slot.candidates(actor, ids)  # narrowed by the slots already filled: an ability that
-                                                          # cannot be aimed at those targets is not a candidate
-                         p = MODEL.pick(w, c)
+                         p = MODEL.pick(w, slot.candidates(actor, ids))
                          if p == nothing_fits: return refused(step, "nothing like that on offer here")
                          id = p
         name(w), open slot:
-                         a = ask_world(actor, w, place_of(actor))           # section 6
-                         if a is yes(x): id = x                             # a record, or an effect
+                         a = ask_world(actor, w, place_of(actor))           # section 6: an operation of its own
+                         if a is yes(x):                    id = x          # a record, or an effect
+                         elif a is yes_at_a_cost(how=gather) and offer is g2 (take or gather):
+                                                            offer, id = the gather rule's offer, a.good
                          else: return answer_row(step, a)                    # told, not acted on
         ids[slot] = id
 
-    if any id is not of a kind its slot accepts, or is outside the aim of what was picked:
-        return refused(step, "that cannot be aimed at it")
+    if any id is not of a kind its slot accepts: return refused(step, "that cannot be aimed at it")
     return step with offer, ids
 
 things_of(row) -> ids:
@@ -761,9 +868,10 @@ things_of(row) -> ids:
 ### 5.3 Testing a condition
 
 ```
-holds(actor, plan, cond):
-    present(code):  the record plan.codes[code] is in reach of the actor now
-    absent(code):   it is not in reach now; or, for an effect's code, that effect has ended
+holds(actor, step):
+    x = step.codes[the code in step.only_if]
+    present:  a record: it is in reach of the actor now.   an effect: it is still on its holder, and the holder is in reach.
+    absent:   the reverse
 ```
 
 `needs` is the common case and is tested in step 1 of `run_step`. A price limit is a term, tested by the rule.
@@ -777,8 +885,8 @@ operation(rule, actor, ids, terms, prepared) -> row:      # ONE transaction: all
                                                           # blocked(), the terms, the purse, the caps.
         if r is a refusal:
             rollback
-            if the refusal came from an effect the actor did not know: that effect.known_by.add(actor)
-            return refused(r.reason)                      # a refusal writes nothing but what was learned by trying
+            if the refusal came from an effect the actor did not know: learn(actor, that effect)
+            return refused(r.reason)
 
         if rule.repeat(actor) == keeps_until_changed:
             k = key(actor, rule, ids, terms, prepared)    # section 5.5
@@ -787,15 +895,18 @@ operation(rule, actor, ids, terms, prepared) -> row:      # ONE transaction: all
         outcome = rule.resolve(actor, ids, terms, prepared)        # the engine's die and tables
         writes  = rule.apply(outcome)
         require every write is within rule.may_write      # a rule may change only what it declared
-        for each record written: version += 1
+        for each record or effect written: version += 1
         row = done(rule, ids, terms, outcome, writes)
         if rule.repeat(actor) == keeps_until_changed: LEDGER[k] = row
     commit
     return row
+
+learn(actor, effect):  effect.known_by.add(actor)         # a write of its own, committed apart: what was learned by trying
 ```
 
-`world_moves()` and a party's host call this same function. So one check guards a change whoever asks for it, and in
-whatever order.
+**Every change to the world goes through `operation()`,** with the one exception just named. `world_moves()`, a
+party's host and the world's answers (section 6) all call this same function. So one check guards a change whoever
+asks for it, and in whatever order.
 
 ### 5.5 Trying again `[review, point 4]`
 
@@ -807,14 +918,17 @@ never_keeps            every try is rolled fresh: a sword stroke, a throw of dic
 keeps_until_changed    the outcome is kept under a key:
 
 key(actor, rule, ids, terms, prepared) =
-    (actor, rule.name, ids, terms, the version of every record in ids,
+    (actor, rule.name, ids, terms, the version of every record and effect in ids,
      and for an improvised act: the kind of attempt and what it relied on)
 ```
 
 - Trying again on an unchanged world finds the key and returns the kept outcome, told as "as before".
-- Any write to any record in the key changes a version, so the key no longer matches and the try is rolled fresh.
+- Any write to any record or effect in the key changes a version, so the key no longer matches and the try is rolled
+  fresh. A weak try that eases a hold changes the hold's version, so the next try is a new roll against the easier band.
 - Trying with a different tool is a different key, because the tool is one of the ids.
 - The key starts with the actor, so a second character's try at the same thing is that character's own.
+- For an improvised act, a different kind of attempt is a different try: picking a lock and kicking the door in are
+  not the same act. Saying the same act in other words is the same key only if the judge names the same kind.
 
 Which rules keep is a choice made rule by rule. For improvised acts it is your question 4 in section 18.
 
@@ -837,19 +951,25 @@ engine rules.**
 ```
 ask_world(actor, words, place) -> Answer:
     c = MODEL.classify(actor, words, place)               # one short call, closed answers; it decides nothing
-    if c.same_as is a record or an effect:   return yes(it)         # the engine already holds it under another name
+    row = operation(RULES.world_question, actor, {place}, {}, c)        # its writes go the way every change goes
+    return for_asker(actor, row.outcome)
 
-    k = c.same_as if it is a kept answer's key else key_of(place, c)
-    kept = KEPT_ANSWERS.get(k)
-    if kept is none:
-        kept = rule_on(place, c)                          # the WORLD'S answer. Nothing in it depends on who asked.
+RULE world_question:
+    family      ask_world
+    repeat      never_keeps                   # the kept answer is its memory
+    protected   no
+    may_write   KEPT_ANSWERS; a new part, way out, person or trifle at the place
+    check:      blocked("ask_world", [actor])
+    resolve(actor, {place}, {}, c):
+        if c.same_as is a record or an effect:   return yes(it)     # the engine already holds it under another name
+        k = c.same_as if it is a kept answer's key else key_of(place, c)
+        kept = KEPT_ANSWERS.get(k)  or  rule_on(place, c)           # the WORLD'S answer. Nothing in it depends on who asked.
+        if kept is not_here and kept.may_become_real and c.shown == yes and DATA.world.shown_binds:
+            kept = to_be_made                 # the page put it in front of this character. Your question 1.
+        return { k, kept, c }
+    apply(outcome):
+        if kept is to_be_made, or a yes not yet made: kept = yes(make_real(place, c))
         KEPT_ANSWERS[k] = kept
-
-    if kept is not_here and kept.may_become_real and c.shown == yes and DATA.world.shown_binds:
-        kept = yes(make_real(place, c))                   # the page put it in front of this character: it is now
-        KEPT_ANSWERS[k] = kept                            # real, for everyone. Your question 1 in section 18.
-
-    return for_asker(actor, kept)
 
 the world's answer, as kept:      yes(record) | at_a_cost(cost, how) | not_here(reason, may_become_real)
 the answer one character is told: yes(record) | yes_at_a_cost(cost, how) | elsewhere(place) | no(reason)
@@ -860,9 +980,9 @@ for_asker(actor, kept):
     otherwise:  the same answer
 
 key_of(place, c):
-    a part, a way out, a person or a service with a `which` from its table:   (place.id, c.kind, c.which)
-    a thing with a family:                                                    (place.id, "good", c.which)
-    anything else (a trifle, or `other`):                                     (place.id, "trifle", c.name)
+    a part, a way out, a place, a person or a service with a `which` from its table:   (place.id, c.kind, c.which)
+    a thing with a family:                                                             (place.id, "good", c.which)
+    anything else (a trifle, or `other`):                                              (place.id, "trifle", c.name)
 ```
 
 What the model is asked:
@@ -870,17 +990,18 @@ What the model is asked:
 ```
 MODEL.classify(actor, words, place) -> Classified:
     # shown to it: the things and effects on this character's list (their codes), this place's kept answers,
-    #              the kind of place, and the last passages THIS character was shown here
+    #              the kind of place, and PAGES[actor] for this place
     same_as    the code of a thing or an effect on the list | the key of one of this place's kept answers | none
-    kind       thing | part | way_out | person | service | news | tie | not_in_the_world
+    kind       thing | part | way_out | place | person | service | news | tie | not_in_the_world
     which      part:     one of DATA.place_kinds[kind_of(place)].parts, or other
                way_out:  one of DATA.place_kinds[kind_of(place)].ways_out, or other
+               place:    one of the kinds of place on the map, or other          # "the next building", "a ford"
                person:   one of DATA.roles, or other
                service:  one of DATA.services, or other
                thing:    one family of DATA.goods, or no_family
     name       a short name for it, for the narrator
     shown      yes | no          # did the pages this character was shown here put it in front of them?
-    only for a thing with no_family, or a part or way out that is `other` (a trifle):
+    only for a trifle (a thing with no_family, or a part or way out that is `other`):
                size; up to 2 tags from DATA.tags; takeable: freely | with_effort | not;
                plausible_here: yes | no
 ```
@@ -899,23 +1020,26 @@ rule_on(place, c) -> the world's answer:
         chance = DATA.place_kinds[kind_of(place)].chance[c.which]      # never | 1 to 99 | always
         if chance is never:                                return not_here("none here", may_become_real=no)
         if over DATA.caps (made in this place, made today): return not_here("the place holds all it can", may_become_real=no)
-        if roll_once(seed=(place.id, c.kind, c.which)) <= chance:
-            return yes(make_real(place, c))
+        if roll_once(seed=(place.id, c.kind, c.which)) <= chance:   return yes (to be made in apply)
         return not_here("none here", may_become_real=yes)
+
+    place:                                                 # another place close by
+        return yes(the way out that leads to it) if the MAP holds such a place next to this one
+        else   not_here("none near", may_become_real=no)   # the map is the engine's; a page cannot add to it
 
     person:
         return RULES.appear.rule_on(place, c.which)        # the engine's own rule for a person appearing, with its
-                                                           # own caps: yes, or not_here
+                                                           # own caps: yes, or not_here(may_become_real=no)
 
     thing, with a family:                                  # one of the game's goods. The model's word never makes one.
         if DATA.goods says it is sold here:                return at_a_cost(its price, how="buy")
         if DATA.goods says it is found here:               return at_a_cost(time and a check, how="gather")
-        return not_here("none here", may_become_real = the answer to your question 7 in section 18)
+        return not_here("none here", may_become_real = DATA.world.unbacked_good_as_trifle)      # your question 7
 
     a trifle (a thing with no_family, or a part or way out that is `other`):
         if over DATA.caps.trifles_in_place:                return not_here("nothing more to be found here", may_become_real=no)
         if not c.plausible_here:                           return not_here("none here", may_become_real=yes)
-        return yes(make_real(place, c))                    # the one place the model's yes or no is used
+        return yes (to be made in apply)                   # the one place the model's yes or no is used
 
     service:
         if someone here has a role in DATA.services[c.which].roles:
@@ -925,31 +1049,37 @@ rule_on(place, c) -> the world's answer:
     news:   return RULES.news.rule_on(place, c)            # the frame is here; these two rules are NOT designed
     tie:    return RULES.ties.rule_on(place, c)            # in this document (section 17)
 
-make_real(place, c) -> record:
+make_real(place, c) -> record:                             # called only from world_question's apply
     a part or way out from the table:   the engine's own making of a part: an id, its kind, tags from its kind, what it
                                         holds from the engine's tables; a way out leads where the map's rules say
     a trifle:                           make_thing(trifle, base=none, name=c.name, size=c.size, tags=c.tags,
                                                    takeable=c.takeable (a part that is `other` is `not`),
-                                                   holder=place, origin={place, found})
+                                                   holder=place, origin={place, found}, known_by=all)
+    a good the tables cannot back, when the page showed it and your answer to question 7 is "a trifle":
+                                        a trifle with the name the page gave it. NEVER the game good itself.
+    a person, a place:                  never. RULES.appear and the map decide those alone.
 
 roll_once(seed):   a die decided by the seed alone, so the answer is the same for every character and every asking
 ```
 
-- **The engine rules.** For parts, ways out, people, goods and services the model only names the kind. The yes or no
-  comes from the engine's tables, the map, the caps and one seeded die.
+- **The engine rules.** For parts, ways out, places, people, goods and services the model only names the kind. The yes
+  or no comes from the engine's tables, the map, the caps and one seeded die.
 - **The game already makes such things.** Today a ruling can make a part of a place, a person or a thing, and it stops
   a place filling with whoever is called for `[measured: engine/ruling.py, make_room and appeared_today]`. It also
-  refuses to call back a part that is gone `[measured: engine/ruling.py 252 to 255]`. `make_real` and `RULES.appear`
-  are those, reached this way.
+  refuses to call back a part that is gone `[measured: engine/ruling.py 252 to 255]`.
 - **`DATA.place_kinds[...].chance` may be new data.** The game has tables for what a part of a place holds
   `[measured: data/rules/features.yaml]`. I have not checked that it has one for which parts a kind of place may have.
 - **Shown on the page, or only hoped for** `[review, point 2]`. These are different promises. In the fleece record the
   first fault was the narrator inventing the find against its facts `[review; I read the trace]`. With `shown_binds`
-  on, a character's reach for something the page showed makes it real unless a fact forbids it. Your own row pulls the
-  other way: "What has been shown is not state" `[owner: GOALS.md, Bundle C]`. I recommend on. It is yours to decide.
+  on, a character's reach for something the page showed makes it real unless a fact forbids it. With it off, that
+  character is refused what the page showed and the narrator is told to put it right. Your own row pulls toward off:
+  "What has been shown is not state" `[owner: GOALS.md, Bundle C]`. I recommend on. It is yours to decide.
 - **The narrator is told what the world has said is not here** (section 10), so a kept "no" is not written into a later
-  page `[newcomer]`.
-- **The narrator keeps no list of the names it uses.** A name becomes real when someone reaches for it.
+  page `[reader 1]`.
+- **A trifle's kept answer leans on the model.** Its key is a name, so asking for "some wool" after "a tuft of fleece"
+  was refused is the same question only if `classify` says so (`same_as`). If it does not, the worst case is a second
+  ruling on a thing that has no numbers `[reader 2]`.
+- **Asking the world is free in a fight.** It is looking, not acting.
 - **With several players:** the kept answer belongs to the place. What one character's question made real is there for
   all. Only the last step, `for_asker`, looks at who asked, and it keeps nothing.
 
@@ -962,28 +1092,29 @@ RULE take:
     family    take
     repeat    never_keeps
     protected yes
+    lines     done: "Taken: {count} {thing}."    refused: "Not taken: {reason}."
     route(actor, {thing}):
         if thing.holder is a person, a creature, a body, or a keeper's care:
-            return the rule that owns taking from that holder (loot, asking, theft);
-                   where none does (a foe's weapon in a fight): something_else
-        if thing.takeable == with_effort:     return something_else          # judged as an act on it (section 8)
+            return the game's own rule for taking from that holder, where it has one (loot);
+                   where it has none: (something_else, {target: thing.holder, with: thing})
+        if thing.takeable == with_effort:  return (something_else, {target: thing})       # judged as an act on it
         return none
     check(actor, {thing}, {count}, prepared):
         e = blocked("take", [actor, thing]);  if e: return refusal(e.label)
         if thing.takeable == not:             return refusal("it is fixed, or too big to carry")
-        if not room(actor, thing):            return refusal("no more can be carried")
+        if not room(actor, thing, count):     return refusal("no more can be carried")
         return ok
-    apply:    move(thing, actor, by=actor)
-    line:     "Taken: {thing}."
+    apply:    move(thing, actor, by=actor, count)
 ```
 
-- The general offer `g2 take or gather` takes the player's words, so a thing the engine does not hold goes through
-  `ask_world` first and is a record by the time `take` runs.
+- The general offer `g2 take or gather` takes the player's words, so a thing the engine does not hold goes to
+  `ask_world` first. A yes makes it a record and `take` runs. An answer of "found here, at a cost" goes to `gather`
+  (section 5.2).
+- **Taking what someone holds or keeps** is not designed as a rule of its own here. It falls to the improvised act,
+  aimed at the holder, where an effect such as `distracted` on that holder eases it (section 1.4).
 - **A single thing moves; a piece of a thing is a new thing.** Breaking a piece off something fixed is an improvised act
   that leaves a new trifle (section 8).
 - A person shown or given a thing is told its name, where it first came from and what is written on it.
-- **Hiding a thing** is the `put` rule with the manner `hidden`: the thing's `known_by` becomes the one who hid it.
-  Others find it by looking closer, which is that rule's own check.
 - **With several players:** two characters reaching for the same thing are two operations in the host's order. The
   second one's check finds the thing already held and refuses.
 
@@ -1000,18 +1131,19 @@ This is the rule behind the general offer `g4 something else`. It is also how a 
 
 ```
 MODEL.judge(step, L) -> Judgment:             # one call, when the step is REACHED, never earlier
-    attempt     one kind from DATA.attempts: force | deftness | wits | persuasion | patience | ...
-                | cannot_happen(a reason from DATA.cannot)        # "I grow wings and fly away"
-                | does_not_act_on_it
-                | only_says_it_happened
-    relies_on   up to 3 codes from L, or none                     # what real thing makes this work
-    leaves      if it works, up to DATA.improvised.max_leaves results (starts at 2), each one of:
-                  nothing
-                  effect(kind from DATA.effect_kinds, on: a code, label: a few words)
-                  mark(on: a code, words)
-                  moved(thing: a code, to: a code)
-                  moved_person(who: a code, to: a code of a part, a way out or this place)
-                  new_thing(made_from: up to 3 codes, family from DATA.making or none, size, name, ends_up: a code)
+    attempt      one kind from DATA.attempts: force | deftness | wits | persuasion | patience | ...
+                 | cannot_happen(a reason from DATA.cannot)        # "I grow wings and fly away"
+                 | does_not_act_on_it
+                 | only_says_it_happened
+    relies_on    up to 3 codes from L, or none                     # what real thing makes this work
+    aims_to_end  the code of one effect noted on the target, or none          # "force the door" aims at its lock
+    leaves       if it works, up to DATA.improvised.max_leaves results (starts at 2), each one of:
+                   nothing
+                   effect(kind from DATA.effect_kinds, on: a code, label: a few words)
+                   mark(on: a code, words)
+                   moved(thing: a code, to: a code)
+                   moved_person(who: a code, to: a code of a part, a way out or this place)
+                   new_thing(made_from: up to 3 codes, family from DATA.making or none, size, name, ends_up: a code)
 ```
 
 **Judged when reached** `[review, point 3]`. The second draft judged several steps ahead in one call. Take "I cut the
@@ -1025,44 +1157,56 @@ RULE something_else:
     family      act.<the kind of attempt>        # act.force, act.deftness. A tag may block "act" or one kind of it.
     slots       target: a thing's code, an effect's code, or the player's words
                 with:   up to 2 more, the same
-    needs_model MODEL.judge                      # its answer arrives as `prepared`, called j below
+    ask_model   MODEL.judge                      # its answer arrives as `prepared`, called j below
     repeat(actor):  keeps_until_changed if DATA.improvised.keep_outcome and not in_a_fight(actor)
                     else never_keeps             # your question 4 in section 18
     protected   yes
-    may_write   what DATA.leaves allows, each through its owner
+    may_write   what DATA.leaves allows, each through its owner; the clock
+    lines       done, something written: "Done: {what was written}."
+                done, nothing written:   "It did not work."
+                refused:                 "Not possible: {reason}."
+
+    facts(actor, ids, j):                        # one function, called in check and again in resolve.
+                                                 # Inside one transaction the two calls see the same world.
+        target   = ids[target]
+        aimed_at = target if it is an effect
+                   else the effect j.aims_to_end names, if it is on the target
+                   else none
+        relied   = [c for c in j.relies_on
+                    if c is in ids                       # a thing the PLAYER'S step named
+                    or c is an effect on the target      # a state of what is acted on
+                    or c is this place]                  # the ground
+        helped   = any(j.attempt in DATA.tags[t].helps  for c in relied  for t in tags_of(c))       # the enabler
+        possible, not_possible = split j.leaves by valid(leave, actor, target)
+        return all of these
 
     check(actor, ids, terms, j):
         if j.attempt is cannot_happen(reason):    return refusal(reason)
         if j.attempt is does_not_act_on_it:       return refusal("that does nothing to it")
-        target   = ids[target]
-        aimed_at = target if it is an effect else none
-        e = blocked("act." + j.attempt, [actor, target], except_effect=aimed_at)
+        f = facts(actor, ids, j)
+        e = blocked("act." + j.attempt, [actor] + every id in ids, except_effect=f.aimed_at)
         if e:                                     return refusal(e.label)       # a pinned character cannot act freely
-        possible = [l for l in j.leaves if valid(l, actor, target)]
-        if j.leaves and not possible and not aimed_at:
-            return refusal("that cannot be done that way: " + the reasons valid() gave)
+        if j.leaves and not f.possible and not f.aimed_at:
+            return refusal(the reasons valid() gave)
         return ok
 
     resolve(actor, ids, terms, j):
-        relied = [c for c in j.relies_on if in_reach(actor, c)]
-        helped = any(j.attempt in DATA.tags[t].helps  for c in relied  for t in tags_of(c))       # the enabler
-        band   = aimed_at.band if aimed_at else DATA.bands_for[j.attempt][kind_of(target)]
-        if helped: band = one step easier
+        f = facts(actor, ids, j)
+        band = f.aimed_at.band if f.aimed_at else DATA.bands_for[j.attempt][kind_of(f.target)]
+        if f.helped:                                       band = one step easier
+        if eased("act." + j.attempt, [f.target]):          band = one step easier
         tier = roll(actor, j.attempt, band)
-        if tier == strong and not helped: tier = success        # "otherwise it lands a tier weaker"
-        return { tier, relied, helped, possible, not_possible = the leaves valid() refused, with why }
+        if tier == strong and not f.helped: tier = success        # "otherwise it lands a tier weaker"
+        return { tier, f }
 
     apply(outcome):
-        writes = []
-        if aimed_at:
-            if tier >= success: writes += end_effect(aimed_at, by=actor);   aimed_at.helped_by.add(actor)
-            elif tier == weak:  aimed_at.band = one step easier;            aimed_at.helped_by.add(actor)
-        for leave in possible:
-            w = DATA.leaves[kind_of(leave)]
-            if tier >= w.least_tier: writes += write(leave, actor, tier)
-        return writes                              # the row also carries not_possible, for the brief
-
-    line(row):  "Done: {what was written}."  |  "It did not work."  |  "Not possible: {why}."
+        writes = [the clock moves by DATA.improvised.minutes]     # outside a fight; in one it spends the action
+        if f.aimed_at:
+            if tier >= success: writes += end_effect(f.aimed_at, by=actor)
+            elif tier == weak:  writes += ease_effect(f.aimed_at, by=actor)
+        for leave in f.possible:
+            if tier >= DATA.leaves[kind_of(leave)].least_tier: writes += write(leave, actor, tier)
+        return writes                             # the row also carries tier and f.not_possible, for the brief
 
 valid(leave, actor, target) -> yes | no(why):
     every code it names is a record in reach of the actor
@@ -1091,15 +1235,20 @@ write(leave, actor, tier):
   weaker, so an ability stays the reliable route; a control still meets the target's resistance either way"
   `[owner: GOALS.md, the row of 2026-11-11]`. The last clause is why `place_effect` sends a native kind through its
   owner.
-- **A success never hides a result that was dropped** `[newcomer]`. If nothing the judge named can be done, the act is
-  refused before any die is rolled. If some of it can, the rest is on the row as `not_possible`, and the brief says so.
+- **Only what the player's own step named can enable it** `[reader 2]`. The judge may say an act relies on the crowbar
+  only if the step named the crowbar; otherwise only a state of the target, or the ground. So the reward is for what
+  the player thought to use, not for what the judge noticed.
+- **A row never says more than was done** `[reader 1, reader 2]`. If nothing the judge named can be done, the act is
+  refused before any die is rolled. If some of it can, the rest is on the row as `not_possible`. If the roll was too
+  weak to write anything, the line is "It did not work."
 - **What belongs to a native rule goes through that rule.** Moving a person is the move rule's. An effect of a native
-  kind is its owner's. The improvised act asks; the owner checks and writes.
+  kind is its owner's, and so is ending or easing one. The improvised act asks; the owner checks and writes.
 - **The dagger.** "I knock the dagger out of his hand" leaves `moved(the dagger, to: this place)`. On a success the
   engine moves it, so the foe no longer holds one, and the brief says so. On a failure nothing moved, and the brief says
   the dagger is still in his hand.
-- **The model's choices that the engine takes on trust:** the kind of attempt, and what the act leaves, within
-  `valid()`. Section 17 says so again.
+- **An improvised act costs time,** so trying again is never free.
+- **The model's choices that the engine takes on trust:** the kind of attempt; what the act leaves, within `valid()`;
+  which of the things the player named it leans on; and the tags `classify` gave a trifle. Section 17 says so again.
 - **With several players:** the judging runs on the acting player's card; the ledger key and `helped_by` carry the
   acting character's id.
 
@@ -1110,16 +1259,17 @@ RULE free:                                    # owned by the general store
     family    free
     repeat    keeps_until_changed
     protected no
+    lines     done, ended: "Freed: {label}."    done, not ended: "Not freed: {label}."    refused: "Not tried: {reason}."
     offers(actor, reach):
         for e in GENERAL rows on anything in reach where actor in e.known_by:
             for w in e.ways_out:
-                yield Offer(words="free: " + DATA.ways_out[w].words, slots=[already filled: e.id])
-    check:    the holder is in reach; blocked("free", [actor, e.holder], except_effect=e)
-    resolve:  tier = roll(actor, DATA.ways_out[w].attempt, e.band)
-    apply:    success or strong: end_effect(e, by=actor);  e.helped_by.add(actor)
-              weak:              e.band one step easier;    e.helped_by.add(actor)
+                yield Offer(words="free: " + DATA.ways_out[w].words, fixed={effect: e.id, way: w}, slots=[])
+    check(actor, {effect, way}, ...):   the holder is in reach; blocked("free", [actor, e.holder], except_effect=e)
+    resolve:  band = e.band, one step easier if eased("free", [e.holder])
+              tier = roll(actor, DATA.ways_out[way].attempt, band)
+    apply:    success or strong: end_effect(e, by=actor)
+              weak:              ease_effect(e, by=actor)
               fail:              nothing
-    line:     "Freed: {label}."  |  "Not freed: {label}."
 ```
 
 A named way out asks the model nothing. Only "another way" (`g4 something else`, aimed at the hold's code) goes to the
@@ -1133,22 +1283,23 @@ judge.
 check, the improvised act's included, and every change goes through `operation()`.
 
 ```
-world_moves():                                # people, creatures, the law, the weather: after the players' lines
+world_moves() -> rows:                        # people, creatures, the law, the weather: once a round, for the whole world
+    rows = []
     for each move the world's schedules call for:
         row = operation(rule, mover, ids, terms, none)
         if row is refused: the schedule takes its next choice
+        rows.append(row)                      # each row carries its place
+    return rows
 ```
 
-The world's own moves use no list and no model. They call rules directly. So a guard whose round takes him through the
-cellar passage meets the same check as a player, is refused by the bench he never saw wedged, and now knows of it. The
-second draft said this happened "through every list"; people and creatures do not act through lists, so that claim had
-nothing under it.
-
-In a fight, the foes' turn is the fight's own rule, run from here. That is why a character's allowance of steps
-(section 5.1) ends at the fight's number of actions a round.
+- The world's own moves use no list and no model. They call rules directly. So a guard whose round takes him through
+  the cellar passage meets the same check as a player, is refused by the bench he never saw wedged, and now knows of it.
+- **What the world did is told in the same turn** `[reader 2]`. `round()` gathers these rows and hands them to the
+  telling with the players' own, so a foe's blow is on the page it belongs to.
+- In a fight, the foes' turn is the fight's own rule, run from here.
 
 While an effect lasts:
-- the engine refuses what its tags block, for everyone;
+- the engine refuses what its tags block, for everyone, and eases what its tags ease;
 - a character who knows it sees it as a note on its holder and under `CANNOT`, and sees an offer for each named way out;
 - the narrator is told it, under its holder, for those who can perceive it.
 
@@ -1161,43 +1312,54 @@ states the result before the prose, and the prose may not contradict it." And wh
 "the engine's lines alone." Doc 42 plans this as its step 4d; it is not built `[measured: doc 42, the status table]`.
 The second draft said "the engine's checks stay as they are", which left it out.
 
-It is written for a list of viewers from the start. A player alone is a list of one.
+It is built for whoever is in the place, from the start. A player alone is one viewer.
 
 ```
-tell(viewers, rows):                                     # rows: by character id (section 5.1)
+tell(rows, world_rows):                                  # rows: the players' rows by character (section 5.1)
 
-    for v in viewers:
-        for row in rows[v] where protected(row):
-            show(v, row.rule.line(row))                  # the engine's own words, shown BEFORE any prose is asked for
+    for each character v with rows this round:
+        for row in rows[v] where shown_first(row):
+            show(v, line_of(row))                        # the engine's own words, shown BEFORE any prose is asked for
 
-    alone  = (viewers is one character)
-    shared = narrate_checked(build_brief(rows, perceived_by=all of viewers,
-                                         person = "you" if alone else "third person"), rows)
-    for v in viewers:
-        if shared: show(v, shared)                       # none means: the result lines stand alone
+    for each place P where a row or a world row happened:
+        viewers = every character at P                   # whether or not that player typed this round
+        facts   = the facts of every row at P            # the players' rows and the world's
+        alone   = (viewers is one character)
 
-    if not alone:
-        for v in viewers who perceive something the others do not:
-            own = narrate_checked(build_brief(rows, perceived_by=only v, person="you"), rows)      # on v's own card
-            if own: show(v, own)
+        shared_facts = the facts that EVERY viewer perceives
+        shared = narrate_checked(build_brief(P, shared_facts, person = "you" if alone else "third person"))
+        for v in viewers:
+            if shared: show(v, shared)                   # none means: the result lines stand alone
 
-protected(row):   its rule is protected; or it is a refusal; or its writes moved, made or used up a thing, or ended a life
+        if not alone:
+            for v in viewers:
+                own_facts = the facts v perceives that are not in shared_facts
+                if own_facts:
+                    own = narrate_checked(build_brief(P, own_facts, person = "you"))        # on v's own card
+                    if own: show(v, own)
+        for v in viewers: PAGES[v].add(what v was shown, P)
 
-narrate_checked(brief, rows) -> a passage | none:
+shown_first(row):  protected(row) or row is asked
+protected(row):    its rule is protected; or it is a refusal; or its writes moved, made or used up a thing, or ended a life
+line_of(row):      done: row.rule.lines.done.   refused: row.rule.lines.refused.
+                   asked: the question, with the names of its candidates ("Which one: the oak torch or the pitch torch?")
+
+narrate_checked(brief) -> a passage | none:
     draft  = MODEL.narrate(brief)
-    faults = check_passage(draft, rows)                  # the engine's checks on prose (doc 42's step 4d)
+    faults = check_passage(draft, brief.rows)            # the engine's checks on prose (doc 42's step 4d)
     if not faults: return draft
     if no time is left in the turn for a second passage:
         return none if any fault is on a protected row else draft        # logged either way
     second  = MODEL.narrate(brief + every fault named together)
-    faults2 = check_passage(second, rows)
+    faults2 = check_passage(second, brief.rows)
     if any fault in faults2 is on a protected row: return none           # logged "result_alone"
     return second                                        # for every other check the second answer stands, logged
 
-build_brief(rows, perceived_by, person):                 # facts only. Never a code. Only what those viewers perceive.
+build_brief(P, facts, person):                           # facts only. Never a code.
     what each row did, refused, did not try, could not do or asked, and why; as facts to tell in its own words
-    the world's answers this turn; and what the world has already said is NOT here (this place's kept answers)
+    the world's answers this turn; and what the world has already said is NOT here (P's kept answers)
     where the page had shown something the world refused: that the page was wrong, to be put right in the world's voice
+    marks, said to be scenery: nothing anyone can or cannot do follows from a mark
     the scene as today: who is here and what they are like, what they remember, the place, the hour
     the lasting effects those viewers can perceive, under their holders
     what was taken, made or used up, with where each thing first came from
@@ -1214,9 +1376,10 @@ build_brief(rows, perceived_by, person):                 # facts only. Never a c
   section 8: a success that says what it left.
 - **A check of the passage by the model may be added later, as a trained seat.** It may send prose back. It may never
   undo or veto an action.
-- **With several players:** each player is shown the result lines of their own rows. The shared passage is written once,
-  in the third person, from what everyone present can perceive, and is never filtered afterwards for each viewer: prose
-  cannot be redacted. Whose card writes it is your question 5.
+- **With several players:** each player is shown the result lines of their own rows. The shared passage holds only
+  what everyone there perceives, is written once in the third person, and is never filtered afterwards for each viewer:
+  prose cannot be redacted. What one character alone perceives is a passage of that player's own. Whose card writes the
+  shared passage is your question 5.
 
 Not taken: a closed vocabulary for the narrator, stock phrases for each tag, and a token budget. Each goes against a
 ruling of yours.
@@ -1231,29 +1394,38 @@ Built last. It is the same `round()` as section 5.1, with more than one line. Th
 order(plans) -> queue of (actor, step):
     one character:     that plan's steps, in order
     several:           DATA.party.order                  # your question 5. Until you decide, the pseudocode takes one
-                                                         # step from each player in turn, in the order the lines came.
+                                                         # step from each character in turn, in the party's standing
+                                                         # order, starting one place later each round. The host
+                                                         # records the order it committed in.
 ```
+
+The order must not depend on which line reached the host first, or a recording could not be played back `[reader 2]`.
 
 What `round()` already does for a party:
 
-- **Nothing read early is trusted late.** Each step meets the list, the binding and the judging afresh when the host
-  reaches it. A second player acting first cannot leave the first player's step standing on a world that is gone.
-- **A step may wait on another player's act** through `only_if`. "I drag him clear once the beam is off him" is
-  `only_if absent(the pinned effect's code)`. If it is reached before the lifting, it is put to the back of the queue
-  once and tried again after the others. If the condition still fails, it is `not_done` and told `[newcomer]`. A
-  step's `needs` still reaches only steps of its own line.
+- **Nothing read early is trusted late.** Each step meets its condition, the list, the binding and the judging afresh
+  when the host reaches it. A second player acting first cannot leave the first player's step standing on a world that
+  is gone.
+- **A step may wait on another player's act.** "I drag him clear once the beam is off him" is
+  `only_if absent(the pinned effect's code)`. If it is reached before the lifting, it goes to the back of the queue
+  once, with that player's later steps behind it, and is tried again after the others. If the condition still fails, it
+  is `not_done` and told.
+- **A step may wait on something that does not exist yet.** "While she's looking away, I take the ledger" cannot name
+  an effect that the other player's song has not yet placed, so the reader writes `cannot_test`. In a party that step
+  also waits once, and is then read again against the world as it stands, where "distracted" is now a noted effect. If
+  it still cannot be tested, the player is asked `[reader 2]`.
 - **The host runs every `operation()`.** The calls a step needs (a pick, a classifying, a judging) run on the card of
   the player whose step it is.
 - **Credit follows contribution** `[review, point 3]`. The trial's design has the rule, and the second draft misquoted
   it: credit goes to "each actor whose committed attempt contributed"; "a character standing by is not"
-  `[measured: doc 62, section 4.4]`. Here that is `helped_by`, written only by a committed step that eased or ended the
-  effect (sections 8.2 and 8.3). A step that arrives after the effect is gone runs against the world as it now is and
-  is not in it.
+  `[measured: doc 62, section 4.4]`. Here that is `helped_by`, written only by `ease_effect` and `end_effect`, which
+  only a committed step calls. A step that arrives after the effect is gone runs against the world as it now is and is
+  not in it.
 
 What a party costs, and what is not designed:
 
 - **The round is as long as its longest line.** Steps are committed one at a time, so one player's twelve improvised
-  steps are waited for by everyone, and each of that player's calls is a trip across the network `[newcomer]`. The
+  steps are waited for by everyone, and each of that player's calls is a trip across the network `[reader 1]`. The
   design leaves room to cut this later without changing it: every answer of the model names the codes it leaned on and
   every record has a version, so a card could work ahead and the host could accept an answer only when those versions
   are unchanged. That is not built into the pseudocode.
@@ -1261,9 +1433,9 @@ What a party costs, and what is not designed:
   the multiplayer row]`. Doc 45 holds a working exception: until each player's card is wired in, a played party runs
   every call on the host's card `[measured: doc 45, question 6]`.
 - **Group scenes:** "The trained adapters are off in group scenes until a third-person set is trained" `[owner]`.
-- **A party that parts** is characters in different places. Each has a list of its own already, and nothing above
-  assumes they stand together. How the world's moves and the clock are shared between characters who are apart is not
-  designed here (section 17). Your order is party first, parting after.
+- **A party that parts** is characters in different places. Each has a list of its own already, the world's moves run
+  once a round for the whole world, and the telling is built place by place. How the clock is shared between
+  characters who are apart is not designed here (section 17). Your order is party first, parting after.
 
 ---
 
@@ -1275,7 +1447,7 @@ What a party costs, and what is not designed:
 |---|---|---|
 | The reader (`read`, `read_step`, `pick`) | Steps: an offer, its slots, its terms, a condition | Little. The grammar already forces a legal answer. A legal answer is not thereby the right one |
 | What is asked for (`classify`) | The kind of a named thing; whether the page showed it | Nothing |
-| The judge (`judge`) | The kind of attempt, what it relies on, what it leaves | A thing relied on that is out of reach; a result `valid()` refuses. Not the kind of attempt |
+| The judge (`judge`) | The kind of attempt, what it relies on, what it leaves | A thing relied on that the step did not name; a result `valid()` refuses. Not the kind of attempt |
 | The narrator (`narrate`) | A passage | A draft the checks sent back, beside the rewrite that passed |
 | A person's reply | Speech | The same |
 | A check of the passage (later) | For each fact of the record: stated, contradicted or not mentioned | Nothing |
@@ -1321,7 +1493,7 @@ that on a 3060. None of it is measured.
 |---|---|---|
 | `read` | every line | about 1.1 s for one step; about 0.45 s more for each further step |
 | `pick` | a slot filled from the player's words that the engine holds candidates for | about 0.4 s |
-| `read_step` | a step that was `when_reached`, or whose offer changed | about 0.5 s |
+| `read_step` | a step that was `when_reached`, whose offer changed, or that waited | about 0.5 s |
 | `classify` | a step names something the engine does not hold | about 0.5 s (it is shown recent pages) |
 | `judge` | each improvised step, when reached | about 0.5 s |
 | a person's reply | when one is spoken to | as today |
@@ -1345,19 +1517,19 @@ that on a 3060. None of it is measured.
 ```
 read ->  step 1: offer a3 (buy from), slots [r1 Mara, name("trail rations")],
                  terms {count: said(2), limit: said(at_most 30)}, needs none, only_if none
-bind ->  r1 is looked up in the plan's own codes -> Mara's id. Slot 2 is `named`:
+bind ->  r1 is looked up in the step's own codes -> Mara's id. Slot 2 is `named`:
          MODEL.pick("trail rations", Mara's goods) -> trail_ration
 operation(buy):
-    check: stock 6; room to carry; price is 15 each, total 30; within(30, at_most 30); purse 100. ok
-    apply: purse 70; Mara +30; her stock 4; two trail rations moved to the character
+    check: stock 6; room to carry 2; price is 15 each, total 30; within(30, at_most 30); purse 100. ok
+    apply: purse 70; Mara +30; her stock 4; one stack of 2 trail rations moved to the character
 row  ->  done(buy, count 2, total 30)
 tell ->  "Bought: 2 trail rations from Mara, 30 copper."   then the passage
 
 had the price been 16 each:
-    check: total 32, outside at_most 30 -> refused("the price is 32 copper, outside the limit set")
+    check: total 32, outside at_most 30 -> refused
     tell:  "Not bought: the price is 32 copper, outside the limit set."   then the passage. Nothing was spent.
 
-"What would two rations cost?"  ->  offer a4 (ask the price). Its may_write is empty. It cannot spend.
+"What would two rations cost?"  ->  offer a5 (ask the price). Its may_write is empty. It cannot spend.
 ```
 
 ### 14.2 "Pocket a tuft of the fleece for the shepherd." Then: "Show Corwyn the tuft and ask if she knows it."
@@ -1368,40 +1540,42 @@ read ->  step 1: offer g2 (take or gather), slots [name("a tuft of the fleece")]
 bind ->  the slot holds the player's words: ask_world
            classify: same_as none; kind thing; which no_family; name "tuft of fleece"; shown yes;
                      size tiny; takeable freely; plausible_here yes
-           rule_on:  a trifle; under the cap; plausible -> yes(make_real: a trifle "tuft of fleece",
-                                                               holder=the pasture, origin={the pasture, found})
+           operation(world_question): rule_on: a trifle; under the cap; plausible -> yes
+                     apply: a trifle "tuft of fleece" is made, holder=the pasture, origin={the pasture, found};
+                            the answer is kept
 operation(take): route: nobody holds it, it is takeable freely -> take.  move(the tuft, the character)
-tell ->  "Taken: a tuft of fleece."   then the passage
+tell ->  "Taken: 1 tuft of fleece."   then the passage
 
-turn 2      (the list now shows:  r6  a tuft of fleece   thing, carried)
+turn 2      (the list now shows:  r6  a tuft of fleece   thing, carried   (found at the pasture))
 read ->  step 1: offer show, slots [r6, r2 Corwyn]
          step 2: offer a2 (speak to), slots [r2 Corwyn], needs step 1, words "ask if she knows it"
-operation(show): check holder of r6 is the character: ok.
-                 Corwyn is told: a tuft of fleece, found at the pasture.
+operation(show): check holder of r6 is the character: ok.  Corwyn is told: a tuft of fleece, found at the pasture.
 operation(speak): Corwyn's reply is written knowing she was shown it.
+tell ->  "Shown: tuft of fleece to Corwyn."   then the passage
 
-had the tuft not been held:  step 1 refused -> step 2 not_tried -> the narrator is told she was never shown it.
+had the tuft not been held:  step 1 refused ("Not shown: ...") -> step 2 not_tried -> the narrator is told she was
+                             never shown it.
 ```
 
 ### 14.3 "I knock the dagger out of his hand." (In a fight.)
 
 ```
 read  ->  step 1: offer g4 (something else), slots [target r3 the fanatic, with r5 his dagger]
-judge ->  attempt deftness; relies_on none; leaves [moved(r5, to: this place)]
+judge ->  attempt deftness; relies_on none; aims_to_end none; leaves [moved(r5, to: this place)]
 operation(something_else):
     check:   not blocked; valid(moved): the dagger is held by the target: yes
     resolve: helped = no;  band = DATA.bands_for[deftness][person] = hard;  roll -> success
     apply:   move(the dagger, this place)
-row   ->  done(something_else, deftness, success, writes [moved dagger])
-tell  ->  "Done: the dagger is on the ground."   then the passage
-world_moves -> the fanatic's turn: the fight's rule reads what he holds: no weapon.
+row   ->  done(something_else, deftness, success, writes [moved dagger]).  The fight's action for this round is spent.
+world_moves -> the fanatic's turn: the fight's rule reads what he holds: no weapon. His row joins the telling.
+tell  ->  "Done: the dagger is on the ground."   then one passage for the whole round
 
-on a fail: no write. The brief says the attempt failed and the dagger is still in his hand.
-"I grab his dagger and stab him with it":  the grab is take, routed to something_else; to the actor's hand needs a
-     strong tier, a plain success drops it to the ground. The stab is a second step in a fight whose allowance is one
-     action a round: not_tried("the fight moved on").
-with sand thrown first (a "blinded" effect on him whose tag helps deftness): relies_on [that effect], helped = yes,
-     the band eases one step, and a strong success keeps its full strength.
+on a fail: no write. "It did not work." The brief says the dagger is still in his hand.
+"I grab his dagger and stab him with it":  the grab is take, routed to something_else aimed at him. To the actor's hand
+     needs a strong tier; a plain success drops it to the ground. The stab is a second step, and the fight's one action
+     is spent: not_tried("the fight moved on").
+with sand thrown first (a "blinded" effect on him whose tag helps deftness): the judge may rely on that effect because
+     it is a state of the target. helped = yes, the band eases one step, and a strong success keeps its full strength.
 ```
 
 ### 14.4 "Is there a back door?"
@@ -1410,9 +1584,10 @@ with sand thrown first (a "blinded" effect on him whose tag helps deftness): rel
 read ->  step 1: offer g3 (ask the world for), slots [name("a back door")]
 ask_world:
     classify: same_as none; kind way_out; which back_door; shown no
-    rule_on:  DATA.place_kinds[inn].chance[back_door] = 70;  roll_once(seed) = 41 -> yes
-              make_real: a way out "the back door", leading where the map's rules say (the yard)
-    KEPT_ANSWERS[(the inn, way_out, back_door)] = yes
+    operation(world_question):
+        rule_on:  DATA.place_kinds[inn].chance[back_door] = 70;  roll_once(seed) = 41 -> yes
+        apply:    a way out "the back door" is made, leading where the map's rules say (the yard)
+                  KEPT_ANSWERS[(the inn, way_out, back_door)] = yes
 row  ->  answer(yes, the back door)
 next turn the list shows:  r7  the back door   way out
 
@@ -1434,7 +1609,8 @@ read  ->  step 1: offer g4 (something else), slots [target r2 the cellar passage
 judge ->  attempt force; relies_on [r3]; leaves [effect(kind barred, on: r2, label "wedged shut with a bench")]
 operation(something_else):
     check:   valid(effect): "barred" may be on a way out: yes
-    resolve: the bench's tag "heavy" helps force -> helped = yes -> the band eases one step;  roll -> success
+    resolve: the step named the bench, and its tag "heavy" helps force -> helped = yes -> the band eases one step
+             roll -> success
     apply:   place_effect(barred, the passage): its owner is "general" -> GENERAL.add(tags [wedged_shut],
                  band and length from DATA.effect_kinds[barred], ways_out [pull_free, break],
                  known_by = everyone who was there)
@@ -1446,7 +1622,7 @@ later, world_moves(): a guard's round takes him through the passage
 
 later, the list of any character who knows of it:
     r2  the cellar passage    way out    [e1 wedged shut with a bench]
-    a10 free: pull it free   (e1 wedged shut with a bench)
+    a11 free: pull it free   (e1 wedged shut with a bench)
     CANNOT  a1 on r2: wedged shut with a bench
 ```
 
@@ -1461,8 +1637,8 @@ read (each on its own card, at once)
   B ->  step 1: offer g4 (something else), slots [target r4 the carter], only_if absent(e1)
 
 order: one step from each in turn. Suppose B's comes first.
-  B step 1:  holds(absent(e1))? no -> not_done. A still has a step: B's step goes to the back, once.
-  A step 1:  operation(free): roll against the hold's band -> success -> the hold ends; helped_by = {A}
+  B step 1:  holds(absent(e1))? no. A still has a step, and B has not waited: B's step goes to the back.
+  A step 1:  operation(free): roll against the hold's band -> success -> end_effect: the hold ends; helped_by = {A}
   B step 1 again:  absent(e1) holds now.
              judge -> attempt force; leaves [moved_person(the carter, to: this place)]
              check: valid(moved_person): RULES.move.may_carry: he is no longer pinned: yes
@@ -1471,7 +1647,7 @@ credit:   the hold was ended by A's committed step: A. B's step came after it wa
 tell:     A: "Freed: pinned under a beam."   B: "Done: the carter is clear."
           then one shared passage in the third person, for both.
 
-had A's roll been weak: the band eases and A is in helped_by, but the carter is still pinned.
+had A's roll been weak: ease_effect: the band eases and A is in helped_by, but the carter is still pinned.
      B's step is not_done and told: "the beam is still on him".
 ```
 
@@ -1483,13 +1659,13 @@ had A's roll been weak: the band eases and A is in helped_by, but the carter is 
 |---|---|
 | A new way of acting | One rule in the form of section 2.1. Nothing else changes: its offers appear on the list by themselves. |
 | A new tag | One row of `DATA.tags` |
-| A new kind of lasting effect | One row of `DATA.effect_kinds`, naming its owner |
+| A new kind of lasting effect | One row of `DATA.effect_kinds`, naming its owner and its tags |
 | A new term | One row of `DATA.term_types`, and the rules that take it |
 | A new kind of attempt, way out, crude good or service | One row of data each |
-| A new kind of scene | Rules that publish their offers when that scene is on, and its `steps_allowed` |
+| A new kind of scene | Rules that publish their offers when that scene is on, and how many actions it allows |
 | A new seat for the model | A fixed format, a grammar, the engine's check, and later an adapter |
 
-Whatever is added takes `actor`, says whose each thing it stores is, writes its result line with no person, and has a
+Whatever is added takes `actor`, says whose each thing it stores is, writes its result lines with no person, and has a
 test with a second character (section 0.6).
 
 Where this meets the present code `[measured: CLAUDE.md]`: the turn is `scenes/world.py turn()`, which runs operations
@@ -1504,19 +1680,22 @@ The second draft said every rule in the game must be rewritten in this form once
 document has been broken by every reader so far, and the review is right that it should guide a playable trial before
 it binds anything.
 
+**This file is not everything a builder needs.** Steps 1 and 2 below have their own documents and cannot be built from
+this one. Each later step would need its own build plan with its tests, as doc 66a is for step 1.
+
 The parts can be built one at a time, each useful without the next. This is the order I would suggest **if** you approve
 the design. I am not proposing a build here. The last column is what each part must do now so that several players fit
 later; its test runs for a second character.
 
-| Step | What | Model? | For several players, now |
-|---|---|---|---|
-| 1 | Things kept: one `move()`, a trifle is an item (doc 66a's plan, waiting on its five gates) | No | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
-| 2 | Result first for protected rows (doc 42's step 4d, already approved) | No | Lines name no person. `tell` takes a list of viewers. |
-| 3 | The effect view, the tags table, `blocked()` inside two or three rules' checks; the general store for any holder (the holds of c210 are its start) | No | `known_by` and `helped_by` hold ids. A block stops a second character and a guard alike. |
-| 4 | Offers, slots and terms for a few rules; the reader under a grammar, behind a setting, beside today's reader | Yes | `round()` takes lines by character id, even with one. A plan keeps its own codes. Nothing on a module. |
-| 5 | `ask_world` | Yes | The kept answer is the place's; only `for_asker` looks at who asked. |
-| 6 | The improvised act and `free` | Yes | The ledger key starts with the actor; credit is by `helped_by`. |
-| 7 | The party's order (section 11) | Yes | The order across players, and the card for the shared passage. |
+| Step | What | Where it is specified | Model? | For several players, now |
+|---|---|---|---|---|
+| 1 | Things kept: one `move()`, a trifle is an item | Doc 66a (waiting on its five gates) | No | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
+| 2 | Result first for protected rows | Doc 42, step 4d (already approved) | No | Lines name no person. The telling is built for whoever is in the place. |
+| 3 | The effect view, the tags table, `blocked()` and `eased()` inside two or three rules' checks; the general store for any holder (the holds of c210 are its start) | Sections 1.3, 1.4, 8.3, 9 | No | `known_by` and `helped_by` hold ids. A block stops a second character and a guard alike. |
+| 4 | Offers, slots and terms for a few rules; the reader under a grammar, behind a setting, beside today's reader | Sections 2 to 5 | Yes | `round()` takes lines by character id, even with one. A step keeps its own codes. Nothing on a module. |
+| 5 | Asking the world | Section 6 | Yes | The kept answer is the place's; only `for_asker` looks at who asked. |
+| 6 | The improvised act | Section 8 | Yes | The ledger key starts with the actor; credit is by `helped_by`. |
+| 7 | The party's order | Section 11 | Yes | The order across players, and the card for the shared passage. |
 
 **The comparison the review proposes** is the right kind of evidence: the same saves, things and narrator; a clue a
 player can later show someone; an unfamiliar way to free someone; checked through the final page and a reopened save.
@@ -1534,20 +1713,27 @@ I would add four things.
 About the model:
 - Whether it picks the right offer. The grammar promises a legal one.
 - Whether it keeps a condition the player set. If it writes `only_if none`, nothing in the engine can tell.
-- The judge's kind of attempt, and what an act leaves, are taken on trust within `valid()`.
-- A trifle's "plausible here" is still the model's yes or no.
+- The judge's kind of attempt, what an act leaves within `valid()`, and which named thing it leans on.
+- A trifle's "plausible here", its tags, and whether a new asking is the same as an old one.
+- Whether it tells a mark as scenery and not as a barrier.
 
 Not designed here:
-- **"Wait until something happens."** A condition is tested once and does not wait.
+- **"Wait until something happens."** A condition is tested once and does not wait for the world.
+- **Taking what someone holds or keeps,** as a rule of its own. It falls to the improvised act.
 - `RULES.news` and `RULES.ties`. Two of your world rule's six kinds have a frame and no rule.
-- A promise made in a person's speech, taking what is someone's, and what a substance does.
+- A promise made in a person's speech, and what a substance does.
+- A part of a place that is none of the place's kinds ("the roof") is a fixed trifle: it can be looked at and marked,
+  not entered.
+- "All of them except": a line about many things is one step each, up to 15.
 - How the world's schedules choose again after a refusal.
 - The values in every data table of appendix A. Only their shapes are given.
+- The rules of section 2.5 are sheets. Each would be worked out against the handler the game has today.
 
 For several players:
 - The order of steps across players, and whose card writes the shared passage (your question 5).
-- How the clock and the world's moves are shared when characters are apart, or when one character's step spends time
-  in a round. That is doc 45's matter. Nothing here keeps a clock on a line or a turn, so nothing here has to be undone.
+- How the clock is shared when characters are apart, or when one character's step spends time in a round. The `wait`,
+  `move`, `gather` and improvised rules all write the clock, so this must be settled before a party is played. It is
+  doc 45's matter.
 - Working ahead on each card to shorten a round (section 11).
 - The words of older engine lines for a group ("you" against a name) wait for the group work, by your answer of
   2026-11-24.
@@ -1563,7 +1749,7 @@ Other:
 ## 18. Yours to decide
 
 1. **Does reaching for something the page showed make it real?** (`shown_binds`, section 6.) I recommend yes. Your row
-   "What has been shown is not state" pulls the other way.
+   "What has been shown is not state" pulls the other way. With no, a character is refused what the page showed.
 2. **The embedder's cut.** Doc 39, which you approved, narrows what the reader is shown by meaning. This design does not.
 3. **Further calls about the same line.** Your one-reader decision says the line is read once. `pick`, `read_step`,
    `classify` and `judge` are more calls about parts of it.
@@ -1573,6 +1759,7 @@ Other:
 5. **The order of steps within a party's round,** and whose card writes the shared passage.
 6. **May a kit good have a crude grade** made from real things (doc 66, question 3)?
 7. **When the page shows a good the engine cannot back:** a trifle told as no use, or "none here" (doc 66, question 4)?
+   Here it is one setting, `DATA.world.unbacked_good_as_trifle`.
 8. **When to train.** Every source says after the formats stop changing.
 9. **The trial of section 16:** whether to run it, with which sides, and to what bars.
 
@@ -1596,16 +1783,22 @@ Other:
 | "Legal untrained", not "correct untrained" | The review |
 | A trial before a contract; a build order in separate parts | The review |
 | Every part says how it fits several players; result lines name no person | Your words of 2026-12-02; doc 45's eight rules |
-| One `round()` for one player or many; the telling written for a list of viewers | Your words of 2026-12-02; the newcomer |
-| A plan keeps the codes of the list it was read against | The newcomer |
-| A fight keeps its rounds: an allowance of steps before the foes act | The newcomer |
-| The improvised act is a rule like any other: it runs through `operation()` and asks `blocked()` | The newcomer |
-| A success never hides a dropped result; moving a person goes through the move rule | The newcomer |
-| Kept answers hold nothing that depends on the asker; a kept "no" is told to the narrator; the page can still make it real | The newcomer |
-| A question the engine asks back is kept under its character and read with the next line | The newcomer |
-| A step whose condition fails waits once for the other players | The newcomer |
-| `route` before any transaction; a block on a family stops its kinds; stock and room checked in `buy` | The newcomer |
-| The die, and the shape of every data table (appendix A) | The newcomer |
+| One `round()` for one player or many; the telling built for whoever is in the place | Your words of 2026-12-02; both readers |
+| A step keeps the codes of the list it was read against | Reader 1 |
+| A fight keeps its rounds; only a step carried out spends its action | Readers 1 and 2 |
+| The improvised act is a rule like any other: it runs through `operation()` and asks `blocked()` | Reader 1 |
+| A row never says more than was done; moving a person goes through the move rule | Readers 1 and 2 |
+| Kept answers hold nothing that depends on the asker; a kept "no" is told to the narrator; the page can still make it real | Reader 1 |
+| The world's answer is an operation like any other; a good is never made real by the page | Reader 2 |
+| A question the engine asks back is shown as the engine's line, kept under its character, and read with the next line | Readers 1 and 2 |
+| A step that waits takes its player's later steps with it; a step can need only an earlier step; the condition is tested before the world is asked | Reader 2 |
+| Effects have a version, and are eased and ended only through their owner | Reader 2 |
+| The world's own moves are told in the same turn | Reader 2 |
+| Stores for a character's last turns and the pages they were shown; `known_by` set on everything made; stacks of identical things | Reader 2 |
+| Only what the player's step named can enable an act; an improvised act costs time; no kind of effect without tags | Reader 2 |
+| The `eases` column is read; a condition may test an effect; an act may aim to end an effect on its target | Reader 2 |
+| The rules a first build needs, as sheets (section 2.5) | Reader 2 |
+| The die, and the shape of every data table (appendix A) | Reader 1 |
 | The list split into things, offers and what is known to be refused; three kinds of slot | Mine, to make it buildable |
 | Pseudocode for every mechanism, and six cases walked through | Your request |
 
@@ -1618,43 +1811,66 @@ one adapter each.
 ## 20. How far to trust this
 
 - **It is my own proposal and its third draft today.** One critic found nine contradictions in the first draft. The
-  review found five serious holes in the second, and I found one more checking it. A newcomer found the faults listed
-  below in the third. Each form was broken by the first reader who tried ordinary lines on it.
+  review found five serious holes in the second, and I found one more checking it. Two newcomers found the faults below
+  in the third. Each form was broken by the first reader who tried ordinary lines on it.
 - **Nothing here has been built or measured.** Every time in section 13 is an estimate.
 - **Training is shown for one seat only,** the reader.
 - **Scores from readers have failed to predict play in this project.** That includes the review's 68 and my own blind
   readers' numbers.
 
-### 20.1 A newcomer's reading
+### 20.1 The first newcomer's reading
 
 One reader (Opus), given this file and nothing else, was asked whether they could build from it, and walked nine player
-lines through the pseudocode that are not the examples above. They read the draft before these corrections.
+lines through the pseudocode that are not the examples above.
 
 **What they found.** Ten things they could not build without guessing, thirteen contradictions, a fault on eight of the
-nine lines, and nine places where several players would have forced a change and not just an addition.
+nine lines, and nine places where several players would have forced a change and not just an addition. The worst: codes
+going stale between steps; fifteen actions in a fight before the foe moved; a success that hid a dropped result; a
+pinned character acting freely; kept answers that depended on the asker; a telling written for one player.
 
-**The ones that mattered, and what was done:**
+### 20.2 The second newcomer's reading
 
-| Found | Corrected here |
+A second reader (Opus), again with this file alone, checked each correction made after the first reading and walked
+nine new lines.
+
+**Their answer to "could a newcomer build the first four steps from this file?" was no.** Of the eleven corrections
+they checked, they judged three made, six made only in part, and two only claimed. Their reasons, and what was done:
+
+| Found | What was done |
 |---|---|
-| A code from the list read at the start meant something else once a step had changed the scene | A plan keeps its own codes (sections 3, 4, 5.2) |
-| In a fight, one line was up to fifteen actions before the foe moved | `steps_allowed` (section 5.1) |
-| An improvised act could report success while its result was dropped: "lower Corwyn down the well" | Refused before the roll, or told as not possible; a person is moved by the move rule (section 8.2) |
-| The improvised act never asked `blocked()`, so a pinned character could act freely | It is a rule and its check asks (section 8.2) |
-| A kept answer held what depended on the asker; a page could show a back door the world had refused, and the character was then refused | Sections 6 and 10 |
-| A question the engine asked back went nowhere | `OPEN_QUESTIONS` (section 5.1) |
-| The telling was for one player; the party round replaced it | `tell(viewers, rows)` and one `round()` (sections 5.1, 10, 11) |
-| A second player's step that depended on the first was simply wasted if it came first | It waits once (sections 5.1, 11) |
-| A model call inside a transaction (take handing on to the judge) | `route`, before anything opens (sections 2.1, 7) |
-| No rule for using a carried thing, so lighting a torch was a die roll | Routine acts have rules (section 3) |
-| The die, the data tables and several helpers had no shape | Section 2.6 and appendix A |
+| Steps 1 and 2 are other documents' plans | Said plainly (section 16). Not changed: they are specified in doc 66a and doc 42. |
+| Only `buy` was written out as a rule; gathering could never happen; nothing could hold "lit" | Sheets for the rules a first build needs; `gather` reached from the world's answer; `use` places and ends effects (sections 2.5, 5.2) |
+| A step that waited went behind its own player's later steps; a step could need a later step | It takes them with it; the grammar allows only earlier steps (sections 4, 5.1) |
+| The world was asked, and changed, before a step's condition was tested | The condition is tested first (section 5.1) |
+| Asking the world changed the world outside `operation()` | It is a rule and an operation (section 6) |
+| The world's own moves were never told | Told in the same turn (sections 5.1, 9, 10) |
+| A question asked back reached the player only through prose, and a second question overwrote the first | Shown as the engine's line; a list; candidates given to the next reading under its own codes (sections 4, 5.1, 10) |
+| Refusals, questions and looking around spent the fight's action | Only a step carried out does (section 5.1) |
+| An effect had no version, so a weak try at freeing returned "as before" for ever; effects were changed past their owner | `version`, `ease_effect`, `end_effect` (sections 1.3, 5.5) |
+| The reader's history and the pages shown had no store; `known_by` was never set on made things; identical things had no count | Sections 1.2, 1.5 |
+| The judge could lean on anything in reach | Only on what the step named, a state of the target, or the ground (section 8.2) |
+| A page could make a game good real | Never; at most a trifle, by your question 7 (section 6) |
+| A label under a kind with no tags could be told as a barrier that blocked nothing | That kind is removed (section 1.3) |
+| Viewers were only those who typed; the shared passage's contents were not defined | Everyone in the place; what all perceive, then each one's own (section 10) |
+| The party's default order depended on the network | A fixed, recorded order (section 11) |
+| Nothing read the `eases` column; a condition could not test an effect; an act on a door could not end its lock | Sections 1.4, 2.3, 8.1 |
 
-**Not corrected, and listed in section 17:** "wait until"; time and the world's moves for characters who are apart;
-the order across players; a round as long as its longest line; the values in the data tables; news and ties; the reader
-dropping a condition.
+**Not corrected, and in section 17:** taking from someone as its own rule; "wait until"; "all except"; a roof that is
+not one of the place's parts; how the clock is shared in a party; rewording an act to roll again.
 
-**Nobody has read these corrections.** They touch most sections. On this document's record, the next reader will find
-more.
+**Nobody has read these corrections.** They touch most sections, and on this document's record the next reader will
+find more.
+
+### 20.3 What I take from two readings
+
+- **The faults are getting smaller but not fewer.** The first reading found faults in the idea (stale codes, a fight
+  without rounds). The second found mostly unfinished corrections and missing detail, and four real faults of its own
+  (the waiting order, the world changed outside an operation, effects without versions, the world's moves untold).
+- **One document cannot be both the design and the build plan for a whole engine.** Reading it again will go on finding
+  gaps, because most of what is missing is detail that belongs to one build step at a time.
+- **What I would do next is not a fourth reading.** It is a build plan for one step, small enough to be read until
+  nothing is found and then tested in play: step 1 already has one (doc 66a), and step 3 is the next that needs no
+  model. That is a recommendation, not something I have started.
 
 ---
 
@@ -1667,12 +1883,11 @@ today I have not checked, unless a line says so.
 DATA.tags            tag -> { blocks: [family], eases: [family], helps: [kind of attempt] }
                      wedged_shut: { blocks: [move.through], eases: [], helps: [] }
 
-DATA.effect_kinds    kind -> { owner, may_be_on: [kind of record], tags: [tag], band: {weak, success, strong -> band},
-                               ends, ways_out: [way out] }
+DATA.effect_kinds    kind -> { owner, may_be_on: [kind of record], tags: [tag, at least one],
+                               band: {weak, success, strong -> band}, ends, ways_out: [way out] }
                      barred: { owner: general, may_be_on: [way_out, part], tags: [wedged_shut],
                                band: {success: moderate, strong: hard}, ends: when_freed, ways_out: [pull_free, break] }
-                     plain:  { owner: general, may_be_on: [any], tags: [], band: {success: moderate, strong: moderate},
-                               ends: scene, ways_out: [] }
+                     lit:    { owner: item_state, may_be_on: [thing], tags: [burning], ... }
 
 DATA.ways_out        way out -> { words, attempt }
                      pull_free: { words: "pull it free", attempt: force }
@@ -1689,31 +1904,37 @@ DATA.leaves          kind of result -> { least_tier }, and for `moved`: from_a_h
                      effect: { least_tier: success }   mark: { least_tier: weak }   new_thing: { least_tier: success }
 DATA.making          family of crude good -> { made_from: [tags], used_up: yes | no }
 DATA.cannot          the closed reasons an act cannot happen: no_such_power, not_in_this_world, ...
-DATA.improvised      { max_leaves: 2, keep_outcome: yes | no }
+DATA.improvised      { max_leaves: 2, keep_outcome: yes | no, minutes: how long an improvised act takes }
 
 DATA.term_types      section 2.3
 DATA.general_offers  g1 to g4, section 3
-DATA.goods           good -> { family, price, weight, what using it does, where it is sold, where it is found }
+DATA.goods           good -> { family, price, weight, where it is sold, where it is found, gather: {minutes, check, band},
+                               use: { on: none | [kinds or tags], does: [place_effect(kind) | end_effect(kind) |
+                                      restore(n) | read], uses_up: yes | no } }
 DATA.sizes           { carry: {tiny, small, large -> how many}, holds: what a thing or a part of each size can hold }
 DATA.place_kinds     kind of place -> { parts: [kind], ways_out: [kind], chance: {kind -> never | 1 to 99 | always} }
                      inn: { parts: [hearth, cellar, kitchen, stable], ways_out: [front_door, back_door],
                             chance: { cellar: 60, back_door: 70, stable: 50 } }
 DATA.roles           the roles a person can be made in       # the game has these today [measured: engine/ruling.py]
 DATA.services        service -> { roles: [role], price }
-DATA.world           { shown_binds: yes | no }
+DATA.world           { shown_binds: yes | no, unbacked_good_as_trifle: yes | no }
 DATA.fight           { actions_a_round: 1 }
 DATA.party           { order, shared_passage_card }
+DATA.reader          { turns: how many of a character's last turns the reader is shown }
+DATA.classify        { pages: how many of a character's last passages classify is shown }
 DATA.caps            every bound of section 1.6, and count
-DATA.lines           rule -> its result lines, with no person in them
+DATA.lines           rule -> { done, refused }, with no person in them
 ```
 
 Helpers used above that belong to the game or to another document:
 
 ```
 score(actor, check), die(actor)        the game's own check                              [not opened for this document]
-price(seller, good, actor), stock, purse   the game's own trade
+price, stock, purse, room              the game's own trade and carrying
+fight_of(actor).actions_left / spend_action     the fight's own count of a round
 RULES.appear                           the engine's rule for a person appearing          [measured: engine/ruling.py]
 RULES.move.may_carry, RULES.move.carry the move rule's own check and write, for moving someone else
+the MAP                                which places lie next to which, and how long the way is
 check_passage                          doc 42, step 4d
 order(plans) for a party               your question 5
 ```
