@@ -379,7 +379,7 @@ Prose alone never establishes a game fact." It was built in November 2026, featu
 | Bundle C, Stage 3 | The executor: prepare, then commit; the outcome record; the turn budget | Yes; 17 model tasks still run inside a transaction |
 | Bundle D, Stage 6 | Speaker briefs; memory by kind; obligations that never lapse by age | Yes |
 | Bundle E, Stage 8 | Combat on the executor; effect families; a fighter built of parts | Yes |
-| Bundle F | llama-server in place of Ollama | Yes, except a measured profile for each minimum card |
+| Bundle F | llama-server in place of the old model server | Yes, except a measured profile for each minimum card |
 | Stage 7 | The scene split into services | Partly. "A scene still has one actor" (doc 45) |
 | Stage 4 | Entities and relations; **typed creation proposals** (create a person, a place, an object, connect places, change access) with permission from the situation | Partly: situations and the one act ruling exist. The typed creation proposals and the reference layer were not found built |
 | Stage 5 | **Narration from committed outcomes**: the narrator lists what it introduces as structured fields, the engine registers them, then the passage is shown | Not built. Doc 42 holds its timing for a decision of its own |

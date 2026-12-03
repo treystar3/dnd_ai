@@ -228,7 +228,7 @@ theme. Rows that only fix content (a town, a class, one spell) are left out; the
   GGUF pinned by checksum.
 - 2026-11-05, L218: "let's use the RX 7600 XT 16GB as minimum"; AMD announced only after it plays a night inside the limit.
 - 2026-11-05, L219-220: "dev nights should move to llama-server too, we should try to move everything over to how the game would
-  ship." Ollama leaves the project. Ships llama-server "in its own folder, started and stopped by the game itself, with the model
+  ship." The old server is dropped. Ships llama-server "in its own folder, started and stopped by the game itself, with the model
   files in a Steam depot"; "The game reaches the model through an interface of its own (chat, embed, load, close ...)". "a hosted
   model stays out". A model inside the game's process, another engine, a hosted model: weighed and set aside.
 - 2026-11-08 Thinking, L208: off for every task (measured on a 5090); per-task switch stays as a measuring tool; background slot
@@ -352,7 +352,7 @@ table.
 - D: Stage 5's speaker brief, Stage 6's retrieval, prompts ordered for reuse, context that fits 12 GB. "One rewrite of the same
   prompts, not two."
 - E: combat's move onto the executor, then Stage 8. "One rewrite of the fight code."
-- F (not in the table): the runtime: llama-server instead of Ollama (GOALS L216-220; plan L357).
+- F (not in the table): the runtime: llama-server instead of the old server (GOALS L216-220; plan L357).
 Dependencies (plan L36-46): Stage 3 needs Stage 1, Stage 2, seeded randomness and the owner's group-size decision; Stage 4 needs Stage 3
 ("a group commits whole and a stale proposal is caught") and Stage 2's campaign world; Stage 5's narrator side needs Stage 3's
 committed outcomes and Stage 4's creation permission; Stage 6 needs Stage 3; situation proposals need Stage 4; "Author ahead" needs
@@ -454,7 +454,7 @@ I did not read code. For feature ids I used the plan log and, where it was silen
 | Prompts ordered for reuse, context fits 12 GB | built in part | plan L357-358 (f535-f539 prompt cache; f536 slot for the understanding); GOALS L300-303 open question on the slots |
 | Bundle E / combat onto executor | built | GOALS L221-222 (f493-f510); git subjects f494-f510 ("f510: closing Bundle E") |
 | Stage 8 (effect pipeline, composed fighter) | built | git subjects f504-f508 (kinds and stage tables as data; one damage calculation; stacking stages; statuses as rows; composed Fighter "and several player fighters in shape") |
-| Bundle F / runtime (llama-server, interface of its own, Ollama out) | built; f530 (one profile per minimum card) not built, waits on a real card | plan L357; GOALS L216-220; data/runtime/server.yaml and data/tools/cards.yaml exist |
+| Bundle F / runtime (llama-server, interface of its own, the old server out) | built; f530 (one profile per minimum card) not built, waits on a real card | plan L357; GOALS L216-220; data/runtime/server.yaml and data/tools/cards.yaml exist |
 | Stage 7 (scene split into services) | partly | git subject f503 (services/fight.py); doc 45 section 1 (lines 68-73): "a scene still has one actor"; counts of self.player in doc 45 4.1; ROADMAP phase 3 (f628-f641, doc 45 line 65) built groundwork "declarations and tested parts, not a second character" |
 | Stage 4 situations and the ruling | partly | GOALS L213-215 (f540-f549, f546 onward), L185-L207 (f559, f603 act path, f594-f604); typed creation proposals (CreatePerson etc., CreationContext) not found in GOALS or docs except docs/design/41_plan_audit.md; reference layer / provenance not found |
 | Stage 4 first features (cave part; specialist) | not found as named features | GOALS L233 states the principle; ROADMAP phase 2 lists doc 01/02/05 steps instead |

@@ -142,7 +142,8 @@ copies, is left out. S19a shows nothing because the game was closed there; S19b 
 
 A first request to run them was refused by the permission system, and I did not go around it. The owner then said
 "Yes, run them". Twenty-four test files were run (the twenty-fifth name I had given, "purity", is the name of no test
-file). On today's copy 22 of 24 pass; on the scratch build 18 of 24 `[measured]`.
+file). On today's copy 23 of 24 pass; on the scratch build 19 of 24 `[measured]`. (They were 22 and
+18 on the first run, before the owner installed a package one test needs.)
 
 | Test | Today's copy | The scratch build | What the documents say of it | |
 |---|---|---|---|---|
@@ -152,7 +153,7 @@ file). On today's copy 22 of 24 pass; on the scratch build 18 of 24 `[measured]`
 | `imports_514` | FAILS | FAILS | Doc 72a section 2: any new game file must pass | Its import checks pass on both copies. One other check fails on both, for a reason that is not the plan's (below) |
 | `told_661` | passes | passes | 72b 4.1: `told.yaml` is not touched | Holds |
 | `data_check_once_776`, `datahash_tools_785` | passes | passes | A39 and `R_B3`: the new data file, loaded through `yamlio` and named by game code, passes | Holds |
-| `row_keys_622` | FAILS | FAILS | A39: the rows kept as plain dicts pass | **Could not run on either copy** (below). Still read, not run |
+| `row_keys_622` | passes | passes | A39: the rows kept as plain dicts pass | Holds. It could not run at first, for want of a package (below) |
 | `intent_fields_646` | passes | passes | 72b 5.1 and 6.4: the new `on_drop` and `on_discard` must pass | Holds |
 | `actor_632` | passes | FAILS | 72b 6.4: the count of `self.player` in `scenes/` falls, and the number in the test is lowered | Holds: 792 falls to 789 |
 | `line_patterns_648` | passes | FAILS | 72b 6.4: the build lowers `scenes/inventory_actions.py`, raises `engine/holding.py`, and adds a line to `RAISED` | Half right. One new place, `engine/holding.py` line 31 (the search in `words`), needs the `RAISED` line. No file's count fell: the words about `scenes/inventory_actions.py` are wrong (amendment A49) |
@@ -166,20 +167,22 @@ file). On today's copy 22 of 24 pass; on the scratch build 18 of 24 `[measured]`
 scratch build are the four the documents say a builder must attend to: one number to lower, one line to add to a
 table, and the re-stamp.
 
-**Two failures are on today's copy as well, and are not about the plan.**
+**One failure is on today's copy as well, and is not about the plan.** `imports_514` has a check that the old model
+server is named nowhere in the project but a few listed places. Eight lines of the trial branch named it: seven in
+documents (doc 64 and its appendix B, a survey of doc 66, and two of doc 72a's fact-check reports) and one in
+`tools/relief_bench_models.txt`, a download address. The owner said "yes reword them", and the seven document lines
+were reworded the same day. Run again with the documents as they are now, the test fails on that one line of the
+tool's file and nothing else, on both copies `[measured]`. That file is not mine to change. The project's rule is
+that the whole suite passes before a push, so the line is the owner's to settle: the same address in
+`data/runtime/server.yaml` is let through by the test, and this file is not.
 
-- `imports_514` has a check that the old model server is named nowhere in the project but a few listed places. Eight
-  lines of the trial branch name it: seven in documents (doc 64 and its appendix B, a survey of doc 66, and two of doc
-  72a's fact-check reports) and one in `tools/relief_bench_models.txt`, a download address. The test fails on the
-  branch as it stands, and the project's rule is that the whole suite passes before a push. Rewording the seven
-  document lines mends them; the tool's line is not mine to change. It is put to the owner.
-- `row_keys_622` cannot run on this machine on either copy: the trial branch asks for the `cryptography` package
-  (`requirements.txt`, c140) and this Python does not have it. Installing it is the owner's.
+**`row_keys_622` could not run at first.** The trial branch asks for the `cryptography` package (`requirements.txt`,
+c140) and this machine's Python did not have it. The owner installed it, and the test passes on both copies.
 
 ## What it did not cover
 
 - **The rest of the project's suite was not run:** 24 of its 948 test files were. A test that reads every game file
-  could still object to the new files, and `row_keys_622` is still read, not run.
+  could still object to the new files.
 - **The fence was a scratch scan**, not the new rule in `tools/purity.py`.
 - **The kept recordings were not replayed**, and nothing was re-stamped. The new data file moves the key they are
   stamped with (ground rule 5).

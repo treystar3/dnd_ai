@@ -137,8 +137,8 @@ C10. RIGHT. line_patterns_648_test header: census from each door a line comes in
     holding.py is not reached from any door, so no count moves. "doc 72, 3.5" does have the RAISED text (72_engine_plan.md:619,
     section 3.5 at 567).
 C11. RIGHT. determinism_439_test: source rule over game_files(): no unseeded generator, global random, entropy draw, uuid.
-    channel_580_test: game code outside ui/ does not print. imports_514_test: no tracked or untracked file imports ollama or
-    httpx (git ls-files, plus --others). built_check_775_test: syntactic guard over game_files() (not the tools): only the
+    channel_580_test: game code outside ui/ does not print. imports_514_test: no tracked or untracked file imports the old
+    client (git ls-files, plus --others). built_check_775_test: syntactic guard over game_files() (not the tools): only the
     reader calls ast.parse or inspect.getsource, globs *.py, opens a .py by name. holding.py as designed does none. The doc
     gives no content for imports_514 and built_check_775; harmless. One catch for the later census test file: it is a test
     (tools/sim), which these guards do not read.

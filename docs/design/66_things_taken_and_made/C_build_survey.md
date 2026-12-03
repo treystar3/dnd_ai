@@ -322,7 +322,7 @@ here" / "fixed" outcome should be a `refuse` or `failed` (so the check protects 
   Do not add a field to the pick_up kind; if the handler starts using `count` for "a few pebbles" the declared `unread` count falls and the test (a count only falls) must be lowered, which is a data change in actions.py.
 - budget_data_459_test + engine/data_check.py (startup): the three per-task tables (budget.yaml tasks, asked_outside, audit_log.yaml tasks), the code-calls-it/table-has-it match through `task_literals` (the call must use a LITERAL task name
   string); sampling/guard names must be budget tasks. data_check_once_776_test, closing_510_test.
-- imports_514_test: "the game imports and passes its startup data check"; no `ollama`/`httpx` import. Catches an import a new module adds; keep engine/ imports to what is there.
+- imports_514_test: "the game imports and passes its startup data check"; no import of the old client's packages. Catches an import a new module adds; keep engine/ imports to what is there.
 - fence_476_test / tools/purity.py: applies to the PURE modules (engine modules declared pure: no save, scene, model, clock, uuid). A new engine module that asks the model is not pure; put the ask in scenes/ (inventory_actions.py) or in a non-pure engine module.
 - acting_character_630_test / actor_632_test: the multiplayer fences (section 11).
 - golden_replay_test, isolation_456_test, layers_517_test, load_and_slow_526_test (rebless skill step 4), fight_fixtures: the data hash (section 7).

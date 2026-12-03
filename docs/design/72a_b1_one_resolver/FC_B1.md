@@ -230,7 +230,7 @@ C9. CLOSE (section 2, "other tests"). Tests a new uncalled engine module, or too
    doc
     does not name: acting_character_630_test (summary 13); determinism_439_test (source: no unseeded random, uuid or
     entropy);
-    imports_514_test (no tracked file imports ollama or httpx); built_check_775_test (a game module other than data_check
+    imports_514_test (no tracked file imports the old client); built_check_775_test (a game module other than data_check
     that
     reads game source by name); kept_lines_dash_620_test (scans game files for `.story` writers and hire-memory writers, and
     keeps

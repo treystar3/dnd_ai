@@ -130,7 +130,10 @@ tests section 2 names were then run on the scratch build, at the owner's word: `
 `acting_character_630`, `determinism_439`, `channel_580` and `built_check_775` pass. `line_patterns_648` fails for
 one place only, the search in `words`, which is reached because doc 72b's handler hands it the typed line; B1 alone
 hands it nothing, so A16 stands as an expectation. `imports_514` passes its import checks and fails one other check
-on today's code too, for a reason that is not this build's (`RUN.md`). The frozen text is unchanged (sha256 `57bea15a...`).
+on today's code too, for a reason that is not this build's (`RUN.md`): the branch named the old model server in
+eight lines. Two of them were in this folder, one in `FC_B1.md` and one in `FC_B1b.md`, where each report described
+that test. At the owner's word they are reworded ("the old client"), so those two reports differ from what their
+checkers wrote by those words. The frozen text is unchanged (sha256 `57bea15a...`).
 
 Noted by `R2` for later builds, and not amendments to this one: `ws.minutes` is the scene's clock, the one read in
 `reach` that is not through the character named; `reach` reads the ground from the save, which is right only while

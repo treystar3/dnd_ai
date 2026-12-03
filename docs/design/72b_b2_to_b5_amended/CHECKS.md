@@ -211,7 +211,7 @@ seven scripts; the same forty drop and discard scenarios were played on today's 
 | The rows of 3.4, 5.2 and 6.5 not played by the script above | 13 | 0 |
 | Doc 72a's `reach`: it changes nothing, and it reads the character named | 7 | 0 |
 | Forty scenarios on today's code and on the scratch build | 11 the same, 29 differ | 2 differences not named, 1 statement about today's code wrong |
-| Twenty-four of the project's own tests, the ones the documents make claims about, on both copies | 22 pass on today's code, 18 on the scratch build | 1 sentence of 6.4 wrong (A49); 2 fail on today's code too, for reasons that are not the plan's |
+| Twenty-four of the project's own tests, the ones the documents make claims about, on both copies | 23 pass on today's code, 19 on the scratch build | 1 sentence of 6.4 wrong (A49); 1 fails on today's code too, for a reason that is not the plan's |
 
 **What it found.** No block of pseudocode was wrong: each ran as written with the amendments applied, and did what
 its section says. Four places had to be made exact to run (A41 to A44). The table of differences in 6.3 holds, with
@@ -230,10 +230,12 @@ build are the four the documents tell a builder to attend to: `actor_632` (its c
 and `isolation_456` (the data key, until the re-stamp). The tests that pin the held output and the three that play
 a drop or a discard pass unchanged.
 
-Two fail on today's code as well, and are not about the plan. `imports_514` finds the old model server named in
-eight lines of the branch, seven of them in documents (two in doc 72a's folder) and one in a tool's file.
-`row_keys_622` cannot run on this machine: the branch asks for the `cryptography` package and this Python lacks it,
-so what the documents say of that test is still read, not run. Both are put to the owner. `RUN.md` has the table.
+One fails on today's code as well, and is not about the plan. `imports_514` found the old model server named in
+eight lines of the branch, seven of them in documents (two in doc 72a's folder) and one in a tool's file. At the
+owner's word the seven document lines were reworded, and the test now fails on the tool's one line alone, which is
+the owner's to settle. `row_keys_622` could not run until the owner installed the `cryptography` package the
+branch asks for; it then passed on both copies, so A39's claim of it is run and not only read. `RUN.md` has the
+table.
 
 | | Where | What is off | The amendment |
 |---|---|---|---|
