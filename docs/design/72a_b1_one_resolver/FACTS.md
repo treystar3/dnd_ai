@@ -11,6 +11,7 @@ Made by `b1_facts.py` (its text is at the end of this file) from the tree it was
 | `engine/inventory.py` | 268 | `def take(bag: list[Item], name: str, count: int = 1) -> Item | None:` |
 | `engine/inventory.py` | 425 | `def pick_up(state, name: str, now: int) -> Item | None:` |
 | `engine/inventory.py` | 239 | `def interchangeable_lots(first: Item, other: Item) -> bool:` |
+| `engine/inventory.py` | 279 | `def alike(a: Item, b: Item) -> bool:` |
 | `engine/inventory.py` | 413 | `def ground_items(state, now: int) -> list[Item]:` |
 | `engine/inventory.py` | 188 | `def label(item: Item) -> str:` |
 | `engine/inventory.py` | 119 | `def is_good(name: str) -> str:` |
@@ -150,7 +151,7 @@ Steps by kind: give 22, use 8, show 5, sell 5, accept_quest 4, craft 4, steal 4,
 
 ## 8. The worked cases of doc 72a, run
 
-The third column is how each case was run, by a rule of this script: a line beginning "I ", "she " or "pick up " is taken as a whole typed line for which the reader named no thing. It is a choice, not a measurement of the reader.
+The third column is how each case was run, by a rule of this script: a line beginning "I ", "she ", "He " or "pick up " is taken as a whole typed line for which the reader named no thing. It is a choice, not a measurement of the reader.
 `Today` is `on_drop`'s order, less key items and less its trial branch (`_material_object`).
 
 | Held | Typed | Run as | Today (`on_drop`'s order) | `resolve` | |
@@ -189,6 +190,9 @@ The third column is how each case was run, by a rule of this script: a line begi
 | Dawnbreaker, Bane of Wyrms (a longsword) and a plain longsword in the pack | "the longsword" | a name the reader gave | pack: Dawnbreaker, Bane of Wyrms | pack: longsword | **differs** |
 | Dawnbreaker, Bane of Wyrms (a longsword) and a plain longsword in the pack | "the bane of wyrms" | a name the reader gave | pack: Dawnbreaker, Bane of Wyrms | pack: Dawnbreaker, Bane of Wyrms | same |
 | two stacks of torches in the pack | "a torch" | a name the reader gave | pack: torch | pack: torch | same |
+| two plain longswords in the pack | "the longsword" | a name the reader gave | pack: longsword | pack: longsword | same |
+| a pickaxe in hand | "picks up the stone" | a name the reader gave | nothing | nothing | same |
+| a pickaxe in hand | "He picks up the stone" | the whole line | nothing | nothing | same |
 | raw iron, then two stacks of raw bog iron, in the pack | "the iron" | a name the reader gave | pack: raw iron | pack: raw iron (tied with raw bog iron) | same |
 | a longsword in the pack | "the sword" | a name the reader gave | pack: longsword | pack: longsword | same |
 | a longsword in the pack | "I drop my sword" | the whole line | pack: longsword | nothing | **differs** |
@@ -203,6 +207,7 @@ The third column is how each case was run, by a rule of this script: a line begi
 Words of the typed lines above, as the rule reduces them:
 
 - "Dawnbreaker longsword" -> dawnbreaker, longsword
+- "He picks up the stone" -> he, stone
 - "I drop my sword" -> drop, sword
 - "I drop the axe" -> axe, drop
 - "I drop the torch by the door" -> by, door, drop, torch
@@ -217,6 +222,7 @@ Words of the typed lines above, as the rule reduces them:
 - "my clothes" -> clothe
 - "my old longsword" -> longsword, old
 - "pick up the stone" -> stone
+- "picks up the stone" -> stone
 - "quarterstaves" -> quarterstaf
 - "reliquaries" -> reliquary
 - "she leaves it" -> leaf, she
@@ -267,6 +273,8 @@ Eleven short words a player might type for a longer name, chosen by hand as prob
 | mail | scale mail | scale mail and 1 tied | scale mail |
 | shield | wooden shield | wooden shield and 1 tied | wooden shield and 1 tied |
 | armor | padded armor | padded armor and 3 tied | padded armor and 3 tied |
+
+The line "she leaves it", asked of a pack that holds silverleaf: as a name the reader gave, silverleaf; with `whole_words`, nothing.
 
 The rejected rule: reduce a word ending in "xe" by its last letter, so that "battleaxe" and "battleaxes" share a key. With it, 0 words differ from their plural, not 3. But "the axe", asked of a pack that holds a battleaxe, finds nothing; without the rule it finds battleaxe.
 
@@ -321,12 +329,12 @@ def stem(w, fired=None):
 
 def words(text):
     low = (text or "").lower().replace("_", " ").replace("-", " ")
-    return {stem(w) for w in re.findall(r"[a-z]+", low) if len(w) > 1 and w not in SMALL}
+    return {stem(w) for w in re.findall(r"[a-z]+", low) if len(w) > 1 and w not in SMALL and stem(w) not in SMALL}
 
 
 class Ref:
-    def __init__(self, store, id, name, extra="", n=1, thing=None):
-        self.store, self.id, self.name, self.extra, self.n, self.thing = store, id, name, extra, n, thing
+    def __init__(self, store, id, name, extra="", n=1, thing=None, slot=""):
+        self.store, self.id, self.name, self.extra, self.n, self.thing, self.slot = store, id, name, extra, n, thing, slot
 
 
 def item_ref(store, it):
@@ -335,7 +343,7 @@ def item_ref(store, it):
 
 def same_lot(a, b):
     return (a.store == b.store and isinstance(a.thing, Item) and isinstance(b.thing, Item)
-            and inv.interchangeable_lots(a.thing, b.thing))
+            and (inv.interchangeable_lots(a.thing, b.thing) or inv.alike(a.thing, b.thing)))
 
 
 def resolve(refs, phrase, whole_words=False):
@@ -358,7 +366,7 @@ def resolve(refs, phrase, whole_words=False):
 
 # ------------------------------------------------------------------ 1. signatures
 WANT = {
-    "engine/inventory.py": ["_stem", "find", "take", "pick_up", "interchangeable_lots", "ground_items", "label", "is_good", "make_good"],
+    "engine/inventory.py": ["_stem", "find", "take", "pick_up", "interchangeable_lots", "alike", "ground_items", "label", "is_good", "make_good"],
     "engine/objects.py": ["_words", "_own_words", "find", "here", "carried", "within_reach", "same_thing"],
     "engine/items.py": ["display_name", "base_of", "make_raw"],
     "engine/quests.py": ["plural"],
@@ -714,6 +722,10 @@ FIX = [
      [Item(uid="p1", base="longsword", name="Dawnbreaker", title="Bane of Wyrms", material="iron"), gear("longsword", "longsword", "p2")],
      "the bane of wyrms"),
     ("two stacks of torches in the pack", [], [good("torch", "p1"), good("torch", "p2")], "a torch"),
+    ("two plain longswords in the pack", [], [gear("longsword", "longsword", "p1"), gear("longsword", "longsword", "p2")],
+     "the longsword"),
+    ("a pickaxe in hand", [E("pickaxe")], [], "picks up the stone"),
+    ("a pickaxe in hand", [E("pickaxe")], [], "He picks up the stone"),
     ("raw iron, then two stacks of raw bog iron, in the pack", [],
      [Item(uid="p1", base="raw_material", name="raw iron", material="iron"),
       Item(uid="p2", base="raw_material", name="raw bog iron", material="bog_iron"),
@@ -730,8 +742,8 @@ FIX = [
     ("archmage's raiment and seer's cowl in the pack", [],
      [gear("archmage_raiment", "archmage's raiment", "p1"), gear("seers_cowl", "seer's cowl", "p2")], "the seer's cowl"),
 ]
-WHOLE = ("I ", "she ", "pick up ")        # lines where the reader is taken to have named no thing: the whole line is used
-P("The third column is how each case was run, by a rule of this script: a line beginning \"I \", \"she \" or \"pick up \" is "
+WHOLE = ("I ", "she ", "He ", "pick up ")        # lines where the reader is taken to have named no thing: the whole line is used
+P("The third column is how each case was run, by a rule of this script: a line beginning \"I \", \"she \", \"He \" or \"pick up \" is "
   "taken as a whole typed line for which the reader named no thing. It is a choice, not a measurement of the reader.")
 P("`Today` is `on_drop`'s order, less key items and less its trial branch (`_material_object`).")
 P("")
@@ -772,6 +784,11 @@ for w in ("sword", "bow", "axe", "helm", "hide", "wood", "leaf", "staff", "mail"
     b = resolve(refs, w, whole_words=True)
     P(f"| {w} | {old_find(w)} | {a[0].name if a[0] else None}{' and ' + str(len(a[1])) + ' tied' if a[1] else ''} | "
       f"{b[0].name if b[0] else None}{' and ' + str(len(b[1])) + ' tied' if b[1] else ''} |")
+P("")
+leaf = [item_ref("pack", good("silverleaf", "p1"))]
+loose, strict = resolve(leaf, "she leaves it")[0], resolve(leaf, "she leaves it", whole_words=True)[0]
+P(f"The line \"she leaves it\", asked of a pack that holds silverleaf: as a name the reader gave, "
+  f"{loose.name if loose else 'nothing'}; with `whole_words`, {strict.name if strict else 'nothing'}.")
 P("")
 one = [item_ref("pack", gear("battleaxe", "battleaxe", "p1"))]
 before = resolve(one, "the axe")[0]

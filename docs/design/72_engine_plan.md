@@ -127,8 +127,10 @@ Section 3 builds the first four. This table is the whole set.
 1. **No switch.** A build replaces what it changes in the same feature.
 2. **No wording changes unless listed.** A line a handler prints today is kept word for word. Appendix A lists the
    three new lines, for the owner to read first.
-3. **Every new function takes `actor`.** Its test plays a second character, in a scene of their own over the same
-   save, and checks the first is untouched.
+3. **Every new function takes the character's id, in a parameter named `actor_id`** (the pseudocode below writes
+   `actor`, and predates this). That name puts the function under `acting_character_630_test`, which fails any
+   function with such a parameter that reads the scene's own player. Its test stands a second character beside the
+   first with `simlib.stood_beside` and checks the first is untouched `[read: doc 72a, R1]`.
 4. **Tests first, each named by the fault it catches** (the tables in 3.2 to 3.6).
 5. **Rows change shape here** (they gain `of` and `facts`). The kept recordings compare rows whole, so they are
    re-stamped in the build that changes a row, and only after the builder has shown that nothing but the named
@@ -144,7 +146,8 @@ build could be checked and frozen while this plan still moves. It differs from t
 (what `stem` and `words` drop), in what counts as a thing's own name, in what `resolve` takes and returns
 (`whole_words`, true when the reader named no thing), and in the count the fence starts from (57). Each change came
 from running the rule against the game's own 190 item names, and doc 72a gives the case that showed it. Its lists,
-counts and worked cases are a script's output, not typed by hand.
+counts and worked cases are a script's output, not typed by hand. The comparison tool described below is not part
+of B1: doc 72a, section 5, says what it needs, and it is made in the first build that moves a handler (3.6).
 
 New module `engine/holding.py`. Nothing calls it yet, so no behaviour changes.
 
@@ -230,9 +233,8 @@ is ruled a fix or a fault before any handler calls `resolve`. Section 3.6 lists 
 fixture with the cases above, and for every item name and every typed `item` in `data/replay/interp_cases.yaml` (307
 cases, in which 72 steps name a thing) it asks the old finders and `resolve` and prints each pair that differs.
 
-**Tests, each named by the fault it catches.** "A second character" means a character in a scene of their own over
-the same save, as the existing two-character tests build one: `ws.player_of` answers only for the scene's own
-character today.
+**Tests, each named by the fault it catches.** "A second character" is one stood beside the scene's own with
+`simlib.stood_beside`, which puts a second record behind `ws.player_of` (doc 72a, section 6).
 
 | Test | The fault it catches |
 |---|---|
@@ -793,7 +795,7 @@ finder_census_test                            # commitment 2
     count = call sites, outside engine/holding.py and outside tools/, of:
             inv.find( inventory.find( inv.take( inventory.take( inv.pick_up( equipment.find( objects.find(
             .find_key( .carried_named( .ware_asked(
-    assert count <= CENSUS                    # 57 when B1 lands (doc 72a, section 7, which is the rule the test
+    assert count == CENSUS                    # 57 when B1 lands (doc 72a, section 7, which is the rule the test
                                               # counts by); lowered by each kind that is moved
 
 thing_writes_test                             # commitment 3: the two functions of tools/purity.py in 3.4
@@ -910,7 +912,7 @@ commission. `talk` last, as a design of its own.
 | Unknown | The check | Needs |
 |---|---|---|
 | Whether the suite passes on the trial branch | Run it, with the stand-in model | The owner's word. Asked on 2026-12-03; the answer was "not yet". |
-| Which thing a line picks, old finders against `resolve` | The tool of 3.2 | Nothing but the build of B1 |
+| Which thing a line picks in real play, old finders against `resolve` | The comparison tool (doc 72a, section 5). On the game's own item names it is measured already (doc 72a, FACTS) | The first build that moves a handler |
 | Where the startup check wants a new kind of row declared | Add `stored` and run it | The build of B3 |
 | What the 45 do in play, kind by kind | The recordings of stage 1 | Nothing |
 | Whether a moved handler is smaller and plainer | B5 itself, or a rehearsal of it in a throwaway copy | The owner's word: this session changes no code |

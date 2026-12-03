@@ -4,7 +4,7 @@
 and frozen while the rest of the plan still moves. Where it differs from doc 72, section 3.2, this stands.
 
 **Status.** A proposal, written on 2026-12-03 at the owner's word ("Yes, B1 first"). Nothing in it is approved or
-built. It changes no code. Section 10 says what has checked it.
+built. It changes no code. `72a_b1_one_resolver/CHECKS.md` records what has checked it, and its amendments.
 
 **How its facts were made.** Every list, count and worked case here comes from one read-only script, and its whole
 output is `72a_b1_one_resolver/FACTS.md`, with the script's text at its end. Nothing in those tables is typed by hand.
@@ -15,10 +15,10 @@ output is `72a_b1_one_resolver/FACTS.md`, with the script's text at its end. Not
 
 ### 0.1 The build on one page
 
-1. **It adds one module, `engine/holding.py`,** with six small functions, two of them one line long, and two
-   records: a way to reduce a word, a list of what a character holds or can reach, and a rule that picks the thing a
-   phrase means.
-2. **It adds one read-only tool and two test files.**
+1. **It adds one module, `engine/holding.py`,** with six small functions, two of them a single expression each, and
+   two records: a way to reduce a word, a list of what a character holds or can reach, and a rule that picks the
+   thing a phrase means.
+2. **It adds two test files.**
 3. **It edits no existing file, and nothing in the game calls it.** A player sees no difference.
 4. **Why build what nothing calls.** Today eight functions look a name up among things held, lying or for sale, at
    57 places `[measured: FACTS 2]`, and under them a word is matched in several ways that disagree (section 1). The
@@ -30,13 +30,14 @@ output is `72a_b1_one_resolver/FACTS.md`, with the script's text at its end. Not
 - It is not any one language. Indented lines belong to the line above them.
 - `# today:` names an existing function. A builder calls it and does not write a second one.
 - `NEW` marks what does not exist yet.
-- `ws` is the scene object every handler has. `actor` is the acting character's id, `ws.acting` today.
+- `ws` is the scene object every handler has. `actor_id` is the acting character's id, `ws.acting` today.
 
 ### 0.3 How claims are marked
 
 - `[measured: FACTS n]` made by the script; section n of `FACTS.md`.
 - `[checked]` read by me in the trial branch, `codex/trial-62`, on 2026-12-03.
 - `[read: FC_B1]`, `[read: FC_B1b]` found by the fact check of that name. Its report is beside this file.
+- `[read: R1]` found by the fresh build reader. Its report is `R1_build_reader.md`, beside this file.
 - `[owner]` the owner's words or decision. `[mine]` my judgment.
 
 ---
@@ -74,18 +75,19 @@ finds nothing and "raw ashes" picks raw copper.
 | File | What |
 |---|---|
 | `engine/holding.py` | `SMALL`, `stem`, `words`, `Ref`, `Found`, `reach`, `item_ref`, `same_lot`, `resolve` (section 3) |
-| `tools/resolve_compare.py` | The comparison tool (section 5). Read-only |
 | a test file in `tools/sim` for the rule | The tests of section 6 |
 | a test file in `tools/sim` for the fence | The count of section 7 |
+
+Test files are named as the project names them: a name, the feature's number, `_test.py`.
 
 **Existing files changed: none.**
 
 **Existing functions it calls `[measured: FACTS 1]`.** `inventory._stem`, `inventory.ground_items`,
-`inventory.interchangeable_lots`, `items.base_of`, `objects.carried`, `objects.here`, `ws.player_of`, `ws.can_store`,
-the `ws.minutes` property, `ws.store.load_place`. FACTS 1 gives the file, line and signature of each. All are reads
-but one: `ws.can_store` can drop a run-out item box from memory (3.1).
+`inventory.interchangeable_lots`, `inventory.alike`, `items.base_of`, `objects.carried`, `objects.here`,
+`ws.player_of`, the `ws.minutes` property, `ws.store.load_place`. FACTS 1 gives the file, line and signature of each.
+All are reads.
 
-**Who calls the new functions.** The tests and the tool. No handler, no model call, no save.
+**Who calls the new functions.** The tests. No handler, no model call, no save.
 
 **Who reads what it writes.** It writes nothing: no row, no save, no file.
 
@@ -94,18 +96,19 @@ game files and so read every file under `engine/`. Three matter for how `holding
 
 - `owned_state_633_test` fails on a module-level name that is written after import. So `SMALL` is a constant, and the
   module keeps no cache.
-- `acting_character_630_test` is the fence on code that should ask for a character and reads the one player
-  instead `[read: FC_B1]`. The new code reads a character only through `ws.player_of(actor)`. (`actor_632_test`
-  counts `self.player`, but only under `scenes/` and `services/`, so it does not see this file.)
+- `acting_character_630_test` looks at every function that has a parameter named `actor_id`, `char_id` or
+  `character_id`, and fails if it reads the scene's player, its place or its acting id `[checked]`. So `reach` names
+  its parameter `actor_id`, which puts it under that fence, and reads a character only through
+  `ws.player_of(actor_id)` `[read: R1]`. (`actor_632_test` counts `self.player`, but only under `scenes/` and
+  `services/`, so it does not see this file.)
 - `line_patterns_648_test` counts every search of a pattern or a word over the typed line, file by file, and a count
-  may only fall `[checked: the test's own header]`. `words` is such a search once a handler hands it the line. In B1
+  may only fall `[checked]`, in the test's own header. `words` is such a search once a handler hands it the line. In B1
   nothing does, so I expect no count to move; the builder runs this test to confirm it. The first kind moved onto the
   rule will move counts, which that test allows only beside a line in its `RAISED` table. That is a matter for that
   build (doc 72, 3.5).
 
 Others the fact check named that any new game file must pass `[read: FC_B1]`: `determinism_439_test` (no unseeded
-chance), `channel_580_test` (game code does not print), `imports_514_test`, `built_check_775_test`. The tool is read
-by the tests that take the tools in as well: `audit_log_test`, `updates_test`, `turn_context_631_test`.
+chance), `channel_580_test` (game code does not print), `imports_514_test`, `built_check_775_test`.
 
 ---
 
@@ -127,42 +130,46 @@ stem(w) -> str                                # the key a word is matched by. Ne
 
 words(text) -> set of str                     # the one way a name or a phrase is reduced
     low = lower(text) with "_" and "-" turned to spaces
-    return { stem(w) for w in every run of the letters a to z in low  if len(w) > 1 and w not in SMALL }
+    return { stem(w) for w in every run of the letters a to z in low
+             if len(w) > 1 and w not in SMALL and stem(w) not in SMALL }
 
-Ref                                           # one thing a character holds or can reach
-    store    "hand" | "pack" | "worn" | "key" | "box" | "ground" | "lying"
+Ref                                           # one thing a character holds or can reach. A frozen record.
+    store    "hand" | "pack" | "worn" | "key" | "ground" | "lying"
     id       the thing's own id in that store: Item.uid, KeyItem.id, or Entity.ref
     name     its own name: an item's `name`, without its title or a count; a key item's or a loose thing's `name`
     extra    other words it answers to (an item's title, good, material and base name), or ""
     n        how many: an item's quantity; 1 for anything else
-    thing    the record itself, as loaded
+    thing    the record as it was loaded when `reach` ran. For reading: see 3.1
+    slot     for a worn thing, the slot it is worn in; else ""
 
-Found                                         # what resolve returns
+Found                                         # what resolve returns. A frozen record.
     ref      the Ref meant, or none
     also     the other Refs that ranked exactly the same, in the order listed, less other lots of the same thing
 
-reach(ws, actor, among) -> list of Ref        # in the order of `among`. Reads only.
-    player = ws.player_of(actor);  c = player.character
+reach(ws, actor_id, among) -> list of Ref     # in the order of `among`. Reads only.
+    player = ws.player_of(actor_id);  c = player.character
     out = []
     for store in among:
-        if store is not one of the seven names above: raise          # a store nobody defined is a fault
-        if store == "hand":   out += [ Ref("hand", e.ref, e.name, "", 1, e)  for e in objects.carried(ws.store, actor) ]
-        if store == "pack":   out += [ item_ref("pack", it)  for it in c.inventory ]
-        if store == "worn":   out += [ item_ref("worn", it)  for it in c.equipment.values() ]
-        if store == "key":    out += [ Ref("key", k.id, k.name, "", 1, k)  for k in c.key_items ]
-        if store == "box":    out += [ item_ref("box", it)  for it in (player.stash if ws.can_store() else []) ]
-        if store == "ground": out += [ item_ref("ground", it)
+        if store is not one of the six names above: raise ValueError  # a store nobody defined is a fault
+        if store == "hand":   out += [ Ref("hand", e.ref, e.name, "", 1, e, "")
+                                       for e in objects.carried(ws.store, actor_id) ]
+        if store == "pack":   out += [ item_ref("pack", it, "")  for it in c.inventory ]
+        if store == "worn":   out += [ item_ref("worn", it, slot)  for slot, it in c.equipment.items() ]
+        if store == "key":    out += [ Ref("key", k.id, k.name, "", 1, k, "")  for k in c.key_items ]
+        if store == "ground": out += [ item_ref("ground", it, "")
                                        for it in inventory.ground_items(ws.store.load_place(player.location), ws.minutes) ]
-        if store == "lying":  out += [ Ref("lying", e.ref, e.name, "", 1, e)
+        if store == "lying":  out += [ Ref("lying", e.ref, e.name, "", 1, e, "")
                                        for e in objects.here(ws.store, player.location, ws.minutes) ]
     return out
-item_ref(store, it) = Ref(store, it.uid, it.name,
-                          it.title + " " + it.good + " " + it.material + " " + items.base_of(it).name,
-                          it.quantity, it)
+item_ref(store, it, slot) = Ref(store, it.uid, it.name,
+                                it.title + " " + it.good + " " + it.material + " " + items.base_of(it).name,
+                                it.quantity, it, slot)
                                               # the texts inventory.find reads today; it reads name and title as one
 same_lot(a, b) = a.store == b.store and both hold an Item
-                 and inventory.interchangeable_lots(a.thing, b.thing)
-                                              # today: the test inventory.find(unambiguous=True) uses
+                 and (inventory.interchangeable_lots(a.thing, b.thing) or inventory.alike(a.thing, b.thing))
+                                              # today: two stacks one can stand for the other (the test
+                                              # inventory.find(unambiguous=True) uses), or two pieces of gear
+                                              # the same in all but their id
 
 resolve(refs, phrase, whole_words=false) -> Found
     asked = words(phrase)
@@ -176,7 +183,7 @@ resolve(refs, phrase, whole_words=false) -> Found
         full = own is not empty and own <= asked        # the phrase says every word of the thing's name
         rank = (1 if full else 0,  size(own) if full else 0,  size(shared))
         if best_rank is none or rank > best_rank:   best_ref = r;  best_rank = rank;  also = []
-        else if rank == best_rank and r is not same_lot with best_ref or with anything already in also:
+        else if rank == best_rank and neither best_ref nor anything already in also is same_lot with r:
                                                     also.append(r)      # the earlier one keeps the place
     return Found(best_ref, also)
 ```
@@ -187,7 +194,10 @@ resolve(refs, phrase, whole_words=false) -> Found
 because a handler hands the whole typed line over when the reader named no thing. "leave" is added because the rule
 below turns "leave" into the same key as "leaf". A word of one letter is dropped as well. It is what a possessive
 leaves behind ("seer's" gives seer and s), and with it kept, "the seer's cowl" picked an archmage's raiment from a
-pack that held no cowl `[read: FC_B1]`; with it dropped it finds nothing `[measured: FACTS 8]`.
+pack that held no cowl `[read: FC_B1]`; with it dropped it finds nothing `[measured: FACTS 8]`. And a word is dropped
+when its key is one of the small words, so that "picks" goes as "pick" does: without that, "picks up the stone"
+found a pickaxe through the word inside a word `[read: R1; measured: FACTS 8]`. "leaves" is not dropped by it: its
+key is "leaf", and the small word is "leave".
 
 **`stem`: three rules over today's one, each for names the game has `[measured: FACTS 4]`.** Of the 230 different
 words in the game's item names (leaving out small words and words under three letters), 11 reduce to a different
@@ -212,7 +222,7 @@ word; with `whole_words` it finds nothing `[measured: FACTS 8]`.
 It has a cost, also measured `[measured: FACTS 8, 10]`. With `whole_words`, a short word that is only the end of a
 longer name finds nothing: "I drop my sword" finds a longsword today and nothing under it, and the same holds for
 "bow", "axe", "wood" and "leaf". The cost is paid only when the reader names no thing: handed "sword" as a name,
-the rule finds the longsword.
+the rule finds the longsword in a pack whose only sword it is.
 
 **B1 builds both ways of matching and chooses neither for the game.** Which one a handler passes when the reader
 names nothing is decided when the first handler moves (section 9, item 3).
@@ -227,14 +237,23 @@ longsword" picks the plain one `[measured: FACTS 8]`.
 **`also`.** When two things rank the same, the first is returned and the rest are named in `also`. Nothing reads it
 in this build. It is there so that a later build can ask the player which was meant without a second rule. Two
 stacks of the same thing are not a tie: they are left out by the same test `inventory.find(unambiguous=True)` uses
-today.
+today. Nor are two pieces of gear that differ in nothing but their id (`inventory.alike`): nobody could say which
+was meant `[read: R1; measured: FACTS 8]`.
 
-**`reach` saves nothing, and reads through the actor.** It loads the place afresh for the ground, and
-`inventory.ground_items` drops what has lain too long from that loaded copy only `[checked]`. One call in it is not
-a pure read: `ws.can_store`, asked whether an item box is here, drops a summoned box whose time has run out from the
-scene's memory, as it does wherever it is called today `[read: FC_B1]`. That call takes no actor; it answers for
-the scene's own character, which is also the only one `ws.player_of` answers for today (it raises for any other id)
-`[checked]`.
+**`reach` only reads, and reads through the character named.** It loads the place afresh for the ground, and
+`inventory.ground_items` drops what has lain too long from that loaded copy only `[checked]`. `ws.player_of` answers
+for the scene's own character and raises `ValueError` for any other id today `[checked]`; a test stands a second
+character behind it with `simlib.stood_beside` (section 6).
+
+**The item box is not listed in this build.** Whether a box is here is asked today through `ws.can_store`, which
+takes no character: it reads the scene's own player, and it drops a summoned box whose time has run out from memory
+`[read: FC_B1, R1]`. Listing the box for a named character needs that function to take one, which is an edit to
+existing code. It lands with the `store` kind (doc 72, 3.7), where the box is first needed.
+
+**`Ref.thing` is for reading.** For the pack, worn things and key items it is the live record. For the ground and
+for loose things it is a copy made when `reach` ran, and a rollback replaces the character's record whole
+`[read: R1]`. So a later move acts on the store and the id and looks the thing up again (doc 72, 3.4), and never
+changes `Ref.thing`.
 
 **Loose things are listed as the handler reads them.** `take_object` reads `objects.here`, and so does `reach`. The
 reader's own list (`targets.targets_for`) reads them through `objects.within_reach`, which hides some
@@ -249,8 +268,8 @@ reader's own list (`targets.targets_for`) reads them through `objects.within_rea
 
 Every row was run by the script: the left answer through today's code in the order `on_drop` uses it (a thing in
 hand named in full, then the pack, then a thing in hand loosely; key items and its trial branch left out), the right
-through the rule above `[measured: FACTS 8]`. FACTS 8 has every row, 44 of them. These are the fourteen that differ,
-and four that show a limit.
+through the rule above `[measured: FACTS 8]`. FACTS 8 has every row, 47 of them. These are the fourteen that differ,
+one that shows a limit, and three where nothing changes.
 
 "Run as" is my choice of how to run the case, not a measurement of the reader: "a name" means the phrase was
 handed over as the name the reader gave; "the whole line" means the reader is taken to have named nothing.
@@ -278,34 +297,35 @@ handed over as the name the reader gave; "the whole line" means the reader is ta
 
 The kept reading cases (`data/replay/interp_cases.yaml`) name a thing in 72 steps, 35 different phrases. Asked of
 the one big pack, the two give the same answer every time `[measured: FACTS 7]`. "The same" includes equally wrong:
-that pack lacks much of what those cases name (a key item, a quest's title, a room, a spell), so both find nothing
+that pack lacks much of what those cases name (a key item, a quest's title, a room, an ability), so both find nothing
 for 12 of the steps and both pick a wrong thing for some others. It says the rule does not disturb what the two
 already agree on, and no more.
 
 **Each "differs" is a change a player would see once a handler uses the rule.** None is taken on my word. I think
 eleven of the fourteen are plain fixes, "the leaves" for silverleaf could be ruled either way, and the two whole
 lines that name a thing by the end of its name are losses. They are the owner's to rule before the first handler
-moves (doc 72, section 9, item 6), and B1 itself changes none of them.
+moves (doc 72, section 9, item 6), and B1 itself changes none of them. When the five places that use
+`inventory.find(unambiguous=True)` move, the rank will also settle some ties they refuse today; that is one more
+difference to rule then `[read: R1]`.
 
 ---
 
-## 5. The comparison tool
+## 5. The comparison tool is not part of B1
 
-`tools/resolve_compare.py` (NEW), read-only. It is the script of this document grown to read real play.
+The first text of this document put a tool here, `tools/resolve_compare.py`, to run the rule beside today's finders
+on real play. The fresh reader could not build it from the text, and was right `[read: R1]`. It needs three things
+that belong to the first build that moves a handler (doc 72, 3.6), not to this one:
 
-```
-for each kept recording, and each save handed to it:
-    build the character as it stood                         # its hand, pack, worn things, key items, box, ground
-    for each thing typed in that recording, and each name the character held:
-        old = what today's finders pick, in the order the step's own handler asks them
-        new = holding.resolve(holding.reach(ws, actor, <the stores that handler reads>), phrase,
-                              whole_words = the reader named no thing)
-        if old != new: print the recording, the turn, what was held, what was typed, old, new, and new's `also`
-print the counts: same, different, and how many times `also` was not empty (two stacks of one thing are no tie)
-```
+- **The play to read.** The tree keeps three recordings (`data/replay/sessions`: `stub_short`, `stub_party`,
+  `stub_fight`). To stand at a turn of one, it must be replayed (`tools/rerun.py`), and a replay writes a scratch
+  save. So the tool is not read-only, and it needs a place in the replay to look from.
+- **A table from each kind of action to the stores its handler reads and the order it asks today's finders in.**
+  Only `drop`'s is written down (FACTS 8). Each kind's is made when that kind is moved.
+- **What counts as typed.** The reader's `item` for a step, or the whole line when it gave none.
 
-What it adds to the script's rehearsal: real packs with real gear names; things in hand and lying loose, matched
-today by `objects.find`; key items, matched today by `find_key`. Its list of differences is what the owner rules on.
+What B1 has in its place: the script's rehearsal on every name the game has (section 1, section 4), kept as tests
+that run with the suite (section 6). What it lacks until the tool exists: real packs with real gear names, things in
+hand and lying loose, and key items.
 
 ---
 
@@ -313,37 +333,38 @@ today by `objects.find`; key items, matched today by `find_key`. Its list of dif
 
 **How they are set up.** `simlib.campaign(...)` gives a scene and its store, as `acting_character_630_test` does
 `[checked]`. `resolve` and `words` need no scene: they take plain records. The save's digest is
-`storage/statehash.py digest(store)`. An item box is here when the place has storage, at a guild whose perks give
-storage, or when the player record's `field["box"]` holds a time not yet reached `[checked]`.
+`storage/statehash.py digest(store)`. A second character is stood beside the scene's own with
+`simlib.stood_beside(ws, "another", location=...)`, which puts a copy of the player's record behind `ws.player_of`
+under that id, and is taken away with `del ws.player_of`, as `acting_character_630_test` does `[checked]`. The
+plural of a name, for the second row, is the game's plural (`quests.plural`) of the part before " of "; a name that
+already ends in "s" is left out, which leaves 173 of the 190 `[measured: FACTS 5]`.
 
 | Test | The fault it catches |
 |---|---|
 | Every good, base item and raw material the game has, in one pack: each name typed as itself picks that item | A name that picks another thing (today: "torc", "raw iron") |
 | The same pack: each name typed as its plural, by `quests.plural`, picks that item | A plural that is not found, or finds another thing (today: eight of 173). It also fails the day a new name breaks a `stem` rule, such as one ending in "ie" |
 | Each word of those names and its plural reduce to the same key, but for a list of exceptions kept in the test (three today), which may only shrink | Two word rules that disagree |
-| `words("leave")` is empty and `words("leaves")` is the key of "leaf" | A small word dropped after it is reduced, not before |
+| `words("leave")` is empty, `words("leaves")` is the key of "leaf", and `words("picks")` is empty | A small word's other forms let through, or a word that only shares a key with one dropped |
 | The fuller name wins when both are said ("the rope ladder", a rope ladder and a rope) | The pack's rope taken for the rope ladder |
 | A phrase that says a shorter name whole does not pick the longer ("the rope"; "the longsword" with an iron longsword listed first) | The reverse of it |
 | A titled item: "Dawnbreaker longsword" picks it over a plain longsword, and "the longsword" picks the plain one | A title counted as part of the name |
 | "my old longsword" picks an iron longsword that is the only sword held | A thing no longer found through its base name |
 | Of two things neither named in full, the one that shares more words wins | The third step of the rank lost |
-| "pick up the stone" does not match a pickaxe | A verb in the typed line read as part of a name |
+| "pick up the stone" and "picks up the stone" do not match a pickaxe | A verb in the typed line read as part of a name |
 | "axe" finds a battleaxe and "bow" a crossbow; a word of two letters inside a name finds nothing; "I look around" finds nothing in a pack that holds raw iron | The floor on a word inside a word set too high, too low, or left out |
 | "the seer's cowl" finds nothing in a pack that holds an archmage's raiment and traveler's clothes | A possessive's "s" counted as a word |
 | With `whole_words`: "she leaves it" finds nothing in a pack that holds silverleaf; "I drop the torch by the door" finds the torch | A whole line matched by a part of one of its words |
 | Two different things that rank the same: the first listed is returned and the other is in `also` | A tie settled silently, or by something other than the order |
-| Two stacks of the same thing: the first is returned and `also` is empty | The same thing reported as a tie with itself |
+| Two stacks of the same thing, and two plain longswords: the first is returned and `also` is empty | The same thing reported as a tie with itself |
 | One thing, then two stacks of another that ties with it: `also` names the other thing once | A stack listed twice in a tie (found by the second check) |
 | A name typed with a hyphen or an underscore ("wolf-hide") finds raw wolf hide | A joined word read as one word |
 | "sword" finds a longsword as a name the reader gave, and finds nothing with `whole_words` | The two ways of matching confused |
 | A phrase that shares no word with anything, an empty phrase, and a phrase of small words only: `ref` is none and `also` is empty | Something picked for a line that names nothing held |
-| `reach` lists each store asked for, in the order asked, and no other; each Ref carries the store, the thing's own id, its count and the record | A store read that the handler never reads; a Ref a later move could not act on |
-| `reach` with a store name that is not one of the seven raises | A misspelt store read as an empty one |
-| `reach` with the item box when no box is here: nothing is listed for it | A thing found in a box the character cannot open |
-| `reach` saves nothing: the save's digest is equal before and after. (It cannot see the run-out box that `ws.can_store` drops from memory, 3.1) | A list that tidies the save as it reads |
-| `reach` for an id that is not the scene's own character raises, as `ws.player_of` does | The one player read without asking who acts |
-
-A test with a true second character waits on a scene that can answer for more than its own.
+| `reach` lists each store asked for, in the order asked, and no other; each Ref carries the store, the thing's own id, its count and the record, and a worn thing its slot | A store read that the handler never reads; a Ref a later move could not act on |
+| `reach` with a store name that is not one of the six raises `ValueError` | A misspelt store read as an empty one |
+| `reach` changes nothing: the save's digest, and the player's record dumped whole (`ws.player.model_dump()`), are equal before and after | A list that tidies as it reads, in the save or in memory |
+| `reach` for a second character stood beside the first, with its own pack and standing elsewhere: it lists that character's things and what lies where that character stands, and none of the first's | State read from the one player |
+| `reach` for an id the scene holds no character for raises `ValueError`, as `ws.player_of` does | A character invented for an unknown id |
 
 ---
 
@@ -358,8 +379,12 @@ finder_census_test  (NEW)
             find, take or pick_up of engine/inventory.py, find of engine/equipment.py, find of engine/objects.py,
                 under whatever name the file imports the module,
             and of any method named find_key, carried_named or ware_asked
-    assert count <= CENSUS                    # 57 when B1 lands. Lowered, in the test, by each kind that is moved.
+    assert count == CENSUS                    # 57 when B1 lands. Lowered, in the test, by each kind that is moved.
 ```
+
+The count is held equal, not only capped, as the project's other counts are ("a count that fell is lowered here",
+`acting_character_630_test`) `[read: R1]`: it fails when a call is added, and when one goes and the number is not
+lowered, so a new call cannot hide in the room an old one left.
 
 The count today is 57, in 13 files; 38 of them are in `scenes/inventory_actions.py` `[measured: FACTS 2]`. FACTS 2
 lists every one by file and line, and the script at its end is the rule the test counts by. What a store module
@@ -371,10 +396,12 @@ import find`) would not be seen; no file does that today `[read: FC_B1b]`. B1 do
 ## 8. What B1 does not do
 
 - **It moves no handler.** `drop`, `pick_up`, `store` and the rest still call today's finders.
+- **It has no comparison tool, and does not list the item box** (section 5; 3.1).
 - **It does not end the use of the whole typed line.** When the reader names no thing, a handler still hands the
   line over, and a line's stray words can still name the wrong thing: "I set down the lamp" picks raw griffon down,
   today and under the rule `[measured: FACTS 8]`. The cure is that the reader names the thing, or picks it from the
   list `reach` makes. That needs the model measured, so it is a later build.
+- **A worn thing's Ref carries its slot, and nothing uses it yet.**
 - **It does not read a loose thing's description.** `objects.find` counts words of a thing's description at a third
   of a name word; the rule reads names only. A thing found today only by its description will not be found.
 - **Three plurals are found only as a part of a word:** handaxes, battleaxes, greataxes `[measured: FACTS 4]`. So
@@ -393,14 +420,19 @@ import find`) would not be seen; no file does that today `[read: FC_B1b]`. B1 do
 ## 9. Yours to decide
 
 1. **Is B1 built?** It changes nothing a player sees, so it needs none of the rulings below first.
-2. **Before the first handler uses the rule:** each "differs" of section 4, and the tool's full list when it exists,
+2. **Before the first handler uses the rule:** each "differs" of section 4, and the comparison tool's list once the
+   first move build has made it,
    ruled a fix or a fault. I think eleven of the fourteen here are plain fixes and one ("the leaves") could go either
    way. The other two are what `whole_words` gives up, and they are the next item.
 3. **How a whole typed line is matched, when the reader names no thing.** Strictly, a part of a word never names a
    thing, and "I drop my sword" finds no longsword: the player is told they carry no such thing. Loosely, it does,
    and "she leaves it" drops the silverleaf. A wrong act is worse than a refusal, so I lean to strict. But I do not
-   know how often the reader names nothing, and that number should decide; the tool can count it from kept play.
-4. **A word rule of this kind, at all.** Your rule is that no word list or pattern decides meaning. `resolve` does not
+   know how often the reader names nothing, and that number should decide; the comparison tool can count it from
+   kept play.
+4. **Two cuts I made after the fresh reader, which you can reverse.** The comparison tool is out of B1 (section 5),
+   and the item box is out of `reach` until the `store` kind (3.1). Both make B1 smaller and keep it from editing
+   any existing file.
+5. **A word rule of this kind, at all.** Your rule is that no word list or pattern decides meaning. `resolve` does not
    decide what the player wants to do; it decides which held thing a name names, as eight functions do today. But it
    is still a word rule, and its use on the whole typed line is the weakest part of it. I would keep it as the one
    place such matching lives, and take the whole-line use away when the reader can name or pick the thing.
@@ -413,11 +445,12 @@ import find`) would not be seen; no file does that today `[read: FC_B1b]`. B1 do
 - **The rule was run, not only reasoned.** The script holds `stem`, `words` and `resolve` typed out from section 3 and
   runs them beside today's functions. It is a rehearsal outside the tree, not the build: it never touches a save, a
   scene or `reach`.
-- **The rehearsal changed the design six times.** The "-ies" and "-ff" rules, `whole_words`, the one-letter word,
+- **Measuring changed the design six times before the freeze, and four more after the fresh reader.**
+  The "-ies" and "-ff" rules, `whole_words`, the one-letter word,
   the title kept out of the name, and stacks kept out of `also` each came from a case the script or the fact check
   showed and my reasoning had missed. One rule I added (for "axe") the script showed to be wrong, and it is out
   `[measured: FACTS 10]`.
-  More such cases may exist in real packs, which only the tool of section 5 will show.
+  The four after the reader: a small word's other forms, identical gear, the box, and the parameter's name. More such
+  cases may exist in real packs, which only the comparison tool will show.
 - **`reach` has been read against the code and not run.**
-- **The checks are recorded in `CHECKS.md`, beside this file,** so that this text is not edited to record them. This
-  is the text that follows the second check's corrections.
+- **The checks are recorded in `CHECKS.md`, beside this file,** so that this text is not edited to record them.
