@@ -17,6 +17,7 @@ both on text not edited since. After that the text is frozen, and changes are nu
 | `FC_C` | The corrected text: every changed line, the pseudocode read as code, and whether each earlier finding is answered | The same | 34 | 9 | 0 | 2 |
 | `FC_D` | The text amended after the build readers: every changed line, the pseudocode read as code, and whether each of the readers' points is answered | The same | 37 | 9 | 0 | 1 |
 | `FC_E` | Section 4 as changed after `R_B2B3` (about forty lines) | The same | 23 | 4 | 2 (one false sentence, in two places) | 0 |
+| `FC_F` | The ten lines corrected after `FC_E` | The same | 10 | 2 | 1, in this file and not in the document | 0 |
 
 ## What each found wrong, and what was done
 
@@ -72,6 +73,7 @@ Both read the text `FC_C` passed (sha256 `eace219d...`), blind to this file and 
 | `R_B4B5`, the same | B5 | Buildable with small fixes | None |
 | `R_B2B3`, the same text | B2 | Buildable with small fixes | None |
 | `R_B2B3`, the same | B3 | Buildable with small fixes | 1: the mover's four lines were put in `told.yaml`, where an existing test demands three lines for every kind |
+| `R_B3`, on the text `FC_F` passed (sha256 `47c4b8f5...`) | B3 | Buildable with small fixes | None |
 
 So at that text B2 and B3 met the bar and B4 and B5 did not, each by one row of a tests table.
 
@@ -131,7 +133,7 @@ A1 to A9 were applied with the readers' points. These are `FC_D`'s near-misses. 
 | A21 | 6.5, first row | "Played before and after": today's code is deleted in the same build | The expected stores and words are recorded from today's code before the edit and asserted after |
 | A22 | 6.3, row 14 | "The marked thing is in hand" is not sure: a trial path can mark a thing lying here. Today, with no pack match and a key item of a like name, the key-item refusal is said; otherwise nothing is said. After, nothing is said either way | Reword the row so |
 | A23 | 6.3 | "When the passage cannot be written the page reads as it does today" holds for a pack drop. For a thing in hand set down, today the stand-in makes a line from its row; after, the page shows "Left lying here: <name>." and then a plain line | Name it as a difference |
-| A24 | 4.3 | The exact path also refuses a good that is no longer in the data, and gear whose quantity is not one. Today's default path drops both; the mover would raise | Name them. Whether they are faults or are dropped as today is the owner's (R_B4B5's question 5) |
+| A24 | 4.3 | The exact path also refuses a good that is no longer in the data, and gear whose quantity is not one. Today's default path drops such gear whole and fails outright on such a good (so R_B4B5's "drops both" was wrong for the good; FACTS 1 runs both); the mover would raise for both | Applied in section 4.3. Whether the gear case is a fault is the owner's |
 | A25 | 6.5 | No row pins: more asked than held; gear asked for with a count above one; "I drop my sword" once the whole-line question is ruled | Add the three rows |
 | A26 | 5, `earlier` | `ws.line_ops` also holds the world's own operations, under the same actor, and is emptied at every input, commands included | `earlier` reads only the player's own steps: operations whose kind begins "action:" |
 | A27 | 5 | In B5 the parts of `bind` that read the line's earlier moves cannot fire in play: `drop` credits the ground and loose things, and `drop` and `discard` bind among hand, pack and key | **I recommend** `earlier` and the handed-on rule land with `pick_up`, the first kind that can use them, and B4 is `bind` by name and the handler's shape. The owner's to confirm (R_B4B5's question 4) |
@@ -172,17 +174,49 @@ at:
 | A29 | 3.4, row 3 | The row with a `waited` entry does not say how to get one | A later step calls `ws.flush()` inside its own operation, with nothing said before it, and then narrates |
 | A30 | 3.4 | No row pins a single action whose narration is told at once: a result line said after it comes after it | Add the row |
 | A31 | 3.2, the readers | In `engine/outcome_prose.py` the second place builds a new dict from the row | The condition tests the row, not the dict built from it |
+| A32 | 4.1, `PAIRS` | "{what} for all": the branch for a loose good taken into the pack never asks for a line, so a line written on that row would pass the startup check and never be shown `[FC_F]` | That pair passes no fact, and its line must be "" |
+| A33 | 4.3 | "The exact path refuses" a lot whose good is gone: `take_lots` can fail on such a lot before the exact take, where it asks whether another lot is like it `[FC_F]` | Say that the move fails on such a lot, wherever it is first asked |
+| A34 | 4.5, the `save` row | The test as described cannot fail: with one character in the save, a plain save writes the same row `[R_B3]` | Stand a second character beside the first (`simlib.stood_beside`), give it a saved row of its own, and move a thing into its pack: its row changes and the first character's does not |
+| A35 | 4.1, `holding.problems` | It does not catch a pair of `PAIRS` with no row in the file, or a pair given twice | Add both faults |
+| A36 | 4, header | `move` reads `ref.owner` and `ref.place`. Doc 72a's own text has a `Ref` without them; they come from its amendment A21 and from section 2 here | If B1 was built without them, B3 adds `owner` and `place` to `Ref` as section 2 gives them, and makes `same_lot` compare them |
+| A37 | 4.2, `take_lots` | A lot with a quantity below one among the others makes the exact take refuse after earlier lots were taken; and a count below one gives nothing, which reads as "gone" | Leave lots with a quantity below one out of `others`; a count below one raises `ValueError` |
+| A38 | 2, `Transfer` | Its fields are tuples and the pseudocode passes lists | They are made tuples when the `Transfer` is built |
+| A39 | 4.1 | How the file is loaded is not said | Through `core/yamlio.safe_load` at import, as `engine/told.py` loads its file, and kept as plain dicts (two tests fail a game module that does otherwise). The dash check is `engine/told.py`'s own kind of check, written in `holding`, since `holding` cannot import `data_check` |
+| A40 | 4.5 | No row pins: a `Ref` whose owner is someone else is refused; reach "none"; a loose thing that is not a good is refused by the pack pair (a raw material is one such); the plain case of a loose good taken into the pack | Add the four rows |
+
+**`R_B3`.** No must-fix: "I found nothing that would stop a competent builder, lead them to build wrong code, or
+turn an existing test red without the specification saying what to do." It walked the five branches against the
+functions they call and found no wrong debit, no unit lost or made and no line left unfilled, and it went through
+the existing tests and checks the additions touch. Its six should-fixes and the behaviours it found unpinned are
+amendments A34 to A40.
+
+It also raised things that are not amendments to this build. The ground can already hold two entries under one id
+(today's drops leave them), and a `Ref` cannot tell them apart; a fresh id for every ground entry would end that,
+and it is put to the owner. A thing set down at a place already at its cap for loose things can be tidied away at
+once by today's `objects.drop`. And each pair is kept in step by hand in three places.
+
+## The text is frozen from here
+
+- `72b_b2_to_b5_amended.md`, sha256 `47c4b8f5fac9936080d0f931c2823e66747e2d20c93fcd599f01212c901162d7`
+- `72b_b2_to_b5_amended/FACTS.md`, sha256 `d4fb66058a793c68c9e8d340bd94547c4957b6bff61902ab5126d506fa6dd663`
 
 ## Where it stands
 
-**B2, B4 and B5 meet the bar:** each was read by a fresh reader who found no must-fix, on the text the last fact
-check passed, and their sections have not been edited since.
+**The bar is met for all four builds.** For each, a fact check found no false statement in its text, and then a
+fresh reader who had seen nothing of the project found no must-fix, on text not edited between the two:
 
-**B3 was amended after its reader's one must-fix,** checked (`FC_E`), and corrected once more. The last corrected
-lines of section 4 have not been checked or read. See below for anything added after this was written.
+| Build | Its last clean fact check | Its reader with no must-fix |
+|---|---|---|
+| B2 | `FC_D` | `R_B2B3` |
+| B3 | `FC_F`, on the lines corrected after `FC_E` | `R_B3` |
+| B4 | `FC_D` | `R_B4B5` |
+| B5 | `FC_D` | `R_B4B5` |
 
-"No must-fix" is not "no fixes": the numbered amendments above stand (A10 to A31), and section 10 of the document
-holds what is the owner's to decide.
+Three things said plainly. Section 4 (B3) was edited after B2, B4 and B5 were read; those three do not call
+anything that changed in it but the mover's line, whose words are the same. Every verdict was "buildable with small
+fixes", none "as written": thirty-one numbered amendments stand above (A10 to A40), and a builder reads them with
+the text. And section 10 of the document holds what is the owner's to decide; two of those are wanted before B4 is
+built (how a whole typed line is matched, and A27).
 
 What has not been done: nothing is built. The debit, credit and binding steps were run on plain lists by the script;
 the scene around them, and the change to the turn's held output, have been read against the code and never run.
