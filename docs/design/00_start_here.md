@@ -69,7 +69,7 @@ decision 7).
 
 | What | Where |
 |---|---|
-| Nine decisions on the engine, gathered from docs 70 and 71: whether 45 Codex features that run for every player are accepted (the tree); what an improvised act may do to the world by itself (c181); switches; moving the handlers; and five more | Doc 72, section 8 |
+| Ten decisions on the engine, gathered from docs 70 and 71: whether 45 Codex features that run for every player are accepted (the tree); what an improvised act may do to the world by itself (c181); switches; moving the handlers; and six more | Doc 72, section 9 |
 | Nine, eleven and eight questions on the proposals they belong to. Most lose their subject if doc 70 is taken. | Docs 67 (section 18), 68 (section 9), 69 (section 10) |
 | Combat on the one ruling: written, not yet read by the owner | Doc 43 |
 | Play first: a draft with questions | Doc 35 (main checkout only) |
@@ -187,7 +187,7 @@ no branch.
 | 69 | Step 2: the result first | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 70 | The engine we have against the engine we want | proposal | The map of what exists; its plan is carried into doc 72 | T |
 | 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree; its questions are gathered in doc 72 | T |
-| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | The plan for the rewrite. Nine decisions wait on the owner | T |
+| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | The plan for the rewrite, second draft: its first builds (B1 to B5) are in pseudocode. Ten decisions wait on the owner | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
