@@ -21,6 +21,7 @@ both on text not edited since. After that the text is frozen, and changes are nu
 | Reader | What it read | Verdict | Must-fix |
 |---|---|---|---|
 | `R1` | The text `FC_B1c` passed (sha256 `086546c8...`) | Buildable with small fixes: the module, the tests and the fence can be built; the comparison tool cannot | 1 |
+| `R2` | The text `FC_B1d` passed, less one stale sentence (sha256 `57bea15a...`) | Buildable with small fixes | None |
 
 ## What each found wrong, and what was done
 
@@ -74,16 +75,22 @@ reader's thirteen points answered, twelve soundly as proposed and one (the box) 
 wrong finding was a status sentence in section 10 that the changes had left stale; that sentence is deleted, and
 nothing else in the document was touched after the check.
 
-## The text as it now stands
+**`R2`.** No must-fix: "Nothing below would stop a competent builder or lead them to build the wrong thing." It
+found every function and field the document names to exist as described, and the pseudocode and the script to agree
+line for line. Six should-fixes and six design concerns, held as amendments A17 to A22 below, with two it shares
+with `FC_B1d` (the test files' number, the plural rule's wording).
+
+## The text is frozen from here
 
 - `72a_b1_one_resolver.md`, sha256 `57bea15a2322e3a055e17304407f5b70adcda7d0ccd71e33e8bd4ddbc7bcb6fd`
 - `72a_b1_one_resolver/FACTS.md`, sha256 `81968dfbedc2104cdfc12d52ac339294cf8970c02905d09b5173f0c1354cbbbf`
 
-It is the text `FC_B1d` read, less the one stale sentence.
+It is the text `FC_B1d` read, less the one stale sentence, and the text `R2` read. It is not edited again. A builder
+reads it together with the numbered amendments below.
 
-## Amendments waiting, not applied
+## Numbered amendments to the frozen text
 
-`FC_B1d`'s near-misses. None is a false statement.
+A8 to A16 are `FC_B1d`'s near-misses; A17 to A22 are `R2`'s. None corrects a false statement.
 
 | | Where | What is off | The amendment |
 |---|---|---|---|
@@ -96,8 +103,23 @@ It is the text `FC_B1d` read, less the one stale sentence.
 | A14 | 10 | "Measuring changed the design ... four more after the fresh reader": two of the four (the box, the parameter's name) came from the reader's reading, not from measuring | Say "the checks and the reader changed the design" |
 | A15 | 2 | The fence test is called `finder_census_test` in section 7 and given no number | Its name takes the feature's number when the build starts |
 | A16 | 2 | That no count of `line_patterns_648_test` moves in B1 is an expectation, not checked | Already marked as one; the builder runs the test |
+| A17 | 6, the second-character row | `simlib.stood_beside` copies the first character's record whole, so the copy starts with the first one's worn things and key items under the same ids; and the text does not say how to put things at the other place | The test empties the copy's `equipment` and `key_items` and gives it its own; it puts a ground item and a loose thing at the other place inside `ws.operation`, with `inventory.leave_on_ground` and `store.save_place`, and with `objects.make`, as `acting_character_630_test` does |
+| A18 | 6, the "changes nothing" row | It can pass with nothing to tidy | Before the digest is taken the place holds a ground item older than `ground_days` and a loose thing that has faded |
+| A19 | 3, `Ref` and `Found` | "A frozen record" does not say how two are compared; `thing` cannot be hashed | A frozen dataclass; `thing` is left out of comparing and hashing; `also` is a tuple |
+| A20 | 1 and 8 | `objects.find` is said to read a thing's "description"; the field is `data["what"]` | Name the field |
+| A21 | 3, `Ref` | A `Ref` does not say whose store it is, or which place: "pack" and an id do not name the character, nor "ground" and an id the place. With several players that is not enough, and `same_lot` would take two characters' torches for one lot | `Ref` gains `owner` (the `actor_id`) and `place` (the place id, for ground and loose things; else ""), and `same_lot` compares both. **I recommend it; it is the owner's to confirm** (R2's question 2) |
+| A22 | 6 | The "-ve" rule gives common verbs new keys ("give" becomes "gif"). None is inside a name today | A test: the key of every verb the game's kinds of action answer to is not a name word's key, nor inside one |
 
 ## Where it stands
 
-The fact-check half of the bar is met for this text. The second fresh reader's half is recorded below when it is
-done.
+**The bar is met for this text, with two things said plainly.** One sentence was deleted between the last fact
+check and the second reader, and nothing was added. And "no must-fix" is not "no fixes": fifteen amendments stand
+above, one of which (A21) I think should be made before the build and is the owner's to confirm.
+
+What has not been done: nothing is built; `reach` has been read against the code and never run; the rule has been
+run only on the game's own item names, not on real packs. The owner has not approved the build.
+
+Noted by `R2` for later builds, and not amendments to this one: `ws.minutes` is the scene's clock, the one read in
+`reach` that is not through the character named; `reach` reads the ground from the save, which is right only while
+a handler loads, changes and saves a place in one go; `equipment.find` takes a number for a pack item and `resolve`
+drops digits, so the equip kinds are not a straight swap; `stem` leans on `inventory._stem`, which others use too.
