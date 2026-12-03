@@ -67,6 +67,8 @@ Both read the text `FC_C` passed (sha256 `eace219d...`), blind to this file and 
 | `R_B2B4` | B4 | Buildable with small fixes | 1: three rows of its tests table test handlers that do not exist until B5 |
 | `R_B3B5` | B3 | Buildable with small fixes | None |
 | `R_B3B5` | B5 | Buildable with small fixes | 1: a test row for a pane's command reaching `drop`, which nothing in the code does |
+| `R_B4B5`, on the text `FC_D` passed (sha256 `8750f600...`) | B4 | Buildable with small fixes | None |
+| `R_B4B5`, the same | B5 | Buildable with small fixes | None |
 
 So at that text B2 and B3 met the bar and B4 and B5 did not, each by one row of a tests table.
 
@@ -121,8 +123,34 @@ A1 to A9 were applied with the readers' points. These are `FC_D`'s near-misses. 
 | A16 | 7, step 2 | "by owner, store and id": `move` looks by store, place and id and then checks whose it is | Say so |
 | A17 | 0.2, the title of 6 | "`drop` and `discard` moved": 6.2 says `discard` is not a moved kind; only its use of `drop_object` changes | Say "`drop` moved, and `discard` where it leans on it" |
 | A18 | 6.5 | No test row plays the trial path's choice (`_material_object`) | Add: a thing a trial path marked is set down; one marked and not carried is passed over in silence |
+| A19 | 5.2, last row | In B4 no handler calls `bind` or `move`, so a line of two steps cannot be played; and an operation opened by hand has no actor unless one is bound, so `earlier` would pass over it `[R_B4B5]` | The row is B5's, played as a typed line. In B4 the staged form binds the actor around the operation (`actor.bind(actor.actor_of(ws))`) |
+| A20 | 6.4 | The line added to `line_patterns_648_test`'s `RAISED` table must begin with the feature's number; none is given | It is the number the build is given when it starts (doc 72, ground rule 6) |
+| A21 | 6.5, first row | "Played before and after": today's code is deleted in the same build | The expected stores and words are recorded from today's code before the edit and asserted after |
+| A22 | 6.3, row 14 | "The marked thing is in hand" is not sure: a trial path can mark a thing lying here. Today, with no pack match and a key item of a like name, the key-item refusal is said; otherwise nothing is said. After, nothing is said either way | Reword the row so |
+| A23 | 6.3 | "When the passage cannot be written the page reads as it does today" holds for a pack drop. For a thing in hand set down, today the stand-in makes a line from its row; after, the page shows "Left lying here: <name>." and then a plain line | Name it as a difference |
+| A24 | 4.3 | The exact path also refuses a good that is no longer in the data, and gear whose quantity is not one. Today's default path drops both; the mover would raise | Name them. Whether they are faults or are dropped as today is the owner's (R_B4B5's question 5) |
+| A25 | 6.5 | No row pins: more asked than held; gear asked for with a count above one; "I drop my sword" once the whole-line question is ruled | Add the three rows |
+| A26 | 5, `earlier` | `ws.line_ops` also holds the world's own operations, under the same actor, and is emptied at every input, commands included | `earlier` reads only the player's own steps: operations whose kind begins "action:" |
+| A27 | 5 | In B5 the parts of `bind` that read the line's earlier moves cannot fire in play: `drop` credits the ground and loose things, and `drop` and `discard` bind among hand, pack and key | **I recommend** `earlier` and the handed-on rule land with `pick_up`, the first kind that can use them, and B4 is `bind` by name and the handler's shape. The owner's to confirm (R_B4B5's question 4) |
+
+**`R_B4B5`.** No must-fix for B4 or B5: "I found nothing that would stop a competent builder or lead them to build
+the wrong thing." It walked every case of `drop` and `discard` against today's code and found each to match today
+or to be named in 6.3, but for two it adds (A22, A23). Its eight should-fixes and one of its design concerns are
+amendments A19 to A27 above.
 
 ## Where it stands
 
-The fact-check half of the bar is met for this text. A further build reader's verdict on B4 and B5 is recorded below
-when it is done.
+**The bar is met for B4 and B5 at this text:** a fact check with no false statement (`FC_D`), then a fresh reader
+with no must-fix (`R_B4B5`), on text not edited between them.
+
+**B2 and B3 stand one step short of that, said plainly.** Their reader (`R_B2B4`, `R_B3B5`) found no must-fix on the
+earlier frozen text. They were then amended with the readers' smaller points, and `FC_D` found no false statement
+in the amended lines. No fresh reader has read sections 3 and 4 whole since; `R_B4B5` read the parts of them that
+B5 calls and raised nothing.
+
+"No must-fix" is not "no fixes": eighteen numbered amendments stand above (A10 to A27), and section 10 of the
+document holds what is the owner's to decide. Two of those are wanted before B4 is built: how a whole typed line
+is matched, and A27.
+
+What has not been done: nothing is built. The debit, credit and binding steps were run on plain lists by the script;
+the scene around them, and the change to the turn's held output, have been read against the code and never run.
