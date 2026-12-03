@@ -873,3 +873,14 @@ The work on that hole is `docs/design/66_things_taken_and_made.md`. Two points f
    had already moved it out of the cases for holds.
 2. **The reader in section 5, question 6, must be able to point at a thing an earlier step of the same line makes.** A
    grammar built only from the codes on the list cannot do that.
+
+## 14. The recommendation as revised (2026-12-02)
+
+Section 6 of this file is no longer the latest form of the recommendation. It was scored by six blind readers against
+twelve goals (`docs/measure/66_goal_scores/report.md`), who proposed seven changes; it was then weighed against Codex's
+training round of 2026-11-28 and the training pipeline the Claude sessions built. The proposal with all of that folded in
+is `docs/design/67_engine_proposal_revised.md`.
+
+Two statements in this file are overturned there for a trained model. Section 5, question 4, says word spans "should
+never again be the binding": Codex's tuned reader copied the player's words exactly on 40 of 40. And section 3, F6, and
+section 6 treat the model as too weak for anything wider than a narrow question: that was the untrained model.

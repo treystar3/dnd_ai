@@ -297,3 +297,39 @@ what an earlier one had already grounded. One list, used by the reading, the che
   model in memory, which is what the review of 2026-12-01 feared.
 - **Widths in data:** how many answers a question carries, how many results an act may leave, one call or two. A trained
   model can then be given more without a redesign.
+
+---
+
+## 7. Added after reading the Claude sessions' own training work (2026-12-02)
+
+The owner asked for this before the answers were folded into a revised design. A helper took the inventory
+(`[checker]`, main folder: `tools/LORA.md`, `tools/lora_dataset.py`, `tools/lora_eval.py`, `tools/lora_train.py`,
+`data/tools/lora.yaml`, the night logs counted but not read); I read the server's adapter code myself.
+
+**What it is.** A whole pipeline from logged play to adapters, built from 2026-10-27 on: logged calls become training
+files (answers the game accepted, and pairs of a draft sent back with the answer that replaced it); training runs against
+a one-line instruction so the long rules can be dropped at play time; an adapter is scored by the game's own measures
+with no model as judge; and the game's server loads adapters beside the base model, each request naming the one it wants.
+
+**What state it is in.** It has never been run: no adapter, no scores before and after. Two faults the code audit found
+in it were never mended, and its dataset tool drops prose that is not wrapped in JSON. The server's adapter loading has
+been tested only against a stand-in server.
+
+**Three things it corrects in section 6.**
+
+1. **"A labelled example each time, with nobody writing labels" was half right.** The engine's verdict marks breaches: a
+   draft sent back, a code out of reach. It does not mark a misreading. And of 60,364 logged calls in the main folder,
+   only 760 can be used, because an adapter must be trained on the prompt the game now sends and the prompts kept
+   changing. A log is a dataset only once the answer formats are frozen.
+2. **A smaller trained model is not on offer.** I wrote that the tuned 3B came within five readings of the 12B at a third
+   of the time. A second model beside the 12B does not fit a 12 GB card; Claude's review of 2026-12-01 and its own trial
+   of a 9B model both say so. The route is one adapter per seat on the one base.
+3. **Training comes after the structure, not with it.** Claude's approach review ("Later ... it waits until the reader's
+   contract stops changing"), Claude's review of Codex ("Training cannot supply a missing option handle") and Codex's own
+   report all say the same. So the design must work untrained first.
+
+**What it adds.** Short instructions for a trained seat, as the lever on time. Pairs of a rejected draft and its
+replacement, which the narrator's checks already produce. And your decision that trained adapters are off in group
+scenes until a third-person set is trained.
+
+The revised design is `docs/design/67_engine_proposal_revised.md`.
