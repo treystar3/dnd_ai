@@ -54,7 +54,8 @@ four rules, and rewrites the four builds to keep them.
 - `[measured: FACTS n]` made by the script, section n of `FACTS.md`. `[read: S_OUT n]`, `[read: S_MOVE n]` quoted
   in that survey's section n. `[checked]` read by me in the trial branch on 2026-12-03. `[read: review]` the builder
   review. `[read: FC_A]`, `[read: FC_B]`, `[read: FC_C]` found by the fact check of that name, and `[read: R_B2B4]`,
-  `[read: R_B3B5]` by the build reader of that name; each report is beside this file. `[owner]` the owner's words.
+  `[read: R_B3B5]`, `[read: R_B2B3]` by the build reader of that name; each report is beside this file. `[owner]` the
+  owner's words.
   `[mine]` my judgment.
 
 ---
@@ -285,35 +286,36 @@ until its commit), `page_order_722_test` (the place of a line's one passage, the
 
 ## 4. Build B3: one mover
 
-**New:** the mover and its helpers in `engine/holding.py`; `data/rules/moves.yaml`; four keys in
-`data/rules/told.yaml`; a rule in `tools/purity.py`. **Edited:** `engine/inventory.py` gains one function. Nothing
+**New:** the mover and its helpers in `engine/holding.py`; `data/rules/moves.yaml`; a rule in `tools/purity.py`.
+**Edited:** `engine/inventory.py` gains one function; `engine/data_check.py` calls the new file's check. Nothing
 calls `move` until B5.
 
 ### 4.1 The five pairs
 
 ```
 # data/rules/moves.yaml  (NEW). Each row is {from, to, line}: a pair of stores a thing may move between, and the
-# key of the engine's line for it in data/rules/told.yaml ("" for none).
-    hand   -> lying:  result_left         # a thing in hand set down
-    pack   -> ground: result_dropped      # a pack item dropped
-    lying  -> hand:   result_carried      # a loose thing taken in hand
-    lying  -> pack:   ""                  # a loose thing that is one of the game's goods, into the pack
-    ground -> pack:   result_gained       # a thing on the ground into the pack
+# engine's line for it ("" for none). A line may name {what}; the pack drop's may also name {days}.
+    hand   -> lying:  "Left lying here: {what}."                                         # new
+    pack   -> ground: "Left here: {what}. Items left behind vanish after {days} days."   # today's, word for word
+    lying  -> hand:   "Now in hand: {what}."                                             # new
+    lying  -> pack:   ""                                                                 # none, as today
+    ground -> pack:   "Now in the pack: {what}."                                         # new
 ```
 
-The four lines, each one line under its key in `data/rules/told.yaml`:
+**The words live with the pairs, as plain strings,** the way today's line lives in its handler. They are not put in
+`data/rules/told.yaml`: that file is for lines with several wordings, and `told_661_test` fails any kind there with
+fewer than three lines `[read: R_B2B3]`. The three new lines are for the owner to read before they are played (doc 72,
+appendix A, which gives them key names that are not used). Both directions of the item box are left out: they land
+with the build that gives the question "is a box here" a character to ask it for (doc 72a, 3.1). The new file
+changes the key the recordings and the fight fixtures are stamped with, so they are re-stamped last in this build
+(doc 72, ground rule 5). The file is not one of those `data/rules/wording.yaml` lists as wording, so rewording one of
+its lines later moves that key as a rule change does `[read: FC_E]`.
 
-| Key | Words | |
-|---|---|---|
-| `result_dropped` | "Left here: {what}. Items left behind vanish after {days} days." | Today's line, word for word |
-| `result_left` | "Left lying here: {what}." | New |
-| `result_carried` | "Now in hand: {what}." | New |
-| `result_gained` | "Now in the pack: {what}." | New |
-
-The three new ones are for the owner to read before they are played (doc 72, appendix A). Both directions of
-the item box are left out: they land with the build that gives the question "is a box here" a character to ask it
-for (doc 72a, 3.1). The new file and the new keys change the key the recordings and the fight fixtures are stamped
-with, so they are re-stamped last in this build (doc 72, ground rule 5).
+**The file is checked at startup,** as the other rule files are. `PAIRS` (NEW) is one constant in
+`engine/holding.py`: the five pairs `move` has a branch for, each with the facts its line may name ({what} for all;
+{days} for the pack drop). `holding.problems(rows=none)` (NEW), called from `engine/data_check.py` beside
+`told.problems()`, reads the file's rows, or the rows a test hands it, and gives a fault for a row whose pair is not
+in `PAIRS`, for a line that names a fact its pair does not pass, and for a dash in a line `[read: FC_E]`.
 
 ### 4.2 The pseudocode
 
@@ -329,7 +331,7 @@ take_from_ground(state, uid, n, now) -> how many units left the ground
 
 # engine/holding.py  (NEW, beside doc 72a's functions)
 MOVES = the rows of data/rules/moves.yaml, keyed by (from, to)
-line_of(rule, **facts) = told.say(rule.line, 0, **facts) if rule.line else ""      # today: engine/told.py
+line_of(rule, **facts) = rule.line.format(**facts) if rule.line else ""
 
 take_lots(bag, uid, n, reach_to) -> list of (piece, source id, how many)
     first = the lot of bag with this uid;  if none: return []
@@ -339,7 +341,7 @@ take_lots(bag, uid, n, reach_to) -> list of (piece, source id, how many)
         if left <= 0: break
         k = min(lot.quantity, left);  source = lot.uid
         piece = inventory.take_item(bag, lot, k, exact=True)      # today. The whole lot keeps its id; a part gets a new one.
-        if piece is none: raise ValueError    # the lot is there and the exact take refused it: two lots share an id
+        if piece is none: raise ValueError    # the exact take refused a lot that is there: a fault in the pack (4.3)
         got.append((piece, source, k));  left -= k
     return got
 like(first, lot, reach_to) = false                                     if reach_to == "none"
@@ -361,6 +363,7 @@ save(ws, actor_id)
 move(ws, actor_id, ref, to, n=1, reach_to="like", room=none) -> Transfer
     if ref.owner not in ("", actor_id): raise ValueError  # a thing in someone else's store
     rule = MOVES.get((ref.store, to));  if rule is none: raise ValueError
+    if (ref.store, to) not in PAIRS: raise ValueError     # the five pairs coded below; the startup check forbids it
     if to == "pack" and room is none: raise ValueError    # the caller says how many slots that pack has (4.3)
     if not in_save(ws, actor_id): raise ValueError        # nothing can be saved for a character the save lacks
     held = the first r of reach(ws, actor_id, (ref.store,)) with r.id == ref.id and r.place == ref.place
@@ -453,7 +456,6 @@ move(ws, actor_id, ref, to, n=1, reach_to="like", room=none) -> Transfer
                      [ Credit(actor_id, "pack", "", uid, k) for uid, k in credited.items() ],
                      the items of c.inventory whose uid is a key of credited, "", [ row ])
 
-    if none of the five branches took the pair: raise ValueError       # a pair in the table with no code for it
     op = operation.current()
     if op is not none and t.credits: op.moved.append(t)   # only a move that put something somewhere
     return t
@@ -494,13 +496,16 @@ size worked out for a character named.
 really moved (section 5). It is not saved: it serves the line being played.
 
 **When fewer go than were asked for, the `Transfer` says so.** `status` is "part" and `why` is "short". The player
-reads what was dropped, as today. One case of it is not a shortage: a count above one for gear still moves one
-piece, as today, because a move reaches past the chosen lot only to a stack, and gear does not stack
-`[read: R_B3B5]`.
+reads what was dropped, as today. It reads so for gear as well: a count above one still moves one piece, as today,
+because a move reaches past the chosen lot only to a stack and gear does not stack; the `Transfer` is "part" and
+"short" there though more are held `[read: R_B3B5, R_B2B3]`.
 
 **A pack that holds two lots under one id is a fault, and is not called "gone".** The exact path refuses any take
 from such a pack `[read: R_B3B5]`. `take_lots` raises, so the step fails as a fault of the game and is not told to
-the player as "You aren't carrying that."
+the player as "You aren't carrying that." The exact path refuses two other things as well: a lot whose good is no
+longer in the game's data, and gear whose quantity is not one `[measured: FACTS 1]`. Today's default path fails
+outright on the first (a `KeyError`) and drops the second whole. Whether the gear case is a fault is the owner's
+(section 10).
 
 **What `move` does not have yet `[read: R_B3B5]`.** No recipient and no slot: `give` and `equip` add them when they
 are specified, and coin has its own mover. `room` is the size of the destination, whatever it is. `save` writes the
@@ -527,6 +532,7 @@ review found `[read: review]`. So the mover also has a check of what a move mean
 ```
 for every drop and pick-up case of FACTS 2 (its `give` rows belong to section 8), and every pair of 4.1, on a scene:
     before = every lot, with its id and count, in every store the move reads or writes
+             # for the hand and for loose things: each thing there, by its ref, counted as one
     t = move(...)
     after = the same
     assert the units debited equal the units credited
@@ -555,15 +561,15 @@ for every drop and pick-up case of FACTS 2 (its `give` rows belong to section 8)
 | `(lying, hand)` with full hands or a heavy thing: nothing moved, no row, `why` returned | A failed taking recorded as a taking |
 | `(lying, pack)` with a full pack: the thing still lies there and the pack is unchanged | A loose thing destroyed for a good that did not fit |
 | A thing gone since it was chosen, and a ground thing chosen at another place: `status` "none", `why` "gone", nothing written | A stale choice acted on |
-| A pair not in `moves.yaml` raises `ValueError`, and so does a pair in it that `move` has no branch for | A handler inventing a move; a table that says more than the code does |
+| A pair not in `moves.yaml` raises `ValueError`; `holding.problems(rows)` gives a fault for a row whose pair is not in `PAIRS`, for a line that names a fact its pair does not pass, and for a dash | A handler inventing a move; a table that says more than the code does |
 | A pack that holds two lots under one id: `move` raises, and does not answer "gone" | A fault in the save told to the player as a thing not carried |
 | `move` for a character the save does not hold (one stood beside the first with `simlib.stood_beside`) raises before anything changes | A write for a character that cannot be saved |
 | A pair into the pack with no `room` given raises; the source of `move` reads neither `ws.acting` nor `ws.pack_slots` | A pack sized from the wrong character |
 | Five dropped when three are held: three lie there, `status` "part", `why` "short" | A part told as the whole |
-| `save` writes the acting character's row and no other, with the first character renamed | A save through the wrong row |
+| `save` writes the acting character's row and no other, for a first character whose id is not the save's first id (the case `character_rows` exists for) | A save through the wrong row |
 | Each move that credited something adds one `Transfer` to `op.moved`; a move that credited nothing adds none | A later step told of a move that did not happen |
 | Each row a move writes has `of`, `facts.what`, `shown` when it has a line, and `cause` on a `left` row | A row the stand-in or the narrator cannot read truly |
-| The fence's two lists are empty (doc 72, 3.4) | A new writer outside the mover |
+| The fence's two lists are empty (doc 72, section 3), in a test file of this build's own | A new writer outside the mover |
 
 ---
 
@@ -941,7 +947,10 @@ nothing here asks for a hire to have a pack.
 7. **The order of the page while kinds are moved one at a time** (3.3). A moved kind's line goes ahead of the
    line's passage and an unmoved kind's still waits behind it, so a later step's line can show before an earlier
    step's. Accept that until all are moved, or hold moved lines back until then?
-8. **The mover takes the pack's size from its caller.** That keeps today's one-character build honest, and it is
+8. **Two small things the mover leaves as today, for you to rule when their kinds move** `[read: R_B2B3]`. The note
+   for a thing that did not fit stays where it is said, behind the passage, while the line beside it goes ahead.
+   And gear whose quantity is not one is refused by the exact path as a fault, where today it is dropped whole.
+9. **The mover takes the pack's size from its caller.** That keeps today's one-character build honest, and it is
    compatible with several players. The work it leaves for them is one thing: pack size, and the perks behind it,
    worked out for a character named.
 

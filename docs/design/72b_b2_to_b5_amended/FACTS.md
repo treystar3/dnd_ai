@@ -17,6 +17,8 @@ Ids of one to three characters are made up by the script; an id the game mints i
 | `exact=True`, the whole lot | A: torch x3, B: torch x3 | take 3 of B | A: torch x3 | B x3 |
 | `exact=True`, more than the lot holds | A: torch x3, B: torch x3 | take 5 of B | A: torch x3, B: torch x3 | None |
 | `exact=True`, a thing that does not stack | S: longsword x1 | take 1 of S | empty | S x1 |
+| A good that is no longer in the game's data | X: relic jam x2 | take 1 of X | default path: raised KeyError | `exact=True`: returned None; the bag after: X: relic jam x2 |
+| Gear whose quantity is not one | X: longsword x2 | take 1 of X | default path: returned X x2; the bag after: empty | `exact=True`: returned None; the bag after: X: longsword x2 |
 
 For venison from a wolf and venison from a boar, `same_stack` is True and `interchangeable_lots` is False. For two stacks of torches they are True and True.
 
@@ -180,7 +182,7 @@ def take_lots(bag, uid, n, spill):
         source = lot.uid
         piece = inv.take_item(bag, lot, k, exact=True)       # today: the exact-lot path (inventory.move_lots)
         if piece is None:
-            continue
+            raise ValueError("the exact take refused a lot that is there")
         got.append((piece, source, k))
         left -= k
     return got
@@ -426,6 +428,17 @@ ids = Ids()
 bag = [gear("longsword", "longsword", "S")]
 r = inv.take_item(bag, bag[0], 1, exact=True)
 P(f"| `exact=True`, a thing that does not stack | S: longsword x1 | take 1 of S | {show_bag(bag, ids)} | {ids(r.uid)} x{r.quantity} |")
+for label, lot in (("A good that is no longer in the game's data", Item(uid="X", base="goods", name="relic jam", good="relic_jam", quantity=2)),
+                   ("Gear whose quantity is not one", Item(uid="X", base="longsword", name="longsword", quantity=2))):
+    res = []
+    for exact in (False, True):
+        bag = [lot.model_copy()]
+        try:
+            r = inv.take_item(bag, bag[0], 1, exact=exact)
+            res.append((f"returned {r.uid} x{r.quantity}" if r else "returned None") + f"; the bag after: {show_bag(bag, Ids())}")
+        except Exception as e:
+            res.append(f"raised {type(e).__name__}")
+    P(f"| {label} | X: {lot.name} x{lot.quantity} | take 1 of X | default path: {res[0]} | `exact=True`: {res[1]} |")
 P("")
 a, b = good("venison", "A", 3, "wolf"), good("venison", "B", 3, "boar")
 P(f"For venison from a wolf and venison from a boar, `same_stack` is {inv.same_stack(a, b)} and `interchangeable_lots` is "

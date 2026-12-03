@@ -16,6 +16,7 @@ both on text not edited since. After that the text is frozen, and changes are nu
 | `FC_B` | The first text: sections 3, 5, 6, 9, 10, 11, and one pass for sections that disagree | Section 3 of it, the same | 23 | 16 | 5 | 1 |
 | `FC_C` | The corrected text: every changed line, the pseudocode read as code, and whether each earlier finding is answered | The same | 34 | 9 | 0 | 2 |
 | `FC_D` | The text amended after the build readers: every changed line, the pseudocode read as code, and whether each of the readers' points is answered | The same | 37 | 9 | 0 | 1 |
+| `FC_E` | Section 4 as changed after `R_B2B3` (about forty lines) | The same | 23 | 4 | 2 (one false sentence, in two places) | 0 |
 
 ## What each found wrong, and what was done
 
@@ -69,6 +70,8 @@ Both read the text `FC_C` passed (sha256 `eace219d...`), blind to this file and 
 | `R_B3B5` | B5 | Buildable with small fixes | 1: a test row for a pane's command reaching `drop`, which nothing in the code does |
 | `R_B4B5`, on the text `FC_D` passed (sha256 `8750f600...`) | B4 | Buildable with small fixes | None |
 | `R_B4B5`, the same | B5 | Buildable with small fixes | None |
+| `R_B2B3`, the same text | B2 | Buildable with small fixes | None |
+| `R_B2B3`, the same | B3 | Buildable with small fixes | 1: the mover's four lines were put in `told.yaml`, where an existing test demands three lines for every kind |
 
 So at that text B2 and B3 met the bar and B4 and B5 did not, each by one row of a tests table.
 
@@ -138,19 +141,48 @@ the wrong thing." It walked every case of `drop` and `discard` against today's c
 or to be named in 6.3, but for two it adds (A22, A23). Its eight should-fixes and one of its design concerns are
 amendments A19 to A27 above.
 
+**`R_B2B3`.** The owner asked for one more blind read of B2 and B3 ("Yes have b2 and b3 one more blind read").
+B2: no must-fix. It walked the changed closure against the real one and found the order kept, the mark taken only
+by a `ledger` line, the recovery replaying the line once, and no reader of rows that the table of five misses.
+B3: one must-fix. The text put the mover's four lines in `data/rules/told.yaml`, one line each, and
+`told_661_test` fails any kind there with fewer than three. Doc 72a's first check had noticed those keys held one
+line each and judged it harmless because the startup check passes; the test does not.
+
+**What was done after `R_B2B3`, in section 4 only.** Sections 3, 5 and 6 are as their readers passed them.
+
+- The four lines live with the pairs in `data/rules/moves.yaml`, as plain strings, the way today's line lives in
+  its handler. `told.yaml` is not touched. A startup check of the new file is named (`holding.problems()`).
+- The check for a pair with no branch is moved up beside the table look-up, and made at startup as well.
+- The wording on gear with a count above one, and on what else the exact path refuses, is made to say what the
+  code does. The check of meaning says what is counted for the hand and for loose things.
+- The script raises where the document raises. Its output is unchanged.
+
+**`FC_E`** then checked those lines. One sentence was false, in two places: that today's default path "drops" a lot
+whose good is gone from the game's data. It fails with an error. I had taken the sentence from a reader's report
+without a second look. It is corrected, and the script now runs both cases it concerns (FACTS 1). Three of its
+near-misses were applied with it: a noun put back, the startup check given the rows and one named list of pairs
+that `move` reads too, and a line allowed to name only the facts its own pair passes.
+
+`R_B2B3`'s three should-fixes for B2 are held back as amendments A28 to A30, so that B2 stays the text it was read
+at:
+
+| | Where | What is off | The amendment |
+|---|---|---|---|
+| A28 | 3.2, `result` | The comment on `fields` is garbled, and what happens when both `line` and `note` are given is not said | A kind that is not one of the ledger's raises, as in `ledger.add`; giving both `line` and `note` raises `ValueError` |
+| A29 | 3.4, row 3 | The row with a `waited` entry does not say how to get one | A later step calls `ws.flush()` inside its own operation, with nothing said before it, and then narrates |
+| A30 | 3.4 | No row pins a single action whose narration is told at once: a result line said after it comes after it | Add the row |
+| A31 | 3.2, the readers | In `engine/outcome_prose.py` the second place builds a new dict from the row | The condition tests the row, not the dict built from it |
+
 ## Where it stands
 
-**The bar is met for B4 and B5 at this text:** a fact check with no false statement (`FC_D`), then a fresh reader
-with no must-fix (`R_B4B5`), on text not edited between them.
+**B2, B4 and B5 meet the bar:** each was read by a fresh reader who found no must-fix, on the text the last fact
+check passed, and their sections have not been edited since.
 
-**B2 and B3 stand one step short of that, said plainly.** Their reader (`R_B2B4`, `R_B3B5`) found no must-fix on the
-earlier frozen text. They were then amended with the readers' smaller points, and `FC_D` found no false statement
-in the amended lines. No fresh reader has read sections 3 and 4 whole since; `R_B4B5` read the parts of them that
-B5 calls and raised nothing.
+**B3 was amended after its reader's one must-fix,** checked (`FC_E`), and corrected once more. The last corrected
+lines of section 4 have not been checked or read. See below for anything added after this was written.
 
-"No must-fix" is not "no fixes": eighteen numbered amendments stand above (A10 to A27), and section 10 of the
-document holds what is the owner's to decide. Two of those are wanted before B4 is built: how a whole typed line
-is matched, and A27.
+"No must-fix" is not "no fixes": the numbered amendments above stand (A10 to A31), and section 10 of the document
+holds what is the owner's to decide.
 
 What has not been done: nothing is built. The debit, credit and binding steps were run on plain lists by the script;
 the scene around them, and the change to the turn's held output, have been read against the code and never run.

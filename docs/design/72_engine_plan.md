@@ -526,8 +526,9 @@ Kept word for word from today's handlers: `result_dropped` "Left here: {what}. I
 days."; `result_stored` "Stored: {what}. Item box {used}/{cap}."; `result_retrieved` "Took from the item box:
 {what}."
 
-All six are new keys in `data/rules/told.yaml`: today the three kept ones are strings inside the handlers. That
-file's header asks for several lines a kind. These have one each, as they have today.
+These lines are not kept in `data/rules/told.yaml`, and the key names in the table above are not used: a test
+there demands three lines for every kind, and each of these is one fixed line, as today's are in their handlers.
+Doc 72b, section 4.1, keeps the mover's lines as plain strings beside its table of moves.
 
 Not written yet, and needed before `store` is moved: six stand-in sentences for a new `stored` row
 (`data/rules/failures.yaml`).
