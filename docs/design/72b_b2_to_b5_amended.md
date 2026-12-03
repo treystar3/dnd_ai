@@ -53,7 +53,9 @@ four rules, and rewrites the four builds to keep them.
 - `ws` is the scene object every handler has. `actor_id` is the acting character's id, `ws.acting` today.
 - `[measured: FACTS n]` made by the script, section n of `FACTS.md`. `[read: S_OUT n]`, `[read: S_MOVE n]` quoted
   in that survey's section n. `[checked]` read by me in the trial branch on 2026-12-03. `[read: review]` the builder
-  review. `[owner]` the owner's words. `[mine]` my judgment.
+  review. `[read: FC_A]`, `[read: FC_B]`, `[read: FC_C]` found by the fact check of that name, and `[read: R_B2B4]`,
+  `[read: R_B3B5]` by the build reader of that name; each report is beside this file. `[owner]` the owner's words.
+  `[mine]` my judgment.
 
 ---
 
@@ -64,7 +66,8 @@ Three facts a builder needs before anything else.
 **`inventory.take_item`, on its default path, does not take from the stack that was chosen.** It walks the pack in
 order and takes from the first stack the pack would stack the chosen one with. It returns a record that carries the
 chosen stack's id. That is the path `inventory.take` uses, and so `on_drop`, `on_store` and `on_retrieve`. Four
-callers pass `exact=True` instead: using an item, reading a tome, and two trial paths `[read: FC_A]`.
+callers pass `exact=True` instead: two trial paths always, and using an item and reading a tome when an earlier step
+hands them lots `[read: FC_A, FC_C]`.
 
 | The pack | Asked | The pack after | It returned |
 |---|---|---|---|
@@ -148,8 +151,8 @@ of two identical swords is kept; `resolve` returns the first. It is ruled when t
 ## 3. Build B2: a result is declared
 
 **New:** `engine/results.py`. **Edited:** `engine/operation.py` (two fields), `scenes/world.py` (the closure in
-`hold`, two small helpers, three filters), `scenes/trade_narration.py` (one filter), `engine/outcome_prose.py` (one
-filter). Nothing calls `result` until B3.
+`hold`, two small helpers, three filters), `scenes/trade_narration.py` (one filter), `engine/outcome_prose.py` (the
+same filter at two places). Nothing calls `result` until B3.
 
 ### 3.1 How the turn's output is held today `[read: S_OUT 1, 2]`
 
@@ -175,6 +178,7 @@ the commit is saved with it `[read: S_OUT 3]`.
 
 # engine/results.py  (NEW)
 result(kind, facts, *, of, line="", note="", cause="", **fields) -> row      # give `line` or `note`, not both
+    # `fields` are the row's other keys. One named kind or facts is an error, as it is for ledger.add.
     row = ledger.add(kind, facts, of=of, **fields)        # today: engine/ledger.py. It returns the row it keeps.
     if cause: row["cause"] = cause                        # why, when one kind of row has several: "set_down", "no_room"
     if line:
@@ -204,7 +208,8 @@ held(*a, _name=name, **k):
     else:          op.lines.insert(lines_before(op, m), text)
 
 first_marker(op) -> index of the first entry of op.held named "marker", of either kind, or none        # NEW
-                    # line_mark, today, finds only the line's own marker; release stops at the first of any
+                    # line_mark, today, finds only the line's own marker; release stops at the first of any. So
+                    # the line also goes ahead of a fight round's or an aftermath's marker in the same operation.
 lines_before(op, m) -> how many entries of op.held[:m] have a line: all but those named "marker" or     # NEW
                        "waited", and the two of PANE
 ```
@@ -221,13 +226,16 @@ condition `and not row.get("shown")`, once, but for the last, which takes rows a
 | `read`, `engine/outcome_prose.py` | Collects untold rows at two places (rows that only a passage shows, and the rows of the turn's transfers), which are said plainly when a draft contradicted the engine. The condition goes on both `[read: FC_B]` |
 
 `told` is not touched. It is the narrator's mark: `ledger.told()` sets it as it hands a row's `say` to the narrator,
-and a shown row is still handed over `[read: S_OUT 4]`.
+and a shown row is still handed over `[read: S_OUT 4]`. The condition goes in each reader's filter, so a shown row is
+passed over there and is not marked told by it. If a later passage of the same turn is written, the narrator is
+handed the row then, as it would have been `[read: R_B2B4]`.
 
 ### 3.3 Why this way
 
 - **The line is placed by the code that owns the lists.** Doc 72 had a function outside `scenes/world.py` take
   entries out of both lists and put them back by copying that file's rules. Here the closure through which every
-  line reaches the lists also knows the one new thing: a line that goes first. A new kind of output, or a change to markers, is made
+  line reaches the lists also knows the one new thing: a line that goes first. A new kind of output, or a change to
+  markers, is made
   in one file.
 - **No new kind of output.** A new one would have to be added in at least seven places: the console, the held names,
   the turn log, the recorder, the reader's page, the window's bridge and script, and a test that classes every
@@ -241,6 +249,15 @@ and a shown row is still handed over `[read: S_OUT 4]`.
 **One caution `[read: S_OUT 1]`.** `op.lines` and `op.held` are already in different orders after the function that
 tells a line's passage (`flush`) has run in the same operation, and `lines_before` cannot mend that. `op.lines` is
 saved, and read again only for a saved entry that has no `calls` key.
+
+**A second caution `[read: R_B2B4]`.** If the game closes after an operation's lines were shown and before the line's
+passage was told, the recovery at load makes every saved call of that operation again, so whatever stood before its
+marker is shown a second time. That happens today to anything said before a marker. A line placed first joins it.
+
+**And one thing a player will see while kinds are moved one at a time `[read: R_B2B4]`.** In a line of several
+steps, a moved kind's line goes ahead of the passage, and an unmoved kind's line still waits behind it. So the
+page can show a later step's line before an earlier step's. It ends when every kind that prints such a line is
+moved. It is the owner's to accept or not (section 10).
 
 ### 3.4 Tests, each named by the fault it catches
 
@@ -259,7 +276,7 @@ until its commit), `page_order_722_test` (the place of a line's one passage, the
 | The row has `shown`, and the operation's saved record has it too | A mark that is lost at the commit |
 | The passage cannot be written: the stand-in gives no line for a shown row, and "You manage it." or its like when every row is shown | The result said twice (the review's finding) |
 | A step failed and the only row with facts is shown: `line_standin` returns nothing | The part-done line doubled |
-| The game closes after the commit and before the telling: at load the held line is shown once and no line is made from the shown row | The result said twice at recovery (the review's finding) |
+| The game closes after the commit and before anything is shown (the harness's `crash_after_commit`): at load the held line is shown once and no line is made from the shown row | The result said twice at recovery (the review's finding) |
 | A row written by `ledger.add` with facts and no line still gets its stand-in line | Rows that were never shown going silent |
 | `ledger.told()` still returns the `say` of a shown row | The narrator losing a fact because the player was shown it |
 | `result(..., cause="no_room")` puts `cause` on the row | A cause that is dropped |
@@ -284,8 +301,16 @@ calls `move` until B5.
     ground -> pack:   result_gained       # a thing on the ground into the pack
 ```
 
-`result_dropped` is today's line, word for word: "Left here: {what}. Items left behind vanish after {days} days."
-The other three are new lines for the owner to read before they are played (doc 72, appendix A). Both directions of
+The four lines, each one line under its key in `data/rules/told.yaml`:
+
+| Key | Words | |
+|---|---|---|
+| `result_dropped` | "Left here: {what}. Items left behind vanish after {days} days." | Today's line, word for word |
+| `result_left` | "Left lying here: {what}." | New |
+| `result_carried` | "Now in hand: {what}." | New |
+| `result_gained` | "Now in the pack: {what}." | New |
+
+The three new ones are for the owner to read before they are played (doc 72, appendix A). Both directions of
 the item box are left out: they land with the build that gives the question "is a box here" a character to ask it
 for (doc 72a, 3.1). The new file and the new keys change the key the recordings and the fight fixtures are stamped
 with, so they are re-stamped last in this build (doc 72, ground rule 5).
@@ -314,7 +339,7 @@ take_lots(bag, uid, n, reach_to) -> list of (piece, source id, how many)
         if left <= 0: break
         k = min(lot.quantity, left);  source = lot.uid
         piece = inventory.take_item(bag, lot, k, exact=True)      # today. The whole lot keeps its id; a part gets a new one.
-        if piece is none: continue
+        if piece is none: raise ValueError    # the lot is there and the exact take refused it: two lots share an id
         got.append((piece, source, k));  left -= k
     return got
 like(first, lot, reach_to) = false                                     if reach_to == "none"
@@ -360,7 +385,7 @@ move(ws, actor_id, ref, to, n=1, reach_to="like", room=none) -> Transfer
                                say=inventory.label(piece) + " lies here now, set down by the player."))
         credits = [ Credit("", "ground", here, piece.uid, piece.quantity) for piece in pieces ]
         went = sum of credits' n
-        t = Transfer(n, went, debits, credits, pieces, "" if went == n else "short", rows)    # fewer were held
+        t = Transfer(n, went, debits, credits, pieces, "" if went == n else "short", rows)    # fewer went than asked
 
     if pair == ("ground", "pack"):                        # the whole entry is asked for, as today
         state = store.load_place(here)
@@ -414,10 +439,11 @@ move(ws, actor_id, ref, to, n=1, reach_to="like", room=none) -> Transfer
         good = inventory.is_good(ref.name)
         if good not in inventory.GOODS: raise ValueError           # the caller chose the wrong pair
         piece = inventory.make_good(good)                          # today
+        if not inventory.fits(c.inventory, piece, room):           # today: asks without putting it there
+            return nothing(1, "no_room")                           # nothing is changed and the thing still lies there
+        objects.change(store, held.thing, "gone", now, "taken into the pack")      # today. First, as today.
         credited = {}
-        leftover = inventory.add(c.inventory, piece, room, credited=credited)
-        if leftover is not none: return nothing(1, "no_room")      # the pack is unchanged and the thing still lies there
-        objects.change(store, held.thing, "gone", now, "taken into the pack")      # today
+        inventory.add(c.inventory, piece, room, credited=credited)
         save(ws, actor_id)
         row = result("gained", {"what": inventory.label(piece)}, of=actor_id, item=the first key of credited, count=1,
                      lots=the keys of credited, quantities=credited,
@@ -427,6 +453,7 @@ move(ws, actor_id, ref, to, n=1, reach_to="like", room=none) -> Transfer
                      [ Credit(actor_id, "pack", "", uid, k) for uid, k in credited.items() ],
                      the items of c.inventory whose uid is a key of credited, "", [ row ])
 
+    if none of the five branches took the pair: raise ValueError       # a pair in the table with no code for it
     op = operation.current()
     if op is not none and t.credits: op.moved.append(t)   # only a move that put something somewhere
     return t
@@ -454,8 +481,9 @@ pack stack's from `credited`. `lots` and `quantities` are written as a purchase'
 `[read: S_MOVE 1]`.
 
 **The mover is handed the pack's size, and saves to the named character's own row.** `ws.pack_slots()` reads the
-scene's own character's perks and companion `[read: S_MOVE 5]`, and a function that takes an `actor_id` may not read
-the scene's own character: `acting_character_630_test` fails it `[read: FC_A]`. So `move` does not ask. The handler,
+scene's own character's perks and companion `[read: S_MOVE 5]`, and a function that takes an `actor_id` is not to read
+the scene's own character (`acting_character_630_test` fails one that reads its player, place or acting id). So
+`move` does not ask, and a test that reads its source holds that (4.5) `[read: FC_C]`. The handler,
 which acts for the scene's own character, passes `room=self.pack_slots()`. `save_player` with no row named writes the
 active row, which for any other character is the first character's `[read: S_MOVE 4]`; `save` goes through
 `character_rows`, the save's own way from an id to its row, so the write lands in the right one. A character the
@@ -465,8 +493,19 @@ size worked out for a character named.
 **`Transfer` is kept on the operation.** `op.moved` is how a later step of the same line learns what an earlier one
 really moved (section 5). It is not saved: it serves the line being played.
 
-**A drop of more than is held drops what is held, and says so.** `status` is "part" and `why` is "short". Today the
-same thing happens with no word of it.
+**When fewer go than were asked for, the `Transfer` says so.** `status` is "part" and `why` is "short". The player
+reads what was dropped, as today. One case of it is not a shortage: a count above one for gear still moves one
+piece, as today, because a move reaches past the chosen lot only to a stack, and gear does not stack
+`[read: R_B3B5]`.
+
+**A pack that holds two lots under one id is a fault, and is not called "gone".** The exact path refuses any take
+from such a pack `[read: R_B3B5]`. `take_lots` raises, so the step fails as a fault of the game and is not told to
+the player as "You aren't carrying that."
+
+**What `move` does not have yet `[read: R_B3B5]`.** No recipient and no slot: `give` and `equip` add them when they
+are specified, and coin has its own mover. `room` is the size of the destination, whatever it is. `save` writes the
+acting character's row; a move that changes another holder saves that one too. Each pair is a branch written by
+hand, and a pair in the table with no branch raises. The rows' `say` texts name "the player", as today's do.
 
 **What the pick-up pairs change against today is listed when `pick_up` is moved.** Known now `[read: FC_A]`: the
 `gained` row gains `of`, `lots` and `quantities`; the rest of a stack that does not fit stays where it lay; a loose
@@ -494,7 +533,9 @@ for every drop and pick-up case of FACTS 2 (its `give` rows belong to section 8)
     assert each Debit names a lot that was there before, and that lot holds that many fewer after (or is gone)
     assert each Credit names a lot that is there after, and it holds at least that many
     assert the first Debit, when there is one, is the chosen lot
-    assert no other lot changed
+    assert no other lot changed                           # the cases start clean: nothing on the ground near the
+                                                          # end of its days, the place under its cap for loose
+                                                          # things. A move tidies those, as today's functions do.
     assert t.delivered counts only credits to the store asked for
 ```
 
@@ -514,7 +555,8 @@ for every drop and pick-up case of FACTS 2 (its `give` rows belong to section 8)
 | `(lying, hand)` with full hands or a heavy thing: nothing moved, no row, `why` returned | A failed taking recorded as a taking |
 | `(lying, pack)` with a full pack: the thing still lies there and the pack is unchanged | A loose thing destroyed for a good that did not fit |
 | A thing gone since it was chosen, and a ground thing chosen at another place: `status` "none", `why` "gone", nothing written | A stale choice acted on |
-| A pair not in `moves.yaml` raises `ValueError` | A handler inventing a move |
+| A pair not in `moves.yaml` raises `ValueError`, and so does a pair in it that `move` has no branch for | A handler inventing a move; a table that says more than the code does |
+| A pack that holds two lots under one id: `move` raises, and does not answer "gone" | A fault in the save told to the player as a thing not carried |
 | `move` for a character the save does not hold (one stood beside the first with `simlib.stood_beside`) raises before anything changes | A write for a character that cannot be saved |
 | A pair into the pack with no `room` given raises; the source of `move` reads neither `ws.acting` nor `ws.pack_slots` | A pack sized from the wrong character |
 | Five dropped when three are held: three lie there, `status` "part", `why` "short" | A part told as the whole |
@@ -535,22 +577,26 @@ Bound
     also        the others that ranked the same
     how         "by name" | "handed on" | "nothing"
 
-earlier(ws) -> tuple of Credit
-    the credits of every Transfer in op.moved, for each op in ws.line_ops, oldest first
+key(x) = (x.owner, x.store, x.place, x.id)              # of a Ref, a Debit or a Credit
+
+earlier(ws, actor_id) -> list of Transfer
+    the Transfers in op.moved, for each op in ws.line_ops whose actor is actor_id, oldest first
                                               # today: ws.line_ops is the line's operations that stood, in order,
                                               # filled at each commit and emptied when a new line is typed
 
 bind(ws, actor_id, kind, item, text, among) -> Bound                                # NEW. `item` is intent.item.
     named = strip(item)
     phrase = named or text                    # as every handler does today; a blank item falls to the line
-    just = the (owner, store, place, id) of each Credit in earlier(ws)
+    before = earlier(ws, actor_id)
+    just = { key(c) for t in before for c in t.credits }
     refs = reach(ws, actor_id, among)
-    refs = [ r for r in refs if r is in just ] + [ r for r in refs if r is not in just ]
+    refs = [ r for r in refs if key(r) in just ] + [ r for r in refs if key(r) not in just ]
     found = resolve(refs, phrase, whole_words = not named)
     if found.ref is not none: return Bound(found.ref, found.also, "by name")
     verbs = { stem(v) for v in actions.BY_KIND[kind].verbs }       # today: the verbs each kind of action answers to
-    handed = [ r for r in refs if r is in just ]
-    if words(phrase) - verbs is empty and len(handed) == 1:
+    last = { key(c) for c in before[-1].credits } if before else {}
+    handed = [ r for r in refs if key(r) in last ]       # what the newest move put where this kind can reach
+    if words(phrase) - verbs is empty and handed and every r of handed is handed[0] or same_lot with it:
         return Bound(handed[0], (), "handed on")
     return Bound(none, (), "nothing")
 ```
@@ -566,7 +612,7 @@ on_<kind>(self, intent, text, *, chosen=none)                 # called inside th
         ref = b.ref
     <refuse, in today's words, a thing this kind cannot act on>
     t = holding.move(self, self.acting, ref, to=..., n=..., reach_to=..., room=<self.pack_slots() when to is the pack>)
-    if t.status == "none": <say that it is no longer there, in this kind's own words>;  return
+    if t.status == "none": <say why not, by t.why, in this kind's own words>;  return
     <what else this kind does, reading t: a perk's hook, a clock, a deed>
     self.narrate(...)                                          # last. The engine's line is already ahead of it.
 ```
@@ -586,18 +632,24 @@ fields of the intent it uses, and fails a handler that is told a field it never 
 (section 6). It passes the `Ref` as `chosen`. The handlers are called by name with two arguments
 (`scenes/world.py`), so a keyword with a default changes no caller `[checked]`.
 
-**The mover looks again.** `move` finds the thing by owner, store, place and id before it acts (4.2), whoever chose
+**The mover looks again.** `move` finds the thing by store, place and id among what that character can reach, and
+checks whose it is, before it acts (4.2), whoever chose
 it and however long ago. "It has gone" comes back as `why == "gone"`, and the handler says so. It does not bind
 again: a second look by name could pick a different thing, or fall into the handler's branch for scenery
 `[read: review]`.
 
-**What the step before put there comes first.** A thing the line's earlier steps credited to a store this kind
-reads is listed first, so it wins a tie. And when the step's words name nothing at all once the kind's own verbs are
-taken out ("it", or the whole line "pick it up"), and exactly one such thing is there, that is the thing
-`[measured: FACTS 3]`. It rests on the transfer and not on a list of pronouns. Its limit, also measured: "then pick
-it back up" names nothing held and is not bound, because "then" and "back" are words. That is a refusal, not a
-wrong act. What is handed on is the lot that received the units: after two torches go into a stack of three, "it"
-is that stack of five, and how many is still the step's own count.
+**What the line's earlier steps put there comes first.** A thing they credited to a store this kind reads is listed
+first, so it wins a tie. And when the step's words name nothing at all once the kind's own verbs are taken out, and
+the newest move put one thing there (or lots of one thing, as when a pick-up tops up one stack and opens another),
+that is the thing `[measured: FACTS 3]`. It rests on the transfer and not on a list of pronouns.
+
+Its limits `[measured: FACTS 3; read: R_B2B4]`. "then pick it back up" names nothing held and is not bound, because
+"then" and "back" are words: a refusal, not a wrong act. A handler is given the whole typed line as its `text` unless
+the step carries its own clause, so in a line of several steps the rule fires in practice when the reader's `item` is
+itself a small word such as "it"; the rows of FACTS 3 with no item show the rule on a step's own words. An item made
+only of small words or of the kind's verbs ("some", "drop") fires it too. And what is handed on is the lot that
+received the units: after two torches go into a stack of three, "it" is that stack of five, and how many is still
+the step's own count.
 
 **No `prepare_<kind>` here.** `prepare_step` runs a kind's `prepare_<kind>` before its operation opens, with
 writing fenced off; three kinds have one today (`ability`, `give`, `talk`) `[read: FC_B]`. None of the kinds moved
@@ -612,9 +664,8 @@ looks again. That is specified with the first such kind.
 | "it" with one thing just put there binds it; with two, or none, binds nothing | A guess between two things; a thing invented |
 | A named thing that is not held binds nothing even when the step before put one thing there ("drop the lantern") | The handed-on thing taken for a different named one |
 | A tie between a thing just put there and an older one that is not another lot of it: the newer is `ref`, the older is in `also` | Order that ignores what the line just did |
-| A handler called with `chosen` does not bind; called without, binds | A choice bound twice, or a delegation lost |
-| An intent that an earlier handler changed and passed on carries no binding of that handler's | A stale choice riding on the intent (the review's finding) |
-| A thing chosen, then gone before the move: the handler says it is gone and does not look by name again | Another thing substituted |
+| One pick-up that topped up one stack and opened another, then "it": bound to the first of the two | A thing the line just moved refused because it lies in two lots |
+| `earlier` for a character gives only the transfers of operations that character's entry opened | Another character's move handed on |
 | In a line of two steps, step 2 binds against the pack as step 1 left it | A step bound against the turn's start |
 
 ---
@@ -657,8 +708,7 @@ on_drop(self, intent, text, *, chosen=none)
     marked = getattr(intent, "_material_object", none)                          # step 2: a trial path's choice
     if ref is none and marked:                                                  # is a choice handed on, too
         ref = the Ref of holding.reach(self, self.acting, ("hand",)) whose id is marked
-        if ref is none:
-            self.refuse("You aren't carrying that.");  return
+        if ref is none: return                                                  # as today: not a word
     if ref is none:
         b = holding.bind(self, self.acting, "drop", intent.item, text, among=("hand", "pack", "key"))
         if b.ref is none:
@@ -688,7 +738,8 @@ on_discard(self, intent, text)                # not a moved kind. Only its use o
     <the question "Discard it for good?", unchanged>
 ```
 
-`drop_object` and `carried_named` have no caller after this and are deleted with it.
+`drop_object` and `carried_named` have no caller after this and are deleted with it. `cap_first` is
+`engine/names.py`'s, as `on_drop` uses it today.
 
 ### 6.3 Every difference found, named
 
@@ -698,7 +749,7 @@ on_discard(self, intent, text)                # not a moved kind. Only its use o
 |---|---|---|---|
 | 1 | In a line of several steps, "Left here: ..." waits behind the line's passage | The same words, before it | The owner's decision of 2026-12-02 |
 | 2 | A thing in hand set down prints no engine line | "Left lying here: <name>." | A new line |
-| 3 | With the salvage perk: "Salvaged: ..." then "Left here: ..." | "Left here: ..." then "Salvaged: ..." | The move comes first |
+| 3 | With the salvage perk: "Salvaged: ..." then "Left here: ..." | "Left here: ..." then "Salvaged: ...". In a later step of a line of several steps, "Left here" goes ahead of the passage and "Salvaged" still waits behind it | The move comes first, and the perk prints its own line, which is not moved `[read: R_B3B5]` |
 | 4 | Five of a thing dropped from two lots of different origin: one line, "Left here: <thing> x5" | Two lines, one for each origin | They lie apart (4.3) |
 
 *In the record, the save and the model's prompts.*
@@ -714,13 +765,17 @@ on_discard(self, intent, text)                # not a moved kind. Only its use o
 | 11 | The reader's recent turns hold nothing for a pack drop | They hold the row's `say`, as for a thing set down from the hand today | |
 | 12 | The narrator is told of a pack drop once, as the event; a person replying in the same turn is not told | The narrator's prompt holds it twice, as the game's fact and as the event; a person replying is told | As for a thing set down from the hand today |
 | 13 | Ids drawn later in the turn | Differ after a part of a stack is dropped | 4.3 |
+| 14 | A thing a trial path marked (`_material_object`) is set down after the key-item check has run | It is set down without that check | The marked thing is in hand, so no key item is in question `[read: FC_C]` |
 
 When the passage cannot be written the page reads as it does today: the "Left here" line, then a plain line such as
 "You manage it." At recovery after a crash the "Left here" line is shown once and nothing is added, also as today.
 The row is shown, so no reader makes a second line from it (section 3). Doc 72 had this both ways; it is now one
 way, and tested.
 
-*Which thing is meant.* Doc 72a, section 4, has these measured for the pack and the hand: "the rope" with a rope
+*Which thing is meant.* **When the reader names no thing, the whole typed line is matched on whole words only**
+(`bind` passes `whole_words` so). "I drop my sword" drops a longsword today and is refused after. Doc 72a, section 9,
+left that choice to the owner; this text takes the strict side, and it is to be ruled before B4 is built
+(section 10) `[read: R_B3B5]`. Doc 72a, section 4, has these measured for the pack and the hand: "the rope" with a rope
 ladder in hand now means the pack's rope; a plural now finds its thing; a name said in full now beats a longer name
 listed first. Each is the owner's to rule a fix or a fault (doc 72a, section 9). Two more that involve key items
 were walked by hand for doc 72 and not measured since: a name that fits a key item and a thing in hand equally now
@@ -738,6 +793,11 @@ pack are ranked together by the one rule.
   the line. This build lowers `scenes/inventory_actions.py` and raises `engine/holding.py`, and adds that line.
 - The census of doc 72a, section 7, falls by the finder calls that leave `on_drop`, `on_discard`, `drop_object` and
   `carried_named`. The builder lowers the number in the test to what the test then counts.
+- `actor_632_test` holds the count of `self.player` in `scenes/` equal to a number in the test. Today's `on_drop` and
+  `drop_object` read `self.player` and the new code does not, so the number is lowered to what the test then counts
+  `[read: R_B3B5]`.
+- The fence's list of exemptions (B3; doc 72, section 3) will name `on_drop` and `drop_object`. This build takes
+  those entries out, or the fence's check for exemptions that match no code fails `[read: R_B3B5]`.
 - `intent_fields_646_test` reads each handler's source for the fields of the intent it uses `[read: FC_B]`. The new
   `on_drop` reads `intent.item` and `intent.count` in its own body, as section 5 says, and must still pass it.
 - No kept recording holds a drop or a `left` row today `[read: FC_B]`, so none is re-stamped for the rows.
@@ -754,7 +814,10 @@ pack are ranked together by the one rule.
 | Each step of 6.1 but the second, played before and after: the same stores and the same words, but for the rows of 6.3 | The move changing what `drop` does |
 | A line of two steps, "drop the torch, then head north": the walk still happens | A refusal or a binding that halts a line it did not halt |
 | "drop the amulet" where it is a key item: refused, nothing moved | The key refusal lost |
-| `on_drop` reached by a typed line and by a pane's command gives the same result | A handler that works through one door only |
+| The same thing dropped by a typed `drop`, and by `discard` handing it on: the same stores, row and line after | A handler that works through one door only |
+| `on_drop` handed `chosen` does not bind again; reached by a typed `drop`, it binds | A choice bound twice, or a delegation lost |
+| After `on_drop` and after `on_discard`, the intent has no attribute it did not have before | A choice left riding on the intent (the review's finding) |
+| A thing chosen, then gone before the move: "You aren't carrying that.", and no second look by name | Another thing substituted |
 | "discard the torch" with no key item of that name: dropped as by `drop`; with nothing of that name: "You don't have that."; a key item: the question | `discard` losing its way when `drop_object` goes |
 | `on_discard` hands `drop` a thing in hand; `drop` never looks at key items for it | A delegation that widens what may be chosen |
 | A pack item dropped on a turn whose passage cannot be written: the page says "Left here" once and makes no second line of it | The result said twice |
@@ -873,7 +936,12 @@ nothing here asks for a hire to have a pack.
    change it. It matters if anything is to depend on origin.
 4. **The three new lines** (doc 72, appendix A), and whether a loose good taken into the pack gets a line too.
 5. **The differences of 6.3**, and those of doc 72a, section 4: each a fix or a fault.
-6. **The mover takes the pack's size from its caller.** That keeps today's one-character build honest, and it is
+6. **How a whole typed line is matched when the reader names no thing** (doc 72a, section 9, item 3). `bind` is
+   written strict here: "I drop my sword" finds no longsword. It must be ruled before B4 is built.
+7. **The order of the page while kinds are moved one at a time** (3.3). A moved kind's line goes ahead of the
+   line's passage and an unmoved kind's still waits behind it, so a later step's line can show before an earlier
+   step's. Accept that until all are moved, or hold moved lines back until then?
+8. **The mover takes the pack's size from its caller.** That keeps today's one-character build honest, and it is
    compatible with several players. The work it leaves for them is one thing: pack size, and the perks behind it,
    worked out for a character named.
 

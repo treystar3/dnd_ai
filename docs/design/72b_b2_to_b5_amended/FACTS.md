@@ -74,16 +74,17 @@ Each row runs the functions `drop`, `pick_up` and `give` of this script, which a
 
 `bind` of this script is doc 72b's, on plain lists. The pack holds torches (T) and a longsword (S); a torch (G) lies on the ground. The verbs of `drop` are drop, discard; of `pick_up`, .
 
-| The step | The reader's `item` | The step's words | What the step before put there | Bound | How |
+| The step | The reader's `item` | The step's words | What the newest move before it put there | Bound | How |
 |---|---|---|---|---|---|
 | drop | torch | "I drop a torch" | nothing | T: torch | by name |
 | drop | lantern | "I drop the lantern" | nothing | nothing | nothing |
-| pick_up | it | "pick it up" | G on the ground | G: torch | the one thing the step before put there |
-| pick_up | (none) | "pick it up" | G on the ground | G: torch | the one thing the step before put there |
+| pick_up | it | "pick it up" | G on the ground | G: torch | handed on |
+| pick_up | (none) | "pick it up" | G on the ground | G: torch | handed on |
 | pick_up | (none) | "then pick it back up" | G on the ground | nothing | nothing |
 | pick_up | lantern | "pick up the lantern" | G on the ground | nothing | nothing |
-| drop | it | "drop it" | T in the pack | T: torch | the one thing the step before put there |
+| drop | it | "drop it" | T in the pack | T: torch | handed on |
 | drop | it | "drop it" | T and S in the pack | nothing | nothing |
+| drop | it | "drop it" | torches, into stack T and a new stack N | T: torch | handed on |
 | drop | it | "drop it" | nothing | nothing | nothing |
 | drop | torch | "drop the torch" | U, a second torch, in the pack | U: torch (also T) | by name |
 
@@ -95,7 +96,7 @@ Each row runs the functions `drop`, `pick_up` and `give` of this script, which a
 - Step 1 binds "torches" among the pack: A: torch x3 (by name); ranked the same and a different thing: none.
 - Step 1, drop 2 of A. asked 2, delivered 2 (all). Debits: hero's pack, A x2. Credits: the ground at square, new1 x2. Units out equal units in: yes.
   Pack: A: torch x1, B: torch x3. Ground: new1: torch x2.
-- Step 2 is read as pick up, item "it". Bound: new1: torch x2 (the one thing the step before put there).
+- Step 2 is read as pick up, item "it". Bound: new1: torch x2 (handed on).
 - Step 2, pick it up. asked 2, delivered 2 (all). Debits: the ground at square, new1 x2. Credits: hero's pack, A x2. Units out equal units in: yes.
   Pack: A: torch x3, B: torch x3. Ground: bare.
 
@@ -316,19 +317,20 @@ def key_of(x):
     return (x.owner, x.store, x.place, x.id)
 
 
-def bind(refs, kind, item, text, earlier=()):
-    """Returns (ref or None, also, how). `earlier`: the credits of the line's earlier steps, newest last."""
+def bind(refs, kind, item, text, before=()):
+    """Returns (ref or None, also, how). `before`: the line's earlier Transfers, oldest first."""
     named = (item or "").strip()
     phrase = named or text
-    just = {key_of(c) for c in earlier}
+    just = {key_of(c) for tr in before for c in tr.credits}
     refs = [r for r in refs if key_of(r) in just] + [r for r in refs if key_of(r) not in just]
     ref, also = resolve(refs, phrase, whole_words=not named)
     if ref is not None:
         return ref, also, "by name"
     verbs = {stem(v) for v in actions.BY_KIND[kind].verbs}
-    handed = [r for r in refs if key_of(r) in just]
-    if not (words(phrase) - verbs) and len(handed) == 1:
-        return handed[0], [], "the one thing the step before put there"
+    last = {key_of(c) for c in before[-1].credits} if before else set()
+    handed = [r for r in refs if key_of(r) in last]
+    if not (words(phrase) - verbs) and handed and all(r is handed[0] or same_lot(handed[0], r) for r in handed):
+        return handed[0], [], "handed on"
     return None, [], "nothing"
 
 
@@ -539,7 +541,7 @@ P("")
 P("`bind` of this script is doc 72b's, on plain lists. The pack holds torches (T) and a longsword (S); a torch (G) lies on the ground. "
   f"The verbs of `drop` are {', '.join(actions.BY_KIND['drop'].verbs)}; of `pick_up`, {', '.join(actions.BY_KIND['pick_up'].verbs)}.")
 P("")
-P("| The step | The reader's `item` | The step's words | What the step before put there | Bound | How |")
+P("| The step | The reader's `item` | The step's words | What the newest move before it put there | Bound | How |")
 P("|---|---|---|---|---|---|")
 pack = [good("torch", "T", 3), gear("longsword", "longsword", "S")]
 ground = [good("torch", "G", 2)]
@@ -557,10 +559,12 @@ for kind, item, text, refs, earlier, what in (
         ("pick_up", "lantern", "pick up the lantern", ground_refs, put_g, "G on the ground"),
         ("drop", "it", "drop it", pack_refs, put_t, "T in the pack"),
         ("drop", "it", "drop it", pack_refs, put_two, "T and S in the pack"),
+        ("drop", "it", "drop it", pack_refs + [item_ref(HERO, "pack", "", good("torch", "N", 2))],
+         (Credit(HERO, "pack", "", "T", 2), Credit(HERO, "pack", "", "N", 2)), "torches, into stack T and a new stack N"),
         ("drop", "it", "drop it", pack_refs, (), "nothing"),
         ("drop", "torch", "drop the torch", pack_refs + [item_ref(HERO, "pack", "", good("torch", "U", 1, "x"))], (Credit(HERO, "pack", "", "U", 1),),
          "U, a second torch, in the pack")):
-    ref, also, how = bind(refs, kind, item, text, earlier)
+    ref, also, how = bind(refs, kind, item, text, [SimpleNamespace(credits=earlier)] if earlier else [])
     P(f"| {kind} | {item or '(none)'} | \"{text}\" | {what} | {ref.id + ': ' + ref.name if ref else 'nothing'}"
       f"{' (also ' + ', '.join(x.id for x in also) + ')' if also else ''} | {how} |")
 P("")
@@ -582,7 +586,7 @@ t1 = drop(pack, state, ref1.id, 2, "like")
 P(f"- Step 1, drop 2 of {ref1.id}. {show_t(t1, ids)}.")
 P(f"  Pack: {show_bag(pack, ids)}. Ground: {show_ground(state, ids)}.")
 refs = [item_ref("", "ground", HERE, it) for it in inv.ground_items(state, NOW)]
-ref, also, how = bind(refs, "pick_up", "it", "pick it back up", t1.credits)
+ref, also, how = bind(refs, "pick_up", "it", "pick it back up", [t1])
 P(f"- Step 2 is read as pick up, item \"it\". Bound: {ids(ref.id)}: {ref.name} x{ref.n} ({how}).")
 t2 = pick_up(state, pack, ref.id, 20)
 P(f"- Step 2, pick it up. {show_t(t2, ids)}.")
