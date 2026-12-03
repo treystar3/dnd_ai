@@ -3,6 +3,9 @@
 Meravia is a sandbox RPG narrated by a local model (llama-server, Gemma 4 12B, RTX 3060 minimum). The engine decides every number and
 state change; the model names, describes and speaks, and what it writes is checked (llm/contracts.py) before the player sees it.
 
+**Read `docs/design/00_start_here.md` first**: where the work is, which plan is in force, what waits on the owner, and what to
+read for the task.
+
 **Read GOALS.md before building**: the pillars, "How it is built" and "Checking a change". Read only the owner's decisions that
 touch the systems you change (search the table). If a request pulls against a goal, ask before building.
 
@@ -19,6 +22,7 @@ owner approves the change.
   reader, or more than two modules; `goals-reviewer` (Opus) reviews every build before commit; read-only helpers (`plan-reader`,
   `code-explorer`, `suite-runner`) run on Sonnet.
 - Commit subject: `fNNN: <what> (pillar N)`. The full suite passes before any push (a hook enforces it).
+- A commit that changes the state of a plan changes its row in `docs/design/00_start_here.md` in the same commit.
 
 ## Facts that save time
 - Python 3.12+ (nested f-strings). Tests: plain scripts in tools/sim against simlib's stub; `python tools/run_suite.py -j 4`,

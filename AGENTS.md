@@ -3,7 +3,8 @@
 Meravia is a sandbox RPG narrated by a local model (llama-server, Gemma 4 12B; the RTX 3060 is the minimum card). The engine decides
 every number and state change; the model names, describes and speaks, and what it writes is checked before the player sees it.
 
-**This file is for agents other than Claude Code.** The project's full rules are in CLAUDE.md and GOALS.md: read CLAUDE.md first, then
+**This file is for agents other than Claude Code.** Read `docs/design/00_start_here.md` before CLAUDE.md. The project's full rules
+are in CLAUDE.md and GOALS.md: read CLAUDE.md first, then
 GOALS.md's pillars, "How it is built" and "Checking a change", and only the owner's decisions (its table) that touch what you are asked
 about. Claude Code's skills are plain files you can read too: .claude/skills/feature/SKILL.md (how a feature is built) and
 .claude/skills/rebless/SKILL.md (when a recording may be re-recorded).

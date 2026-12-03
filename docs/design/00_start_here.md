@@ -4,8 +4,8 @@
 is in force, what waits on the owner, and which documents to open for the task in hand. The detail lives in the
 documents it points to.
 
-**True as of 2026-12-03.** A draft, proposed by Claude at the owner's request. It becomes the front page only when the
-owner says so (section 7). Until then nothing obliges a session to read it or to keep it true.
+**True as of 2026-12-03.** Written by Claude at the owner's request. On this branch `CLAUDE.md` and `AGENTS.md` name it
+as the first thing to read, at the owner's word of 2026-12-03 (section 7). The working line does not have it yet.
 
 **If this page and another document disagree about what is current, stop and ask the owner.** Do not pick one.
 
@@ -203,24 +203,30 @@ themselves, about 130 claims: 4 were wrong and 22 close, and all are corrected h
 - **Docs 68 and 69.** They lean on code the working line does not have (doc 70, section 1.2).
 - **The unbuilt phases of doc 33.** They rest on plans that were replaced (doc 41).
 - **A "built" in a Codex document** without its switch. Most of that work ships off; check the switch.
-- **This page, if section 7 has not been put in force.** Then nothing keeps it true.
+- **This page, where the test of section 7 does not exist.** Until it does, only the rule in `CLAUDE.md` keeps it
+  true, and a rule can be forgotten.
 
-## 7. How this page is kept true `[proposed; nothing here is in force]`
+## 7. How this page is kept true
 
-A front page that nobody must keep true goes stale. The two before this one did. Three things would hold it:
+A front page that nobody must keep true goes stale. The two before this one did. Three things hold it. Two are in
+force on this branch, at the owner's word of 2026-12-03 ("Yes, add them"). One is still owed.
 
-1. **The same commit.** A commit that changes the state of a plan (approved, built, part built, superseded, dropped)
-   changes its row in section 5, and section 3 if it is in force.
-2. **A test that fails.** One small test in `tools/sim` that fails when a file `docs/design/NN_*.md` has no row in
-   section 5 (its number, the part before the first underscore, must appear in the first column), or when a row's
-   state is not one of the nine words. It reads file names and this page only. It is not written: this session
-   changes no code.
-3. **The entry files name it.** Proposed wording, to be added only on the owner's yes:
+1. **The same commit** `[in force on this branch]`. A commit that changes the state of a plan (approved, built, part
+   built, superseded, dropped) changes its row in section 5, and section 3 if it is in force. `CLAUDE.md` says so
+   under "How to work".
+2. **A test that fails** `[owed]`. One small test in `tools/sim` that fails when a file `docs/design/NN_*.md` has no
+   row in section 5 (its number, the part before the first underscore, must appear in the first column), or when a
+   row's state is not one of the nine words. It reads file names and this page only. It is not written: the session
+   that wrote this page changed no code. Both checks were run by hand on 2026-12-03 and passed.
+3. **The entry files name it** `[in force on this branch]`. These three lines were added as written here:
    - In `CLAUDE.md`, before "Read GOALS.md before building": "**Read `docs/design/00_start_here.md` first**: where the
      work is, which plan is in force, what waits on the owner, and what to read for the task."
    - In `CLAUDE.md`, under "How to work": "A commit that changes the state of a plan changes its row in
      `docs/design/00_start_here.md` in the same commit."
    - In `AGENTS.md`, in its second paragraph: "Read `docs/design/00_start_here.md` before CLAUDE.md."
+
+**Where this does not reach yet.** `CLAUDE.md` and `AGENTS.md` on the working line and on Codex's other branches are
+unchanged. A session started there is not told to read this page, and will not find it.
 
 **What it cannot do.** It tells a session what is current. It does not tell a session what the code does. For that the
 bar in section 3.1 asks for a search each time.
