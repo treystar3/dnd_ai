@@ -3,6 +3,22 @@
 A rehearsal, not the build (see `RUN.md`). Each file is given whole. The scripts were run from the root of a
 scratch copy of commit `7917f51`, with `PYTHONUTF8=1`. Lines here are as long as they were when they ran.
 
+**A map.**
+
+- **The game's own code** is called as it stands at that commit, but for the exact edits of the two lists below. They
+  change eight files: `engine/operation.py`, `engine/inventory.py`, `engine/objects.py`, `engine/data_check.py`,
+  `engine/outcome_prose.py`, `scenes/world.py`, `scenes/trade_narration.py` and `scenes/inventory_actions.py`. The harness
+  `simlib` is not changed.
+- **Typed out from the documents:** `engine/holding.py` and `engine/results.py` below, as they stand with every amendment and
+  the follow-up review's corrections in; `data/rules/moves.yaml`; and the two lists of exact edits to existing files. The first
+  list is docs 72b's own edits. The second is the corrections. They are tied to commit `7917f51`: on another revision an edit
+  may not match, and the script stops.
+- **Made for the rehearsal only, and no part of any build:** every script `r1` to `r11`; in script 2 and script 4, the
+  stand-in handler for `pick_up`; in `scenes/world.py`, the switch `in_step_order` and its helper `lines_wait`, which exist to
+  show the owner two page orders side by side.
+- **What the comparison of scenarios leaves out (script 3):** ids are masked, a passage is shown as a mark and not as its
+  words, and a row's per-lot quantities are not compared. Exact ids and quantities are checked in scripts 1 and 9.
+
 ## The new module, `engine/holding.py`
 
 ```
@@ -11,6 +27,7 @@ Every place where the text had to be bent to run is marked BENT with its reason.
 from __future__ import annotations
 
 import re
+import string
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -159,7 +176,8 @@ def nothing(asked: int, why: str) -> Transfer:
 
 
 PAIRS = {("hand", "lying"): ("what",), ("pack", "ground"): ("what", "days"), ("lying", "hand"): ("what",),
-         ("lying", "pack"): (), ("ground", "pack"): ("what",)}                                           # A32: lying->pack passes none
+         ("lying", "pack"): None, ("ground", "pack"): ("what",)}        # the facts a pair's line may name; None: it shows no line
+REACHES = ("none", "same", "like")
 _ROWS = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "moves.yaml").read_text(encoding="utf-8"))["moves"]
 MOVES = {(r["from"], r["to"]): r for r in _ROWS}
 
@@ -176,9 +194,18 @@ def problems(rows=None) -> list[str]:
             bad.append(f"moves.yaml {pair}: given twice")                                               # A35
         seen.add(pair)
         line = r.get("line") or ""
-        for name in re.findall(r"\{(\w*)\}", line):
-            if name not in PAIRS[pair]:
-                bad.append(f"moves.yaml {pair}: the line names {{{name}}}, which that move does not pass")
+        if PAIRS[pair] is None:
+            if line:
+                bad.append(f"moves.yaml {pair}: that move shows no line, so its line must be empty")
+            continue
+        try:
+            fields = [(name, spec, conv) for _, name, spec, conv in string.Formatter().parse(line) if name is not None]
+        except ValueError:
+            bad.append(f"moves.yaml {pair}: a brace in the line is not closed")
+            continue
+        for name, spec, conv in fields:
+            if name not in PAIRS[pair] or spec or conv:
+                bad.append(f"moves.yaml {pair}: the line names {{{name}}} in a way that move does not pass")
         if chr(0x2014) in line or chr(0x2013) in line:
             bad.append(f"moves.yaml {pair}: a dash in the line")
     bad += [f"moves.yaml: no row for {pair}" for pair in PAIRS if pair not in seen]                     # A35
@@ -194,14 +221,14 @@ def like(first, lot, reach_to: str) -> bool:
         return False
     if reach_to == "same":
         return inventory.interchangeable_lots(first, lot)
-    if reach_to == "like":
-        return inventory.same_stack(first, lot)
-    raise ValueError(f"no such reach: {reach_to}")            # BENT: the text gives no fourth case; a builder must choose what a typo does
+    return inventory.same_stack(first, lot)                   # "like"; take_lots and move refuse any other reach at their entry
 
 
 def take_lots(bag, uid: str, n: int, reach_to: str) -> list:
     if n < 1:
         raise ValueError("a count below one")                 # A37
+    if reach_to not in REACHES:
+        raise ValueError(f"no such reach: {reach_to}")
     first = next((lot for lot in bag if lot.uid == uid), None)
     if first is None:
         return []
@@ -254,11 +281,19 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
         raise ValueError(f"no branch for {ref.store} to {to}")
     if to == "pack" and room is None:
         raise ValueError("a move into the pack needs its size")
+    if n < 1:
+        raise ValueError("a count below one")
+    if reach_to not in REACHES:
+        raise ValueError(f"no such reach: {reach_to}")
+    op = operation.current()
+    if op is not None and op.actor and op.actor != actor_id:
+        raise ValueError("a move is made in the acting character's own operation")
     if not in_save(ws, actor_id):
         raise ValueError(f"the save holds no character {actor_id!r}")
     held = next((r for r in reach(ws, actor_id, (ref.store,)) if r.id == ref.id and r.place == ref.place), None)
+    want = ref.n if (ref.store, to) == ("ground", "pack") else n      # the whole entry is asked for there
     if held is None:
-        return nothing(n, "gone")
+        return nothing(want, "gone")
     player = ws.player_of(actor_id)
     c, here = player.character, player.location
     now, store, pair = ws.minutes, ws.store, (ref.store, to)
@@ -289,7 +324,7 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
         state = store.load_place(here)
         lying = next((it for it in inventory.ground_items(state, now) if it.uid == ref.id), None)
         if lying is None:
-            return nothing(1, "gone")
+            return nothing(want, "gone")
         credited = {}
         leftover = inventory.add(c.inventory, lying, room, credited=credited)
         delivered = sum(credited.values())
@@ -321,20 +356,20 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
     if pair == ("lying", "hand"):
         why = objects.take(store, held.thing, actor_id, now)
         if why:
-            return nothing(1, why)
+            return nothing(n, why)
         row = result("carried", {"what": ref.name}, of=actor_id, ref=ref.id, line=line_of(rule, what=ref.name),
                      say="The player carries " + ref.name + " now, in hand.")
         operation.transfer(actor_id, "in", ref.name, row)
-        t = _transfer(1, 1, [Debit("", "lying", here, ref.id, 1)], [Credit(actor_id, "hand", "", ref.id, 1)],
-                      [held.thing], "", [row])
+        t = _transfer(n, 1, [Debit("", "lying", here, ref.id, 1)], [Credit(actor_id, "hand", "", ref.id, 1)],
+                      [held.thing], "" if n == 1 else "short", [row])
 
     if pair == ("hand", "lying"):
         objects.drop(store, held.thing, here, now)
         operation.transfer(actor_id, "out", ref.name)
         row = result("left", {"what": ref.name}, of=actor_id, cause="set_down", ref=ref.id,
                      line=line_of(rule, what=ref.name), say=ref.name + " lies here now, set down by the player.")
-        t = _transfer(1, 1, [Debit(actor_id, "hand", "", ref.id, 1)], [Credit("", "lying", here, ref.id, 1)],
-                      [held.thing], "", [row])
+        t = _transfer(n, 1, [Debit(actor_id, "hand", "", ref.id, 1)], [Credit("", "lying", here, ref.id, 1)],
+                      [held.thing], "" if n == 1 else "short", [row])
 
     if pair == ("lying", "pack"):
         good = inventory.is_good(ref.name)
@@ -342,7 +377,7 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
             raise ValueError("the caller chose the wrong pair")
         piece = inventory.make_good(good)
         if not inventory.fits(c.inventory, piece, room):
-            return nothing(1, "no_room")
+            return nothing(n, "no_room")
         objects.change(store, held.thing, "gone", now, "taken into the pack")
         credited = {}
         inventory.add(c.inventory, piece, room, credited=credited)
@@ -351,11 +386,10 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
                      lots=list(credited), quantities=credited,
                      say=inventory.label(piece) + " is in the player's pack now.")
         operation.transfer(actor_id, "in", inventory.label(piece), row)
-        t = _transfer(1, 1, [Debit("", "lying", here, ref.id, 1)],
+        t = _transfer(n, 1, [Debit("", "lying", here, ref.id, 1)],
                       [Credit(actor_id, "pack", "", uid, k) for uid, k in credited.items()],
-                      [it for it in c.inventory if it.uid in credited], "", [row])
+                      [it for it in c.inventory if it.uid in credited], "" if n == 1 else "short", [row])
 
-    op = operation.current()
     if op is not None and t.credits:
         op.moved.append(t)
     return t
@@ -378,6 +412,11 @@ def earlier(ws, actor_id: str) -> list:
     return [t for op in ws.line_ops if op.actor == actor_id and op.kind.startswith("action:") for t in op.moved]   # A26
 
 
+def previous_step(ws, actor_id: str) -> list:
+    steps = [op for op in ws.line_ops if op.kind.startswith("action:")]
+    return list(steps[-1].moved) if steps and steps[-1].actor == actor_id else []
+
+
 def bind(ws, actor_id: str, kind: str, item, text: str, among) -> Bound:
     named = (item or "").strip()                              # BENT: the text says strip(item); intent.item can be None
     phrase = named or text
@@ -389,7 +428,8 @@ def bind(ws, actor_id: str, kind: str, item, text: str, among) -> Bound:
     if found.ref is not None:
         return Bound(found.ref, found.also, "by name")
     verbs = {stem(v) for v in actions.BY_KIND[kind].verbs}
-    last = {key(c) for c in before[-1].credits} if before else set()
+    step = previous_step(ws, actor_id)
+    last = {key(c) for c in step[-1].credits} if step else set()
     handed = [r for r in refs if key(r) in last]
     if not (words(phrase) - verbs) and handed and all(r is handed[0] or same_lot(handed[0], r) for r in handed):
         return Bound(handed[0], (), "handed on")
@@ -597,6 +637,168 @@ new = (
     "        self.narrate(f\"The player sets down {what} and leaves it here.\", text)\n\n").replace("\n", nl)
 io.open(root + "/scenes/inventory_actions.py", "w", encoding="utf-8", newline="").write(s[:a] + new + s[b:])
 print("edited scenes/inventory_actions.py (on_drop; carried_named and drop_object gone)")
+```
+
+## The corrections after the follow-up review, one exact replacement each (`apply_fixes.py`)
+
+```
+"""The corrections the follow-up builder review of 2026-12-03 asked for, applied to the SCRATCH BUILD only, on top of apply_build.py.
+Each is one exact replacement that must match once. The edits to engine/holding.py are already in the listing of that file in
+RUN_CODE.md; they are kept here to show what each correction changed. Run afresh, this script wants engine/holding.py as it
+stood before them (RUN_CODE.md at revision 9cc4a19)."""
+import io
+import sys
+
+root = sys.argv[1]
+assert "scratchpad" in root.replace("\\", "/"), "scratch copy only"
+
+
+def edit(rel, old, new):
+    p = root + "/" + rel
+    s = io.open(p, encoding="utf-8", newline="").read()
+    nl = "\r\n" if "\r\n" in s else "\n"
+    old, new = old.replace("\n", nl), new.replace("\n", nl)
+    n = s.count(old)
+    if n != 1:
+        print("EDIT FAILED (%d matches) in %s: %r" % (n, rel, old[:70]))
+        sys.exit(1)
+    io.open(p, "w", encoding="utf-8", newline="").write(s.replace(old, new))
+    print("edited", rel)
+
+
+# ---- finding 1: the cap never takes the thing just placed (engine/objects.py: trim, and its two callers)
+edit("engine/objects.py",
+     "def trim(store, place: str, minute: int) -> int:\n",
+     "def trim(store, place: str, minute: int, keep: str = \"\") -> int:\n")
+edit("engine/objects.py",
+     "    gone = [e for e in rows if _faded(e, minute)]\n"
+     "    keep = sorted((e for e in rows if e not in gone), key=lambda e: (int(e.data.get(\"touched\", e.since)), e.ref))\n"
+     "    gone += keep[:max(0, len(keep) - int(O[\"per_place\"]))]\n",
+     "    gone = [e for e in rows if _faded(e, minute) and e.ref != keep]\n"
+     "    stay = sorted((e for e in rows if e not in gone), key=lambda e: (int(e.data.get(\"touched\", e.since)), e.ref))\n"
+     "    gone += [e for e in stay if e.ref != keep][:max(0, len(stay) - int(O[\"per_place\"]))]\n")
+edit("engine/objects.py",
+     "        entities.move(store, e, \"broken\", minute, \"set down\")\n    trim(store, place, minute)\n",
+     "        entities.move(store, e, \"broken\", minute, \"set down\")\n    trim(store, place, minute, keep=e.ref)\n")
+edit("engine/objects.py",
+     "        trim(store, place, minute)\n        return store.load_entity(ref) or e\n",
+     "        trim(store, place, minute, keep=ref)\n        return store.load_entity(ref) or e\n")
+
+# ---- finding 3: the stand-in when every row with facts is already shown (scenes/world.py)
+edit("scenes/world.py",
+     "        return failures.stood_lines(rows, rng) if rows else [failures.stood_any(rng)]\n",
+     "        if rows:\n"
+     "            return failures.stood_lines(rows, rng)\n"
+     "        if any(r.get(\"facts\") and r.get(\"shown\") and not r.get(\"told\") for r in ledger.this_turn()):\n"
+     "            return []\n"
+     "        return [failures.stood_any(rng)]\n")
+# the other way to order a mixed line, for the owner to compare (off unless a probe turns it on)
+edit("scenes/world.py",
+     "                first = _name == \"ledger\" and op.first_next\n",
+     "                first = _name == \"ledger\" and op.first_next and not (getattr(self, \"in_step_order\", False) and self.lines_wait())\n")
+edit("scenes/world.py",
+     "    def lines_before(self, op, m: int) -> int:\n",
+     "    def lines_wait(self) -> bool:\n"
+     "        return any(e[3] for e in self.waiting) or any(e[3] for e in self.passages)\n\n"
+     "    def lines_before(self, op, m: int) -> int:\n")
+
+# ---- findings 2, 5, 7 and 8 (engine/holding.py)
+edit("engine/holding.py",
+     "from dataclasses import dataclass, field\n",
+     "import string\nfrom dataclasses import dataclass, field\n")
+edit("engine/holding.py",
+     "PAIRS = {(\"hand\", \"lying\"): (\"what\",), (\"pack\", \"ground\"): (\"what\", \"days\"), (\"lying\", \"hand\"): (\"what\",),\n"
+     "         (\"lying\", \"pack\"): (), (\"ground\", \"pack\"): (\"what\",)}                                           # A32: lying->pack passes none\n",
+     "PAIRS = {(\"hand\", \"lying\"): (\"what\",), (\"pack\", \"ground\"): (\"what\", \"days\"), (\"lying\", \"hand\"): (\"what\",),\n"
+     "         (\"lying\", \"pack\"): None, (\"ground\", \"pack\"): (\"what\",)}        # the facts a pair's line may name; None: it shows no line\n"
+     "REACHES = (\"none\", \"same\", \"like\")\n")
+edit("engine/holding.py",
+     "        line = r.get(\"line\") or \"\"\n"
+     "        for name in re.findall(r\"\\{(\\w*)\\}\", line):\n"
+     "            if name not in PAIRS[pair]:\n"
+     "                bad.append(f\"moves.yaml {pair}: the line names {{{name}}}, which that move does not pass\")\n",
+     "        line = r.get(\"line\") or \"\"\n"
+     "        if PAIRS[pair] is None:\n"
+     "            if line:\n"
+     "                bad.append(f\"moves.yaml {pair}: that move shows no line, so its line must be empty\")\n"
+     "            continue\n"
+     "        try:\n"
+     "            fields = [(name, spec, conv) for _, name, spec, conv in string.Formatter().parse(line) if name is not None]\n"
+     "        except ValueError:\n"
+     "            bad.append(f\"moves.yaml {pair}: a brace in the line is not closed\")\n"
+     "            continue\n"
+     "        for name, spec, conv in fields:\n"
+     "            if name not in PAIRS[pair] or spec or conv:\n"
+     "                bad.append(f\"moves.yaml {pair}: the line names {{{name}}} in a way that move does not pass\")\n")
+edit("engine/holding.py",
+     "def take_lots(bag, uid: str, n: int, reach_to: str) -> list:\n    if n < 1:\n        raise ValueError(\"a count below one\")                 # A37\n",
+     "def take_lots(bag, uid: str, n: int, reach_to: str) -> list:\n    if n < 1:\n        raise ValueError(\"a count below one\")                 # A37\n"
+     "    if reach_to not in REACHES:\n        raise ValueError(f\"no such reach: {reach_to}\")\n")
+edit("engine/holding.py",
+     "    if not in_save(ws, actor_id):\n        raise ValueError(f\"the save holds no character {actor_id!r}\")\n    held = next(",
+     "    if n < 1:\n        raise ValueError(\"a count below one\")\n"
+     "    if reach_to not in REACHES:\n        raise ValueError(f\"no such reach: {reach_to}\")\n"
+     "    op = operation.current()\n"
+     "    if op is not None and op.actor and op.actor != actor_id:\n"
+     "        raise ValueError(\"a move is made in the acting character's own operation\")\n"
+     "    if not in_save(ws, actor_id):\n        raise ValueError(f\"the save holds no character {actor_id!r}\")\n    held = next(")
+edit("engine/holding.py",
+     "        t = _transfer(1, 1, [Debit(\"\", \"lying\", here, ref.id, 1)], [Credit(actor_id, \"hand\", \"\", ref.id, 1)],\n"
+     "                      [held.thing], \"\", [row])\n",
+     "        t = _transfer(n, 1, [Debit(\"\", \"lying\", here, ref.id, 1)], [Credit(actor_id, \"hand\", \"\", ref.id, 1)],\n"
+     "                      [held.thing], \"\" if n == 1 else \"short\", [row])\n")
+edit("engine/holding.py",
+     "        t = _transfer(1, 1, [Debit(actor_id, \"hand\", \"\", ref.id, 1)], [Credit(\"\", \"lying\", here, ref.id, 1)],\n"
+     "                      [held.thing], \"\", [row])\n",
+     "        t = _transfer(n, 1, [Debit(actor_id, \"hand\", \"\", ref.id, 1)], [Credit(\"\", \"lying\", here, ref.id, 1)],\n"
+     "                      [held.thing], \"\" if n == 1 else \"short\", [row])\n")
+edit("engine/holding.py",
+     "        t = _transfer(1, 1, [Debit(\"\", \"lying\", here, ref.id, 1)],\n"
+     "                      [Credit(actor_id, \"pack\", \"\", uid, k) for uid, k in credited.items()],\n"
+     "                      [it for it in c.inventory if it.uid in credited], \"\", [row])\n",
+     "        t = _transfer(n, 1, [Debit(\"\", \"lying\", here, ref.id, 1)],\n"
+     "                      [Credit(actor_id, \"pack\", \"\", uid, k) for uid, k in credited.items()],\n"
+     "                      [it for it in c.inventory if it.uid in credited], \"\" if n == 1 else \"short\", [row])\n")
+edit("engine/holding.py",
+     "    op = operation.current()\n    if op is not None and t.credits:\n        op.moved.append(t)\n    return t\n",
+     "    if op is not None and t.credits:\n        op.moved.append(t)\n    return t\n")
+edit("engine/holding.py",
+     "    verbs = {stem(v) for v in actions.BY_KIND[kind].verbs}\n"
+     "    last = {key(c) for c in before[-1].credits} if before else set()\n",
+     "    verbs = {stem(v) for v in actions.BY_KIND[kind].verbs}\n"
+     "    step = previous_step(ws, actor_id)\n"
+     "    last = {key(c) for c in step[-1].credits} if step else set()\n")
+edit("engine/holding.py",
+     "def bind(ws, actor_id: str, kind: str, item, text: str, among) -> Bound:\n",
+     "def previous_step(ws, actor_id: str) -> list:\n"
+     "    steps = [op for op in ws.line_ops if op.kind.startswith(\"action:\")]\n"
+     "    return list(steps[-1].moved) if steps and steps[-1].actor == actor_id else []\n\n\n"
+     "def bind(ws, actor_id: str, kind: str, item, text: str, among) -> Bound:\n")
+edit("engine/holding.py",
+     "def like(first, lot, reach_to: str) -> bool:\n"
+     "    if reach_to == \"none\":\n        return False\n"
+     "    if reach_to == \"same\":\n        return inventory.interchangeable_lots(first, lot)\n"
+     "    if reach_to == \"like\":\n        return inventory.same_stack(first, lot)\n"
+     "    raise ValueError(f\"no such reach: {reach_to}\")            # BENT: the text gives no fourth case; a builder must choose what a typo does\n",
+     "def like(first, lot, reach_to: str) -> bool:\n"
+     "    if reach_to == \"none\":\n        return False\n"
+     "    if reach_to == \"same\":\n        return inventory.interchangeable_lots(first, lot)\n"
+     "    return inventory.same_stack(first, lot)                   # \"like\"; take_lots and move refuse any other reach at their entry\n")
+# ---- finding 2, finished after the fact check of these corrections: a refusal also says what was asked for
+edit("engine/holding.py",
+     "    if held is None:\n        return nothing(n, \"gone\")\n",
+     "    want = ref.n if (ref.store, to) == (\"ground\", \"pack\") else n      # the whole entry is asked for there\n"
+     "    if held is None:\n        return nothing(want, \"gone\")\n")
+edit("engine/holding.py",
+     "        if lying is None:\n            return nothing(1, \"gone\")\n",
+     "        if lying is None:\n            return nothing(want, \"gone\")\n")
+edit("engine/holding.py",
+     "        if why:\n            return nothing(1, why)\n",
+     "        if why:\n            return nothing(n, why)\n")
+edit("engine/holding.py",
+     "            return nothing(1, \"no_room\")\n",
+     "            return nothing(n, \"no_room\")\n")
+print("fixes applied")
 ```
 
 ## Script 1, `r1_mover.py`
@@ -1060,8 +1262,8 @@ def step_plain(intent, text):
 stub.a_Narration = lost
 out = play("I wait by the well.", ONE, wait=step_only)
 p = page()
-check("3.4 row 8: the passage cannot be written: no stand-in line for the shown row; one plain line when every row is shown",
-      p.count("R-LINE") == 1 and len([x for x in shown if x[0] == "narrate"]) == 1 and "marker stone" not in " ".join(str(t) for k, t in shown if k == "narrate"), shown)
+check("3.4 row 8: the passage cannot be written: no stand-in line for the shown row, and the receipt stands alone when every row is shown",
+      p.count("R-LINE") == 1 and len([x for x in shown if x[0] == "narrate"]) == 0, shown)
 say("page:", shown)
 out = play("I wait by the well.", ONE, wait=step_plain)
 check("3.4 row 11: a row written by ledger.add with facts and no line still gets its stand-in line",
@@ -1197,9 +1399,8 @@ stub.a_Narration = lost
 out = play("I drop a torch.", [{"kind": "drop", "item": "torch", "count": 1}])
 stub.a_Narration = real_narration
 p = [t for k, t in shown]
-check("6.5: a pack drop whose passage cannot be written: 'Left here' once, one plain line, no second line of it",
-      len([x for x in p if str(x).startswith("Left here")]) == 1 and len([1 for k, t in shown if k == "narrate"]) == 1
-      and not any(k == "narrate" and "torch" in str(t).lower() for k, t in shown), shown)
+check("6.5: a pack drop whose passage cannot be written: 'Left here' once, and no other line",
+      len([x for x in p if str(x).startswith("Left here")]) == 1 and len([1 for k, t in shown if k == "narrate"]) == 0, shown)
 say("page:", shown)
 a = inv.make_good("torch", 3)
 pack(a)
@@ -1984,4 +2185,462 @@ for r, it in zip(refs, pack):
     good += holding.resolve(refs, plural).ref is r
     good_today += inv.find(pack, plural) is it
 print("each name typed as its plural picks that item: the rule", good, "of", n, "| today's inventory.find", good_today, "of", n, file=sys.__stdout__)
+```
+
+## Script 9, `r9_corrections.py`
+
+```
+"""Rehearsal 9: one check for each correction the follow-up builder review of 2026-12-03 asked for. Each must FAIL on the scratch
+build as it stood at the first rehearsal and pass once the correction is in. Run from the scratch build's root."""
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 3)
+simlib.install(stub)
+from engine import holding, inventory as inv, ledger, objects, operation
+from llm.gateway import LLMError
+from ui import console
+
+bad = []
+
+
+def check(n, ok, x=""):
+    print(("ok   " if ok else "FAIL ") + n, "" if ok else "  <- " + str(x)[:700], file=sys.__stdout__)
+    if not ok:
+        bad.append(n)
+
+
+def say(*a):
+    print("    ", *a, file=sys.__stdout__)
+
+
+shown = simlib.quiet_console()
+g = simlib.campaign("rehearsal_72b_fixes", seed=4, location="trading_square")
+ws, store = g.scene, g.store
+ws.enter("trading_square")
+me, here = ws.acting, ws.player.location
+real = {k: getattr(ws, k) for k in ("on_look", "on_wait", "on_pick_up")}
+real_narration = stub.a_Narration
+seen = {}
+
+
+def C():
+    return ws.player.character
+
+
+def reset(*lots, ground=()):
+    with ws.operation("test", "reset"):
+        for e in objects.carried(store, me) + store.find_entities(kind="object", place=here):
+            store.delete_entity(e.ref)
+        st = store.load_place(here)
+        st.ground = [{"item": it.model_dump(), "minute": ws.minutes - 10} for it in ground]
+        store.save_place(st)
+    C().inventory[:] = list(lots)
+    store.save_player(ws.player)
+
+
+def play(text, plan, **handlers):
+    stub.plan = plan
+    for k, v in handlers.items():
+        setattr(ws, k, v)
+    del shown[:]
+    seen.clear()
+    try:
+        return ws.turn(text)
+    finally:
+        for k, v in real.items():
+            setattr(ws, k, v)
+        stub.plan = None
+
+
+def page():
+    return [(k, t) for k, t in shown if not t.startswith("Parth has an adventurers' guild")]
+
+
+def lost(u, k):
+    raise RuntimeError("the passage could not be written")
+
+
+def in_op(fn, kind="action:drop"):
+    out = []
+    with ws.operation(kind, "rehearsal") as op:
+        ledger.begin()
+        try:
+            out.append(fn())
+        except Exception as e:
+            out.append(e)
+        out.append(list(op.rows))
+    return out[0], out[1] if len(out) > 1 else []
+
+
+# ---- finding 1: the cap never takes the thing just set down, or just made
+reset()
+with ws.operation("test", "make"):
+    apple = objects.make(store, here, "an apple", "", minute=ws.minutes)
+with ws.operation("action:pick_up", "take"):
+    ledger.begin()
+    objects.take(store, store.load_entity(apple.ref), me, ws.minutes)
+with ws.operation("test", "make six"):
+    for w in ("one", "two", "three", "four", "five", "six"):
+        objects.make(store, here, f"a zinc pot {w}", "", minute=ws.minutes)
+ref = next(r for r in holding.reach(ws, me, ("hand",)) if r.id == apple.ref)
+t, rows = in_op(lambda: holding.move(ws, me, ref, "lying"))
+after = store.load_entity(apple.ref)
+lying = sorted(e.name for e in objects.here(store, here, ws.minutes))
+check("F1 a thing set down at a place at its cap, all touched this minute, lies there after", after is not None and after.state == "here"
+      and "the apple" in lying and len(lying) == int(objects.O["per_place"]), (after and after.state, lying))
+check("F1 ...and every Credit of the Transfer names a thing that is there", not isinstance(t, Exception)
+      and all(store.load_entity(c.id) is not None for c in t.credits), t)
+with ws.operation("test", "make at the cap"):
+    made = objects.make(store, here, "an anvil of air", "", minute=ws.minutes)
+check("F1 a thing made at a place at its cap is there after it is made", store.load_entity(made.ref) is not None
+      and len(objects.here(store, here, ws.minutes)) == int(objects.O["per_place"]), sorted(e.name for e in objects.here(store, here, ws.minutes)))
+
+# ---- finding 2: asked is what was asked, for every pair
+reset()
+with ws.operation("test", "make"):
+    lamp = objects.make(store, here, "a brass lamp", "", minute=ws.minutes)
+lref = next(r for r in holding.reach(ws, me, ("lying",)) if r.id == lamp.ref)
+t, rows = in_op(lambda: holding.move(ws, me, lref, "hand", n=2), "action:pick_up")
+check("F2 (lying, hand) asked for two: asked 2, delivered 1, part, short", not isinstance(t, Exception) and (t.asked, t.delivered, t.status, t.why) == (2, 1, "part", "short"), t)
+href = next(r for r in holding.reach(ws, me, ("hand",)) if r.id == lamp.ref)
+t, rows = in_op(lambda: holding.move(ws, me, href, "lying", n=2))
+check("F2 (hand, lying) asked for two: asked 2, delivered 1, part, short", not isinstance(t, Exception) and (t.asked, t.delivered, t.status, t.why) == (2, 1, "part", "short"), t)
+href = next(r for r in holding.reach(ws, me, ("lying",)) if r.id == lamp.ref)
+t, rows = in_op(lambda: holding.move(ws, me, href, "hand", n=1), "action:pick_up")
+check("F2 ...and asked for one it is all, with no why", not isinstance(t, Exception) and (t.asked, t.delivered, t.status, t.why) == (1, 1, "all", ""), t)
+t, rows = in_op(lambda: holding.move(ws, me, next(r for r in holding.reach(ws, me, ("hand",)) if r.id == lamp.ref), "lying", n=0))
+check("F2 a count below one raises for a thing in hand too", isinstance(t, ValueError), t)
+t, rows = in_op(lambda: holding.move(ws, me, next(r for r in holding.reach(ws, me, ("hand",)) if r.id == lamp.ref), "lying"))
+heavy = store.load_entity(lamp.ref)
+heavy.data.setdefault("tags", []).append("heavy")
+with ws.operation("test", "tag"):
+    store.save_entity(heavy)
+t, rows = in_op(lambda: holding.move(ws, me, next(r for r in holding.reach(ws, me, ("lying",)) if r.id == lamp.ref), "hand", n=2), "action:pick_up")
+check("F2 a refusal says what was asked for too: two asked for, too heavy: asked 2, delivered 0, none, heavy",
+      not isinstance(t, Exception) and (t.asked, t.delivered, t.status, t.why) == (2, 0, "none", "heavy"), t)
+reset(*[inv.make_good("venison", 1).model_copy(update={"origin": f"o{i}"}) for i in range(ws.pack_slots())])
+with ws.operation("test", "make"):
+    wine = objects.make(store, here, "a jar of wine", "", minute=ws.minutes)
+t, rows = in_op(lambda: holding.move(ws, me, next(r for r in holding.reach(ws, me, ("lying",)) if r.id == wine.ref), "pack", n=2,
+                                      room=ws.pack_slots()), "action:pick_up")
+check("F2 ...two asked for, a full pack: asked 2, delivered 0, none, no_room",
+      not isinstance(t, Exception) and (t.asked, t.delivered, t.status, t.why) == (2, 0, "none", "no_room"), t)
+reset(ground=[inv.make_good("torch", 4)])
+gone_ref = holding.reach(ws, me, ("ground",))[0]
+st_ = store.load_place(here)
+st_.ground = []
+store.save_place(st_)
+t, rows = in_op(lambda: holding.move(ws, me, gone_ref, "pack", room=ws.pack_slots()), "action:pick_up")
+check("F2 ...an entry of four gone from the ground since it was chosen: asked 4, the whole entry, delivered 0, gone",
+      not isinstance(t, Exception) and (t.asked, t.delivered, t.status, t.why) == (4, 0, "none", "gone"), t)
+
+# ---- finding 3: the stand-in when every row with facts is already shown
+reset(inv.make_good("torch", 3))
+stub.a_Narration = lost
+play("I drop five torches.", [{"kind": "drop", "item": "torch", "count": 5}])
+p = page()
+check("F3 five asked, three dropped, the passage lost: the receipt stands alone, with no line that says it is done",
+      [k for k, t_ in p] == ["ledger"] and p[0][1].startswith("Left here: torch x3."), p)
+say("page:", p)
+
+
+def only_narrates(intent, text):
+    ws.narrate("The player waits by the well.")
+
+
+def plain_row(intent, text):
+    ledger.add("left", {"what": "a marker stone"}, of=ws.acting, say="A marker stone lies here now.")
+    ws.narrate("The player waits by the well.")
+
+
+play("I wait.", [{"kind": "wait"}], on_wait=only_narrates)
+p = page()
+check("F3 a step with no row at all, the passage lost: still one plain line that the deed stands", [k for k, t_ in p] == ["narrate"], p)
+play("I wait.", [{"kind": "wait"}], on_wait=plain_row)
+p = page()
+check("F3 a row with facts and no line, the passage lost: still its own stand-in line", any(k == "narrate" and "marker stone" in t_ for k, t_ in p), p)
+stub.a_Narration = real_narration
+
+# ---- finding 5: what is handed on comes from the step just before, and from no earlier one
+def pick_after(intent, text):
+    b = holding.bind(ws, ws.acting, "pick_up", intent.item, text, among=("ground", "lying"))
+    seen["bound"] = (b.how, b.ref.name if b.ref else None)
+    ws.refuse("(probe)")
+
+
+reset(inv.make_good("torch", 3))
+with ws.operation("test", "make"):
+    objects.make(store, here, "a brass lamp", "", minute=ws.minutes)
+play("I drop the torch, look at the lamp, then pick it up.",
+     [{"kind": "drop", "item": "torch", "count": 1}, {"kind": "look"}, {"kind": "pick_up", "item": "it"}], on_pick_up=pick_after)
+check("F5 drop the torch, look at the lamp, pick it up: 'it' is not bound to the torch", seen.get("bound") == ("nothing", None), seen.get("bound"))
+reset(inv.make_good("torch", 3))
+play("I drop the torch, then pick it up.", [{"kind": "drop", "item": "torch", "count": 1}, {"kind": "pick_up", "item": "it"}], on_pick_up=pick_after)
+check("F5 drop the torch, then pick it up: 'it' is still handed on from the step just before", seen.get("bound") == ("handed on", "torch"), seen.get("bound"))
+
+# ---- finding 7: a move is made in the acting character's own operation
+other = simlib.stood_beside(ws, "another")
+other.character.inventory[:] = []
+store.save_player(other, who="another")
+
+
+def moves_for_another(intent, text):
+    st = store.load_place(here)
+    lying_ = inv.make_good("torch", 2)
+    inv.leave_on_ground(st, lying_, ws.minutes)
+    store.save_place(st)
+    rr = next(r for r in holding.reach(ws, "another", ("ground",)) if r.id == lying_.uid)
+    seen["actor"] = operation.current().actor
+    try:
+        holding.move(ws, "another", rr, "pack", room=20)
+        seen["raised"] = False
+    except ValueError:
+        seen["raised"] = True
+    console.note("(probe)")
+
+
+play("I wait.", [{"kind": "wait"}], on_wait=moves_for_another)
+check("F7 a move for another character inside the acting character's operation raises", seen.get("raised") is True and seen.get("actor") == me, seen)
+st = store.load_place(here)
+st.ground = []
+lying2 = inv.make_good("torch", 2)
+inv.leave_on_ground(st, lying2, ws.minutes)
+store.save_place(st)
+with ws.operation("action:pick_up", "rehearsal") as op:
+    ledger.begin()
+    act = op.actor
+    try:
+        holding.move(ws, "another", next(r for r in holding.reach(ws, "another", ("ground",)) if r.id == lying2.uid), "pack", room=20)
+        ok7 = True
+    except Exception as e:
+        ok7 = repr(e)
+check("F7 ...and inside an operation no character opened (a test's own), it still moves and saves that character's row (A34)",
+      ok7 is True and act == "" and [(i.good, i.quantity) for i in store.load_player("another").character.inventory] == [("torch", 2)], (ok7, act))
+del ws.player_of
+
+# ---- finding 8: the startup check and the reach
+def rows_with(pair, line):
+    out = [dict(r) for r in holding._ROWS]
+    for r in out:
+        if (r["from"], r["to"]) == pair:
+            r["line"] = line
+    return out
+
+
+check("F8 the file as it is has no fault", holding.problems() == [], holding.problems())
+check("F8 a line on the pair that never shows one is a fault", holding.problems(rows_with(("lying", "pack"), "Now in the pack.")) != [])
+check("F8 an unmatched brace is a fault at startup", holding.problems(rows_with(("pack", "ground"), "Left here: {what")) != [])
+check("F8 a fact with a format or a conversion is a fault", holding.problems(rows_with(("pack", "ground"), "Left here: {what!r} {days:>3}")) != [])
+check("F8 a bare {} is a fault", holding.problems(rows_with(("pack", "ground"), "Left here: {}")) != [])
+check("F8 doubled braces are let through, and print as one", holding.problems(rows_with(("pack", "ground"), "Left here: {what} {{so}}")) == []
+      and holding.line_of({"line": "Left here: {what} {{so}}"}, what="torch", days=3) == "Left here: torch {so}")
+bag = [inv.make_good("torch", 3)]
+try:
+    holding.take_lots(bag, bag[0].uid, 1, "sideways")
+    r8 = False
+except ValueError:
+    r8 = True
+check("F8 an unknown reach raises even when the pack holds one lot", r8 and bag[0].quantity == 3, bag[0].quantity)
+reset(inv.make_good("torch", 3))
+pref = holding.reach(ws, me, ("pack",))[0]
+t, rows = in_op(lambda: holding.move(ws, me, pref, "ground", n=1, reach_to="sideways"))
+check("F8 ...and move refuses it before anything changes", isinstance(t, ValueError) and C().inventory[0].quantity == 3, t)
+
+print("\nFAILED:" if bad else "\nall ok", bad, file=sys.__stdout__)
+```
+
+## Script 10, `r10_gift_and_order.py`
+
+```
+"""Rehearsal 10: two things the follow-up review asked to be shown, not argued.
+(a) Today's gift when the recipient's reply cannot be written (finding 4). Runs on either copy; it touches no new code. The scene
+    is set up as tools/sim/line_stood_644_test.py sets its own up (a hall, its clerk and one other person), and a reply is failed
+    the same way, at the model's door.
+(b) The two ways to order the page of a line that mixes a moved kind and an unmoved one (finding 3). Scratch build only.
+argv[1]: "today" or "after"."""
+import sys
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 3)
+simlib.install(stub)
+from engine import inventory as inv, mentor
+from ui import console
+
+AFTER = sys.argv[1] == "after"
+shown = simlib.quiet_console()
+real = simlib.below()
+FAIL = {"titles": set()}
+
+
+def chat(**k):
+    if k["format"].get("title") in FAIL["titles"]:
+        raise ConnectionError("the model server cannot be reached")
+    return real.chat(**k)
+
+
+held = simlib.stand_in(chat=chat, embed=None)
+g = simlib.campaign("rehearsal_gift_" + sys.argv[1], cls="warrior", seed=3, minutes=120, location="guild_house")
+ws, store = g.scene, g.store
+ws.enter("guild_house")
+stub.plan = [{"kind": "look"}]
+ws.turn("I look around.")
+stub.plan = None
+me, here = ws.acting, ws.player.location
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+def page():
+    return [(k, "(passage)" if k == "narrate" and len(t) > 90 else t) for k, t in shown]
+
+
+# ---- (a) a gift, and a gift whose reply fails
+clerk = ws.clerk_here()
+npc = sorted((n for n in ws.present if n.id != getattr(clerk, "id", "")), key=lambda n: n.id)[0]
+stub.gift_addressee = npc.role.replace("_", " ")
+good = mentor.M["hunt"]["potion"]
+thing = inv.GOODS[good].name
+
+
+def gift(fail):
+    ws.player.character.inventory[:] = [inv.make_good(good, 1)]
+    store.save_player(ws.player)
+    held0 = sorted((i.good, i.quantity) for i in store.load_npc(npc.id).possessions)
+    stub.plan = [{"kind": "give", "target": npc.id, "item": thing, "summary": "a gift"}]
+    FAIL["titles"] = {"NPCReply"} if fail else set()
+    del shown[:]
+    try:
+        out = ws.turn(f"I give the {stub.gift_addressee} my {thing}.")
+    finally:
+        FAIL["titles"], stub.plan = set(), None
+    pack = [(i.good, i.quantity) for i in store.load_player().character.inventory]
+    held1 = sorted((i.good, i.quantity) for i in store.load_npc(npc.id).possessions)
+    return out, pack, held0 == held1, page()
+
+
+out, pack, same, p = gift(True)
+say("G2 a gift, the reply NOT written: the turn stood ->", out, "| the giver's pack", pack, "| the resident's goods unchanged:", same)
+say("   page:", p[:5])
+out, pack, same, p = gift(False)
+say("G1 the same gift, the reply written: the turn stood ->", out, "| the giver's pack", pack, "| the resident's goods unchanged:", same)
+say("   page:", p[:5])
+
+# ---- (a2) five asked for, three held, and the passage lost: what the page reads
+real_narration = stub.a_Narration
+
+
+def lost(u, k):
+    raise RuntimeError("the passage could not be written")
+
+
+ws.player.character.inventory[:] = [inv.make_good("torch", 3)]
+store.save_player(ws.player)
+stub.plan, stub.a_Narration = [{"kind": "drop", "item": "torch", "count": 5}], lost
+del shown[:]
+try:
+    ws.turn("I drop five torches.")
+finally:
+    stub.plan, stub.a_Narration = None, real_narration
+say("P1 five torches asked for, three held, the passage lost. Page:", [t for k, t in shown])
+st0 = store.load_place(here)
+st0.ground = []
+store.save_place(st0)
+
+if not AFTER:
+    sys.exit(0)
+
+# ---- (b) a line of two steps: an unmoved kind that prints a line after its passage is asked for, then a drop
+real_look = ws.on_look
+
+
+def look_with_a_late_line(intent, text):
+    console.note("A1 (the first step's line, said before its passage is asked for)")
+    ws.narrate("The player looks the hall over.")
+    console.ledger("A2 (the first step's own result line, said after)")
+
+
+def two_steps(in_step_order, look):
+    ws.player.character.inventory[:] = [inv.make_good("torch", 3)]
+    store.save_player(ws.player)
+    st = store.load_place(here)
+    st.ground = []
+    store.save_place(st)
+    ws.in_step_order = in_step_order
+    if look:
+        ws.on_look = look
+    stub.plan = [{"kind": "look"}, {"kind": "drop", "item": "torch", "count": 1}]
+    del shown[:]
+    try:
+        ws.turn("I look the hall over and drop a torch.")
+    finally:
+        ws.on_look, stub.plan, ws.in_step_order = real_look, None, False
+    return [t if k != "narrate" else "(passage)" for k, t in page()]
+
+
+say("O1 as doc 72b has it, the first step prints a result line late:", two_steps(False, look_with_a_late_line))
+say("O2 in step order,     the first step prints a result line late:", two_steps(True, look_with_a_late_line))
+say("O3 as doc 72b has it, the first step prints nothing late:      ", two_steps(False, None))
+say("O4 in step order,     the first step prints nothing late:      ", two_steps(True, None))
+```
+
+## Script 11, `r11_writers.py`
+
+```
+"""Rehearsal 11: the writers of a pack that the fence's wording does not see (finding 6). Reads files only. argv[1]: the tree.
+It looks for three forms the first scan did not: a write through the scene's alias `.pack`; a write through a bare name that is
+a pack or a bag; and a count changed on an item (`x.quantity = ...`, `+=`, `-=`), outside the stores' own files and the mover."""
+import ast
+import collections
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+SKIP = ("engine/inventory.py", "engine/objects.py", "engine/equipment.py", "engine/holding.py")
+DIRS = ("engine", "scenes", "npc", "services", "character")
+METHODS = {"append", "remove", "pop", "insert", "extend", "clear"}
+BARE = {"pack", "bag", "inventory", "stash", "possessions"}
+found = collections.defaultdict(list)
+
+
+def fn_of(tree):
+    spans = [(n.lineno, n.end_lineno, n.name) for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+
+    def f(line):
+        best = [s for s in spans if s[0] <= line <= s[1]]
+        return max(best, key=lambda s: s[0])[2] if best else "<module>"
+    return f
+
+
+for d in DIRS:
+    for p in sorted((root / d).rglob("*.py")):
+        rel = p.relative_to(root).as_posix()
+        if rel in SKIP:
+            continue
+        tree = ast.parse(p.read_text(encoding="utf-8"))
+        fn = fn_of(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in METHODS:
+                v = node.func.value
+                if isinstance(v, ast.Attribute) and v.attr == "pack":
+                    found["through the alias .pack"].append(f"{rel} {fn(node.lineno)}: .pack.{node.func.attr}")
+                if isinstance(v, ast.Name) and v.id in BARE:
+                    found["through a bare name"].append(f"{rel} {fn(node.lineno)}: {v.id}.{node.func.attr}")
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AugAssign) else []
+            for t in targets:
+                if isinstance(t, ast.Attribute) and t.attr == "quantity":
+                    found["a count changed on an item"].append(f"{rel} {fn(node.lineno)}: .quantity")
+                if isinstance(t, ast.Subscript) and isinstance(t.value, ast.Attribute) and t.value.attr == "pack":
+                    found["through the alias .pack"].append(f"{rel} {fn(node.lineno)}: .pack[..] =")
+total = 0
+for kind in ("through the alias .pack", "through a bare name", "a count changed on an item"):
+    rows = sorted(set(found[kind]))
+    total += len(found[kind])
+    print(f"{kind}: {len(found[kind])} writes in {len({r.split()[0] for r in rows})} files")
+    for r in rows:
+        print("   ", r)
+print("writes the fence's wording does not see, of these three forms:", total)
 ```

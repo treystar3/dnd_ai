@@ -18,6 +18,8 @@ both on text not edited since. After that the text is frozen, and changes are nu
 | `FC_D` | The text amended after the build readers: every changed line, the pseudocode read as code, and whether each of the readers' points is answered | The same | 37 | 9 | 0 | 1 |
 | `FC_E` | Section 4 as changed after `R_B2B3` (about forty lines) | The same | 23 | 4 | 2 (one false sentence, in two places) | 0 |
 | `FC_F` | The ten lines corrected after `FC_E` | The same | 10 | 2 | 1, in this file and not in the document | 0 |
+| `FC_REVIEW` | Every line changed or added for the follow-up review's corrections (the sheet doc 72c, A50 to A61, doc 72, the front page, the new parts of `RUN.md`), against the scratch build, the outputs and the code | Not made again: it read the outputs | about 80 | 4 | 5 | 1 |
+| `FC_REVIEW2` | Only the lines changed after `FC_REVIEW`, and whether each of its nine findings is answered | Not made again | 27 | 3 | 0 | 1 |
 | `FC_RUN` | Every line changed or added after the rehearsal (doc 72, both `CHECKS.md` files, the front page, `RUN.md`), against the rehearsal's outputs and the code; and that each listing of `RUN_CODE.md` is the file that ran | Not made again: it read the outputs | 34 | 2 | 0 | 3 |
 
 ## What each found wrong, and what was done
@@ -191,10 +193,11 @@ functions they call and found no wrong debit, no unit lost or made and no line l
 the existing tests and checks the additions touch. Its six should-fixes and the behaviours it found unpinned are
 amendments A34 to A40.
 
-It also raised things that are not amendments to this build. The ground can already hold two entries under one id
+It also raised things that I did not make amendments then. The ground can already hold two entries under one id
 (today's drops leave them), and a `Ref` cannot tell them apart; a fresh id for every ground entry would end that,
 and it is put to the owner. A thing set down at a place already at its cap for loose things can be tidied away at
-once by today's `objects.drop`. And each pair is kept in step by hand in three places.
+once by today's `objects.drop`: leaving that out was a mistake, and it is A50 now. And each pair is kept in step
+by hand in three places.
 
 ## The rehearsal: the pseudocode run
 
@@ -213,10 +216,10 @@ seven scripts; the same forty drop and discard scenarios were played on today's 
 | Forty scenarios on today's code and on the scratch build | 11 the same, 29 differ | 2 differences not named, 1 statement about today's code wrong |
 | Twenty-four of the project's own tests, the ones the documents make claims about, on both copies | 23 pass on today's code, 19 on the scratch build | 1 sentence of 6.4 wrong (A49); 1 fails on today's code too, for a reason that is not the plan's |
 
-**What it found.** No block of pseudocode was wrong: each ran as written with the amendments applied, and did what
-its section says. Four places had to be made exact to run (A41 to A44). The table of differences in 6.3 holds, with
-two additions (A46, A47) and one correction to how today's code is described (A45). A47 bears on a decision that is
-the owner's: how a whole typed line is matched.
+**What it found.** Each block the scripts played ran as written, on the cases they played. (This sentence first read
+"no block of pseudocode was wrong"; the follow-up review, below, showed that went too far.) Four places had to be made
+exact to run (A41 to A44). The table of differences in 6.3 holds, with two additions (A46, A47) and one correction to
+how today's code is described (A45). A47 bears on a decision that is the owner's: how a whole typed line is matched.
 
 **Its write-up was fact-checked** (`FC_RUN`): no false statement in the changed or added lines; it counted the checks
 and compared all forty rows of the scenario table with the two dumps. One of its two near-misses is applied in doc
@@ -226,7 +229,7 @@ and compared all forty rows of the scenario table with the two dumps. One of its
 and I did not go around it. The owner then said "Yes, run them". Twenty-four test files were run on both copies.
 Every claim the documents make of them held, but for one sentence (A49). The four that fail only on the scratch
 build are the four the documents tell a builder to attend to: `actor_632` (its count falls from 792 to 789),
-`line_patterns_648` (one new place, `engine/holding.py` line 31, wants a line in `RAISED`), and `budget_data_459`
+`line_patterns_648` (one new place, the search in `words`, wants a line in `RAISED`), and `budget_data_459`
 and `isolation_456` (the data key, until the re-stamp). The tests that pin the held output and the three that play
 a drop or a discard pass unchanged.
 
@@ -252,6 +255,51 @@ table.
 Noted, and not an amendment: `engine/reach.py` exists and is about another thing (what a speaker can lay hands on).
 The new `holding.reach` does not clash with it, but the two share a name.
 
+## The follow-up builder review
+
+A second builder review read docs 72, 72a and 72b, both check files and the rehearsal at revision `9cc4a19`. It
+is kept outside the repository with the reviewer's other write-ups. It found eight things. I checked each one
+against the code or by a probe on the scratch build, and each held. Four were mistakes of mine that the checks
+above had passed: a reader's concern I filed as a note though it broke this document's own first rule (finding 1);
+a walk-through that said what today's code does without looking for the test that pins it (finding 4); a claim that
+a scan missed nothing, made after a search that was too narrow (finding 6); and a claim that every amendment was
+applied, when three were not enforced by the code as it ran (finding 8).
+
+The owner said "Yes, write them". The corrections are amendments A50 to A61 below. Each one that changes the code
+has a check that failed on the scratch build as it stood and passes now (`RUN.md`, "After the follow-up review":
+sixteen of twenty-two checks failed before, none after). One current sheet for a builder, which the review asked
+for, is `docs/design/72c_build_sheet.md`.
+
+| | Where | What is off | The amendment |
+|---|---|---|---|
+| A50 | 4.2, the pair hand to lying; 4.4; 4.5 | **Finding 1.** `objects.drop` runs the place's cap for loose things after it sets a thing down, and `objects.make` after it makes one. The cap orders things by the minute they were last touched and then by ref, and removes from the front. With six other loose things at the place touched in the same minute, the thing just set down can be the one removed. The `Transfer` then credits a thing no store holds, and the row and the line say it lies there `[RUN: script 9]`. `R_B3` raised it and I left it out of the amendments, wrongly: rule 1 of this document says a `Transfer` names what was really credited | B3 also edits `engine/objects.py`: `trim(store, place, minute, keep="")` never removes the thing named in `keep`, and `drop` and `make` pass the thing they placed. Another thing goes in its stead, the first by minute and ref. The check of meaning (4.4) no longer assumes a place under its cap. 4.5 gains two rows: a thing set down at a place at its cap lies there after, and a thing made there is there after. A player can see the difference, rarely; it is the owner's to rule, with one question more: should the cap apply at all to a thing a character set down |
+| A51 | 2, `Transfer`; 4.2, the three pairs that move one thing; 4.5 | **Finding 2.** Those three branches write `asked` as 1 whatever was asked, so two asked for and one moved reads "all", where the pack's branch says "part" and "short" for gear asked for in a number | `asked` is `n` for every pair but ground to pack, where the whole entry is asked for and `asked` is its quantity. One thing moved when more were asked for is "part" and "short". A refusal says what was asked for too: `nothing(n, why)`, and for ground to pack the quantity the `Ref` saw. `move` refuses a count below one at its entry, for every pair. 4.5 gains a row for each of the three pairs. What each pair promises is one table in `72c_build_sheet.md`, section 4 |
+| A52 | 3.2, the readers; 3.4, row 8; 6.3; A23 | **Finding 3.** When every row with facts is already shown, the stand-in for a lost passage says a line such as "That's done." After five asked for and three dropped, that reads as if all was done. Today's page reads the same `[RUN: script 10, on both copies]`; "the same as today" was again my standard | `stood_standin` returns no line when a shown row with facts stands and no other row is left to tell: the receipt stands alone. With no row at all it still says one plain line, and a row with facts and no line still gets its own. It is a difference on the page (a lost passage after a moved kind shows the receipt and nothing else), and **the owner's to rule**: the other way out is a line that says how much was done, which needs new words written |
+| A53 | 3.3; 10, item 7 | **Finding 3, its second part.** In a line that mixes a moved kind and an unmoved one, a later step's receipt can stand above an earlier step's own result line. The text says so and leaves it to the owner; the review would keep the order of the steps, and so would I now | Not applied, and ready if the owner rules for it: a result's line goes ahead of the passage only when no earlier step still has a line waiting behind it (one more condition in the closure). Both orders are measured side by side in `RUN.md` |
+| A54 | 8, the whole trace | **Finding 4.** Step 1 keeps the goods because "venison" fits two different lots, and step 4 then moves two of lot B: nothing chose B. Step 8 says a gift stands when the reply cannot be written, "as today". Today the whole operation is rolled back: the save is as it was and the thing is still carried. `line_stood_644_test` holds the game to that, and I ran it both ways `[RUN: script 10]` | The trace is two paths, written out in `72c_build_sheet.md`, 7.3: an ambiguous name moves nothing and asks nothing; a lot handed on as `chosen` is moved, and a failed reply still takes the whole gift back. Where a unit came from is not a word a thing answers to, so two lots that differ only in origin cannot be told apart by name. A gift that outlived a failed reply would need two operations and a rule for the next load; it is not proposed |
+| A55 | 5, `bind`; 5.1; 5.2 | **Finding 5.** What is handed on is taken from the newest move of the line, whatever steps lie between. "Drop the torch, look at the lamp, then pick it up" binds "it" to the torch `[RUN: script 9]` | It comes from the step just before this one and from no earlier one: `previous_step(ws, actor_id)` gives the transfers of the newest operation in `ws.line_ops` whose kind begins "action:", when its actor is `actor_id`, and nothing otherwise. Listing first what the line moved is unchanged. 5.2 gains the row. It lands with `pick_up` (A27) |
+| A56 | 4.2, `move`; 4.3; 4.5 | **Finding 7.** A row's `of` is the character named, but its line is held by the open operation and belongs to that operation's actor. Nothing stops a move for one character inside an operation another character opened, and its line would then be on the wrong page `[RUN: script 9]` | `move` raises `ValueError` when an operation is open, has an actor, and the actor is not `actor_id`. An operation no character opened, as a test's own is, passes, so A34's test stands. 4.5 gains the row. A gift that must show a line to a second character gives that output its own audience when `give` is specified |
+| A57 | 4.1, `holding.problems`; A32; A35 | **Finding 8.** A line with no fact on the pair that shows none passes startup, though A32 says it must be empty. An unclosed brace passes startup and then fails in play, when the line is filled | `PAIRS` gives each pair the facts its line may name, or none when the pair shows no line; any line on such a pair is a fault. A line is read with the grammar that fills it (`string.Formatter().parse`): an unclosed brace, a fact the pair does not pass, a bare `{}`, a format or a conversion are faults. Doubled braces are let through. 4.5 gains the rows |
+| A58 | 4.2, `take_lots` and `move`; A43 | **Finding 8.** An unknown reach raises only when another lot is looked at; with one lot in the pack it passes | `take_lots` and `move` refuse a reach that is not "none", "same" or "like" at their entry, before anything changes |
+| A59 | The opening, "What this is" | "It replaces sections 3.3 to 3.7 of doc 72": it replaces 3.3 to 3.6. Section 3.7, the next three kinds, is still doc 72's | Read "3.3 to 3.6" |
+| A60 | 11 | "The scene around them was not" run, and section 3 "has been read, not run": both were true when written and are not now | See `RUN.md` for what has been run and what has not |
+| A61 | 4.4, and doc 72's fence | **Finding 6.** The fence sees the stores' named functions and four names of a character's lists. It does not see a write through the scene's alias `.pack`, through a bare name, or a count changed on an item: eleven such writes today `[RUN: script 11]`. And an exemption kept by file and function can gain a second write unseen. My first scan's "none missed" came from a search too narrow to say so | Corrected in doc 72, which is not frozen: `.pack` joins the names; an exemption carries the number of writes in its function, which may only fall; the forms the scan cannot see are listed with the eleven known today; and the fence is called what it is, a tripwire for the forms it names and not a count of every writer |
+
+**The write-up of these corrections was fact-checked** (`FC_REVIEW`, in this folder): about a hundred statements,
+five wrong and four near-misses. All five were in what I had just written (slots of a template left unfilled in
+`RUN.md`; two amendments missing from the sheet's list for B3; the sentence "no block was wrong" still standing in
+three places; a line number of a scratch file given as a fact; a map that said the game's code was not changed).
+One of the near-misses was in the code: the correction to finding 2 was not finished, and a refusal still said one
+thing was asked for. It is finished, with three checks that failed first. The lines changed after that check were
+checked once more (`FC_REVIEW2`): eight of the nine findings answered and one in part, no false statement in the
+changed lines, and three near-misses. Those three are applied (an amendment the sheet did not name; this
+paragraph's own counts; how the scenarios are counted in `RUN.md`), and the lines they touch have not been checked
+again.
+
+**What the review asked of this file.** One list of what each build must do now, with the amendments in it: it is
+`72c_build_sheet.md`, section 5. The readers' verdicts in the table near the top each name the text they read by
+its checksum; none of them read the amendments made after it, and none read A41 onwards.
+
 ## The text is frozen from here
 
 - `72b_b2_to_b5_amended.md`, sha256 `47c4b8f5fac9936080d0f931c2823e66747e2d20c93fcd599f01212c901162d7`
@@ -273,9 +321,14 @@ fresh reader who had seen nothing of the project found no must-fix, on text not 
 
 Three things said plainly. Section 4 (B3) was edited after B2, B4 and B5 were read; those three do not call
 anything that changed in it but the mover's line, whose words are the same. Every verdict was "buildable with small
-fixes", none "as written": forty numbered amendments stand above (A10 to A49), and a builder reads them with
+fixes", none "as written": fifty-two numbered amendments stand above (A10 to A61), and a builder reads them with
 the text. And section 10 of the document holds what is the owner's to decide; two of those are wanted before B4 is
-built (how a whole typed line is matched, and A27). Item 1 of that section is answered (A48).
+built (how a whole typed line is matched, and A27). Item 1 of that section is answered (A48). The amendments are
+gathered by build, with the records and the functions as they stand, in `docs/design/72c_build_sheet.md`.
+
+And one more, after the follow-up review: "the bar is met" says a fact check and a blind reader passed each
+build's text. It does not say the text was right. A50 to A52 and A55 to A58 change the code of B2, B3 and B4, and
+no blind reader has read them.
 
 What has not been done: nothing is built. The pseudocode has now been run, in a scratch copy, on a real save and
 through typed lines (the rehearsal above), and twenty-four of the project's own tests have been run against it. The

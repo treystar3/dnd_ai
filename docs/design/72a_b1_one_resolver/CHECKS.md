@@ -91,7 +91,11 @@ reads it together with the numbered amendments below.
 ## Numbered amendments to the frozen text
 
 A8 to A16 are `FC_B1d`'s near-misses; A17 to A22 are `R2`'s; A23 and A24 come from the rehearsal of 2026-12-03 (see the
-end of this file). None corrects a false statement.
+end of this file), and A25 from the follow-up builder review of the same day. None corrects a false statement.
+
+**For a builder: the ones that change what is built.** `Ref`: A19, A21 and A25. The tests of `reach`: A17 and A18.
+A test for `stem`: A22. The fence test's name: A15. The rest change a sentence only. `docs/design/72c_build_sheet.md`
+has B1 with these in it.
 
 | | Where | What is off | The amendment |
 |---|---|---|---|
@@ -111,20 +115,22 @@ end of this file). None corrects a false statement.
 | A21 | 3, `Ref` | A `Ref` does not say whose store it is, or which place: "pack" and an id do not name the character, nor "ground" and an id the place. With several players that is not enough, and `same_lot` would take two characters' torches for one lot | `Ref` gains `owner` (the `actor_id`; "" for the ground and for loose things, as doc 72b section 2 gives it) and `place` (the place id, for ground and loose things; else ""), and `same_lot` compares both. **Confirmed by the owner, 2026-12-03: "Yes a reference should carry its owner and place."** B1 is built with it |
 | A23 | 3.1, 4 and 9, item 3 | "'I drop my sword' finds a longsword today" was measured on the words with no punctuation. A typed line often ends in a full stop. Today's finders split a line at spaces and keep the stop on the last word, so "I drop my sword." finds nothing today, and so does "I drop the torch."; the rule reads runs of letters and is not touched by punctuation `[RUN: S16a, S16c, S16d]` | Say so beside the two losses of section 4: they are losses only for a line with no punctuation after the word, and the rule mends the other case. It bears on item 3 of section 9 |
 | A24 | 1 | The counts for today's `inventory.find` (188 of 190, 165 of 173) are for a pack whose base items are named by their base. On the same 190 things made by the game's own functions ("copper longsword") today's finder picks 186 and 163; the rule picks 190 and 173 on both `[RUN: script 7]` | Say that today's count moves with how the pack is named |
+| A25 | 3, `Ref` | A19 says `thing` is left out of comparing. Doc 72b's A41 found that is not enough for what both documents say of a `Ref`: two are equal when owner, store, place and id are equal `[RUN]` | `name`, `extra`, `n`, `thing` and `slot` are all left out of comparing and hashing. The record as it stands is in `docs/design/72c_build_sheet.md`, section 2 |
 | A22 | 6 | The "-ve" rule gives common verbs new keys ("give" becomes "gif"). None is inside a name today | A test: the key of every verb the game's kinds of action answer to is not a name word's key, nor inside one |
 
 ## Where it stands
 
 **The bar is met for this text, with two things said plainly.** One sentence was deleted between the last fact
 check and the second reader, and nothing was added. And "no must-fix" is not "no fixes": fifteen amendments stand
-above, one of which (A21) the owner has since confirmed. (Seventeen with A23 and A24.)
+above, one of which (A21) the owner has since confirmed. (Eighteen with A23, A24 and A25.)
 
 What has not been done: nothing is built, and the owner has not approved the build.
 
 **The rehearsal of 2026-12-03** (`72b_b2_to_b5_amended/RUN.md`). Section 3 was typed out as code a second time, with A19
 and A21 in, in a scratch copy of the tree, and run: `reach` on a real save for all six stores, for a second character
 standing elsewhere, and with an old ground item and a faded thing there (the save's digest is unchanged); and
-`resolve` under real handlers and on a pack of gear named as the game names it. No block of section 3 was wrong.
+`resolve` under real handlers and on a pack of gear named as the game names it. Each block of section 3 ran as
+written on the cases played.
 It gave amendments A23 and A24, and confirmed the count of the two tables of section 1 for the rule. The existing
 tests section 2 names were then run on the scratch build, at the owner's word: `owned_state_633`,
 `acting_character_630`, `determinism_439`, `channel_580` and `built_check_775` pass. `line_patterns_648` fails for

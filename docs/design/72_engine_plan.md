@@ -42,6 +42,7 @@ it. This one draws a line.
 | Stage 0: the 50 features that leave | The procedure and the order (section 6) | Yes for the procedure. Each removal's list of lines is made by search when it is built. |
 | Stage 2: the commitments, built once | Builds B1 to B4 and the fences: doc 72a (B1) and doc 72b (B2 to B4) | See each one's record of checks. |
 | The first kind moved: `drop` | Build B5: doc 72b, section 6 | See its record of checks. |
+| B1 to B5, as they stand with every amendment | Doc 72c, the build sheet | It is the one place a builder starts. Docs 72a and 72b and their amendments govern; the sheet gathers them. |
 | The next three kinds: pick up, store, retrieve | What is particular to each (3.7) | With a touch list made first. |
 | The view of lasting facts | A read-only tool (3.8) | Yes, for the tool. |
 | Stages 3 to 6: the other 37 kinds, holds, the one reader, the party's round | An outline (section 7) | **No.** Each needs a design of its own. |
@@ -85,7 +86,7 @@ scenario.
 | A later change | What it must cost |
 |---|---|
 | A new kind of action | One row in the table of kinds and one rule of three parts. No other handler is opened. |
-| A new store for things, or a new kind of lasting fact | One branch in `reach`, and one row in the mover's table. No handler is opened. |
+| A new store for things, or a new kind of lasting fact | One branch in `reach`. In the mover, as doc 72b has it today, a new pair of stores is three things kept in step by hand: a row of `moves.yaml`, its entry in `PAIRS`, and a branch of `move`; and its row of the table of what a pair promises is written first (doc 72c, section 4). A new holder, such as a resident, may also need leave, a save of its own and a reply. No handler is opened. |
 | A different reader of the typed line | A new `read()`. No rule is opened, because a rule receives references, not words. |
 
 ---
@@ -188,12 +189,15 @@ THING_WRITES =
         objects:   take, drop, change, make
         equipment: equip, unequip
     and a direct write, in any other file, to one of a character's lists: `.inventory`, `.stash`, `.key_items`,
-    `.equipment` (an assignment to it, or append, remove, pop, insert, extend, clear, or an item set on it)
+    `.equipment`, and the scene's own name for the pack, `.pack` (an assignment to it, or append, remove, pop,
+    insert, extend, clear, or an item set on it)
 THING_SCAN_DIRS = today's WRITE_SCAN_DIRS (engine, scenes, npc, services) and character
                # character/kit.py fills a new character's pack. simbot.py and simlib.py are test harness.
-THING_EXEMPT = every (file, function) that does one of those today
+THING_EXEMPT = every (file, function) that does one of those today, with how many such writes it holds
                # written out in full by the builder, from the scan's own first run. It is the work left, and it
-               # may only shrink. Keyed by function and not by line, so it holds when lines move.
+               # may only shrink: an entry goes when its function is clean, and its number may only fall, so a
+               # function already exempt cannot gain a write unseen. Keyed by function and not by line, so it
+               # holds when lines move.
 thing_writes() -> the list of writers that are neither allowed nor exempt       # a test asserts it is empty
 thing_exempt_missing() -> the exemptions that no longer match any code          # a test asserts it is empty
 ```
@@ -201,14 +205,25 @@ thing_exempt_missing() -> the exemptions that no longer match any code          
 The scan that exists matches a write by the attribute's name alone, which is enough for a fighter's `effects`. This
 one must first read each file's imports to learn which name is the store module, because `add` and `take` are
 common names. That is new code in `tools/purity.py`, and its first run is the list of exemptions. It will be long.
-The fact checks counted 30 calls of six of those functions outside the store files, 2 of `remove_goods`, and 21
-direct writes to a character's lists in 12 files, eight of them in `engine/` and `scenes/` `[read: FC_Q3, FC_Q4]`.
-I have not made the full list.
+Written as a scratch scan from the rule above, its first run on the trial branch finds 50 calls of those functions
+in 21 files and 18 direct writes to a character's lists in 9 files: 50 exemptions by file and function
+`[measured: doc 72b's RUN.md, script 5]`.
+
+**The fence is a tripwire for the forms it names. It is not a count of every writer** `[the follow-up builder
+review, finding 6]`. Three forms it cannot see, with the eleven writes of them found today `[measured: RUN.md,
+script 11]`: a write through the scene's alias `.pack` (2: the field salvage, and reading a codex; the rule above
+now names the alias); a write through a bare name that is a pack or a bag (5, among them `crafting.use_material`,
+which changes a pack handed to it, and a sale's settling); and a count changed on an item, `x.quantity` (4). Not
+every one moves a thing between holders. So each kind, when it is moved, lists the writes it is allowed: which
+are a transfer, which use a thing up, which make one, which throw one away. The rule of the domain stays where it
+is (a codex is used up by reading it); the change to the pack goes through the one boundary. A scan that followed
+every alias through the whole program would cost more than it is worth here.
 
 ### 3.7 The next three kinds
 
 Each follows the handler shape of doc 72b, section 5. This table was written before doc 72b: where it speaks of
 `put_in_pack`, of a binding kept on the intent, or of the item box as one of the mover's stores, doc 72b stands.
+Doc 72b replaced sections 3.3 to 3.6; this section is still this document's.
 What is particular to each, read from today's code `[checked]`. Each needs its own
 touch list before it is built: who calls the handler, and what reads the rows it starts to write.
 
@@ -216,7 +231,7 @@ touch list before it is built: who calls the handler, and what reads the rows it
 |---|---|---|---|---|
 | `store` | pack, key | pack -> box | "Stored: <label>. Item box <used>/<cap>." | Refused with "There's no item box here." when `ws.can_store()` is false. A full box keeps the rest in the pack, with a note. A count of 0 means all (`intent.count or 99`). It has no narration today. **It waits on six stand-in sentences** for the new `stored` row (appendix A). Differences to rule: today the line names all that was taken out even when part came back, and it is printed even when nothing fitted, while `move` names the part that went in and prints nothing when none did; in a line of several steps the "Stored" line is placed ahead of the full-box note, the reverse of today. The row's `item` is the id the stack had in the pack; the box gives it a new one. |
 | `retrieve` | box, pack | box -> pack | "Took from the item box: <label>." | When the reader named a thing that is in the pack and not in the box, a note says "<Label> is already in your pack." and nothing moves. It is a note, not a refusal. A difference to rule: today the line is printed, naming the whole stack, even when the pack was full and the thing ended on the ground; `move` prints it only for what went into the pack. |
-| `pick_up` | ground, lying | ground -> pack; lying -> hand; lying -> pack when `inv.is_good(name)` is one of `inv.GOODS` | none today | On a tie the ground comes before loose things, as today; a fuller name in the other store now wins, a difference to rule. A coin word with nothing found is refused with the purse's sum. A loose thing whose data holds `physical_item` (c201) is refused in private with `physical_placement.refusal()`, and that stays in the handler. When `move` returns "heavy" or "full" the handler does not refuse: it writes a `failed` row (`self.failed(actor, why=...)`) and narrates that the thing stays where it lies, as `take_object` does today. When `move` returns "gone" the handler binds once more and goes on as if just called; with nothing found it ends where it ends today. One of the game's goods or raw materials with none lying here is refused by `told.say("none_here")`. A full pack leaves the rest on the ground (`put_in_pack`), and the new line "Now in the pack" is said only of what went in. When nothing at all is found, its last branch narrates the taking of a bit of scenery and keeps nothing: that is the fleece fault, and it is not mended by moving the kind. It waits on asking the world (stage 6). |
+| `pick_up` | ground, lying | ground -> pack; lying -> hand; lying -> pack when `inv.is_good(name)` is one of `inv.GOODS` | none today | On a tie the ground comes before loose things, as today; a fuller name in the other store now wins, a difference to rule. A coin word with nothing found is refused with the purse's sum. A loose thing whose data holds `physical_item` (c201) is refused in private with `physical_placement.refusal()`, and that stays in the handler. When `move` returns "heavy" or "full" the handler does not refuse: it writes a `failed` row (`self.failed(actor, why=...)`) and narrates that the thing stays where it lies, as `take_object` does today. When `move` returns "gone" the handler says so and does not bind again: a second look by name could pick another thing (doc 72b, 5.1). What an earlier step moved is handed on only from the step just before (doc 72b's A55). One of the game's goods or raw materials with none lying here is refused by `told.say("none_here")`. A full pack leaves the rest on the ground (`put_in_pack`), and the new line "Now in the pack" is said only of what went in. When nothing at all is found, its last branch narrates the taking of a bit of scenery and keeps nothing: that is the fleece fault, and it is not mended by moving the kind. It waits on asking the world (stage 6). |
 
 ### 3.8 Build B6: what holds on a person or thing, as a tool first
 
@@ -358,11 +373,11 @@ commission. `talk` last, as a design of its own.
 
 | Unknown | The check | Needs |
 |---|---|---|
-| Whether the suite passes on the trial branch | Run it, with the stand-in model | The owner's word. Asked on 2026-12-03; the answer was "not yet". |
+| Whether the suite passes on the trial branch | Run it, with the stand-in model | The owner's word. Asked on 2026-12-03; the answer was "not yet". Later that day the owner let 24 named tests run in a scratch copy: 23 pass on the branch as it stands, and `imports_514` fails on one line of a tool's file (doc 72b's `RUN.md`). The other 924 have not been run. |
 | Which thing a line picks in real play, old finders against `resolve` | The comparison tool (doc 72a, section 5). On the game's own item names it is measured already (doc 72a, FACTS) | The first build that moves a handler |
-| Where the startup check wants a new kind of row declared | Add `stored` and run it | The build of B3 |
+| Where the startup check wants a new kind of row declared | Add `stored` and run it | The build that moves `store`. B3 adds no kind of row: `left`, `gained` and `carried` exist |
 | What the 45 do in play, kind by kind | The recordings of stage 1 | Nothing |
-| Whether a moved handler is smaller and plainer | B5 itself, or a rehearsal of it in a throwaway copy | The owner's word: this session changes no code |
+| Whether a moved handler is smaller and plainer | B5 itself, or a rehearsal of it in a throwaway copy | Rehearsed on 2026-12-03: the new `on_drop` is in doc 72b's `RUN_CODE.md`, for the owner and a builder to judge. It is one function where today there are three |
 | Whether the model fills typed slots well enough | A bench outside the game, bars first | A window on the owner's card |
 
 ---
@@ -384,9 +399,10 @@ commission. `talk` last, as a design of its own.
    and the stand-in's lines are filled with a bare label ("You now have healing draught in your pack.").
 6. **The differences the builds make in which thing is meant** (doc 72b, 6.3; 3.7; and doc 72a, section
    9, which has them measured for B1 and adds one question: how a whole typed line is matched): each a fix or a fault.
-   I will bring the tool's full list. Of the eight known for `drop`, I think rows 7, 8, 9, 12 and 14 are fixes.
-   Rows 10, 11 and 13 could go either way: in each the new rule picks a different thing and I cannot say the
-   player meant it.
+   The numbers that stood here were those of this plan's second draft and are gone. The list is now: the fourteen
+   rows of doc 72b, 6.3, and its text on which thing is meant; doc 72a, section 4; and doc 72b's amendments A22,
+   A23, A46, A47, A50 and A52. Forty scenarios were played on today's code and on a scratch build, side by side
+   (doc 72b's `RUN.md`), and each difference there is one of these.
 7. **c202 and c169:** is a quest site searched only when the player chooses, and does a gift cost a model call and
    allow a refusal? Each is on today with no decision of yours behind it.
 8. **Are the three records of a thing merged?** I recommend not now (doc 70, section 3.3).
@@ -479,14 +495,19 @@ for a stack.
 - **Since then, on the same day.** B1 was cut out as doc 72a and met the bar. A builder review then found faults in
   B2 to B5 as they were written here, and they were written again as doc 72b, which then met the bar for each of
   its four builds. Sections 3.3 to 3.6 of this document are gone; the old text is in this file's history.
-- **And then the pseudocode was run.** At the owner's word ("double check your pseudo code for accuracy"), docs
-  72a and 72b were typed out as code in a scratch copy of the tree and played against the game's real functions
-  (doc 72b's `RUN.md`). No block of pseudocode was wrong. Two differences in `drop` that the documents had not
-  named were found, and one statement about today's code was wrong. Twenty-four of the project's own tests, the
-  ones the documents make claims about, were then run on it at the owner's word: the claims held but for one
-  sentence (doc 72b's A49). The old pseudocode of section 3.2 was taken out of this document the same day, and the lines of this
-  document that docs 72a and 72b had overtaken were corrected: 0.1 item 4, the first two rows of section 2,
-  ground rule 5, a comment in 3.9, two rows of section 10, and this section.
+- **And then the pseudocode was run.** At the owner's word ("double check your pseudo code for accuracy"), docs 72a
+  and 72b were typed out as code in a scratch copy of the tree and played against the game's real functions (doc
+  72b's `RUN.md`). Each block the scripts played ran as written, on the cases played. Two differences in `drop` that
+  the documents had not named were found, and one statement about today's code was wrong. Twenty-four of the
+  project's own tests, the ones the documents make claims about, were then run on it at the owner's word: the claims
+  held but for one sentence (doc 72b's A49). The old pseudocode of section 3.2 was taken out of this document the
+  same day, and the lines of this document that docs 72a and 72b had overtaken were corrected: 0.1 item 4, the first
+  two rows of section 2, ground rule 5, a comment in 3.9, two rows of section 10, and this section.
+- **And a second builder review read all of it** at revision `9cc4a19`. It found eight faults; each held when I
+  checked it, and four were mine. They are doc 72b's amendments A50 to A61, each with a check that failed before
+  its correction. In this document they changed the fence (what it sees and what it cannot), the test of the
+  plan in section 1 (what a new store really costs), the pick-up row of 3.7, three rows of section 8 and item 6
+  of section 9. One sheet now gathers the five builds as they stand: doc 72c.
 
 ---
 
