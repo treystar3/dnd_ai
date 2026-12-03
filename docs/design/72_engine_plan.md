@@ -482,8 +482,9 @@ for a stack.
 - **And then the pseudocode was run.** At the owner's word ("double check your pseudo code for accuracy"), docs
   72a and 72b were typed out as code in a scratch copy of the tree and played against the game's real functions
   (doc 72b's `RUN.md`). No block of pseudocode was wrong. Two differences in `drop` that the documents had not
-  named were found, and one statement about today's code was wrong. The project's own tests were not run against
-  it. The old pseudocode of section 3.2 was taken out of this document the same day, and the lines of this
+  named were found, and one statement about today's code was wrong. Twenty-four of the project's own tests, the
+  ones the documents make claims about, were then run on it at the owner's word: the claims held but for one
+  sentence (doc 72b's A49). The old pseudocode of section 3.2 was taken out of this document the same day, and the lines of this
   document that docs 72a and 72b had overtaken were corrected: 0.1 item 4, the first two rows of section 2,
   ground rule 5, a comment in 3.9, two rows of section 10, and this section.
 

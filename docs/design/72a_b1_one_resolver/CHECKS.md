@@ -125,8 +125,12 @@ What has not been done: nothing is built, and the owner has not approved the bui
 and A21 in, in a scratch copy of the tree, and run: `reach` on a real save for all six stores, for a second character
 standing elsewhere, and with an old ground item and a faded thing there (the save's digest is unchanged); and
 `resolve` under real handlers and on a pack of gear named as the game names it. No block of section 3 was wrong.
-It gave amendments A23 and A24, and confirmed the count of the two tables of section 1 for the rule. The project's
-own tests were not run against it. The frozen text is unchanged (sha256 `57bea15a...`).
+It gave amendments A23 and A24, and confirmed the count of the two tables of section 1 for the rule. The existing
+tests section 2 names were then run on the scratch build, at the owner's word: `owned_state_633`,
+`acting_character_630`, `determinism_439`, `channel_580` and `built_check_775` pass. `line_patterns_648` fails for
+one place only, the search in `words`, which is reached because doc 72b's handler hands it the typed line; B1 alone
+hands it nothing, so A16 stands as an expectation. `imports_514` passes its import checks and fails one other check
+on today's code too, for a reason that is not this build's (`RUN.md`). The frozen text is unchanged (sha256 `57bea15a...`).
 
 Noted by `R2` for later builds, and not amendments to this one: `ws.minutes` is the scene's clock, the one read in
 `reach` that is not through the character named; `reach` reads the ground from the save, which is right only while
