@@ -9,6 +9,9 @@ claims were fact-checked once (section 10).
 **It does not replace doc 67.** Doc 67 says what the engine should do for a player. This says what the code already
 does toward that, what stands in the way, and in what order to change it.
 
+**Its plan is carried forward in doc 72.** Sections 2, 4 to 7 and 9 here are the first form of the plan. Doc 72 ties
+in doc 71 and refines them, and where the two differ doc 72 stands. Sections 1 and 3, the map, are not repeated there.
+
 ---
 
 ## 0. Read this first
@@ -168,7 +171,7 @@ depend on its shape. The counts in section 1.1 say which things those are.
 | 3 | **One mover for each kind of change.** Only it changes who holds a thing, and it writes the row. | About 45 places move a thing; many write no row `[read: S03]` | `purse.move` for coin (40 call sites); `to_pack` into a pack (28 to 30, by three counts) `[counted: S03]` |
 | 4 | **A result is declared, not printed.** One function takes the row and holds the engine's line for it. | 558 notes `[counted: S06]` | `console.action_result` (84 call sites, trial branch only) |
 | 5 | **One view of what holds on a person or thing, by one id.** | Eight groups of homes, three id schemes for one hire `[read: S04]` | `truth._present_people`; the registry of entities |
-| 6 | **A rule has three parts in a fixed order:** check (reads only, may refuse), ask (the model, outside the transaction), apply (writes only through 3 and 4). It runs inside today's operation. | 41 kinds, 292 methods `[counted: S02, S09]` | `engine/act.py`: validate, ask outside, resolve `[read: S05]` |
+| 6 | **A rule has three parts in a fixed order:** check (reads only, may refuse), ask (the model, outside the transaction), apply (writes only through 3 and 4). It runs inside today's operation. | 41 kinds, 292 methods `[counted: S02, S09]` | `engine/act.py`: ask outside, check the answer, resolve `[read: S05]` |
 | 7 | **Everything takes the acting character's id.** Nothing is remembered on the scene object or on a module. | 792 uses of `self.player` `[counted: S07]` | The actor context (f631 to f633); `player_of` |
 
 **Cheap to change later, so the plan may be rough about them `[mine]`:** which kinds of action exist; every wording;

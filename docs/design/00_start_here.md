@@ -58,7 +58,7 @@ last changed on 2026-11-28. They stand in the documents named.
 |---|---|---|
 | **Doc 42, the playable hour.** Approved 2026-11-23; its scope is frozen. | By its own table: 41 or 42 rows built and 30 planned, of 73 or 75 (two counts of it differ by two rows). | The working line |
 | **Doc 48, Maren refined.** Approved 2026-11-25. It is step 1m of doc 42. | 12 of 25 rows built, by doc 42's table. Its log is `48_build_log.md`. | The working line |
-| **The rewrite of the engine.** Under way `[owner, 2026-12-02]`: it is the method of holds and of freeing holds, built so far as trial 62 (c210), behind a switch that ships off. Its gate is not passed. | **No plan for it is approved.** The proposals are docs 67 to 70. Doc 70 is the latest and says what it thinks becomes of the others. | The trial branch |
+| **The rewrite of the engine.** Under way `[owner, 2026-12-02]`: it is the method of holds and of freeing holds, built so far as trial 62 (c210), behind a switch that ships off. Its gate is not passed. | **No plan for it is approved.** The proposals are docs 67 to 72. Doc 72 is the plan; docs 70 and 71 are its evidence; doc 67 is the direction. | The trial branch |
 
 **Approved and never built:** doc 39, one reader (approved 2026-11-22).
 
@@ -69,8 +69,7 @@ decision 7).
 
 | What | Where |
 |---|---|
-| Eight decisions on the engine: the tree, switches, moving the handlers, and five more | Doc 70, section 9 |
-| The tree, as three questions: whether 45 Codex features that run for every player are accepted; one that took away a behaviour (c181); whether the suite may be run on this branch | Doc 71, section 8 |
+| Nine decisions on the engine, gathered from docs 70 and 71: whether 45 Codex features that run for every player are accepted (the tree); what an improvised act may do to the world by itself (c181); switches; moving the handlers; and five more | Doc 72, section 8 |
 | Nine, eleven and eight questions on the proposals they belong to. Most lose their subject if doc 70 is taken. | Docs 67 (section 18), 68 (section 9), 69 (section 10) |
 | Combat on the one ruling: written, not yet read by the owner | Doc 43 |
 | Play first: a draft with questions | Doc 35 (main checkout only) |
@@ -83,7 +82,7 @@ Read this page, then `GOALS.md` (the pillars, "How it is built", "Checking a cha
 | If the task touches | Open first | Then |
 |---|---|---|
 | What is being built on the working line | Doc 42 | Doc 48 and its build log |
-| The rewrite of the engine | Doc 70 | Doc 67 (the direction), doc 64 (how it got here) |
+| The rewrite of the engine | Doc 72 (the plan) | Docs 70 and 71 (its evidence), doc 67 (the direction), doc 64 (how it got here) |
 | The turn, operations, saving, rollback | Doc 70 section 3.1 and survey S01 | Docs 20 and 27, both built |
 | Reading the typed line | Doc 70 section 3.7 and survey S02 | Doc 39 (approved, unbuilt), doc 63 |
 | Things, packs, coin, trade | Doc 70 section 3.3 and survey S03 | Doc 38 (one purse, built), doc 05 |
@@ -186,8 +185,9 @@ no branch.
 | 67 | The engine proposal | proposal | The direction; doc 70 says where it must change | T |
 | 68 | Step 1: things held one way | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 69 | Step 2: the result first | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
-| 70 | The engine we have against the engine we want | proposal | Eight decisions wait on the owner | T |
-| 71 | What the trial branch adds, feature by feature | report | For doc 70's first decision; three questions wait on the owner | T |
+| 70 | The engine we have against the engine we want | proposal | The map of what exists; its plan is carried into doc 72 | T |
+| 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree; its questions are gathered in doc 72 | T |
+| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | The plan for the rewrite. Nine decisions wait on the owner | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
