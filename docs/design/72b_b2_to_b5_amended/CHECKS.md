@@ -18,6 +18,7 @@ both on text not edited since. After that the text is frozen, and changes are nu
 | `FC_D` | The text amended after the build readers: every changed line, the pseudocode read as code, and whether each of the readers' points is answered | The same | 37 | 9 | 0 | 1 |
 | `FC_E` | Section 4 as changed after `R_B2B3` (about forty lines) | The same | 23 | 4 | 2 (one false sentence, in two places) | 0 |
 | `FC_F` | The ten lines corrected after `FC_E` | The same | 10 | 2 | 1, in this file and not in the document | 0 |
+| `FC_RUN` | Every line changed or added after the rehearsal (doc 72, both `CHECKS.md` files, the front page, `RUN.md`), against the rehearsal's outputs and the code; and that each listing of `RUN_CODE.md` is the file that ran | Not made again: it read the outputs | 34 | 2 | 0 | 3 |
 
 ## What each found wrong, and what was done
 
@@ -195,10 +196,55 @@ It also raised things that are not amendments to this build. The ground can alre
 and it is put to the owner. A thing set down at a place already at its cap for loose things can be tidied away at
 once by today's `objects.drop`. And each pair is kept in step by hand in three places.
 
+## The rehearsal: the pseudocode run
+
+The owner, 2026-12-03, before handing the plan to a reviewer: "I want you to go through and double check your pseudo
+code for accuracy". Every check above was a reading. This one ran it. The pseudocode of docs 72a and 72b was typed out
+as code in a scratch copy of the tree, with every amendment applied, and played against the game's real functions by
+seven scripts; the same forty drop and discard scenarios were played on today's code and compared. The record is
+`RUN.md`, and the code as it ran is `RUN_CODE.md`, both in this folder. No file of the project was changed.
+
+| What ran | Checks | Failed |
+|---|---|---|
+| The records, `reach`, and the five branches of `move` on a real save | 46 | 0 |
+| `result`, the changed closure, the stand-in, the recovery at load, `bind`, the new `on_drop` and `on_discard`, trace 1, all through typed lines | 36 | 0 |
+| The rows of 3.4, 5.2 and 6.5 not played by the script above | 13 | 0 |
+| Doc 72a's `reach`: it changes nothing, and it reads the character named | 7 | 0 |
+| Forty scenarios on today's code and on the scratch build | 11 the same, 29 differ | 2 differences not named, 1 statement about today's code wrong |
+
+**What it found.** No block of pseudocode was wrong: each ran as written with the amendments applied, and did what
+its section says. Four places had to be made exact to run (A41 to A44). The table of differences in 6.3 holds, with
+two additions (A46, A47) and one correction to how today's code is described (A45). A47 bears on a decision that is
+the owner's: how a whole typed line is matched.
+
+**Its write-up was fact-checked** (`FC_RUN`): no false statement in the changed or added lines; it counted the checks
+and compared all forty rows of the scenario table with the two dumps. One of its two near-misses is applied in doc
+72 (a sentence that named four corrected lines where there were more).
+
+**What it could not do.** It did not run the project's own tests: I asked to run the twenty-five the documents make
+claims about, in the scratch copy, and the permission system refused; I did not go around it. So what the documents
+say of those tests is still read, not run. `RUN.md` lists them and says what else was not covered.
+
+| | Where | What is off | The amendment |
+|---|---|---|---|
+| A41 | 2, `Ref` | "Two Refs are equal when owner, store, place and id are equal" is true only if `name`, `extra`, `n` and `slot` are left out of comparing as `thing` is; the text leaves out only `thing` `[RUN]` | All five are left out of comparing and hashing |
+| A42 | 2, `Transfer` | Its `things` and `rows` hold records that cannot be hashed (a row is a dict) `[RUN]` | They are left out of comparing and hashing, as `Ref.thing` is |
+| A43 | 4.2, `like` | What a reach other than "none", "same" and "like" does is not said `[RUN]` | It raises `ValueError` |
+| A44 | 4.1 | The shape of `data/rules/moves.yaml` is not given `[RUN]` | One key, `moves`, holding a list of rows, each `{from, to, line}` |
+| A45 | 6.1, steps 3 and 5, and `on_discard` | "A thing in hand named in full" is `carried_named`'s own description and not what it does. It accepts a thing in hand when every word said is a word of its name: "the ladder" and "the rope" both name a rope ladder in hand today `[RUN: S08, S09]` | Say so. "Loosely" (step 5) is a phrase with a word the name lacks |
+| A46 | 6.3 | One difference in the model's prompts is not listed: for a drop from lots of different origin the narrator is told each ("venison x3 and venison x2"), where today it is told five of one `[RUN: S03]` | Add the row |
+| A47 | 6.3, "Which thing is meant"; 10, item 6 | "'I drop my sword' drops a longsword today" holds only when no punctuation follows the word. Today's finders split a line at spaces and keep a full stop or comma on the word before it. So "I drop my sword." is refused today as well as after, and "I drop the torch." is refused today and drops the torch after `[RUN: S16a, S16c, S16d]` | Name both: the loss from matching a whole line strictly is smaller than the text says, and there is one more fix. Doc 72a's A23 says the same of its sections 3.1 and 4 |
+| A48 | 10, item 1; A36 | Both ask whether a reference carries its owner and its place | **The owner, 2026-12-03: "Yes a reference should carry its owner and place."** B1 is built with them (doc 72a's A21), and A36 is not needed |
+
+Noted, and not an amendment: `engine/reach.py` exists and is about another thing (what a speaker can lay hands on).
+The new `holding.reach` does not clash with it, but the two share a name.
+
 ## The text is frozen from here
 
 - `72b_b2_to_b5_amended.md`, sha256 `47c4b8f5fac9936080d0f931c2823e66747e2d20c93fcd599f01212c901162d7`
 - `72b_b2_to_b5_amended/FACTS.md`, sha256 `d4fb66058a793c68c9e8d340bd94547c4957b6bff61902ab5126d506fa6dd663`
+
+The rehearsal changed neither file.
 
 ## Where it stands
 
@@ -214,9 +260,10 @@ fresh reader who had seen nothing of the project found no must-fix, on text not 
 
 Three things said plainly. Section 4 (B3) was edited after B2, B4 and B5 were read; those three do not call
 anything that changed in it but the mover's line, whose words are the same. Every verdict was "buildable with small
-fixes", none "as written": thirty-one numbered amendments stand above (A10 to A40), and a builder reads them with
+fixes", none "as written": thirty-nine numbered amendments stand above (A10 to A48), and a builder reads them with
 the text. And section 10 of the document holds what is the owner's to decide; two of those are wanted before B4 is
-built (how a whole typed line is matched, and A27).
+built (how a whole typed line is matched, and A27). Item 1 of that section is answered (A48).
 
-What has not been done: nothing is built. The debit, credit and binding steps were run on plain lists by the script;
-the scene around them, and the change to the turn's held output, have been read against the code and never run.
+What has not been done: nothing is built. The pseudocode has now been run, in a scratch copy, on a real save and
+through typed lines (the rehearsal above). The project's own tests have not been run against it, the fence has not
+been written as the rule it will be, and the kept recordings have not been replayed.

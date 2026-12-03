@@ -90,7 +90,8 @@ reads it together with the numbered amendments below.
 
 ## Numbered amendments to the frozen text
 
-A8 to A16 are `FC_B1d`'s near-misses; A17 to A22 are `R2`'s. None corrects a false statement.
+A8 to A16 are `FC_B1d`'s near-misses; A17 to A22 are `R2`'s; A23 and A24 come from the rehearsal of 2026-12-03 (see the
+end of this file). None corrects a false statement.
 
 | | Where | What is off | The amendment |
 |---|---|---|---|
@@ -107,17 +108,25 @@ A8 to A16 are `FC_B1d`'s near-misses; A17 to A22 are `R2`'s. None corrects a fal
 | A18 | 6, the "changes nothing" row | It can pass with nothing to tidy | Before the digest is taken the place holds a ground item older than `ground_days` and a loose thing that has faded |
 | A19 | 3, `Ref` and `Found` | "A frozen record" does not say how two are compared; `thing` cannot be hashed | A frozen dataclass; `thing` is left out of comparing and hashing; `also` is a tuple |
 | A20 | 1 and 8 | `objects.find` is said to read a thing's "description"; the field is `data["what"]` | Name the field |
-| A21 | 3, `Ref` | A `Ref` does not say whose store it is, or which place: "pack" and an id do not name the character, nor "ground" and an id the place. With several players that is not enough, and `same_lot` would take two characters' torches for one lot | `Ref` gains `owner` (the `actor_id`) and `place` (the place id, for ground and loose things; else ""), and `same_lot` compares both. **I recommend it; it is the owner's to confirm** (R2's question 2) |
+| A21 | 3, `Ref` | A `Ref` does not say whose store it is, or which place: "pack" and an id do not name the character, nor "ground" and an id the place. With several players that is not enough, and `same_lot` would take two characters' torches for one lot | `Ref` gains `owner` (the `actor_id`; "" for the ground and for loose things, as doc 72b section 2 gives it) and `place` (the place id, for ground and loose things; else ""), and `same_lot` compares both. **Confirmed by the owner, 2026-12-03: "Yes a reference should carry its owner and place."** B1 is built with it |
+| A23 | 3.1, 4 and 9, item 3 | "'I drop my sword' finds a longsword today" was measured on the words with no punctuation. A typed line often ends in a full stop. Today's finders split a line at spaces and keep the stop on the last word, so "I drop my sword." finds nothing today, and so does "I drop the torch."; the rule reads runs of letters and is not touched by punctuation `[RUN: S16a, S16c, S16d]` | Say so beside the two losses of section 4: they are losses only for a line with no punctuation after the word, and the rule mends the other case. It bears on item 3 of section 9 |
+| A24 | 1 | The counts for today's `inventory.find` (188 of 190, 165 of 173) are for a pack whose base items are named by their base. On the same 190 things made by the game's own functions ("copper longsword") today's finder picks 186 and 163; the rule picks 190 and 173 on both `[RUN: script 7]` | Say that today's count moves with how the pack is named |
 | A22 | 6 | The "-ve" rule gives common verbs new keys ("give" becomes "gif"). None is inside a name today | A test: the key of every verb the game's kinds of action answer to is not a name word's key, nor inside one |
 
 ## Where it stands
 
 **The bar is met for this text, with two things said plainly.** One sentence was deleted between the last fact
 check and the second reader, and nothing was added. And "no must-fix" is not "no fixes": fifteen amendments stand
-above, one of which (A21) I think should be made before the build and is the owner's to confirm.
+above, one of which (A21) the owner has since confirmed. (Seventeen with A23 and A24.)
 
-What has not been done: nothing is built; `reach` has been read against the code and never run; the rule has been
-run only on the game's own item names, not on real packs. The owner has not approved the build.
+What has not been done: nothing is built, and the owner has not approved the build.
+
+**The rehearsal of 2026-12-03** (`72b_b2_to_b5_amended/RUN.md`). Section 3 was typed out as code a second time, with A19
+and A21 in, in a scratch copy of the tree, and run: `reach` on a real save for all six stores, for a second character
+standing elsewhere, and with an old ground item and a faded thing there (the save's digest is unchanged); and
+`resolve` under real handlers and on a pack of gear named as the game names it. No block of section 3 was wrong.
+It gave amendments A23 and A24, and confirmed the count of the two tables of section 1 for the rule. The project's
+own tests were not run against it. The frozen text is unchanged (sha256 `57bea15a...`).
 
 Noted by `R2` for later builds, and not amendments to this one: `ws.minutes` is the scene's clock, the one read in
 `reach` that is not through the character named; `reach` reads the ground from the save, which is right only while

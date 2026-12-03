@@ -24,8 +24,9 @@ the plan sections of doc 70, this stands.
 3. **Each is held in place by a fence:** a test that names the one module allowed to write, or a count that may only
    fall. The project already fences a fight this way.
 4. **The first builds change nothing a player sees.** B1 to B4 add functions beside the old code and set the
-   fences at today's counts, and nothing calls them. A difference comes when a kind is moved (B5), and is listed and
-   ruled on before that kind moves.
+   fences at today's counts, and no handler calls them. B2 also changes the code that holds the turn's output and
+   five readers of rows, in ways nothing reaches until a handler declares a result. A difference comes when a kind
+   is moved (B5), and is listed and ruled on before that kind moves.
 5. **The trial branch is where it stands,** if the owner accepts the 45 Codex features that run for every player
    (doc 71). The 50 that are off or tools-only come out first.
 6. **The work is smaller than the files suggest.** The 41 handlers' own bodies are about 2,000 lines over eleven
@@ -95,8 +96,8 @@ Section 3 builds the first four. This table is the whole set.
 
 | | The commitment | What it grows from | How it is held in place |
 |---|---|---|---|
-| 1 | **A step is bound before it runs.** Every name in it becomes a reference the engine holds. | `prepare_step`, run before each operation and outside it, under the write fence `[checked]` | A moved handler that calls a finder fails a test |
-| 2 | **One list of what a character can reach, and one resolver.** | Two lists built today: the reader's request and an improvised act's targets `[checked]` | A count of finder calls that may only fall (56 today) |
+| 1 | **A step is bound before it acts.** Every name in it becomes a reference the engine holds. Doc 72b, section 5, binds when the handler starts, inside its operation, and hands a choice on as an argument; a kind that must settle its thing before the operation opens does it in `prepare_<kind>` | `prepare_step`, run before each operation and outside it, under the write fence `[checked]` | A moved handler that calls a finder fails a test |
+| 2 | **One list of what a character can reach, and one resolver.** | Two lists built today: the reader's request and an improvised act's targets `[checked]` | A count of finder calls that may only fall (57 today: doc 72a, section 7) |
 | 3 | **One mover.** Only it changes who holds a thing, and it writes the row. | `purse.move` for coin; `to_pack` into a pack; `move_lots` `[checked]` | A write-path rule, as `tools/purity.py` has for a fight's effects `[checked]` |
 | 4 | **A result is declared.** One call writes the row and holds the engine's line ahead of the prose. | `ledger.add`; `console.action_result` (c138); the stood lines of `failures.yaml` `[checked]` | Notes and ledger lines printed inside a moved handler: none |
 | 5 | **One view of what holds on a person or thing.** | The registry of entities; a fight's effect rows `[read: S04]` | Holds outside a fight written by two functions only |
@@ -132,128 +133,28 @@ Section 3 builds the first four. This table is the whole set.
 4. **Tests first, each named by the fault it catches** (the tables of docs 72a and 72b).
 5. **Rows change shape here** (they gain `of` and `facts`). The kept recordings compare rows whole, so they are
    re-stamped in the build that changes a row, and only after the builder has shown that nothing but the named
-   fields differs. A build that adds or edits a file under `data/` (B2: `results.yaml`; B3: `moves.yaml`,
-   `told.yaml`) also moves the key the recordings and the fight fixtures are stamped with
+   fields differs. A build that adds or edits a file under `data/` (B3 adds `data/rules/moves.yaml`; B2 adds none)
+   also moves the key the recordings and the fight fixtures are stamped with
    (`storage/statehash.py`), so they are re-stamped last in that build `[read: FC_Q4]`.
 6. **Feature numbers are assigned when a build starts,** in the way `AGENTS.md` says. None is reserved here.
 
 ### 3.2 Build B1: one way to reduce a word, one list, one resolver
 
-**B1 now has its own document, doc 72a, and where the two differ doc 72a stands.** It was cut out so that one
-build could be checked and frozen while this plan still moves. It differs from the text below in its word rules
-(what `stem` and `words` drop), in what counts as a thing's own name, in what `resolve` takes and returns
-(`whole_words`, true when the reader named no thing), and in the count the fence starts from (57). Each change came
-from running the rule against the game's own 190 item names, and doc 72a gives the case that showed it. Its lists,
-counts and worked cases are a script's output, not typed by hand. The comparison tool described below is not part
-of B1 (doc 72a, section 5), nor of B5: no kept recording holds a drop for it to read (doc 72b, section 9).
+**B1 has its own document, doc 72a, which stands.** It was cut out so that one build could be checked and frozen
+while this plan still moves. Its word rules, what counts as a thing's own name, what `resolve` takes and returns
+and the count the fence starts from (57) each came from running the rule against the game's own 190 item names,
+and doc 72a gives the case that showed each. Its lists, counts and worked cases are a script's output, not typed
+by hand. A tool that compares the rule with today's finders on real play is not part of B1 (doc 72a, section 5),
+nor of B5: no kept recording holds a drop for it to read (doc 72b, section 9).
 
-New module `engine/holding.py`. Nothing calls it yet, so no behaviour changes.
+**The pseudocode, the worked cases, the tool and the tests that stood here were this plan's second draft of B1, and
+are taken out** (2026-12-03) so that no reader builds from them: they listed the item box as a store, had a rule
+for words in "-fe" that doc 72a dropped, took no `whole_words`, and named the parameter `actor`. They are in this
+file's history. Build B1 is doc 72a, section 3, with its amendments.
 
-```
-SMALL = {"the","a","an","of","some","my","that","this","it","up","pick","take","grab","lift","and","to","from",
-         "leave"}
-                                              # today: objects._STOP, engine/objects.py, and one added: "leave".
-                                              # The verbs are there because a handler passes the whole typed line
-                                              # when the reader named no thing.
-
-stem(w) -> str                                # today's inventory._stem, with two rules added
-    r = inventory._stem(w)                    # "torches" -> "torch", "leaves" -> "leaf", "sacks" -> "sack"
-    if len(r) >= 4 and r ends in "ve":  r = r without its last two letters, then "f"    # NEW: "glove" -> "glof"
-    else if len(r) >= 4 and r ends in "fe":  r = r without its last letter              # NEW: "knife" -> "knif"
-    return r                                  # so "glove" and "gloves", "knife" and "knives" reduce alike, which
-                                              # they do not today. A reduced word is a key. It is never shown.
-
-words(text) -> set of str                     # NEW. The one way a name or a phrase is reduced.
-    low = lower(text) with "_" and "-" turned to spaces
-    return { stem(w) for w in every run of letters in low  if w not in SMALL }
-
-Ref                                           # NEW. One thing a character holds or can reach.
-    store    "hand" | "pack" | "worn" | "key" | "box" | "ground" | "lying"
-    id       the thing's own id in that store: Item.uid, KeyItem.id, or Entity.ref
-    name     its name without a count
-    extra    other words it answers to (an item's good, material and base name), or "". A loose thing's own
-             description is not among them (3.6, row 13).
-    n        how many: an item's quantity; 1 for anything else
-    thing    the record itself, as loaded
-
-reach(ws, actor, among) -> list of Ref        # NEW. In the order of `among`. Reads only.
-    player = ws.player_of(actor);  c = player.character
-    out = []
-    for store in among:
-        if store == "hand":   out += [ Ref("hand", e.ref, e.name, "", 1, e)  for e in objects.carried(ws.store, actor) ]
-        if store == "pack":   out += [ item_ref("pack", it)  for it in c.inventory ]
-        if store == "worn":   out += [ item_ref("worn", it)  for it in c.equipment.values() ]
-        if store == "key":    out += [ Ref("key", k.id, k.name, "", 1, k)  for k in c.key_items ]
-        if store == "box":    out += [ item_ref("box", it)  for it in (player.stash if ws.can_store() else []) ]
-        if store == "ground": out += [ item_ref("ground", it)
-                                       for it in inv.ground_items(ws.store.load_place(player.location), ws.minutes) ]
-        if store == "lying":  out += [ Ref("lying", e.ref, e.name, "", 1, e)
-                                       for e in objects.here(ws.store, player.location, ws.minutes) ]
-                                              # the list take_object reads today. It holds things a handler
-                                              # refuses in words (3.7), so nothing is hidden here.
-    return out
-item_ref(store, it) = Ref(store, it.uid, items.display_name(it),
-                          it.good + " " + it.material + " " + items.base_of(it).name, it.quantity, it)
-                                              # the same four texts inventory.find reads today
-
-resolve(refs, phrase) -> Found(ref, also)     # NEW. `ref` is none when nothing is meant.
-    asked = words(phrase)
-    best_ref = none;  best_rank = none;  also = []
-    for r in refs, in order:
-        own  = words(r.name)
-        more = own | words(r.extra)
-        shared = { w in asked : w is in more, or (len(w) >= 3 and w is inside a word of more) }
-                                              # inventory.find counts any asked word found inside the item's text,
-                                              # so "axe" finds a battleaxe. The three-letter floor is new: today a
-                                              # stray "i" in the typed line counts as inside "iron".
-        if shared is empty: continue
-        full = own is not empty and own <= asked        # the phrase says every word of the thing's name
-        rank = (1 if full else 0,  size(own) if full else 0,  size(shared))
-        if best_rank is none or rank > best_rank:   best_ref = r;  best_rank = rank;  also = []
-        else if rank == best_rank:                  also.append(r)      # an earlier store keeps the place
-    return Found(best_ref, also)
-```
-
-**What the rule does, on the cases that broke earlier designs.** Both columns were worked by hand by the fact check.
-
-| Held | Typed | Today `[checked]` | `resolve` | |
-|---|---|---|---|---|
-| A rope ladder in hand, rope in the pack | "the rope ladder" | The ladder (`carried_named`) | The ladder: its whole name is said, and it is the longer name | same |
-| The same | "the rope" | The ladder: `carried_named` accepts any thing in hand whose name holds the words said | The rope: its whole name is said; the ladder's is not | **differs** |
-| A torch in the pack | "torches" | Nothing: `inventory.find` strips only trailing "s" | The torch | **differs** |
-| An iron sword in the pack | "my old sword" | The sword, on one shared word | The sword, on one shared word | same |
-| A torch in the pack; the reader named no thing | the whole line "I drop the torch by the door" | The torch | The torch | same |
-
-Each "differs" is a change a player would see, so none is taken on my word. The tool below lists them all, and each
-is ruled a fix or a fault before any handler calls `resolve`. Section 3.6 lists eight for one kind alone.
-
-**The tool.** `tools/resolve_compare.py`, read-only. It builds a character from each kept recording and from a
-fixture with the cases above, and for every item name and every typed `item` in `data/replay/interp_cases.yaml` (307
-cases, in which 72 steps name a thing) it asks the old finders and `resolve` and prints each pair that differs.
-
-**Tests, each named by the fault it catches.** "A second character" is one stood beside the scene's own with
-`simlib.stood_beside`, which puts a second record behind `ws.player_of` (doc 72a, section 6).
-
-| Test | The fault it catches |
+| Build | What it is (doc 72a) |
 |---|---|
-| A plural finds its thing ("torches", "leaves", "sacks", "boxes") | Two word rules that disagree (round 4, c223) |
-| "glove" finds gloves and "knife" finds knives, both ways | The same, for words in -ve and -fe, which today's rule gets wrong |
-| The fuller name wins over the shorter when both are said | The pack's rope taken for the rope ladder (c218) |
-| A phrase that says a shorter name whole does not pick the longer | The reverse of it: the ladder dropped for "the rope" |
-| "pick up the stone" does not match a pickaxe | A verb in the typed line read as part of a name |
-| "axe" finds a battleaxe and "bow" a crossbow; a stray "i" finds nothing | The floor on words inside a name set too high, or left out |
-| The same phrase resolves the same for a second character, from that character's own things | State read from the one player |
-| `reach` writes nothing: the save's digest is equal before and after | A list that tidies as it reads |
-
-**Gaps the fact check found, left open on purpose `[read: FC_Q3]`.** No rule is added for a case nobody has shown in
-the game's own names. The tool decides.
-
-- Plurals the rule still gets wrong: "potatoes" against "potato", "berries" against "berry", "staves" against
-  "staff". None of the game's goods has such a name today.
-- A word of three letters that sits inside a longer word still counts when nothing ranks higher: "one" inside
-  "stone", "her" inside "leather".
-- A possessive leaves a stray "s" ("the miller's boy" gives miller, s, boy). It matches nothing by itself, except
-  a name that also holds a possessive: there the "s" is a shared word.
+| B1, one resolver | A new module, `engine/holding.py`: `stem` and `words` (one way to reduce a word), `reach` (what a character holds or can reach, in six stores), `resolve` (which thing a phrase means, with a rank and a list of ties), and a count of today's finder calls that may only fall. It edits no existing file and nothing calls it |
 
 ### 3.3 to 3.6 Builds B2 to B5: see doc 72b
 
@@ -344,7 +245,7 @@ finder_census_test                            # commitment 2
     assert count == CENSUS                    # 57 when B1 lands (doc 72a, section 7, which is the rule the test
                                               # counts by); lowered by each kind that is moved
 
-thing_writes_test                             # commitment 3: the two functions of tools/purity.py in 3.4
+thing_writes_test                             # commitment 3: the two functions of tools/purity.py, in the fence above
     assert purity.thing_writes() == []
     assert purity.thing_exempt_missing() == []
 
@@ -500,9 +401,9 @@ commission. `talk` last, as a design of its own.
 |---|---|---|
 | The commitments in prose | Builds B1 to B6 and the fences in pseudocode, with the function each line calls | The owner's request: a reader should be able to build from it |
 | The engine's line is the stood line of `failures.yaml`, used every time | The engine's line is a short line from `told.yaml`; the stood lines stay what they are, the stand-in | I read them: six story sentences for each kind, most in "You ..." form, written to stand in for a passage. Shown before the prose they would say the thing twice |
-| `to_pack` and `purse.move` gain their result lines at once | `put_in_pack` gains facts and `of`, and no line | A line there would print at 28 call sites beside the lines those callers print today |
+| `to_pack` and `purse.move` gain their result lines at once | `put_in_pack` gains facts and `of`, and no line (since replaced: doc 72b leaves `to_pack` alone) | A line there would print at 28 call sites beside the lines those callers print today |
 | `prepare_<kind>` binds and checks | It binds and never refuses | A refusal there prints at once, outside the page the operation holds, and its row belongs to no operation |
-| No bridge is needed for the order of the page | `show_first` places the line before the first marker | A later step of a line starts behind the line's passage (`owe_place`) |
+| No bridge is needed for the order of the page | `show_first` places the line before the first marker (since replaced: in doc 72b the closure that holds the lines places it) | A later step of a line starts behind the line's passage (`owe_place`) |
 | The rehearsal kind is `drop` | `drop` is build B5, worked in full, with seventeen differences named | The same |
 | The first builds change nothing a player sees | B2 changes what the stand-in says of a gain, and `name_finds` changes with it | The survey of who reads the rows (`R1`) |
 | Seven pairs of stores land with the mover | Six. `(pack, box)` waits for the `store` kind | A new kind of row needs six stand-in sentences, which are the owner's to read |
@@ -544,15 +445,16 @@ for a stack.
 
 ## 12. How far to trust this
 
-- **It is a plan on paper.** No part of it has been built or rehearsed.
+- **It is a plan on paper.** No part of it has been built. One part has been rehearsed: the pseudocode of builds
+  B1 to B5, as docs 72a and 72b give it, was run in a scratch copy on 2026-12-03 (the last point below).
 - **Section 3 is new in this draft,** and it is where earlier designs of mine failed: at the exact behaviour of code
   the pseudocode calls. I reread every function it names before writing it (appendix B). In the first draft four
   claims I had marked as read by me were wrong. A fact check is not a build, and the first builder will find things
   both missed.
-- **No fresh reader has tried to build from it.** A reader asked "can you build B1 to B5 from this as written, and
-  if not, why not" is the next step by the bar.
-- **`resolve` is a judgment about names.** Its rule is mine. The tool of 3.2, not my reasoning, decides whether it is
-  right for the names the game has.
+- **No fresh reader has read this document whole.** Builds B1 to B5 were read blind where they are specified
+  now, in docs 72a and 72b; their `CHECKS.md` files have the verdicts.
+- **`resolve` is a judgment about names.** Its rule is mine. The comparison tool (doc 72a, section 5), not my
+  reasoning, decides whether it is right for the names the game has.
 - **I have not listed where a new kind of row must be declared,** nor the full list of today's writers the mover's
   fence exempts. Both are found by search during the build, and the document says so where it matters.
 - **The checks** `[read: the reports beside this file]`. Five ran on this draft, each by a fresh helper with the
@@ -575,8 +477,15 @@ for a stack.
   shape of builds B1 to B5 and of the fences. What I would not is any count, list of callers or list of tests in
   section 3 as final: each build's own touch list, made by search when it is built, settles those.
 - **Since then, on the same day.** B1 was cut out as doc 72a and met the bar. A builder review then found faults in
-  B2 to B5 as they were written here, and they were written again as doc 72b. Sections 3.3 to 3.6 of this document
-  are gone; the old text is in this file's history.
+  B2 to B5 as they were written here, and they were written again as doc 72b, which then met the bar for each of
+  its four builds. Sections 3.3 to 3.6 of this document are gone; the old text is in this file's history.
+- **And then the pseudocode was run.** At the owner's word ("double check your pseudo code for accuracy"), docs
+  72a and 72b were typed out as code in a scratch copy of the tree and played against the game's real functions
+  (doc 72b's `RUN.md`). No block of pseudocode was wrong. Two differences in `drop` that the documents had not
+  named were found, and one statement about today's code was wrong. The project's own tests were not run against
+  it. The old pseudocode of section 3.2 was taken out of this document the same day, and the lines of this
+  document that docs 72a and 72b had overtaken were corrected: 0.1 item 4, the first two rows of section 2,
+  ground rule 5, a comment in 3.9, two rows of section 10, and this section.
 
 ---
 
