@@ -223,3 +223,77 @@ the page. Change 2 removes it.
 
 **Files.** `goals.md`, `the_design.md` and `brief.md` are the packet, frozen in commit `804ec33` before any reader saw
 it. `readings/reader_1.md` to `reader_6.md` hold each report word for word.
+
+---
+
+## 6. Added after reading the LoRA tests (2026-12-02)
+
+The owner asked whether Codex's tests of models before and after LoRA training change any of my answers: "Because
+something hasn't worked yet doesn't mean it can't later under a different structure or with more training".
+
+**What the tests measured** `[measured: C:/Users/tstil/.codex/scratch/meravia-reader-next-round/REPORT.md and
+eval/final-semantic-results.json, read by me]`. On 2026-11-28 Codex trained two readers on a rented card: Gemma 12B and
+Granite 3B, each from 64 reviewed examples, in 94 and 26 seconds of training, for about 47 cents. On 40 held-out lines:
+
+| | Whole reading exactly right | Used only what the scene held, and copied the player's words exactly | Full result for the player |
+|---|---|---|---|
+| Gemma 12B, before | 0 of 40 | 0 of 40 | 2 of 40 |
+| Gemma 12B, after | 27 of 40 | 40 of 40 | 3 of 40 |
+| Granite 3B, before | 2 of 40 | 10 of 40 | 2 of 40 |
+| Granite 3B, after | 22 of 40 | 38 of 40 | 3 of 40 |
+
+The tuned Granite's median call was 1.06 s against 3.29 s for the ordinary reader, on that card.
+
+**What that shows.** A strict new answer format, which the untrained model could not follow at all, was learned from 64
+examples. And the gain barely reached the player: Codex found 16 correct readings that the engine had no way to carry.
+
+**Limits.** Every grader was an AI. The 40 lines are ten families around one seller. The "before" is a model meeting a
+format it had never seen, so it is a floor, not the model's understanding: the ordinary reader, in its own format,
+reached the intended state on 27 of the same 40. Nothing was trained on judging whether a method works, on the narrator,
+or on choosing from a long list.
+
+**Answers of mine that rested on what the untrained model did, and change:**
+
+1. *Fold the kind of attempt into the reader's own answer.* I disagreed, because a narrow question had beaten a wide one.
+   That was the untrained model. A trained reader got nine fields a deed right on 27 of 40. **Now: build it so the
+   judging can be asked in the reader's call or apart, as one setting in data.**
+2. *Two results an act, not three.* I called three a return to the wide ruling that measured badly. **Now: the number is
+   data, and can rise as a trained judge earns it.**
+3. *The narrator lists the events it told.* I disagreed: the narrator reporting on itself. **Now: not as things stand,
+   but it is trainable, and the engine can label the training pairs itself, since it holds the record.**
+4. *A separate check of the passage.* I disagreed for use in play, on a helper that got 4 of 8 right. Every checker the
+   project measured was untrained. **Now: a small trained checker is a fair candidate, on one condition that does not
+   change: it may send prose back, and may never veto an action.**
+5. *Copying the player's words.* Doc 65 says word spans "should never again be the binding", because the untrained
+   reader dropped words. Tuned Gemma copied them exactly on 40 of 40. **That claim of mine is overturned for a trained
+   reader.** A check that demands a quote of the player's own words, which three readers of the first blind reading
+   wanted, becomes dependable.
+6. *Judging whether a method works.* I called it the weak step that nobody has solved, on the untrained model's 8 wrong
+   of 12. It is a small classing task with a labelled bench of 139 lines already written. **It is the most trainable
+   thing in the design, and my pessimism about it was about the untrained model.**
+7. *Choosing from the list.* I put it at about 40% that the 12B picks well from the whole list. A trained reader kept to
+   what the scene held on 40 of 40. **My estimate goes up; I will not put a number on it without a measure.**
+8. *Smaller models.* Doc 65 repeats that they were "not close". Untrained. The tuned 3B was within five readings of the
+   tuned 12B at a third of the time.
+
+**Answers that do not change,** because they rest on a ruling of yours or on structure, not on what a model can do: the
+embedder's cut (a hidden option cannot be chosen, however good the model); caps on improvised steps and a budget for the
+narrator; a closed vocabulary and stock phrases for the narrator; binding all later steps at once; filtering a shared
+passage for each viewer. And every change in section 2 stands.
+
+**The tests make the structural half stronger.** Understanding went from 0 to 27 of 40 and results for the player went
+from 2 to 3. The loss was in the engine: correct readings it could not carry, and a later reader asked to work out again
+what an earlier one had already grounded. One list, used by the reading, the check and the telling, is the answer to that.
+
+**One more infrastructure change, which the tests ask for: build it to be trained.**
+
+- **One fixed answer format for each seat** the model has: the reader, the judge, "is it here?", the narrator. An adapter
+  learns the format it was trained on, so a format that keeps changing throws the training away.
+- **Every call is logged with the engine's own verdict beside it.** In this design the engine often knows the right
+  answer afterwards: the aim check passed or failed, the offer was open or not, the passage agreed with the record or was
+  sent back. That is a labelled example each time, with nobody writing labels.
+- **One adapter for each seat, on the one base model,** named by each request. The game's server can already load an
+  adapter beside the base model `[read: tools/LORA.md, f529; I have not checked it on this tree]`. That needs no second
+  model in memory, which is what the review of 2026-12-01 feared.
+- **Widths in data:** how many answers a question carries, how many results an act may leave, one call or two. A trained
+  model can then be given more without a redesign.
