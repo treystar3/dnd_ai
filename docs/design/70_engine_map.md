@@ -272,7 +272,8 @@ functions, so merging them later would be a change in one place. Whether to merg
 ### 3.4 The page: declare results
 
 **What exists `[read: S06]`.** One door cleans the words of the story (debug lines, start-up lines and the credits are
-exempt), and operations hold their output until they commit. Both are sound. What is said is scattered: 558 notes, of which nobody can say which are results.
+exempt), and operations hold their output until they commit. Both are sound. What is said is scattered: 558 notes,
+of which nobody can say which are results.
 
 **What changes `[mine]`.** Commitment 4. A row of the turn's record and the engine's line for it are made by one call.
 Then "the result comes before the prose" (your decision of 2026-11-23) is a property of that call, the narrator is sent
