@@ -606,10 +606,23 @@ The builder keeps, in a local, the index of the last step that was begun; the un
   such a row is written today.
 - A line whose first step does not stand, and whose walk or hand-in did not either, is not taken at all (2748), and
   needs no row.
-- **What these rows do today is small.** A `failed` row for a haggle or a forage is read by no check. They are there so
-  the turn's record is whole, so `none_found` gets its line (a silent step with that row is given "Nothing was found."),
-  and so doc 67's rule that every step leaves a row is nearer to true. The `not_done` row is the one with an effect now:
-  the narrator is told the unrun steps were not done.
+- **What these rows do. An earlier line here was false (found 2026-12-03, after the fourth round's corrections).** It
+  said a `failed` row for a haggle or a forage "is read by no check". I had read what `failed()` writes and not who
+  reads a `failed` row. Four places read one:
+  - `engine/act.py` `earlier()` (100 to 107): a later improvised act in the same line is told of the row and never
+    makes what the step was after.
+  - `engine/outcome_prose.py` `read()` (129 to 142): where the step's kind is in that module's `_IN` or `_OUT` and
+    `after` names a thing, the thing is counted as not moved, and a passage that tells it moved is in conflict.
+  - `engine/interpreter_context.py` (127): the row's `why` is kept as that outcome's detail in what a reader is told
+    of earlier turns. Today's values are words ("locked", "not here"); the ones in the table above are code names.
+  - `scenes/compound_turn.py` `receipt_of` (48): on the second reader's path a `failed` or `not_done` row makes the
+    step's receipt `success=False`; with no such row it is none for any effect but the seven named at 51 to 56. A
+    later step that waits on that result (93 to 96) is then run or skipped, where today the player is asked.
+
+  Each of the four may be what is wanted. None is worked out, and no test in section 8 plays one. Until they are, c222
+  is not rows only: it changes what a later step of the same line does. The rows are still there so the turn's record
+  is whole, so `none_found` gets its line (a silent step with that row is given "Nothing was found."), and so doc 67's
+  rule that every step leaves a row is nearer to true. The `not_done` row for unrun steps is told to the narrator.
 
 **The guard test.** It reads the kinds of action from `engine/actions.py BY_KIND`. It holds two lists written out in
 full: `COVERED`, the kinds for which it plays a hand-written case in which the step does not happen; and `OWED`, every
@@ -1115,9 +1128,11 @@ every claim behind a must-fix and most of the rest; those held.
   changes more than the record, two word functions that disagree. The corrections made after it are unread.
 - **The readers' own facts are not always right either:** about one claim in five that a reader checked in my text was
   wrong.
-- **What I think follows** has not changed: after this round, these should go to a builder with the test written first
-  against the real code. c222 is the one to start with: the build reader disagreed while it still changed what halts
-  a line, and it no longer does. That is a recommendation; nothing is started.
+- **What I thought followed, and withdraw.** I had recommended handing these to a builder with the test written first,
+  c222 before the others. On 2026-12-03 the owner asked for a concrete plan first. The same day I tested one sentence
+  of the corrected c222 against the code and it was false (section 4, "What these rows do"), and no test listed for
+  c222 would have shown it. The other corrections made after the fourth round are unread, and on this record some of
+  them are wrong too. Nothing is started.
 - **It would not have caught the two faults the proposal began from** (section 9).
 - **Nothing here is measured.**
 

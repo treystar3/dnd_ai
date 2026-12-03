@@ -1083,8 +1083,9 @@ behind a must-fix and most of the others; all of those held.
 - **The fourth round is the first in which a reader judged every feature buildable.** The quality reader's reasons
   were about soundness. Two of its three must-fixes across both documents came from one habit of mine: listing the
   places to change where the code has one place every case passes. The corrections made after this round are unread.
-- **What I think follows:** these three features should not be judged on paper again. Each should be handed to a
-  builder as a brief, with its test written first against the real code, where a wrong fact fails in minutes and not in
-  a reader's report. That is a recommendation; nothing is started.
+- **What I thought followed, and withdraw:** that these three features should go to a builder with the test written
+  first, "where a wrong fact fails in minutes". On 2026-12-03 the owner asked for a concrete plan first, and the same
+  day a correction made after the fourth round failed a check that none of its listed tests would have made (doc 69
+  section 12). A test catches only the facts it plays. Nothing is started.
 - **Nothing here is measured.** Whether the model answers the three questions well, and whether the reader sends such
   lines to pick up, is what the switch's bar is for.
