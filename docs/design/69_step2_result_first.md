@@ -1,7 +1,8 @@
 # 69. Step 2: the result first
 
 **Written by Claude Code (Fable 5.2) for the owner. Fifth draft, 2026-12-03: after three rounds of blind readers with the
-code open, and after my own check of every mechanism it rests on (section 12).**
+code open, after my own check of every mechanism it rests on, and corrected after a fourth round of readers
+(section 12).**
 
 This is a proposal. Nothing in it is approved, built or measured. No code was changed and nothing was run to write it.
 
@@ -63,7 +64,7 @@ a result may have no engine line                    a step that wrote a protecte
                                                     engine's own voice is given a line                          (c221)
 a step's engine lines may follow its prose,         in a step that wrote a protected row, the engine's mechanical
 and in a later step they always do                  lines and marked results come before that step's prose      (c221)
-some steps that do not happen leave no row          every such step leaves a row                                (c222)
+some steps that do not happen leave no row          each one found is given a row                               (c222)
 the narrator is not told the sum; no check          the narrator is told the sum, and two checks that read
 holds a count or a sum                              numbers hold a passage to counts and sums                   (c223)
 a wrong passage is sent back once and then shown    a passage that still states a wrong number is not shown:
@@ -75,7 +76,7 @@ Four features, each its own commit, in this order (section 8). None asks the mod
 | | The clause |
 |---|---|
 | c221 | In a step that wrote a protected row, the engine's own lines come before the step's prose; a silent one is given a line. |
-| c222 | A step that does not happen always leaves a row. |
+| c222 | Each step found that does not happen and leaves no row is given one; a test keeps the list of kinds still owed. |
 | c223 | The narrator is told the sums; a passage is held to the counts and sums of the turn's rows. |
 | c224 | A passage that still states a wrong count or sum is not shown; the engine's lines stand alone. It counts before it cuts. |
 
@@ -161,7 +162,7 @@ players yet. The project's eight rules (doc 45 section 2.1), and how this step k
 |---|---|
 | The list of protected kinds; a step's result marked on its operation | `protected(row)` and `rule.lines` (its sections 2.1 and 10) |
 | Told lines that do not say "you" | The result lines that serve one player or a group |
-| A row for every step that does not happen | "Every step leaves a row" (its section 5.1) |
+| A row for each step found that does not happen | The start of "every step leaves a row" (its section 5.1) |
 | The number checks, written for the framework the code has | `check_passage`; and the place a trained check of the passage would later be added |
 | Result alone | `narrate_checked` giving back no passage |
 
@@ -197,7 +198,8 @@ play(text)                      scenes/world.py 1525
   that are held are `narrate`, `say`, `npc_says`, `dialogue`, `note`, `wait`, `ledger`, and a few of the fight's
   (`scenes/world.py` 1705). A marker is an entry named `marker`.
 - **What is saved for a reload** is built from `op.held`, in its order, when the operation commits
-  (`engine/operation.py` 97).
+  (`engine/operation.py` 97). Beside it the operation keeps `op.lines`: the same lines as plain text, in the order
+  they were said (`scenes/world.py` 1910). That list is saved too (`storage/campaign.py` 947).
 - **A handler that must ask the model stands down:** the operation is undone, the question is asked with no
   transaction open, and the handler runs again from its start (`scenes/world.py` 1859; `engine/asked.py` 129).
 - A fight's **round** runs in the operation of kind `line`, not in a step. A fight can **begin** inside a step:
@@ -245,7 +247,7 @@ console.ledger(text)              a small mechanical line, kept out of the story
 console.action_result(text)       prints a note, AND records it on the operation as its result: op.result_note.
                                   "Only explicit game results can follow this actor to another screen."
                                   It finds the held call it has just made (op.held[mark]).
-                                  About a hundred places call it; most are pane commands, some are steps
+                                  Eighty-eight places call it, by a reader's count; most are pane commands, some are steps
                                   ("Bought ...", "Sold ...", a refusal on the quiet path).
 ```
 
@@ -391,18 +393,23 @@ Operation gains TWO fields, in memory only (not in what is saved), as several of
     results    the held calls marked as this step's result          # the very entries of op.held, kept by identity
     stated     the rows a line was printed for by settle_page        # the very rows, kept by identity
 
-operation.mark_result():           # NEW, in engine/operation.py
+operation.held_count() -> how many calls the open operation holds; 0 when none is open              # NEW
+operation.mark_results(since):                                       # NEW: every call held since that count is a result
     op = current()
-    if op is not none and op.held: op.results.append(op.held[-1])     # the last call the open operation holds
+    if op is not none: op.results.extend(op.held[since:])
 ```
 
-Three places mark a result. No handler's own wording is touched.
+Three places mark a result. Each does it the way `console.action_result` already finds its own note: it takes the
+count, prints, and marks what was held since. So a place that prints nothing marks nothing. The draft before this one
+marked "the last call held", which after a refusal that prints nothing is some earlier line `[readers, round 4]`.
 
 | Where | Change |
 |---|---|
-| `console.action_result`, `ui/console.py` 487 to 490 | Where it has found the note it has just held (`op.held[mark]`), it also appends that entry to `op.results` |
-| `refuse_for`, `scenes/world.py` 2871 | After it prints its reason: `operation.mark_result()` |
-| `to_pack`, `scenes/inventory_actions.py` 82 | After its note that there was no room: `operation.mark_result()` |
+| `console.action_result`, `ui/console.py` 485 to 490 | Where it has found the note it has just held (`op.held[mark]`), it also appends that entry to `op.results` |
+| `refuse_for`, `scenes/world.py` 2870 to 2871 | INSIDE `if shown:`, around its note: `at = operation.held_count()`, the note, `operation.mark_results(at)` |
+| `to_pack`, `scenes/inventory_actions.py` 82 | INSIDE `if leftover:`, around its note that there was no room: the same |
+
+No handler's own wording is touched.
 
 ### 2.3 The lines for a silent step
 
@@ -457,21 +464,34 @@ settle_page(op):                                           # NEW, in scenes/worl
 
     own(call)  = the call's name is "ledger", or the call is one of op.results (by identity)
     spoke      = any held call whose name is "ledger" or "note"
+    mine(row)  = row.get("of", op.actor) == op.actor       # never another character's row on this page
 
     # 1. A step that said nothing in the engine's voice is given a line for each protected row that has one.
     if not spoke:
-        for row in op.rows where row.kind in RESULTS.protected:
-            kind = "result_" + (row.get("why", "") if row.kind == "failed" else row.kind)
-            if kind is a kind of told.yaml, and the row has what its line needs (section 2.3):
-                console.ledger(told.say(kind, turn, what=..., sum=...))      # held, like any line: it joins op.held
+        for row in op.rows where row.kind in RESULTS.protected and mine(row):
+            line = result_line(row)
+            if line:
+                console.ledger(line)                       # held, like any line: it joins op.held
                 op.stated.append(row)
 
     # 2. The engine's own lines are put before the step's first prose.
     p = the index of the first entry of op.held that is a marker or a `narrate` call
-    if p is none: return                                   # the step holds no prose: nothing to order
-    first = [c for c in op.held[p+1:] if own(c)]           # in the order they were said
-    if first:
-        op.held = op.held[:p] + first + [c for c in op.held[p:] if c is not one of first]
+    if p is not none:
+        first = [c for c in op.held[p+1:] if own(c)]       # in the order they were said
+        if first:
+            op.held = op.held[:p] + first + [c for c in op.held[p:] if c is not one of first]
+
+    # 3. The operation's plain lines follow the same order.
+    op.lines = [line_of(name, a, k) for (name, a, k) in op.held if hold() keeps a plain line for that name]
+
+result_line(row) -> text | none:                           # NEW. Used here and by result_alone (section 6).
+    kind = "result_" + (row.get("why", "") if row.kind == "failed" else row.kind)
+    if kind is not a kind of told.yaml, or the row lacks what its line needs (section 2.3): return none
+    return told.say(kind, turn, what=..., sum=...)
+
+line_of(name, a, k) -> the plain text of one held call     # NEW. It is the expression hold() uses today (1910),
+                                                           # moved into a function so the two places cannot differ.
+                                                           # hold() keeps no plain line for a marker or the fight's pane.
 ```
 
 It is called in one place:
@@ -486,15 +506,16 @@ in operation(), scenes/world.py 1781 to 1784:
         self.unhold(real)
 ```
 
-That is all of it. `hold`, `release`, `flush` and `narrate` are not changed.
+That is all of it. `release`, `flush` and `narrate` are not changed, and `hold` only shares one expression.
 
 - **Why it works for a later step.** A later step's operation begins with the line's marker, so that marker is its
   first prose, and its mechanical lines and marked results are moved in front of it. `release` shows what stands before
   the first marker at once.
 - **Why it works for a step that tells the passage from inside.** After `flush`, the passage is a held `narrate` call
   and the step's earlier lines sit behind it. The same move puts them in front.
-- **Why the saved order is the page's order.** The list is put in order before the operation commits, and what a
-  reload shows is built from that list.
+- **Why the saved order is the page's order.** The list is put in order before the operation commits. What a reload
+  shows is built from that list, and the operation's plain lines are rebuilt from it. The draft before this one left
+  the plain lines in the old order `[readers, round 4]`.
 - **A step that raises** never reaches it. **A step that stands down to ask the model** never reaches it on that run;
   the run that commits does.
 - **A plain note keeps its place.** A note that is not a marked result may read as story ("You find a level patch of
@@ -540,28 +561,54 @@ appear, as they may today.
 
 ---
 
-## 4. A step that does not happen always leaves a row (c222)
+## 4. A step that does not happen leaves a row (c222)
 
 Each of these was read in the code `[measured]`.
 
+**Which kind of row.** A `refused` row does three things besides being a record. It halts the later steps by its
+kind's flag (`scenes/world.py` 2874 to 2881). It makes `operation.stood` false (`engine/operation.py` 226), which is
+read where a step's "done" clause is written (3881) and where an act decides whether anyone answers (5469). And on a
+road it stops the step (3865). A `failed` row does none of these. So where a step leaves no row today, the new row is
+`failed`, and nothing else about the turn changes. The draft before this one used `refuse_for` for two of them: a gift
+of coin that was not taken would have halted the rest of the line, which it does not do today `[readers, round 4]`.
+
 | Where | Today | After |
 |---|---|---|
-| A purchase the purse cannot cover, `scenes/shop_actions.py` 283 to 295 and 382 to 394 | A `refused` row with `shown=False, private=True`. The reason is built in code and says "You". On the pane's path it is printed; on a typed line the player learns it only from the prose, and the handler halts the line itself. | The reason is `told.say("cannot_pay", turn, ware=..., price=..., purse=...)`, the sums as that reason prints them today. On a typed line the row is written with `shown=True` (and still `private=True`), so the reason is printed and marked. The pane's path is as it is. |
-| An attack with nobody or nothing to attack, `scenes/world.py` 6659 to 6662 | A note; no row | The note as it is, and beside it `refuse_for(actor, the same words, needed_by_rest=False, shown=False)` |
-| A gift of coin refused for want of trust, `scenes/inventory_actions.py` 584 to 588 | No row; the person's reply tells it | `refuse_for(actor, its words, shown=False)` before the talk |
+| A purchase the purse cannot cover, `scenes/shop_actions.py` 283 to 295 and 382 to 394 | A `refused` row with `shown=False, private=True`. One reason, built in code, says "You" and serves both paths. On the pane's path it is printed; on a typed line the player learns it only from the prose, and the handler halts the line itself. | One reason for both paths: `told.say("cannot_pay", turn, ware=..., price=..., purse=...)`, the sums as today's reason prints them. On a typed line the row is written with `shown=True` (and still `private=True`), so the reason is printed and marked. On the pane's path it is printed as today, in the new words. |
+| An attack with nobody or nothing to attack, `scenes/world.py` 6659 to 6662 | A note; no row | The note as it is, and `self.failed(actor, why="no_target")` |
+| A gift of coin that is not taken, `scenes/inventory_actions.py` 584 to 588 | No row; the person's reply tells it | `self.failed(actor, why="gift_declined")` before the talk |
+| Equipping a thing that is not carried, `scenes/world.py` 3042 | A note; no row | The note as it is, and `self.failed(self.acting, why="not_carried")` |
 | A haggle that fails, `scenes/pastime_actions.py` 169 to 174 | Prose only; no row | `self.failed(actor, why="no_bargain")` before its `narrate` |
 | A forage for a plant that does not grow here, where nothing grows, or that finds nothing, `scenes/inventory_actions.py` 1137, 1143, 1173 | Prose only | `self.failed(actor, why="none_found")` before each `narrate` |
 | A dungeon search that finds nothing, `scenes/dungeon_actions.py` 317 | Prose only | The same |
 | A sale that stops to ask who buys, `scenes/shop_actions.py` 501 to 506 | The question is asked; no row | A `not_done` row for that step, shaped as below. It is not a failure, so it is not written as one. |
-| The steps left unrun when a line stops because a step was refused or did not stand, `scenes/world.py` 2753 to 2761 | Nothing | One `not_done` row, written after the loop and before the line's passage is asked for (2762), with no operation open: `ledger.add("not_done", steps=[their summaries], of=actor, say="NOT DONE this turn, never show them done: ...")`, as the steps the reader dropped get today (3698) |
+| The steps left unrun when a line stops | Nothing | One `not_done` row (below) |
+
+```
+after the loop over the later steps (scenes/world.py 2753 to 2761), before the line's passage is asked for (2762):
+    NEW: unrun = the steps of self.line_plan that were never begun      # line_plan (2740): every step the line was read as
+         if unrun and not self.combat:
+             ledger.add("not_done", steps=[each one's summary], of=actor,
+                        say="NOT DONE this turn, never show them done: " + "; ".join(those summaries))
+             # as the steps the reader dropped get today (3698)
+
+a line stops, and leaves steps unrun, in four ways:
+    the first step's own operation did not stand, though its walk or hand-in did (2750: the plan is cut to one step)
+                                                           -> every step after the first
+    a refusal halted the line (2755)                       -> the step the loop was about to begin, and all after it
+    a step did not stand (2760)                            -> the steps after that one
+    a fight began (2755)                                   -> NO row: fights are not in this step
+```
+
+The builder keeps, in a local, the index of the last step that was begun; the unrun steps follow from it.
 
 - Each new row carries `of`. The `not_done` row is written with no operation open, so it has no `op` id; that is how
   such a row is written today.
-- A line that stops because a fight began is left alone: fights are not in this step.
-- A line whose **first** step does not stand is not taken at all (2748), and needs no row.
+- A line whose first step does not stand, and whose walk or hand-in did not either, is not taken at all (2748), and
+  needs no row.
 - **What these rows do today is small.** A `failed` row for a haggle or a forage is read by no check. They are there so
   the turn's record is whole, so `none_found` gets its line (a silent step with that row is given "Nothing was found."),
-  and so doc 67's rule that every step leaves a row is already true. The `not_done` row is the one with an effect now:
+  and so doc 67's rule that every step leaves a row is nearer to true. The `not_done` row is the one with an effect now:
   the narrator is told the unrun steps were not done.
 
 **The guard test.** It reads the kinds of action from `engine/actions.py BY_KIND`. It holds two lists written out in
@@ -569,6 +616,9 @@ full: `COVERED`, the kinds for which it plays a hand-written case in which the s
 other kind, by name. For each covered kind it checks that a `refused`, `failed` or `not_done` row with `of` is written.
 A kind in neither list fails the test, and `OWED` may only shrink. `COVERED` starts with fourteen: pick up, drop, show,
 give, use, store, retrieve, buy, sell, attack, haggle, forage, search, equip. (Doc 42 asks for this test in its row 4c.)
+
+**It plays one case for each kind, so it cannot show that every path of a kind leaves a row.** That is why this
+feature's clause is the list above and not "always" `[reader, round 4]`.
 
 ---
 
@@ -630,17 +680,24 @@ class ItemCounts(view):
     name = "item_counts"
     check(candidate) -> (RESULTS.checks[name].mode, self.issue(candidate.text))
     issue(text) -> "" | a sentence:
-        by_head = the rows that have a `transfer`, grouped by objects._head(transfer.name)
-                  # the game's own word for what a name is a name of (engine/objects.py 37): "wolf pelt" -> "pelt",
-                  # "a sprig of yarrow" -> "yarrow".  A row whose own name begins with a number is left out.
+        words   = inv._plain_words(text)       # the goods module's own words, each one stemmed
+                                               # (engine/inventory.py 76, 85): "torches" -> "torch", "knives" -> "knife"
+        by_head = the rows that have a `transfer`, grouped by inv._head(transfer.name)
+                  # "the word a good's name is" (engine/inventory.py 90): "wolf pelt" -> "pelt", "lamp oil" -> "oil".
+                  # A row whose own name begins with a number is left out.
         wrong = []
-        for each word w of the text whose game word (objects._words) is a head h in by_head:
+        for each place i where words[i] is a head h in by_head:
             allowed = {r.transfer.n for r in by_head[h]} | {the sum of them}    # two rows of torches: either, or both
-            n = the number that ends just before w, or before up to two words of the thing's own name   # "two wolf pelts"
-              | the number that ends two words before w, when the word before w is "of"                 # "three sprigs of yarrow"
+            n = the number that ends just before i, or before up to two words of the thing's own name   # "two wolf pelts"
+              | when words[i-1] is "of": the number that ends just before words[i-2]                    # "three sprigs of yarrow"
             if n is a number and n not in allowed: wrong.append((h, n))
         return "" if not wrong else "The game's count of " + ... + ". Do not say " + ... + "."
 ```
+
+**Both sides go through one module's words.** The draft before this one took the text's words from one of the game's
+word functions and the names' heads from another. The first only strips a final "s" (`engine/objects.py` 29), so
+"torches" became "torche" and never met "torch". A whole class of counts would never have been read, my own case 7.4
+was false, and the tests I had listed would have passed `[reader, round 4]`.
 
 They read a quantity and its unit, or a quantity and the game's own name for a thing. They read no verb. `CoinSums`
 cannot tell "she paid twelve" from "he asked twelve"; it requires only that every sum on the page is one the game moved
@@ -670,8 +727,10 @@ logging, and nothing in `fresh` changes.
 
 **Not covered,** because each asks for its passage by a road of its own `[measured]`: a fight's passages
 (`scenes/combat_scene.py` 1327); a road's (`scenes/road_actions.py` 450); a sighting told by `narrate_with`
-(`scenes/world.py` 484); the page built for a close look (4609 to 4619); and the experimental trade path (4623 to
-4640), which a reader found switched off in data.
+(`scenes/world.py` 484); the page built for a close look (4609 to 4619); and the trade path (4623 to 4640). A purchase,
+a mount's among them, takes the trade path only when one of two trial settings is on, and both ship off
+(`data/rules/inventory.yaml` 12, 14; `scenes/shop_actions.py` 324; `scenes/mount_actions.py` 117). On that path the
+narrator is already told the sum (`scenes/trade_narration.py` 107).
 
 ---
 
@@ -682,16 +741,20 @@ in _narrate_now, the ordinary branch, after the older guard has had its turn (46
 and before the text is shown (4680):
     NEW: still = [c for c in numbers if RESULTS.checks[c.name].withhold and c.issue(shown)]
          if still:
-             self.result_alone(taken, [c.name for c in still]);  return
+             self.result_alone(taken, observed, [c.name for c in still]);  return
 
-result_alone(taken, names):                                # the passage is NOT shown
+result_alone(taken, observed, names):                      # the passage is NOT shown
     viewer = self.acting
+    if the passage was to tell a sighting (the test complete_observation makes, 4579):
+        tell it in the engine's line and mark it told, exactly as show_conflict's first branch does (4594 to 4599)
     for row in taken:
         if row has `of` and it is not the viewer:                                continue      # another character's
         if row has `visible_to` and "character:" + viewer is not in it:          continue
         if row is in the `stated` of any operation of this line:                 continue      # its line is on the page
-        if row has no facts:                                                     continue      # nothing to fill a line from
-        console.narrate(its plain line), as show_conflict prints one (failures.stood_lines)
+        if row has facts:
+            console.narrate(its plain line), as show_conflict prints one (failures.stood_lines)
+        elif row.kind in RESULTS.protected and result_line(row):
+            console.ledger(result_line(row))                                     # section 3.1
     turnlog.rewrite("narrate", ["contradicted the game result"], "stand_in", "result alone: " + ", ".join(names))
     # Nothing is remembered as narration, and nothing the passage named is adopted into the place.
     # The rows stay marked told: they were marked when the request was built.
@@ -702,6 +765,13 @@ result_alone(taken, names):                                # the passage is NOT 
   ties its list of reasons to the reasons `fresh` gives (`tools/turn_counts.py` 140), so a new reason would trip it.
   The tool is taught one thing: a row whose cause begins "result alone" is counted on a line of its own, and its note
   that this pass "is not built" (line 36) is brought up to date.
+- **A gain is never left untold.** An item into a pack writes a `gained` row with no facts
+  (`scenes/inventory_actions.py` 75), and a step that printed some other engine line was given none by `settle_page`.
+  Without the last branch above, the passage withheld, that gain would have been told by nothing
+  `[reader, round 4]`.
+- **A sighting is told, then marked.** A reader proposed marking it told before returning. That would have lost it:
+  the passage that was to tell it is the one withheld. So it is told in the engine's line first, as `show_conflict`
+  does.
 - **The lines the player needs are already on the page:** section 3 put them before the prose.
 - **When the passage could not be sent back** (no try left, or no time), the first answer still has the fault, and the
   ending is result alone.
@@ -821,9 +891,9 @@ the feature names differs, then re-stamps by the `rebless` skill and says so in 
 | `data/rules/results.yaml` (new) | `protected` |
 | `engine/results.py` (new) | Loads the file. A startup check: every protected kind is a declared kind of row. |
 | `data/rules/told.yaml` | The eleven kinds of section 2.3, read by you first |
-| `engine/operation.py` | `Operation.results` and `Operation.stated`, in memory; `mark_result` |
+| `engine/operation.py` | `Operation.results` and `Operation.stated`, in memory; `held_count`, `mark_results` |
 | `ui/console.py` | One line in `action_result` (section 2.2) |
-| `scenes/world.py` | `plain_step`, `protected_step`, `settle_page` and its one call; `refuse_for` marks its note; `stood_standin` (section 3.3) |
+| `scenes/world.py` | `plain_step`, `protected_step`, `settle_page` and its one call; `result_line`; `line_of`, used by `hold` and by `settle_page`; `refuse_for` marks its note; `stood_standin` (section 3.3) |
 | `scenes/inventory_actions.py` | `to_pack` marks its note |
 | `tools/sim/result_first_c221_test.py` (new) | Below |
 
@@ -844,16 +914,19 @@ the feature names differs, then re-stamps by the `rebless` skill and says so in 
 | 13 | A game closed between a step's commit and its passage shows that step's lines, at the next load, in the page's order |
 | 14 | `op.result_note` is what it was for every handler |
 | 15 | A second character's step: the lines are in that character's operation |
+| 16 | After a step whose lines were moved, the operation's saved plain lines are in the same order as its saved calls |
+| 17 | A refusal that prints nothing marks nothing: a note printed earlier in that step keeps its place |
+| 18 | A row whose `of` is another character's is given no line on the actor's page |
 
 Builder: `complex-builder` (it touches the turn and what is shown).
 
-### c222. A step that does not happen always leaves a row
+### c222. A step that does not happen leaves a row
 
 | File | Change |
 |---|---|
 | `data/rules/told.yaml` | `cannot_pay`, which does not say "you"; you read it first |
-| `scenes/shop_actions.py`, `scenes/world.py`, `scenes/pastime_actions.py`, `scenes/inventory_actions.py`, `scenes/dungeon_actions.py` | The eight changes of section 4 |
-| `tools/sim/no_silence_c222_test.py` (new) | Each of the eight: its row with `of`; for a line that stops, the narrator's request holds "NOT DONE" for the unrun steps; a line that stops because a fight began writes no such row; the same for a second character's step |
+| `scenes/shop_actions.py`, `scenes/world.py`, `scenes/pastime_actions.py`, `scenes/inventory_actions.py`, `scenes/dungeon_actions.py` | The nine changes of section 4 |
+| `tools/sim/no_silence_c222_test.py` (new) | Each of the nine: its row with `of`. A gift of coin that is not taken does NOT halt the line: the step after it runs, as today. An attack with nothing to attack, on a road, does not stop the road's step. For a line that stops in each of the three ways that leave a row, the narrator's request holds "NOT DONE" for the unrun steps, the first step's cut among them; a line that stops because a fight began writes no such row. The same for a second character's step. |
 | `tools/sim/every_kind_c222_test.py` (new) | The guard test of section 4, with both lists written out |
 
 Builder: `builder`.
@@ -873,7 +946,7 @@ Builder: `builder`.
 | 1 | Reading numbers: "12", "twelve", "twenty-five", "two hundred and fifty" |
 | 2 | Sums: 12 paid; "12 copper" and "twelve copper" are clean; "fifteen copper" is an issue; "2 silver and 50 copper" and "two hundred and fifty copper" are each read as 250; a sum equal to the purse is NOT excused |
 | 3 | With no coin row this turn the sums check says nothing |
-| 4 | Counts: three wolf pelts sold; "two pelts" and "two wolf pelts" are issues; "a pelt", "the pelts" and "two torches" are not; two sprigs of yarrow gathered, "three sprigs of yarrow" is an issue |
+| 4 | Counts: three wolf pelts sold; "two pelts" and "two wolf pelts" are issues; "a pelt", "the pelts" and "two torches" are not; two sprigs of yarrow gathered, "three sprigs of yarrow" is an issue; two torches bought, "four torches" is an issue; two knives bought, "three knives" is an issue |
 | 5 | Two rows that share a name: either count, and their total, are clean (case 7.4) |
 | 6 | A keepsake named "three pebbles": "three pebbles" in the passage is clean |
 | 7 | A gift told from inside its own step: the open step's `given` row is among the rows checked |
@@ -902,6 +975,8 @@ Builder: `complex-builder`.
 | 7 | A withheld passage is not remembered as narration, and nothing it named becomes a part of the place |
 | 8 | A row that is another character's, or marked for another alone, is not printed |
 | 9 | The cases `show_conflict` handles end as they did, and the counting tool's own check still passes |
+| 10 | A gain whose row has no facts, in a step that printed some other engine line, its passage withheld: the gain's told line is printed |
+| 11 | A sighting the withheld passage was to tell is told in the engine's line and marked told, once |
 
 Builder: `complex-builder`.
 
@@ -942,6 +1017,9 @@ of what it caught. The bar is written into this document before the window.
 - **The gateway's loop** still sends a passage back one fault at a time; `fresh` may then rewrite it again.
 - **Passages that are asked for by another road** are not checked (section 5.4).
 - **A line that stops because a fight began** leaves its unrun steps without a row.
+- **Two things that do nothing still leave no row:** taking from the item box what is already in the pack
+  (`scenes/inventory_actions.py` 1105), which the code counts as a yes; and picking up a bit of the place while step
+  1's switch is off, which keeps nothing until that switch is on.
 
 ---
 
@@ -992,6 +1070,7 @@ and none of the project's other writing, and then my own check.
 | 2, on the second | c222 yes, c224 barely; **c221, c223 no** | Some steps tell the passage from inside themselves; a fight can begin inside a step; refusal reasons not written for a player |
 | 3, on the third: one reader for building, one for quality | c222 barely, c224 once the others are mended; **c221, c223 no**. Quality: c221 and c223 "rethink" | The code already has a call that marks a step's result and a framework for a caller's checks, and I was building a second of each; my test of whether a line "named" a row was matching words |
 | My own check of the fourth draft, 2026-12-03 | I would not have handed c221 to a builder | Below |
+| 4, on the fifth draft: one reader for building, one for quality | Building: **every feature, with small fixes**. Quality: all four "needs work", none "rethink"; a must-fix in c222 and in c223. | Further below |
 
 **What my own check found.** You asked me to check the work myself before another round. I read the functions each
 feature rests on, and every caller of the two that matter most.
@@ -1009,6 +1088,21 @@ feature rests on, and every caller of the two that matter most.
 | The counts check grouped things by the last word of a name | "a sprig of yarrow" would have been filed under the wrong word | It uses the game's own function for a name's head word |
 | I had said result alone must mark the turn as narrated | It would have differed from `show_conflict` for no reason | It follows `show_conflict` |
 
+**What the fourth round found, and what was done.** The two reports are kept word for word beside this document:
+`docs/design/69_step2_result_first/R4_build_reader.md` and `R4_quality_reader.md`. Each reason there is given as what
+the document says, what the code says, what would go wrong, and what the document would have to say.
+
+| | The reasons given | What was done |
+|---|---|---|
+| c221 | The operation keeps a second list of its lines, left in the old order (both). A result mark placed after a refusal that prints nothing marks some earlier line (both). A row of another character's could be given a line on the actor's page (quality). | The plain lines are rebuilt in the new order; the mark takes a count before the note, as the existing call does; rows are filtered by `of` (sections 2.2, 3.1) |
+| c222 | A new refusal row for a gift of coin halts the rest of the line, makes the step count as not done and can stop a road's step: a feature said to add a row changed behaviour (both; a must-fix). The steps cut off when the first step's own operation fails were missed, and one case a kind does not show "always" (quality). The reason's words, and why the loop stopped, were left to guess (building). | The new rows are `failed`, which changes nothing else; the unrun steps are read from the line's whole plan, with the four ways a line stops named; the clause is narrowed; one reason for both paths (section 4) |
+| c223 | The text's words and the names' heads came from two word functions that disagree: "torches" never met "torch", and my own worked case was false while its tests would have passed (quality; a must-fix). The rule for "three sprigs of yarrow" was miscounted (building). | Both sides use the goods module's words; failing cases added; the rule restated (section 5.3) |
+| c224 | A gain whose row has no facts, in a step that spoke of something else, would be told by nothing (quality). A sighting would be left unmarked (building). | Such a row prints its told line; a sighting is told in the engine's line and then marked (section 6) |
+
+**One claim of theirs I checked and did not find so:** that a mount's purchase always takes the trade path and so is
+never checked. It does only when a trial setting is on (`scenes/mount_actions.py` 117), and that ships off. I checked
+every claim behind a must-fix and most of the rest; those held.
+
 **What that says.**
 
 - **The largest fault was one no reader could have found from the document:** the list of handlers looked complete. It
@@ -1016,11 +1110,14 @@ feature rests on, and every caller of the two that matter most.
   be checked by that count before anyone reads it.
 - **c221 is now smaller than in any earlier draft:** one new function, three one-line marks, no change to the order
   machinery. That is the reason I trust it more, not that it has been read.
-- **Two features have failed every round, each time for a new reason.** Nobody but me has read this draft.
+- **The fourth round is the first in which a reader judged every feature buildable,** and the first in which the
+  quality reader asked for no rethink. Its reasons were about soundness: a second list left out of order, a row that
+  changes more than the record, two word functions that disagree. The corrections made after it are unread.
 - **The readers' own facts are not always right either:** about one claim in five that a reader checked in my text was
   wrong.
 - **What I think follows** has not changed: after this round, these should go to a builder with the test written first
-  against the real code. c222 is the one to start with. That is a recommendation; nothing is started.
+  against the real code. c222 is the one to start with: the build reader disagreed while it still changed what halts
+  a line, and it no longer does. That is a recommendation; nothing is started.
 - **It would not have caught the two faults the proposal began from** (section 9).
 - **Nothing here is measured.**
 

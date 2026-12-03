@@ -1,7 +1,8 @@
 # 68. Step 1: things held one way
 
 **Written by Claude Code (Fable 5.2) for the owner. Fourth draft, 2026-12-03, after three rounds of blind readers with
-the code open; corrected the same day after my own check of it against the code (section 11).**
+the code open; corrected the same day after my own check of it against the code, and again after a fourth round of readers
+(section 11).**
 
 This is a proposal. Nothing in it is approved, built or measured. No code was changed and nothing was run to write it.
 
@@ -152,7 +153,7 @@ players yet. The project's eight rules `[code: doc 45 section 2.1]`, and how thi
 | The row of a move, with `of` and `transfer` | What step 2's checks read (doc 69) |
 | `Item.came_from` | `origin` |
 | `thing_reading` and `rule_on_thing` | A first, narrow `classify` and `rule_on`: the model says what a thing is, the engine rules |
-| A place's kept `answers` | The start of `KEPT_ANSWERS`. Its lookup is by the thing's words; doc 67's is by kind. That is changed, not kept, in doc 67's step 5. |
+| A place's kept `answers` | The start of `KEPT_ANSWERS`. An answer is found by the game's own test that two names are one thing; doc 67 files it by kind. That is changed, not kept, in doc 67's step 5. |
 
 **Not built here:** doc 67's one `move()`, its one view of everything held, and its `Thing` with a holder and a size. A
 keepsake here is an `Item` in a pack. Doc 67's step 4 writes each verb again as a rule, and that is where those come.
@@ -200,6 +201,14 @@ not stay the same when it moves:** adding it to a pack copies it under a fresh o
 A gift of coin also writes a row of kind `given`, through the purse `[reader: engine/purse.py 165]`. It is a coin row,
 not a move of a thing, and this step does not touch it.
 
+**The code already keeps a second record of these moves** `[measured: engine/operation.py 188; engine/outcome_prose.py
+145 to 159]`. `operation.transfer(actor, flow, name, row=None)` notes, on the open operation, who moved what and which
+way: `in`, `out`, or `left` for what did not fit. About a dozen places call it, most of them the places of the table
+above, each beside its `ledger.add`. The check that holds a passage to failed transfers reads it: a move that happened
+clears a failed transfer of the same name, and a row handed to it counts as not yet told and is given a plain line if
+the passage is withheld. It keeps no count and is not saved. A reader counted a 29th caller of `to_pack`, in
+`tools/acceptance.py`.
+
 **Who reads these rows today.** A builder must leave each of them seeing what it sees now:
 
 | Reader | What it reads |
@@ -235,8 +244,10 @@ scenes/world.py 4843 to 4873]`. It is not told what is in hand. The second reade
 `[measured]`. An experimental third view is in `scenes/inference_frame.py` `[reader]`; I have not opened it.
 
 **The reader's instructions are fixed text, built once at start-up.** `prompt_block` (`engine/actions.py` 253) puts
-them together from each action's `prompt`, and three constants of `scenes/world_prompts.py` call it when that module
-is loaded (lines 22, 59, 69) `[measured]`. Nothing builds them again for a request.
+them together from each action's `prompt`. Two constants of `scenes/world_prompts.py` hold them: `INTERPRET_SYSTEM`
+(line 22), and `ENCOUNTER_SYSTEM` (59 to 69), which is made by cutting the first one's list of kinds out and putting
+another in. The scene picks one and may then add to it (`scenes/world.py` 4896 to 4909) `[measured]`. I had written
+"three constants"; a reader corrected it.
 
 ### 1.4 Naming a thing in hand `[measured: scenes/inventory_actions.py 431 to 435; engine/objects.py 28, 60]`
 
@@ -282,22 +293,40 @@ confirmed this is the house pattern.
 ### 2.1 The row of a move (c217)
 
 ```
-NEW, on every row of section 1.2:
-    of        = the acting character's id                 (where the row has none)
-    transfer  = { "name": the thing's name,               # items.display_name(item) | entity.name. No count in it.
-                  "n":    how many }
+ledger.moved(kind, actor, flow, name, n, *, tell=False, facts=None, **fields) -> row:        # NEW, engine/ledger.py
+    # the ONE way a row for a thing changing hands is written
+    row = add(kind, facts, of=actor, transfer={"name": name, "n": n}, **fields)
+    operation.transfer(actor, flow, name if n == 1 else name + " x" + str(n), row if tell else None)
+    return row
 
-ledger.transfer_fields(of, name, n) -> dict:              # NEW, in engine/ledger.py, so every site writes one shape
-    return {"of": of, "transfer": {"name": name, "n": n}}
+    kind     gained | carried | left | given | sold | stored
+    flow     in | out | left                 # as operation.transfer takes it today (section 1.2)
+    name     the thing's name with no count in it:  items.display_name(item) | entity.name
+    tell     hand the row on to operation.transfer, as two places do today (to_pack's `gained`, take_object's
+             `carried`). Everywhere else it is False, as today.
+
+ledger.add(kind, facts=None, **fields):
+    NEW: if kind is one of those six, and fields has neither `transfer` nor `amount`: raise
+         # as it raises today for a kind nobody declared. A coin row has `amount` and is let through.
 ```
 
+- **One call where there were two.** Each place of section 1.2 calls `ledger.add`, and most call `operation.transfer`
+  beside it. After this step each calls `ledger.moved` once, and both records come from it. The draft before this one
+  added the new fields at every place and never mentioned the second record. Two records of one move, written by two
+  calls side by side, drift apart `[reader, round 4]`.
+- **No writer can be forgotten.** A row of a move written any other way raises when it is written.
+- **`of` is passed once.** Four places pass `of` among their own fields today: the compound gift, the gift to a
+  companion, the guild hand-in, the gift given back. Each drops its own, or Python refuses the call `[reader, round 4]`.
 - **Nothing a row has today is changed or removed.** No `facts` are added, so the stand-in prints what it prints today
   and draws the die as often as today.
-- **`transfer` is one new field.** The builder confirms by search that no code reads a row field of that name. The
-  count is `transfer.n`, never a field called `count`, which already means something to another reader (section 1.2).
-- **It does not say where the thing came from or went.** Earlier drafts recorded that, and 24 of `to_pack`'s 28 callers
-  could only have said "unstated". Doc 67's `move()` records it when there is one function that knows.
-- **It holds no id,** because an item's `uid` does not survive a move.
+- **The count is `transfer.n`,** never a field called `count`, which already means something to another reader
+  (section 1.2). The builder confirms by search that no code reads a row field named `transfer`.
+- **Five places gain a call to `operation.transfer` they do not make today:** storing, the road find, the gift given
+  back, the guild hand-in and the marker. What reads that record takes a move that happened as clearing a failed
+  transfer of the same name and nothing more (`engine/outcome_prose.py` 158), so a new entry can clear a conflict and
+  cannot raise one. With `tell` False, no new row is counted as untold.
+- **It does not say where the thing came from or went,** and it holds no id, because an item's `uid` does not survive a
+  move. Doc 67's `move()` records both when there is one function that knows.
 
 Rows that are new, for the four moves that leave none today. **Each is written with no `say` and no `facts`.** A row
 with no `say` is never handed to a narrator and is not taken by the reader that feeds gifts into later talk; a row with
@@ -305,10 +334,10 @@ no `facts` is not printed by the stand-in. So nothing the model is sent, and not
 
 | The move | New row |
 |---|---|
-| An item set down | `left`, with `of` and `transfer` |
-| An item given, off the compound path | `given`, with `of` and `transfer`; no `to`, no `count` |
-| An item put in the box | `stored` (a new kind). `transfer.n` is what stayed in the box, less anything a full box sent back. |
-| Goods sold | `sold` (a new kind) |
+| An item set down | `left`; flow `out`, as its `operation.transfer` says today |
+| An item given, off the compound path | `given`; flow `out`, as today; no `to`, no `count` |
+| An item put in the box | `stored` (a new kind); flow `out`. `transfer.n` is what stayed in the box, less anything a full box sent back. |
+| Goods sold | `sold` (a new kind); flow `out`, as today |
 
 Where the fight renames a find and rewrites its row's `say`, it sets `transfer.name` too.
 
@@ -345,10 +374,10 @@ the first base that is neither weapon nor jewelry `[reader]`.
 
 | Where | Today, for an item with no numbers | After |
 |---|---|---|
-| `items.price` | 1 copper (it is floored at 1) | 0 |
-| `items.summary` | "trade good" | "a keepsake, picked up at {came_from.name}" |
+| `items.price` (367) | 1 copper: its last line floors every price at 1 (381) | 0, by a branch of its own before that floor |
+| `items.summary` | "trade good" | "a keepsake, picked up at {came_from.name}"; "a keepsake" alone when it has no `came_from` |
 | `inv.category` | "armor" | "keepsake"; and `category_word` gives "keepsakes" |
-| `ui/console.py` pane | in the Gear group, with a value | its own group "Keepsakes", added to `PACK_GROUPS` (849), from which the list of groups at 917 is built; with an empty value, so the window draws none. Without the group, a category that no group lists falls to "Materials" (859) `[measured]`. |
+| `ui/console.py` pane | in the Gear group, with a value | its own group "Keepsakes", added to `PACK_GROUPS` (849), from which the list of groups at 917 is built; and the value "" set for it where the pane's rows are built (862), because `money.short(0)` prints a zero with the coin's sign. The text pane (935) leaves out "worth" for a keepsake. Without the group, a category that no group lists falls to "Materials" (859) `[measured]`. |
 | `shop_actions.buys(npc, cat)` (167) | three roles buy "any" and would pay 1 copper | `if cat == "keepsake": no`, before anything else |
 
 It cannot be equipped (c216). **It does not stack:** an item with no good and no raw material already has a stack size
@@ -361,7 +390,7 @@ the place's saved state (PlaceState, storage/campaign.py) gains ONE field:
     answers: list[dict] = []           # left out of the save when empty, as two of its fields already are
 
 an answer is a plain dict, kept IN that list:
-    words      act.words_key(name)     # engine/act.py 325. "a tuft of the fleece" -> "tuft of fleece"
+    name       the thing's name as first asked, cleaned by keepsake_name (section 5)
     is         keepsake | not_here
     reason     for not_here: worth | fixed | effort | absent
     reading    the model's three answers, as given                   (section 4.1)
@@ -370,7 +399,9 @@ an answer is a plain dict, kept IN that list:
     taken      [{"minute": m, "by": character id}]
 
 engine/answers.py (new). Each function changes `state` only; the caller saves the place.
-    kept(state, name) -> the dict in state.answers whose `words` match, or none
+    kept(state, name) -> the first dict in state.answers with objects.same_thing(name, its name), or none
+                         # the game's own test that two names are one thing (engine/objects.py 60):
+                         # "a pebble", "pebbles" and "a few pebbles" are ONE answer, with one day's limit
     rule(state, name, reading, now) -> the dict it has just added, ruled by rule_on_thing (section 4.2);
                                        it first drops answers unused for R["answers"]["days"]
                                        and keeps the newest R["answers"]["per_place"]
@@ -381,6 +412,10 @@ engine/answers.py (new). Each function changes `state` only; the caller saves th
 ```
 
 `take` writes into the dict that is in the place's list, so the taking cannot be lost between two calls `[reader]`.
+
+The draft before this one filed an answer under the words of its name, with the function the game uses for an act's
+words. That folds no plurals, so each rewording was a new answer, a new question to the model and a new day's limit
+`[reader, round 4]`.
 
 **Why not two stores the game has.** Its kept rulings are **by character**, under a lookup that includes every loose
 thing lying in the place `[code: engine/act.py 403 to 444]`. And a place's `hidden` list holds things that exist and
@@ -404,70 +439,97 @@ The values are examples. Each is checked at startup by `engine/data_check.py`.
 
 ## 3. A thing in hand (c218)
 
-### 3.1 When the player means the thing in hand
+### 3.1 Which thing the player means
+
+A typed name can reach a thing in three places: in hand, among the key items, in the pack. One function says which, by
+the game's own test that two names are one thing.
 
 ```
-objects.named_in(words, name) -> yes | no:           # NEW, in engine/objects.py
-    return _words(name) is not empty and _words(name) <= _words(words)
-    # every word of the THING'S name is among the player's words
-
-in_hand_meant(ws, who, words) -> Entity | none:      # NEW
-    hand = the things in objects.carried(ws.store, who) for which objects.named_in(words, thing.name)
-    if there is none: return none
-    best = the one of them whose name has the most words            # "the rope ladder" before "the rope"
-    if some item of who's pack has a name N with objects.named_in(words, N),
-       and N has MORE words than best's name:  return none          # the pack's "walking stick", not the hand's "stick"
+objects.meant(words, stores) -> (store, thing) | none:          # NEW, in engine/objects.py
+    # stores: [(a store's name, [(thing, its name), ...]), ...], in order. The earlier store wins a tie.
+    best = none
+    for store, things in stores:
+        for thing, name in things:
+            if same_thing(words, name):                         # engine/objects.py 60: every word of the shorter name
+                n = len(_words(words) & _words(name))           # is in the longer, and both name the same kind of thing
+                if best is none or n > best.n:  best = (store, thing, n)
     return best
-    # "words" of a name are counted as objects._words counts them.
+
+held_meant(who, words, first) -> (store, thing) | none:         # NEW, in scenes/inventory_actions.py
+    hand = ("hand", [(e, e.name) for e in objects.carried(self.store, who)])
+    keys = ("key",  [(k, k.name) for k in the character's key items])
+    pack = ("pack", [(i, items.display_name(i)) for i in the character's pack])
+    return objects.meant(words, [hand, keys, pack] if first == "hand" else [pack, keys, hand])
 ```
 
-It is the reverse of today's `carried_named`, and it is what that function's own comment asks for:
-
-| The player's words | In hand: "the rope ladder" | In hand: "the stick" |
+| The words (the reader's `item`) | In hand "the rope ladder"; in the pack "rope" | In hand "the stick"; in the pack "walking stick" |
 |---|---|---|
-| "the rope ladder" | meant | |
-| "the rope ladder I found" | meant | |
-| "the rope" | **not** meant: a rope in the pack is what they mean | |
-| "the stick I'm carrying" | | meant, though a candlestick is in the pack |
-| "the walking stick", with a walking stick in the pack | | **not** meant: the pack's item is named more fully |
+| "the rope ladder" | the ladder in hand | |
+| "the ladder" | the ladder in hand | |
+| "the rope" | the pack's rope: by the game's test "rope" and "rope ladder" are different kinds of thing | |
+| "the walking stick" | | the pack's: it shares two words with the name, the hand's stick one |
+| "the stick" | | a tie. The store named first wins: the hand when showing, the pack when giving. |
 
-`carried_named` is left as it is, for `on_drop`, which uses it today.
-
-The last rule of `in_hand_meant` came from my own check. Without it a stick in hand would have refused the gift of a
-walking stick from the pack: the fault a reader found in the draft before, turned round.
+- **No new test of names.** An earlier draft wrote its own, and the game would then have had three that could disagree
+  about one thing in hand `[reader, round 4]`. `same_thing` already tells "the rope" from "the rope ladder".
+- **Key items are weighed with the rest.** With a letter in hand and a "letter of passage" among the key items, "the
+  letter of passage" means the key item `[reader, round 4]`.
+- **It is asked the reader's `item`, never the whole typed line,** whose other steps may name something else
+  `[reader, round 4]`. When the reader gave no item, nothing here applies and each verb does what it does today.
+- `carried_named` is left as it is, for `on_drop`, which uses it today.
 
 ### 3.2 Showing
 
 ```
 on_show(intent, text):                                # scenes/inventory_actions.py 275
-    words = intent.item or text
-    NEW:  e    = in_hand_meant(ws, actor, words)                             # first
-          key  = none if e else self.find_key(words)                         # as today
-          item = none if (e or key) else inv.find(pack of the actor, words)  # as today
-    NEW:  if not (e or key or item):
-              e = objects.find(objects.carried(ws.store, actor), words)      # in hand, sharing a word: last
-    if not (e or key or item):
+    NEW:  m = self.held_meant(actor, intent.item, first="hand") if (intent.item or "").strip() else none
+    if m is none:                                     # nothing is named in full: today's finders, in today's order
+        key  = self.find_key(intent.item or text)
+        item = none if key else inv.find(pack of the actor, intent.item or text)
+        NEW:  e = none if (key or item) else objects.find(objects.carried(self.store, actor), intent.item or text)
+              # in hand, sharing a word: last
+    if nothing was found:
         self.refuse("You don't have that to show.");  return                 # as today
 
-    thing = key:   as today
-            item:  as today
-    NEW:    e:     e.name + " (" + e.data["what"] + ")", or e.name alone when it has no such sentence
+    thing = a key item:  as today
+            an item:     as today
+    NEW:    in hand:     e.name + " (" + e.data["what"] + ")", or e.name alone when it has no such sentence
     ... the rest as today ...
 ```
 
-### 3.3 Giving, using and storing
+### 3.3 A verb that takes from the pack is refused a thing in hand, in ONE place
 
-A loose thing cannot be given, used as an item, or stored. Today those three look only in the pack, so with a rope
-ladder in hand and rope in the pack, "give Corwyn the rope ladder" gives away the rope `[reader]`.
+A loose thing cannot be given, sold, used as an item, worn or stored. Today every such verb looks only in the pack, so
+with a rope ladder in hand and rope in the pack, "give Corwyn the rope ladder" gives away the rope `[reader]`.
+
+The draft before this one put a guard in three handlers. Thirty-three places in `scenes/` look a typed name up in a
+pack `[measured, by search]`, and two readers found the fault still open for a gift to a companion, a sale and "wield"
+`[readers, round 4]`. So the guard goes where every step passes, and the table of actions says which kinds it is for.
 
 ```
-in give_goods, on_use and on_store, before each looks in the pack:
-    NEW:  if in_hand_meant(ws, actor, intent.item or text) is not none:
-              self.refuse(told.say("in_hand_only", turn));  return
+engine/actions.py, class Action (38):
+    NEW field   from_pack: bool = False      # a step of this kind takes the thing it names from the PACK
+    set True on every kind whose handler looks `intent.item` up in the pack: give, sell, use, store, equip,
+    and any other the builder finds by reading the handler of each kind whose `fills` holds "item"
+
+scenes/world.py, where a step's handler is called (3861):
+    NEW, just before the call:
+        a = actions.BY_KIND[intent.kind]
+        if a.from_pack and (intent.item or "").strip() and not getattr(intent, "_compound", None):
+            m = self.held_meant(self.acting, intent.item, first="pack")
+            if m is not none and m.store == "hand":
+                self.refuse(told.say("in_hand_only", turn))     # and the handler is not called
 ```
 
-One new kind of told line, `in_hand_only`, for example: "That is carried in hand. It cannot be handed over, used or
-stored that way." You read it first.
+- **A step the second reader has bound** (`intent._compound`) names its lots by id, so it is let through
+  `[reader, round 4]`.
+- **The pack wins a tie,** because only the pack's thing can be given. So the refusal comes only when the thing in hand
+  is named more fully than anything in the pack or among the key items.
+- "Give Corwyn the ladder", with a rope ladder in hand and no ladder in the pack, is refused with the true reason.
+  Today it is told "You aren't carrying that." `[reader, round 4]`.
+
+One new kind of told line, `in_hand_only`, for example: "That is carried in hand. Only what is in the pack can be
+given, sold, used, worn or stored." You read it first.
 
 ### 3.4 The reader is told what is in hand
 
@@ -517,6 +579,15 @@ ThingReading                  # three closed answers. The FIRST value of each is
 
 Its instructions carry the judgment the narrator is given today in `SCENERY_PICKUP`, split into those three questions.
 
+**Why not the question the game already asks.** When a character goes looking for something a person or a place might
+hold, the game asks the model whether that is plausible and what the thing is: `judge_object`
+(`scenes/law_actions.py` 102), with the form `ObjectVerdict` (`llm/contracts.py` 499) `[reader, round 4; measured]`. I
+do not use it here, for four reasons. Its request carries the holder and the typed line, so its answer is one asker's
+and not the place's. Its answer has open text (a name, a description, a reason; up to 200 tokens), where three closed
+words cost about ten. It has no word for a thing that is fixed or must be cut free. And it is asked inside the
+transaction, which a new call may not be. Its instructions are worth reading before these are written: its `worth`
+already has "trinket".
+
 ### 4.2 What the engine rules
 
 ```
@@ -533,33 +604,24 @@ rule_on_thing(r) -> (is, reason):
 The reader's instruction for picking up says "something listed ON THE GROUND HERE", and a tuft of fleece is never
 listed `[reader]`. In the recorded hour the reader did send the fleece to pick up; nothing made it.
 
-```
-engine/actions.py, the pick-up action:
-    NEW: a second instruction, used ONLY when R["keepsakes"]["on"]:
-         "they pick up or take something listed ON THE GROUND HERE, or an ordinary loose bit of this place
-          that is not listed (a stone, a stick, a handful of ash)"
-```
-
-**The instructions are fixed text built at start-up** (section 1.3), so the switch cannot simply be read when a
-request is built. There must be a second copy of the text:
+**The fixed instructions are not touched.** One line is added to the reader's request, as section 3.4 adds one:
 
 ```
-engine/actions.py:
-    the pick-up Action gains one field, prompt_loose, holding the second instruction
-    prompt_block(compact=(), loose_bits=False):                   # NEW keyword
-        for the pick-up, when loose_bits and the kind is not in `compact`: its prompt_loose.  Else as today.
+scenes/world_prompts.py interpret_request(...) (79):
+    NEW keyword loose_bits=False.  ONLY when it is true, one line beside the ground's:
+        LOOSE BITS OF THIS PLACE (a stone, a stick, a handful of ash) are not listed. Picking one up is pick_up.
 
-scenes/world_prompts.py:
-    each reader constant that holds the pick-up's instruction is built twice: as today, and with loose_bits=True
-    loose(system) -> the twin of that constant when R["keepsakes"]["on"], else `system` itself          # NEW
-
-wherever a reader's request is sent:   the system text is passed through wp.loose(...)
+scenes/world.py interpret():                 passes loose_bits=R["keepsakes"]["on"]
+scenes/compound_routing.py interpret():      data["loose_bits"] = True, ONLY when the switch is on
 ```
 
-- With the switch off, `loose` gives back the very same text, so every request is byte for byte what it was.
-- The pick-up is in no `compact` list today (`world_prompts.py` 69), so only its `prompt` needs a second form.
-- **The builder lists the places a reader's request is sent** by searching for each constant's name. I have read the
-  three lines that build the constants and not the places that send them.
+- With the switch off no request changes by a byte.
+- **Why not a second instruction for the action.** The draft before this one built a second copy of the reader's fixed
+  text. Two readers found what that breaks. The reader used when a creature is in sight is made by cutting the list of
+  kinds out of the first text, so a changed list is not found and is not replaced, and nothing reports it. And the
+  scene adds to the text after choosing it, so a swap made later matches nothing `[readers, round 4; measured:
+  world_prompts.py 59, world.py 4896 to 4909]`. That copy was my own addition, made in my own check.
+- The fixed text still says "listed ON THE GROUND HERE"; the request's line widens it.
 
 How often the reader then sends such lines to pick up, and not to an improvised act, is measured with the switch
 (section 7).
@@ -590,8 +652,9 @@ on_pick_up(intent, text):                                    # scenes/inventory_
         self.refuse(told.say("not_taken_unsure", turn));  return        # the reader named no thing: never the typed line
     who   = self.acting
     place = self.player_of(who).location
-    # `state` is the place's state this handler loaded at its top (479). Nothing has changed or saved it since:
-    # each earlier branch either returned or found nothing.
+    # `state` is the place's state this handler loaded at its top (479). No earlier branch has saved it.
+    # inv.pick_up (480) may have dropped from it ground items that lay too long (engine/inventory.py 426);
+    # saving `state` here writes that trim too, as any write of the ground does.
     a = answers.kept(state, name)
     if a is none:
         try:
@@ -614,7 +677,8 @@ on_pick_up(intent, text):                                    # scenes/inventory_
     save the character
     self.narrate("The player picks up " + label + ".", text) # the event sentence this handler already uses (498)
 
-keepsake_name(name):   the name without a leading "a", "an", "the", "some" or "my", cut to R["keepsakes"]["name_chars"]
+keepsake_name(name):   hygiene.undash(name), with the article or count it came with taken off as objects.name_of
+                       does (engine/objects.py 91) but without its "the", cut to R["keepsakes"]["name_chars"]
 ```
 
 - **A material's name goes to the question** `[owner, decided 2026-12-02]`. A catalogued good ("a torch") is still
@@ -622,6 +686,10 @@ keepsake_name(name):   the name without a leading "a", "an", "the", "some" or "m
   the place" `[owner: review Q34]`.
 - **One item for one taking.** "I pick up three pebbles" makes one item named "three pebbles", in one slot. The
   reader's count for a pick-up is not read by the game today, and this step does not start reading it.
+- **A keepsake's name is the player's own words for it,** cleaned, and never with a dash in it. It is an item's name
+  and is shown as any item's is. That is the one place an engine line carries words from the typed line, where the
+  game's rule for told lines is never to (f680); a loose thing a ruling made is named the same way today. The
+  refusals below still name no thing `[reader, round 4]`.
 - **The refusal is the engine's own line,** by the same call the goods branch uses. A `refused` row says "NOT DONE,
   never show it done", and the check that holds the narrator's passage to failed transfers sees it.
 
@@ -648,9 +716,9 @@ your question 7. Doc 67 would let the line go on.
 ### 6.1 "Pocket a tuft of the fleece for the shepherd." Switch on. Then: "Show Corwyn the tuft."
 
 ```
-reader ->   pick_up, item "a tuft of the fleece"            (its instruction now names loose bits of the place)
+reader ->   pick_up, item "a tuft of the fleece"            (its request now names loose bits of the place)
 on_pick_up: no bound reference; nothing on the ground matches; no coin word; no loose thing; no good or material named
-            the pasture's state is loaded; no kept answer under "tuft of fleece"
+            the pasture's state is loaded; no kept answer for such a thing
               thing_reading -> which no_family; plausible_here yes; takeable freely
               answers.rule  -> keepsake, kept in the pasture's answers
               answers.take  -> yes: taken = [{minute, by: Nell}]
@@ -695,12 +763,13 @@ the inn's answers: "sword hanging on wall" = not_here. Asked again by anyone in 
 
 ```
 the reader's request:              IN YOUR HANDS (may be shown or set down): the stick, the rope ladder
-"show the innkeeper the stick I'm carrying":
-                                   in_hand_meant: every word of "the stick" is in the player's words -> the stick
+"show the innkeeper the stick":    the reader's item is "the stick". held_meant, the hand first -> the stick in hand.
+                                   (By the game's test "stick" and "candlestick" are not one thing.)
                                    "[They show you the stick (a straight ash stick, as long as an arm).]"
-"give Corwyn the rope ladder":     in_hand_meant -> the ladder -> refused: "That is carried in hand. ..."
-"give Corwyn the rope":            "ladder" is not among the player's words: nothing in hand is meant.
-                                   The pack's rope is given, as today.
+"give Corwyn the rope ladder":     the guard, the pack first: the pack's rope is another kind of thing, so the hand's
+                                   ladder is meant -> refused: "That is carried in hand. ..."  give is never called.
+"give Corwyn the rope":            the pack's rope is meant. The guard lets the step through; the rope is given, as today.
+"sell the rope ladder":            the same guard, the same refusal. In the draft before this one the rope was sold.
 ```
 
 ### 6.6 A second character at the same pasture
@@ -746,19 +815,23 @@ by the `rebless` skill.
 | `data/rules/told.yaml` | One kind, `no_slot`, one line. You read it first. Its neighbours in `check` say "You"; this one need not. |
 | `tools/sim/no_slot_c216_test.py` | A good and a raw material cannot be equipped by the typed command, and a `refused` row with `of` is written; a pane command forged for one is refused with the same line; the worn gear and the pack are as they were; a real piece of gear still equips; the same for a second character |
 
+Two things a builder should know, both from a reader and neither a fault. The row is written for every reason `check`
+gives (a level too low, hands full), not only for a thing with no slot. And a row written by the `#equip` command is
+written outside a turn; the next turn's start clears it, so no narrator is told it.
+
 Builder: `builder`.
 
 ### c217. Every row of a move says whose it was, what and how many
 
 | File | Change |
 |---|---|
-| `engine/ledger.py` | Two kinds added: `stored`, `sold`. `transfer_fields`. |
-| `scenes/inventory_actions.py` | `to_pack` (both its rows), `take_object`, `drop_object`, `give_goods` (its row on the compound path), `give_to_hire`: `of` and `transfer`. `on_drop`: a new `left` row for an item. `give_goods` off the compound path: a new `given` row. `on_store`: a new `stored` row. |
-| `scenes/shop_actions.py` | `finish_sale`: a new `sold` row |
-| `scenes/road_actions.py` (895), `scenes/custody_return.py` (350), `scenes/guild_actions.py` (733), `engine/markers.py` (207), `engine/physical_placement.py` (383, 401) | `of` and `transfer` on the rows they write |
+| `engine/ledger.py` | Two kinds added: `stored`, `sold`. `moved`. The rule in `add` (section 2.1). |
+| `scenes/inventory_actions.py` | `to_pack` (both its rows), `take_object`, `drop_object`, `give_goods`, `give_to_hire`: each `ledger.add` of a move, with the `operation.transfer` beside it, becomes one `ledger.moved`. `on_drop`, `give_goods` off the compound path, `on_store`: the same call, for a row that is new. |
+| `scenes/shop_actions.py` | `finish_sale`: a new `sold` row, by `ledger.moved` in place of its `operation.transfer` (528) |
+| `scenes/road_actions.py` (895), `scenes/custody_return.py` (350), `scenes/guild_actions.py` (733), `engine/markers.py` (207), `engine/physical_placement.py` (383, 401), and any other caller of `operation.transfer` the builder finds by search | The same |
 | `scenes/combat_scene.py` (near 1724) | Where a find's `say` is rewritten, `transfer.name` is too |
 | `tools/sim/move_rows_c217_test.py` (new) | Below |
-| `tools/sim/move_rows_scan_c217_test.py` (new) | Reads the source of every module: each call of `ledger.add` whose kind is `gained`, `carried`, `left`, `sold` or `stored`, and each of kind `given` outside `engine/purse.py`, passes `transfer_fields`. A new writer that forgets fails here. |
+| `tools/sim/move_rows_scan_c217_test.py` (new) | Reads the source of every module but `engine/ledger.py` and `engine/purse.py`: no call of `ledger.add` has one of the six kinds, in quotes, anywhere in its first argument. So a kind chosen by a condition is caught too (`road_actions.py` 895). A path the tests never run is caught here; one they run is caught by the rule in `add`. |
 | the recordings | Re-stamped, on purpose (below) |
 
 | | It shows |
@@ -767,11 +840,13 @@ Builder: `builder`.
 | 2 | Every field a row had before is still there with the same value; no row has gained `count` or `facts` |
 | 3 | The four new rows have no `say` and no `facts`. For each of those moves the narrator's request is byte for byte what it was. |
 | 4 | After an item is given off the compound path, that person's next conversation request is byte for byte what it would have been |
-| 5 | A compound line's receipt, a "return" among them, reports what it reported before |
+| 5 | A compound line's receipt, a "return" among them, reports what it reported before; a gift on the bound compound path is made, and its row has `of` once |
 | 6 | A passage that cannot be written: the stand-in prints what it printed before, and the game's die is drawn as often |
 | 7 | A pack with no room: `gained` for what went in, `left` for what did not. A box with no room: `stored` counts what stayed. |
 | 8 | A find renamed after a fight: its row's `transfer.name` is the new name |
 | 9 | A second character sets a thing down: the row's `of` is theirs; the first character's pack and hand are untouched |
+| 10 | `ledger.add` of a move's kind with no `transfer` raises; a coin row of kind `given` does not |
+| 11 | What an operation notes of its moves (`op.transfers`) is what it noted before, at every place that noted one; a passage withheld for a failed transfer prints the plain lines it printed before |
 
 **The recordings will differ, and that is the change** `[owner: allowed, 2026-12-02]`. They compare every row and a hash
 of the whole save. The builder replays each first and checks that **only** these differ: `of` and `transfer` on the
@@ -784,15 +859,29 @@ Builder: `complex-builder` (it touches the turn's record and the recordings).
 
 | File | Change |
 |---|---|
-| `engine/objects.py` | `named_in` |
-| `scenes/inventory_actions.py` | `in_hand_meant`; `on_show` (section 3.2); the guard in `give_goods`, `on_use` and `on_store` (section 3.3) |
+| `engine/objects.py` | `meant` |
+| `engine/actions.py` | `Action.from_pack`, set on each kind that takes from the pack |
+| `scenes/inventory_actions.py` | `held_meant`; `on_show` (section 3.2) |
+| `scenes/world.py` | The guard where a step's handler is called (section 3.3); the reader's request (section 3.4) |
 | `data/rules/told.yaml` | `in_hand_only`, read by you first |
-| `scenes/world.py`, `scenes/world_prompts.py`, `scenes/compound_routing.py` | The readers are told what is in hand, only when something is (section 3.4) |
-| `tools/sim/in_hand_c218_test.py` (new) | The table of section 3.1, each cell; a thing in hand is shown and the person's request holds its name and what it is; with a rope ladder in hand and rope in the pack, "give the rope" and "use the rope" act on the pack's rope, and "give the rope ladder" is refused with the pack untouched; with a stick in hand and a walking stick in the pack, "give the walking stick" gives the pack's; storing a thing in hand is refused; with nothing in hand both readers' requests are byte for byte what they were; a second character's hand is not in the first one's request |
+| `scenes/world_prompts.py`, `scenes/compound_routing.py` | The readers are told what is in hand, only when something is (section 3.4) |
+| `tools/sim/in_hand_c218_test.py` (new) | Below |
+
+| | It shows |
+|---|---|
+| 1 | The table of section 3.1, each cell, for showing and for giving |
+| 2 | A thing in hand is shown, and the person's request holds its name and what it is |
+| 3 | For EVERY kind marked `from_pack`: with a rope ladder in hand and rope in the pack, naming "the rope ladder" is refused with `in_hand_only` and the pack is untouched; naming "the rope" acts on the pack's rope. A gift to a companion, a sale and "wield" are among them. |
+| 4 | Every kind of `actions.BY_KIND` whose `fills` holds "item" is either marked `from_pack` or is in a list written out in the test with where it looks (show and drop: the hand first; pick up: the ground; retrieve: the box; discard: the key items). A new kind in neither fails. |
+| 5 | "Give Corwyn the ladder" with a rope ladder in hand and no ladder in the pack is refused with `in_hand_only`, not with "You aren't carrying that." |
+| 6 | With a letter in hand and a "letter of passage" among the key items, showing "the letter of passage" shows the key item |
+| 7 | A step the second reader bound to pack lots is not refused for what is in hand |
+| 8 | A line of two steps whose other step names the thing in hand: the guard reads only its own step's `item` |
+| 9 | With nothing in hand both readers' requests are byte for byte what they were; a second character's hand is not in the first one's request |
 
 No test covers showing today, so this one also pins showing a pack item and a key item.
 
-Builder: `builder`.
+Builder: `complex-builder` (it touches the place every step passes).
 
 ### c219. A keepsake is an item with no numbers
 
@@ -801,9 +890,9 @@ Builder: `builder`.
 | `core/models.py` | `Item.came_from`, left out of the save when empty |
 | `data/world/items.yaml` | The `keepsake` row, at the end |
 | `engine/inventory.py` | `make_keepsake`, `is_keepsake`; `category` and `category_word` |
-| `engine/items.py` | `price` 0; `summary` |
+| `engine/items.py` | `price`: a keepsake gives 0, by a branch before the floor of 1 at its last line; `summary`, with its wording for an empty `came_from` |
 | `scenes/shop_actions.py` | `buys()` answers no for the category "keepsake" before anything else |
-| `ui/console.py` | The pane's group "Keepsakes", and an empty value |
+| `ui/console.py` | `PACK_GROUPS` gains "Keepsakes"; the pane's rows give a keepsake the value ""; the text pane prints no "worth" for one |
 | `tools/sim/keepsake_c219_test.py` (new) | Below |
 
 | | It shows |
@@ -828,7 +917,7 @@ Builder: `builder`.
 | `scenes/world_prompts.py` | The question's instructions |
 | `engine/answers.py` (new) | `kept`, `rule`, `take`, `rule_on_thing` |
 | `storage/campaign.py` | `PlaceState.answers`, left out when empty |
-| `engine/actions.py`, `scenes/world_prompts.py`, and each place a reader's request is sent | The pick-up's second instruction, as a second copy of the reader's fixed text, chosen only when the switch is on (section 4.3) |
+| `scenes/world_prompts.py`, `scenes/world.py`, `scenes/compound_routing.py` | One line in each reader's request, only when the switch is on (section 4.3). The readers' fixed instructions are not touched. |
 | `scenes/inventory_actions.py` | The goods branch and the last branch of `on_pick_up` (section 5); `keepsake_name` |
 | `data/rules/budget.yaml` | The task under `tasks` (required, about 10 answer tokens) and under `asked_outside` |
 | `data/rules/audit_log.yaml`, `sampling.yaml`, `guard.yaml` | A reason; its temperature; its name among the tasks whose answer is a reading |
@@ -842,7 +931,7 @@ Builder: `builder`.
 | 2 | The same for pebbles on a road, and for a handful of ash at an inn, whose name matches a raw material |
 | 3 | A raw material's name the model calls a game good is refused; a catalogued good is refused by the goods branch with no question asked |
 | 4 | Each ruling that keeps nothing (worth, fixed, effort, absent) leaves the pack as it was, writes a `refused` row for that character, and prints a line of its kind |
-| 5 | The same thing reached for twice at one place asks the model once, a no included; a second character there gets the kept answer; another place asks again; past its days it asks again; a place holds no more answers than its cap |
+| 5 | The same thing reached for twice at one place asks the model once, a no included; "a pebble" and then "pebbles" ask once and share one day's limit; a second character there gets the kept answer; another place asks again; past its days it asks again; a place holds no more answers than its cap |
 | 6 | Six takings are given and the seventh is refused, whoever takes them; **the same after the game is saved and opened again**; when the oldest is a day old one more is given; `taken` holds who took each, and nothing older than a day |
 | 7 | A pick-up that is the SECOND step of a line: the question is asked with no transaction open, its request is byte for byte the same on both runs and for a second character, and the first step is not done twice |
 | 8 | The model failing: nothing is kept, no answer is kept, and the player reads the line for it. The handler does not swallow the signal that undoes the operation. |
@@ -850,9 +939,10 @@ Builder: `builder`.
 | 10 | A full pack: the keepsake lies on the place's ground, and the place's kept answer and its taking are both still there |
 | 11 | A bound reference, a coin word and a loose thing are still handled by the earlier branches |
 | 12 | With the switch off: a picked-up rock is narrated and nothing is kept; "a tuft of wool" is refused as today; no question is asked; the reader's request is byte for byte what it was |
-| 13 | With the switch on, the reader's request holds the pick-up's second instruction |
+| 13 | With the switch on, the reader's request holds the line of section 4.3, in a place with a creature in sight as well; the reader's fixed instructions are byte for byte what they were |
 | 14 | "Show" reaches the keepsake on the next turn |
 | 15 | A place that was never asked about has the same saved bytes as before |
+| 16 | A name typed with a dash is kept without it; the article or count it came with is dropped |
 
 **Tests that must not move,** because the switch ships off: `scenery_test`, `objects_592_test`, `pickup_goods_677_test`,
 `refused_thing_839_test`, `repair_keeps_843_test`, and every other test on the trial branch that mentions a pick-up.
@@ -900,7 +990,8 @@ again as a rule.
 - **A row cannot follow one item from move to move,** and does not say where it came from or went.
 - **A line that reaches for a bit of the place may still be read as an improvised act,** not as picking up. Then the
   act's ruling makes a loose thing on the ground, as today. The switch's bar measures how often.
-- **A kept answer is found by the thing's words.** "A tuft of fleece" and "some wool off the thorns" are asked apart.
+- **A kept answer is found by the thing's name.** "A pebble" and "pebbles" are one answer; "a tuft of fleece" and
+  "some wool off the thorns" are asked apart.
 - **The page is not evidence.** If the narrator showed something that would not ordinarily be in such a place, the
   engine still refuses it. That is your question 3.
 - **A keepsake takes one of the pack's 20 slots.** "Three pebbles" is one item with that name.
@@ -925,7 +1016,7 @@ again as a rule.
 | 3 | **Does a thing the page showed count as there?** Doc 67's question 1. | Yes, as a later piece of its own. Your row "What has been shown is not state" pulls the other way. Not in this step either way. |
 | 4 | **Inside doc 42 or outside it?** Doc 42's scope is frozen and its step 5 covers nearby ground. | Outside, on the trial branch, with the bar written here. |
 | 5 | **Who builds?** This session writes documents only. | Lift that for these five features, built by the builder agents, each diff read by the goals reviewer before its commit. |
-| 6 | **The new words.** Eight kinds of told line; the pane's word "Keepsakes"; the pick-up's second instruction to the reader. | You read them first. |
+| 6 | **The new words.** Eight kinds of told line; the pane's word "Keepsakes"; the two lines a reader's request can gain (sections 3.4, 4.3). | You read them first. |
 | 7 | **A refused pick-up halts the later steps** (unless they are walks), as it does today for a named good. Doc 66a had the line go on, and so does doc 67. | Halt for now, as the branch above it does: one behaviour for one kind of refusal. Doc 67's step 4 changes it for every refusal at once. |
 | 8 | **Should keepsakes have room of their own** (say 8) and not take pack slots? Doc 66's question 2. | Not in this step. It touches every place that asks whether a pack has room. |
 | 9 | **Re-stamping the recordings in c217.** | **Decided 2026-12-02: allowed,** once the builder has shown that nothing but the named fields and rows differs. |
@@ -962,7 +1053,20 @@ and none of the project's other writing, found the following.
 | 1, on the first draft | c216 yes, c219 yes, c218 mostly, **c217 no, c220 no** | Seven handlers cannot be lifted into one function; the recordings compare rows exactly; one character's page was kept in the place's answer |
 | 2, on the second | c216 yes, c219 yes, c218 barely, **c217 no, c220 no** | A raw material's name is refused before the new branch; a stale save would erase a keepsake; a field named `count` already means something |
 | 3, on the third: one reader for building, one for quality | c216 yes, c219 yes, **c217 no, c218 no, c220 no**. Quality: c216 and c219 ready; the other three "needs work" | Five more places write these rows; the game's "named in full" test is looser than its comment, so my guard refused real pack items; the reader is never told a loose bit may be picked up; a taking could be lost between two calls |
-| My own check of this draft, 2026-12-03 | It changed c218 and c220 | A thing in hand with a short name would have refused the gift of a pack item with a longer one. The reader's instructions are fixed text built at start-up, so the second instruction needs a second copy of that text, not a test when the request is built. The place's state is already loaded where the new branch begins. The second reader's request, which I had not opened, is a dict with an entry for the pack and one for the ground. |
+| My own check of the fourth draft, 2026-12-03 | It changed c218 and c220 | A thing in hand with a short name would have refused the gift of a pack item with a longer one. The reader's instructions are fixed text built at start-up, so the second instruction needs a second copy of that text, not a test when the request is built. The place's state is already loaded where the new branch begins. The second reader's request, which I had not opened, is a dict with an entry for the pack and one for the ground. |
+| 4, after that check: one reader for building, one for quality | Building: c216 as written, **the other four with small fixes**. Quality: c216 and c219 ready; c217, c218 and c220 "needs work", two with a must-fix. | The code keeps a second record of every move, which c217 ignored. c218 guarded three handlers, where thirty-three places look a name up in a pack. The second copy of the reader's text, which I had added in my own check, silently broke the reader used when a creature is in sight. "A pebble" and "pebbles" were kept as two answers. |
+
+**The fourth round's reasons, and what was done.** Both reports are kept word for word beside doc 69:
+`docs/design/69_step2_result_first/R4_build_reader.md` and `R4_quality_reader.md`. I checked in the code every claim
+behind a must-fix and most of the others; all of those held.
+
+| | The reasons given | What was done |
+|---|---|---|
+| c216 | None. Two notes for a builder. | Recorded in section 7 |
+| c217 | Two records of one move, written by two calls side by side (quality). `of` passed twice at four places; the scan misses a kind chosen by a condition (building). | One writer, `ledger.moved`; a rule in `ledger.add`; the scan reads the whole first argument (sections 2.1, 7) |
+| c218 | The guard missed a gift to a companion, a sale and "wield" (both; a must-fix). A key item lost to a shorter name in hand; a third test of names; the whole line read where the step's item should be (quality). "Give the ladder" told "You aren't carrying that."; a bound gift could be refused (building). | One guard where every step passes, by a mark on the table of actions; one function over hand, key items and pack, built on the game's own test (section 3) |
+| c219 | The price is floored at 1; the pane would print a zero; an empty `came_from` (building). The text pane (quality). | Section 2.3 and its file table |
+| c220 | The second copy of the reader's text breaks the reader used when a creature is in sight (both; a must-fix). Rewordings kept as separate answers; the name is raw typed text and may hold a dash (quality). The place's state had been trimmed (building). The game already asks a like question (building). | A line in the request instead; answers found by the game's own test; the name undashed and cleaned; why the existing question is not used (sections 2.4, 4.1, 4.3, 5) |
 
 **What that says.**
 
@@ -976,6 +1080,9 @@ and none of the project's other writing, found the following.
   instructions, or the places a reader's request is sent; each is marked where it matters.
 - **The readers' own facts are not always right either.** In each round about one claim in five that a reader checked
   in my text was wrong, and readers have contradicted each other on a line number or a function's name.
+- **The fourth round is the first in which a reader judged every feature buildable.** The quality reader's reasons
+  were about soundness. Two of its three must-fixes across both documents came from one habit of mine: listing the
+  places to change where the code has one place every case passes. The corrections made after this round are unread.
 - **What I think follows:** these three features should not be judged on paper again. Each should be handed to a
   builder as a brief, with its test written first against the real code, where a wrong fact fails in minutes and not in
   a reader's report. That is a recommendation; nothing is started.

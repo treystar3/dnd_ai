@@ -1,7 +1,8 @@
 # 67. The proposed engine, revised
 
 **Written by Claude Code (Fable 5.2) on 2026-12-02 for the owner. Third draft, corrected after two newcomers' readings,
-and patched on 2026-12-03 after a third pair of readers who had the code open (section 20.4).**
+and patched on 2026-12-03 after a third pair of readers who had the code open (section 20.4), and again after a
+fourth (section 20.5).**
 
 This is a proposal. Nothing in it is approved, built or measured. No code was changed and nothing was run to write it.
 
@@ -1715,7 +1716,7 @@ later; its test runs for a second character.
 |---|---|---|---|---|
 | 1 | Things held one way: every move leaves a row that says whose it was; a thing in hand can be shown; a keepsake is an item | Doc 68, which replaces doc 66a (eleven questions, two decided on 2026-12-02) | Four of its five features need none; the fifth asks one short question | A holder is an id. A second character's pick-up leaves the first's pack untouched. |
 | 2 | The result first: in a step that wrote a protected row the engine's own lines come before its prose, and a silent one is given a line; a passage is held to counts and sums | Doc 69, which redesigns doc 42's rows 4b to 4d (those stand until you approve a change; seven questions, one decided) | No | Lines name no person. The checks read one character's rows. |
-| 3 | The effect view, the tags table, `blocked()` and `eased()` inside two or three rules' checks; the general store for any holder (the holds of c210 are its start) | Sections 1.3, 1.4, 8.3, 9 | No | `known_by` and `helped_by` hold ids. A block stops a second character and a guard alike. |
+| 3 | The effect view, the tags table, `blocked()` and `eased()` inside two or three rules' checks; the general store for any holder (new: c210 keeps one need, on a road stop's own record `[pair 4]`) | Sections 1.3, 1.4, 8.3, 9 | No | `known_by` and `helped_by` hold ids. A block stops a second character and a guard alike. |
 | 4 | Offers, slots and terms for a few rules; the reader under a grammar, behind a setting, beside today's reader | Sections 2 to 5 | Yes | `round()` takes lines by character id, even with one. A step keeps its own codes. Nothing on a module. |
 | 5 | Asking the world | Section 6 | Yes | The kept answer is the place's; only `for_asker` looks at who asked. |
 | 6 | The improvised act | Section 8 | Yes | The ledger key starts with the actor; credit is by `helped_by`. |
@@ -1738,10 +1739,12 @@ reads all three will meet each of them `[pair 3]`.
 
 | This document | Docs 68 and 69 | Why they differ, and what becomes of it |
 |---|---|---|
-| One function, `move()`, changes who holds a thing. Its row is `moved`, with `was` and `now`. | Each of today's handlers stays. Every one writes a row with `of` and `transfer {name, n}`; four new kinds (`left`, `given`, `stored`, `sold`). | The handlers cannot be lifted into one function at once: there are experimental branches and 28 callers of `to_pack` `[reader]`. One `move()` is where it ends, once the rows are alike. |
+| One function, `move()`, changes who holds a thing. Its row is `moved`, with `was` and `now`. | Each of today's handlers stays. One function, `ledger.moved`, writes the row of every move, with `of` and `transfer {name, n}`. Two kinds are new (`stored`, `sold`), and four moves that left no row now leave one. | The handlers cannot be lifted into one function at once: there are experimental branches and 28 callers of `to_pack` `[reader]`. One `move()` is where it ends, once the rows are alike. |
 | A thing's first place is `origin` | `came_from` | An item already has a field named `origin` `[code: core/models.py]` |
 | A trifle | A keepsake | The code already uses "trifles" for something else `[reader]` |
-| A kept answer is filed under the kind the model named: (place, kind, which) | Filed under the words asked for, on the place | Step 1 asks about one sort of thing only. The kinds arrive with step 5. Two wordings of one thing are asked apart until then. |
+| A carried trifle has a cap of its own (section 1.6) | A keepsake takes one of the pack's slots | Room of their own touches every place that asks whether a pack has room (doc 68, question 8) `[pair 4]` |
+| `size` and `takeable` are on the thing (section 1.2) | A keepsake has neither. `takeable` is one of the model's three answers, kept in the place's answer. | A keepsake is today's `Item`, which has no such fields `[pair 4]` |
+| A kept answer is filed under the kind the model named: (place, kind, which) | Kept on the place, and found by the game's own test that two names are one thing | Step 1 asks about one sort of thing only. The kinds arrive with step 5, and the answers kept until then are dropped, not carried over `[pair 4]`. |
 | The model's `classify` names one of six kinds, and the engine rules | `thing_reading` gives three short answers about a thing, and the engine rules | The same split of work, for one kind. Step 5 widens it. |
 | A refused step is told and the line goes on; only steps that named it in `needs` are held back | A refusal halts the rest of the line when the handler says the rest leans on it, as today | Steps have no `needs` until step 4. Doc 69 writes a row for what was left unrun, so nothing vanishes meanwhile. |
 | Steps not run are `not_tried`; a player's own condition failing is `not_done` | Both are today's kind `not_done` | The kind exists and the narrator is already told it. The two are split at step 4. |
@@ -1787,6 +1790,14 @@ For several players:
   2026-11-24.
 
 For a builder `[pair 3]`:
+- **Nothing here says which module of today's code each part keeps, extends or retires** `[pair 4]`. The code already
+  rules improvised acts and keeps their rulings (`engine/act.py`), already has tags on things
+  (`data/rules/objects.yaml`), and already asks the model before a transaction (`engine/asked.py`). Steps 3 and 6
+  built from this document alone would put a second of each beside them. That map is the first thing the next design
+  owes.
+- **A fight's effects are on fighters that live only in memory while the fight runs** `[pair 4: engine/effects.py 108,
+  engine/afflictions.py 32; not opened by me]`. They have no id to look them up by, so `effects_on(id)` cannot read
+  them as written.
 - **Every native store of effects needs five functions it does not have:** `effects_view`, `land`, `ease`, `credit`
   and `end`. Each is new work inside a rule that exists (the fight, moods, afflictions, the states of a place's
   parts), and none is designed here. Step 3 is not small.
@@ -1970,6 +1981,28 @@ reader), and not usable as the guide for the later steps' build designs (the bui
   nothing is started.
 - **Nobody has read the patches of 2026-12-03.** My own check of them found one fault: `blocked()` had been given a
   new argument that none of its callers passed. It now takes the one acting from its subjects.
+
+### 20.5 The fourth pair
+
+On 2026-12-03 you asked for another round, after my own check, with each reader saying why. Their reports are kept
+word for word in `docs/design/69_step2_result_first/` (`R4_build_reader.md`, `R4_quality_reader.md`).
+
+**On this document.** The quality reader: "sound in its central split: the model names and judges, the engine rules,
+and the result comes first. It is not ready to guide steps 3 to 7." The build reader: a build design for step 3 could
+not be written from it.
+
+| The reason given | What was done |
+|---|---|
+| It never says which module of today's code each part keeps, extends or retires, though the code already rules improvised acts, keeps rulings, has tags and asks the model before a transaction (quality: "what I would change first") | Not mended. It needs a survey of those modules that I have not made. Section 17 now names it as the first thing the next design owes. |
+| There is no design for running this document's operation beside today's (quality) | Not mended. Section 17 had said so. |
+| A fight's effects are on fighters that live only in memory, with no id to find them by, so the one view of effects cannot read them as written (building: a blocker for step 3) | Not mended. Section 17. |
+| "The holds of c210 are its start" is not so: c210 keeps one need on a road stop's own record (building) | Corrected in section 16 |
+| Step 1 files a kept answer one way and step 5 another (quality) | Step 1's are now found by the game's own test of names, which is nearer to a kind. They are still dropped at step 5, and section 16.1 says so. |
+| Section 13's worst case is already over the time limit, on a grammar nobody has measured (quality) | Not mended. It is a measurement and needs a window from you. |
+| Three differences from docs 68 and 69 were missing from section 16.1, and one row there miscounted the new kinds (building) | Section 16.1 |
+
+**What I take from it.** Nothing here changes my reading of this document: it is a direction. The fourth pair agree,
+and they name the first debt more exactly than I had: a map from each part to the code that already does some of it.
 
 ---
 
