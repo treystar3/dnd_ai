@@ -50,7 +50,7 @@ it. This one draws a line.
 | Stage 2: the commitments, built once | Builds B1 to B4 and the fences: doc 72a (B1) and doc 72b (B2 to B4) | See each one's record of checks. |
 | The first kind moved: `drop` | Build B5: doc 72b, section 6 | See its record of checks. |
 | B1 to B5, as they stand with every amendment | Doc 72c, the build sheet | It is the one place a builder starts. Docs 72a and 72b and their amendments govern; the sheet gathers them. |
-| The first unfamiliar action, end to end (stage 4) | What it must show, what is known and what is not (7.1) | **No.** It needs a design of its own, written and checked before any kind after `drop` is moved. |
+| The first unfamiliar action, end to end (stage 4) | What it must show, what is known and what is not (7.1) | **No.** Its first milestone, the engine's half with a correct ruling supplied (4a), is designed in draft as doc 73 and played in a scratch copy. Its second, the same for an ordinary player (4b), needs a check of intent that is not designed. |
 | The next three kinds: pick up, store, retrieve | What is particular to each (3.7) | With a touch list made first. They come after stage 4. |
 | The view of lasting facts | A read-only tool (3.8) | Yes, for the tool. |
 | Stages 5 to 8: the other 37 kinds, the rest of holds, the one reader, the party's round | An outline (section 7) | **No.** Each needs a design of its own. |
@@ -360,7 +360,8 @@ is renumbered. The owner has ruled that old saves need no migration.
 | **1. The safety net** | A re-stamp that says what changed and refuses what was not named. A recording of what each kind does today on each of its branches. | |
 | **2. The commitments, built once** | B1 to B4, B6 and the fences (section 3) | The finder nothing calls and the four tags no code reads by name |
 | **3. The first kind moved** | `drop` (B5) | Its look-ups, moves, lines and saves |
-| **4. The first unfamiliar action, end to end** | One improvised act that leaves a lasting fact, a native rule that reads it, and an ordinary item action that ends it (7.1). Its own design first | Nothing yet |
+| **4a. The first unfamiliar action, with the ruling supplied** | Given a correct ruling, the engine moves the thing, keeps what it sustains, reads it from either side of a doorway, ends it when the thing goes, and tells each side what it can know (7.1; doc 73). It reaches no player | A draft design, run in a scratch copy: a walk-through, a doorway with a second entrance, nineteen edge cases, and the project's suite (doc 73's `RUN.md` and `SUITE.md`). Not approved, not built |
+| **4b. The same, for an ordinary player** | The typed line read by the real reader and ruled by the real model, with a check that the ruling is what the player asked, through to the page. Only then does the new placing reach play (the owner, 2026-12-03) | Nothing yet: the check of intent is not designed, and it needs a window on the card |
 | **5. The other kinds moved** | Store, retrieve and pick up (3.7), then the rest, a few at a time | That kind's look-ups, moves, lines and saves |
 | **6. Holds, the rest** | Placing and ending a lasting fact that no rule owns; the improvised act's list of changes opened to them and to `move`; trial 62 re-homed | The older ruler; three odds formulas of four |
 | **7. The one reader** | Doc 39 with codes from `reach`, measured in a bench outside the game first | The intercepts, repairs and audit, as each is shown unneeded |
@@ -484,11 +485,14 @@ reading were wrong this week until they were run: the helper that debits a pack 
 reply fails (its A54), and the cap for loose things (its A50). It has a model in it: the act is read and judged by the
 model. Its design says which of its claims need a model to check.
 
-**That document is doc 73.** Its second draft, of 2026-12-03, follows a builder review of the first and two rulings of
-the owner (section 9): doors get two sides, and the stage proves the engine's half with a correct ruling supplied. Its
-design was typed into a scratch copy and played before it was written down: one save with two characters, each in a
-scene of their own, and nineteen edge cases (`73_first_unfamiliar_action/RUN.md`). It is not at the bar: no fresh
-reader has read it, and eight decisions in it are the owner's. Three things measured for it change what stage 4 is. A
+**That document is doc 73.** Its third draft, of 2026-12-03, follows a builder review of the first and the owner's
+rulings since (section 9). It is milestone 4a only: the engine's half with a correct ruling supplied. Its design was
+typed into a scratch copy and played before it was written down: one save with two characters, each in a scene of
+their own; one doorway with a second entrance, which showed the second draft's rule for reach to be wrong; and
+nineteen edge cases (`73_first_unfamiliar_action/RUN.md`). The project's suite was then run on it: six tests fail
+there and not on the earlier builds, one for the missing check of intent and five because the act's model is asked
+in other words (`73_first_unfamiliar_action/SUITE.md`). It is not at the bar: no fresh reader has read it, and
+decisions in it are the owner's. Three things measured for it change what stage 4 is. A
 quarterstaff is gear,
 and no act can name or place gear today. The game cannot say what lies behind a door or which side of it anyone is
 on: a shut part refuses a walk to that part and nothing more. And no door has a lock. With these the stage is three
@@ -544,6 +548,14 @@ whether the whole deed stood.
   correct ruling and demonstrate that the engine handles sliding and leaning differently in those situations."
   So stage 4 proves the engine's half with the ruling supplied. Reading what the player meant, and what takes
   the verb list's place as the judge of it, is a later stage.
+- **Two milestones, kept apart.** 4a is the supplied ruling: the engine's half, proved by tests. 4b is the
+  ordinary player: the same chain from a typed line, with the real model. **The new placing is held back from
+  live play until the safeguard of intent is ready** (the owner, on doc 73's question of what live play does in
+  between).
+- **Left open by the owner:** whether a part that is shut in itself also stops the way to the parts behind it
+  (doc 73, section 10, R3).
+- **The project's tests may be run on the scratch copy of stage 4,** the relevant ones and then the whole suite,
+  with assertions and recordings kept as they are. Done the same day: doc 73's `SUITE.md`.
 
 **Open.**
 

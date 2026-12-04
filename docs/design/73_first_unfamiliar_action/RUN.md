@@ -1,27 +1,28 @@
 # Doc 73's design, run in a scratch copy, 2026-12-03
 
 **Why.** The first draft of doc 73 went to a reviewer with pseudocode nobody had run, and the review found faults
-a run would have shown at once. This time the design was typed out and played before the document was written.
+a run would have shown at once. Since then the design is typed out and played before the document is written.
 
 **On what.** A copy of the scratch build of builds B1 to B5 (the one doc 72b's `RUN.md` describes: the trial
 branch's code at `7917f51` with docs 72a and 72b typed in), made in a folder outside the repository. Into it went
-this design: 46 exact one-match replacements in twelve files, one function cut out, and 624 lines of
-new source in three blocks. `RUN_CODE.md` has all of it. No game code differs between `7917f51` and the branch as it stands
-`[measured: only documents changed]`.
+this design: 47 exact one-match replacements in twelve files, one function cut out, and 634 lines of
+new source in three blocks. `RUN_CODE.md` has all of it. No game code differs between `7917f51` and the branch as
+it stands `[measured: only documents changed]`.
 
-**How.** Two scripts, run from the root of that copy with the test library's stand-in model. The stand-in supplies
-every ruling. That is the stage's scope by the owner's ruling: the engine's half, given a correct ruling. Rolls
-are forced only where a row says so. No model, no card, no game. Nothing ran in the worktree or the main folder.
-None of the project's own tests was run: that needs the owner's word.
+**How.** Three scripts, run from the root of that copy with the test library's stand-in model. The stand-in
+supplies every ruling. That is the stage's scope by the owner's ruling: the engine's half, given a correct ruling.
+Rolls are forced only where a row says so. No model, no card, no game. Nothing ran in the worktree or the main
+folder. The project's own tests were run separately, on copies of the same build: `SUITE.md`.
 
 ## What was played, and what it showed `[run]`
 
-`s4_1_walkthrough.py` is one save and two characters, each in a scene of their own, each step entered as the game
-enters it (the character's actor bound, and the save's rows theirs). Its eight steps are the table W1 to W8 of doc
-73, section 6. `s4_2_edges.py` is nineteen cases, each in a fresh campaign: the table E1 to E19 there. The script
-numbers the cases itself as it prints them; the comments in its source count the two-form cases once, so their
-numbers differ. E18, E19 and one line of W1 were added after the fact check of doc 73's second draft, which found
-three places where the document said "run" for something only the code showed.
+- `s4_1_walkthrough.py`: one save and two characters, each in a scene of their own, each step entered as the game
+  enters it (the character's actor bound, and the save's rows theirs). Nine steps: the table W1 to W9 of doc 73,
+  section 6. The game is closed and opened twice in it: after the slide (W2), and after the lean (W8).
+- `s4_3_second_entrance.py`: one doorway with a second entrance, three ways: the table S1 to S3 there.
+- `s4_2_edges.py`: nineteen cases, each in a fresh campaign: the table E1 to E19 there. The script numbers the
+  cases itself as it prints them; the comments in its source count the two-form cases once, so their numbers
+  differ.
 
 Every row came out as the design says. The owner's two lines, with a correct ruling supplied for each:
 
@@ -30,34 +31,34 @@ Every row came out as the design says. The owner's two lines, with a correct rul
   the cellar is turned back, is told only that the doors are barred from the other side, and cannot find the
   staff. The first character takes it by the ordinary pick-up, and in that one operation the cause is gone and a
   separate blockage is still there.
-- **The lean line.** The staff leaves the pack and lies at the doors. No cause. The way is open. The second
-  character walks through and takes it.
+- **The lean line.** The staff leaves the pack and lies at the doors. No cause. The way is open. It is so after
+  the game is closed and opened. The second character walks through and takes it.
 
-## Faults the runs found `[run]`
+## What the runs changed in the design `[run]`
 
-All three were mine, and all are mended in what `RUN_CODE.md` holds.
-
-1. **A line said twice.** An act with no roll prints what changed as a note. The receipt had printed it already.
+1. **The rule for reach was wrong, and the owner's second entrance showed it.** The second draft said a thing is
+   in reach when a route to it exists. With a way round, a route exists while the character still stands outside:
+   they could have taken a staff through barred doors. Walking and reach are now two rules. A walk takes a
+   shortest way and never a longer way round by itself. Seeing and taking are from where the character stands,
+   and no walking is counted. All nineteen edge cases and the walk-through came out the same under the new rule;
+   the second entrance came out as the owner set it down.
+2. **A line said twice.** An act with no roll prints what changed as a note. The receipt had printed it already.
    The note now leaves out what a receipt has said.
-2. **A row with no owner.** The row for a stopped walk named no character. It names the walker now.
-3. **The second character's steps were not entered as the game enters them.** The script called their handlers
-   bare. Their record was then saved into the first character's row, and the first run's last lines were wrong
-   for it. With the actor bound and the rows theirs, each character's record is their own. This is a fault of the
-   script and not of the design, and it is why doc 73, section 4, says how such a step is entered.
+3. **A row with no owner.** The row for a stopped walk named no character. It names the walker now.
+4. **The second character's steps were not entered as the game enters them.** The script called their handlers
+   bare. Their record was then saved into the first character's row. With the actor bound and the rows theirs,
+   each character's record is their own. A fault of the script, not of the design.
 
-One more thing the run showed: in the scratch build, any read of a part with causes that passes no store is
-recorded. In these runs there was none. Four callers of `now_of` were not reached by the runs and still pass no
-store (doc 73, section 7).
+The project's tests found five more, all mended in what `RUN_CODE.md` holds: `SUITE.md` has them.
+
+In the rehearsal scripts, any read of a part with causes that passes no store is recorded. In these runs there
+was none. Four callers of `now_of` were not reached by the runs and still pass no store (doc 73, section 8).
 
 ## What the runs do not show
 
-- What the real model would rule for either line. Every ruling was supplied.
-- The grammar the model is given, a kept ruling read back with an item in it, "go deeper" from a part whose way
-  is shut, the narrator's own list of parts for a second character, a thing hidden while it keeps a state, and a
-  fight at barred doors.
-- Anything about the project's own tests. The scratch build changes what several of them pin: a thing in the hand
-  can now be moved by an act, a barred way no longer refuses a walk to the part itself when a thing keeps it, and
-  the verb list is not asked for a move.
+- What the real model would rule for either line. Every ruling was supplied. That is milestone 4b of doc 73.
+- A kept ruling read back with an item in it, "go deeper" from a part whose way is shut, the narrator's own list
+  of parts for a second character, a thing hidden while it keeps a state, and a fight at barred doors.
 - That the three builds can be built one at a time. The scratch copy has all of it at once.
 
 ## Output of `s4_1_walkthrough.py`
@@ -133,6 +134,10 @@ what the act's model would be shown for the lean line: ['f1 the doors: tall oak 
    the narrator is told: THE GAME HAS DECIDED: the attempt to lean WORKS. Show only what is established and nothing beyond it. WHAT IS DIFFERENT NOW (real from now on; show it): The ash quarterstaff is at the doors now.
    the staff: on the ground: {'minute': 620, 'part': 'doors', 'face': 'near', 'placed': 2}
    the doors: causes [] | plain {} | now {} | way shut: False | the part itself open: True
+== the game closed and opened again, after the lean
+   the staff: on the ground: {'minute': 620, 'part': 'doors', 'face': 'near', 'placed': 2}
+   the doors: causes [] | plain {} | now {} | way shut: False | the part itself open: True
+   what the second character's list shows, from the cellar: ['f1 the doors: tall oak doors with two iron handles', 'f2 the wine cellar: a cold cellar behind the doors', 'i1 ash quarterstaff (on the ground, at the doors)']
 == [guest] I go to the doors.
    operation: committed | failure: -
    page: []
@@ -147,6 +152,46 @@ what the act's model would be shown for the lean line: ['f1 the doors: tall oak 
    the staff: in the guest's pack
    the doors: causes [] | plain {} | now {} | way shut: False | the part itself open: True
 reads of a part with causes that passed no store (call sites still to change): []
+```
+
+## Output of `s4_3_second_entrance.py`
+
+```text
+######## S1. Barred from within. The first character stands in the cellar; the second stands in the open place, outside.
+   [player] I slide my quarterstaff through the two handles to keep the doors shut.  ->  committed; page ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']; now stands at: wine_cellar
+      the staff: on the ground {'part': 'doors', 'face': 'far', 'placed': 1, 'holds_until': 0} | the doors' way shut: True | causes: [('barred', 'far')]
+   [guest] is shown: ['the doors: tall oak doors with two iron handles Barred from the other side.']
+   [guest] I go to the doors.  ->  committed; page []; now stands at: doors
+   [guest] I take the quarterstaff.  ->  committed; page ['[Nothing of that kind is within your reach here.]']; now stands at: doors
+   [guest] I go to the wine cellar.  ->  committed; page ['[The way through the doors is barred from the other side.]']; now stands at: doors
+   [guest] I take the quarterstaff.  ->  committed; page ['[Nothing of that kind is within your reach here.]']; now stands at: doors
+   [guest] is shown: ['the doors: tall oak doors with two iron handles Barred from the other side.']
+   [guest] I go to the coal chute.  ->  committed; page []; now stands at: coal_chute
+   [guest] I take the quarterstaff.  ->  committed; page ['[Nothing of that kind is within your reach here.]']; now stands at: coal_chute
+   [guest] I go to the wine cellar.  ->  committed; page []; now stands at: wine_cellar
+   [guest] is shown: ['the doors: tall oak doors with two iron handles Barred: the ash quarterstaff keeps it so.', 'ash quarterstaff (on the ground, at the doors)']
+   [guest] I take the quarterstaff.  ->  committed; page ['- Now in the pack: ash quarterstaff.', '- No longer barred: the doors.']; now stands at: wine_cellar
+      the staff: in the guest's pack | the doors' way shut: False | causes: []
+   [guest] I go to the doors.  ->  committed; page []; now stands at: doors
+######## S2. The same, but the second character says 'I go to the wine cellar' from the open place, never trying the doors.
+   [player] I slide my quarterstaff through the two handles to keep the doors shut.  ->  committed; page ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']; now stands at: wine_cellar
+   [guest] I take the quarterstaff.  ->  committed; page ['[Nothing of that kind is within your reach here.]']; now stands at: (the open place)
+   [guest] I go to the wine cellar.  ->  committed; page []; now stands at: wine_cellar
+   [guest] I take the quarterstaff.  ->  committed; page ['- Now in the pack: ash quarterstaff.', '- No longer barred: the doors.']; now stands at: wine_cellar
+      the staff: in the guest's pack | the doors' way shut: False | causes: []
+######## S3. The mirror: barred from outside. The first character stands at the doors; the second stands in the cellar, inside.
+   [player] I slide my quarterstaff through the two handles to keep the doors shut.  ->  committed; page ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']; now stands at: doors
+      the staff: on the ground {'part': 'doors', 'face': 'near', 'placed': 1, 'holds_until': 0} | the doors' way shut: True | causes: [('barred', 'near')]
+   [guest] is shown: ['the doors: tall oak doors with two iron handles Barred from the other side.']
+   [guest] I go to the doors.  ->  committed; page ['[The way through the doors is barred from the other side.]']; now stands at: wine_cellar
+   [guest] I take the quarterstaff.  ->  committed; page ['[Nothing of that kind is within your reach here.]']; now stands at: wine_cellar
+   [guest] I go to the coal chute.  ->  committed; page []; now stands at: coal_chute
+   [guest] I take the quarterstaff.  ->  committed; page ['- Now in the pack: ash quarterstaff.', '- No longer barred: the doors.']; now stands at: coal_chute
+   [guest] I go to the doors.  ->  committed; page []; now stands at: doors
+   [guest] is shown: ['the doors: tall oak doors with two iron handles', 'ash quarterstaff (in your pack)']
+   [guest] I take the quarterstaff.  ->  committed; page []; now stands at: doors
+      the staff: in the guest's pack | the doors' way shut: False | causes: []
+reads of a part with causes that passed no store: []
 ```
 
 ## Output of `s4_2_edges.py`

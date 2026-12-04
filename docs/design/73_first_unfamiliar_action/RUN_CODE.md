@@ -1,12 +1,12 @@
 # Doc 73's design as code that ran: the scratch build of stage 4
 
-**What this is.** Everything typed into the scratch copy for the runs of `RUN.md`, and the two scripts. It is a
-rehearsal and not a build: no feature number, no tests of its own, no fence. Where it and doc 73 differ, that is a
-fault in doc 73 to report.
+**What this is.** Everything typed into the scratch copy for the runs of `RUN.md` and the tests of `SUITE.md`, and
+the three scripts. It is a rehearsal and not a build: no feature number, no tests of its own, no fence. Where it
+and doc 73 differ, that is a fault in doc 73 to report.
 
 **The map.** `apply_s4.py` makes the copy and makes every edit. It appends `features_add.py` to
 `engine/features.py`, replaces `move` in `engine/holding.py` with the one in `holding_add.py`, and writes
-`placing.py` as a new file `engine/placing.py`. The two scripts follow.
+`placing.py` as a new file `engine/placing.py`. The three scripts follow.
 
 ## `apply_s4.py`: the edits
 
@@ -126,7 +126,9 @@ edit("engine/objects.py", [
      'def _faded(e, now: int) -> bool:\n'
      '    if keeps(e.data, now):\n'
      '        return False\n'
-     '    since = max(int(e.data.get("touched", e.since)), int(e.data.get("holds_until") or 0))\n'
+     '    since = int(e.data.get("touched", e.since))\n'
+     '    if e.data.get("holds_until"):                              # it kept a state that has run out: it ages from then\n'
+     '        since = max(since, int(e.data["holds_until"]))\n'
      '    return not e.owner and e.data.get("made_by") != "authored" and now - since >= int(O["fade_days"]) * 1440\n'),
     ('            if not e.owner and e.data.get("made_by") != "authored"]\n    gone = [e for e in rows if _faded(e, minute) and e.ref != keep]',
      '            if not e.owner and e.data.get("made_by") != "authored" and not keeps(e.data, minute)]\n'
@@ -142,7 +144,8 @@ edit("engine/inventory.py", [
     ('    state.ground = [g for g in state.ground if now - g["minute"] < limit]',
      '    from engine import objects\n'
      '    state.ground = [g for g in state.ground                      # (stage 4) a thing keeping a part in a state does not age\n'
-     '                    if objects.keeps(g, now) or now - max(g["minute"], int(g.get("holds_until") or 0)) < limit]'),
+     '                    if objects.keeps(g, now)\n'
+     '                    or now - (max(g["minute"], int(g["holds_until"])) if g.get("holds_until") else g["minute"]) < limit]'),
     ('def leave_on_ground(state, item: Item, now: int) -> None:', 'def leave_on_ground(state, item: Item, now: int, pos: dict | None = None) -> None:'),
     ('    state.ground.append({"item": item.model_dump(), "minute": now})',
      '    state.ground.append({"item": item.model_dump(), "minute": now, **(pos or {})})'),
@@ -197,12 +200,18 @@ edit("llm/contracts.py", [
 edit("engine/act.py", [
     ('        out += [x for x in (ch.target, ch.who, ch.about, ch.to) if x]', '        out += [x for x in (ch.target, ch.who, ch.about, ch.to, ch.held_by) if x]'),
     ('for k in ("target", "who", "about", "to"):', 'for k in ("target", "who", "about", "to", "held_by"):', 2),
+    ('"maxItems": int(A["most_changes"])}, "label": text("label")}\n',
+     '"maxItems": int(A["most_changes"])}, "label": text("label")}\n'
+     '        props["held_by"] = (enum(kinds.get("object", []) + kinds.get("item", [])) if how == "state"      # (stage 4) what keeps a state\n'
+     '                            else {"type": "string", "maxLength": 0})\n'),
     ('    T = targets.targets_for(ws, actor_id)\n    road = offered = None\n',
      '    T = targets.targets_for(ws, actor_id, text)             # (stage 4) with the gear the line speaks of\n    road = offered = None\n'),
     ('    v = validate(ws, actor_id, T, r, body.reading(ws, actor_id, body_source), source=text if not put else None)\n',
      '    from engine import placing\n'
-     '    r = placing.own(T, r)                                   # (stage 4) one form of a kept state; how hard is the engine\'s\n'
-     '    v = validate(ws, actor_id, T, r, body.reading(ws, actor_id, body_source), source=text if not put else None)\n'),
+     '    r = placing.one_form(r)                                 # (stage 4) the two forms of a kept state made one\n'
+     '    v = validate(ws, actor_id, T, r, body.reading(ws, actor_id, body_source), source=text if not put else None)\n'
+     '    if v.ok:\n'
+     '        v.ruling = placing.no_roll(T, v.ruling)             # (stage 4) how hard is the engine\'s, over the changes that stand\n'),
     ('        if t is None:\n            why = "no such target"\n        elif not targets.lands_on(ch.becomes, t.kind):',
      '        from engine import placing\n'
      '        staged = "" if t is None else placing.check(ws, actor_id, T, ch, t)   # (stage 4) a thing put at a part; a state it keeps\n'
@@ -306,7 +315,7 @@ edit("scenes/part_actions.py", [
 ])
 edit("scenes/inventory_actions.py", [
     ('        state = self.store.load_place(self.player.location)\n        item = inv.pick_up(state, intent.item or text, self.minutes)\n',
-     '        from engine import holding                            # (stage 4) on the mover: what this character can get to, nothing else\n'
+     '        from engine import holding, objects                   # (stage 4) on the mover: what this character can get to, nothing else\n'
      '        every = holding.reach(self, self.acting, ("ground", "lying"))\n'
      '        refs = [r for r in every if holding.in_view(self, self.acting, r)]\n'
      '        named = (intent.item or "").strip()\n'
@@ -318,12 +327,17 @@ edit("scenes/inventory_actions.py", [
      '            t = holding.move(self, self.acting, ref, to, n=1, room=self.pack_slots() if to == "pack" else None)\n'
      '            if t.status == "none":\n'
      '                self.failed(self.acting, why=t.why)\n'
-     '                if t.why != "no_room":                        # the mover has said so itself\n'
-     '                    self.refuse({"heavy": f"{cap_first(ref.name)} is far too heavy to carry off.", "full": "Your hands are full."}\n'
-     '                                .get(t.why, "You cannot get to that from here."))\n'
+     '                if t.why == "heavy":                          # told as today tells it\n'
+     '                    self.narrate(f"The player tries to lift {ref.name}, but it is far too heavy to carry off; it stays where it lies.", text)\n'
+     '                elif t.why == "full":\n'
+     '                    held = ", ".join(o.name for o in objects.carried(self.store, self.acting))\n'
+     '                    self.narrate(f"The player\'s hands are already full ({held}); {ref.name} stays where it lies.", text)\n'
+     '                elif t.why != "no_room":                      # the mover has said that one itself\n'
+     '                    self.refuse("You cannot get to that from here.")\n'
      '                return\n'
      '            freed = " ".join(r["shown"] for r in t.rows if r.get("to") == "freed")     # what taking it ended, for the telling\n'
-     '            self.narrate(f"The player picks up {ref.name}." + (" " + freed if freed else ""), text)\n'
+     '            how = " and carries it" if to == "hand" else ""       # in the hand, not the pack: as today tells it\n'
+     '            self.narrate(f"The player picks up {ref.name}{how}." + (" " + freed if freed else ""), text)\n'
      '            return\n'
      '        if holding.resolve([r for r in every if r not in refs], named or text, whole_words=not named).ref is not None:\n'
      '            self.refuse("Nothing of that kind is within your reach here.")   # it lies where they cannot get to: not said where\n'
@@ -344,15 +358,11 @@ print("stage 4 typed into", DST, "|", DONE[0], "replacements")
 FIELD = "sustained"          # on a part: the causes a thing set down keeps in place. Never the string field "holds" (what a part holds).
 HUB = ""                     # the open place: where a character with no spot stands
 H = F["held"]                # the lines (features.yaml held)
-MISSED: list[str] = []       # (rehearsal) call sites that read a part with causes and passed no store
 
 
 def _store(store):
     if store is not None:
         return store
-    import sys
-    f = sys._getframe(2)
-    MISSED.append(f"{f.f_code.co_filename.replace(chr(92), '/').split('/')[-1]}:{f.f_lineno}")
     from engine import actor
     return actor.current().clock._store
 
@@ -420,36 +430,33 @@ def beyond(parts: dict, e) -> list:
     return [l for l in e.data.get("links", []) if l in parts and depth(parts[l]) > depth(e)]
 
 
-def far_region(store, e) -> set:
-    """Every part reached from the far side of `e` without passing `e`. Holds HUB when there is another way round."""
-    parts, edges = _graph(store, e.place)
-    seen, todo = set(), list(beyond(parts, e))
-    while todo:
-        n = todo.pop()
-        if n in seen or n == e.ref:
-            continue
-        seen.add(n)
-        todo += [m for m in edges.get(n, ()) if m != e.ref]
-    return seen
+def standing_face(store, e, spot: str) -> str:
+    """Which face of `e` a character standing at `spot` is at: "far" when they stand on a part just beyond it, else "near"."""
+    parts, _ = _graph(store, e.place)
+    return "far" if spot in beyond(parts, e) else "near"
 
 
-def side(store, e, spot: str) -> str:
-    """Which face of `e` a character standing at `spot` is on: "far" when they stand beyond it, else "near"."""
-    region = far_region(store, e)
-    return "far" if spot and spot != e.ref and spot in region and HUB not in region else "near"
+def before(parts: dict, edges: dict, e, minutes: int) -> set:
+    """Where a character stands before the near face of a part: at it; and, when the open place leads to it, the open place and the
+    other parts the open place leads to. When the part is shut in itself, only at it."""
+    if not open_now(e, minutes)[0]:
+        return {e.ref}
+    if HUB in edges.get(e.ref, ()):
+        return {e.ref, HUB} | set(edges[HUB])
+    return {e.ref} | {n for n in edges.get(e.ref, ()) if n not in beyond(parts, e)}
 
 
-def route(store, place_id: str, minutes: int, start: str, goal: str, far: bool = False):
-    """Whether a character standing at `start` (a part's ref, or HUB) can get to `goal` (a part's ref, or HUB), or with far=True to the
-    far face of `goal`, crossing no way that is shut and entering no part that is shut. (ok, where they are stopped, what stops them:
-    ("way", the part whose way is shut) or ("part", the shut part) or None)."""
+def route(store, place_id: str, minutes: int, start: str, goal: str):
+    """A walk from `start` (a part's ref, or HUB) to `goal` (a part's ref, or HUB) takes a shortest way the links give. It goes when
+    one of the shortest ways crosses no way that is shut and enters no part that is shut. It never takes a longer way round by itself:
+    a character who is stopped chooses another way. (ok, where they are stopped, what stops them: ("way", the part whose way is shut)
+    or ("part", the shut part) or None)."""
     parts, edges = _graph(store, place_id)
     start = start if start in parts else HUB
     if goal != HUB and goal not in parts:
         return False, start, None
-    goals = set(beyond(parts, parts[goal])) if far else {goal}
-    if not goals:
-        return False, start, None                                         # a part with nothing beyond it has no far face
+    if start == goal:
+        return True, None, None
     shut = {ref for ref, e in parts.items() if causes(e) and way_shut(store, e, minutes)}
 
     def blocked(a, b):
@@ -460,32 +467,51 @@ def route(store, place_id: str, minutes: int, start: str, goal: str, far: bool =
             return "part", parts[b]
         return None
 
-    def search(respect):
-        prev, todo = {start: None}, [start]
-        while todo:
-            a = todo.pop(0)
-            if a in goals:
-                path = []
-                while a is not None:
-                    path.append(a)
-                    a = prev[a]
-                return path[::-1]
-            for b in sorted(edges.get(a, ())):
-                if b not in prev and not (respect and blocked(a, b)):
-                    prev[b] = a
-                    todo.append(b)
-        return None
-
-    if search(True) is not None:
-        return True, None, None
-    path = search(False)
-    if path is None:
+    dist, todo = {start: 0}, [start]                                      # how far each part is, by the links alone
+    while todo:
+        a = todo.pop(0)
+        for b in sorted(edges.get(a, ())):
+            if b not in dist:
+                dist[b] = dist[a] + 1
+                todo.append(b)
+    if goal not in dist:
         return True, None, None                                           # nothing says how the parts join: as before stage 4
-    for a, b in zip(path, path[1:]):
-        why = blocked(a, b)
-        if why:
-            return False, a, why
-    return True, None, None
+
+    def ways(a):                                                          # every shortest way from a to the goal, in a fixed order
+        if a == goal:
+            yield [a]
+            return
+        for b in sorted(edges.get(a, ())):
+            if dist.get(b) == dist[a] + 1 and dist[b] <= dist[goal]:
+                for rest in ways(b):
+                    yield [a] + rest
+
+    first = None
+    for path in ways(start):
+        stop = next(((a, why) for a, b in zip(path, path[1:]) if (why := blocked(a, b))), None)
+        if stop is None:
+            return True, None, None
+        first = first or stop
+    return False, first[0], first[1]
+
+
+def with_it(store, place_id: str, minutes: int, spot: str, part_ref: str, face: str) -> bool:
+    """Whether a character standing at `spot` is where a thing lying at this face of this part can be seen and taken. No walking is
+    counted: a way round does not put a thing in reach. A thing at a part with nothing beyond it, or in the open place, is in reach
+    when the walk to it would go."""
+    parts, edges = _graph(store, place_id)
+    s = spot if spot in parts else HUB
+    e = parts.get(part_ref) if part_ref else None
+    if part_ref and e is None:
+        return False
+    far = set(beyond(parts, e)) if e is not None else set()
+    if not far:
+        return route(store, place_id, minutes, s, part_ref or HUB)[0]
+    near = before(parts, edges, e, minutes)
+    through = not way_shut(store, e, minutes)                              # an open way: each face can be reached from the other
+    if face == "far":
+        return s in far or (through and s in near)
+    return s in near or (through and s in far)
 
 
 def blocked_line(ws, actor_id: str, blocker) -> str:
@@ -543,10 +569,10 @@ def stands(store, cause: dict, part) -> bool:
 
 
 def gets_to(ws, actor_id: str, part_ref: str, face: str) -> bool:
-    """Whether this character can get to a face of a part (or, with no part, to the open place) from where they stand."""
+    """Whether this character, standing where they stand, is where a thing at this face of this part can be seen and taken."""
     from engine import features
     me = ws.player_of(actor_id)
-    return features.route(ws.store, me.location, ws.minutes, me.spot or "", part_ref or features.HUB, far=face == "far" and bool(part_ref))[0]
+    return features.with_it(ws.store, me.location, ws.minutes, me.spot or "", part_ref, face)
 
 
 def in_view(ws, actor_id: str, ref: Ref) -> bool:
@@ -642,7 +668,7 @@ def _placement(ws, actor_id: str, to: str, at: str, face: str):
         part = store.load_entity(at)
         if part is None or part.kind != "feature" or part.place != me.location or part.state in ("unseen", "gone"):
             return None
-        face = face or features.side(store, part, me.spot or "")
+        face = face or features.standing_face(store, part, me.spot or "")
         if not gets_to(ws, actor_id, at, face):
             return None
     return {"part": at, "face": face if at else "", "placed": store.next_object_incarnation()}
@@ -801,9 +827,7 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
                       [held.thing], "" if n == 1 else "short", [row])
 
     if pair == ("lying", "lying"):                                     # put somewhere else in the place: the same thing, a new placement
-        if "heavy" in held.thing.data.get("tags", []):
-            return nothing(n, "heavy")
-        objects.displace(store, held.thing)
+        objects.displace(store, held.thing)                             # shoved, not carried: a heavy thing may be, as today
         held.thing.data["touched"] = now
         store.save_entity(held.thing)
         row = result("left", {"what": ref.name}, of=actor_id, cause="put", ref=ref.id, line=said(what=ref.name),
@@ -867,10 +891,9 @@ def ref_of(ws, actor_id: str, t):
     return next((r for r in holding.reach(ws, actor_id, (kind,)) if r.id == e.ref), None)
 
 
-def own(T, r):
-    """The engine's own reading of a ruling's shape, before anything is checked or rolled.
-    1. One form: a state that rests on an earlier move of a thing to that same part is a state that thing keeps in place.
-    2. How hard is the engine's: putting a thing somewhere in reach, and a state a thing set down keeps, are done without a roll."""
+def one_form(r):
+    """Before anything is checked: a state that rests on an earlier move of a thing to that same part is a state that thing keeps
+    in place. The ruling's two forms are one from here on."""
     moves = {ch.n: ch for ch in r.changes if ch.becomes == "moved" and ch.to}
     out = []
     for ch in r.changes:
@@ -880,12 +903,15 @@ def own(T, r):
             if src is not None:
                 ch = ch.model_copy(update={"held_by": src.target})
         out.append(ch)
-    placing = bool(out) and all((ch.becomes == "moved" and T.kind_of(ch.target) in ("item", "object") and T.kind_of(ch.to) == "part")
-                                or (ch.becomes == "state" and ch.held_by) for ch in out)
-    update = {"changes": out}
-    if placing:
-        update.update(sense="yes", stakes=type(r.stakes)())
-    return r.model_copy(update=update)
+    return r.model_copy(update={"changes": out})
+
+
+def no_roll(T, r):
+    """After the checks, over the changes that stand: how hard is the engine's. Putting a thing somewhere in reach, and a state a
+    thing set down keeps, are done without a roll. A ruling with any other change, or with none left, is rolled as it was ruled."""
+    placing = bool(r.changes) and all((ch.becomes == "moved" and T.kind_of(ch.target) in ("item", "object") and T.kind_of(ch.to) == "part")
+                                      or (ch.becomes == "state" and ch.held_by) for ch in r.changes)
+    return r.model_copy(update={"sense": "yes", "stakes": type(r.stakes)()}) if placing else r
 
 
 def _thing(ws, actor_id: str, t, p) -> str:
@@ -895,10 +921,8 @@ def _thing(ws, actor_id: str, t, p) -> str:
         return "the thing is gone"
     if ref.store in ("ground", "lying") and not holding.in_view(ws, actor_id, ref):
         return "the thing is out of reach"
-    if ref.store in ("hand", "lying") and "heavy" in ref.thing.data.get("tags", []):
-        return "the thing is too heavy to move"
     part = ws.store.load_entity(p.ref)
-    if part is None or not holding.gets_to(ws, actor_id, part.ref, features.side(ws.store, part, ws.player_of(actor_id).spot or "")):
+    if part is None or not holding.gets_to(ws, actor_id, part.ref, features.standing_face(ws.store, part, ws.player_of(actor_id).spot or "")):
         return "that part is out of reach"
     return ""
 
@@ -977,6 +1001,7 @@ def said_put(T, ch) -> str:
 """Stage 4, REHEARSAL ONLY. One continuous playthrough on the scratch build (run/s4): the owner's two lines with a correct ruling
 supplied, the staff a real worn weapon, doors with two sides, and a second character in a scene of their own on the same save.
 The stand-in supplies each ruling; nothing reads the player's intent. Run from the root of run/s4."""
+import os
 import sys
 import types
 sys.path.insert(0, ".")
@@ -987,6 +1012,19 @@ shown = simlib.quiet_console()
 from engine import actor, features, holding, inventory as inv, items, objects, pulse, targets
 from storage.playerstable import FIRST
 from ui import console
+
+MISSED = []                                   # reads of a part with causes that passed no store, recorded by this script only
+_fallback = features._store
+
+
+def _probe(store):
+    if store is None:
+        f = sys._getframe(2)
+        MISSED.append(f"{f.f_code.co_filename.replace(chr(92), '/').split('/')[-1]}:{f.f_lineno}")
+    return _fallback(store)
+
+
+features._store = _probe
 
 SLIDE = "I slide my quarterstaff through the two handles to keep the doors shut."
 LEAN = "I lean my quarterstaff beside the doors."
@@ -1163,12 +1201,201 @@ i1, f1 = item_code(ws, LEAN), code(ws, doors.ref)
 other_act(ws, LEAN, {"sense": "yes", "why": "a staff can lean by a door", "works": "the staff leans beside the doors", "uses": [i1, f1],
                      "changes": [{"target": i1, "becomes": "moved", "to": f1, "label": "beside the doors"}]})
 state()
+
+# ---- 7. the game closed and opened again, with the staff leaning there
+ws = g.reopen(opening=False)
+quiet(ws)
+guest = g.session.scene(g.catalog, g.store.load_player("guest"), out=PAGE)
+quiet(guest)
+say("\n== the game closed and opened again, after the lean")
+state()
+say("   what the second character's list shows, from the cellar:", shown_to(guest, "I take the quarterstaff"))
+
+# ---- 8. the second character walks through and takes it
 play(guest, "action:move", "I go to the doors.", walk(guest, doors))
 say("   the second character now stands at:", (g.store.load_player("guest").spot or "(the open place)").split(":")[-1])
 say("   what the second character's list shows now:", shown_to(guest, "I take the quarterstaff"))
 play(guest, "action:pick_up", "I take the quarterstaff.", take(guest, "quarterstaff", "I take the quarterstaff."))
 state()
-say("\nreads of a part with causes that passed no store (call sites still to change):", sorted(set(features.MISSED)))
+say("\nreads of a part with causes that passed no store (call sites still to change):", sorted(set(MISSED)))
+```
+
+## `s4_3_second_entrance.py`
+
+```python
+"""Stage 4, REHEARSAL ONLY. The owner's sequence: one doorway with a second entrance. The doors are barred from within. A second
+character, outside, comes up to the barred face, finds the crossing fails, cannot take the staff from there, walks round by the
+other entrance, and pulls the staff from the inside. Then the mirror: barred from outside, and the one inside walks round.
+The stand-in supplies each ruling. Run from the root of run/s4."""
+import contextlib
+import os
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+shown = simlib.quiet_console()
+from engine import actor, features, holding, items, pulse, targets
+from storage.playerstable import FIRST
+from ui import console
+
+MISSED = []                                   # reads of a part with causes that passed no store, recorded by this script only
+_fallback = features._store
+
+
+def _probe(store):
+    if store is None:
+        f = sys._getframe(2)
+        MISSED.append(f"{f.f_code.co_filename.replace(chr(92), '/').split('/')[-1]}:{f.f_lineno}")
+    return _fallback(store)
+
+
+features._store = _probe
+
+SLIDE = "I slide my quarterstaff through the two handles to keep the doors shut."
+
+
+class Page(console.Channel):
+    def __init__(self):
+        self.lines = []
+
+    def write(self, text, end=""):
+        if text.strip():
+            self.lines.append(text.strip())
+
+    def emit(self, args, sep, end, flush):
+        self.write(sep.join(str(a) for a in args), end)
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+def bound(scene):
+    stack = contextlib.ExitStack()
+    stack.enter_context(actor.bind(scene.actor))
+    stack.enter_context(scene.store.character_rows(scene.acting))
+    return stack
+
+
+def world(name, first_spot, guest_spot):
+    """Doors, a cellar behind them, and a coal chute that also leads to the cellar. Who stands where is the caller's."""
+    g = simlib.campaign(name, seed=7, location="trading_square")
+    ws, store = g.scene, g.store
+    ws.enter("trading_square")
+    here = ws.player.location
+    ws.narrate = lambda event, text="": None
+    with ws.operation("test", "set the scene"):
+        kind = features.kinds_here(ws.world.places[here])[0]
+        doors = features.register(ws, here, "the doors", kind, "tall oak doors with two iron handles", "known", "authored", depth_=0)
+        chute = features.register(ws, here, "the coal chute", kind, "a hatch in the yard wall, and a slide down", "known", "authored", depth_=0)
+        cellar = features.register(ws, here, "the wine cellar", kind, "a cold cellar behind the doors", "known", "authored", depth_=1,
+                                   links=[doors.ref, chute.ref])
+        store.save_world_state({**pulse.empty_state(ws.minutes), **(store.load_world_state() or {})})
+        c = ws.player.character
+        c.inventory.append(c.equipment.pop("main_hand"))
+        staff = items.make("quarterstaff")
+        c.equipment["main_hand"] = staff
+        spots = {"open": "", "doors": doors.ref, "chute": chute.ref, "cellar": cellar.ref}
+        ws.player.spot = spots[first_spot]
+        store.save_player(ws.player)
+        other = ws.player.model_copy(deep=True)
+        other.character.id, other.character.name, other.spot = "guest", "Lea", spots[guest_spot]
+        other.character.actives, other.party, other.character.companions = [], [], []
+        other.character.equipment, other.character.inventory = {}, []
+        store.save_player(other, "guest")
+    page = Page()
+    guest = g.session.scene(g.catalog, other, out=page)
+    guest.narrate = lambda event, text="": None
+    return types.SimpleNamespace(g=g, ws=ws, store=store, here=here, doors=doors, chute=chute, cellar=cellar, staff=staff, guest=guest, page=page)
+
+
+def step(w, scene, kind, text, fn):
+    del shown[:], w.page.lines[:]
+    with bound(scene), scene.operation(kind, text) as o:
+        fn()
+    page = [t[:150] for k, t in shown] if scene.acting != "guest" else [t[:150] for t in w.page.lines]
+    spot = (w.store.load_player("guest" if scene.acting == "guest" else FIRST).spot or "(the open place)").split(":")[-1]
+    say(f"   [{scene.acting}] {text}  ->  {o.state}; page {page}; now stands at: {spot}")
+
+
+def walk(w, scene, part):
+    step(w, scene, "action:move", f"I go to {part.name}.", lambda: scene.walk_to_part(scene.store.load_entity(part.ref)))
+
+
+def take(w, scene):
+    step(w, scene, "action:pick_up", "I take the quarterstaff.",
+         lambda: scene.on_pick_up(types.SimpleNamespace(item="quarterstaff", count=1), "I take the quarterstaff."))
+
+
+def sees(w, scene):
+    with bound(scene):
+        rows = targets.targets_for(scene, scene.acting, "I take the quarterstaff").rows
+    say(f"   [{scene.acting}] is shown:", [t.line for t in rows if t.kind in ("item", "object") or t.ref == w.doors.ref])
+
+
+def slide(w, scene):
+    with bound(scene):
+        rows = targets.targets_for(scene, scene.acting, SLIDE).rows
+    i = next(t.code for t in rows if t.kind == "item")
+    f = next(t.code for t in rows if t.ref == w.doors.ref)
+    stub.act_ruling = {"sense": "yes", "works": "the doors are held", "uses": [i, f],
+                       "changes": [{"target": f, "becomes": "state", "state": "barred", "held_by": i}]}
+    step(w, scene, "action:other", SLIDE, lambda: scene.on_other(types.SimpleNamespace(kind="other", summary=SLIDE), SLIDE))
+
+
+def facts(w):
+    d = w.store.load_entity(w.doors.ref)
+    e = holding._entry(w.store.load_place(w.here), w.staff.uid)
+    where = "on the ground " + str({k: (v.split(":")[-1] if k == "part" and v else v) for k, v in e.items() if k not in ("item", "minute")}) \
+        if e else ("in the guest's pack" if any(i.uid == w.staff.uid for i in w.store.load_player("guest").character.inventory)
+                   else "in the first character's pack" if any(i.uid == w.staff.uid for i in w.store.load_player(FIRST).character.inventory)
+                   else "worn or gone")
+    say("      the staff:", where, "| the doors' way shut:", bool(features.way_shut(w.store, d, w.store.meta.minutes)),
+        "| causes:", [(c["state"], c["face"]) for c in features.causes(d)])
+
+
+say("######## S1. Barred from within. The first character stands in the cellar; the second stands in the open place, outside.")
+w = world("s4_second_entrance_1", "cellar", "open")
+slide(w, w.ws)
+facts(w)
+sees(w, w.guest)
+walk(w, w.guest, w.doors)
+take(w, w.guest)
+walk(w, w.guest, w.cellar)
+take(w, w.guest)
+sees(w, w.guest)
+walk(w, w.guest, w.chute)
+take(w, w.guest)
+walk(w, w.guest, w.cellar)
+sees(w, w.guest)
+take(w, w.guest)
+facts(w)
+walk(w, w.guest, w.doors)
+
+say("\n######## S2. The same, but the second character says 'I go to the wine cellar' from the open place, never trying the doors.")
+w = world("s4_second_entrance_2", "cellar", "open")
+slide(w, w.ws)
+take(w, w.guest)
+walk(w, w.guest, w.cellar)
+take(w, w.guest)
+facts(w)
+
+say("\n######## S3. The mirror: barred from outside. The first character stands at the doors; the second stands in the cellar, inside.")
+w = world("s4_second_entrance_3", "doors", "cellar")
+slide(w, w.ws)
+facts(w)
+sees(w, w.guest)
+walk(w, w.guest, w.doors)
+take(w, w.guest)
+walk(w, w.guest, w.chute)
+take(w, w.guest)
+walk(w, w.guest, w.doors)
+sees(w, w.guest)
+take(w, w.guest)
+facts(w)
+say("\nreads of a part with causes that passed no store:", sorted(set(MISSED)))
 ```
 
 ## `s4_2_edges.py`
@@ -1178,6 +1405,7 @@ say("\nreads of a part with causes that passed no store (call sites still to cha
 partial and a failed roll, a part out of reach, a bar set from the far side, two things keeping one state, a dead record and the same
 staff leaned again, a staff moved without being lifted, a full pack, age and the cap, the lantern, a rollback, a thing broken where it
 lies, and a bare ruling. The stand-in supplies each ruling. Run from the root of run/s4."""
+import os
 import sys
 import types
 sys.path.insert(0, ".")
@@ -1187,6 +1415,19 @@ simlib.install(stub)
 shown = simlib.quiet_console()
 from engine import actor, checks, features, holding, inventory as inv, items, objects, pulse, targets
 from storage.playerstable import FIRST
+
+MISSED = []                                   # reads of a part with causes that passed no store, recorded by this script only
+_fallback = features._store
+
+
+def _probe(store):
+    if store is None:
+        f = sys._getframe(2)
+        MISSED.append(f"{f.f_code.co_filename.replace(chr(92), '/').split('/')[-1]}:{f.f_lineno}")
+    return _fallback(store)
+
+
+features._store = _probe
 
 told, DEGREE, N = [], ["success"], [0]
 checks.roll = lambda odds, rng=None, c=None: (DEGREE[0], 1)
@@ -1483,5 +1724,5 @@ w.act("I pile the crates against the doors.", {"sense": "yes", "works": "blocked
 w.walk(w.cellar)
 say("   the first character now stands at:", (w.store.load_player(FIRST).spot or "(the open place)").split(":")[-1], "| the doors:", w.part())
 
-say("\nreads of a part with causes that passed no store (call sites still to change):", sorted(set(features.MISSED)))
+say("\nreads of a part with causes that passed no store (call sites still to change):", sorted(set(MISSED)))
 ```
