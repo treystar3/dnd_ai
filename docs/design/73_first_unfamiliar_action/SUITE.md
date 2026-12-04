@@ -114,3 +114,34 @@ this is the first time the whole suite has run on it. By the first failing line 
 - What the recordings would say once made again.
 - That no other test would move if the three builds were built one at a time, or on the branch itself and not on
   a copy that already holds B1 to B5.
+
+## Later the same day: the fourth round, and stage 4a alone `[suite]`
+
+More runs of the whole suite, each on a fresh copy, with the stand-in model, and with assertions and recordings
+kept as they are. They are the runs doc 72 (`72_engine_plan.md`) cites. The suite was run again after each change
+to the scratch code, and the numbers did not move.
+
+| Run | On | Passed |
+|---|---|---|
+| The whole suite | Stage 4 whole, after the fourth round of the rehearsal: the rules of doc 72, sections 8 and 9 | 925 of 948 |
+| The whole suite | Stage 4a alone: doc 72, section 8 | 930 of 948 |
+| Both again | After: a thing dropped with no part named lies where the character stands | 930 and 925 |
+| Both again | After: the pick-up binds through `bind`, and "it" is handed on | 930 and 925 |
+| Both again | After: a thing lying broken is seen and taken, and keeps nothing | 930 and 925 |
+| Stage 4a alone | After: the act's own move of a lying thing ends what it kept (the build as doc 72 specifies it) | 930 of 948 |
+
+**Stage 4 whole: five tests fail there and not on the build of B1 to B5.** `improv_outcome_c201` passes now: the
+engine refuses a placing whose part the typed line does not name (doc 72, 9.2, C2), which is what the test's case
+"wrong_place" asks. The five that are left are cause 2 above: the act's model is asked in other words
+(`road_offer_c210`, `budget_cached_538`, `narrow_reads_641`, `stand_in_518`, `think_ab_533`).
+
+**Stage 4a alone: the same eighteen fail as on the build of B1 to B5, and no other.** Stage 4a changes no contract,
+no grammar and no list of changes in any request to a model, and nothing in play calls its placing. So the five
+tests of cause 2 pass there. That is the line between the two milestones: everything that makes those five fail
+is stage 4b's.
+
+**What above is of the third draft and no longer holds.** The numbers 923 and 924, and "six". Row 1 of "Each
+meaningful difference" is closed by the check of names. Row 6's rule is gone: a part shut in itself is left as
+today (run E17 of `RUN.md`). Row 4 now reads: a thing on the other side of a way that a thing keeps shut is
+neither seen nor taken; where nothing is shut, the whole place, as before. The section numbers "5.x" are those of
+doc 73's third draft; doc 72's sections 8 and 9 replace them.

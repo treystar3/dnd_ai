@@ -1,5 +1,9 @@
 # 72a. Build B1: one way to reduce a word, one list, one resolver
 
+**Evidence now, not the governing text (2026-12-03).** Doc 72, section 4.2, holds build B1 with every amendment
+applied, and governs. This document and its `CHECKS.md` are kept as the record of how B1 was specified and checked.
+
+
 **What this is.** The first build of the engine plan (doc 72), cut out to stand by itself so that it can be checked
 and frozen while the rest of the plan still moves. Where it differs from doc 72, section 3.2, this stands.
 

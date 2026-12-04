@@ -1,5 +1,10 @@
 # 72b. Builds B2 to B5, amended: what passes between them
 
+**Evidence now, not the governing text (2026-12-03).** Doc 72, sections 4.3 to 4.6, hold builds B2 to B5 with every
+amendment applied, and govern. This document, its `CHECKS.md` and its `RUN.md` are kept as the record of how they
+were specified, checked and run.
+
+
 **What this is.** The one amendment the builder review of 2026-12-03 asked for
 (`docs/reviews/2026-12-03_engine_plan_72_72a_builder_review.md`, in the main checkout). It replaces sections 3.3 to
 3.7 of doc 72: builds B2, B3, B4 and B5. Where it differs from doc 72, this stands. Build B1 is doc 72a with its

@@ -1,5 +1,12 @@
 # 73. Stage 4: the first unfamiliar action. A staff through the doors' handles
 
+**Replaced (2026-12-03).** Doc 72, sections 8 (stage 4a) and 9 (stage 4b), govern. Three rules of this draft are
+superseded there: its rule for reach (5.2 here; doc 72, 8.3), its two forms of a kept state made one (5.6 here;
+doc 72, 8.2: only `held_by` makes a cause), and every shut part stopping the way behind it (5.2 here; doc 72, 8.3:
+a part shut in itself is left as today). The files in this document's folder, `RUN.md`, `RUN_CODE.md` and
+`SUITE.md`, were written again for doc 72 and are current.
+
+
 **What this is.** The design of stage 4 of the engine plan (doc 72, section 7.1) for the case the owner gave on
 2026-12-03: what the engine does when a correct ruling says a staff is slid through a door's handles, and when it
 says the staff is leaned beside the doors. This is the third draft. The first is commit `f7ddc66`, the second

@@ -1,5 +1,9 @@
 # 72c. The build sheet for B1 to B5
 
+**Replaced (2026-12-03).** Doc 72, section 4, is the one place a builder reads builds B1 to B5. This sheet is kept
+as the record of the earlier gathering.
+
+
 **What this is.** One current hand-off for a builder. The follow-up builder review of 2026-12-03 asked for it ("give
 the newcomer one current handoff"). Docs 72a and 72b are frozen, and what was learned after each freeze stands
 beside them as numbered amendments: eighteen for doc 72a and fifty-two for doc 72b. That is too many to apply from
