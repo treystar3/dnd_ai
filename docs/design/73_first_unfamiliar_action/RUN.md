@@ -13,13 +13,13 @@ down.
 of B1 to B5 (the one `72b_b2_to_b5_amended/RUN.md` describes: the trial branch's code with builds B1 to B5 typed
 in). No game code differs between that commit and the branch as it stands: only documents changed.
 
-- **Stage 4 whole** (`apply_s4.py`): 56 exact replacements and one more that matches twice, the mover written again, and three
-  blocks of new source (179, 341 and 126 lines). The act's own path is let through to the
+- **Stage 4 whole** (`apply_s4.py`): 61 exact replacements and one more that matches twice, the mover written again, and three
+  blocks of new source (179, 355 and 127 lines). The act's own path is let through to the
   placing here, so that a ruling given by the stand-in is carried out.
-- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 37 and one. It leaves out
+- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 42 and one. It leaves out
   everything that changes a request to a model or lets a ruling reach the placing: the contract's field, the
   grammar, the kind `item`, gear in the act's list, the act's checks and its applying. Its `engine/placing.py` is
-  `placing_4a.py` (38 lines): `Placing` and `place`, with no caller in play.
+  `placing_4a.py` (39 lines): `Placing` and `place`, with no caller in play.
 
 `RUN_CODE.md` has all of it.
 
@@ -35,7 +35,7 @@ the same builds: `SUITE.md`.
 | `s4_2_edges.py` | Stage 4 whole | Twenty cases, each in a fresh campaign. The script numbers them as it prints | E1 to E20 |
 | `s4_3_second_entrance.py` | Stage 4 whole | One doorway with a second way in, three ways | S1 to S3 |
 | `s4_4_cases.py` | Stage 4 whole | A: the plaque and the wrong part. B: the crate and the lamp. C1: the open map doors, cellar, corridor. C2: the same with a coal chute, barred from within. D: the narrator's request for a second character who only looks, on each side, after a close and an open | A, B, C1, C2, D |
-| `s4a_1_supplied.py` | Stage 4a alone | The ruling supplied as a `Placing`. Part 1: the slide, a close and an open, the second character. Part 2: a typed act against the kept bar, the pick-up, the lean, and a typed slide line in this build. Part 3: the second way in. Part 4: placings that must fail. Part 5: the narrator's request, recorded. Part 6: a thing dropped the ordinary way inside a barred cellar. Part 7: "it" handed on to the pick-up. Part 8: a thing that keeps a bar is broken, mended and picked up. Part 9: an act of today's kind moves a thing that keeps a bar. Part 10: a lantern keeps a dark tunnel lit, a ruling says dark, the lantern is taken. Part 11: doors barred by two things and blocked in themselves. Last line: a scan for callers of `placing.place` | s4a_1, parts 1 to 11 |
+| `s4a_1_supplied.py` | Stage 4a alone | The ruling supplied as a `Placing`. Part 1: the slide, a close and an open, the second character. Part 2: a typed act against the kept bar, the pick-up, the lean, and a typed slide line in this build. Part 3: the second way in. Part 4: placings that must fail. Part 5: the narrator's request, recorded. Part 6: a thing dropped the ordinary way inside a barred cellar. Part 7: "it" handed on to the pick-up. Part 8: a thing that keeps a bar is broken, mended and picked up. Part 9: an act of today's kind moves a thing that keeps a bar. Part 10: a lantern keeps a dark tunnel lit, a ruling says dark, the lantern is taken. Part 11: doors barred by two things and blocked in themselves. Part 12: behind barred doors, a full pack leaves a find on the ground. Part 13: the staff that already bars the doors is slid again. Last line: a scan for callers of `placing.place` | s4a_1, parts 1 to 13 |
 
 In the three earlier scripts, any read of a part with causes that passes no store is recorded. There was none.
 
@@ -77,7 +77,15 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    hide it, or that a word which only undoes would have to undo (`s4a_1`, part 10). A stopped walk brought the
    walker up to doors that were also blocked in themselves; it no longer does (part 11). And two bars seen from
    behind were told twice; the same ending is now said once (part 11).
-12. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
+12. **What other code leaves on the ground.** A survey of every existing code path (doc 72, 8.14) showed three
+   that leave an item on the ground for a character without the mover: what a full pack leaves, what a purchase
+   could not hold, and a find at a road stop. With no position such a thing lay outside every barred way. Each
+   now passes where the character stands (`s4a_1`, part 12). The same survey showed that reading a part's states
+   with no store can fail outside a bound actor; the two callers in play now pass the store. And it pointed at
+   a part saved from a copy read too early: `place` read the part before the move and attached the cause to that
+   copy, so a staff slid again where it already barred wrote the dead record back. `place` now reads the part
+   again after the move (`s4a_1`, part 13).
+13. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
    owner (the row for a stopped walk names the walker); the second character's steps not entered as the game
    enters them (a fault of the script).
 
@@ -448,6 +456,33 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    page: [('note', 'The way to the doors is blocked; it should be passable again in about 24 hours.')]
    rows: [{'kind': 'closed', 'of': 'player'}]
    now stands at: wine_cellar
+################ PART 12: behind barred doors, a full pack leaves a find on the ground: it lies with the one it was left for
+   place() returned rows: [('left', 'set_down'), ('changed', 'barred')]
+== [player] I slide my quarterstaff through the two handles to keep the doors shut.
+   operation: committed | failure: -
+   page: [('ledger', 'Left at the doors: ash quarterstaff.'), ('ledger', 'Barred: the doors. The ash quarterstaff keeps it so.')]
+   rows: [{'kind': 'left', 'of': 'player', 'cause': 'set_down', 'shown': 'Left at the doors: ash quarterstaff.'}, {'kind': 'changed', 'of': 'player', 'to': 'barred', 'shown': 'Barred: the doors. The ash quarterstaff keeps it so.'}]
+== [guest] [the second character, in the cellar, is handed a torch the pack cannot hold]
+   operation: committed | failure: -
+   page: ['[No room in your pack, so you leave torch on the ground here.]']
+   rows: [{'kind': 'left'}]
+   the ground, raw: [{'minute': 600, 'part': 'doors', 'face': 'near', 'placed': 1, 'holds_until': 0, 'item': 'ash quarterstaff'}, {'minute': 600, 'part': 'wine_cellar', 'face': 'near', 'item': 'torch'}]
+   the second character (in the cellar) is shown on the ground: ['torch (at the wine cellar)']
+   the first character (outside) is shown on the ground: ['ash quarterstaff (at the doors)']
+################ PART 13: the staff already bars the doors, and the same placing is made again without lifting it
+   place() returned rows: [('left', 'set_down'), ('changed', 'barred')]
+== [player] I slide my quarterstaff through the two handles to keep the doors shut.
+   operation: committed | failure: -
+   page: [('ledger', 'Left at the doors: ash quarterstaff.'), ('ledger', 'Barred: the doors. The ash quarterstaff keeps it so.')]
+   rows: [{'kind': 'left', 'of': 'player', 'cause': 'set_down', 'shown': 'Left at the doors: ash quarterstaff.'}, {'kind': 'changed', 'of': 'player', 'to': 'barred', 'shown': 'Barred: the doors. The ash quarterstaff keeps it so.'}]
+   place() returned rows: [('left', 'put'), ('changed', 'freed'), ('changed', 'barred')]
+== [player] I push the quarterstaff further through the handles.
+   operation: committed | failure: -
+   page: [('ledger', 'Now at the doors: ash quarterstaff.'), ('ledger', 'No longer barred: the doors.'), ('ledger', 'Barred: the doors. The ash quarterstaff keeps it so.')]
+   rows: [{'kind': 'left', 'of': 'player', 'cause': 'put', 'shown': 'Now at the doors: ash quarterstaff.'}, {'kind': 'changed', 'of': 'player', 'to': 'freed', 'shown': 'No longer barred: the doors.'}, {'kind': 'changed', 'of': 'player', 'to': 'barred', 'shown': 'Barred: the doors. The ash quarterstaff keeps it so.'}]
+   the doors' record: [('2', 'barred', 'placed', 2, 'stands')] | way shut: True
+   the staff: on the ground: {'minute': 600, 'part': 'doors', 'face': 'near', 'placed': 2, 'holds_until': 0}
+   the doors: causes [('barred', 'ash quarterstaff', 'face near', 'placed', 2)] | plain {} | now {'barred': 0} | way shut: True
 calls of placing.place outside engine/placing.py, in the game's own folders: []
 ```
 

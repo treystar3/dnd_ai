@@ -67,7 +67,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Ready | D1 |
 | **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind four times. Each read found a fault of design, since mended and run; the last read's corrections have been read by nobody (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24. D16 is left open by the owner and holds nothing |
-| **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, and nothing was measured with a model | D25 to D27, and a window on the owner's card |
+| **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about fifteen existing code paths would ignore a bar (8.14) | D25 to D27, D38 to D40, and a window on the owner's card |
 | **Stage 0** the 50 switched-off features come out | 6.3 | The procedure is ready. Each removal's list of lines is made by search when it is built | D36, and the owner's word to start it |
 | **Stage 1** the safety net | Section 7, one line | **Not designed** | A design |
 | `store` and `retrieve` moved | 5.3 | Their particulars are listed. Each needs a touch list made first | D31 |
@@ -136,6 +136,8 @@ which is background for the tool B6 (its pseudocode in 5.2 already names them).
 | `73_first_unfamiliar_action.md` | Stage 4a's earlier drafts. Sections 8 and 9 of this document replace it. Three of its rules are superseded: its rule for reach, its "two forms made one", and its rule that every shut part stops the way behind it |
 | `73_first_unfamiliar_action/RUN.md`, `RUN_CODE.md`, `SUITE.md` | Stage 4's scratch runs: scripts, output, the code as it ran, and the suite on it |
 | `72_engine_plan/ACTS_TODAY.md`, `SUITE.md`, `KINDS.md` | What today's game does with the stage 4 cases; the trial branch's own suite; the count of handlers |
+| `72_engine_plan/BLIND_READ.md` | The four blind reads of this document, and what was done with each finding |
+| `72_engine_plan/PATHS_PARTS.md`, `PATHS_THINGS.md`, `PATHS_STANDING.md` | The three surveys behind 8.14: every existing code path that touches a part's states, a thing lying in a place, or where a character stands |
 
 ---
 
@@ -2054,7 +2056,12 @@ has one shape for both, and `lasts` says which kind it is; stage 6 brings trial 
 ### 8.3 Two sides: where a walk goes, and what a character is with
 
 A part's **far side** is the parts it links to that lie deeper. Its **inside** is those parts and the ones beyond
-them. A character with no spot stands in **the open place**.
+them. A character with no spot stands in **the open place**. In play that happens only in a place that has no
+parts: where a place has parts, arrival puts a character at its entry part, and only a walk or the Chalk Door
+gift moves them on (8.14).
+So in a place with parts the open place is where things with no recorded part lie, and it is outside every way a
+thing keeps shut. The rows below for a character standing in the open place come from tests that emptied the spot
+by hand; they show what the rule gives, not a place a player stands.
 
 ```
 # engine/features.py  (NEW)
@@ -2217,8 +2224,9 @@ live(store, e, minute)          [(state, until, none) for each plain state]
 effective(store, e, minute)     live, less each plain state that a standing cause's state `undoes`    # lit masks dark
 now_of(e, minute, store=none)   with no causes on the part: plain_now. Else {state: until} of effective, where an
                                 until of 0 wins and otherwise the latest. A part with causes is read through the
-                                store; when none is passed, the current actor's own is used
-                                (actor.current().clock._store), so a caller that passes none does not fail
+                                store. When none is passed, the current actor's own is used
+                                (actor.current().clock._store): that works inside a bound actor and raises outside
+                                one, so every caller in the game passes the store (8.11)
 way_shut(store, e, minute)      the standing causes of effective whose state has `shuts`: they shut the way across
                                 the part, not the part itself
 
@@ -2323,6 +2331,29 @@ a barred cellar was recorded in the open place, outside the doors; the first run
 the one who dropped it is shown "torch (at the wine cellar)" and takes it back, and a character outside is
 refused ("Nothing of that kind is within your reach here.") `[run: s4a_1, part 6]`. A thing set down before
 stage 4a has no position and counts as lying in the open place.
+
+**The same holds for a thing left on the ground for a character by code that is not the mover** `[run: s4a_1,
+part 12]`. Three ordinary paths do that today (8.14): what a full pack leaves (`to_pack`,
+`scenes/inventory_actions.py`), what a purchase could not hold (`engine/purchase_writes.py`), and a find at a
+road stop (`scenes/road_actions.py`). Each passes a position to `leave_on_ground`:
+
+```
+# engine/holding.py  (NEW). They read only, and draw no number: a thing left this way keeps no state.
+spot_pos(store, player) -> {part, face}
+    if player.spot is a part of the place player.location, neither "unseen" nor "gone":
+        return {part: player.spot, face: standing_face(store, <that part>, player.spot)}      # "near"
+    return {part: "", face: ""}
+where(ws, actor_id) = spot_pos(ws.store, ws.player_of(actor_id))
+
+# the three callers: one argument more, and nothing else changes in them
+to_pack:            inv.leave_on_ground(state, leftover, self.minutes, holding.where(self, self.acting))
+the road stop:      inv.leave_on_ground(state, prize, self.minutes, holding.where(self, self.acting))
+purchase_writes:    inventory.leave_on_ground(at, overflow, self.minute, holding.spot_pos(store, buyer))
+```
+
+A loot event of the world (`engine/pulse.py`) has no character, and its drop is left with no position: the open
+place. A loose thing a ruling makes (`objects.make` from `engine/ruling.py`) is given the part the character
+stands at and no face or placing, which reads as the near face.
 
 The three pairs added, as rows of 4.4's table of what a pair promises:
 
@@ -2567,6 +2598,7 @@ place(ws, actor_id, p: Placing) -> list of rows          # inside the acting cha
     credit = tr.credits[0]
     pos = position(store, credit.store, credit.place, credit.id)
     if pos is none or pos.part != p.part: return rows
+    part = the entity p.part, read again        # the move may have taken a cause off this very part (8.14)
     cause, row = holding.sustain(ws, actor_id, part, p.keeps, credit, text=p.text)
     return rows + [row]
 
@@ -2748,15 +2780,18 @@ to agree with a part's name. Today's line for an act does not manage that: "The 
 | `engine/act.py` | Three calls of `released`, and the act's own move of a lying thing also clearing its face, placing and `holds_until`; nothing else (8.6) |
 | `engine/targets.py` | A part's kept states by side; where a loose thing lies, in its words and in its state signature; `now_of` given the store |
 | `scenes/part_actions.py` | `walk_to_part` reads `route`; the `closed` row names its walker |
-| `scenes/inventory_actions.py`, `scenes/world.py` | `on_pick_up` on the mover; `ground_here` and the new `ground_lines`; the two requests that list the ground call it |
+| `scenes/inventory_actions.py`, `scenes/world.py` | `on_pick_up` on the mover; `ground_here` and the new `ground_lines`; the two requests that list the ground call it; `to_pack` passes where the character stands for what did not fit (8.5) |
+| `scenes/road_actions.py`, `engine/purchase_writes.py` | One argument each: the position of what is left on the ground for a character (8.5) |
+| `engine/battlefield_builder.py`, `engine/road_rescue.py` | One argument each: the store, to `now_of` |
 | `data/rules/features.yaml`, `data/rules/moves.yaml` | As in 8.2. The data key moves, so the recordings and fight fixtures are re-stamped last |
 
 Not touched in 4a: `llm/contracts.py`, the act's grammar and checks, `data/rules/changes.yaml`. Those are 4b (9.1).
 
-**Callers the runs did not reach, which should pass the store to `now_of` `[read]`:** `engine/battlefield_builder.py`
-(its call near line 127), `engine/road_rescue.py` (near line 107), and two tools (`tools/action_inference.py`,
-`tools/approaches.py`). Without it they do not fail: `now_of` falls back to the current actor's store (8.4). The
-project's tests call it without the store in eleven places, which is right for a part with no causes.
+**Who passes the store to `now_of` `[read; the two edits ran in the suite]`.** In the game: `features.lines`,
+`targets_for`, `released`, and the two callers that passed none before, `engine/battlefield_builder.py` (near line
+127) and `engine/road_rescue.py` (near line 107). Two tools still pass none (`tools/action_inference.py`,
+`tools/approaches.py`) and are changed with the build. The project's tests call it without the store in eleven
+places, which is right for a part with no causes.
 
 **Tree-wide tests a builder must run for 4a:** `owned_state_633` (a module keeps no state written after import;
 the rehearsal first failed it), `acting_character_630`, `act_595`, `act_grammar_606`, `objects_592`,
@@ -2779,9 +2814,10 @@ lists a model is sent of what lies in the place.
 | P7 | A loose thing whose name is a coin word ("a silver coin") cannot be taken: the coin refusal comes first | It is taken, as a thing | 8.7: a thing found is taken before the coin test | D22 |
 | P8 | A loose good that does not fit the pack is turned into a pack item and then left on the ground as an item | It stays a loose thing | 4.4, the lying to pack pair | D22 |
 | P9 | The `gained` and `carried` rows have no `of`; a `gained` row has no `lots` | They have `of`; `gained` has `lots` and `quantities` | 4.4 | None: a record's shape |
-| P10 | A thing set down while the character stands at a part, or a loose thing an act put at a part: the lists a model is sent do not say where it lies, and a loose thing picked up still points at the part it lay at | The lists a model is sent of what lies in the place say where it lies: the narrator's and the reader's ("torch (at the wine cellar)"), and the list of things an act may name ("at the wine cellar" among a loose thing's words). Picking a thing up clears where it lay | 8.5, 8.9 | D21 |
+| P10 | A thing set down while the character stands at a part, or left there for them (what a full pack leaves, what a purchase could not hold, a find at a road stop), or a loose thing an act put at a part: the lists a model is sent do not say where it lies, and a loose thing picked up still points at the part it lay at | The lists a model is sent of what lies in the place say where it lies: the narrator's and the reader's ("torch (at the wine cellar)"), and the list of things an act may name ("at the wine cellar" among a loose thing's words). Picking a thing up clears where it lay | 8.5, 8.9 | D21 |
 | P11 | "I drop the torch, then pick it up": the second step names nothing, and the handler narrates the taking of a bit of scenery; the torch stays on the ground | The torch just set down is taken back: "Now in the pack: torch." | 4.5, the rule for "it"; 8.7 | D10 |
 | P12 | A pick-up from the ground where only part fits, or nothing: the narrator is still asked for a passage of the whole being picked up ("The player picks up torch x5."), beside the note | Part fits: the passage names what went in ("torch x2"). Nothing fits: no passage is asked, and the page is the note alone | 8.7 | D22 |
+| P13 | A loose thing tagged as cover gives its part cover in a fight only when a ruling made it there | It also does when it was set down there, since every thing set down now records its part. Whether any thing that can be carried has that tag was not checked | 8.5; `engine/battlefield_builder.py` | D22 |
 
 Row P10 is the only fact 4a adds to what a model is sent: the lists of what lies in the place say where. No
 contract, grammar or instruction changes. Four rows change when a model is asked, or with what words: P7 and P11
@@ -2828,8 +2864,10 @@ and the open; W9 the second character walks through and takes the staff.
 | A doorway with a second way in, barred from within | The second table of 8.3, walked by the second character step by step | s4a_1 part 3; s4_3 S1 to S3; s4_4 C2 |
 | Everything open, a pick-up from the corridor | It is taken (under the rule proposed for D15) | s4_4 C1 |
 | The placings that must fail | The table of 8.8 | s4a_1 part 4 |
+| The staff already bars the doors, and the same placing is made again without lifting it | "Now at the doors: ash quarterstaff." "No longer barred: the doors." "Barred: the doors. The ash quarterstaff keeps it so."; the doors' record holds one cause, the new one | s4a_1 part 13 |
 | The doors barred from outside; a character in the cellar drops a torch the ordinary way | The torch lies at the cellar, near face. They are shown "torch (at the wine cellar)" and take it back; the character outside is shown only the staff and is refused the torch | s4a_1 part 6 |
 | A character with no spot drops a thing | It lies in the open place: no part, no face | s4a_1 part 6 |
+| Behind barred doors, a character with a full pack is handed a torch (`to_pack`) | Today's note "No room in your pack, so you leave torch on the ground here."; the torch lies at the cellar, near face, with no placing; they are shown "torch (at the wine cellar)" and the character outside is not | s4a_1 part 12 |
 | "I drop two torches, then pick it up" | "Left here: torch x2. ..." then "Now in the pack: torch x2."; the pack holds four again | s4a_1 part 7 |
 | "I drop a torch, look at the doors, then pick it up" | Nothing is handed on past the step between; the torch stays on the ground | s4a_1 part 7 |
 | A typed slide line in play | Today's behaviour, unchanged: the doors plainly barred for good, the staff still worn | s4a_1 part 2 |
@@ -2859,7 +2897,10 @@ and the open; W9 the second character walks through and takes the staff.
 pass, and the 18 that fail are the same 18 that fail on the scratch build of B1 to B5. So 4a breaks no test
 that B1 to B5 had not already. One limit: the tests that replay a kept recording fail on both builds, at the
 data key or at a page where B2 and B5 put a receipt, so what the recordings show row by row after a re-stamp
-is not known from this run..
+is not known from this run. The suite was run again after each change to the scratch code, eight times in
+all, and gave the same 18 each time but once: in one run a nineteenth file failed, `town_memory_484`, on a
+comparison of two timings. Run alone on the same copy it passed three times, and it passed in the full run
+after..
 
 **The form of these tests.** In 4a the act cannot reach the placing, so each row above is written as a test that
 calls `place`. Only the rows marked `s4a_1` ran in that form. The rows marked only E or W ran through the act's
@@ -2879,6 +2920,112 @@ startup check of the new data (8.2); a thing ageing after its state ran out (8.6
 the pick-up with the pilot on (8.7); a thing whose recorded part is gone (8.3: it counts as lying in the open
 place); a part collapsing while a thing keeps it lit, and a blockage cleared beside a kept bar (8.4). Not traced:
 whether the passage an act asks for on its own turn already lists a thing at the part the act just moved it to.
+
+### 8.14 Every existing code path, checked against these rules
+
+**Why this table.** Four blind reads each found a fault of one shape: an existing code path meets a kept state, or
+a thing's place, and this section had not said what happens. Reading by scenario finds such paths one at a time.
+So the branch's own code was surveyed for all of them at once, read only: every path that reads or writes a
+part's states (51 rows), every path that lists, moves, changes, makes or removes a thing lying in a place (78), and
+every path that changes or reads where a character stands (58). The three surveys, with file and line for each
+row, are `72_engine_plan/PATHS_PARTS.md`, `PATHS_THINGS.md` and `PATHS_STANDING.md`. Sections 8.1 to 8.13 had
+named about 60 of the 187 rows. The judgment of each row against the rules is the author's `[mine]`; the surveys'
+own analysis is a reading of code, and nothing in it was run but what is marked `[run]`.
+
+**Four facts of today's code that the judgment leans on `[read: PATHS_STANDING.md, facts F1 to F11]`.**
+
+- Only two functions write where a character stands inside a place: `arrive_parts` (on entering a place) and
+  `reach_part` (called by `walk_to_part` and by the chalk door). Arrival puts a character at the place's entry
+  part, which lies at depth 0, so nobody arrives behind a way a thing keeps shut.
+- **In a place that has parts, a character who has entered it always stands at a part.** A character with no spot
+  stands in a place that has no parts. So "the open place" of 8.3 is where things with no recorded part lie; the
+  rows of 8.3 for a character standing there came from tests that emptied the spot by hand. (One writer,
+  `stand_on_map`, changes a location and leaves the spot as it was; such a spot is no part of the new place and
+  reads as the open place.)
+- People and companions have no spot. A companion can have a station, written in one place only, the chalk door.
+- No player or person acts on a thing outside the player's own turn: nothing picks up, moves, breaks or opens
+  anything then. The world itself does two things: its loot events leave an item at a place, and things fade.
+  No code makes a part "gone".
+
+**Fixed in stage 4a by this check, typed into the scratch copy and run.**
+
+| What the survey found | What 4a now does | Where | Run |
+|---|---|---|---|
+| Three ordinary paths leave an item on the ground for a character without going through the mover: what a full pack leaves (`to_pack`, about thirty callers), what a purchase could not hold (`engine/purchase_writes.py`), and a find at a road stop (`scenes/road_actions.py`). With no position such a thing counted as lying in the open place, so a character inside a barred way could not see what their own pack had just left | Each passes the position of where that character stands. A loot event of the world has no character, and its drop lies in the open place | 8.5 | s4a_1 part 12 |
+| `now_of` with no store fell back to the current actor's store, and the text said it could not fail. It raises when no actor is bound | The two callers in play that passed no store pass it: `engine/battlefield_builder.py` and `engine/road_rescue.py` | 8.4, 8.11 | The suite |
+| A part is saved whole, from whatever copy the code holds. `place` read the part, then moved the thing, then attached the cause to its first copy. If the move itself took a cause off that same part (a staff that already bars the doors is slid again), the first copy wrote the dead record back | `place` reads the part again after the move and before it attaches the cause. The rule for every writer: read a part afresh after any call that may have changed it (the mover, `released`) | 8.8 | s4a_1 part 13 |
+
+**Rows that need nothing.** The rule already gives the right answer, or the path does not meet a kept state.
+
+| Path | Why nothing is needed |
+|---|---|
+| `arrive_parts`; waking in the place one died in; loading a save | Entry parts are at depth 0; a spot that is kept is where the character already stood |
+| `stand_on_map`, the one writer of a location that leaves the spot alone | A spot that is no part of this place counts as the open place (8.3) |
+| `search_part`, hazards, signs, inspection of the part stood at | They act on the part the character stands at. A bar shuts the way across a part, not the part |
+| `features.register`, `ensure`, `grow`, `adopt`: making parts | A new part has a new ref; no cause is copied or overwritten |
+| Backups, migrations and copies of a save | The whole database is copied: a cause and its thing travel together |
+| A part's "lit", "dark", "fouled" and "marked" | None of them shuts a way or changes what a character may do. They are told, and a later change may undo them |
+| The other writers that save a part from a copy read earlier in the same handler (`features.change`, `reach_part`, a hazard met, a search, an inspection) | Each reads the part and saves it within one step in which no placing is made and no thing is moved. In an act, `apply` reads the part again for each change |
+| A fight, a flight from one, being knocked out | They write no position. Fighters stand in zones, not parts (but see the next table for how the zones are built) |
+| A road stop taken away with what lies in it | Its ground entries, its things and any cause on its parts are left behind in the save, and its id is never read again |
+| A thing removed without `released` by a path the pick-up no longer uses (`inv.pick_up` and `take_object` on the trial path, a faded thing) | The cause stops at once, because `stands` reads where the thing is. Only the line that says so is missing, and the record is left dead |
+| The list of the parts of a place, sent to every character | Knowing that a part exists is not crossing to it |
+
+**Rows to settle before stage 4b. None can be reached in play during 4a,** because nothing in play makes a kept
+state until 4b. Once a player can bar a door, each of these would ignore the bar. They are part of what 4b needs
+(9.5), beside the model's reading. The rule proposed for all of them is the one 4a already uses, asked in two
+forms: **whatever moves someone to a part asks `route`; whatever lists, hands over or uses a thing asks
+`gets_to`** `[proposed; not run]`.
+
+| Path, as it is today (it runs for every player unless said) | What it would do at doors a thing keeps barred | Proposed |
+|---|---|---|
+| `party_post` (`scenes/party_actions.py`): "I post my companion at the cellar" | Accepts a post at a part behind the bar | Refuse a post the character could not walk to: `route` |
+| `battlefield_builder.for_opening`: a fight's zones are chained along the parts' links; a thing tagged "cover" at a part gives the part cover | Zones run across the bar to an ally posted behind it; cover is counted from the far side | Chain zones only along ways no thing keeps shut; count cover only for a thing the character is with. With the store passed, a kept bar already makes its part "narrow" |
+| `go_deeper` | Grows a new part behind the bar, then the walk to it is refused | Ask `route` to the part before growing beyond it |
+| `quarry_flight`: a fleeing creature's next part; the hunter's bearing words | The creature flees across the bar; the bearing says "toward the cellar" | The flight picks only a part `route` allows. The bearing is left: it is a direction, not a walk |
+| `maybe_encounter`, `watch_group` | Time passes, or a roll is made, and then the walk is refused | Ask `route` before the time and the roll |
+| The act's own move of a lying thing (`engine/act.py`) | Moves a thing to any known part, across the bar too | Replaced in 4b by the check of 9.1, which asks `gets_to` of the part |
+| `kit_held`, `_to_make` (`engine/act.py`): is a tool "to hand" for an act | A tool lying across the bar counts as to hand | Read through `within_reach` |
+| The place's `marks`: the words of a thing a ruling made are kept on the place and sent to every narrator request whole | A marked thing put behind the bar is still told to a character outside | The placing unmarks the thing it puts somewhere, so that the list filtered by side tells it |
+| `work_actions` (harvest or pick up), `ordinary_inspection_subject` | They read every thing in the place | Read through `ground_here` and `within_reach` |
+| `material_declaration`: a condition "if the doors are reachable". Not for every player: it is reached only under trial flags that ship off (`DND_INVESTIGATION_EVIDENCE` among them) | True for a part behind the bar | Ask `route` as well as `open_now`, if the trial is kept |
+| `road_rescue.native_effect_fits` (trial 62's road code) | With the store passed it sees a kept bar as a state that "opened" could undo, and lets the act through; the guard of 8.4 then refuses it | Ask `plain_now` there: only a plain state can be undone |
+| An act's "closed" access (`act.feature_state`) | Writes a plain "barred" with no end beside the kept one; after the thing is taken the doors are still barred | D25 |
+| The Chalk Door gift (`cross_chalk_door`, `crossings.send_companion`), for a character who has it | Steps the character, or sends a companion, to the space beyond a wall with no walk: `route` is not asked | The owner's: D38 |
+| Leaving the place: travel, a word of recall, being let in elsewhere (`enter` and its callers) | Takes a character out of the place from whatever part they stand at, behind a bar or not | The owner's: D39 |
+| The detect-magic ability (`engine/magic_sense.py`) | Names every magic item on the ground of the place, on either side | The owner's: D40 |
+| Talking to the people of the place (`walk_over`, `go_to_person`); sleepers and captives | People have no spot: anyone present can be talked to from any part, across a bar too. A sleeper or a captive is reached only from the very part they fell at | Left as today: people off the page do not obey a bar (section 7). If D39 is ruled the second way, this comes with it |
+
+**Three of these rows are the owner's to settle, each a choice a player would feel** (11.3, D38 to D40): the
+Chalk Door gift, which reaches a part without a walk; leaving the place from behind a bar, which no code stops
+today; and sensing magic across a bar.
+
+**Switched-off pilots and trials.** They leave with stage 0 (6.3), and while they are off none of them runs. If
+stage 4a is built first, they are left as they are and stay off. Each with its switch, all off as shipped
+`[read]`:
+
+- the contract pilot (`DND_ACTION_CONTRACT_PILOT`; `scenes/contract_physical.py`, `scenes/contract_ruling.py`): it
+  sets a thing's state by its own road, and it checks what `objects.take`, `drop` and `change` wrote against its
+  own account of them, which 8.4 and 8.5 change;
+- the physical placement pilot (`DND_PHYSICAL_PLACEMENT`; `engine/physical_placement.py`,
+  `scenes/placement_play.py`) and `engine/folio_seal.py` (`DND_DECLARATION_READING`);
+- markers (`marker_relations: false` in `data/rules/objects.yaml`; `engine/markers.py`);
+- registered openings (`DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
+- the deed-first and prepared-offer trials (`DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;
+  `scenes/deed_first.py`), whose page would call a barred way open. `engine/deed_marks.py` itself runs for every
+  player on arrival, and does nothing without the trial's data;
+- improvised effect choices (`DND_IMPROVISED_EFFECT_CHOICES`; `engine/world_improv.py`), which would write a
+  plain "blocked" beside a kept bar and whose check for a stale offer reads only plain states;
+- lodging agreements (`DND_LODGING_AGREEMENTS`);
+- and five trial readers that list every thing in a place.
+
+Three of them test reach by "the thing's part is the part I stand at", which disagrees with 8.3 once every thing
+set down has a part.
+
+**What this check does not show.** It is a survey by reading, by three helpers, of the folders `engine`, `scenes`,
+`npc`, `services`, `storage`, `core`, `llm` and `ui`. The helpers named what they did not read: the road journey's
+code in full, `engine/movement.py`, the dungeon scene, nineteen of the field abilities, and some trial flags. A
+path they missed is still possible.
 
 ---
 
@@ -3103,6 +3250,11 @@ first and add this only if the bench of 9.5 shows the model corrects itself more
    whether `held_by` was written, and what C1 and C2 refused that an honest player typed.
 3. **The owner's rulings D25 and D26.**
 4. **The kept recordings made again,** for the reason given in 9.1.
+5. **The existing paths that would ignore a bar** (8.14, the table of rows to settle before 4b): posting a
+   companion, a fight's zones and cover, going deeper, a quarry's flight, an encounter's walk, tools to hand, a
+   thing's mark on its place, and more. Each asks `route` or `gets_to` under the rule proposed there; none of it
+   is run. Three further rows are choices of the owner's (D38 to D40). Until they are settled, a player who bars
+   a door would meet a game that half ignores it.
 
 ### 9.6 The engine's half of 4b, as played
 
@@ -3238,7 +3390,7 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | D19 | Gear picked up from the ground | It comes back as itself, under its own id (as specified) | It gets a new id, as today: a staff pulled from the handles is another record than the one put there | The first | 4a (it amends a pair of B3) |
 | D20 | A thing that keeps a part in a state | It does not age and the cap does not take it while it keeps it (as specified): the staff is still through the handles after five days | It ages as anything: after three days the staff is gone and the doors open by themselves | The first | 4a |
 | D21 | The words of stage 4's lines (appendix A), the changed note "where it lies", and "(at {part})" in the lists a model is sent | These words | Others | These | 4a |
-| D22 | Pick-up's differences P3, P5, P7, P8 and P12 of 8.12 (P11 is D10's); and that, in a later step of a line of several steps, the note for what did not fit still shows after the line's passage while "Now in the pack" shows before it | The "after" column | Today's | The "after" column | 4a |
+| D22 | Pick-up's differences P3, P5, P7, P8, P12 and P13 of 8.12 (P11 is D10's); and that, in a later step of a line of several steps, the note for what did not fit still shows after the line's passage while "Now in the pack" shows before it | The "after" column | Today's | The "after" column | 4a |
 | D23 | A loose raw material that is picked up | To the hand, as today (as specified) | Into the pack, by a new rule | None given | 4a |
 | D24 | How 4a keeps the placing from players | As specified: nothing in play calls it, and no contract, grammar or instruction of a request changes; an act in play behaves as today until 4b | The model's contract gains `held_by` in 4a and the engine drops it: the model is offered what is always refused, and five tests that pin the act's request fail (one kept recording stops replaying) | The first | 4a |
 
@@ -3249,6 +3401,9 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | D25 | A ruling that bars the doors and names nothing that keeps them so | Allowed, as today: the doors are barred for good and the staff stays worn | Refused: "Your action could not be settled. Nothing was spent or moved.", until a ruling names the thing | None until the bench shows how often the model leaves `held_by` out. I lean to refused: a bar that nothing keeps can never be taken away by an ordinary action | 4b |
 | D26 | Must the typed line name the part a thing is put at (C2)? | Yes (as specified): "I move the ivory plaque to the door", ruled as the slate slab, is refused. So is "I shove the pole through the handles", which names no part | Only a contradiction is refused: then the plaque line is carried out when no part there is called "the door", and the plaque goes to the slab | Yes, with the bench counting what it refuses | 4b |
 | D27 | The safeguard of intent, and the bars of its bench (9.5) | | | The design comes first; then the owner sets the bars before anything is measured | 4b |
+| D38 | The Chalk Door gift and a way a thing keeps shut (8.14). Today the gift steps a character, or sends a companion, to the space beyond a wall with no walk | As today: the chalk door is a way in of its own. A character draws it beside barred doors, steps through, stands inside and can take the staff there | A chalk door cannot be crossed into a part that lies behind a way a thing keeps shut | The first: it is "walk around by the other entrance", and passing walls is what the gift is for | 4b |
+| D39 | Leaving the place from behind a barred way (8.14). Today travel, a word of recall and the like take a character out of a place from whatever part they stand at | As today: a character barred into the cellar can still leave the place. Barring a door never traps anyone | Leaving needs a walk to an entry part first: a character barred in from outside stays in until the bar ends | The first for now: with one player nobody can be shut in by another, and the second can strand a player. It comes back with the party work | 4b |
+| D40 | Sensing magic across a barred way (8.14). Today the detect-magic ability names every magic item on the ground anywhere in the place | As today: a magic staff on the far face of barred doors is named to a character outside | It names only what the character is with | The first: sensing through a door is what the ability is for. If so, 8.9 must say that this one list is not filtered | 4b |
 
 **Not tied to a build of this document.**
 
@@ -3321,6 +3476,13 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
   three false and six inexact; the one that mattered said every writer of a loose thing's state goes through three
   functions, where three switched-off pilots write by other roads (8.4 now names them). All are corrected. The
   lines changed after that last check, among them the fourth read's corrections, have been checked by nobody.
+- **What was checked against every existing path.** After the fourth read, three helpers surveyed the branch's
+  code for every path that touches a part's states, a thing lying in a place, or where a character stands: 187
+  rows, of which sections 8.1 to 8.13 had named about 60. Section 8.14 has the judgment of each group. It found
+  three more faults in stage 4a, all mended and run, and about fifteen ordinary paths that would ignore a bar once
+  a player can make one; those are now listed as part of what 4b needs, with three choices that are the owner's.
+  A checker then read 8.14 against the code: 55 claims, two false and seven inexact, corrected. The survey is a
+  reading of code by helpers, and they named what they did not read.
 - **Where earlier drafts of this failed.** At the exact behaviour of code the pseudocode calls. Three accounts of
   today's behaviour written from reading were wrong until they were run: the helper that debits a pack, a gift
   whose reply fails, and the cap for loose things. Stage 4's first draft was written before it was run, and a

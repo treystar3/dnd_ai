@@ -349,6 +349,9 @@ edit("scenes/part_actions.py", [
      '            self.halted = True\n            return ""\n        self.end_conversation()'),
 ])
 edit("scenes/inventory_actions.py", [
+    ('            inv.leave_on_ground(state, leftover, self.minutes)\n',
+     '            from engine import holding                        # (stage 4) what did not fit lies where they stand\n'
+     '            inv.leave_on_ground(state, leftover, self.minutes, holding.where(self, self.acting))\n'),
     ('    def on_pick_up(self, intent, text: str) -> None:\n', '    def on_pick_up(self, intent, text: str, *, chosen=None) -> None:\n'),
     ('        return inv.ground_items(self.store.load_place(self.player.location), self.minutes)\n',
      '        from engine import holding                            # (stage 4) only what this character is with\n'
@@ -402,6 +405,22 @@ edit("scenes/inventory_actions.py", [
      '        state, item = None, None\n'),
     ('        if not item and self.take_object(intent.item or text, text):\n            return                                           # (f592) a thing lying here, made real by a ruling\n',
      ''),
+])
+edit("scenes/road_actions.py", [
+    ('            inv.leave_on_ground(state, prize, self.minutes)\n',
+     '            from engine import holding                        # (stage 4) a find lies where they stand\n'
+     '            inv.leave_on_ground(state, prize, self.minutes, holding.where(self, self.acting))\n'),
+])
+edit("engine/purchase_writes.py", [
+    ('            inventory.leave_on_ground(at, overflow, self.minute)\n',
+     '            from engine import holding                        # (stage 4) what the pack could not hold lies where the buyer stands\n'
+     '            inventory.leave_on_ground(at, overflow, self.minute, holding.spot_pos(store, buyer))\n'),
+])
+edit("engine/battlefield_builder.py", [
+    ('features.now_of(part, ws.minutes)', 'features.now_of(part, ws.minutes, ws.store)'),
+])
+edit("engine/road_rescue.py", [
+    ('features.now_of(feature, ws.minutes)', 'features.now_of(feature, ws.minutes, ws.store)'),
 ])
 io.open(os.path.join(HERE, "s4_count.txt"), "w").write(str(DONE[0]))
 edit("scenes/world.py", [
@@ -709,6 +728,20 @@ def in_view(ws, actor_id: str, ref: Ref) -> bool:
     """Whether a thing set down can be seen and reached by this character: they can get to the face it lies at."""
     pos = position(ws.store, ref.store, ref.place, ref.id)
     return pos is not None and gets_to(ws, actor_id, pos[0], pos[1])
+
+
+def spot_pos(store, player) -> dict:
+    """Where a thing lies when it is left for this character and no part is named: the part they stand at, or the open place.
+    It reads only, and draws no number: a thing left this way keeps no state."""
+    from engine import features
+    spot = store.load_entity(player.spot) if getattr(player, "spot", "") else None
+    if spot is not None and spot.kind == "feature" and spot.place == player.location and spot.state not in ("unseen", "gone"):
+        return {"part": spot.ref, "face": features.standing_face(store, spot, player.spot)}
+    return {"part": "", "face": ""}
+
+
+def where(ws, actor_id: str) -> dict:
+    return spot_pos(ws.store, ws.player_of(actor_id))
 
 
 def _set_position(store, credit, pos: dict) -> None:
@@ -1038,6 +1071,7 @@ def place(ws, actor_id: str, p: Placing) -> list:
     pos = holding.position(ws.store, credit.store, credit.place, credit.id)
     if pos is None or pos[0] != p.part:
         return rows
+    part = ws.store.load_entity(p.part)                           # read again: the move may have taken a cause off this very part
     _, row = holding.sustain(ws, actor_id, part, p.keeps, credit, text=p.text)
     return rows + [row]
 ```
@@ -1163,6 +1197,7 @@ def hold(ws, actor_id: str, T, ch, part, state: str, done: dict) -> str:
     pos = holding.position(ws.store, credit.store, credit.place, credit.id)
     if pos is None or pos[0] != part.ref:
         return ""                                                 # the thing went somewhere else: it keeps nothing here
+    part = ws.store.load_entity(part.ref)                         # read again: the move may have taken a cause off this very part
     cause, row = holding.sustain(ws, actor_id, part, state, credit, text=ch.label)
     return f"{holding.cap(objects.name_of(cause['what']))} is at {part.name} now. " + row["say"]
 
@@ -1660,6 +1695,36 @@ U.take(U.ws, "I take the boat pole.") if False else U.play(U.ws, "action:pick_up
 U.take(U.ws, "I take the quarterstaff.")
 U.walk(U.ws, "the wine cellar")
 U.walk(U.ws, "the doors")
+
+# ================================================================ part 12: what a full pack leaves behind a barred way
+say("")
+say("################ PART 12: behind barred doors, a full pack leaves a find on the ground: it lies with the one it was left for")
+V = Game("s4a_leftover", [DOORS, CELLAR], guest_at="the wine cellar")
+V.supplied(V.ws, SLIDE, "the doors", keeps="barred")
+with bound(V.guest), V.guest.operation("test", "a pack filled to its last slot"):
+    gc = V.guest.player.character
+    while len(gc.inventory) < V.guest.pack_slots():
+        gc.inventory.append(items.make("quarterstaff"))
+    V.guest.store.save_player(V.guest.player)
+V.play(V.guest, "action:other", "[the second character, in the cellar, is handed a torch the pack cannot hold]",
+       lambda: V.guest.to_pack(inv.make_good("torch")))
+say("   the ground, raw:", [{k: (v.split(":")[-1] if k == "part" and v else v) for k, v in g.items() if k != "item"} | {"item": g["item"]["name"]}
+                             for g in V.g.store.load_place(V.here).ground])
+with bound(V.guest):
+    say("   the second character (in the cellar) is shown on the ground:", V.guest.ground_lines())
+with bound(V.ws):
+    say("   the first character (outside) is shown on the ground:", V.ws.ground_lines())
+
+# ================================================================ part 13: the same staff slid again where it already bars
+say("")
+say("################ PART 13: the staff already bars the doors, and the same placing is made again without lifting it")
+X = Game("s4a_again", [DOORS, CELLAR], guest_at="the wine cellar")
+X.supplied(X.ws, SLIDE, "the doors", keeps="barred")
+X.supplied(X.ws, "I push the quarterstaff further through the handles.", "the doors", keeps="barred")
+xd, xm = X.g.store.load_entity(X.part["the doors"].ref), X.g.store.meta.minutes
+say("   the doors' record:", [(c["id"].split(":")[-1], c["state"], "placed", c["placed"], "stands" if holding.stands(X.g.store, c, xd) else "DEAD") for c in features.causes(xd)],
+    "| way shut:", bool(features.way_shut(X.g.store, xd, xm)))
+X.state()
 
 # ================================================================ nothing in play calls the placing
 import pathlib

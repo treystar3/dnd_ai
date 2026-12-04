@@ -129,7 +129,9 @@ to the scratch code, and the numbers did not move.
 | Both again | After: the pick-up binds through `bind`, and "it" is handed on | 930 and 925 |
 | Both again | After: a thing lying broken is seen and taken, and keeps nothing | 930 and 925 |
 | Stage 4a alone | After: the act's own move of a lying thing ends what it kept | 930 of 948 |
-| Both again | After: the wider guard on a plain change, the stopped walk and the ending said once (the builds as doc 72 specifies them) | 930 and 925 |
+| Both again | After: the wider guard on a plain change, the stopped walk and the ending said once | 930 and 925 |
+| Both again | After: what other code leaves on the ground lies where the character stands, and two callers pass the store | 929 and 925. The one more that failed on stage 4a alone is `town_memory_484`, a comparison of two timings; run alone on the same copy it passed three times |
+| Both again | After: `place` reads the part again after the move (the builds as doc 72 specifies them) | 930 and 925 |
 
 **Stage 4 whole: five tests fail there and not on the build of B1 to B5.** `improv_outcome_c201` passes now: the
 engine refuses a placing whose part the typed line does not name (doc 72, 9.2, C2), which is what the test's case
