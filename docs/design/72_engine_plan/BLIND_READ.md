@@ -326,3 +326,86 @@ play."
 | C5 | 0.1, 0.2, 7, 8 and 11.3 give one rule: a row lists only what its build adds, and a build needs the builds before it built, with every decision in their rows |
 | U the test's operation | 8.8 says how a test calls `place` |
 | U the attempt to open | 8.4 says the outcome is what ran and that the path was not traced |
+
+# The fourth read: stage 4a, on the committed text
+
+**What this is.** A fourth fresh reader, asked for by the owner, of the same kind and with the same rule, given
+sections 0, 3, 4.1, 4.3, 4.4, 4.5, 8, 11.3 and appendix A of the text of commit `e2f7ec5`. Its scenarios were its
+own again: a lantern that keeps a dark tunnel lit, looked at, taken after three hours, and left for nine hours and
+for four days; doors barred by two things and blocked in themselves; live play in stage 4a with no test involved
+(an act of today's kind that moves a pole, a pick-up from another part, a stack that fits in part and not at
+all); and the builder's own checklist of tests, decisions and what a model is sent. Sections G, C, U and V are the
+reader's own words, shortened only where a line ran long.
+
+## The traces, in short
+
+"Every scenario traced to a single outcome from the pseudocode, and the lines came from the document's own data
+blocks, apart from the blockage reason, which comes from today's code." The lantern's placing, the list that
+shows lit and hides dark, "No longer lit: the old tunnel. Dark again: the old tunnel.", the tunnel dark after
+eight hours and the lantern gone three days after that; the two bars and their two endings; "The boat pole is
+free. Still barred: the doors."; the act of today's kind unchanged on the page; the stack of five torches of
+which two fit, and none.
+
+## G. Choices the reader had to guess, or that the document settled against its own rules
+
+1. **Must fix. A plain state written while a kept state hides it** (8.4 guarded only "opened"). A ruling or
+   existing code writes "dark" on the lit tunnel: `features.change` writes the plain "dark" and tells "The old
+   tunnel is dark now.", but the cause still hides it. The page says dark while every list says lit.
+2. **Must fix. A walk stopped at a part that is itself shut.** `walk_to_part` brings the walker up to the part
+   that stops them without asking whether that part is open. While a thing bars the doors and they are also
+   plainly blocked, "go to the cellar" puts the walker at the blocked doors, where a walk to the doors themselves
+   is refused.
+3. **Must fix. Which changes are refused while a thing holds a way shut.** 8.4 and 8.11 say only "opened"; a row
+   of 8.12 says "nothing is opened or cleared".
+4. Small. On a pick-up the narrator is told the freed line twice: in the handler's event, and as the row's `say`.
+5. Small. Two causes of one state give two identical endings ("Barred from the other side." twice).
+6. Small. A second placing that keeps a state the part already has still says "Barred: the doors. ...".
+7. Small. A cause that runs out by its own hours stays on the part for ever, and nobody is told. The helper "every
+   cause passes `stands`" would then fail on a record that no writer forgot.
+8. Small. `Placing` has no count, so a placing moves one unit of a stack.
+9. Small. For a ground entry whose recorded part is gone, the words "(at {part})" are undefined.
+
+## C. Contradictions
+
+1. D22 against 4.3. D22 says the note for what did not fit still shows after the passage while "Now in the pack"
+   shows before it. By 4.3, in a single action the note is shown before the passage too.
+2. 8.4 against 8.12: "opened" alone, or "opened or cleared".
+3. 0.3 and section 8 against 8.12 on what a model is sent: "nothing else in play" and "one fact", against "two
+   rows change when a model is asked".
+4. D22 lists P11; 8.12 says P11 waits on D10.
+5. Minor. Ground rule 5 names only `features.yaml` as 4a's data edit; 8.2 also edits `moves.yaml`. The row of 8.11
+   for `engine/targets.py` omits the state signature that 8.9 specifies.
+
+## U. Not defined well enough to build
+
+- Which store the lantern of the earlier run was in: the game's data has no lantern.
+- Which narrator request the act's own telling uses after it has moved a thing.
+- The exact form of the new state signature.
+- `standing_face` uses `parts`, which it is not given.
+- Whether `move` may draw from the save's counter outside a transaction: it raises there, and every drop now
+  draws a number.
+- Whether `line_patterns_648` must change for 4a.
+
+The reader also noted what the document had not flagged: many rows of 8.13 were run through the act's path, and
+not in the form 4a requires; and 4a gives no search-made list of the tests that play a pick-up.
+
+## V. Verdict
+
+"No, though the problems are narrow. ... Before building, the author must settle G1 to G3. The pseudocode as
+written gives behaviour that contradicts the document's own rules in these three, and 4a's tests would pin it.
+None of the three can be reached in live play during 4a, because nothing creates a cause until 4b. The rest are
+small questions."
+
+## What was done with each finding
+
+| Finding | What changed |
+|---|---|
+| G1, G3, C2 | One rule in place of the guard on "opened": a ruling's change is refused while a thing keeps the part in a state that would hide it, or that a word which only undoes would have to undo. Typed into the scratch copy and run: a ruling of "dark" under a kept "lit" is refused, and the tunnel's line still says lit (RUN.md, `s4a_1` part 10). Doc 72, 8.4; the row of 8.12 now says what stays and what can still be cleared |
+| G2 | The walker comes up to the part that stops them only if that part is open in itself. Run: with the doors barred and blocked, the walker stays in the open place and no time passes (`s4a_1` part 11). Doc 72, 8.3 |
+| G5 | The same ending is not said twice. Run (part 11). Doc 72, 8.9 |
+| G4, G6, G7, G8 | Said plainly in 8.6 as what the code does; the helper of 8.13 now leaves out a cause that has run out |
+| G9 | 8.9: a part that is gone gives no such words |
+| C1, C4 | D22 says where the note stands and leaves P11 to D10 |
+| C3 | 0.3, section 8, ground rule 7 and 8.12 now name the same four changes in when a model is asked |
+| C5 | Ground rule 5 and the row of 8.11 corrected |
+| U | 8.13 says the lantern is a loose thing the test makes, which rows ran only through the act's path, and what the builder finds by search; 8.9 gives the signature; 8.3 gives `standing_face` its `parts`; the rest is listed as not traced |

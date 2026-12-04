@@ -35,7 +35,7 @@ the same builds: `SUITE.md`.
 | `s4_2_edges.py` | Stage 4 whole | Twenty cases, each in a fresh campaign. The script numbers them as it prints | E1 to E20 |
 | `s4_3_second_entrance.py` | Stage 4 whole | One doorway with a second way in, three ways | S1 to S3 |
 | `s4_4_cases.py` | Stage 4 whole | A: the plaque and the wrong part. B: the crate and the lamp. C1: the open map doors, cellar, corridor. C2: the same with a coal chute, barred from within. D: the narrator's request for a second character who only looks, on each side, after a close and an open | A, B, C1, C2, D |
-| `s4a_1_supplied.py` | Stage 4a alone | The ruling supplied as a `Placing`. Part 1: the slide, a close and an open, the second character. Part 2: a typed act against the kept bar, the pick-up, the lean, and a typed slide line in this build. Part 3: the second way in. Part 4: placings that must fail. Part 5: the narrator's request, recorded. Part 6: a thing dropped the ordinary way inside a barred cellar. Part 7: "it" handed on to the pick-up. Part 8: a thing that keeps a bar is broken, mended and picked up. Part 9: an act of today's kind moves a thing that keeps a bar. Last line: a scan for callers of `placing.place` | s4a_1, parts 1 to 9 |
+| `s4a_1_supplied.py` | Stage 4a alone | The ruling supplied as a `Placing`. Part 1: the slide, a close and an open, the second character. Part 2: a typed act against the kept bar, the pick-up, the lean, and a typed slide line in this build. Part 3: the second way in. Part 4: placings that must fail. Part 5: the narrator's request, recorded. Part 6: a thing dropped the ordinary way inside a barred cellar. Part 7: "it" handed on to the pick-up. Part 8: a thing that keeps a bar is broken, mended and picked up. Part 9: an act of today's kind moves a thing that keeps a bar. Part 10: a lantern keeps a dark tunnel lit, a ruling says dark, the lantern is taken. Part 11: doors barred by two things and blocked in themselves. Last line: a scan for callers of `placing.place` | s4a_1, parts 1 to 11 |
 
 In the three earlier scripts, any read of a part with causes that passes no store is recorded. There was none.
 
@@ -71,7 +71,13 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    by writing its part itself, could move a thing that keeps a bar and leave the record behind. In stage 4a
    alone that code now clears the thing's placing and calls `released` (`s4a_1`, part 9). In stage 4 whole the
    act's move goes through the mover, so that code is not reached.
-11. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
+11. **A kept state and a plain one.** A fourth blind reader showed three gaps. A ruling could write "dark" on a
+   tunnel a lantern keeps lit: the page said dark and every list said lit. The guard that refused "opened" while
+   a thing holds the way is now one rule: a change is refused while a thing keeps the part in a state that would
+   hide it, or that a word which only undoes would have to undo (`s4a_1`, part 10). A stopped walk brought the
+   walker up to doors that were also blocked in themselves; it no longer does (part 11). And two bars seen from
+   behind were told twice; the same ending is now said once (part 11).
+12. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
    owner (the row for a stopped walk names the walker); the second character's steps not entered as the game
    enters them (a fault of the script).
 
@@ -382,6 +388,66 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    rows: []
    the narrator is told: THE GAME HAS DECIDED: the attempt was resolved. Show only what is established and nothing beyond it. WHAT IS DIFFERENT NOW (real from now on; show it): the boat pole is at the doors now.
    after an act put it back at the doors: causes on record 0 | way shut: False | the pole: part doors, face None, placed None, holds_until None
+################ PART 10: a lantern keeps a dark tunnel lit; a ruling then says dark; the lantern is taken
+   before: plain {'dark': 0} | causes [] | now {'dark': 0}
+      the narrator's line for it: the old tunnel: a low brick tunnel Now dark.
+== [player] [the lantern is hung in the tunnel: the placing supplied]
+   operation: committed | failure: -
+   page: [('ledger', 'Now at the old tunnel: the lantern.'), ('ledger', 'Lit: the old tunnel. The lantern keeps it so.')]
+   rows: [{'kind': 'left', 'of': 'player', 'cause': 'put', 'shown': 'Now at the old tunnel: the lantern.'}, {'kind': 'changed', 'of': 'player', 'to': 'lit', 'shown': 'Lit: the old tunnel. The lantern keeps it so.'}]
+   the lantern hangs: plain {'dark': 0} | causes [('lit', 1080)] | now {'lit': 1080}
+      the narrator's line for it: the old tunnel: a low brick tunnel Lit: the lantern keeps it so.
+== [player] I throw my cloak over the light so the tunnel goes dark.
+   operation: committed | failure: -
+   page: [('note', 'Your action could not be settled. Nothing was spent or moved.')]
+   rows: [{'kind': 'refused', 'of': 'player'}]
+   after a ruling that says dark: plain {'dark': 0} | causes [('lit', 1080)] | now {'lit': 1080}
+      the narrator's line for it: the old tunnel: a low brick tunnel Lit: the lantern keeps it so.
+== [player] I take the lantern.
+   operation: committed | failure: -
+   page: [('ledger', 'Now in hand: the lantern.'), ('ledger', 'No longer lit: the old tunnel. Dark again: the old tunnel.')]
+   rows: [{'kind': 'carried', 'of': 'player', 'shown': 'Now in hand: the lantern.'}, {'kind': 'changed', 'of': 'player', 'to': 'freed', 'shown': 'No longer lit: the old tunnel. Dark again: the old tunnel.'}]
+   the narrator is told: The player picks up the lantern and carries it. No longer lit: the old tunnel. Dark again: the old tunnel.
+   the lantern taken: plain {'dark': 0} | causes [] | now {'dark': 0}
+      the narrator's line for it: the old tunnel: a low brick tunnel Now dark.
+################ PART 11: the doors barred by two things and blocked in themselves; a walk to the cellar; the far side's list
+   place() returned rows: [('left', 'set_down'), ('changed', 'barred')]
+== [player] I slide my quarterstaff through the two handles to keep the doors shut.
+   operation: committed | failure: -
+   page: [('ledger', 'Left at the doors: ash quarterstaff.'), ('ledger', 'Barred: the doors. The ash quarterstaff keeps it so.')]
+   rows: [{'kind': 'left', 'of': 'player', 'cause': 'set_down', 'shown': 'Left at the doors: ash quarterstaff.'}, {'kind': 'changed', 'of': 'player', 'to': 'barred', 'shown': 'Barred: the doors. The ash quarterstaff keeps it so.'}]
+== [player] [the pole is put through the handles too: the placing supplied]
+   operation: committed | failure: -
+   page: [('ledger', 'Now at the doors: the boat pole.'), ('ledger', 'Barred: the doors. The boat pole keeps it so.')]
+   rows: [{'kind': 'left', 'of': 'player', 'cause': 'put', 'shown': 'Now at the doors: the boat pole.'}, {'kind': 'changed', 'of': 'player', 'to': 'barred', 'shown': 'Barred: the doors. The boat pole keeps it so.'}]
+   the first character's list: ['f1 the doors: tall oak doors with two iron handles Barred: the ash quarterstaff keeps it so. Barred: the boat pole keeps it so.', 'f2 the wine cellar: a cold cellar behind the doors', 'o1 the boat pole (long, iron shod; at the doors)']
+   the second character's list, from the cellar: ['f1 the doors: tall oak doors with two iron handles Barred from the other side.', 'f2 the wine cellar: a cold cellar behind the doors']
+== [player] I go to the wine cellar.
+   operation: committed | failure: -
+   page: [('note', 'The way through the doors is barred. The ash quarterstaff keeps it so.')]
+   rows: [{'kind': 'closed', 'of': 'player'}]
+   now stands at: (the open place)
+   minutes passed: 0
+== [player] I take the boat pole.
+   operation: committed | failure: -
+   page: [('ledger', 'Now in hand: the boat pole.'), ('ledger', 'The boat pole is free. Still barred: the doors.')]
+   rows: [{'kind': 'carried', 'of': 'player', 'shown': 'Now in hand: the boat pole.'}, {'kind': 'changed', 'of': 'player', 'to': 'freed', 'shown': 'The boat pole is free. Still barred: the doors.'}]
+   the narrator is told: The player picks up the boat pole and carries it. The boat pole is free. Still barred: the doors.
+== [player] I take the quarterstaff.
+   operation: committed | failure: -
+   page: [('ledger', 'Now in the pack: ash quarterstaff.'), ('ledger', 'No longer barred: the doors. The way to the doors is blocked; it should be passable again in about 24 hours.')]
+   rows: [{'kind': 'gained', 'of': 'player', 'shown': 'Now in the pack: ash quarterstaff.'}, {'kind': 'changed', 'of': 'player', 'to': 'freed', 'shown': 'No longer barred: the doors. The way to the doors is blocked; it should be passable again in about 24 hours.'}]
+   the narrator is told: The player picks up ash quarterstaff. No longer barred: the doors. The way to the doors is blocked; it should be passable again in about 24 hours.
+== [player] I go to the wine cellar.
+   operation: committed | failure: -
+   page: []
+   rows: [{'kind': 'moved', 'of': 'player'}]
+   now stands at: wine_cellar
+== [player] I go to the doors.
+   operation: committed | failure: -
+   page: [('note', 'The way to the doors is blocked; it should be passable again in about 24 hours.')]
+   rows: [{'kind': 'closed', 'of': 'player'}]
+   now stands at: wine_cellar
 calls of placing.place outside engine/placing.py, in the game's own folders: []
 ```
 

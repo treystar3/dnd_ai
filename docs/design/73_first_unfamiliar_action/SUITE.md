@@ -128,7 +128,8 @@ to the scratch code, and the numbers did not move.
 | Both again | After: a thing dropped with no part named lies where the character stands | 930 and 925 |
 | Both again | After: the pick-up binds through `bind`, and "it" is handed on | 930 and 925 |
 | Both again | After: a thing lying broken is seen and taken, and keeps nothing | 930 and 925 |
-| Stage 4a alone | After: the act's own move of a lying thing ends what it kept (the build as doc 72 specifies it) | 930 of 948 |
+| Stage 4a alone | After: the act's own move of a lying thing ends what it kept | 930 of 948 |
+| Both again | After: the wider guard on a plain change, the stopped walk and the ending said once (the builds as doc 72 specifies them) | 930 and 925 |
 
 **Stage 4 whole: five tests fail there and not on the build of B1 to B5.** `improv_outcome_c201` passes now: the
 engine refuses a placing whose part the typed line does not name (doc 72, 9.2, C2), which is what the test's case

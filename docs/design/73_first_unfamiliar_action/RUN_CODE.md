@@ -98,8 +98,11 @@ edit("engine/features.py", [
      '        if F["becomes"][k].get("shuts"):'),
     ('    if e is None or spec is None and not closing:\n        return ""\n',
      '    if e is None or spec is None and not closing:\n        return ""\n'
-     '    if becomes == "opened" and causes(e) and way_shut(ws.store, e, ws.minutes):\n'
-     '        return ""                                               # (stage 4) a thing still keeps the way shut: nothing is opened\n'),
+     '    if spec is not None and causes(e):                           # (stage 4) what a thing keeps here is not hidden or undone by a ruling\n'
+     '        for k, _, c in effective(ws.store, e, ws.minutes):\n'
+     '            if c is not None and (becomes in F["becomes"][k].get("undoes", [])\n'
+     '                                  or not spec.get("shows") and k in spec.get("undoes", [])):\n'
+     '                return ""\n'),
     ('for k in now_of(e, ws.minutes) if F["becomes"][k].get("shows")',
      'for k, _, c in effective(ws.store, e, ws.minutes) if c is None and F["becomes"][k].get("shows")'),
     ('+ ("" if ok else f" Closed now: {why}"))\n    return out',
@@ -203,8 +206,10 @@ def told_of(ws, actor_id: str, part) -> str:
         if c is None:
             continue
         shows = cap(features.F["becomes"][k]["shows"])
-        out.append(f" {shows}: {objects.name_of(c['what'])} keeps it so." if gets_to(ws, actor_id, part.ref, c["face"])
-                   else f" {shows} from the other side.")
+        piece = (f" {shows}: {objects.name_of(c['what'])} keeps it so." if gets_to(ws, actor_id, part.ref, c["face"])
+                 else f" {shows} from the other side.")
+        if piece not in out:                                      # the same ending is not said twice
+            out.append(piece)
     return "".join(out)
 ''')
 shutil.copy(os.path.join(ADD, "placing.py"), os.path.join(DST, "engine/placing.py"))
@@ -333,7 +338,7 @@ edit("scenes/part_actions.py", [
      '            if not ok and blocker is not None:\n'
      '                why = features.blocked_line(self, self.acting, blocker)\n'
      '                at = self.store.load_entity(stopped) if stopped else None\n'
-     '                if at is not None and at.ref != me.spot:\n'
+     '                if at is not None and at.ref != me.spot and features.open_now(at, self.minutes)[0]:   # never up to a part shut in itself\n'
      '                    self.advance(features.F["budget"]["step_minutes"])\n'
      '                    self.reach_part(at)                      # they come up to what stops them, on their own side\n'
      '            elif not ok:\n'
@@ -1595,6 +1600,66 @@ R.typed(R.ws, "I put the boat pole on the doors.", {"sense": "yes", "why": "a po
                                                     "uses": [pole_code(), R.code(R.ws, "the doors")],
                                                     "changes": [{"target": pole_code(), "becomes": "moved", "to": R.code(R.ws, "the doors")}]})
 r_now("after an act put it back at the doors")
+
+# ================================================================ part 10: a kept state and a plain one
+say("")
+say("################ PART 10: a lantern keeps a dark tunnel lit; a ruling then says dark; the lantern is taken")
+TUNNEL = ("the old tunnel", "a low brick tunnel", 0, [])
+S = Game("s4a_lantern", [TUNNEL], guest_at="")
+with bound(S.ws), S.ws.operation("test", "dark, and a lantern"):
+    features.change(S.ws, S.ws.store.load_entity(S.part["the old tunnel"].ref), "dark")
+    slamp = objects.make(S.ws.store, S.here, "a lantern", "tin, with a horn pane", minute=S.ws.minutes)
+
+
+def tunnel_now(label):
+    t, m = S.g.store.load_entity(S.part["the old tunnel"].ref), S.g.store.meta.minutes
+    with bound(S.ws):
+        line = next((l for l in features.lines(S.ws) if l.startswith("the old tunnel")), "")
+    say(f"   {label}: plain {features.plain_now(t, m)} | causes {[(c['state'], c['until']) for c in features.causes(t)]} | now {features.now_of(t, m, S.g.store)}")
+    say("      the narrator's line for it:", line)
+
+
+def hang():
+    ref = next(r for r in holding.reach(S.ws, S.ws.acting, ("lying",)) if r.id == slamp.ref)
+    placing.place(S.ws, S.ws.acting, placing.Placing(ref, S.part["the old tunnel"].ref, "lit", "hung from a hook"))
+
+
+tunnel_now("before")
+S.play(S.ws, "action:other", "[the lantern is hung in the tunnel: the placing supplied]", hang)
+tunnel_now("the lantern hangs")
+tcode = S.code(S.ws, "the old tunnel")
+S.typed(S.ws, "I throw my cloak over the light so the tunnel goes dark.", {"sense": "yes", "why": "a cloak hides a light", "works": "the tunnel is dark",
+                                                                           "uses": [tcode], "changes": [{"target": tcode, "becomes": "state", "state": "dark"}]})
+tunnel_now("after a ruling that says dark")
+S.play(S.ws, "action:pick_up", "I take the lantern.", lambda: S.ws.on_pick_up(types.SimpleNamespace(item="lantern", count=1), "I take the lantern."))
+tunnel_now("the lantern taken")
+
+# ================================================================ part 11: barred by two things, and blocked in itself
+say("")
+say("################ PART 11: the doors barred by two things and blocked in themselves; a walk to the cellar; the far side's list")
+U = Game("s4a_both", [DOORS, CELLAR], guest_at="the wine cellar")
+with bound(U.ws), U.ws.operation("test", "a pole"):
+    upole = objects.make(U.ws.store, U.here, "a boat pole", "long, iron shod", minute=U.ws.minutes)
+U.supplied(U.ws, SLIDE, "the doors", keeps="barred")
+
+
+def second_bar():
+    ref = next(r for r in holding.reach(U.ws, U.ws.acting, ("lying",)) if r.id == upole.ref)
+    placing.place(U.ws, U.ws.acting, placing.Placing(ref, U.part["the doors"].ref, "barred", "a pole as well"))
+
+
+U.play(U.ws, "action:other", "[the pole is put through the handles too: the placing supplied]", second_bar)
+with bound(U.ws), U.ws.operation("test", "crates fall against the doors"):
+    features.change(U.ws, U.ws.store.load_entity(U.part["the doors"].ref), "blocked")
+say("   the first character's list:", U.listed(U.ws))
+say("   the second character's list, from the cellar:", U.listed(U.guest))
+before = U.g.store.meta.minutes
+U.walk(U.ws, "the wine cellar")
+say("   minutes passed:", U.g.store.meta.minutes - before)
+U.take(U.ws, "I take the boat pole.") if False else U.play(U.ws, "action:pick_up", "I take the boat pole.", lambda: U.ws.on_pick_up(types.SimpleNamespace(item="boat pole", count=1), "I take the boat pole."))
+U.take(U.ws, "I take the quarterstaff.")
+U.walk(U.ws, "the wine cellar")
+U.walk(U.ws, "the doors")
 
 # ================================================================ nothing in play calls the placing
 import pathlib

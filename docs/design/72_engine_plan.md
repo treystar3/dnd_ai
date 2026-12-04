@@ -66,7 +66,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | **B5** `drop` and `discard` moved | 4.6 | Ready. Run on forty scenarios beside today's code; read blind as doc 72b | D1, D11 to D14 |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Ready | D1 |
-| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind three times; the last read's corrections have been read by nobody (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24. D16 is left open by the owner and holds nothing |
+| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind four times. Each read found a fault of design, since mended and run; the last read's corrections have been read by nobody (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24. D16 is left open by the owner and holds nothing |
 | **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, and nothing was measured with a model | D25 to D27, and a window on the owner's card |
 | **Stage 0** the 50 switched-off features come out | 6.3 | The procedure is ready. Each removal's list of lines is made by search when it is built | D36, and the owner's word to start it |
 | **Stage 1** the safety net | Section 7, one line | **Not designed** | A design |
@@ -85,8 +85,8 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
    things, the thing just set down or just made there is no longer the one that vanishes; another goes in its
    stead (4.4, "The cap for loose things"). That waits on the owner (D4). B5 changes what `drop` and `discard` do
    in thirty-six listed ways (4.6). Stage 4a changes what picking a thing up shows, and makes the lists a
-   model is sent of what lies in a place say where each thing lies (8.12); nothing else in play. Stage 4b is
-   where the new placing reaches players.
+   model is sent of what lies in a place say where each thing lies; with those go four listed changes in when a
+   model is asked (8.12). Nothing else in play. Stage 4b is where the new placing reaches players.
 5. **The work is smaller than the files suggest.** The 41 handlers' own bodies are about 2,000 lines over ten
    files `[counted: KINDS]`.
 6. **After the first kind is moved, one unfamiliar action is taken end to end, before the other kinds** `[owner,
@@ -203,12 +203,12 @@ Section 4 builds the first four. This table is the whole set.
 5. **Rows change shape** (they gain `of` and `facts`). The kept recordings compare rows whole, so they are
    re-stamped in the build that changes a row, and only after the builder has shown that nothing but the named
    fields differs. A build that adds or edits a file under `data/` (B3 adds `data/rules/moves.yaml`; stage 4a
-   edits `data/rules/features.yaml`) also moves the key the recordings and the fight fixtures are stamped with
+   edits it and `data/rules/features.yaml`) also moves the key the recordings and the fight fixtures are stamped with
    (`storage/statehash.py`), so they are re-stamped last in that build. Never re-record a recording to make a
    test pass (`CLAUDE.md`).
 6. **A module keeps no state written after import** (`owned_state_633_test` scans the whole tree for it).
 7. **A new model call goes before its transaction, never inside** (`CLAUDE.md`, f470). No build of this document
-   adds a model call.
+   adds a kind of model call. Stage 4a changes when two existing ones are made (8.12).
 8. **Each build ends with the suite run in full,** and its result compared with the baseline of 0.1.
 
 ---
@@ -1603,7 +1603,9 @@ No kept recording holds a drop or a `left` row today, so none is re-stamped for 
 #### What waits on the owner
 
 Each difference above, fix or fault (row 1 is decided); the silence of row 7; and, inherited, the whole-line question
-and the stand-in's last branch. They are D11 to D14, with D9 and D2.
+and the stand-in's last branch. B5's own rows are D11 to D14. The two
+inherited ones are D9 and D2, which B4 and B2 already wait on (0.2: B5 needs B1 to B4 built, and so every decision in
+their rows).
 
 ### 4.7 One turn written out: five torches asked for, three held
 
@@ -1838,8 +1840,8 @@ is renumbered. The owner has ruled that old saves need no migration `[owner, 202
 | **0. The tree** | The 50 switched-off features come out | 6.3 | The procedure is. Each removal's list of lines is made by search when it is built |
 | **1. The safety net** | A re-stamp that says what changed and refuses what was not named. A recording of what each kind does today on each of its branches | Not specified beyond this line | **No:** it needs a design of its own |
 | **2. The commitments, built once** | Builds B1 to B4, the tool B6 and the fences | 4.2 to 4.5, 5.1, 5.2 | Yes, once the decisions each build names in 0.2 are ruled |
-| **3. The first kind moved** | `drop` and `discard` (build B5) | 4.6 | Yes, once its decisions are ruled |
-| **4a. The first unfamiliar action, with the ruling supplied** | Positions, two sides, the view of a part's states, `pick_up` moved onto the mover, and the placing. No typed line reaches the placing | Section 8 | Specified and run in a scratch copy. Its decisions (D15, D17 to D24) are open |
+| **3. The first kind moved** | `drop` and `discard` (build B5) | 4.6 | Yes, once stage 2 is built and B5's own decisions are ruled (0.2) |
+| **4a. The first unfamiliar action, with the ruling supplied** | Positions, two sides, the view of a part's states, `pick_up` moved onto the mover, and the placing. No typed line reaches the placing | Section 8 | Specified and run in a scratch copy. It needs B1 to B5 built. Its own decisions (D1, D15, D17 to D24; 0.2) are open |
 | **4b. The same, for an ordinary player** | The typed line, the real model, the ruling let through to the placing | Section 9 | **No.** The engine's checks are designed and run; the safeguard of intent is not designed, and it needs a window on the card |
 | **5. The other kinds moved** | `store` and `retrieve` (5.3), then the rest, a few at a time | 5.3 for the first two | With a touch list made first for each kind |
 | **6. Holds, the rest** | Placing and ending a lasting fact that no rule owns; trial 62 (c210) re-homed onto the same records | Not designed | **No** |
@@ -1900,10 +1902,11 @@ of intent is ready. So in 4a no typed line can reach it.
    tests call it. A test asserts that no file of the game's own folders does (8.13).
 2. **No contract, grammar or instruction of any request to a model changes in 4a.** The supplied ruling is given in
    the engine's own form, a `Placing` record (8.8): this thing, at this part, keeping this state or none. The
-   model's contract gains the field that lets a ruling say the same thing only in 4b (9.1). What 4a does change in
-   a request is one fact: the lists of what lies in the place now say where each thing lies (8.12, P10).
+   model's contract gains the field that lets a ruling say the same thing only in 4b (9.1). What 4a does change
+   for a model is one fact in the lists of what lies in the place (where each thing lies), and, through that fact
+   and through the moved pick-up, when a model is asked (8.12: rows P7, P10, P11 and P12).
 
-So an improvised act in play behaves in 4a exactly as it does today `[run: s4a_1, part 2]`: the slide line, ruled
+So an improvised act in play does in 4a what it does today `[run: s4a_1, part 2]`: the slide line, ruled
 by the stand-in as "the doors barred", bars the doors plainly and for good, the staff stays worn, and the cellar
 can still be walked to. That is today's fault, left standing until 4b replaces it.
 
@@ -2065,7 +2068,8 @@ _graph(store, place) -> (parts, edges)
 
 beyond(parts, e)   = [ l for l in e.data["links"] if l in parts and depth(parts[l]) > depth(e) ]
 inside(parts, e)   = beyond(parts, e), and beyond of each of those, and so on (a set)
-standing_face(store, e, spot) = "far" if spot is in inside(parts, e) else "near"     # the face a thing is put on
+standing_face(store, e, spot) = "far" if spot is in inside(parts, e) else "near"     # the face a thing is put on;
+                                                                                     # parts from _graph(store, e.place)
 
 route(store, place, minute, start, goal) -> (ok, where stopped, ("way", part) or none)            # WALKING
     start = start if it is a part of this place, else HUB
@@ -2105,14 +2109,18 @@ in_view(ws, actor_id, ref) = position(...) of ref is not none, and gets_to(its p
 ```
 
 **Walking.** A walk is stopped only by a way that a thing keeps shut. The walker is told why in the words their
-side can know (8.9). If the part they are stopped at is not where they already stand, they come up to it and a
-step's minutes pass (`features.yaml`, `budget.step_minutes`) `[proposed; D18]`. Coming up to it is an arrival like
-any other: `reach_part` runs as it does today, with its `moved` row and whatever arriving at that part sets off.
+side can know (8.9). If the part they are stopped at is not where they already stand, and that part is open in
+itself, they come up to it and a step's minutes pass (`features.yaml`, `budget.step_minutes`) `[proposed; D18]`.
+If that part is also shut in itself (doors a staff bars that are blocked by crates as well), they stay where they
+are and no time passes: a walk never ends at a part that a walk to it would be refused at `[run: s4a_1, part
+11]`. Coming up to a part is an arrival like any other: `reach_part` runs as it does today, with its `moved` row
+and whatever arriving at that part sets off.
 The text of the part's sign, which `reach_part` returns, is not shown, and no passage is asked for. Then the
 refusal follows as today's does: the note, the row `closed` (theirs, `of` the walker; its `ref` is the part they
 were walking to, as today), and the line halted. A talk under way is not ended, as a refused walk does not end it
 today. So the page shows the refusal, and before it only what arriving at that part itself prints today (a hazard
-met on a first arrival prints its own line and hurts the walker, as on any arrival). A later passage learns where
+met on a first arrival is checked as on any arrival: it prints its own line, and hurts the walker if the check
+fails). A later passage learns where
 the walker stands from the list of parts, which marks the part "where the player stands"; the turn's rows are gone
 by then `[run: s4a_1, part 1: the rows are moved, then closed]`.
 
@@ -2125,8 +2133,9 @@ walk_to_part(self, e)                                          # scenes/part_act
         if not ok and blocker is not none:
             why = features.blocked_line(self, self.acting, blocker)                      # 8.9
             at = the part `stopped`, when it is a part
-            if at is not none and at.ref != me.spot:
+            if at is not none and at.ref != me.spot and features.open_now(at, self.minutes) is ok:
                 self.advance(features.F["budget"]["step_minutes"]);  self.reach_part(at)
+                # never up to a part that is shut in itself: then the walker stays where they are
         else if not ok:
             why = features.F["refused"]["unknown"]             # the goal is no part of this place
     if not ok: <as today: the note `why`, the row `closed`, the line halted>; the row gains of=self.acting
@@ -2234,10 +2243,16 @@ today ("Now in hand: the boat pole."). Because `objects.change` takes the placin
 lying whole, mending it where it lies does not bring the bar back.
 
 **The limit of that.** It holds for every change of a loose thing's state that goes through `objects.take`,
-`objects.drop` or `objects.change`, which is every one in today's code. A writer that set a thing's state by
-another road would leave `placed` and `holds_until` behind: the thing would not age though it keeps nothing, and
-mending it would bring the bar back. Nothing in this design catches that; the fence of 4.4, which names those
-functions and fails a test on a new writer, is what prevents it.
+`objects.drop` or `objects.change`. That is every one that runs for every player today `[read]`. Three switched-off
+pilots write by other roads: the contract pilot sets a thing's state with `entities.transition`
+(`scenes/contract_physical.py`, `scenes/contract_ruling.py`), and the markers (`engine/markers.py`, when
+`marker_relations` is on) and `engine/physical_placement.py` write `data["part"]` themselves. Such a writer leaves
+`placed` and `holds_until` behind. The bar still ends at once, because `stands` reads the thing's state and its
+part. But the thing would not age though it keeps nothing, and putting it back the same way (mending it, or
+writing the same part again) would bring the bar back. Nothing in this design catches that, and the fence of 4.4
+does not see it either: it names calls of the store's own functions, not a state set by `entities` or a write of
+`data["part"]`. The three pilots leave with stage 0 (6.3). If 4a is built before stage 0, each of those writers is
+changed as the act's own move is in 8.6, or the gap is accepted while the pilots stay off.
 
 `features.obstruction` and `features.open_now` keep their meaning and their callers: they answer for the part
 itself, from plain states (`obstruction` reads `plain_now`), the tide and a panel's position, and need no store.
@@ -2248,10 +2263,29 @@ code. A writer that forgets to clear the record leaves a dead record; because a 
 `placed`, the dead record cannot come back to life when the same staff is put at the same doors again `[run: s4_2,
 E7]`.
 
-`features.change(ws, e, "opened")` does nothing and returns "" while a thing keeps the part's way shut. With no
-thing there it is today's rule, untouched. In 4a an act that tries to open such doors ends as today's unsettled
-act does: "Your action could not be settled. Nothing was spent or moved." `[run: s4a_1, part 2]`. Which of
-today's checks ends it there was not traced; the outcome is what ran.
+**What a thing keeps is not hidden or undone by a plain change.** `features.change`, the one writer of a part's
+plain states, gains a guard at its start:
+
+```
+change(ws, e, becomes, ...)                    # engine/features.py, edited: after its first check, before any write
+    spec = F["becomes"].get(becomes)
+    if spec is not none and the part has causes:
+        for each (k, until, c) of effective(ws.store, e, ws.minutes) with a cause c:
+            if becomes is one of the states k undoes:                 return ""    # it would lie hidden under the
+                                                                                   # kept state: "dark" under a kept "lit"
+            if spec has no `shows` and k is one of the states it undoes: return "" # a word that only undoes cannot undo
+                                                                                   # what a thing keeps: "opened"
+                                                                                   # against a kept "barred"
+    <the rest as today>
+```
+
+So doors a staff keeps barred are not opened by a ruling, and a tunnel a lantern keeps lit is not made dark by
+one. With no thing there it is today's rule, untouched. Two things follow from the rule and were `[not run]`: a
+real state that undoes a kept one still lands (a tunnel can collapse while a lantern lights it, and it is then
+collapsed and lit); and a blockage beside a kept bar can still be cleared by itself, since "cleared" does not undo
+"barred". An act whose only change is refused this way ends as today's
+unsettled act does: "Your action could not be settled. Nothing was spent or moved." `[run: s4a_1, parts 2 and
+10]`. Which of today's checks turns the empty result into that line was not traced; the outcome is what ran.
 
 ### 8.5 The mover gains a position
 
@@ -2333,7 +2367,8 @@ if pair == ("lying", "lying"):
 ```
 
 `Transfer.why` (4.1) gains one value with this stage: "out_of_reach". A position is written on every thing set
-down, in the open place too, and each one draws a number from `store.next_object_incarnation()`. `was` and `pos`
+down, in the open place too, and each one draws a number from `store.next_object_incarnation()`, which needs the
+open operation that every handler already runs in. `was` and `pos`
 are read here by name for clearness; `position` returns a plain tuple (part, face, placed) or none. `held.thing` in
 these branches is the record of the mover's own second look, not the caller's `Ref.thing`; and `Transfer.things`
 holds that record as it was read, before the position was written on it.
@@ -2409,12 +2444,19 @@ loose thing (`engine/act.py`, in `apply` and just before it):
   off the thing, since it is no longer as it was put.
 
 At each: read the thing's position before the change, call `released` after. The act does nothing with the rows
-it returns in 4a: each row was written and its line shown by `result`, and its `say` reaches the narrator as any
-row's does. The line is a receipt, so it stands where 4.3 puts a receipt, ahead of the act's passage; the act's
+it returns in 4a: each row was written and its line shown by `result`. Its `say` is in the turn's record, which a
+narrator's request draws on (`ledger.told()`); the act's own event text does not carry it in 4a. The line is a
+receipt, so it stands where 4.3 puts a receipt, ahead of the act's passage; the act's
 own note keeps today's place after it. As played: "No longer barred: the doors." then today's note "the boat pole
 is at the rain barrel now." `[run: s4a_1, part 9]`. It runs inside the operation
 that moved the thing: a rollback takes the removal and the rows with it `[run: s4_2, E12]`. The part's state is
 right without this call (8.4); the call clears the record and tells what changed.
+
+**Four things `released` does not do, as run.** A cause whose hours have run out stops counting at that minute,
+and nobody is told, as nobody is told today when a plain "lit" runs out; its record stays on the part until its
+thing is moved. A second thing put to keep a state the part already has is told like the first ("Barred: the
+doors. The boat pole keeps it so."). On a pick-up the freed line reaches the narrator twice, in the handler's
+event and as the row's `say`. And a placing moves one thing: of a stack, one unit.
 
 **Age and the cap `[proposed; D20]`.** `holds_until` on the position is the one fact that says a thing is keeping
 a state. `sustain` (8.8) writes it.
@@ -2603,8 +2645,9 @@ told_of(ws, actor_id, part) -> str                      # what a thing keeps at 
     out = ""
     for each (state, until, cause) of features.effective(store, part, minute) that has a cause, in that list's
             order (a part with no causes gives ""):
-        if gets_to(ws, actor_id, part.ref, cause.face): out += " {Shows}: {what} keeps it so."
-        else:                                            out += " {Shows} from the other side."
+        if gets_to(ws, actor_id, part.ref, cause.face): piece = " {Shows}: {what} keeps it so."
+        else:                                            piece = " {Shows} from the other side."
+        add piece to out unless that same piece is in it already     # two bars seen from behind are told once
     return out                              # each piece begins with a space; nothing joins them
     # These two endings are written in this function, as run. They are not in the block `held`.
 
@@ -2624,7 +2667,8 @@ lines(ws):      today a part's line lists, after " Now ", the `shows` word of ea
 # engine/targets.py, targets_for: a part's line ends with holding.told_of(ws, actor_id, e), and its states are read
 #   with the store (now_of(e, minute, store)). A loose thing lying whole at a part has "at {the part's name}" as the
 #   last of the words in its brackets: "the boat pole (long, iron shod; at the doors)". A thing lying broken does not
-#   get those words here. A thing's state signature gains its part, face and placed. engine/act.py keys a kept ruling
+#   get those words here. A thing's state signature gains its part, face and placed, after the three it has today:
+#   _state(e.state, e.owner, instance, e.data.get("part"), e.data.get("face"), e.data.get("placed")). engine/act.py keys a kept ruling
 #   by the signatures of the loose things in the scene and of the targets it named, so the kept rulings of a place
 #   are asked afresh once a loose thing there has been put somewhere else
 # engine/objects.py: within_reach(ws, actor_id) leaves out a thing for which gets_to(ws, actor_id, its part, its
@@ -2637,6 +2681,7 @@ lines(ws):      today a part's line lists, after " Now ", the `shows` word of ea
 ground_here(self):  today's list, less each item for which gets_to(self, self.acting, its part, its face) is false.
                     An entry with no position keys reads as part "" and face "": the open place
 ground_lines(self): [ inv.label(i) + (" (at {the part's name})" if it lies at a part) for i in self.ground_here() ]
+                    A part that is gone gives no such words: the thing is listed by its label alone
 # scenes/world.py: the two requests that list the ground call self.ground_lines() where they build
 #   [inv.label(i) for i in self.ground_here()] today: the narrator's (place_passage_request, near line 4555) and
 #   the reader's (near line 4872)
@@ -2695,13 +2740,13 @@ to agree with a part's name. Today's line for an act does not manage that: "The 
 
 | File | What changes in 4a `[run: the scratch build of 4a alone]` |
 |---|---|
-| `engine/features.py` | New: `HUB`, `causes`, `plain_now`, `live`, `effective`, `way_shut`, `_graph`, `beyond`, `inside`, `standing_face`, `route`, `with_it`, `blocked_line`, `kept_line`. `now_of` takes the store. `obstruction` reads `plain_now`. `change` opens nothing while a thing keeps the way shut. `lines` as in 8.9 |
+| `engine/features.py` | New: `HUB`, `causes`, `plain_now`, `live`, `effective`, `way_shut`, `_graph`, `beyond`, `inside`, `standing_face`, `route`, `with_it`, `blocked_line`, `kept_line`. `now_of` takes the store. `obstruction` reads `plain_now`. `change` gains the guard of 8.4. `lines` as in 8.9. `problems` gains the checks of 8.2 |
 | `engine/holding.py` | `move` gains `at` and `face`, the three pairs, the reach check and the release. `bind` gains `only` (and, if D10 is yes, `earlier`, `previous_step` and the handed-on branch of `bind` are written here: 4.5). `PAIRS`, `problems`, `line_of` as in 8.2. New: `position`, `stands`, `gets_to`, `in_view`, `sustain`, `released`, `told_of` |
 | `engine/objects.py` | `take` and `drop` clear the position; `change` takes the placing's number off a thing that stops lying whole (8.4). New `keeps`; `_faded` and `trim` read it. `within_reach` and `lying_unmarked` as in 8.9 |
 | `engine/inventory.py` | `leave_on_ground` takes a position; `ground_items` reads `objects.keeps` |
 | `engine/placing.py` (new) | `Placing`, `place` |
 | `engine/act.py` | Three calls of `released`, and the act's own move of a lying thing also clearing its face, placing and `holds_until`; nothing else (8.6) |
-| `engine/targets.py` | A part's kept states by side; where a loose thing lies; `now_of` given the store |
+| `engine/targets.py` | A part's kept states by side; where a loose thing lies, in its words and in its state signature; `now_of` given the store |
 | `scenes/part_actions.py` | `walk_to_part` reads `route`; the `closed` row names its walker |
 | `scenes/inventory_actions.py`, `scenes/world.py` | `on_pick_up` on the mover; `ground_here` and the new `ground_lines`; the two requests that list the ground call it |
 | `data/rules/features.yaml`, `data/rules/moves.yaml` | As in 8.2. The data key moves, so the recordings and fight fixtures are re-stamped last |
@@ -2720,8 +2765,8 @@ the rehearsal first failed it), `acting_character_630`, `act_595`, `act_grammar_
 ### 8.12 What a player could do before, and what happens after
 
 **After 4a, in play.** Nothing in play calls the placing, so no cause can be made, no way is ever kept shut, and
-none of the rows of the second table below can be met. What does change is what picking a thing up shows, and two
-lists.
+none of the rows of the second table below can be met. What does change is what picking a thing up shows, and the
+lists a model is sent of what lies in the place.
 
 | | Before | After 4a | The rule | Waits on |
 |---|---|---|---|---|
@@ -2739,7 +2784,8 @@ lists.
 | P12 | A pick-up from the ground where only part fits, or nothing: the narrator is still asked for a passage of the whole being picked up ("The player picks up torch x5."), beside the note | Part fits: the passage names what went in ("torch x2"). Nothing fits: no passage is asked, and the page is the note alone | 8.7 | D22 |
 
 Row P10 is the only fact 4a adds to what a model is sent: the lists of what lies in the place say where. No
-contract, grammar or instruction changes. Two rows change when a model is asked or with what words: P12, and P10's
+contract, grammar or instruction changes. Four rows change when a model is asked, or with what words: P7 and P11
+(a thing is taken, and its taking narrated, where today a refusal or a passage about scenery came); P12; and P10's
 other side, that the kept rulings of a place are asked afresh once a loose thing there has been put somewhere else
 (8.9). With nothing shut, where a thing lies decides nothing: it can be taken from anywhere in the
 place (D15).
@@ -2751,7 +2797,7 @@ place (D15).
 | 1 | A thing you hold, wear or carry in the pack could not be put at a part: refused | It is put there, under its own id | 8.8 |
 | 2 | Anything in the place could be taken from anywhere | Where a thing keeps a way shut, a thing on the other side of it is neither seen nor taken | 8.3, `with_it` |
 | 3 | You could walk to the cellar past barred doors | Where a thing keeps the doors shut, the walk is stopped at them, and a step's minutes pass | 8.3, `route` |
-| 4 | One act could force doors and clear a bar, a blockage and a collapse together | While a thing keeps the way shut, nothing is opened or cleared | 8.4 |
+| 4 | One act could force doors and undo a bar, a blockage and a collapse together | While a thing keeps the way shut, an act that opens it is refused whole: the bar, the blockage and the collapse all stay. A blockage can still be cleared by itself | 8.4 |
 | 5 | Placing was rolled as hard as the model ruled | A placing, and a state a thing keeps, need no roll | 9.1 |
 | 6 | Gear left on the ground was gone after three days, a loose thing after thirty or by the cap | Not while it keeps a part in a state | 8.6 |
 | 7 | Nothing said what taking a thing ended | "No longer barred: the doors." | 8.6 |
@@ -2795,7 +2841,11 @@ and the open; W9 the second character walks through and takes the staff.
 | The staff is put elsewhere at the doors without being lifted (ground to ground) | "Now at the doors: ash quarterstaff." "No longer barred: the doors." | E8 |
 | The pack is full when the staff is pulled | The staff and the bar stay | E9 |
 | Five days for the staff; forty days and ten more things for a pole | Both still there; six of the ten things kept beside the pole. A pole set down plainly, keeping nothing, is gone after 31 days as any thing | E10 |
-| A lantern hung in a dark tunnel, taken, hung again, nine hours | Lit while it hangs, told only as lit; "No longer lit: the old tunnel. Dark again: the old tunnel."; dark after eight hours with the lantern still there | E11 |
+| A lantern hung in a dark tunnel, taken, hung again, nine hours. The lantern is a loose thing the test makes: the game's data has no lantern item | Lit while it hangs, told only as lit; "No longer lit: the old tunnel. Dark again: the old tunnel."; dark after eight hours with the lantern still there | E11; s4a_1 part 10 |
+| A lantern keeps the tunnel lit; a typed act's ruling says the tunnel is dark | Refused: "Your action could not be settled. Nothing was spent or moved."; the tunnel is still lit and its line still ends "Lit: the lantern keeps it so." | s4a_1 part 10 |
+| The doors barred by a staff and a pole, and blocked in themselves; the first character walks to the cellar | Stays in the open place; no minutes pass; "The way through the doors is barred. The ash quarterstaff keeps it so." | s4a_1 part 11 |
+| The same doors, listed for a character in the cellar | The doors' line ends "Barred from the other side." once | s4a_1 part 11 |
+| The pole is taken, then the staff | "The boat pole is free. Still barred: the doors." Then "No longer barred: the doors. The way to the doors is blocked; it should be passable again in about 24 hours." (the last sentence is today's own reason for a blocked part) | s4a_1 part 11 |
 | The operation that takes the staff is rolled back | The staff and the bar are back | E12 |
 | A pole that keeps the doors barred is broken where it lies by an act | "No longer barred: the doors." | E13 |
 | Nothing in the game's own folders calls `placing.place` | A scan of `engine`, `scenes`, `npc`, `services`, `llm`, `ui`, `storage`, `core` finds no call outside `engine/placing.py` | s4a_1, last line |
@@ -2803,7 +2853,7 @@ and the open; W9 the second character walks through and takes the staff.
 | The broken pole is mended where it lies; broken again; picked up | The bar does not come back; "Now in hand: the boat pole." | s4a_1 part 8 |
 | A pole keeps the doors barred; a typed act of today's kind moves it to another part (the act's own path, the stand-in's ruling) | "No longer barred: the doors." then today's note "the boat pole is at the rain barrel now."; the cause is gone and the pole has no placing | s4a_1 part 9 |
 | The same act puts the pole back at the doors | Today's note alone; nothing is barred | s4a_1 part 9 |
-| A helper of these tests, called after each operation they play: every cause on every part of the place passes `stands`, but for the rows above that leave a dead record on purpose | A cause left behind by a writer that forgot it | `[not run]`: to be written |
+| A helper of these tests, called after each operation they play: every cause on every part of the place that has not run out by its hours passes `stands`, but for the rows above that leave a dead record on purpose | A cause left behind by a writer that forgot it | `[not run]`: to be written |
 
 **The project's suite on the scratch build of 4a alone `[suite]`:** 930 of 948 test files
 pass, and the 18 that fail are the same 18 that fail on the scratch build of B1 to B5. So 4a breaks no test
@@ -2811,16 +2861,24 @@ that B1 to B5 had not already. One limit: the tests that replay a kept recording
 data key or at a page where B2 and B5 put a receipt, so what the recordings show row by row after a re-stamp
 is not known from this run..
 
+**The form of these tests.** In 4a the act cannot reach the placing, so each row above is written as a test that
+calls `place`. Only the rows marked `s4a_1` ran in that form. The rows marked only E or W ran through the act's
+path with the stand-in's ruling: the engine code they reach is the same, but as tests of 4a they are `[not run]`.
+
 **Existing tests whose numbers change in 4a `[not run: the scratch copy changed no test]`.** As B5 does for `drop`
 (4.6): the finder census falls by the finder calls that leave `on_pick_up`; `"pick_up"` joins `MOVED`; the fence's
 `THING_EXEMPT` loses the entries for the writes `on_pick_up` no longer makes; and `actor_632`'s count of
 `self.player` falls by what leaves the handler. Each number is the one its test counts when the build is made.
+Whether `line_patterns_648` or `intent_fields_646` moves was not seen: the builder runs both. The builder also
+makes, by search, the list of test files that play a pick-up (about twenty under `tools/sim`) and reads each;
+`objects_592` is the one the rehearsal's first pick-up failed.
 
 **Not rehearsed:** "go deeper" from a part whose way is shut; a thing hidden while it keeps a state; a fight at
 barred doors; a doorway between two places (a house and its street), which this design does not cover; the
 startup check of the new data (8.2); a thing ageing after its state ran out (8.6); the pilot's private refusal in
 the pick-up with the pilot on (8.7); a thing whose recorded part is gone (8.3: it counts as lying in the open
-place).
+place); a part collapsing while a thing keeps it lit, and a blockage cleared beside a kept bar (8.4). Not traced:
+whether the passage an act asks for on its own turn already lists a thing at the part the act just moved it to.
 
 ---
 
@@ -3180,7 +3238,7 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | D19 | Gear picked up from the ground | It comes back as itself, under its own id (as specified) | It gets a new id, as today: a staff pulled from the handles is another record than the one put there | The first | 4a (it amends a pair of B3) |
 | D20 | A thing that keeps a part in a state | It does not age and the cap does not take it while it keeps it (as specified): the staff is still through the handles after five days | It ages as anything: after three days the staff is gone and the doors open by themselves | The first | 4a |
 | D21 | The words of stage 4's lines (appendix A), the changed note "where it lies", and "(at {part})" in the lists a model is sent | These words | Others | These | 4a |
-| D22 | Pick-up's differences P3, P5, P7, P8, P11 and P12 of 8.12, and that the note for what did not fit still shows after the passage while "Now in the pack" shows before it | The "after" column | Today's | The "after" column | 4a |
+| D22 | Pick-up's differences P3, P5, P7, P8 and P12 of 8.12 (P11 is D10's); and that, in a later step of a line of several steps, the note for what did not fit still shows after the line's passage while "Now in the pack" shows before it | The "after" column | Today's | The "after" column | 4a |
 | D23 | A loose raw material that is picked up | To the hand, as today (as specified) | Into the pack, by a new rule | None given | 4a |
 | D24 | How 4a keeps the placing from players | As specified: nothing in play calls it, and no contract, grammar or instruction of a request changes; an act in play behaves as today until 4b | The model's contract gains `held_by` in 4a and the engine drops it: the model is offered what is always refused, and five tests that pin the act's request fail (one kept recording stops replaying) | The first | 4a |
 
@@ -3239,14 +3297,16 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
   contradictions and ten things not defined well enough. Each is mended in this text; the pick-up was typed into
   the scratch copy again and run. Its findings, and what was done with each, are in
   `72_engine_plan/BLIND_READ.md`.
-  The parts that changed were then read twice more, each time by another fresh reader, on stage 4a
-  alone and with scenarios of its own. In both, every trace came out as intended, and the verdict on stage 4a was
-  yes, with questions. Each found one real fault in the design: the second, that a thing lying broken could no
-  longer be picked up; the third, that today's own act code could move a thing that keeps a bar without the engine
-  noticing. Both are mended, typed into the scratch copy and run. Their other guesses and contradictions are
-  answered in this text, and all three reads are in that file. The text as it stands after the third read's
-  corrections has been read blind by nobody: by the owner's bar it is not yet "concrete", and a builder's first
-  questions on stage 4a are to be expected.
+  The parts that changed were then read three times more, each time by another fresh reader, on stage 4a
+  alone and with scenarios of its own. In all three, every trace came out as intended. The second and third
+  readers' verdict on stage 4a was yes, with questions; the fourth's, on the committed text, was no, for three
+  narrow gaps where a kept state meets a plain one. Each of the three found a real fault in the design: that a
+  thing lying broken could no longer be picked up; that today's own act code could move a thing that keeps a bar
+  without the engine noticing; and that a ruling could write "dark" under a lantern's "lit", or a stopped walk
+  could end at doors that were also blocked. All are mended, typed into the scratch copy and run, and answered in
+  this text; all four reads are in that file. The text as it stands after the fourth read's corrections has been
+  read blind by nobody. By the owner's bar stage 4a is not yet "concrete": four reads in a row found a fault of
+  design in it, and a fifth should be expected to.
 - **What was checked against the code.** Four fresh checkers with the code open read the first assembly, one part
   each: about 530 claims, of which six were false and twenty-seven inexact. All are corrected here. The false
   ones: the handlers' bodies lie in ten files, not eleven; stage 0 was said to wait on a decision that is about
@@ -3254,11 +3314,13 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
   rows; 4.4 sent a question to the wrong decision; and a test row of 8.13 said both characters walk through after
   the pick-up. The checker of sections 8 and 9 also listed seventeen details the pseudocode left to a builder's
   guess; each is now written out.
-  The lines changed after those checks were checked twice more, each time by a fresh checker on the diff
-  alone. The first: 73 claims, one false (it said `result` takes no character, where it is told whose row it
-  writes) and ten inexact. The second, after the second blind read: 69 claims, two false (a count of lists that
-  differed in four places, and a partial list of the decisions that gate a build) and five inexact. All are
-  corrected. The few lines changed after that last check have been checked by nobody.
+  The lines changed after those checks were checked three times more, each time by a fresh checker on the
+  diff alone. The first: 73 claims, one false (it said `result` takes no character, where it is told whose row it
+  writes) and ten inexact. The second: 69 claims, two false (a count of lists that differed in four places, and a
+  partial list of the decisions that gate a build) and five inexact. The third, on the committed text: 47 claims,
+  three false and six inexact; the one that mattered said every writer of a loose thing's state goes through three
+  functions, where three switched-off pilots write by other roads (8.4 now names them). All are corrected. The
+  lines changed after that last check, among them the fourth read's corrections, have been checked by nobody.
 - **Where earlier drafts of this failed.** At the exact behaviour of code the pseudocode calls. Three accounts of
   today's behaviour written from reading were wrong until they were run: the helper that debits a pack, a gift
   whose reply fails, and the cap for loose things. Stage 4's first draft was written before it was run, and a
