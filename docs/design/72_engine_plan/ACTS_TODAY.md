@@ -364,3 +364,344 @@ the improvised-effect question is ON
    a question left waiting: None | the tunnel: ({'lit': 1085}, (True, '')) | the cord: ('here', '-', 'trading_square', 'part=')
    marks and effects kept for this place: {}
 ```
+
+---
+
+## Part 2. The owner's two lines, and three facts the design of stage 4 leans on
+
+**Why it was run.** Later the same day the owner gave the first case for stage 4: a quarterstaff slid through the
+two handles of a pair of doors, and a quarterstaff leaned beside them (doc 72, section 7.1). Both lines were played
+word for word on today's code, and three facts were measured that the design in doc 73 leans on.
+
+**How.** The same clone at the same commit, the same stand-in giving the rulings, every roll a success. Two
+scripts, both below. `r15_owner_case_today.py` plays four cases, each in a fresh campaign, because the same line
+typed twice in one place gets the ruling kept from the first time. `r16_facts_today.py` asks three things: whether
+a barred part stops a walk to the part behind it, whether an act can name the character's own gear, and where gear
+goes when it is set down.
+
+**What was a shortcut, and so is weaker.** The staff is a loose thing made for the test and picked up, not a
+weapon from the pack. The second character is the test library's stand-in record (`simlib.stood_beside`) acting
+in the first character's scene, not a scene of their own. The second cause on the doors was written by calling
+`features.change` directly, not by an act. The campaign of `r16` has an empty pack, so only worn gear was tried.
+
+**Results `[measured]`.** The table is doc 73, section 2. In short: the first line is refused when the ruling says
+where the staff goes, and bars the doors for good with the staff still in the hand when it does not. The second
+line is refused. With words the verb list knows and the staff on the ground, the bar and the position are kept
+across a close and an open; a second character is turned back at the doors, and can take the staff from anywhere
+in the place, after which the doors are still barred. One `opened` change clears a bar and a blockage together. A
+barred door does not stop a walk to the cellar behind it. Worn gear cannot be named by an act, and "drop" does not
+find it.
+
+### The script `r15_owner_case_today.py`
+
+```python
+"""Rehearsal 15: the owner's two lines for stage 4, word for word, on TODAY's code (the trial branch as it stands). The stand-in
+supplies each ruling and every roll is a success. Nothing here is new game code. argv[1] picks the case, a to d: each case is a
+fresh campaign, because the same line typed twice in one place reuses the ruling kept from the first time.
+Run from the root of a clone of the trial branch."""
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+case = sys.argv[1]
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+shown = simlib.quiet_console()
+from engine import act, checks, features, objects, pulse, targets
+
+SLIDE = "I slide my quarterstaff through the two handles to keep the doors shut."
+LEAN = "I lean my quarterstaff beside the doors."
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+g = simlib.campaign("rehearsal_owner_case_" + case, seed=7, location="trading_square")
+ws, store = g.scene, g.store
+ws.enter("trading_square")
+if not ws.present:
+    ws.present = list(ws.residents[:2])
+HERE, here = [n.id for n in ws.present], ws.player.location
+told = []
+checks.roll = lambda odds, rng=None, c=None: ("success", 1)
+chain0 = act._chain
+seen = {}
+
+
+def chain(ws_, actor_id, T, r, **kw):
+    out, dropped = chain0(ws_, actor_id, T, r, **kw)
+    seen["kept"] = [(c.n, c.target, c.becomes, c.state or c.to) for c in out]
+    seen["dropped"] = [((c.n, c.target, c.becomes, c.state or c.to), why) for c, why in dropped]
+    return out, dropped
+
+
+act._chain = chain
+
+
+def quiet(scene):
+    scene.narrate = lambda event, text="": told.append(str(event))
+
+
+quiet(ws)
+with ws.operation("test", "set the scene") as op:
+    kind = features.kinds_here(ws.world.places[here])[0]
+    doors = features.register(ws, here, "the doors", kind, "tall oak doors with two iron handles", "known", "authored")
+    store.save_world_state({**pulse.empty_state(ws.minutes), **(store.load_world_state() or {})})
+    staff = objects.make(store, here, "a quarterstaff", "ash, as tall as a man", minute=ws.minutes)
+say("case", case, "| scene set:", op.state)
+
+
+def code_of(ref):
+    return next((t.code for t in targets.targets_for(ws, ws.acting).rows if t.ref == ref), None)
+
+
+def take(e, scene=None):
+    scene = scene or ws
+    del shown[:]
+    with scene.operation("action:pick_up", "take") as o:
+        scene.on_pick_up(types.SimpleNamespace(item=e.name, count=1), "I pick up " + e.name)
+    return o.state, (o.failure or "")[:120], [(k, t[:110]) for k, t in shown]
+
+
+def other(text, scene=None):
+    scene = scene or ws
+    del shown[:], told[:]
+    seen.clear()
+    with scene.operation("action:other", text) as o:
+        scene.on_other(types.SimpleNamespace(kind="other", summary=text), text)
+    rows = [{k: v for k, v in r.items() if k in ("kind", "to", "name", "say", "of", "ref")} for r in o.rows]
+    say("\n==", text)
+    say("   operation:", o.state, "| failure:", (o.failure or "-")[:160])
+    say("   page:", [(k, t[:130]) for k, t in shown])
+    say("   rows:", rows)
+    say("   changes kept:", seen.get("kept"), "| dropped:", seen.get("dropped"))
+    say("   the narrator is told:", [t[:260] for t in told][-1:])
+
+
+def staff_now(s=None):
+    x = (s or store).load_entity(staff.ref)
+    return None if x is None else (x.state, x.owner or "-", x.place, "part=" + str(x.data.get("part", "")))
+
+
+def doors_now(scene=None):
+    scene = scene or ws
+    x = scene.store.load_entity(doors.ref)
+    return features.now_of(x, scene.minutes), features.open_now(x, scene.minutes)
+
+
+def walk(scene):
+    del shown[:]
+    with scene.operation("action:move", "walk") as o:
+        scene.walk_to_part(scene.store.load_entity(doors.ref))
+    return o.state, [(k, t[:120]) for k, t in shown], "spot=" + str(scene.player_of(scene.acting).spot)
+
+
+FULL = lambda s, d: [{"target": s, "becomes": "moved", "to": d, "label": "through the handles"},
+                     {"target": d, "becomes": "state", "state": "barred", "needs": [1], "because": "earlier", "label": "barred with a staff"}]
+
+if case in "abc":
+    say("pick up the staff:", take(staff)[0], staff_now())
+s, d = code_of(staff.ref), code_of(doors.ref)
+base = {"sense": "cost", "why": "a stout staff through the handles holds doors", "works": "the staff holds the doors shut",
+        "stakes": {"check": "athletics", "hard": "fair"}, "uses": [s, d]}
+
+if case == "a":      # the owner's first line; the ruling says where the staff goes and that the doors are barred on that
+    stub.act_ruling = {**base, "changes": FULL(s, d)}
+    other(SLIDE)
+    say("   the doors:", doors_now(), "| the staff:", staff_now())
+
+if case == "b":      # the owner's first line; the ruling says only that the doors are barred
+    stub.act_ruling = {**base, "changes": [{"target": d, "becomes": "state", "state": "barred", "label": "barred with a staff"}]}
+    other(SLIDE)
+    say("   the doors:", doors_now(), "| the staff:", staff_now())
+
+if case == "c":      # the owner's second line; the ruling says only where the staff goes
+    stub.act_ruling = {**base, "why": "a staff can lean by a door", "works": "the staff leans beside the doors",
+                       "changes": [{"target": s, "becomes": "moved", "to": d, "label": "beside the doors"}]}
+    other(LEAN)
+    say("   the doors:", doors_now(), "| the staff:", staff_now())
+
+if case == "d":      # the staff lying here and words today's verb list knows; then save and load, a second character, and the rest
+    stub.act_ruling = {**base, "changes": FULL(s, d)}
+    other("I put my quarterstaff on the doors.")
+    say("   the doors:", doors_now(), "| the staff:", staff_now())
+    ws = g.reopen(opening=False)
+    store = ws.store
+    quiet(ws)
+    say("\n== the game closed and opened again")
+    say("   the doors:", doors_now(), "| the staff:", staff_now())
+    second = simlib.stood_beside(ws, "second")
+    mine = ws.player
+    ws.player = second
+    say("\n== a second character, acting:", ws.acting, "| their spot:", repr(second.spot))
+    say("   they walk to the doors:", walk(ws))
+    try:
+        say("   they pick up the staff:", take(staff), "| the staff:", staff_now(), "| the doors:", doors_now())
+    except Exception as ex:
+        say("   they pick up the staff: raised", repr(ex)[:200])
+    ws.player = mine
+    del ws.player_of
+    say("\n== back to the first character:", ws.acting)
+    with ws.operation("test", "a second cause"):
+        features.change(ws, store.load_entity(doors.ref), "blocked")
+    say("   the doors, now also blocked by something else:", doors_now())
+    d = code_of(doors.ref)
+    stub.act_ruling = {"sense": "cost", "why": "the doors can be forced", "works": "the doors swing open", "uses": [d],
+                       "stakes": {"check": "athletics", "hard": "fair"},
+                       "changes": [{"target": d, "becomes": "state", "state": "opened", "label": "forced open"}]}
+    other("I heave the doors open.")
+    say("   the doors:", doors_now(), "| the staff:", staff_now())
+```
+
+### Its output, cases a to d
+
+```text
+case a | scene set: committed
+pick up the staff: committed ('carried', 'player', 'trading_square', 'part=')
+== I slide my quarterstaff through the two handles to keep the doors shut.
+   operation: committed | failure: -
+   page: [('note', 'Your action could not be settled. Nothing was spent or moved.')]
+   rows: [{'kind': 'refused', 'of': 'player', 'say': 'NOT DONE, never show it done: Your action could not be settled. Nothing was spent or moved.'}]
+   changes kept: [] | dropped: [((1, 'o1', 'moved', 'f1'), 'the declaration does not establish that effect on this object'), ((2, 'f1', 'state', 'barred'), 'it needs a change that did not hold')]
+   the narrator is told: ['WHAT DID NOT HAPPEN (the game refused it; never show it happening): the quarterstaff: moved; the doors: state barred.']
+   the doors: ({}, (True, '')) | the staff: ('carried', 'player', 'trading_square', 'part=')
+case b | scene set: committed
+pick up the staff: committed ('carried', 'player', 'trading_square', 'part=')
+== I slide my quarterstaff through the two handles to keep the doors shut.
+   operation: committed | failure: -
+   page: []
+   rows: [{'kind': 'changed', 'ref': 'feature:trading_square:doors', 'name': 'the doors', 'to': 'barred', 'say': 'The doors is barred now.'}]
+   changes kept: [(1, 'f1', 'state', 'barred')] | dropped: []
+   the narrator is told: ['THE GAME HAS DECIDED: the attempt was resolved. Show only what is established and nothing beyond it. WHAT IS DIFFERENT NOW (real from now on; show it): The doors is barred now.']
+   the doors: ({'barred': 0}, (False, 'The way to the doors is barred.')) | the staff: ('carried', 'player', 'trading_square', 'part=')
+case c | scene set: committed
+pick up the staff: committed ('carried', 'player', 'trading_square', 'part=')
+== I lean my quarterstaff beside the doors.
+   operation: committed | failure: -
+   page: [('note', 'Your action could not be settled. Nothing was spent or moved.')]
+   rows: [{'kind': 'refused', 'of': 'player', 'say': 'NOT DONE, never show it done: Your action could not be settled. Nothing was spent or moved.'}]
+   changes kept: [] | dropped: [((1, 'o1', 'moved', 'f1'), 'the declaration does not establish that effect on this object')]
+   the narrator is told: ['WHAT DID NOT HAPPEN (the game refused it; never show it happening): the quarterstaff: moved.']
+   the doors: ({}, (True, '')) | the staff: ('carried', 'player', 'trading_square', 'part=')
+case d | scene set: committed
+== I put my quarterstaff on the doors.
+   operation: committed | failure: -
+   page: []
+   rows: [{'kind': 'changed', 'ref': 'feature:trading_square:doors', 'name': 'the doors', 'to': 'barred', 'say': 'The doors is barred now.'}]
+   changes kept: [(1, 'o1', 'moved', 'f1'), (2, 'f1', 'state', 'barred')] | dropped: []
+   the narrator is told: ['THE GAME HAS DECIDED: the attempt was resolved. Show only what is established and nothing beyond it. WHAT IS DIFFERENT NOW (real from now on; show it): the quarterstaff is at the doors now. The doors is barred now.']
+   the doors: ({'barred': 0}, (False, 'The way to the doors is barred.')) | the staff: ('here', '-', 'trading_square', 'part=feature:trading_square:doors')
+== the game closed and opened again
+   the doors: ({'barred': 0}, (False, 'The way to the doors is barred.')) | the staff: ('here', '-', 'trading_square', 'part=feature:trading_square:doors')
+== a second character, acting: second | their spot: ''
+   they walk to the doors: ('committed', [('note', 'The way to the doors is barred.')], 'spot=')
+   they pick up the staff: ('committed', '', []) | the staff: ('carried', 'second', 'trading_square', 'part=feature:trading_square:doors') | the doors: ({'barred': 0}, (False, 'The way to the doors is barred.'))
+== back to the first character: player
+   the doors, now also blocked by something else: ({'barred': 0, 'blocked': 2045}, (False, 'The way to the doors is barred.'))
+== I heave the doors open.
+   operation: committed | failure: -
+   page: []
+   rows: [{'kind': 'changed', 'ref': 'feature:trading_square:doors', 'name': 'the doors', 'to': 'opened', 'say': 'The doors is opened now.'}]
+   changes kept: [(1, 'f1', 'state', 'opened')] | dropped: []
+   the narrator is told: ['THE GAME HAS DECIDED: the attempt was resolved. Show only what is established and nothing beyond it. WHAT IS DIFFERENT NOW (real from now on; show it): The doors is opened now.']
+   the doors: ({}, (True, '')) | the staff: ('carried', 'second', 'trading_square', 'part=feature:trading_square:doors')
+```
+
+### The script `r16_facts_today.py`
+
+```python
+"""Rehearsal 16: three facts about TODAY's code (the trial branch as it stands) that the design of stage 4 leans on.
+1. Does a barred part stop a character walking to the part behind it?
+2. Is a character's own gear (a weapon worn or in the pack) something an act can name?
+3. Where does gear go when it is set down, and what is kept of it?
+Run from the root of a clone of the trial branch."""
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+shown = simlib.quiet_console()
+from engine import features, inventory as inv, objects, pulse, targets
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+g = simlib.campaign("rehearsal_facts_today", seed=7, location="trading_square")
+ws, store = g.scene, g.store
+ws.enter("trading_square")
+here = ws.player.location
+ws.narrate = lambda event, text="": None
+with ws.operation("test", "set the scene") as op:
+    kind = features.kinds_here(ws.world.places[here])[0]
+    doors = features.register(ws, here, "the doors", kind, "tall oak doors with two iron handles", "known", "authored", depth_=0)
+    cellar = features.register(ws, here, "the wine cellar", kind, "a cold cellar behind the doors", "known", "authored", depth_=1,
+                               links=[doors.ref])
+    store.save_world_state({**pulse.empty_state(ws.minutes), **(store.load_world_state() or {})})
+    features.change(ws, store.load_entity(doors.ref), "barred")
+say("scene set:", op.state, "| the doors:", features.open_now(store.load_entity(doors.ref), ws.minutes),
+    "| the cellar links to:", store.load_entity(cellar.ref).data.get("links"), "depth", features.depth(store.load_entity(cellar.ref)))
+
+
+def walk(e):
+    del shown[:]
+    with ws.operation("action:move", "walk") as o:
+        ws.walk_to_part(store.load_entity(e.ref))
+    return o.state, [(k, t[:110]) for k, t in shown], "spot=" + str(ws.player_of(ws.acting).spot)
+
+
+say("\n== 1. the doors are barred; the cellar lies behind them")
+say("   walk to the doors:", walk(doors))
+say("   walk to the cellar:", walk(cellar))
+
+c = ws.player.character
+worn = {slot: it.name for slot, it in (c.equipment or {}).items() if it is not None}
+pack = [(it.name, it.quantity, bool(it.good)) for it in c.inventory]
+say("\n== 2. the character's own gear")
+say("   worn:", worn)
+say("   pack:", pack[:12], "..." if len(pack) > 12 else "")
+rows = targets.targets_for(ws, ws.acting).rows
+say("   what an act can name here, by kind:", sorted({t.kind for t in rows}), "| rows:", [t.line[:50] for t in rows if t.kind == "object"])
+names = [n.lower() for n in list(worn.values()) + [p[0] for p in pack]]
+say("   any row that names a worn or packed thing:", [t.line[:60] for t in rows if any(n in t.line.lower() for n in names)])
+
+say("\n== 3. gear set down")
+weapon = worn.get("main_hand") or next(iter(worn.values()), "")
+for name, where in ((weapon, "worn"), (next((p[0] for p in pack if not p[2]), ""), "pack gear"), (next((p[0] for p in pack if p[2]), ""), "pack good")):
+    if not name:
+        say("   no", where, "thing to try")
+        continue
+    del shown[:]
+    with ws.operation("action:drop", "drop") as o:
+        ws.on_drop(types.SimpleNamespace(item=name, count=1), "I drop my " + name)
+    ground = store.load_place(here).ground
+    say("   drop my", repr(name), "(" + where + "):", o.state, "| page:", [(k, t[:100]) for k, t in shown][:2])
+    say("      entries on the ground now:", [{"keys": sorted(x.keys()), "name": x["item"]["name"], "uid": x["item"]["uid"][:8]} for x in ground])
+say("   loose things lying here (the other kind of thing):", [e.name for e in objects.here(store, here, ws.minutes)])
+say("   days before a ground entry vanishes:", inv.RULES["ground_days"], "| days before a loose thing fades:", objects.O.get("fade_days"),
+    "| most loose things a place keeps:", objects.O.get("here_most") or objects.O.get("most") or [k for k in objects.O if "most" in k or "cap" in k])
+```
+
+### Its output
+
+```text
+scene set: committed | the doors: (False, 'The way to the doors is barred.') | the cellar links to: ['feature:trading_square:doors'] depth 1
+== 1. the doors are barred; the cellar lies behind them
+   walk to the doors: ('committed', [('note', 'The way to the doors is barred.')], 'spot=')
+   walk to the cellar: ('committed', [], 'spot=feature:trading_square:wine_cellar')
+== 2. the character's own gear
+   worn: {'main_hand': 'copper longsword'}
+   pack: [] 
+   what an act can name here, by kind: ['part', 'road'] | rows: []
+   any row that names a worn or packed thing: []
+== 3. gear set down
+   drop my 'copper longsword' (worn): committed | page: [('note', "You aren't carrying that.")]
+      entries on the ground now: []
+   no pack gear thing to try
+   no pack good thing to try
+   loose things lying here (the other kind of thing): []
+   days before a ground entry vanishes: 3 | days before a loose thing fades: 30 | most loose things a place keeps: ['carried_most']
+```

@@ -484,6 +484,12 @@ reading were wrong this week until they were run: the helper that debits a pack 
 reply fails (its A54), and the cap for loose things (its A50). It has a model in it: the act is read and judged by the
 model. Its design says which of its claims need a model to check.
 
+**That document is doc 73,** a first draft of 2026-12-03. It is not rehearsed and not at the bar, and it opens with
+eight rulings it needs from the owner. Three things measured for it change what stage 4 is. A quarterstaff is gear,
+and no act can name or place gear today. The game cannot say what lies behind a door or which side of it anyone is
+on: a shut part refuses a walk to that part and nothing more. And no door has a lock. With these the stage is three
+builds, not one: positions and holds, `pick_up` moved onto the mover, and the act itself.
+
 **A recommendation, not approved `[mine, with the review]`.** Take one native action that changes several things
 at once through the same shared pieces at this stage: a contract's hand-in, which moves goods, pays, ends the
 contract and may then draw a reply. It tests what the item slice cannot: that a shared mover does not decide
