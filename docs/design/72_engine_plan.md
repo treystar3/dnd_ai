@@ -29,9 +29,10 @@ the plan sections of doc 70, this stands.
    fences at today's counts, and no handler calls them. B2 also changes the code that holds the turn's output and
    five readers of rows, in ways nothing reaches until a handler declares a result. A difference comes when a kind
    is moved (B5), and is listed and ruled on before that kind moves.
-5. **The engine stands on the trial branch** (the owner, 2026-12-03), once its whole suite has run on a scratch
-   copy and passed, or each failure is explained. The 45 Codex features that run for every player are still the
-   owner's to rule on, one by one (doc 71). The 50 that are off or tools-only come out first.
+5. **The engine stands on the trial branch.** The owner chose it on 2026-12-03 and, after its whole suite had run
+   on a scratch copy and each of its seven failures was explained, said the choice is final. The 45 Codex
+   features that run for every player are still the owner's to rule on, one by one (doc 71). The 50 that are off
+   or tools-only come out first.
 6. **The work is smaller than the files suggest.** The 41 handlers' own bodies are about 2,000 lines over eleven
    files.
 7. **After the first kind is moved, one unfamiliar action is taken end to end, before the other kinds** (the
@@ -476,8 +477,8 @@ whether the whole deed stood.
 - **The tree.** The engine stands on the trial branch, after its whole test suite has run on a scratch copy with
   the stand-in model. The choice is final only if the suite passes or each failure is explained. The 45 features
   that are on are still ruled on one by one, later (item 1 below). **The run:** 941 of 948 passed; each of the
-  seven failures is explained in `72_engine_plan/SUITE.md`. Whether that satisfies the condition is the owner's
-  to say.
+  seven failures is explained in `72_engine_plan/SUITE.md`. **The owner, on reading them: "Yes, tree is final".**
+  Six of those failures stand on the branch itself and are mended before it is pushed.
 - **What an improvised act may change by itself on a success.** Its ruling names the change and what it is done
   to; the engine checks it against the world, sets how hard and how long from its own tables, and keeps a lasting
   fact that records what sustains it and how it ends; no question for an ordinary act (section 7.1). It is not
@@ -623,7 +624,7 @@ for a stack.
   folder's own name and one from a package this machine lacks. The other five are upkeep: three that trial 62's
   last commits left undone, one line of a tool's file, and citations in documents, most of them from this line of
   sessions. `72_engine_plan/SUITE.md` has each one. Six of the seven would fail on the branch itself, so its suite
-  is not green as it stands.
+  is not green as it stands. The owner read the seven explanations and said the tree is final.
 
 ---
 

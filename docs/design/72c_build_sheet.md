@@ -248,14 +248,14 @@ For every pair `[run: scripts 1 and 9]`:
 | A reference carries its owner and its place | 2026-12-03 `[owner]` | `Ref`, section 2 |
 | In a line of several steps, an engine line that names a protected row comes before the line's one passage | 2026-12-02 `[owner]`, recorded in doc 69 | B2 |
 | After B5, one unfamiliar action is taken end to end before the other kinds are moved | 2026-12-03 `[owner]` | Doc 72, section 7 and 7.1. It changes nothing in B1 to B5 |
-| The builds stand on the trial branch, once its whole suite has run on a scratch copy and passed or each failure is explained | 2026-12-03 `[owner]` | Every build. Doc 72, section 9 |
+| The builds stand on the trial branch. Final: its whole suite ran on a scratch copy (941 of 948) and the owner accepted the seven explanations | 2026-12-03 `[owner]` | Every build. Doc 72, section 9; `72_engine_plan/SUITE.md` |
 | An improvised act's change is named by its ruling, checked by the engine and kept as a lasting fact | 2026-12-03 `[owner]` | The stage after B5. It changes nothing in B1 to B5 |
 
 **Open, by the build each one holds.**
 
 | Before | The question | Where it is set out |
 |---|---|---|
-| Any build | Whether the suite's result satisfies the condition for the choice of tree: 941 of 948 passed on a scratch clone, and each of the seven failures is explained | Doc 72, section 9; `72_engine_plan/SUITE.md` |
+| A push of the branch | Six test files fail on the trial branch as it stands, for upkeep and one missing package; the project's rule is that the suite passes before a push | `72_engine_plan/SUITE.md` |
 | B1 | Is it built | 72a, section 9 |
 | B2 | When a passage is lost and its row is already shown, does the receipt stand alone | A52 |
 | B2 | In a line that mixes a moved kind and an unmoved one, does a receipt keep the order of the steps | 72b, section 10, item 7; A53 |

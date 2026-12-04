@@ -263,7 +263,8 @@ These replace decision 1 of doc 70.
 1. The engine stands on the trial branch, once its whole suite has run on a scratch copy and passed, or each
    failure is explained. Which of the 45 are struck is still to be said, feature by feature. The run was made the
    same day: 941 of 948 test files passed, and the seven failures are each traced in doc 72's folder, in
-   `SUITE.md`. That answers what section 4, item 6 of this report could not: the suite had never been run.
+   `SUITE.md`. That answers what section 4, item 6 of this report could not: the suite had never been run. The
+   owner read the seven and said the tree is final.
 2. Neither restored nor simply gone. An improvised act's change is named by its ruling, checked by the engine and
    kept as a lasting fact that records what sustains it and how it ends. It is not built yet.
 3. Yes, on a scratch copy.

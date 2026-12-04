@@ -35,5 +35,5 @@ one error, and each is traced below.
   writes. It ran once, on one machine, under Windows with Python 3.14. And it is the suite as the trial branch has
   it: 292 of its test files were added there and have never been reviewed for the main line (doc 71, section 4).
 
-**The condition.** Each of the seven failures is explained above. Whether that satisfies the condition is the
-owner's to say.
+**The condition.** Each of the seven failures is explained above. The owner read them on 2026-12-03 and said:
+"Yes, tree is final". The six that stand on the branch itself are still to be mended before it is pushed.
