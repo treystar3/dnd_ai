@@ -431,12 +431,43 @@ This is what stage 4 designs and builds first. It takes the place of two things:
 picked from the act's words by a list of patterns and ended by the clock (`world_improv.land`, the f603 row of
 `GOALS.md`); on the trial branch, the question to the player that ships switched off (c181).
 
+**The first case, in the owner's words, 2026-12-03 `[owner]`.**
+
+> the case should be "I slide my quarterstaff through the two handles to keep the doors shut." The staff leaves
+> my hand. After a save and reload, another character encounters the obstruction. Someone who can reach the staff
+> can pull it free. That removes the obstruction in the same action, and any independent lock still holds.
+>
+> "I lean my quarterstaff beside the doors." The staff leaves my hand and rests there. The doors still open.
+
+Read as what stage 4 must show, one line each:
+
+1. The staff leaves the hand and is at the doors: one thing, the same one, with a position there.
+2. The doors are shut by it, and that is still so after the game is saved and loaded again.
+3. Another character meets the shut doors and is told why.
+4. Whoever can reach the staff can take it, and the doors stop being shut by it in that same action.
+5. Anything else that shuts the doors, such as a lock, is untouched by that.
+6. The second line, leaning the staff beside the doors, puts the staff at the doors and shuts nothing.
+
+**On the trial feature c201, in the owner's words, the same day `[owner]`.**
+
+> On c201, I'd retire the verb-pattern check as the judge of what the player meant. I'd keep the requirement it
+> was trying to enforce: the action may move only the object the player acted on, to a destination they can
+> reach, and a failed placement cannot leave the door barred. Removing the word check alone still leaves a
+> separate rule that only moves an object already lying on the ground. B5's mover preserves the staff's identity
+> from hand to ground; Stage 4 needs to establish its exact position at the door and clear that position when
+> it's taken. The probe found that an oar picked up normally still pointed back to the cellar door.
+
+So three things are kept and one goes: an act moves only the thing the player acted on; only to where the
+character can reach; a placement that fails leaves nothing shut; and the list of verbs stops deciding what was
+meant. The rule that an act moves only a thing already lying on the ground goes too, by stage 4's design. The
+design of stage 4 says what takes the list's place, and the list is retired in the same build, not before it
+`[my judgment: taken out earlier, nothing would check which thing an act moves]`.
+
 **What is not known.**
 
-- **Which act and which thing.** The review's case is a bench wedged across a cellar passage, later carried off. A
-  bench is on today's list of things too heavy to carry (`data/rules/objects.yaml`), so the last step is refused
-  today `[read]`. The case needs a support light enough to carry, or a way to move a heavy thing, which the game
-  does not have.
+- **Which act and which thing: ruled, above.** The review's case was a bench wedged across a cellar passage; a
+  bench is on today's list of things too heavy to carry (`data/rules/objects.yaml`) `[read]`. The owner's case
+  uses a staff, which a character can carry.
 - **Which changes, and who owns each.** The ruling above says how a change is made. It does not yet say which
   kinds of change there are, what each may be done to, and which rule keeps each. That table is the first thing
   stage 4's design writes, from the inventory of B6.
@@ -490,6 +521,11 @@ whether the whole deed stood.
   fact that records what sustains it and how it ends; no question for an ordinary act (section 7.1). It is not
   built. It will replace the f603 row of `GOALS.md` for these effects; that file is not changed until its new
   wording has been put to the owner.
+- **The first case for stage 4**, and its control: a quarterstaff slid through the two handles of a pair of
+  doors, and a quarterstaff leaned beside them. The owner's words and what they ask are in section 7.1.
+- **The trial feature c201:** its list of verbs is retired as the judge of what the player meant; what it was
+  enforcing is kept (only the thing acted on, only to where the character can reach, and a failed placement
+  leaves nothing shut). The owner's words are in section 7.1. This takes c201 out of item 1 below.
 
 **Open.**
 

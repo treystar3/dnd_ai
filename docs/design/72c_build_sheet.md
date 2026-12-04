@@ -250,6 +250,8 @@ For every pair `[run: scripts 1 and 9]`:
 | After B5, one unfamiliar action is taken end to end before the other kinds are moved | 2026-12-03 `[owner]` | Doc 72, section 7 and 7.1. It changes nothing in B1 to B5 |
 | The builds stand on the trial branch. Final: its whole suite ran on a scratch copy (941 of 948) and the owner accepted the seven explanations | 2026-12-03 `[owner]` | Every build. Doc 72, section 9; `72_engine_plan/SUITE.md` |
 | An improvised act's change is named by its ruling, checked by the engine and kept as a lasting fact | 2026-12-03 `[owner]` | The stage after B5. It changes nothing in B1 to B5 |
+| The first case for that stage: a quarterstaff slid through the handles of a pair of doors, with a staff leaned beside them as the case that must shut nothing | 2026-12-03 `[owner]` | Doc 72, section 7.1. It changes nothing in B1 to B5 |
+| The trial feature c201: its list of verbs stops judging what the player meant; what it enforced is kept | 2026-12-03 `[owner]` | Doc 72, section 7.1. It changes nothing in B1 to B5 |
 
 **Open, by the build each one holds.**
 
