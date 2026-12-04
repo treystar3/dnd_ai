@@ -289,8 +289,8 @@ D. SECTIONS 9, 10, 11
 
 D1  RIGHT  Section 9: item box left out (doc 4.1); pick_up/store/retrieve/give not moved (4.1 pairs only); no kept
     recording holds a drop (C9); "One set of six lines" is true: data/rules/failures.yaml stood.left has 6, stood.gained 6.
-D2  RIGHT  Section 10.1: the review says the owner clarified the Ref shape (docs/reviews/2026-12-03_engine_plan_72_72a_
-    builder_review.md line 11) and A21 awaits confirmation (72a_b1_one_resolver/CHECKS.md:110). 10.2: today's reach is
+D2  RIGHT  Section 10.1: the review says the owner clarified the Ref shape (docs/reviews/2026-12-03_engine_plan_72_72a_builder_review.md
+    line 11) and A21 awaits confirmation (72a_b1_one_resolver/CHECKS.md:110). 10.2: today's reach is
     same_stack, "any stack the pack would stack it with" (engine/inventory.py:184, 356). 10.3 against FACTS 1: right. The row
     "Tops up a stack that came from elsewhere: D venison x2 (wolf) + S x1 (boar) -> D venison x3 (wolf), credited D x1" is in
     FACTS 1, and add() uses same_stack, which ignores origin (inventory.py:184, 214).

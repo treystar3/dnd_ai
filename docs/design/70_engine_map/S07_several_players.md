@@ -461,7 +461,7 @@ hunter_guest_creation_c114 (a creation choice).
 | test (tools/sim/) | markers | first sentence of its module docstring (READ by script) |
 |---|---|---|
 | act_ruling_594_test.py | SB | (f594) An act's ruling, asked and kept (engine/act.py; docs/design/02 sections 3, 5 and 8; the reuse rule). One call gives the ruling and its changes, |
-| acting_character_630_test.py | SB+RN | (f630) One helper for a character's record by id, and no literal "player" where the character's id is meant (docs/design/20_phase3_plan.md; docs/desig |
+| acting_character_630_test.py | SB+RN | (f630) One helper for a character's record by id, and no literal "player" where the character's id is meant (docs/design/20_phase3_plan.md; docs/design/17 M0). |
 | action_contract_c208_test.py | GS | (c208) A real conversation and an exact paid wager through the same ordinary input route. |
 | actor_632_test.py | SB | (f632) The actor's context and the clock's view (engine/actor.py; docs/design/20_phase3_plan.md). A scene has one actor: the player's record, the dice |
 | actor_caches_634_test.py | RN | (f634) The actor's caches (docs/design/20_phase3_plan.md; engine/actor.py Caches). What a scene keeps for the character it plays, between lines, was h |
@@ -512,7 +512,7 @@ hunter_guest_creation_c114 (a creation choice).
 | own_words_845_test.py | SB | (f845) Goods and coin move only on the line's own words (docs/design/42 step 1h, row H9; doc 46, "H7 as the owner approved it", part 3). |
 | owned_act_c187_test.py | GS+RN | A ruling cannot supply the actor's property or pronounce its unrecorded transformation. |
 | pack_observation_c190_test.py | GS | An own-pack question gets this actor's actual possessions, including a hand-held object, on the page. |
-| page_words_848_test.py | SB | (f848) The turn's record keeps the words the page was given, and every way onto the page passes the screen's gate (doc 42 step 1h, row H11; docs/desig |
+| page_words_848_test.py | SB | (f848) The turn's record keeps the words the page was given, and every way onto the page passes the screen's gate (doc 42 step 1h, row H11; docs/design/46 section E, "Leaks"). |
 | person_need_c100_test.py | SB | (c100) An improvised act reuses a person here, cannot summon someone known elsewhere, and can introduce a stranger. |
 | physical_placement_c201_test.py | GS | (c201) A saved relationship follows its two physical supports through the ordinary opening. |
 | physical_presence_c177_test.py | SB+GS | (c177) A traveller's actual position governs help with a ruling and the abilities they lend. |

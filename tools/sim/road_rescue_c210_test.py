@@ -148,8 +148,8 @@ def source_of(case):
 
 def prepare(case=None):
     """The save before the stop. A case starts at its road's first end, at its own minute, with nobody hired."""
-    from world.loader import load_world
-    where = load_world().roads[case["road"]].from_ if case else "parth"
+    from world.loader import authored
+    where = authored().roads[case["road"]].from_ if case else "parth"
     minutes = dict(minutes=case["start_minute"]) if case else {}
     with simlib.install(RescueModel()), closing(simlib.campaign(source_of(case), location=where, seed=SEED, **minutes)) as game:
         capture_page()

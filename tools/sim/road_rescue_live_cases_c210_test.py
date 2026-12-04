@@ -1,6 +1,6 @@
 """The live tool prepares and plays a named case on its own stop, in both arms, offline (c210 step S6).
 
-Each of the three case files (docs/measure/62_trial/l4-t0N-inputs.json) is prepared by the tool's own prepare with the shared stub as
+Each of the three case files (docs/measure/62_trial/l4-t0*-inputs.json) is prepared by the tool's own prepare with the shared stub as
 the model: both arms' starts must be equal but for the saved condition, on the case's road, with the stranger the case names (role,
 gender, need, scenery), alone, in daylight and inside the role's hours. One wording is then played through the tool's own run_case in
 each arm with a success and a failure die. The beam's own run must be as it was, retry included.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # (c210) The relief bench on a rented card: build a current llama.cpp, fetch each candidate model, serve it, ask the bench, stop it.
 # Run from the unpacked bench folder: (setsid nohup bash relief_bench_pod.sh > run.log 2>&1 < /dev/null &)
+# (f871) A row whose url field is game:<role> takes that model's source from server.yaml (a copy of data/runtime/server.yaml) beside models.txt.
 set -u
 HERE=$(pwd)
 MODELS=$HERE/models
@@ -22,6 +23,24 @@ while IFS='|' read -r label file url sha; do
   [ -z "$label" ] && continue
   if [ ! -s "$MODELS/$file" ]; then
     log "fetch $label"
+    if [ "${url#game:}" != "$url" ]; then
+      url=$(python3 - "${url#game:}" <<'PY'
+import sys
+role, inside, found = sys.argv[1], False, False
+for line in open("server.yaml", encoding="utf-8"):
+    if not line.strip() or line.lstrip().startswith("#"):
+        continue
+    if not line.startswith(" "):
+        inside, found = line.strip() == "models:", False
+    elif inside and line.startswith("  ") and not line.startswith("   "):
+        found = line.strip() == role + ":"
+    elif inside and found and line.startswith("    source:"):
+        print(line.split(":", 1)[1].strip())
+        break
+PY
+      )
+      [ -n "$url" ] || { log "FETCH FAILED $label"; continue; }
+    fi
     curl -sSL --retry 3 -o "$MODELS/$file" "$url" || { log "FETCH FAILED $label"; continue; }
   fi
   got=$(sha256sum "$MODELS/$file" | cut -d' ' -f1)

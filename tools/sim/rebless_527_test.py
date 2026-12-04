@@ -145,7 +145,7 @@ S = yaml.safe_load(Path("data/rules/sampling.yaml").read_text(encoding="utf-8"))
 startup_found = data_check.check()
 check("the startup check passes with every new file in", startup_found == [], startup_found[:4])
 check("the sampling table the game plays by is data/rules/sampling.yaml's", config.SAMPLING == S["tasks"] and sampling.BASE == S["base"]
-      and sampling.RETRY_TEMPERATURE_STEP == S["retry_temperature_step"] == 0.15 and len(S["tasks"]) == 15)
+      and sampling.RETRY_TEMPERATURE_STEP == S["retry_temperature_step"] == 0.15 and len(S["tasks"]) == 16)   # (f871) sixteen: c210 added relief_check
 plan = sampling.resolve("hire_chat", 1.0).at(0).resolved()
 check("a resolved plan lays the base under a task's own values", plan["top_k"] == 64 and plan["repeat_last_n"] == 192 and plan["min_p"] == 0.0
       and set(plan) == set(llama.SAMPLER_KEYS), plan)

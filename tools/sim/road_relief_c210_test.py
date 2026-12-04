@@ -427,13 +427,9 @@ READERS = {("engine/road_rescue.py", "remove"): "granted", ("engine/road_rescue.
            ("engine/act.py", "resolve"): "granted", ("engine/road_aid_writes.py", "verify"): "held"}
 
 
-GAME = ("engine", "scenes", "services", "npc", "llm", "storage", "core", "ui", "character", "world", "data")
-
-
 def game_sources():
-    """Every module of the game's own code: its packages and the root modules. tools/ (with its tests) and docs/ are not game code."""
-    files = [f for d in GAME for f in sorted(Path(d).rglob("*.py"))] + sorted(Path(".").glob("*.py"))
-    return [f for f in files if "__pycache__" not in f.parts]
+    """Every module of the game's own code, as tools/sim/game_files.py defines it for every fence."""
+    return simlib.game_files()                                     # (f871) the one definition, not a list of this test's own
 
 
 def stray_uses(source, path, callers=CALLERS, readers=READERS):

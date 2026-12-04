@@ -5,5 +5,5 @@ qwen35_4b|Qwen3.5-4B-Q4_K_M.gguf|https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/
 gemma4_e2b|gemma-4-E2B-it-Q4_K_M.gguf|https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_K_M.gguf|
 gemma4_e4b|gemma-4-E4B-it-Q4_K_M.gguf|https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf|
 qwen35_9b|Qwen3.5-9B-Q4_K_M.gguf|https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf|
-gemma4_12b_game|gemma4-12b-bb722270.gguf|https://registry.ollama.ai/v2/library/gemma4/blobs/sha256:bb722270d54346adc198f213851dbe0207e87c3ecf2a0aff4d92262726215391|bb722270d54346adc198f213851dbe0207e87c3ecf2a0aff4d92262726215391
+gemma4_12b_game|gemma4-12b-bb722270.gguf|game:chat|bb722270d54346adc198f213851dbe0207e87c3ecf2a0aff4d92262726215391
 gemma4_31b|gemma-4-31B-it-Q4_K_M.gguf|https://huggingface.co/unsloth/gemma-4-31B-it-GGUF/resolve/main/gemma-4-31B-it-Q4_K_M.gguf|

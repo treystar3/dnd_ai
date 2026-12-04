@@ -81,8 +81,8 @@ DEPARTURES = [
 
 
 def read_world():
-    from world.loader import load_world
-    return load_world()
+    from world.loader import authored
+    return authored()                                  # (f871) the world a campaign is made over, read here and never changed
 
 
 def check_case(case):

@@ -43,8 +43,8 @@ class AxleModel(controlled.RescueModel):
 
 
 def role_here():
-    from world.loader import load_world
-    roles = load_world().invented_roles()
+    from world.loader import authored
+    roles = authored().invented_roles()
     return next(r for r in ("farmer", "pilgrim", "herbalist", "fisher", "woodcutter") if r in roles)
 
 
@@ -232,10 +232,10 @@ def across_period(arm):
     settlement still stands, and the holder's doing is an ordinary one, not the one the release first picked."""
     from engine import actor, clock
     from engine import doings
-    from world.loader import load_world
+    from world.loader import authored
     where = ("conditions" if arm else "native") + " across a period"
     held = held_doing()
-    roles = load_world().invented_roles()
+    roles = authored().invented_roles()
     other_role = next(r for r in ("pilgrim", "herbalist", "fisher", "woodcutter", "farmer") if r in roles and r != AxleModel.role)
     with (patch.object(controlled, "RescueModel", AxleModel), patch.object(controlled, "NEED", NEED),
           patch.object(controlled, "TITLE", TITLE), controlled.open_stop(arm, "axle_across") as (game, stub, shown)):

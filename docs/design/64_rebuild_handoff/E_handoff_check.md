@@ -64,7 +64,7 @@ Key: W = word for word, D = different wording, N = not found in the files named.
 | Quoted words (document line) | Result | Where / real wording |
 |---|---|---|
 | "very likely as of now. The engine has shown faults ... better engine may be needed." (40-41) | W | main `docs/design/62_conditions_and_triggers_trial.md:27-28`. Doc 62 dates the group "2026-11-30 and 2026-12-01" (`:25`), not this line alone |
-| "it shouldn't be that anything is possible but that the game responds and feels alive" (42, 610) | W | `docs/design/63_...md:17` |
+| "it shouldn't be that anything is possible but that the game responds and feels alive" (42, 610) | W | `docs/design/63_lines_of_several_actions.md:17` |
 | "okay, let's document this as what the new engine should be able to handle" (80) | W | `63:18` |
 | "lines with multiple steps should be done one at a time. If i say 'I run to the log then lift it' ... can't lift it." (609) | W | `63:13-14`; also `relief-check-plan.md:396` |
 | "For now we shouldn't worry about past saves as a whole engine rebuild is being discussed" (75, 607) | W (opening words) | main review `:479`; the sentence goes on "to better the project. We are still in early development ..." |

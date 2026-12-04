@@ -727,7 +727,8 @@ def relief_writers():
                   f"the relief-writer scan finds a planted {what} in {where} ({found})")
     sources = relief_scan.game_sources()
     folders = {f.parts[0] if len(f.parts) > 1 else "<root>" for f in sources}
-    check({"core", "ui", "character", "world", "storage", "engine", "scenes", "llm", "<root>"} <= folders
+    packages = {d.name for d in Path(".").iterdir() if (d / "__init__.py").is_file() and d.name not in ("tools", "docs")}   # (f871) every package there is
+    check(packages <= folders and "<root>" in folders and len(packages) >= 8
           and not any(f.parts[0] in ("tools", "docs") for f in sources),
           f"the scans read every package of the game's code and the root modules, and nothing under tools/ or docs/ ({sorted(folders)})")
     found = [w for f in sources for w in relief_writes(f.read_text(encoding="utf-8"), f.as_posix())]

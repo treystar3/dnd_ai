@@ -4,7 +4,7 @@ Survey only. No judgment, no advice. Tree read: C:/Users/tstil/.codex/worktrees/
 codex/trial-62, HEAD 7a91655 (git status clean at read time). Nothing was run.
 
 Marks: READ = I read it in the cited document or file in this tree. GUESSED = inference, said as such.
-NOT CHECKED = I did not open the code for it. Doc paths are docs/design/NAME.md. "Doc N" = that file.
+NOT CHECKED = I did not open the code for it. Doc paths are docs/design/<name>.md. "Doc N" = that file.
 
 Counts I made myself with grep or Python over the tree are marked "my count" and name the scope. Doc numbers are
 quoted as the documents give them.
