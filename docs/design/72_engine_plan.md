@@ -417,6 +417,12 @@ what sustains it, and the fact ends in that same operation. A separate cause, su
   stage 4 wants it, that is said before stage 0 removes it.
 - An ordinary gift and a contract's hand-in commit differently on purpose: the hand-in is settled in an operation of
   its own and stands if the reply fails, and the gift is taken back (`prepare_talk`; `line_stood_644_test`).
+- What today's game does with three candidate cases, played on a scratch clone with the stand-in giving the
+  rulings `[measured]`: `72_engine_plan/ACTS_TODAY.md`. A door barred by an act stays barred for good wherever
+  the thing that barred it goes, and a place lit by an act is lit for eight hours wherever the lantern goes. A
+  thing in the hand cannot be put anywhere by an act, and a thing in a pack cannot be named by one. The trial
+  feature c201 refuses "shove the pole through the slats of the gate" and lets "put the oar on the door"
+  through, by a list of verbs. A snare cannot be set at all.
 
 **What the owner has ruled, 2026-12-03 `[owner]`.** When an improvised act succeeds, its ruling names the change
 and what it is done to. The engine checks that against the world, sets how hard and how long from its own tables,
