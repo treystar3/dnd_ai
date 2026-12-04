@@ -432,11 +432,11 @@ what sustains it, and the fact ends in that same operation. A separate cause, su
 a running situation has put them, or else worked out from the clock and their routine (`routines.where_now`); they
 do not walk through the ways between. Doc 67's example of a guard turned back by the wedge assumed otherwise.
 
-**How it is specified.** In a document of its own, by the recipe that docs 72a and 72b followed, with one step
-added: what today's game does on each path is run before it is written down. Three accounts of today's behaviour
-written from reading were wrong this week until they were run: the helper that debits a pack (doc 72b, section
-1), a gift whose reply fails (its A54), and the cap for loose things (its A50). It has a model in it: the act is read and judged by the model. Its design says
-which of its claims need a model to check.
+**How it is specified.** In a document of its own, by the recipe that docs 72a and 72b followed, with one step added:
+what today's game does on each path is run before it is written down. Three accounts of today's behaviour written from
+reading were wrong this week until they were run: the helper that debits a pack (doc 72b, section 1), a gift whose
+reply fails (its A54), and the cap for loose things (its A50). It has a model in it: the act is read and judged by the
+model. Its design says which of its claims need a model to check.
 
 **A recommendation, not approved `[mine, with the review]`.** Take one native action that changes several things
 at once through the same shared pieces at this stage: a contract's hand-in, which moves goods, pays, ends the
