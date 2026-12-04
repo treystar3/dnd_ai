@@ -255,7 +255,7 @@ For every pair `[run: scripts 1 and 9]`:
 
 | Before | The question | Where it is set out |
 |---|---|---|
-| Any build | The result of the whole suite on a scratch copy of the trial branch: the owner's condition for the choice of tree | Doc 72, sections 9 and 12 |
+| Any build | Whether the suite's result satisfies the condition for the choice of tree: 941 of 948 passed on a scratch clone, and each of the seven failures is explained | Doc 72, section 9; `72_engine_plan/SUITE.md` |
 | B1 | Is it built | 72a, section 9 |
 | B2 | When a passage is lost and its row is already shown, does the receipt stand alone | A52 |
 | B2 | In a line that mixes a moved kind and an unmoved one, does a receipt keep the order of the steps | 72b, section 10, item 7; A53 |
