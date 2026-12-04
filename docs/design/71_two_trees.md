@@ -258,6 +258,14 @@ These replace decision 1 of doc 70.
 3. **May the suite be run on the trial branch** before the choice is final? It uses the stand-in model and no card.
    This session has run nothing, by your rule.
 
+**Answered by the owner on 2026-12-03** (recorded in doc 72, section 9).
+
+1. The engine stands on the trial branch, once its whole suite has run on a scratch copy and passed, or each
+   failure is explained. Which of the 45 are struck is still to be said, feature by feature.
+2. Neither restored nor simply gone. An improvised act's change is named by its ruling, checked by the engine and
+   kept as a lasting fact that records what sustains it and how it ends. It is not built yet.
+3. Yes, on a scratch copy.
+
 ---
 
 ## 9. How far to trust this

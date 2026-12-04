@@ -29,8 +29,9 @@ the plan sections of doc 70, this stands.
    fences at today's counts, and no handler calls them. B2 also changes the code that holds the turn's output and
    five readers of rows, in ways nothing reaches until a handler declares a result. A difference comes when a kind
    is moved (B5), and is listed and ruled on before that kind moves.
-5. **The trial branch is where it stands,** if the owner accepts the 45 Codex features that run for every player
-   (doc 71). The 50 that are off or tools-only come out first.
+5. **The engine stands on the trial branch** (the owner, 2026-12-03), once its whole suite has run on a scratch
+   copy and passed, or each failure is explained. The 45 Codex features that run for every player are still the
+   owner's to rule on, one by one (doc 71). The 50 that are off or tools-only come out first.
 6. **The work is smaller than the files suggest.** The 41 handlers' own bodies are about 2,000 lines over eleven
    files.
 7. **After the first kind is moved, one unfamiliar action is taken end to end, before the other kinds** (the
@@ -416,15 +417,22 @@ what sustains it, and the fact ends in that same operation. A separate cause, su
 - An ordinary gift and a contract's hand-in commit differently on purpose: the hand-in is settled in an operation of
   its own and stands if the reply fails, and the gift is taken back (`prepare_talk`; `line_stood_644_test`).
 
+**What the owner has ruled, 2026-12-03 `[owner]`.** When an improvised act succeeds, its ruling names the change
+and what it is done to. The engine checks that against the world, sets how hard and how long from its own tables,
+and keeps a lasting fact that records what sustains it and how it ends. No question is asked for an ordinary act.
+This is what stage 4 designs and builds first. It takes the place of two things: on the working line, the effect
+picked from the act's words by a list of patterns and ended by the clock (`world_improv.land`, the f603 row of
+`GOALS.md`); on the trial branch, the question to the player that ships switched off (c181).
+
 **What is not known.**
 
 - **Which act and which thing.** The review's case is a bench wedged across a cellar passage, later carried off. A
   bench is on today's list of things too heavy to carry (`data/rules/objects.yaml`), so the last step is refused
   today `[read]`. The case needs a support light enough to carry, or a way to move a heavy thing, which the game
   does not have.
-- **Whether the act may change the world at all.** Decision 2 of section 9 (c181) is open: on the trial branch an
-  improvised act's change to the world is asked about first, and that asking ships off, so today nothing lands.
-  Stage 4 cannot be designed until it is ruled.
+- **Which changes, and who owns each.** The ruling above says how a change is made. It does not yet say which
+  kinds of change there are, what each may be done to, and which rule keeps each. That table is the first thing
+  stage 4's design writes, from the inventory of B6.
 - **What a player's words carry to the rule.** Doc 72b's handler takes one chosen thing and a count. An act with
   terms (a price, a condition) or with more than one thing needs more, and nothing in docs 72a to 72c gives it.
 
@@ -449,7 +457,7 @@ whether the whole deed stood.
 
 | Unknown | The check | Needs |
 |---|---|---|
-| Whether the suite passes on the trial branch | Run it, with the stand-in model | The owner's word. Asked on 2026-12-03; the answer was "not yet". Later that day the owner let 24 named tests run in a scratch copy: 23 pass on the branch as it stands, and `imports_514` fails on one line of a tool's file (doc 72b's `RUN.md`). The other 924 have not been run. |
+| Whether the suite passes on the trial branch | Run it, with the stand-in model | The owner's word. Asked on 2026-12-03; the answer was "not yet". Later that day the owner let 24 named tests run in a scratch copy: 23 pass on the branch as it stands, and `imports_514` fails on one line of a tool's file (doc 72b's `RUN.md`). The owner then made the whole suite, run on a scratch copy, the condition of the choice of tree (section 9); its result is recorded in section 12 when it is in. |
 | Which thing a line picks in real play, old finders against `resolve` | The comparison tool (doc 72a, section 5). On the game's own item names it is measured already (doc 72a, FACTS) | The first build that moves a handler |
 | Where the startup check wants a new kind of row declared | Add `stored` and run it | The build that moves `store`. B3 adds no kind of row: `left`, `gained` and `carried` exist |
 | What the 45 do in play, kind by kind | The recordings of stage 1 | Nothing |
@@ -460,19 +468,28 @@ whether the whole deed stood.
 
 ## 9. Yours to decide
 
-**Made.** A reference to a thing carries its owner and its place (2026-12-03; doc 72a's A21). And, the same day:
-after the first kind is moved, one unfamiliar action is taken end to end before the other kinds are moved ("yes
-reorder it"; section 7, stage 4).
+**Made, all on 2026-12-03.**
+
+- A reference to a thing carries its owner and its place (doc 72a's A21).
+- After the first kind is moved, one unfamiliar action is taken end to end before the other kinds are moved ("yes
+  reorder it"; section 7, stage 4).
+- **The tree.** The engine stands on the trial branch, after its whole test suite has run on a scratch copy with
+  the stand-in model. The choice is final only if the suite passes or each failure is explained. The 45 features
+  that are on are still ruled on one by one, later (item 1 below).
+- **What an improvised act may change by itself on a success.** Its ruling names the change and what it is done
+  to; the engine checks it against the world, sets how hard and how long from its own tables, and keeps a lasting
+  fact that records what sustains it and how it ends; no question for an ordinary act (section 7.1). It is not
+  built. It will replace the f603 row of `GOALS.md` for these effects; that file is not changed until its new
+  wording has been put to the owner.
 
 **Open.**
 
-1. **The tree: do you accept the 45 features of doc 71, section 2, as part of the game,** with any you name struck
-   out? If yes, the engine stands on the trial branch.
-2. **What an improvised act may do to the world by itself on a success** (c181). As it was before c181, the effect
-   lands whenever the old path would have made it. As Codex built it, the player is asked first, which ships off, so
-   today nothing lands and nobody is asked. Or: the ruling names the change, the engine checks it and places it as a
-   lasting fact with a row and an end. I recommend the third. Your row for f603 stands until you say. Stage 4
-   waits on this.
+1. **Which of the 45 features of doc 71, section 2, do you strike?** The tree is chosen (above); each feature you
+   strike is unpicked by hand. Three of them change how the game plays with no decision of yours behind them
+   (item 7, and c201).
+2. **What an improvised act may do to the world by itself on a success** (c181): ruled, above. What is left of
+   it: the wording of the `GOALS.md` row, and whether anything stands in for the old effects before stage 4 is
+   built. Today the working line still lands them and the trial branch lands nothing.
 3. **May a change still be built as a second path behind a switch?** I recommend no.
 4. **Are the handlers moved onto the commitments now** (stages 2, 3 and 5)? I recommend yes.
 5. **The words.** The three new lines of appendix A are yours to read before they are played. Six stand-in
@@ -490,7 +507,8 @@ reorder it"; section 7, stage 4).
    allow a refusal? Each is on today with no decision of yours behind it.
 8. **Are the three records of a thing merged?** I recommend not now (doc 70, section 3.3).
 9. **Does feature work on the working line pause** while kinds are moved?
-10. **The suite on the trial branch:** you said not yet. It stays the first check of stage 0.
+10. **The suite on the trial branch:** you first said not yet, then made a run of the whole suite on a scratch
+    copy the condition of the choice of tree. It also stays the first check of stage 0, on the branch itself.
 
 ---
 
@@ -595,6 +613,9 @@ for a stack.
   bulk of the kinds. I checked its grounds in my own doc 67 and in today's code, agreed, and the owner said "yes
   reorder it". Section 7 has the new order and 7.1 says what stage 4 must show. Stage 4 is not designed: 7.1 is a
   statement of what its design must answer, and three things it cannot yet say.
+- **And two rulings were made.** The owner chose the trial branch, on condition of a run of its whole suite on a
+  scratch copy, and ruled what an improvised act may change by itself: a change its ruling names, checked and
+  kept by the engine as a lasting fact. Section 9 records both.
 
 ---
 
