@@ -458,7 +458,7 @@ whether the whole deed stood.
 
 | Unknown | The check | Needs |
 |---|---|---|
-| Whether the suite passes on the trial branch | Run it, with the stand-in model | The owner's word. Asked on 2026-12-03; the answer was "not yet". Later that day the owner let 24 named tests run in a scratch copy: 23 pass on the branch as it stands, and `imports_514` fails on one line of a tool's file (doc 72b's `RUN.md`). The owner then made the whole suite, run on a scratch copy, the condition of the choice of tree (section 9). Run that day: 941 of its 948 test files passed on a scratch clone with the stand-in model; the seven failures are each traced in `72_engine_plan/SUITE.md`, and none is a test of play. Six of the seven would fail on the branch itself. |
+| Whether the suite passes on the trial branch | Run it, with the stand-in model | The owner's word. Asked on 2026-12-03; the answer was "not yet". Later that day the owner let 24 named tests run in a scratch copy: 23 pass on the branch as it stands, and `imports_514` fails on one line of a tool's file (doc 72b's `RUN.md`). The owner then made the whole suite, run on a scratch copy, the condition of the choice of tree (section 9). Run that day: 941 of its 948 test files passed on a scratch clone with the stand-in model; the seven failures are each traced in `72_engine_plan/SUITE.md`, and none is a test of play. Five of the seven fail on the branch itself; a sixth passed once a missing package was installed. |
 | Which thing a line picks in real play, old finders against `resolve` | The comparison tool (doc 72a, section 5). On the game's own item names it is measured already (doc 72a, FACTS) | The first build that moves a handler |
 | Where the startup check wants a new kind of row declared | Add `stored` and run it | The build that moves `store`. B3 adds no kind of row: `left`, `gained` and `carried` exist |
 | What the 45 do in play, kind by kind | The recordings of stage 1 | Nothing |
@@ -478,7 +478,7 @@ whether the whole deed stood.
   the stand-in model. The choice is final only if the suite passes or each failure is explained. The 45 features
   that are on are still ruled on one by one, later (item 1 below). **The run:** 941 of 948 passed; each of the
   seven failures is explained in `72_engine_plan/SUITE.md`. **The owner, on reading them: "Yes, tree is final".**
-  Six of those failures stand on the branch itself and are mended before it is pushed.
+  Five of those failures stand on the branch itself and are mended before it is pushed.
 - **What an improvised act may change by itself on a success.** Its ruling names the change and what it is done
   to; the engine checks it against the world, sets how hard and how long from its own tables, and keeps a lasting
   fact that records what sustains it and how it ends; no question for an ordinary act (section 7.1). It is not
@@ -623,8 +623,9 @@ for a stack.
   the stand-in model. 941 of 948 test files passed. No test of play failed. One failure came from the scratch
   folder's own name and one from a package this machine lacks. The other five are upkeep: three that trial 62's
   last commits left undone, one line of a tool's file, and citations in documents, most of them from this line of
-  sessions. `72_engine_plan/SUITE.md` has each one. Six of the seven would fail on the branch itself, so its suite
-  is not green as it stands. The owner read the seven explanations and said the tree is final.
+  sessions. `72_engine_plan/SUITE.md` has each one. Five of the seven fail on the branch itself, so its suite is
+  not green as it stands; the package was installed later that day and its test then passed. The owner read the
+  seven explanations and said the tree is final.
 
 ---
 

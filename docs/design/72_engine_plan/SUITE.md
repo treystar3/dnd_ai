@@ -16,7 +16,7 @@ one error, and each is traced below.
 | Test | Why it failed | Does it fail on the branch itself | What mends it |
 |---|---|---|---|
 | `questions_gone_860` | The test leaves out every file whose path holds the word "scratch", and the clone sat in a folder of that name. So it read no game code at all. In a clone under another name it passes `[measured]` | No | Nothing: an artefact of this run |
-| `phone_lan_c140` | The package `segno` is not installed on this machine. The trial branch asks for it (`requirements.txt`, c140). The test stopped at its import, so what it checks after that was not run | Yes, on this machine | Installing the package |
+| `phone_lan_c140` | The package `segno` was not installed on this machine. The trial branch asks for it (`requirements.txt`, c140). The test stopped at its import. The owner installed the package the same day, and run again the test passes, all 42 of its checks `[measured]` | No, now | Done |
 | `imports_514` | One line of `tools/relief_bench_models.txt`, a download address, names the old model server. The same address in `data/runtime/server.yaml` is let through by the test | Yes | Moving the address, or letting the test pass that file |
 | `rebless_527` | The test expects fifteen tasks in `data/rules/sampling.yaml`. Trial 62 added a sixteenth, `relief_check` (commit `a2dd718`), and did not raise the number in the test | Yes | The number in the test |
 | `one_constructor_450` | A count that may only fall is over by two tests and one tool. The three newest files that open the world their own way are trial 62's: two of its tests and `tools/road_rescue_live.py` | Yes | Moving them onto the shared helper, or raising the count |
@@ -28,12 +28,13 @@ one error, and each is traced below.
 - **No test of play failed.** The seven are: the run's own folder name (one), a package this machine lacks (one),
   upkeep that trial 62's last commits left undone (three), one line of a tool's file (one), and citations in
   documents, most of them mine (one).
-- **Six of the seven would fail on the branch itself today.** So the trial branch's suite is not green as it
-  stands, and the project's rule is that it passes before a push. Three of the mends are a number or a list in a
-  test, one is a package, one is a line in a tool's file, and one is a set of documents and citations.
+- **Five of the seven fail on the branch itself today.** (Six did, until the missing package was installed.) So
+  the trial branch's suite is not green as it stands, and the project's rule is that it passes before a push.
+  Three of the mends are a number or a list in a test, one is a line in a tool's file, and one is a set of
+  documents and citations.
 - **What it does not say.** It ran with the stand-in model: nothing here measures how the real model reads or
   writes. It ran once, on one machine, under Windows with Python 3.14. And it is the suite as the trial branch has
   it: 292 of its test files were added there and have never been reviewed for the main line (doc 71, section 4).
 
 **The condition.** Each of the seven failures is explained above. The owner read them on 2026-12-03 and said:
-"Yes, tree is final". The six that stand on the branch itself are still to be mended before it is pushed.
+"Yes, tree is final". The five that stand on the branch itself are still to be mended before it is pushed.

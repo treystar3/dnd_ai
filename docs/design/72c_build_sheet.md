@@ -255,7 +255,7 @@ For every pair `[run: scripts 1 and 9]`:
 
 | Before | The question | Where it is set out |
 |---|---|---|
-| A push of the branch | Six test files fail on the trial branch as it stands, for upkeep and one missing package; the project's rule is that the suite passes before a push | `72_engine_plan/SUITE.md` |
+| A push of the branch | Five test files fail on the trial branch as it stands, all for upkeep; the project's rule is that the suite passes before a push | `72_engine_plan/SUITE.md` |
 | B1 | Is it built | 72a, section 9 |
 | B2 | When a passage is lost and its row is already shown, does the receipt stand alone | A52 |
 | B2 | In a line that mixes a moved kind and an unmoved one, does a receipt keep the order of the steps | 72b, section 10, item 7; A53 |
