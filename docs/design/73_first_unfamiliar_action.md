@@ -1,486 +1,475 @@
 # 73. Stage 4: the first unfamiliar action. A staff through the doors' handles
 
-**What this is.** The design of stage 4 of the engine plan (doc 72, section 7.1), for the case the owner gave on
-2026-12-03. It says what today's game does with that case, what the code already has, what the owner must rule on
-first, and then the design under my recommended answers, in pseudocode.
+**What this is.** The design of stage 4 of the engine plan (doc 72, section 7.1) for the case the owner gave on
+2026-12-03: what the engine does when a correct ruling says a staff is slid through a door's handles, and when it
+says the staff is leaned beside the doors. It is a second draft. The first is commit `f7ddc66`.
 
-**Status.** A first draft and a proposal. Nothing in it is approved or built. It does not meet the bar for a build
-sheet and does not claim to: its pseudocode has not been run in a scratch copy, no fresh reader has read it, and it
-is not frozen. It cannot meet the bar yet, because three of the rulings asked for in section 4 change its records.
-Its facts were checked once by a helper against the code (section 10).
+**What changed since the first draft.** A builder review found faults in it
+(`73_first_unfamiliar_action/BUILDER_REVIEW.md`, not in git yet). I checked its claims against the code and agreed
+with nearly all. The owner then ruled twice: doors get two sides, and tying intent to the player's words comes
+later. So this draft covers the engine's half only, with the ruling supplied. And every block of pseudocode below
+was typed into a scratch copy and played before it was written here. The record is
+`73_first_unfamiliar_action/RUN.md`, and the code as it ran is `RUN_CODE.md` beside it.
 
-**How claims are marked.** `[measured]` played on a scratch clone of the trial branch, with the stand-in model
-giving each ruling and every roll a success; the scripts and their output are in `72_engine_plan/ACTS_TODAY.md`.
-`[read]` read in the code, at the path given. `[owner]` the owner's words. `[mine]` my judgment.
+**Status.** A proposal. Nothing is approved or built. It is still not at the bar for a build sheet: no fresh
+reader has read it, and section 9 holds decisions that are the owner's. It was fact-checked once (section 11).
+
+**How claims are marked.** `[run]` played on the scratch build of this design. `[measured]` played on today's
+code, the trial branch as it stands (`72_engine_plan/ACTS_TODAY.md`). `[read]` read in the code. `[owner]` the
+owner's words. `[mine]` my judgment.
 
 ---
 
-## 1. The case
+## 1. The case, and what is in scope
 
-The owner's words are in doc 72, section 7.1. They ask for six things:
+The owner's words are in doc 72, sections 7.1 and 9. In short:
 
 1. "I slide my quarterstaff through the two handles to keep the doors shut." The staff leaves the hand and is at
-   the doors: one thing, the same one, with a position there.
-2. The doors are shut by it, and still are after the game is saved and loaded again.
+   the doors: the same thing, with a position there.
+2. The doors are shut by it, and still are after a save and a load.
 3. Another character meets the shut doors and is told why.
 4. Whoever can reach the staff can take it, and the doors stop being shut by it in that same action.
-5. Anything else that shuts the doors, such as a lock, is untouched by that.
-6. "I lean my quarterstaff beside the doors." The staff leaves the hand and rests at the doors. Nothing is shut.
+5. Anything else that shuts the doors is untouched by that.
+6. "I lean my quarterstaff beside the doors." The staff leaves the hand and rests there. Nothing is shut.
 
-On the trial feature c201 the owner ruled the same day: its list of verbs stops judging what the player meant.
-What it enforced is kept: an act moves only the thing the player acted on, only to where the character can reach,
-and a placement that fails leaves nothing shut. The rule that an act moves only a thing lying on the ground goes.
+**Ruled since `[owner]`.** Doors get two sides. And: "the intent tying those things to a player's clause is
+something that will come later. For now, we need to make sure that this engine rewrite can take a supplied
+correct ruling and demonstrate that the engine handles sliding and leaning differently in those situations."
 
----
-
-## 2. What today's game does with it `[measured]`
-
-In these runs the staff was a loose thing made for the test and picked up, not a weapon from the pack. Section 3.1
-says why that matters. Four more limits of the runs: every case calls the act's handler directly with the ruling
-supplied, and none plays a whole turn through the reader; the second character is the test library's stand-in
-record acting in the first character's scene, not a scene of their own; the second cause on the doors was written
-directly, not by an act; and the pack was empty, so only worn gear was tried.
-
-| What was played | What today's game did |
-|---|---|
-| The first line, word for word. Ruling: the staff goes to the doors, and the doors are barred on that | Refused: "Your action could not be settled. Nothing was spent or moved." The verb list dropped the first change and the second fell with it |
-| The first line again in a fresh game. Ruling: the doors are barred, and no more | The doors are barred with no end. The staff is still in the hand |
-| The second line, word for word. Ruling: the staff goes to the doors | Refused in the same words |
-| "I put my quarterstaff on the doors." with the staff lying on the ground. The first ruling | Both changes land: the staff is at the doors and the doors are barred |
-| Then the game is closed and opened again | The doors are still barred and the staff is still at the doors |
-| Then a second character walks to the doors | Refused: "The way to the doors is barred." |
-| Then the second character picks the staff up, having stood nowhere near it | Allowed. The doors stay barred. The staff, now carried, still records the doors as where it is |
-| Then another cause is added (the doors also blocked) and the first character plays "I heave the doors open." Ruling: opened | Both causes are cleared by the one change |
-| Doors barred, and a cellar behind them, one step deeper and linked to them. Walk to the cellar | Allowed. The bar stops a walk to the doors and nothing else |
-| The character's own weapon, worn in the main hand | No act can name it. "I drop my copper longsword" answers "You aren't carrying that." |
-
-One small fault seen on the way: the line for a change reads "The doors is barred now." The line is built as name,
-"is", state, and a name in the plural breaks it.
+**So in scope:** given a correct ruling, the engine moves the staff, keeps what it sustains, reads it for another
+character on either side, ends it when the staff goes, and tells each character what their side can know.
+**Out of scope here:** whether the model reads the two lines rightly, and what takes the verb list's place as the
+judge of what the player meant. Section 9 says what that leaves exposed in between.
 
 ---
 
-## 3. What the design stands on
+## 2. What the review changed, and where each answer was run
 
-**3.1 There are two kinds of thing, and the staff is the other kind `[read; measured]`.** Gear and goods are items.
-An item is in the pack or worn. Set down, it becomes an entry in its place's ground list, which is the item and the
-minute it was left, and it vanishes after three days (`engine/inventory.py`, `leave_on_ground`, `ground_items`).
-Loose things are records of their own (kind `object`): carried in the hand or lying in a place, fading after
-thirty days, with a cap on how many a place keeps (`engine/objects.py`). A quarterstaff is gear: a two-handed
-weapon for the main hand (`data/world/items.yaml`). So in play the staff of the owner's line is worn or in the
-pack. Today an act can name neither: measured here for a worn weapon, and in part 1 of `ACTS_TODAY.md` for a
-pack item (a rope picked up became one and could no longer be named). I found nothing that turns an item into a
-loose thing `[read; the search was not exhaustive]`.
+| The review found `[read, and checked by me]` | What this draft does | Run |
+|---|---|---|
+| A bar that stops only a walk to the doors keeps nobody out: the cellar behind them can still be walked to | Two sides, by the links parts already have. A shut way stops the crossing; taking a thing needs the side it lies on (5.2) | W3, W4, E7 |
+| The field `holds` on a part is taken: it is the string that says what a part holds (a cache, a lair) | The causes are kept in a field of their own, `sustained` (5.1) | all |
+| A record nobody cleared, plus the same staff leaned at the same doors, bars them again | Every placing gets an id of its own, and a cause is tied to that id (5.1) | E9 |
+| The two forms of a ruling come apart on a partial result | Both are made one form before anything is checked or rolled (5.6) | E2 to E5 |
+| The staff would not come back as the same item; taking it off its slot by the old writer puts it in the pack first | One debit from the slot to the ground; gear keeps its id when picked up (5.4) | W1, W5, W8 |
+| An attempt to open the doors could clear a separate blockage while the staff masked it | Nothing is opened while a thing still keeps the way shut (5.6) | W4, W5 |
+| A lit tunnel would be told as dark and lit at once; the release asked about passage to describe a light | A kept state masks the plain states it undoes; the release tells by the states that ended and came back (5.3, 5.5) | E13 |
+| A thing past its age is hidden before it is removed, so a bar could be kept by a staff nobody can find | One rule, in one place, for age, the cap, being seen and being taken (5.5) | E12 |
+| How hard the act is was left to the model, against the owner's ruling | Putting a thing in reach, and a state it keeps, need no roll: the engine's own word (5.6) | E18 |
+| The first draft's tests contradicted its own answer on the cap | Removed: a thing that keeps a state is outside the cap | E12 |
 
-**3.2 A position exists only for a loose thing, and nothing clears it `[read]`.** It is `data["part"]` on the
-thing's record. It is written in seven places: `objects.make` (line 113), `objects.drop` (line 266, in the pilot
-only), the act's `moved` change (`engine/act.py`, line 1329), `markers.place_marker` (line 202), and three times
-in the pilots (`engine/physical_placement.py`, lines 134 and 396; `scenes/contract_physical.py`, line 365).
-`objects.take`, `objects.displace` and `objects.change` do not touch it. That is the stale record the owner named.
-A ground entry has no position at all.
-
-**3.3 A part's shut state has one writer `[read]`.** It is `data["now"]` on the part, a table of state and the
-minute it ends (0 for no end). `features.change` is the only code that changes it (`engine/features.py`, line
-235); one line of a pilot writes it back as a copy of itself (`scenes/contract_physical.py`, line 340). It is read
-through three functions, `now_of`, `obstruction` and `open_now`, from about twelve files, and once directly
-(`engine/world_improv.py`, line 305). Nothing in it says what holds a state up. An act's `access closed` is stored
-as `barred` (`engine/act.py`, line 1299).
-
-**3.4 The game has no sides and no way through `[read; measured]`.** A part is somewhere a character can stand. A
-shut state on a part means nobody can walk to that part; `walk_to_part` asks about the part walked to and nothing
-else (`scenes/part_actions.py`, line 765). Parts know which parts they link to and how deep they lie, and that is
-used to pick the next part "further in", not to stop anyone. A pick-up takes any loose thing in the place, wherever
-the character stands (`scenes/inventory_actions.py`, `take_object`).
-
-**3.5 There is no lock on a door `[read]`.** A lock belongs to a place: a record of a locked room or container
-there, made when a search finds something behind one (`engine/locks.py`; `PlaceState.locks`). It is no state of a
-part, and nothing that walks reads it. The state `opened` ends three causes at once:
-blocked, barred and collapsed (`data/rules/features.yaml`).
-
-**3.6 The model that rules an act is not shown what it would need `[read]`.** Its list of things it may name gives
-a part as name and description, without its state, and a loose thing as name and description, without where it is
-(`engine/targets.py`, lines 86 to 98). So it cannot know the doors are barred, or that a staff is through the
-handles. The narrator is told a part's state (`features.lines`).
-
-**3.7 A ruling is kept and used again `[read; measured]`.** The same line typed again in the same place, with the
-things it named in the same state, gets the ruling kept from the first time and no new call (`engine/act.py`,
-`kept`, `keep`). A part's state is part of that key. A thing's position is not.
-
-**3.8 The verb list is entered at three calls, and there is no switch for it `[read]`.** `allows` drops a change to
-a thing when the line does not fit one of the patterns for that change; it covers six changes: broken, destroyed,
-mended, moved, hidden and found (`engine/act.py`, line 598). `load_bearing` ends an act unsettled when a failure
-would break the thing relied on and the line fits no "load" pattern (lines 828 to 831). The startup check reads
-the patterns (line 735). The words of its refusal are read again in two places: `engine/act.py`, lines 599 and
-833, and a pilot's `scenes/contract_ruling.py`, lines 8 and 48.
-
-**3.9 The trial branch already holds three switched-off pilots near this case `[read]`.** A physical placement
-pilot keeps, for a thing, which support it is on and how (on the floor, fixed, on the moving face, or "pinched" in
-the gap of a closed door), with a count that goes up at each change so a stale offer cannot act
-(`engine/physical_placement.py`). A registered opening pilot gives a few authored doors, cupboards and hatches a
-position, open or closed, that a bar or a collapse still blocks (`engine/registered_opening.py`, c183). A marker
-pilot lets a thing mark a spot until it or its anchor is moved (c151). None of them makes a placed thing hold
-anything shut. The first two work only on fixtures enrolled for the pilot, and the opening pilot decides what the
-player meant from copied verb words and patterns. By the plan, stage 0 takes the switched-off features out.
-
-**3.10 What trial 62 calls a hold today `[read]`.** A record named a condition, kept in the character's road
-record under the stop's call for aid: `id`, `holder` (the person in need), `incarnation`, `text`, `weight`,
-`perceptible`, `lasts`, and `source` (its kind, the stop, the operation that made it, and the actor). It is freed
-by an attempt that is judged, rolled and checked (`engine/road_rescue.py`). No general way to keep a hold on a
-thing or a part exists.
-
-**3.11 A second character is a second scene on the same save `[read]`.** One scene holds one character. Parts and
-loose things are rows both scenes read; a character's place, the part they stand at and their pack are their own
-(`engine/session.py`, `scene`; `tools/sim/chalk_door_c119_test.py`, lines 63 to 71).
+Two of the review's points are not answered here, by the owner's ruling on scope: how the engine knows which thing
+and which relation the player meant, and what a bare ruling on the slide line should do (section 9, R1 and R2).
 
 ---
 
-## 4. Yours to decide first
+## 3. What today's game does with the two lines `[measured]`
 
-Each of these changes what is built. I give the facts, the choices and what I would do. None is assumed below
-without being named.
-
-**D1. The staff is a weapon. Where does gear lie when it is put at the doors?** By 3.1 the staff of your line is
-gear. So stage 4 must let an act name and place gear, or the case only works for a branch picked up off the ground.
-Two ways:
-(a) the staff stays an item, and its ground entry gains a position;
-(b) the staff becomes a loose thing while it is set in the world, and becomes the same item again when taken.
-*I would take (a):* it adds one field and no new kind of record, and a reference (doc 72a) already names both kinds
-the same way. Its cost: a ground entry at a part must be shown to the model and the narrator, which today show
-loose things only. Either way the design covers both kinds of thing, so a pole found on the ground works too.
-
-**D2. Who can reach the staff, and what does the bar stop?** By 3.4 the game cannot say what is behind a door or
-which side anyone is on.
-(a) As the game is: the bar stops a walk to the doors, and anyone in the same place can take the staff. This shows
-all six lines of your case. Said plainly, such a bar keeps out nobody who thinks to take the staff.
-(b) Teach the game first that a door stands between parts, so a bar stops the way through and only someone on the
-staff's side can reach it. That is a change to how every character moves inside every place.
-*I would take (a) for stage 4,* and make (b) a decision of its own afterwards. Stage 4 is there to prove one fact
-kept, read, ended and told. It should not also change walking.
-
-**D3. What stands in for "an independent lock"?** By 3.5 no door has a lock. *I would show line 5 two ways:* the
-same doors held by a second thing, and the same doors also blocked by another act. And I would change one rule:
-`opened` no longer clears a state that a thing is holding. To open doors a staff holds, the staff must go: taken,
-moved or broken. A lock on a door would be a feature of its own, not part of stage 4.
-
-**D4. How far does the retirement of the verb list go?** You ruled on moving a thing. The same list judges
-breaking, destroying, mending, hiding and finding, and the breaking failure (3.8). *I would retire all of it in
-the same build, at each of its calls,* with one check for every change to a thing: the thing must be one the
-player's line speaks of, and one the character can reach. A check that covers only `moved` would leave the other
-five on the list.
-
-*What that gives up, said plainly.* The list also catches a ruling that changes a thing the player spoke of but
-did not act on. One test pins it today: with the model wrongly ruling "broken", "I point out the hazel cane"
-breaks nothing and "I break the hazel cane" breaks it (`tools/sim/ruling_source_c201_test.py`) `[read]`. A check
-of names cannot tell those two lines apart, so the wrong ruling would stand. Two ways to answer that without a
-list: trust the model's ruling, or ask the model a second small question about the line, as trial 62 does before
-it frees a need (`engine/road_relief.py`), at the cost of a call. *I would start with the name check alone,
-measure how often the model rules a change nobody asked for (section 9), and add the second question only if the
-count says so.*
-
-**D5. The three switched-off pilots (3.9).** The plan removes them at stage 0. *I would keep none of their code*
-and take three of their ideas: a position kept on the thing, the position cleared whenever the thing is displaced,
-and a count that lets a stale offer be refused. Your case reads close to the placement pilot, so say now if you
-want any of it kept.
-
-**D6. Does a thing that is holding something up fade?** Gear on the ground vanishes after three days. A loose
-thing fades after thirty and can be taken by the cap. *I would exempt a thing while it holds something,* so doors
-do not come unbarred on a clock nobody was told about. This sits beside the open question on doc 72b's A50.
-
-**D7. "Another character" is another player's character.** That is my reading, and the design is written for it:
-a second scene on the same save. It does not promise that residents walk up to the doors and are turned back; doc
-72, section 7.1, says why they cannot be yet.
-
-**D8. How the ruling says what holds the change.** *I would add one optional field to a change, `held_by`,* the
-code of the thing that holds it, and let the engine do the placing. I would also accept the longer form the model
-may write (the thing moved to the part, and the state resting on that move) and read it as the same thing. Which
-form Gemma writes more reliably is not known; section 9 says how it would be measured.
+The full table is in the first draft and in `ACTS_TODAY.md`, part 2. In short: the slide line is refused when the
+ruling says where the staff goes, and bars the doors for good with the staff still in the hand when it does not.
+The lean line is refused. A second character can take a staff from anywhere in the place. Barred doors do not stop
+a walk to the cellar behind them. A worn weapon cannot be named by an act at all.
 
 ---
 
-## 5. The design, under those answers
+## 4. What the design stands on `[read unless marked]`
+
+- **Two kinds of thing.** Gear and goods are items: worn, in the pack, or an entry in a place's ground list that
+  vanishes after three days (`engine/inventory.py`). Loose things are records of their own: in the hand or lying
+  in a place, fading after thirty days, with a cap for each place (`engine/objects.py`). A quarterstaff is gear
+  (`data/world/items.yaml`).
+- **Taking gear off a slot puts it in the pack** (`engine/equipment.py`, `unequip`). The pack gives a new id to
+  whatever it is credited with (`engine/inventory.py`, `add`), so gear dropped and picked up comes back under
+  another id today.
+- **A position exists only for a loose thing** (`data["part"]`), has seven writers, and nothing clears it.
+- **A part's states** are `data["now"]`, written by `features.change` alone. A part also has a field `holds`: a
+  word for what it holds, rolled when the part is made (`engine/features.py`, `roll_holds`).
+- **Parts know what they link to and how deep they lie** (`links`, `depth`). Walking asks only about the part
+  walked to (`scenes/part_actions.py`, `walk_to_part`). The Chalk Door gift already keeps a wall as two ends, each
+  a place and a spot (`engine/crossings.py`, `Wall`); it is live code.
+- **An act's partial result** refuses every change that is not a state, and keeps a state unless it needs a
+  refused change (`engine/act.py`, in `resolve`). **How hard** an act is comes from the model's ruling (`stakes`).
+- **An act with no roll** prints what changed as a note. A receipt printed first would be said twice.
+- **A second character** is a second scene on the same save. A step of theirs must be entered as the game enters
+  it, with their actor bound and the save's rows theirs (`actor.bind`, `store.character_rows`). In my first run it
+  was not, and their record was written into the first character's row `[run: a fault of the script, mended]`.
+- **A thing past its age** is left out by `objects.here` before `trim` deletes it.
+
+---
+
+## 5. The design, as it ran
 
 ### 5.1 Records
 
 ```
-Position        where a thing that was set down is, inside its place
-    a loose thing    entity.data["part"]     the part's ref, or ""       # exists; gains one rule: every move writes it
-    a ground entry   entry["part"]           the part's ref, or ""       # new, beside "item" and "minute"
+Position        where a thing set down is, inside its place. Four keys, on a loose thing's data and on a ground entry alike.
+    part        the part's ref, or "" for the open place
+    face        "near" or "far": which side of the part it lies on. "" when part is ""
+    placed      a number from the save's own counter, new at every placing, never used twice
+    holds_until absent: it keeps nothing. 0: it keeps a state with no end. A minute: it keeps a state until then
 
-Hold            one cause that keeps a part in a state, with what sustains it.
-                Kept on the part: part.data["holds"], a list. The names are trial 62's where the meaning is the same.
-    id          "hold:<the part's ref>:<a count kept on the part>"
+Cause           one cause that keeps a part in a state, with what sustains it.
+                Kept on the part in data["sustained"], a list. The names are trial 62's where the meaning is the same.
+    id          "cause:<the part's ref>:<a count kept on the part>"
     holder      the part's ref
-    state       a state of features.yaml `becomes` marked `held: true`     # barred and lit, at first
-    by          what sustains it: (store, place, id)       # store is "lying" or "ground"; a reference's key less its owner
+    state       a state of features.yaml `becomes` that is marked `held`           # barred and lit, at first
+    by          (store, place, id) of the thing: store is "ground" or "lying"
+    placed      the id of the very placing it was attached to
+    face        the side that placing is on
+    what        the thing's name, for the telling
     lasts       "while_supported"
-    until       0, or the minute the state's own hours end                  # a hung lantern still burns out
-    text        the ruling's few words for it. For the telling only
-    perceptible "present"                                  # a character in the place can see it
+    until       0, or the minute the state's own hours end                          # from the engine's table
+    text        the ruling's few words for it. Kept; nothing reads it yet
+    perceptible "present". Kept; nothing reads it yet: who can perceive a cause is worked out from the route (5.2)
     source      {"kind": "act", "operation": the operation's id, "actor": the character's id}
 ```
 
-A held state is never also written into `data["now"]`. One cause is one record (doc 72, section 7.1, item 2).
+A kept state is never also written into `data["now"]`. One cause is one record.
 
 **Where this differs from trial 62's hold `[mine]`.** There, freeing a hold is an attempt that is judged, rolled
-and checked. Here nothing is judged or rolled when the hold ends: the thing that sustains it is taken, and it is
-over. That is right for a staff, and it means the word now covers two things: a need that an attempt frees, and a
-state that stands while a thing stays put. I keep one shape of record for both and let `lasts` say which it is.
-And by the owner's own definition, a fact no existing rule owns, the shut state itself is no hold, since a rule
-owns it already. What no rule owned is the link from that state to the thing. The link is what this record keeps.
+and checked. Here nothing is judged or rolled when the cause ends: the thing is taken and it is over. The record
+has one shape for both and `lasts` says which. By the owner's definition, a fact no existing rule owns, the shut
+state is no hold: a rule owns it. What no rule owned is the link from the state to the thing, and that is what
+this record keeps.
 
-### 5.2 The one view
+### 5.2 Two sides
 
-```
-features.live(store, part, minute) -> list of (state, until, hold or none)
-    out = [ (k, u, none) for k, u in part.data.get("now", {}) if k is in becomes and (u == 0 or u > minute) ]   # as today
-    for h in part.data.get("holds", []):
-        if h["until"] and h["until"] <= minute: continue
-        if holding.stands(store, h, part, minute): out.append((h["state"], h["until"], h))
-    return out
-
-holding.stands(store, h, part, minute) -> bool        # is the thing still where the hold says it is
-    kind, place, id = h["by"]
-    if place != part.place: return false
-    if kind == "lying":
-        e = store.load_entity(id)
-        return e is not none and e.state == "here" and e.place == place and e.data.get("part") == part.ref
-    if kind == "ground":
-        g = the entry of store.load_place(place).ground whose item's uid is id, if it has not vanished by `minute`
-        return g is not none and g.get("part") == part.ref
-    return false
-```
-
-`now_of`, `obstruction` and `open_now` read `live` and nothing else. They gain the store as a parameter, and
-their callers pass it (3.3). The one direct reader is moved onto `now_of`.
-
-**Why the state is worked out and not written.** Whether a hold stands is read from where the thing really is,
-each time. So the moment the staff is taken, broken, hidden or gone, the doors are no longer shut by it, whoever
-moved it and by whatever code. A writer that forgets to end the hold can leave a dead record, and cannot leave the
-doors shut. That is the difference from the stale position of 3.2.
-
-`features.change(part, "opened")` undoes what `data["now"]` holds, as today, and no hold (D3).
-
-### 5.3 Placing: the mover gains a position
+A part's **far side** is the parts it links to that lie deeper. Its **near side** is the part itself: a character
+standing at the doors is before them. The open place, where a character with no spot stands, leads to every part
+that is an entry, lies at depth 0, or has no links.
 
 ```
-move(ws, actor_id, ref, to, n=1, reach_to="like", room=none, at="")
-    at          a part's ref, or "". Allowed only when `to` is "ground" or "lying"; otherwise raise ValueError.
-    added to the checks at entry, after the pair:
-        if at: the part must be of the actor's place, known, and in reach (D2: in the same place and in sight);
-               else return nothing(want, "out_of_reach")          # a new reason
-    in each branch:
-        what is credited to "ground" or "lying" gets position `at`
-        what is debited from "ground" or "lying" has its position cleared, and holding.released is called (5.4)
+beyond(part)            the parts it links to that lie deeper
+far_region(part)        every part reached from beyond(part) without passing through the part
+side(part, spot)        "far" if the spot is in far_region(part) and the open place is not; else "near"
+
+route(place, minute, start, goal, far=false) -> (ok, where stopped, what stops)
+    # can a character standing at `start` get to `goal`, or with far=true to the far face of `goal`
+    if goal is no part of this place: return (false, start, none)
+    goals = beyond(goal) if far else {goal}
+    if far and nothing lies beyond the goal: return (false, start, none)                      # it has no far face
+    a step from a to b is stopped when
+        one of them has a standing cause that shuts its way and the other lies beyond it      -> ("way", that part)
+        or b is a part shut in itself: a plain shut state, the tide, a closed panel             -> ("part", b)
+    if a path exists that is never stopped: return (true, none, none)
+    else walk the shortest path there is and return (false, the last part before the stop, what stops)
+    if the links give no path at all: return (true, none, none)                                 # as before stage 4
 ```
 
-Two pairs are added. Their rows of the table in doc 72c, section 4, come first, as that sheet asks:
+Two kinds of shut, and what each stops `[run]`:
+
+| | Standing at the part | Passing through it | Told as |
+|---|---|---|---|
+| A plain shut state on the part (blocked, barred with no thing, flooded, collapsed) | Refused, as today | Refused: new | "The way to the doors is blocked..." (today's line) |
+| A state a thing keeps there (a staff through the handles) | Allowed, from the near side | Refused both ways | "The way through the doors is barred..." |
+
+**One rule for getting to things, seeing them and taking them:** a character gets to a thing set down when a route
+exists to the face it lies at. With the doors open that is everyone in the place, as today. With the way shut it
+is one side only.
+
+**What this changes in ordinary play `[mine]`.** Only where something is shut and the links say what lies behind
+it. Then a part behind it can no longer be walked to by name, and things on the other side can be neither seen nor
+taken. A place whose parts have no links plays as before. And a walk that is stopped now brings the walker up to
+what stops them, on their own side, at the cost of a step's minutes.
+
+### 5.3 The one view
+
+```
+plain_now(part, minute)         the states written on the part that still hold. Today's now_of, renamed
+live(store, part, minute)       plain_now, plus every cause that has not run out and that stands
+effective(store, part, minute)  live, less each plain state that a standing cause's state undoes     # lit masks dark
+now_of(part, minute, store)     the names and ends of effective: what the part is now
+way_shut(store, part, minute)   the standing causes whose state shuts: they shut the way across, not the part
+
+stands(store, cause, part)      the thing is still lying at that part, on that face, in that very placing
+    position(store, cause.by) == (part.ref, cause.face, cause.placed)
+```
+
+`obstruction` and `open_now` keep their meaning and their callers: they answer for the part itself, from plain
+states, the tide and a panel's position. They need no store. `now_of` gains the store. The list of things an act
+is shown and the narrator's list of parts pass it; four more callers must (section 7).
+
+**Why whether a cause stands is worked out and not written.** It is read from where the thing really is, each
+time. The moment the staff is taken, broken or gone, the doors are no longer shut by it, whoever moved it. A
+writer that forgets to clear the record leaves a dead record. Because a cause is tied to one placing by its id, a
+dead record cannot come back to life when the same staff is put at the same doors again `[run: E9]`.
+
+### 5.4 The mover gains a position
+
+```
+move(ws, actor_id, ref, to, n=1, reach_to="like", room=none, at="", face="") -> Transfer
+    at      a part's ref. Only when `to` is "ground" or "lying"; otherwise raise
+    face    "" for the side the character stands on
+    after doc 72c's checks at entry:
+        was = position of ref, if it lies on the ground or is a loose thing lying here
+        if was and the character cannot get to that face:            return nothing(want, "out_of_reach")
+        if to is "ground" or "lying":
+            if at: the part must be a known part of this place, and the character must get to the face
+                   else return nothing(want, "out_of_reach")
+            pos = {part: at, face, placed: a new number}
+    ... the branch for the pair ...
+    every credit to "ground" or "lying" is given pos
+    if was and anything was debited: the rows of released(...) join the transfer's rows            # 5.5
+```
+
+Three pairs are added. Their rows of doc 72c's table:
 
 | Pair | Today's writer it calls | What `asked` is | Why it can fall short | The id where it ends | The line |
 |---|---|---|---|---|---|
-| worn to ground | The writer that takes an item off its slot today, then `leave_on_ground` | `n`; one thing moves | "gone"; "out_of_reach"; "short" when `n` is above one | The item's own id | "Left at {part}: {what}." or today's "Left here" line when no part is named |
-| lying to lying | `objects.displace`, then the position | `n`; one thing moves | "gone"; "heavy"; "out_of_reach" | The thing's own ref | "Now at {part}: {what}." |
+| worn to ground | None: the item is taken from its slot and `leave_on_ground` is called. One debit, never by way of the pack | `n`; one thing moves | "gone"; "out_of_reach"; "short" | The item's own id | "Left at {part}: {what}." With no part, today's "Left here" line |
+| ground to ground | None: the entry is given a new position | The entry's quantity; `n` is not read. The whole entry moves, and its three days start again | "gone"; "out_of_reach" | The same id | "Now at {part}: {what}." |
+| lying to lying | `objects.displace` | `n`; one thing moves | "gone"; "heavy"; "out_of_reach" | The thing's own ref | "Now at {part}: {what}." |
 
-`objects.take` clears the position. `objects.drop` writes it: `at`, or "". Those two lines are the whole mend of
-3.2 for every loose thing, held or not.
+**One change to a pair of doc 72b `[mine; an amendment it would need]`.** Ground to pack: a piece of gear is put
+in the pack as itself, under its own id. Only goods that stack go through `inventory.add`. Without this the staff
+of line 1 is not "the same one" after it is taken back `[run: W5, W8]`.
 
-### 5.4 Ending, and telling it
+`objects.take` clears a position. `objects.drop` writes an empty one, and the mover writes the real one after.
 
-```
-holding.released(ws, actor_id, key) -> list of rows       # key: (store, place, id) of a thing just debited or changed
-    rows = []
-    for part in the parts of that place whose holds name `key` in `by`:
-        take those holds out of part.data["holds"]; save the part
-        open, why = features.open_now(store, part, minute)             # other causes still count
-        rows.append(result("changed", {"ref": part.ref, "name": part.name, "to": "freed", "state": the hold's state,
-                                       "still": "" if open else why}, of=actor_id, line=the line for it))
-    return rows
-```
-
-It is called by the mover after any debit from "ground" or "lying", and by `objects.change` when a loose thing is
-broken, hidden, destroyed or gone. All of it happens inside the operation that moved the thing, so a rollback
-takes the rows and the removal with it. By 5.2 the doors are right even where a call is missed; the call is for
-the telling and for clearing the record. A test at the end of every operation of the suite's own runs finds any
-hold that does not stand (section 7).
-
-### 5.5 What the act's model is shown, and what it may write
-
-**Shown** (facts from the engine in the list of things it may name, no new rule in the prompt):
-
-- a part's line gains its live states: `f1 the doors: tall oak doors with two iron handles. Barred: a quarterstaff
-  holds the way shut.`
-- a thing's line gains where it is: `o1 a quarterstaff (ash; at the doors, holding them shut)`
-- the character's own gear and pack items get codes, but only the ones the typed line speaks of (the check below),
-  so the list stays short: `i1 quarterstaff (worn, main hand)`
-
-**May write.** The change `moved` may be made to a thing in the hand, worn or in the pack as well as to one lying
-here. A change of state on a part may carry `held_by`, the code of a thing.
-
-**Checked by the engine, before any roll** (this replaces `act_object_scope.allows`, D4):
+### 5.5 Ending, age and the cap
 
 ```
-spoken(ws, actor_id, line, t) -> bool              # is t a thing the player's own line speaks of
-    r = the reference of reach(ws, actor_id, ("hand", "worn", "pack", "lying", "ground")) with t's key
-    return r is not none and (words(line) shares a whole word with words(r.name) | words(r.extra)     # doc 72a
-                              or r was credited in the step just before this one)                     # "it" (72b A55)
-
-for each change, in order:
-    a change to a thing t, of any kind:    if not spoken(...): drop it, "the line does not speak of that thing"
-    moved t to part p:                     if p is not in reach: drop it
-    state s on part p with held_by t:      if s is not marked `held`: drop it
-                                           if not spoken(t), or p is not in reach: drop it
-    state s on p that rests on an earlier `moved t to p` and names no held_by:   read it as held_by t
-    a change that needs a dropped change is dropped too                          # as today
+released(ws, actor_id, store, place, id, placed) -> rows
+    for each part of the place with causes tied to that placing:
+        take those causes off the part
+        for each that had not run out by itself:
+            if the part is still in that state, by another cause or a plain state:
+                                                        "{What} is free. Still {shows}: {part}."
+            else: "No longer {shows}: {part}."
+                  + for each plain state it was masking: " {Shows} again: {part}."
+                  + if the state shuts and the part is shut another way: that reason
+            a row `changed`, to "freed", of the actor, with the line
 ```
 
-This is name matching by the rule of doc 72a. It does not judge the verb, the manner or the intent. It can
-refuse a line that names its thing by a word the thing does not have ("the pole" for "a boat hook"); that is the
-same limit the item actions have.
+It is called by the mover after any debit from the ground or of a loose thing lying, and by the act after it
+breaks, hides or destroys a loose thing. It runs inside the operation that moved the thing: a rollback takes the
+removal and the rows with it `[run: E14]`.
 
-**Applied, after a success:**
+**Age and the cap.** `holds_until` on the position is the one fact that says a thing is keeping a state. While it
+says so the thing does not age, is not counted by the cap and is not taken by it; and it is seen and can be taken
+like anything else. When the state runs out by its own hours, the thing ages from that minute. The rule sits in
+`objects.keeps`, read by `objects._faded`, `objects.trim` and `inventory.ground_items`, so the four questions
+(seen, taken, aged, evicted) cannot disagree `[run: E12]`.
+
+### 5.6 The act, with the ruling supplied
+
+**What the model is shown** (facts in its list of things, no rule added to the prompt):
+
+- the character's own gear, and gear on the ground they can get to, that the typed line speaks of by a word of
+  its name: `i1 ash quarterstaff (worn, main hand)`. This is the name rule of doc 72a. It offers things; it does
+  not judge what the player meant to do with them.
+- a part's line gains what a thing keeps there, in the words that side can know:
+  `f1 the doors: ... Barred: the ash quarterstaff keeps it so.` or `... Barred from the other side.`
+- a loose thing's line gains where it is, among its other notes: `o1 the boat pole (long, iron shod; at the doors)`.
+
+**What a ruling may say.** `moved`, of a thing that is worn, in the pack, in the hand, on the ground or lying, to a
+part. And a state on a part with `held_by`, the code of a thing.
 
 ```
-for state s on part p with held_by t:
-    tr = move(ws, actor_id, ref of t, "ground" or "lying" by t's kind, at=p.ref)        # the placing comes first
-    if tr.status != "all": drop this change and whatever needs it; continue             # nothing is shut
-    append a Hold to p.data["holds"] with by = the key of tr.credits[0]; save p
-    row: result("changed", {ref, name, to: s, held_by: that key}, of=actor_id, line=...)
-for moved t to p with no state resting on it:
-    move(ws, actor_id, ref of t, ..., at=p.ref)                                         # the leaning staff
+own(T, ruling)                    # before anything is checked or rolled
+    a state that rests on an earlier move of a thing to that same part (needs it, because "earlier"), is a state
+        marked `held`, and names no held_by: gets held_by = that thing                      # one form
+    if every change is a thing put at a part or a state with held_by:
+        sense = "yes", stakes cleared                                                        # the engine: no roll
+
+check(change, target)             # in the chain of checks, before the roll. "" lets the older checks decide
+    moved, of an item or a loose thing:
+        to a part of this place, the thing still there, in view, not too heavy, the part's face in reach     -> "ok"
+        (the verb list is not asked. The rule that only a thing lying here is moved is gone.)
+    a state on a part with held_by:
+        the holder a thing; the state marked `held`; then the same checks as a move                           -> "ok"
+    any other change to an item:                                                             "an act only moves an item of the pack"
+    opened, on a part whose way a thing still keeps shut:                                    "a thing holds it shut"
+    a state marked `held: required` with no held_by:                                         "it needs the thing that keeps it so"
+
+on a partial result: a state with held_by is refused with the moves ("it only half worked")
+
+apply, for each change kept:
+    moved t to p:           tr = move(t, at=p)                       # once for each thing
+    state s on p, held_by t:
+        tr = the move of t made above, or move(t, at=p) now          # the short form: the engine does the placing
+        if tr did not come off whole, or t is not at p: nothing more. Nothing is shut
+        else attach a Cause to tr's credit; stamp the thing's position with holds_until; a row `changed`
+    broken, hidden or destroyed, of a loose thing: as today, then released(...)
 ```
 
-### 5.6 The two lines, and what follows, written out
+**What the verb list still does.** It is no longer asked for a move. It still judges breaking, destroying, mending,
+hiding and finding (`data/rules/act.yaml`, `object_methods`) and the breaking failure, until what replaces it is
+designed with the intent stage (the review's answer on D4, which I took).
 
-**"I slide my quarterstaff through the two handles to keep the doors shut."** The staff is worn.
+### 5.7 Walking and picking up
 
-1. The engine finds what the line speaks of: the staff (by "quarterstaff") and offers it as `i1`. The doors are `f1`.
-2. The model rules. The careful ruling is: it makes sense, at a cost; one change, `f1` becomes barred, `held_by i1`.
-3. The checks pass: the staff is spoken of, the doors are in reach, barred may be held.
-4. The roll succeeds. `move` takes the staff off the main hand and leaves it on the ground with position "the
-   doors". Row `left`, line "Left at the doors: quarterstaff."
-5. The hold is added to the doors. Row `changed`. The narrator is told both facts and writes the passage.
-6. On a failed roll nothing moves: the staff is still worn and the doors are open.
+```
+walk_to_part(part)
+    if the part is shut in itself: refuse, as today
+    ok, stopped, what = route(spot -> part)
+    if not ok: come up to `stopped` if that is somewhere new (a step's minutes); refuse with the line for what stops them
+               the row `closed` is the walker's own
+pick_up
+    refs = what lies on the ground or loose here, that this character can get to
+    found = resolve(refs, the name, or the whole line)                                       # doc 72a
+    if found: move it (gear and goods to the pack, another loose thing to the hand); tell the narrator what
+              taking it ended
+    else if the name fits a thing they cannot get to: "Nothing of that kind is within your reach here."
+    else the old answers for coin, a good that is not here, and scenery
+```
 
-**"I lean my quarterstaff beside the doors."** Steps 1 to 4 with one change, `i1` moved to `f1`. No hold is made.
-The doors open as before. The staff lies at the doors and can be taken.
+`pick_up` is moved onto the mover in this stage. It has to be: it is the ordinary action that takes away what
+sustains the cause. The two finders this handler called before, `inventory.pick_up` and `take_object`, are no
+longer called by it: they take anything in the place, whichever side it lies on.
 
-**The game is closed and opened.** The position is in the place's record and the hold in the part's. Nothing is
-kept in memory `[measured for today's bar and today's position, section 2]`.
+### 5.8 The lines `[the owner's to read before they are played]`
 
-**Another character walks to the doors.** `walk_to_part` asks `open_now`, which reads the hold, sees the staff is
-still there, and refuses: "The way to the doors is barred. A quarterstaff holds it shut." The row is theirs. Their
-own list of things shows the doors' state and the staff, because they are in the place and it can be seen.
+**On the page.** "Left at {part}: {what}." "Now at {part}: {what}." "Now lying apart: {what}." "{Shows}: {part}.
+{What} keeps it so." "No longer {shows}: {part}." "{What} is free. Still {shows}: {part}." "{Shows} again:
+{part}." "The way through {part} is {shows}. {What} keeps it so." "The way through {part} is {shows} from the
+other side." "Nothing of that kind is within your reach here." "{What} is far too heavy to carry off." "Your
+hands are full." "You cannot get to that from here." The last four are written in the handler in the rehearsal;
+in a build they go into the data with the rest.
 
-**Someone takes the staff.** `pick_up` binds "staff" to the ground entry and calls `move` to the pack. The entry
-goes; `released` takes the hold out and adds a row: "No longer barred: the doors." All in that one operation. If
-the doors are also blocked by another cause, the row says so instead: "The quarterstaff is free. The way to the
-doors is blocked."
+**In the list an act's model is shown.** "{Shows}: {what} keeps it so." "{Shows} from the other side."
 
-**A second cause.** A second staff through the same handles is a second hold; taking one leaves the other. A
-blocked state from another act is in `data["now"]`; taking the staff does not touch it.
+**To the narrator.** "{What} is at {part} now.", and the lines above for what was made and what ended.
 
-### 5.7 The second case, unlike the first
-
-"I hang my lantern from the hook at the tunnel's mouth." One change: the tunnel becomes lit, `held_by` the
-lantern. The hold's `until` is eight hours on, from the table. The tunnel is lit while the lantern hangs there and
-the eight hours last, whichever ends first. A rule built for doors and tested only on doors would be a patch; this
-is the case that shows it is not.
+No verb in them has to agree with a part's name, which today's line does not manage ("The doors is barred now.").
 
 ---
 
-## 6. What changes in the code
+## 6. What was run `[run]`
 
-A sketch for the build sheets that follow, not yet a list of exact edits.
+One build: the scratch copy of builds B1 to B5 (doc 72b's `RUN.md`) with this design typed into it. Twelve files
+were edited, by 46 exact replacements and one function cut out, and one was added; the new source is 624 lines. The stand-in
+gave every ruling. No model, no card and no game were started, and none of the project's own tests was run.
 
-| File | What changes |
+**The walk-through: one save, two characters, each in a scene of their own.**
+
+| Step | What happened |
 |---|---|
-| `engine/holding.py` | `move` gains `at` and two pairs; new `stands`, `released`, `spoken` |
-| `engine/features.py` | New `live`; `now_of`, `obstruction`, `open_now` read it and take the store; `change` leaves holds alone |
-| `engine/objects.py` | `take` clears the position, `drop` writes it; `change` calls `released`; `trim` skips a thing that holds (D6) |
-| `engine/inventory.py` | `leave_on_ground` takes a position; `ground_items` keeps an entry that holds (D6) |
-| `engine/targets.py` | A part's line shows its live states; a thing's line shows where it is; codes for the items the line speaks of; a thing's position joins what a kept ruling is checked against |
-| `engine/act.py` | The checks of 5.5 in place of the call at line 598 and the rule at line 624; the applying of 5.5; the call at line 829 by the same check |
-| `llm/contracts.py` | `ActChange` gains `held_by`; the grammar offers it |
-| `data/rules/features.yaml` | `held: true` on barred and lit |
-| `data/rules/moves.yaml`, `data/rules/told.yaml` | The two pairs' rows; the new lines |
-| `scenes/inventory_actions.py` | `on_pick_up` moved onto the mover, in the shape of doc 72b, section 5 |
-| `engine/act_object_scope.py`, `data/rules/act.yaml` `object_methods` | Deleted, with the two places in `engine/act.py` that read its refusal (lines 599 and 833). A pilot's `scenes/contract_ruling.py` reads it too, and goes at stage 0 |
-| About twelve callers of the three reading functions | They pass the store |
+| W1. The first character, staff worn, plays the slide line. Ruling: the doors barred, `held_by` the staff | "Left at the doors: ash quarterstaff." "Barred: the doors. The ash quarterstaff keeps it so." The staff is off the slot and on the ground at the doors, near face, placing 1. One cause on the doors. Their own list then shows "the doors: ... Barred: the ash quarterstaff keeps it so." and the staff on the ground at the doors. No roll is asked for: E18 shows it |
+| W2. The game is closed and opened | The same position and the same cause |
+| W3. The second character, standing in the cellar: what their list of things an act may name shows; then they walk to the doors, and try to take the staff | Their list shows "the doors: ... Barred from the other side." and no staff. "The way through the doors is barred from the other side." They stay in the cellar. "Nothing of that kind is within your reach here." Each row is theirs |
+| W4. The first character walks to the cellar; piles crates against the doors (a ruling: blocked); then heaves the doors open (a ruling: opened) | Stopped at the doors: "The way through the doors is barred. The ash quarterstaff keeps it so." The doors are blocked as well. The heave is refused whole, and the blockage stays |
+| W5. The first character pulls the staff free, by the ordinary pick-up | "Now in the pack: ash quarterstaff." "No longer barred: the doors. The way to the doors is blocked; it should be passable again in about 24 hours." One operation. The staff has its own id still |
+| W6. The second character walks to the doors | Refused by the blockage, in today's words |
+| W7. The crates are cleared. The first character plays the lean line. Ruling: the staff moved to the doors | "Left at the doors: ash quarterstaff." The staff is at the doors, placing 2. No cause. The doors are open |
+| W8. The second character walks to the doors and takes the staff | They arrive. Their list now shows the staff at the doors. "Now in the pack: ash quarterstaff." It is in their pack under the same id |
 
-`engine/holding.py` and `data/rules/moves.yaml` are not in the tree today. Builds B1 and B3 make them (docs 72a to
-72c), and stage 4 comes after those builds.
+**The edge cases, each in a fresh campaign.**
 
-**Three builds, each with a sheet of its own** `[mine]`: positions and holds with the view (no player sees a
-change); `pick_up` on the mover; then the act: what it is shown, `held_by`, the checks, and the verb list out.
-
-**New lines, the owner's to read before they are played:** "Left at {part}: {what}." "Now at {part}: {what}."
-"Barred: {what} holds the way shut." "The way to {part} is barred. {What} holds it shut." "No longer barred:
-{part}." "{What} is free. The way to {part} is {state}." They are written so that no verb has to agree with a
-part's name (the fault in section 2).
-
----
-
-## 7. Tests the builds will carry
-
-Each row is played, not asserted from reading. The first six are the owner's six lines.
-
-| Row | Shows |
+| Case | Result |
 |---|---|
-| The slide line with the staff worn | The staff leaves the slot, lies at the doors with its own id, the doors are barred, one hold names it |
-| The same, then the game closed and opened | The same answers from the save |
-| A second character, in a scene of their own, walks to the doors | Refused, with the reason, in a row of their own |
-| The second character takes the staff | The doors open in that operation; the row says so; no hold is left |
-| The same with a second staff holding, and again with the doors also blocked | The other cause still shuts the doors, and the line names it |
-| The lean line | The staff lies at the doors; no hold; the doors open |
-| The slide line with a loose pole from the ground | The same as the first row, for the other kind of thing |
-| The lantern | Lit while it hangs and for eight hours at most |
-| The placing fails (the thing gone at the second look; the part out of reach) | No hold, nothing shut, the dependent change dropped |
-| The roll fails | Nothing moved |
-| A ruling that moves a thing the line never speaks of | Dropped, in words that say why |
-| The staff broken, hidden or destroyed where it lies; taken by the cap | The doors open; no dead hold |
-| The operation that takes the staff is rolled back | The staff is back and the doors are barred again |
-| "I heave the doors open", ruling: opened, while a staff holds them | The doors stay barred |
-| After every operation in these tests | No hold anywhere fails `stands` |
-| The same line typed again after the staff has moved | A new ruling is asked for, not the kept one |
-| Six lines today's verb list refuses and six it lets through | What each does under the new check, side by side |
+| E1. The longer form of the ruling, with a loose pole lying in the place | The same outcome as the short form, for the other kind of thing: "Now at the doors: the boat pole." and the bar |
+| E2, E3. A ruling that also marks the cellar, so it is rolled; the roll is a partial; short form, then longer | Both the same: the staff stays worn, the doors open, the cellar marked |
+| E4, E5. The same, the roll a failure | Both the same: nothing moved |
+| E6. Crates before the doors; then the slide line | Refused whole ("could not be settled"). The staff stays worn. The reason is the check's, that the doors cannot be got to; the page does not print it |
+| E7. The first character stands in the cellar and bars the doors from within | The staff lies on the far face. The script then sets the character back outside by a direct write. From there: "barred from the other side", and the staff cannot be found |
+| E8. The staff and a pole both keep the doors barred; one is taken, then the other | "The ash quarterstaff is free. Still barred: the doors." Then "No longer barred: the doors." |
+| E9. A raw write puts the staff back in the pack and clears nothing; the same staff is then leaned at the same doors | The record is dead and the doors are open, before and after the lean. A walk to the cellar goes through: the walker ends in the cellar |
+| E10. The staff that bars the doors is leaned beside them without being picked up | "Now at the doors: ash quarterstaff." "No longer barred: the doors." |
+| E11. The pack is full when the staff is pulled | "No room in your pack..." The staff and the bar stay |
+| E12. Five days on, for the staff; forty days and ten more things, for a pole barring the tunnel | Both still there and both ways still barred. Six of the ten things are kept, and the pole beside them. Set down plainly afterwards and left 31 days, the pole is gone |
+| E13. A dark tunnel; a lantern hung, taken, hung again; nine hours pass | Lit, and told only as lit. Taken: "No longer lit: the old tunnel. Dark again: the old tunnel." Hung again: lit for eight hours. Nine hours on it is dark, the lantern still hangs, and taking it tells nothing more |
+| E14. The operation that takes the staff fails after the move | Rolled back: the staff is on the ground at the doors and they are barred |
+| E15. A pole that bars the doors is broken where it lies | "No longer barred: the doors." and the pole is broken |
+| E16, E17. A ruling that says only that the doors are barred, with the data saying a thing is optional, then required | Optional: the doors are barred with no end and the staff stays worn, as today. Required: refused whole |
+| E18. The die is made to raise an error if it is asked for. The slide line, then the lean line, each ruled as hard and at a cost | Both go through, and the die is asked for nothing |
+| E19. No staff. Crates are piled against the doors (a plain blocked state), and the first character walks to the cellar | Refused, in today's words for the doors. The walker stays where they were |
+
+**Three faults found by running, all mine, all mended before these tables.** A receipt and the act's own note
+said the same thing twice on the page. The row for a stopped walk named no character. And my script did not enter
+the second character's steps as the game does, so their record overwrote the first character's row.
 
 ---
 
-## 8. What it does not do
+## 7. What it changes in the code
 
-- It does not teach the game what is behind a door (D2). Under (a) a bar is a fact that is kept, met and ended,
-  and it keeps nobody out who takes the staff.
-- It does not make residents walk to the doors or obey the bar (D7).
-- It adds no lock (D3) and no trap. A snare needs a kind of change the game does not have; `ACTS_TODAY.md` says so.
-- It does not merge the two kinds of thing (D1). It lets a hold name either.
-- It does not let an act take a thing into the hand. Taking is the item action `pick_up`. Whether the reader sends
-  "I yank the staff out" there is a question for the live model.
-- It moves no kind but `pick_up`.
+| File | What changes `[run, in the scratch copy]` |
+|---|---|
+| `engine/features.py` | `plain_now`, `live`, `effective`, `way_shut`, `beyond`, `far_region`, `side`, `route`, `blocked_line`; `now_of` takes the store; `obstruction` reads `plain_now`; `change` opens nothing while a thing keeps the way shut |
+| `engine/holding.py` | `move` gains `at` and `face`, three pairs, the reach check and the release; `position`, `stands`, `gets_to`, `in_view`, `sustain`, `released`, `told_of` |
+| `engine/objects.py` | `take` and `drop` clear the position; `keeps`; `_faded` and `trim` read it; `within_reach` reads the route |
+| `engine/inventory.py` | `leave_on_ground` takes a position; `ground_items` reads `keeps` |
+| `engine/act.py`, `engine/placing.py` (new) | `own`, `check`, the applying of 5.6; the partial rule; `held_by` in the three places a ruling's codes are kept and read back; the note that skips what a receipt said |
+| `llm/contracts.py` | `ActChange` gains `held_by`, and the two checks of a ruling's codes read it |
+| `engine/targets.py` | The gear the line speaks of; a part's kept states by side; a thing's position, also in what a kept ruling is checked against |
+| `scenes/part_actions.py`, `scenes/inventory_actions.py` | `walk_to_part` reads the route; `on_pick_up` on the mover |
+| `data/rules/features.yaml`, `moves.yaml`, `changes.yaml` | `held` on barred and lit, and the lines; three pairs and `line_at`; the kind `item` |
+
+**Not touched by the runs, and they must be `[read]`.** Four callers of `now_of` that do not pass the store yet:
+`engine/battlefield_builder.py` line 127, `engine/road_rescue.py` line 107, and two tools. The scratch build
+records any read of a part with causes that passes no store; in these runs there was none. The project's tests
+call `now_of` without the store in eleven places, which is right for a part that has no causes.
+
+**Three builds, each with a sheet of its own `[mine]`:** positions, sides and the view (a player sees a change
+only where something is shut); `pick_up` on the mover; then the act's half.
 
 ---
 
-## 9. What paper cannot settle
+## 8. What is not rehearsed, and what it does not do
+
+- **Not rehearsed:** the grammar the model is given for `held_by`; a kept ruling read back with an item in it;
+  "go deeper" from a part whose way is shut; the narrator's own list of parts for a second character; a thing
+  hidden while it keeps a state; a fight at barred doors; and every one of the project's tests.
+- **It does not read intent.** A wrong ruling is carried out. Section 9, R1.
+- **It gives no door a lock,** teaches no resident to walk, and adds no trap.
+- **Doors between two places** (a house and its street) are not covered: only parts of one place.
+- **It does not merge the two kinds of thing.** It lets a cause name either.
+
+---
+
+## 9. Yours to decide
+
+**R1. What live play does between this stage and the intent stage.** After this build the verb list no longer
+stops a move. With the real model ruling, a wrong ruling would then move or place a thing the player only spoke
+of. Three ways: (a) accept that until the intent stage; (b) keep the verb list's check on moves in live play
+until then, and prove this stage by tests with rulings supplied, which needs a switch; (c) build this stage and
+the intent stage before either reaches a player. *I would take (c):* (a) ships a known fault, and (b) is the
+second path behind a switch that item 3 of doc 72's section 9 asks about.
+
+**R2. A ruling that says only "barred" on the slide line.** With the data as today, the doors are barred for good
+and the staff stays worn `[run: E16]`. With barred marked as needing a thing, it is refused `[run: E17]`, and so
+would be "I bar the door" at a door with a bar of its own, since no part says it has one. *I would mark it
+required when the intent stage lands,* and not before.
+
+**R3. The parts behind a shut part.** By 5.2 every shut state, old and new, now stops the way to what lies behind
+it where the links say what that is. *I would keep that:* one rule for what shut means. It is a change to play
+the owner did not ask for by name.
+
+**R4. Gear keeps its id when taken from the ground** (5.4). It amends doc 72b, which is frozen.
+
+**R5. The five answers both reviews agree on,** still unruled: gear stays an item with a position (D1); a second
+thing and a separate blockage stand in for a lock (D3); the pilots' code goes and their ideas stay (D5); a thing
+that keeps a state does not age (D6); "another character" is another player's character (D7).
+
+**R6. A stopped walk brings the walker up to what stops them.** *I would keep it:* it is how they "meet" it.
+
+**R7. The lines** of 5.8.
+
+**R8. May the project's own tests be run on this scratch copy?** The ones that touch what it changes: the act,
+the parts, loose things, the mover's rehearsal scripts. They need your word.
+
+---
+
+## 10. What paper cannot settle
 
 | Unknown | The check | Needs |
 |---|---|---|
-| Whether Gemma writes `held_by`, or the longer form, or neither, for lines like the two of the case | A bench outside the game: thirty or so lines that bar, prop, hang, wedge and lean, each ruled several times, counted by which form came back and whether the right thing was named | A window on the owner's card |
+| Whether Gemma rules the slide line and the lean line differently, and writes `held_by` | A bench outside the game: lines that bar, prop, hang, wedge and lean, each ruled several times | A window on the owner's card |
 | Whether the reader sends "I pull the staff free" to `pick_up` | The same bench, the reader's half | The same |
-| How often the model rules a change to a thing the line speaks of but does not act on (D4) | The same bench, with lines that only mention a thing | The same |
-| Whether the longer list of things an act may name slows the ruling past its share of the 60 seconds | Timed on the card, with the list at its longest | The same |
-| What the new check refuses that an honest player types | The side-by-side row of section 7, then the lines of play that the recordings hold | Nothing: it can be run with the stand-in |
+| Whether the longer list of things slows the ruling past its share of the 60 seconds | Timed on the card | The same |
+| What else in the suite the two-sided rule moves | Run it on the scratch copy | The owner's word (R8) |
 
 ---
 
-## 10. Before this is a build sheet
+## 11. Before this is a build sheet
 
-1. The owner rules on section 4.
-2. The facts still missing are gathered by script: the writer that takes an item off a slot; every place a ground
-   entry is read or shown; the exact callers of the three reading functions, each with the store it has to hand.
-3. The pseudocode is typed out in a scratch copy on top of the rehearsal of B1 to B5 and played, the six lines
-   first, on today's code and on the copy, side by side.
-4. Each of the three builds gets its own sheet, checked for facts and read by one fresh reader, then frozen.
+1. The owner rules on section 9.
+2. With R8, the project's tests are run on the scratch copy and each failure is traced.
+3. The three builds are cut into sheets of their own, each fact-checked and read by one fresh reader, then frozen.
 
-**The fact check of this draft.** A helper checked sections 2 and 3, and what sections 4 to 6 say of today's
-code, against the code and against the scripts' output: 61 statements right, 4 close, 1 wrong, 3 it could not
-check. The wrong one was mine: I wrote that the verb list is read in three places, and its refusal is read in two
-more. That one, the four close ones and three rows of section 2 that claimed a little more than the scripts did
-are corrected in the text above. Its report is `73_first_unfamiliar_action/FC_DRAFT.md`. The text has been edited
-since that check, so by the owner's bar it is not yet a text with a clean fact check.
+**The fact check of this draft.** A helper checked the tables of section 6 against the recorded output, section 5
+against the code that ran, and sections 2, 4 and 7 against the code: 65 statements right, 22 close, none wrong,
+one it could not check. The close ones are corrected above. Three of them said "run" for something only the code
+showed, and for those a run was added: E18, E19, and the first character's own list in W1. Its report is
+`73_first_unfamiliar_action/FC_DRAFT2.md`; the first draft's is `FC_DRAFT.md`. The text was edited after the
+check, so by the owner's bar it still needs a check of the text as it stands.
