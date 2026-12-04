@@ -1,13 +1,14 @@
 # Stage 4 of doc 72 as code that ran: the two scratch builds
 
 **What this is.** Everything typed into the scratch copies for the runs of `RUN.md` and the tests of `SUITE.md`,
-and the five scripts. It is a rehearsal and not a build: no feature number, no tests of its own, no fence. Where it
+and the six scripts. It is a rehearsal and not a build: no feature number, no tests of its own, no fence. Where it
 and doc 72 (sections 8 and 9) differ, that is a fault in doc 72 to report.
 
 **The map.** `apply_s4.py` makes the copy of stage 4 whole and makes every edit. It appends `features_add.py` to
 `engine/features.py`, replaces `move` in `engine/holding.py` with the one in `holding_add.py`, and writes
-`placing.py` as a new file `engine/placing.py`. `mk_apply_s4a.py` makes `apply_s4a.py` from it, which builds stage
-4a alone and writes `placing_4a.py` as `engine/placing.py`. The five scripts follow.
+`placing.py` as a new file `engine/placing.py`. It appends `magic_sense_add.py` to `engine/magic_sense.py`.
+`mk_apply_s4a.py` makes `apply_s4a.py` from it, which builds stage 4a alone and writes `placing_4a.py` as
+`engine/placing.py`. The six scripts follow.
 
 ## `apply_s4.py`: the edits of stage 4 whole
 
@@ -68,6 +69,7 @@ held:
   again: "{shows} again: {part}."
   way: "The way through {part} is {shows}. {what} keeps it so."
   way_far: "The way through {part} is {shows} from the other side."
+  sensed: "{what} is sensed, not seen: they do not know just where it lies or what it touches, and cannot reach it from where they stand."
 ''')
 edit("data/rules/changes.yaml", [
     ("kinds: [person, part, object, road, condition, resource, tie, evidence]",
@@ -422,6 +424,54 @@ edit("engine/battlefield_builder.py", [
 edit("engine/road_rescue.py", [
     ('features.now_of(feature, ws.minutes)', 'features.now_of(feature, ws.minutes, ws.store)'),
 ])
+edit("scenes/part_actions.py", [
+    ('    def reach_part(self, e):\n',
+     '    def stopped_leaving(self) -> bool:\n'
+     '        """(stage 4) Ordinary travel needs a way out of the place: True, with the refusal said, when a way a thing keeps\n'
+     '        shut stands between this character and every way out."""\n'
+     '        me = self.player_of(self.acting)\n'
+     '        ok, part = features.way_out(self.store, me.location, self.minutes, me.spot or "")\n'
+     '        if ok:\n'
+     '            return False\n'
+     '        why = features.blocked_line(self, self.acting, ("way", part))\n'
+     '        console.note(why)\n'
+     '        ledger.add("closed", of=self.acting, ref=part.ref, say=why)\n'
+     '        self.halted = True\n'
+     '        return True\n'
+     '\n'
+     '    def reach_part(self, e):\n'),
+])
+edit("scenes/world.py", [
+    ('        found = self.world.path(self.player.location, dest) if dest in self.world.places else None\n',
+     '        if not already and self.stopped_leaving():           # (stage 4) setting out: before any road time or encounter\n'
+     '            return\n'
+     '        found = self.world.path(self.player.location, dest) if dest in self.world.places else None\n'),
+])
+edit("scenes/explore_actions.py", [
+    ('        seek = (intent.seek or intent.destination or text).strip()\n',
+     '        if self.stopped_leaving():                           # (stage 4) searching beyond the place is leaving it\n'
+     '            return\n'
+     '        seek = (intent.seek or intent.destination or text).strip()\n'),
+])
+edit("scenes/exit_actions.py", [
+    ('        fork = gp["fork_minutes"]\n        if shared_road.active(self):\n',
+     '        if self.stopped_leaving():                           # (stage 4) setting out: before the walk to the fork\n'
+     '            return\n'
+     '        fork = gp["fork_minutes"]\n        if shared_road.active(self):\n'),
+])
+edit("scenes/field_actions.py", [
+    ('        result = f"You sense magic coming from {places}." if places else "You sense no active magic nearby."\n'
+     '        console.note(result)\n'
+     '        return result\n',
+     '        result = f"You sense magic coming from {places}." if places else "You sense no active magic nearby."\n'
+     '        console.note(result)\n'
+     '        from engine import features, holding, magic_sense\n'
+     '        apart = magic_sense.apart(self, self.acting)         # (stage 4) sensed across a way a thing keeps shut:\n'
+     '        if apart:                                            # the narrator is told what the sense does not tell\n'
+     '            return result + " " + " ".join(features.H["sensed"].format(what=holding.cap(x)) for x in apart)\n'
+     '        return result\n'),
+])
+edit("engine/magic_sense.py", [], append=read(os.path.join(ADD, "magic_sense_add.py")))
 io.open(os.path.join(HERE, "s4_count.txt"), "w").write(str(DONE[0]))
 edit("scenes/world.py", [
     ('[inv.label(i) for i in self.ground_here()] + self.lying_here()', 'self.ground_lines() + self.lying_here()', 2),
@@ -672,6 +722,42 @@ def blocked_line(ws, actor_id: str, blocker) -> str:
         from engine import objects
         return H["way"].format(part=e.name, shows=shows, what=holding.cap(objects.name_of(seen[0]["what"])))
     return H["way_far"].format(part=e.name, shows=shows)
+
+
+def way_out(store, place_id: str, minutes: int, spot: str):
+    """Whether a character standing at `spot` can walk out of the place: (ok, the part whose way a thing keeps shut, or None).
+    Asked only where a thing keeps a way shut. A way out is a part they can walk to, by any way that crosses no kept-shut way and
+    passes no part they do not know, that joins the open place and is open in itself (or the part they already stand at).
+    Where nothing is kept shut, or no kept-shut way stands between them and a way out, the answer is yes, as before stage 4."""
+    parts, edges = _graph(store, place_id)
+    shut = {ref for ref, e in parts.items() if causes(e) and way_shut(store, e, minutes)}
+    s = spot if spot in parts else HUB
+    if not shut or s == HUB:
+        return True, None
+
+    def stopped(a, b):
+        for x, y in ((a, b), (b, a)):
+            if x in shut and y in beyond(parts, parts[x]):
+                return parts[x]
+        return None
+
+    seen, todo, first = {s}, [s], None
+    while todo:
+        a = todo.pop(0)
+        if HUB in edges.get(a, ()) and (a == s or open_now(parts[a], minutes)[0]):
+            return True, None
+        for b in sorted(x for x in edges.get(a, ()) if x != HUB):
+            if b in seen:
+                continue
+            why = stopped(a, b)
+            if why is not None:
+                first = first or why
+                continue
+            if parts[b].state == "unseen":
+                continue
+            seen.add(b)
+            todo.append(b)
+    return (False, first) if first is not None else (True, None)
 ```
 
 ## `holding_add.py`: appended to `engine/holding.py` (both builds)
@@ -1030,6 +1116,20 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
     if op is not None and t.credits:
         op.moved.append(t)
     return t
+```
+
+## `magic_sense_add.py`: appended to `engine/magic_sense.py` (both builds)
+
+```python
+def apart(ws, actor_id: str) -> list[str]:
+    """(stage 4) The magic things on the ground that this character senses and can neither see nor reach: they lie across a way
+    that a thing keeps shut. Empty wherever nothing keeps a way shut."""
+    from engine import holding
+    state = ws.player_of(actor_id)
+    if state.delve or state.road:
+        return []
+    return [f"the {r.name}" for r in holding.reach(ws, actor_id, ("ground",))
+            if carries_magic(r.thing) and not holding.in_view(ws, actor_id, r)]
 ```
 
 ## `placing_4a.py`: the new file `engine/placing.py` of stage 4a alone
@@ -1731,6 +1831,296 @@ import pathlib
 hits = [str(p).replace("\\", "/") for d in ("engine", "scenes", "npc", "services", "llm", "ui", "storage", "core")
         for p in pathlib.Path(d).rglob("*.py") if "placing.place(" in p.read_text(encoding="utf-8") and p.name != "placing.py"]
 say("\ncalls of placing.place outside engine/placing.py, in the game's own folders:", hits)
+```
+
+## `s4a_2_cellar.py`
+
+```python
+"""Stage 4a, REHEARSAL ONLY. One cellar, carried through the owner's three rulings of 2026-12-04 (D38 the Chalk Door, D39 ordinary
+travel needs a usable exit, D40 Detect Magic through barred doors). The place: the doors (depth 0), the wine cellar behind them
+(depth 1), and in some cases a coal chute (depth 0) that the cellar also links to. The staff is a magic one. Every bar is made by a
+placing a test supplies (placing.place). Run from the root of run/s4a."""
+import contextlib
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+shown = simlib.quiet_console()
+from engine import actor, crossings, features, holding, items, placing, pulse, targets
+from storage.playerstable import FIRST
+from ui import console
+
+told = []
+
+
+class Page(console.Channel):
+    def __init__(self):
+        self.lines = []
+
+    def write(self, text, end=""):
+        if text.strip():
+            self.lines.append(text.strip())
+
+    def emit(self, args, sep, end, flush):
+        self.write(sep.join(str(a) for a in args), end)
+
+
+PAGE = Page()
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+def bound(scene):
+    stack = contextlib.ExitStack()
+    stack.enter_context(actor.bind(scene.actor))
+    stack.enter_context(scene.store.character_rows(scene.acting))
+    return stack
+
+
+N = [0]
+
+
+class Cellar:
+    """The doors and the wine cellar, with or without a coal chute. `one_at` and `two_at` are part names, or "" for the open place."""
+    def __init__(self, chute="", one_at="", two_at=""):
+        N[0] += 1
+        self.g = simlib.campaign(f"s4a_cellar_{N[0]}", seed=7, location="trading_square")
+        ws = self.g.scene
+        ws.enter("trading_square")
+        self.here = ws.player.location
+        self.part = {}
+        with ws.operation("test", "set the scene"):
+            kind = features.kinds_here(ws.world.places[self.here])[0]
+            reg = lambda name, what, depth, links, state="known": features.register(
+                ws, self.here, name, kind, what, state, "authored", depth_=depth, links=[self.part[x].ref for x in links])
+            self.part["the doors"] = reg("the doors", "tall oak doors with two iron handles", 0, [])
+            if chute:
+                self.part["the coal chute"] = reg("the coal chute", "an iron chute down from the yard", 0, [], "unseen" if chute == "unseen" else "known")
+            self.part["the wine cellar"] = reg("the wine cellar", "a cold cellar behind the doors", 1, ["the doors"] + (["the coal chute"] if chute else []))
+            d = ws.store.load_entity(self.part["the doors"].ref)              # read again: registering the cellar wrote the doors' link
+            d.data["walls"] = {self.part["the wine cellar"].ref: {}}          # a wall beside the doors, with the cellar beyond it
+            ws.store.save_entity(d)
+            if chute == "blocked":
+                features.change(ws, ws.store.load_entity(self.part["the coal chute"].ref), "blocked")
+            ws.store.save_world_state({**pulse.empty_state(ws.minutes), **(ws.store.load_world_state() or {})})
+            c = ws.player.character
+            c.inventory.append(c.equipment.pop("main_hand"))
+            staff = items.make("quarterstaff")
+            staff.legendary_effect = "hums when a door is near"               # a magic staff
+            c.equipment["main_hand"] = staff
+            ws.player.spot = self.part[one_at].ref if one_at else ""
+            ws.store.save_player(ws.player)
+            other = ws.player.model_copy(deep=True)
+            other.character.id, other.character.name = "guest", "Lea"
+            other.spot = self.part[two_at].ref if two_at else ""
+            other.character.actives, other.party, other.character.companions = [], [], []
+            other.character.equipment, other.character.inventory = {}, []
+            ws.store.save_player(other, "guest")
+        self.staff = staff.uid
+        self.one = ws
+        self.two = self.g.session.scene(self.g.catalog, other, out=PAGE)
+        for s in (self.one, self.two):
+            s.narrate = lambda event, text="": told.append(str(event))
+
+    def play(self, scene, kind, text, fn):
+        del shown[:], told[:], PAGE.lines[:]
+        before = self.g.store.meta.minutes
+        with bound(scene), scene.operation(kind, text) as o:
+            fn()
+        who = "Two" if scene.acting == "guest" else "One"
+        me = self.g.store.load_player("guest" if scene.acting == "guest" else FIRST)
+        page = [t[:170] for t in PAGE.lines] if scene.acting == "guest" else [t[:170] for k, t in shown]
+        say(f"   [{who}] {text}")
+        say(f"        page: {page}")
+        say(f"        rows: {[r['kind'] + ('>' + r['to'] if r.get('to') else '') for r in o.rows]} | minutes passed: {self.g.store.meta.minutes - before}"
+            f" | now in: {me.location}, at {(me.spot or '(no part)').split(':')[-1]}")
+        return o
+
+    def bar(self, scene, label):
+        def fn():
+            ref = next(r for r in holding.reach(scene, scene.acting, ("worn", "pack", "ground")) if r.id == self.staff)
+            placing.place(scene, scene.acting, placing.Placing(ref, self.part["the doors"].ref, "barred", "through the handles"))
+        self.play(scene, "action:other", label, fn)
+
+    def doors(self):
+        d, m = self.g.store.load_entity(self.part["the doors"].ref), self.g.store.meta.minutes
+        e = holding._entry(self.g.store.load_place(self.here), self.staff)
+        where = f"on the ground at the doors, {e['face']} face" if e else "not on the ground"
+        return f"barred: {bool(features.way_shut(self.g.store, d, m))} | the staff: {where}"
+
+    def lists(self, scene):
+        with bound(scene):
+            door = next(t.line for t in targets.targets_for(scene, scene.acting).rows if t.ref == self.part["the doors"].ref)
+            return f"the doors' line: '{door}' | on the ground: {scene.ground_lines()}"
+
+    def travel(self, scene):
+        dest = sorted(self.one.world.neighbors(self.here))[0]
+        return self.play(scene, "action:go", f"I travel to {self.one.world.places[dest].name}.", lambda: scene.travel_route(dest, "I travel there."))
+
+    def take(self, scene):
+        return self.play(scene, "action:pick_up", "I take the quarterstaff.",
+                         lambda: scene.on_pick_up(types.SimpleNamespace(item="quarterstaff", count=1), "I take the quarterstaff."))
+
+    def walk(self, scene, part):
+        return self.play(scene, "action:move", f"I go to {part}.", lambda: scene.walk_to_part(scene.store.load_entity(self.part[part].ref)))
+
+    def typed(self, scene, text, ruling):
+        stub.act_ruling = ruling
+        return self.play(scene, "action:other", text, lambda: scene.on_other(types.SimpleNamespace(kind="other", summary=text), text))
+
+    def code(self, scene, part):
+        with bound(scene):
+            return next(t.code for t in targets.targets_for(scene, scene.acting).rows if t.ref == self.part[part].ref)
+
+
+# ================================================================ the cellar, barred from within
+got = []
+
+
+def sense(c, scene):
+    del got[:]
+    c.play(scene, "action:field", "I open my senses to magic.",
+           lambda: got.append(scene.field_detect_magic(None, types.SimpleNamespace(), "I open my senses to magic.")))
+    say(f"        the narrator is given: {got[0]!r}")
+
+
+say("######## 1. One stands in the wine cellar and slides a magic staff through the doors' handles. Two stands outside, at the doors.")
+C = Cellar(one_at="the wine cellar", two_at="the doors")
+C.bar(C.one, "[One, in the cellar] the staff through the handles: the placing supplied")
+say("   ", C.doors())
+
+say("\n######## 2. D40: Two, outside, uses Detect Magic. Then One, inside, does.")
+sense(C, C.two)
+say("    Two's lists:", C.lists(C.two))
+C.take(C.two)
+sense(C, C.one)
+say("    One's lists:", C.lists(C.one))
+
+say("\n######## 3. D38: Two draws a chalk door on the wall beside the doors and steps through")
+with bound(C.two):
+    walls = crossings._at(C.two, "guest")
+say("    walls Two could mark:", [(w.label, "warded" if w.warded else "unwarded", crossings._blocking(C.two, w) or "may be opened") for w in walls])
+with bound(C.two), C.two.operation("test", "the door is drawn (the gift's own step, staged)"):
+    crossings.draw(C.two, walls[0])
+C.play(C.two, "action:move", "I step through the chalk door.", lambda: C.two.cross_chalk_door("guest", walls[0].id))
+say("   ", C.doors())
+say("    Two's lists:", C.lists(C.two))
+C.take(C.two)
+say("   ", C.doors())
+
+say("\n######## 4. D38 the other way: One, outside, bars the doors. Two, in the cellar, has the gift and draws a door on the wall toward the doors.")
+K = Cellar(one_at="the doors", two_at="the wine cellar")
+K.bar(K.one, "[One, outside] the staff through the handles")
+K.travel(K.two)
+with bound(K.two):
+    walls = crossings._at(K.two, "guest")
+say("    walls Two could mark:", [(w.label, "warded" if w.warded else "unwarded", crossings._blocking(K.two, w) or "may be opened") for w in walls])
+with bound(K.two), K.two.operation("test", "the door is drawn (the gift's own step, staged)"):
+    crossings.draw(K.two, walls[0])
+K.play(K.two, "action:move", "I step through the chalk door.", lambda: K.two.cross_chalk_door("guest", walls[0].id))
+say("   ", K.doors())
+K.travel(K.two)
+
+# ================================================================ D39: leaving
+say("\n######## 5. D39: One, in the cellar, barred the doors from within; no other way out. One types a travel command.")
+D = Cellar(one_at="the wine cellar", two_at="the doors")
+D.bar(D.one, "[One, in the cellar] the staff through the handles")
+D.travel(D.one)
+from engine import exits
+forks = [g for g in exits.groups(D.one.world, D.one.here_top()) if len(g["members"]) > 1 and g.get("fork_minutes")]
+say(f"    roads out of this town that fork: {len(forks)}")
+if forks:
+    D.play(D.one, "action:go", "I take the road that forks.", lambda: D.one.leave_by(forks[0], "I take the road."))
+world = D.one.world
+road = next(r for r in world.roads.values() if D.one.here_top() in (r.from_, r.to) and world.path(r.from_, r.to))
+mark = {"id": "mark_cart", "a": road.from_, "b": road.to, "frac": 0.5, "title": "An overturned cart"}
+n_places = len(world.places)
+D.play(D.one, "action:go", "I go back to the overturned cart on the road.", lambda: D.one.go_landmark(mark, "I go back to the cart."))
+say(f"    places on the map before the refused walk to the sight: {n_places} | after: {len(world.places)}")
+D.play(D.one, "action:explore", "I look for an old shrine in the hills.",
+       lambda: D.one.on_explore(types.SimpleNamespace(seek="an old shrine in the hills", destination="", part="", further=False),
+                                "I look for an old shrine in the hills."))
+say("    One pulls the staff free, then travels with one command:")
+D.take(D.one)
+D.travel(D.one)
+
+say("\n######## 6. D39: the same, with a known, usable coal chute. One travels without touching the staff.")
+E = Cellar(chute="known", one_at="the wine cellar", two_at="the doors")
+E.bar(E.one, "[One, in the cellar] the staff through the handles")
+E.travel(E.one)
+say("   ", E.doors())
+
+say("\n######## 7. D39: One's pack is full when One wants the staff back.")
+P = Cellar(one_at="the wine cellar", two_at="the doors")
+P.bar(P.one, "[One, in the cellar] the staff through the handles")
+with P.one.operation("test", "the pack is filled"):
+    c = P.one.player.character
+    while len(c.inventory) < P.one.pack_slots():
+        c.inventory.append(items.make("dagger"))
+    P.one.store.save_player(P.one.player)
+say(f"    in One's pack: {len(P.one.player.character.inventory)} of {P.one.pack_slots()}")
+P.take(P.one)
+P.travel(P.one)
+P.play(P.one, "action:drop", "I drop a dagger.", lambda: P.one.on_drop(types.SimpleNamespace(item="dagger", count=1), "I drop a dagger."))
+P.take(P.one)
+P.travel(P.one)
+
+say("\n######## 8. D39: a character with neither ability, shut in from the OTHER side. One, outside, bars the doors; Two is in the cellar.")
+F = Cellar(one_at="the doors", two_at="the wine cellar")
+F.bar(F.one, "[One, outside] the staff through the handles")
+say("   ", F.doors())
+say("    Two's lists:", F.lists(F.two))
+F.travel(F.two)
+F.walk(F.two, "the doors")
+F.take(F.two)
+f1 = F.code(F.two, "the doors")
+F.typed(F.two, "I throw my shoulder against the doors until they give.", {"sense": "cost", "why": "doors can be forced", "works": "the doors burst open",
+                                                                         "uses": [f1], "stakes": {"check": "athletics", "hard": "fair"},
+                                                                         "changes": [{"target": f1, "becomes": "state", "state": "opened"}]})
+F.play(F.two, "action:explore", "I look for an old shrine in the hills.",
+       lambda: F.two.on_explore(types.SimpleNamespace(seek="an old shrine in the hills", destination="", part="", further=False),
+                                "I look for an old shrine in the hills."))
+with bound(F.two), F.two.operation("test", "the narrator names a coal hatch, and the game keeps it as a part of the place"):
+    hatch = features.adopt(F.two, F.here, "the coal hatch", features.kinds_here(F.two.world.places[F.here])[0], "narrated")
+parts, edges = features._graph(F.g.store, F.here)
+say(f"    a part named into being: {hatch.name} | depth {features.depth(hatch)} | linked to {[x.split(':')[-1] for x in hatch.data.get('links', [])]}"
+    f" | joins the open place: {features.HUB in edges[hatch.ref]}")
+F.play(F.two, "action:move", "I go to the coal hatch.", lambda: F.two.walk_to_part(F.two.store.load_entity(hatch.ref)))
+F.travel(F.two)
+with bound(F.two), F.two.operation("test", "four days pass"):
+    F.two.advance(4 * 1440)
+say("    four days later:", F.doors())
+F.travel(F.two)
+say("    One, outside, takes the staff back:")
+F.take(F.one)
+F.travel(F.two)
+
+say("\n######## 9. D39: the same, with a coal chute Two does not know of; then one Two knows of that is blocked by crates")
+G = Cellar(chute="unseen", one_at="the doors", two_at="the wine cellar")
+G.bar(G.one, "[One, outside] the staff through the handles")
+G.travel(G.two)
+H = Cellar(chute="blocked", one_at="the doors", two_at="the wine cellar")
+H.bar(H.one, "[One, outside] the staff through the handles")
+H.travel(H.two)
+H.walk(H.two, "the coal chute")
+c1 = H.code(H.two, "the coal chute")
+H.typed(H.two, "I drag the crates out of the coal chute.", {"sense": "yes", "why": "crates can be moved", "works": "the chute is clear", "uses": [c1],
+                                                           "changes": [{"target": c1, "becomes": "state", "state": "cleared"}]})
+H.travel(H.two)
+say("   ", H.doors())
+
+say("\n######## 10. Nothing kept shut: travel from the cellar is as it is today, also when the doors are plainly blocked")
+I = Cellar(one_at="the wine cellar", two_at="the doors")
+I.travel(I.one)
+J = Cellar(one_at="the wine cellar", two_at="the doors")
+with J.one.operation("test", "the doors are blocked, by nothing a thing keeps"):
+    features.change(J.one, J.one.store.load_entity(J.part["the doors"].ref), "blocked")
+J.walk(J.one, "the doors")
+J.travel(J.one)
 ```
 
 ## `s4_1_walkthrough.py`

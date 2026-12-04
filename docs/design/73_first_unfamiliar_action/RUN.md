@@ -1,9 +1,9 @@
-# Stage 4 of doc 72, run in a scratch copy, 2026-12-03
+# Stage 4 of doc 72, run in a scratch copy, 2026-12-03 and 2026-12-04
 
 **What this is.** The evidence for sections 8 and 9 of doc 72 (`72_engine_plan.md`): the scripts that played the
 design, and their whole output. Doc 72 governs; this file is what its `[run]` marks point to. It was first written
 for doc 73's drafts and is written again here for the fourth round of the rehearsal and for the run of stage 4a
-alone.
+alone, and once more on 2026-12-04 for the owner's three rulings of that day (doc 72, 8.15).
 
 **Why.** The first draft of the stage 4 design went to a reviewer with pseudocode nobody had run, and the review
 found faults a run would have shown at once. Since then the design is typed out and played before it is written
@@ -13,17 +13,17 @@ down.
 of B1 to B5 (the one `72b_b2_to_b5_amended/RUN.md` describes: the trial branch's code with builds B1 to B5 typed
 in). No game code differs between that commit and the branch as it stands: only documents changed.
 
-- **Stage 4 whole** (`apply_s4.py`): 61 exact replacements and one more that matches twice, the mover written again, and three
-  blocks of new source (179, 355 and 127 lines). The act's own path is let through to the
-  placing here, so that a ruling given by the stand-in is carried out.
-- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 42 and one. It leaves out
+- **Stage 4 whole** (`apply_s4.py`): 66 exact replacements and one more that matches twice, the mover written again, and three
+  blocks of new source (215, 355 and 127 lines), with one function more for `engine/magic_sense.py`.
+  The act's own path is let through to the placing here, so that a ruling given by the stand-in is carried out.
+- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 47 and one. It leaves out
   everything that changes a request to a model or lets a ruling reach the placing: the contract's field, the
   grammar, the kind `item`, gear in the act's list, the act's checks and its applying. Its `engine/placing.py` is
   `placing_4a.py` (39 lines): `Placing` and `place`, with no caller in play.
 
 `RUN_CODE.md` has all of it.
 
-**How.** Five scripts, run from the root of a copy with the test library's stand-in model. No model, no card, no
+**How.** Six scripts, run from the root of a copy with the test library's stand-in model. No model, no card, no
 game. Nothing ran in the worktree or the main folder. The project's own tests were run separately, on copies of
 the same builds: `SUITE.md`.
 
@@ -36,6 +36,7 @@ the same builds: `SUITE.md`.
 | `s4_3_second_entrance.py` | Stage 4 whole | One doorway with a second way in, three ways | S1 to S3 |
 | `s4_4_cases.py` | Stage 4 whole | A: the plaque and the wrong part. B: the crate and the lamp. C1: the open map doors, cellar, corridor. C2: the same with a coal chute, barred from within. D: the narrator's request for a second character who only looks, on each side, after a close and an open | A, B, C1, C2, D |
 | `s4a_1_supplied.py` | Stage 4a alone | The ruling supplied as a `Placing`. Part 1: the slide, a close and an open, the second character. Part 2: a typed act against the kept bar, the pick-up, the lean, and a typed slide line in this build. Part 3: the second way in. Part 4: placings that must fail. Part 5: the narrator's request, recorded. Part 6: a thing dropped the ordinary way inside a barred cellar. Part 7: "it" handed on to the pick-up. Part 8: a thing that keeps a bar is broken, mended and picked up. Part 9: an act of today's kind moves a thing that keeps a bar. Part 10: a lantern keeps a dark tunnel lit, a ruling says dark, the lantern is taken. Part 11: doors barred by two things and blocked in themselves. Part 12: behind barred doors, a full pack leaves a find on the ground. Part 13: the staff that already bars the doors is slid again. Last line: a scan for callers of `placing.place` | s4a_1, parts 1 to 13 |
+| `s4a_2_cellar.py` | Stage 4a alone | One cellar carried through the owner's three rulings of 2026-12-04, in ten cases. Detect Magic across the bar; a chalk door crossed each way; travel from behind the bar, by a road that forks and by a search for somewhere new; the same with a coal chute known, not known, and blocked; a full pack; a character with neither ability shut in from the other side; travel with nothing kept shut | Doc 72, 8.15 |
 
 In the three earlier scripts, any read of a part with causes that passes no store is recorded. There was none.
 
@@ -85,7 +86,13 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    a part saved from a copy read too early: `place` read the part before the move and attached the cause to that
    copy, so a staff slid again where it already barred wrote the dead record back. `place` now reads the part
    again after the move (`s4a_1`, part 13).
-13. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
+13. **The owner's three rulings of 2026-12-04** (doc 72, 8.15). The Chalk Door needed no code: its own check reads
+   the far part's plain states, and a bar a thing keeps shuts a way, not a part. Leaving needed a check, `way_out`,
+   asked where a journey sets out. As first typed it sat in `travel_route` alone, and a road that forks charges its
+   walk before that is reached; it now stands in front of that walk too. Detect Magic is unchanged for the player,
+   and the narrator is given one sentence for a thing sensed and not seen. The same run showed what a character
+   shut in from the other side can do by ordinary play: nothing (`s4a_2`, case 8).
+14. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
    owner (the row for a stopped walk names the walker); the second character's steps not entered as the game
    enters them (a fault of the script).
 
@@ -484,6 +491,181 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    the staff: on the ground: {'minute': 600, 'part': 'doors', 'face': 'near', 'placed': 2, 'holds_until': 0}
    the doors: causes [('barred', 'ash quarterstaff', 'face near', 'placed', 2)] | plain {} | now {'barred': 0} | way shut: True
 calls of placing.place outside engine/placing.py, in the game's own folders: []
+```
+
+## Output of `s4a_2_cellar.py` (stage 4a alone)
+
+```text
+######## 1. One stands in the wine cellar and slides a magic staff through the doors' handles. Two stands outside, at the doors.
+   [One] [One, in the cellar] the staff through the handles: the placing supplied
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    barred: True | the staff: on the ground at the doors, far face
+######## 2. D40: Two, outside, uses Detect Magic. Then One, inside, does.
+   [Two] I open my senses to magic.
+        page: ['[You sense magic coming from the ash quarterstaff on the ground.]']
+        rows: [] | minutes passed: 0 | now in: trading_square, at doors
+        the narrator is given: 'You sense magic coming from the ash quarterstaff on the ground. The ash quarterstaff is sensed, not seen: they do not know just where it lies or what it touches, and cannot reach it from where they stand.'
+    Two's lists: the doors' line: 'the doors: tall oak doors with two iron handles Barred from the other side.' | on the ground: []
+   [Two] I take the quarterstaff.
+        page: ['[Nothing of that kind is within your reach here.]']
+        rows: ['refused'] | minutes passed: 0 | now in: trading_square, at doors
+   [One] I open my senses to magic.
+        page: ['You sense magic coming from the ash quarterstaff on the ground.']
+        rows: [] | minutes passed: 0 | now in: trading_square, at wine_cellar
+        the narrator is given: 'You sense magic coming from the ash quarterstaff on the ground.'
+    One's lists: the doors' line: 'the doors: tall oak doors with two iron handles Barred: the ash quarterstaff keeps it so.' | on the ground: ['ash quarterstaff (at the doors)']
+######## 3. D38: Two draws a chalk door on the wall beside the doors and steps through
+    walls Two could mark: [('the wall toward the wine cellar', 'unwarded', 'may be opened')]
+   [Two] I step through the chalk door.
+        page: ['[Lea stepped through the chalk door into the wine cellar.]']
+        rows: ['moved', 'moved'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    barred: True | the staff: on the ground at the doors, far face
+    Two's lists: the doors' line: 'the doors: tall oak doors with two iron handles Barred: the ash quarterstaff keeps it so.' | on the ground: ['ash quarterstaff (at the doors)']
+   [Two] I take the quarterstaff.
+        page: ['- Now in the pack: ash quarterstaff.', '- No longer barred: the doors.']
+        rows: ['gained', 'changed>freed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    barred: False | the staff: not on the ground
+######## 4. D38 the other way: One, outside, bars the doors. Two, in the cellar, has the gift and draws a door on the wall toward the doors.
+   [One] [One, outside] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at doors
+   [Two] I travel to the adventurers' guild house.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    walls Two could mark: [('the wall toward the doors', 'unwarded', 'may be opened')]
+   [Two] I step through the chalk door.
+        page: ['[Lea stepped through the chalk door into the doors.]']
+        rows: ['moved', 'moved'] | minutes passed: 0 | now in: trading_square, at doors
+    barred: True | the staff: on the ground at the doors, near face
+   [Two] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
+######## 5. D39: One, in the cellar, barred the doors from within; no other way out. One types a travel command.
+   [One] [One, in the cellar] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I travel to the adventurers' guild house.
+        page: ['The way through the doors is barred. The ash quarterstaff keeps it so.']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    roads out of this town that fork: 2
+   [One] I take the road that forks.
+        page: ['The way through the doors is barred. The ash quarterstaff keeps it so.']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I go back to the overturned cart on the road.
+        page: ['The way through the doors is barred. The ash quarterstaff keeps it so.']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    places on the map before the refused walk to the sight: 191 | after: 191
+   [One] I look for an old shrine in the hills.
+        page: ['The way through the doors is barred. The ash quarterstaff keeps it so.']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    One pulls the staff free, then travels with one command:
+   [One] I take the quarterstaff.
+        page: ['Now in the pack: ash quarterstaff.', 'No longer barred: the doors.']
+        rows: ['gained', 'changed>freed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
+######## 6. D39: the same, with a known, usable coal chute. One travels without touching the staff.
+   [One] [One, in the cellar] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
+    barred: True | the staff: on the ground at the doors, far face
+######## 7. D39: One's pack is full when One wants the staff back.
+   [One] [One, in the cellar] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    in One's pack: 20 of 20
+   [One] I take the quarterstaff.
+        page: ['No room in your pack, so you leave ash quarterstaff where it lies.']
+        rows: ['left', 'failed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I travel to the adventurers' guild house.
+        page: ['The way through the doors is barred. The ash quarterstaff keeps it so.']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I drop a dagger.
+        page: ['Left here: copper dagger. Items left behind vanish after 3 days.']
+        rows: ['left'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I take the quarterstaff.
+        page: ['Now in the pack: ash quarterstaff.', 'No longer barred: the doors.']
+        rows: ['gained', 'changed>freed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
+######## 8. D39: a character with neither ability, shut in from the OTHER side. One, outside, bars the doors; Two is in the cellar.
+   [One] [One, outside] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at doors
+    barred: True | the staff: on the ground at the doors, near face
+    Two's lists: the doors' line: 'the doors: tall oak doors with two iron handles Barred from the other side.' | on the ground: []
+   [Two] I travel to the adventurers' guild house.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [Two] I go to the doors.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [Two] I take the quarterstaff.
+        page: ['[Nothing of that kind is within your reach here.]']
+        rows: ['refused'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [Two] I throw my shoulder against the doors until they give.
+        page: ['[Your action could not be settled. Nothing was spent or moved.]']
+        rows: ['refused'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [Two] I look for an old shrine in the hills.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+    a part named into being: the coal hatch | depth 2 | linked to ['wine_cellar'] | joins the open place: False
+   [Two] I go to the coal hatch.
+        page: []
+        rows: ['moved'] | minutes passed: 5 | now in: trading_square, at coal_hatch
+   [Two] I travel to the adventurers' guild house.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at coal_hatch
+    four days later: barred: True | the staff: on the ground at the doors, near face
+   [Two] I travel to the adventurers' guild house.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at coal_hatch
+    One, outside, takes the staff back:
+   [One] I take the quarterstaff.
+        page: ['Now in the pack: ash quarterstaff.', 'No longer barred: the doors.']
+        rows: ['gained', 'changed>freed'] | minutes passed: 0 | now in: trading_square, at doors
+   [Two] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 6 | now in: guild_house, at (no part)
+######## 9. D39: the same, with a coal chute Two does not know of; then one Two knows of that is blocked by crates
+   [One] [One, outside] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at doors
+   [Two] I travel to the adventurers' guild house.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] [One, outside] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at doors
+   [Two] I travel to the adventurers' guild house.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [Two] I go to the coal chute.
+        page: ['[The way to the coal chute is blocked; it should be passable again in about 24 hours.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [Two] I drag the crates out of the coal chute.
+        page: ['[The coal chute is cleared now.]']
+        rows: ['changed>cleared'] | minutes passed: 5 | now in: trading_square, at wine_cellar
+   [Two] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
+    barred: True | the staff: on the ground at the doors, near face
+######## 10. Nothing kept shut: travel from the cellar is as it is today, also when the doors are plainly blocked
+   [One] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
+   [One] I go to the doors.
+        page: ['The way to the doors is blocked; it should be passable again in about 24 hours.']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at wine_cellar
+   [One] I travel to the adventurers' guild house.
+        page: []
+        rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
 ```
 
 ## Output of `s4_1_walkthrough.py`

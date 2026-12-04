@@ -11,9 +11,10 @@ a switch that ships off, and its gate is not passed (doc 71, section 2). This do
 engine is brought onto shared pieces that the method can stand on. None of the builds it specifies (B1 to B6,
 stage 4) is built yet.
 
-**Status.** Third draft, 2026-12-03. A proposal. The owner's decisions are listed in 11.1 and marked `[owner]`
-where they are used. Everything else is the author's proposal, and the choices in it that change what a player
-sees are gathered for the owner in 11.3. It changes no code.
+**Status.** Third draft, 2026-12-03, with the owner's three rulings of 2026-12-04 recorded (8.15). A proposal.
+The owner's decisions are listed in 11.1 and marked `[owner]` where they are used. Everything else is the
+author's proposal, and the choices in it that change what a player sees are gathered for the owner in 11.3. It
+changes no code.
 
 **Which document governs.** This one. Docs 72a, 72b, 72c and 73, and the files in their folders (`CHECKS.md`,
 `RUN.md`, `RUN_CODE.md`, `SUITE.md`, `FACTS.md`), are evidence: what was run, checked and read on the way here.
@@ -66,8 +67,8 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | **B5** `drop` and `discard` moved | 4.6 | Ready. Run on forty scenarios beside today's code; read blind as doc 72b | D1, D11 to D14 |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Ready | D1 |
-| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind four times. Each read found a fault of design, since mended and run; the last read's corrections have been read by nobody (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24. D16 is left open by the owner and holds nothing |
-| **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about fifteen existing code paths would ignore a bar (8.14) | D25 to D27, D38 to D40, and a window on the owner's card |
+| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind four times. Each read found a fault of design, since mended and run; the last read's corrections, the table of 8.14 and the three rulings of 8.15 have been read blind by nobody (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24. D16 is left open by the owner and holds nothing |
+| **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about twelve existing code paths would ignore a bar (8.14) | D25 to D27, and a window on the owner's card. D41 (a barred way forced from the other side) holds nothing, and is best ruled before two players share a place |
 | **Stage 0** the 50 switched-off features come out | 6.3 | The procedure is ready. Each removal's list of lines is made by search when it is built | D36, and the owner's word to start it |
 | **Stage 1** the safety net | Section 7, one line | **Not designed** | A design |
 | `store` and `retrieve` moved | 5.3 | Their particulars are listed. Each needs a touch list made first | D31 |
@@ -112,7 +113,7 @@ the acting character's id (`ws.acting` today).
 
 **Marks.**
 
-- `[run]` shown by a scratch run of 2026-12-03: a scratch copy of this branch with the build typed into the real
+- `[run]` shown by a scratch run of 2026-12-03 or 2026-12-04: a scratch copy of this branch with the build typed into the real
   code and played with the project's harness and the stand-in. The evidence file is named beside it.
 - `[suite]` shown by the project's own test suite run on that scratch copy.
 - `[read]` read in today's code, with the path. `[counted: KINDS]` from the script whose output is
@@ -1922,8 +1923,8 @@ scratch build of B1 to B5:
   scripts `s4_1` (a walk-through, W1 to W9), `s4_2` (edge cases E1 to E20), `s4_3` (a second way in, S1 to S3) and
   `s4_4` (cases A to D). The project's suite on it: 925 of 948 test files pass; the 18 that fail on the build of B1
   to B5 fail here too, and five more fail because the act's request to the model changed `[suite]`.
-- **Stage 4a alone,** as this section specifies it: the script `s4a_1` (parts 1 to 5), and the project's suite
-  (8.13).
+- **Stage 4a alone,** as this section specifies it: the scripts `s4a_1` (parts 1 to 13) and `s4a_2` (the cellar of
+  8.15, ten cases), and the project's suite (8.13).
 
 The scripts, their output and the code as it ran are in `73_first_unfamiliar_action/RUN.md` and `RUN_CODE.md`.
 It is not approved. Its own open choices are D15 to D24 of 11.3, each marked where it stands; D16 is left open on
@@ -2671,6 +2672,9 @@ decided by one rule, `gets_to` (8.3), applied in five places.
 | A walk that is stopped (the page's note, and the row's `say`) | "The way through the doors is barred. The ash quarterstaff keeps it so." | "The way through the doors is barred from the other side." |
 | A pick-up | It is taken | "Nothing of that kind is within your reach here." |
 
+One list is not decided by this rule, by the owner's ruling of 2026-12-04: what the detect-magic ability names. It
+senses a magic thing on either side of a bar, and the narrator is told that the thing is sensed and not seen (8.15).
+
 ```
 # engine/holding.py  (NEW)
 told_of(ws, actor_id, part) -> str                      # what a thing keeps at this part, as this character's side knows
@@ -2772,18 +2776,20 @@ to agree with a part's name. Today's line for an act does not manage that: "The 
 
 | File | What changes in 4a `[run: the scratch build of 4a alone]` |
 |---|---|
-| `engine/features.py` | New: `HUB`, `causes`, `plain_now`, `live`, `effective`, `way_shut`, `_graph`, `beyond`, `inside`, `standing_face`, `route`, `with_it`, `blocked_line`, `kept_line`. `now_of` takes the store. `obstruction` reads `plain_now`. `change` gains the guard of 8.4. `lines` as in 8.9. `problems` gains the checks of 8.2 |
+| `engine/features.py` | New: `HUB`, `causes`, `plain_now`, `live`, `effective`, `way_shut`, `_graph`, `beyond`, `inside`, `standing_face`, `route`, `with_it`, `blocked_line`, `kept_line`, `way_out` (8.15). `now_of` takes the store. `obstruction` reads `plain_now`. `change` gains the guard of 8.4. `lines` as in 8.9. `problems` gains the checks of 8.2 |
 | `engine/holding.py` | `move` gains `at` and `face`, the three pairs, the reach check and the release. `bind` gains `only` (and, if D10 is yes, `earlier`, `previous_step` and the handed-on branch of `bind` are written here: 4.5). `PAIRS`, `problems`, `line_of` as in 8.2. New: `position`, `stands`, `gets_to`, `in_view`, `sustain`, `released`, `told_of` |
 | `engine/objects.py` | `take` and `drop` clear the position; `change` takes the placing's number off a thing that stops lying whole (8.4). New `keeps`; `_faded` and `trim` read it. `within_reach` and `lying_unmarked` as in 8.9 |
 | `engine/inventory.py` | `leave_on_ground` takes a position; `ground_items` reads `objects.keeps` |
 | `engine/placing.py` (new) | `Placing`, `place` |
 | `engine/act.py` | Three calls of `released`, and the act's own move of a lying thing also clearing its face, placing and `holds_until`; nothing else (8.6) |
 | `engine/targets.py` | A part's kept states by side; where a loose thing lies, in its words and in its state signature; `now_of` given the store |
-| `scenes/part_actions.py` | `walk_to_part` reads `route`; the `closed` row names its walker |
+| `scenes/part_actions.py` | `walk_to_part` reads `route`; the `closed` row names its walker; new `stopped_leaving` (8.15) |
+| `scenes/world.py` (`travel_route`), `scenes/exit_actions.py` (`leave_by`), `scenes/explore_actions.py` (`on_explore`) | One check each (an `if` and its `return`): the departure check, before any time or roll (8.15) |
+| `engine/magic_sense.py`, `scenes/field_actions.py` | New `apart`; `field_detect_magic` adds one sentence to what the narrator is given for a magic thing sensed across a bar (8.15). `sources` is not changed |
 | `scenes/inventory_actions.py`, `scenes/world.py` | `on_pick_up` on the mover; `ground_here` and the new `ground_lines`; the two requests that list the ground call it; `to_pack` passes where the character stands for what did not fit (8.5) |
 | `scenes/road_actions.py`, `engine/purchase_writes.py` | One argument each: the position of what is left on the ground for a character (8.5) |
 | `engine/battlefield_builder.py`, `engine/road_rescue.py` | One argument each: the store, to `now_of` |
-| `data/rules/features.yaml`, `data/rules/moves.yaml` | As in 8.2. The data key moves, so the recordings and fight fixtures are re-stamped last |
+| `data/rules/features.yaml`, `data/rules/moves.yaml` | As in 8.2, and the line `held.sensed` (8.15). The data key moves, so the recordings and fight fixtures are re-stamped last |
 
 Not touched in 4a: `llm/contracts.py`, the act's grammar and checks, `data/rules/changes.yaml`. Those are 4b (9.1).
 
@@ -2824,7 +2830,8 @@ contract, grammar or instruction changes. Four rows change when a model is asked
 (a thing is taken, and its taking narrated, where today a refusal or a passage about scenery came); P12; and P10's
 other side, that the kept rulings of a place are asked afresh once a loose thing there has been put somewhere else
 (8.9). With nothing shut, where a thing lies decides nothing: it can be taken from anywhere in the
-place (D15).
+place (D15). The departure check and the narrator's sentence of 8.15 are in 4a's code, and neither changes anything in
+play before 4b: where no thing keeps a way shut, both give today's answer.
 
 **After 4b, when a ruling can reach the placing.** "Before" is today's game.
 
@@ -2839,10 +2846,13 @@ place (D15).
 | 7 | Nothing said what taking a thing ended | "No longer barred: the doors." | 8.6 |
 | 8 | The narrator was told of a bar only as a closed way to that part | Each side is told what it can know | 8.9 |
 | 9 | Doors barred by an act stayed barred for good, wherever the thing went | They are barred while the thing stays as it was put | 8.4 |
+| 10 | You could travel out of a place from any part of it | From behind a way a thing keeps shut, ordinary travel is refused, with no time passed, until there is a way out you know and can use. A Word of Recall and a Chalk Door work as before | 8.15 |
+| 11 | Detect Magic named every magic thing on the ground of the place | It still does, on either side of a bar. The narrator is also told when a thing is sensed and not seen | 8.15 |
+| 12 | A Chalk Door could be drawn beside any doors | It still can: it is another way in, the bar stands, and reach is decided once the traveller is across | 8.15 |
 
 ### 8.13 The tests 4a carries
 
-Each row was played. In the run named `s4a_1` the ruling was supplied as a `Placing`, as 4a's tests do it. In the
+Each row was played. In the runs named `s4a_1` and `s4a_2` the ruling was supplied as a `Placing`, as 4a's tests do it. In the
 runs named `s4_1` to `s4_4` the same engine code was reached through the act's path with the stand-in's ruling.
 
 The walk-through `s4_1` prints no labels. W1 to W9 name its plays in order: W1 the slide; W2 the close and the
@@ -2891,19 +2901,26 @@ and the open; W9 the second character walks through and takes the staff.
 | The broken pole is mended where it lies; broken again; picked up | The bar does not come back; "Now in hand: the boat pole." | s4a_1 part 8 |
 | A pole keeps the doors barred; a typed act of today's kind moves it to another part (the act's own path, the stand-in's ruling) | "No longer barred: the doors." then today's note "the boat pole is at the rain barrel now."; the cause is gone and the pole has no placing | s4a_1 part 9 |
 | The same act puts the pole back at the doors | Today's note alone; nothing is barred | s4a_1 part 9 |
+| Detect Magic used outside doors barred from within, and inside them | The table of 8.15: the page is the same on both sides; outside, the narrator is given one sentence more and the pick-up is refused | s4a_2 case 2 |
+| A chalk door drawn by the test beside barred doors and crossed inward; another crossed outward from the cellar | The doors stay barred and the staff stays. Inside, the staff is listed and taken. Outward, the traveller stands at the doors and travels | s4a_2 cases 3, 4 |
+| A travel command, a road that forks, a walk to a sight seen before and a search for somewhere new, from behind doors barred from within | Each refused with the stopped walk's line, a `closed` row and no minute passed. After the pick-up one travel command goes | s4a_2 case 5 |
+| The same with a coal chute known and usable; with one not known; with one blocked, then cleared by an act | Goes; refused; refused, then goes | s4a_2 cases 6, 9 |
+| The pack is full when the staff that bars the way out is wanted back | The staff and the bar stay and travel is refused; after one thing is dropped the staff is taken and travel goes | s4a_2 case 7 |
+| A character with neither ability, shut in from the other side | Refused: travel, the walk to the doors, the pick-up, an act on the doors, a search for somewhere new, travel from a part named into being, travel after four days (the last two from that part, behind the doors). It goes once the other character takes the staff | s4a_2 case 8 |
+| Nothing kept shut; then the doors plainly blocked | Travel goes, as today | s4a_2 case 10 |
 | A helper of these tests, called after each operation they play: every cause on every part of the place that has not run out by its hours passes `stands`, but for the rows above that leave a dead record on purpose | A cause left behind by a writer that forgot it | `[not run]`: to be written |
 
 **The project's suite on the scratch build of 4a alone `[suite]`:** 930 of 948 test files
 pass, and the 18 that fail are the same 18 that fail on the scratch build of B1 to B5. So 4a breaks no test
 that B1 to B5 had not already. One limit: the tests that replay a kept recording fail on both builds, at the
 data key or at a page where B2 and B5 put a receipt, so what the recordings show row by row after a re-stamp
-is not known from this run. The suite was run again after each change to the scratch code, eight times in
-all, and gave the same 18 each time but once: in one run a nineteenth file failed, `town_memory_484`, on a
-comparison of two timings. Run alone on the same copy it passed three times, and it passed in the full run
-after..
+is not known from this run. The suite was run again after each change to the scratch code, nine times in
+all, the last with the rulings of 8.15 typed in, and gave the same 18 each time but once: in one run a
+nineteenth file failed, `town_memory_484`, on a comparison of two timings. Run alone on the same copy it
+passed three times, and it passed in the full run after.
 
 **The form of these tests.** In 4a the act cannot reach the placing, so each row above is written as a test that
-calls `place`. Only the rows marked `s4a_1` ran in that form. The rows marked only E or W ran through the act's
+calls `place`. Only the rows marked `s4a_1` or `s4a_2` ran in that form. The rows marked only E or W ran through the act's
 path with the stand-in's ruling: the engine code they reach is the same, but as tests of 4a they are `[not run]`.
 
 **Existing tests whose numbers change in 4a `[not run: the scratch copy changed no test]`.** As B5 does for `drop`
@@ -2991,14 +3008,19 @@ forms: **whatever moves someone to a part asks `route`; whatever lists, hands ov
 | `material_declaration`: a condition "if the doors are reachable". Not for every player: it is reached only under trial flags that ship off (`DND_INVESTIGATION_EVIDENCE` among them) | True for a part behind the bar | Ask `route` as well as `open_now`, if the trial is kept |
 | `road_rescue.native_effect_fits` (trial 62's road code) | With the store passed it sees a kept bar as a state that "opened" could undo, and lets the act through; the guard of 8.4 then refuses it | Ask `plain_now` there: only a plain state can be undone |
 | An act's "closed" access (`act.feature_state`) | Writes a plain "barred" with no end beside the kept one; after the thing is taken the doors are still barred | D25 |
-| The Chalk Door gift (`cross_chalk_door`, `crossings.send_companion`), for a character who has it | Steps the character, or sends a companion, to the space beyond a wall with no walk: `route` is not asked | The owner's: D38 |
-| Leaving the place: travel, a word of recall, being let in elsewhere (`enter` and its callers) | Takes a character out of the place from whatever part they stand at, behind a bar or not | The owner's: D39 |
-| The detect-magic ability (`engine/magic_sense.py`) | Names every magic item on the ground of the place, on either side | The owner's: D40 |
-| Talking to the people of the place (`walk_over`, `go_to_person`); sleepers and captives | People have no spot: anyone present can be talked to from any part, across a bar too. A sleeper or a captive is reached only from the very part they fell at | Left as today: people off the page do not obey a bar (section 7). If D39 is ruled the second way, this comes with it |
+| Talking to the people of the place (`walk_over`, `go_to_person`); sleepers and captives | People have no spot: anyone present can be talked to from any part, across a bar too. A sleeper or a captive is reached only from the very part they fell at | Left as today: people off the page do not obey a bar (section 7). `walk_over` (to someone present) gets no check. `go_to_person` to another place of the town goes through `travel_route`, and since the ruling of 8.15 it meets the departure check there |
 
-**Three of these rows are the owner's to settle, each a choice a player would feel** (11.3, D38 to D40): the
-Chalk Door gift, which reaches a part without a walk; leaving the place from behind a bar, which no code stops
-today; and sensing magic across a bar.
+**Ruled by the owner on 2026-12-04.** Three rows of this table were choices a player would feel, and were the
+owner's. They are ruled (11.1, items 16 to 18), specified in 8.15, and built with stage 4a `[run: s4a_2]`.
+
+| Path | The ruling | What is built |
+|---|---|---|
+| The Chalk Door gift (`cross_chalk_door`, `crossings.send_companion`), which reaches a part with no walk | It stays another way in. The bar stands, the staff stays, and reach is decided once the traveller is across. The gift's own restrictions are kept | Nothing: today's code already does this |
+| Leaving the place (`enter` and its callers), which no code stopped from behind a bar | Ordinary travel needs a way out the character knows and can use. A Word of Recall and the other relocations keep their own rules | `way_out` and `stopped_leaving`, asked in three places before any time passes |
+| The detect-magic ability (`engine/magic_sense.py`), which names every magic item on the ground on either side | It senses through a bar as today. That tells the thing is there, not what it touches, and not that it can be taken | `sources` unchanged; `apart`, and one sentence for the narrator |
+
+The check that came with the second ruling showed one thing more for the owner: a character shut in from the
+other side has no way out by ordinary play (8.15; 11.3, D41).
 
 **Switched-off pilots and trials.** They leave with stage 0 (6.3), and while they are off none of them runs. If
 stage 4a is built first, they are left as they are and stay off. Each with its switch, all off as shipped
@@ -3027,6 +3049,234 @@ set down has a part.
 code in full, `engine/movement.py`, the dungeon scene, nineteen of the field abilities, and some trial flags. A
 path they missed is still possible.
 
+### 8.15 Three rulings of 2026-12-04: the Chalk Door, leaving, and magic sensed across a bar
+
+Three rows of 8.14 were the owner's to settle. They are ruled `[owner, 2026-12-04]`; the owner's words are in
+11.1, items 16 to 18 (they were D38, D39 and D40 of 11.3). This section is what a builder builds from them, with
+one cellar carried through all three `[run: s4a_2]`.
+
+**When it is built: with stage 4a.** It is engine code, and it is tested as 4a tests everything, by a test that
+supplies the placing. In play it changes nothing before 4b. The check and the sentence below are asked every
+time, and where no thing keeps a way shut they give today's answer: `way_out` says yes and `apart` is empty.
+Nothing in play makes a kept state until 4b.
+
+**The cellar.** One place with three parts: the doors (depth 0), the wine cellar behind them (depth 1, linked to
+the doors) and, in some cases, a coal chute (depth 0, linked to the cellar). A wall beside the doors has the
+cellar beyond it (the doors' `data["walls"]`). The staff is a magic one. One and Two are two characters, each in a
+scene of their own. Every bar is made by a placing the test supplies. A chalk door is staged the same way: the
+test draws it with `crossings.draw`, and the ability's own gate, cost and casting are not played. A line the game
+shows as a note is quoted here without the square brackets the second character's page puts round it.
+
+#### The Chalk Door: an alternate passage (was D38)
+
+**No code changes.** Today's code already gives the ruling, and a builder leaves it alone
+`[read: engine/crossings.py, scenes/field_actions.py; run: s4a_2, cases 3 and 4]`:
+
+- `crossings._blocking` asks `features.open_now` of the part beyond the wall. In stage 4a `open_now` reads only
+  the plain states of that part (8.4, `obstruction`). A bar a thing keeps shuts the way across the doors. It does
+  not shut the cellar, and it does not shut the doors as a part to stand at. So a wall with the cellar beyond it
+  may be opened while the doors are barred, and so may a wall with the barred doors beyond it.
+- `cross_chalk_door` puts the traveller at the far part with `reach_part` when that part is in the same place
+  (when the wall leads to another place it calls `enter`). It does not call `walk_to_part`, so `route` is not
+  asked. That is now by ruling, and not an oversight.
+- Nothing in the crossing touches the staff or the cause. The doors stay barred and the staff stays where it is.
+- Once across, the traveller stands in the cellar, and the one rule of reach (8.3, `gets_to`) says what they are
+  with. The staff on the far face is then seen and can be taken by the ordinary pick-up.
+
+**The gift's restrictions, all kept as they are `[read]`.** Not in a fight, in a dungeon or on the road. A warded
+wall refuses ("A ward on this wall holds the chalk outline shut."). A wall whose far part is gone is no wall. A
+far part that is not open in itself (a plain state that shuts, the tide, a closed part that opens and shuts)
+refuses with that part's own reason. A place holds at most 48 chalk doors, and a door lasts 15 minutes. While it
+lasts, a character standing at either end may cross it, the one who drew it or another.
+
+**A companion sent through** (`crossings.send_companion`) is stationed beyond the wall as today. A companion has
+no spot and acts on no thing (8.14), so no rule of this section reads them.
+
+#### Leaving the place: ordinary travel needs a usable way out (was D39)
+
+**The rule.** A character who sets out from a place by ordinary travel must be able to walk out of it. They can
+when some part that joins the open place can be reached from the part they stand at, through parts they know,
+without crossing a way that a thing keeps shut, and that part is open in itself (or is the part they already stand
+at). When they cannot, the travel is refused with the line a stopped walk shows (8.9), before any time passes and
+before any roll of the road.
+
+```
+# engine/features.py  (NEW)
+way_out(store, place_id, minute, spot) -> (ok, the part whose way stops them (its record, not its ref), or none)
+    parts, edges = _graph(store, place_id)                                   # 8.3
+    shut = { ref of each part e that has causes and for which way_shut(store, e, minute) is not empty }
+    s = spot if spot is a part of this place else HUB
+    if shut is empty or s == HUB: return (true, none)        # nothing kept shut, or no part stood at: as today
+
+    stopped(a, b): the part x of (a, b), in either order, with x in shut and the other in beyond(parts, x), or none
+                                                             # the same test as route's (8.3)
+    seen = {s};  todo = [s];  first = none
+    while todo is not empty:
+        a = take the first of todo
+        if HUB is in edges[a] and (a == s or open_now(parts[a], minute) is open):
+            return (true, none)                              # a is a way out
+        for b in sorted(edges[a]), leaving out HUB and what is in seen:
+            why = stopped(a, b)
+            if why is not none: first = first or why;  continue      # that way is kept shut
+            if parts[b].state == "unseen": continue                  # a part they do not know of
+            add b to seen and to the end of todo
+    if first is not none: return (false, first)
+    return (true, none)                                      # the links name no kept-shut way before them: as today
+
+# scenes/part_actions.py  (NEW)
+stopped_leaving(self) -> bool
+    me = self.player_of(self.acting)
+    ok, part = features.way_out(self.store, me.location, self.minutes, me.spot or "")
+    if ok: return false
+    why = features.blocked_line(self, self.acting, ("way", part))             # 8.9: the words their side can know
+    console.note(why)
+    ledger.add("closed", of=self.acting, ref=part.ref, say=why)                # the row a stopped walk writes
+    self.halted = true
+    return true
+```
+
+**How it differs from `route`, and why `[mine]`.** A walk takes only a shortest way (8.3, D17). Leaving takes any
+way, however long: the owner's words are that a known, usable coal chute "gives the player another way to leave".
+"Known" is read as: no part stepped to on the way is still `unseen` (the part stood at is not asked). "Usable"
+is read as: no way a thing keeps shut is crossed, and the part that joins the open place is open in itself. A
+spot that names a part that is gone reads as no spot, since `_graph` leaves such a part out.
+
+**Where it is asked: three places, each before anything is charged `[run: s4a_2, case 5]`.**
+
+| Where | The check added (an `if` and its `return`) | What it covers |
+|---|---|---|
+| `scenes/world.py`, `travel_route`, its first statement | `if not already and self.stopped_leaving(): return` | Every journey that sets out: a place named in a typed move (`on_move`), walking to someone elsewhere in the town (`go_to_person`, and the two calls in `prepare_talk` and `on_talk`), a road with one branch (`leave_by`), and a sight seen before (`go_landmark`, which makes its stop before this call and takes it away again when the walk did not arrive, as today: a refusal leaves no stop, run in case 5) |
+| `scenes/exit_actions.py`, `leave_by`, before `fork = gp["fork_minutes"]` | `if self.stopped_leaving(): return` | A road that forks. The walk to the fork (`fork_walk`) charges time and rolls the road's events before `travel_route` is reached, so the check stands in front of it |
+| `scenes/explore_actions.py`, `on_explore`, after `explore_parts` has said the search is not inside the place | `if self.stopped_leaving(): return` | Looking for somewhere new beyond the place |
+
+`travel_route` is also called with a stretch already walked (`already`, from `leave_by` after the fork and from
+`on_answer_fork` on a later turn). The character set out earlier and was asked then, so the check is skipped
+whenever `already` is not 0. A fork of no length passes 0, is asked again, and gets the same answer.
+
+**Where it is not asked `[read: PATHS_STANDING.md, P17 to P20]`.** The owner: "Put the physical check in ordinary
+departure, since the shared arrival function also serves recall and other relocations." So `enter` is not changed,
+and these keep their own rules: a Word of Recall (`field_word_of_recall`); a chalk door into another place; a knock
+that lets a character in elsewhere (`engine/invitations.py`); waking after a death (`threshold`); the two escorts
+of the Orenna story (`scenes/orenna_actions.py`); a save's first opening; and `stand_on_map`, which moves a
+character whose place has left the map (8.14). Naming the two escorts here is the author's reading of "other
+relocations" `[mine]`.
+
+**Where the map does not say, travel is as today** `[owner]`. That is three cases in `way_out`: nothing in the
+place keeps a way shut; the character has no spot, or a spot that is no part of this place; and the search ends
+without a way out and without having met a way that a thing keeps shut.
+
+**A part that is plainly shut does not stop travel, as today.** With the doors blocked by nothing a thing keeps,
+"I go to the doors" is refused and "I travel to the guild house" goes `[run: s4a_2, case 10]`. That is today's
+game, and it is the same question the owner left open as D16; the ruling speaks of bars, so it is left. A plainly
+blocked part counts against leaving only as a way out that is not usable, and only where a bar is also in the way
+(case 9).
+
+#### Magic sensed across a bar (was D40)
+
+**The player's side does not change.** `magic_sense.sources` is left exactly as it is: it names every magic item
+on the ground of the place, "the {name} on the ground", on either side of a bar. It must not be moved onto
+`ground_here`. This is the one list of 8.9 that is not filtered by side, and it is so by ruling.
+
+**What the sense tells, and what it does not `[run: s4a_2, case 2]`.** That the staff is there. Not that it runs
+through the handles: the doors' line for that character still ends "Barred from the other side.", and no list
+names the staff as what keeps them. Not that it can be taken: the pick-up is refused as in 8.9. The engine has one
+kind of further evidence, which is to be with the staff (8.3) `[mine]`.
+
+**The narrator is given the same distinction.** A field ability's handler returns what the narrator is given
+(`field_apply`). For each magic thing on the ground that the character senses and is not with, one sentence is
+added to that return, and only there. The line the player reads is not changed.
+
+```
+# engine/magic_sense.py  (NEW)
+apart(ws, actor_id) -> list of str
+    if the character is in a dungeon or on the road: return []
+    return [ "the " + r.name for r in holding.reach(ws, actor_id, ("ground",))
+             if carries_magic(r.thing) and not holding.in_view(ws, actor_id, r) ]
+
+# scenes/field_actions.py, field_detect_magic: today it ends `console.note(result); return result`
+    console.note(result)                                    # unchanged: what the player reads
+    for name in magic_sense.apart(self, self.acting):
+        result = result + " " + held.sensed with {what} = holding.cap(name)
+    return result
+
+# data/rules/features.yaml, block `held`: one line more
+sensed: "{what} is sensed, not seen: they do not know just where it lies or what it touches, and cannot reach it
+         from where they stand."
+```
+
+| | Two, outside the doors | One, in the cellar with the staff |
+|---|---|---|
+| The page | "You sense magic coming from the ash quarterstaff on the ground." | The same |
+| The narrator is given | That line, then: "The ash quarterstaff is sensed, not seen: they do not know just where it lies or what it touches, and cannot reach it from where they stand." | That line alone |
+| The doors' line in their lists | "Barred from the other side." | "Barred: the ash quarterstaff keeps it so." |
+| LYING ON THE GROUND HERE | The staff is absent | "ash quarterstaff (at the doors)" |
+| "I take the quarterstaff." | "Nothing of that kind is within your reach here." | It is taken (played in case 5) |
+
+The sentence states what the engine knows. It is not a rule of writing. Whether the real narrator keeps to it is
+`[unmeasured]`; the words are new and the owner reads them first (appendix A, D21). One weakness is left as it
+is, by the ruling's "current level of detail": the player's line says "on the ground" for a thing that lies out
+of sight.
+
+#### The cellar, case by case `[run: s4a_2]`
+
+| Case | What is played | What happens |
+|---|---|---|
+| 1 | One, in the cellar, slides the staff through the handles. Two stands outside, at the doors | "Left at the doors: ash quarterstaff." "Barred: the doors. The ash quarterstaff keeps it so." The staff lies at the doors' far face |
+| 2 | Two senses magic, then tries to take the staff. One senses magic | The table above |
+| 3 | Two draws a chalk door on the wall toward the cellar and steps through | "Lea stepped through the chalk door into the wine cellar." The doors are still barred and the staff has not moved. Two's lists now show the staff and what it keeps. Two takes it: "Now in the pack: ash quarterstaff." "No longer barred: the doors." |
+| 4 | The other way: One bars the doors from outside. Two is in the cellar, and a chalk door is drawn on the wall toward the doors | Two's travel is refused first. The crossing puts Two at the doors ("... into the doors.", today's words). The doors stay barred. Two's travel then goes: a character whose spot is the doors stands outside them, at a part that joins the open place |
+| 5 | One, in the cellar, has barred the doors from within. No other way out. One types a travel command, takes a road that forks, walks back to a sight seen before, and looks for somewhere new | Each is refused with "The way through the doors is barred. The ash quarterstaff keeps it so.", a `closed` row, and no minute passed; the refused walk to the sight leaves the map with as many places as before. One takes the staff ("No longer barred: the doors.") and one travel command then goes: 5 minutes |
+| 6 | The same, with a coal chute One knows and can use | One travel command goes. The staff still bars the doors behind them |
+| 7 | As 5, with One's pack full | The pick-up: "No room in your pack, so you leave ash quarterstaff where it lies." The bar stands and travel is still refused. One drops a dagger, takes the staff, and travels |
+| 8 | One bars the doors from outside. Two is in the cellar and has neither ability | See the next table, last row |
+| 9 | As 8, with a coal chute Two does not know of; then with one Two knows of that is blocked by crates | Unknown: travel refused. Blocked: travel refused; the walk to the chute refused ("The way to the coal chute is blocked; it should be passable again in about 24 hours."); an act clears it ("The coal chute is cleared now."); travel goes, the doors still barred |
+| 10 | Nothing kept shut. Then the doors plainly blocked, with no thing keeping them | Travel goes both times, as today. The walk to the blocked doors is refused |
+
+#### What a character with neither ability can do when the only known way out is shut
+
+The owner asked for this so that any risk of stranding a player is seen before release.
+
+| The way out is | What they can do `[run: s4a_2]` |
+|---|---|
+| Barred by a thing on their own side: they put it there, or came round to it | Take it, then travel: two lines (case 5). With a full pack, drop one thing first (case 7) |
+| Barred, and they know a second way out that is open | Travel at once (case 6) |
+| Barred, and the second way out is plainly blocked | Clear it with an act, where the ruling allows it (case 9). Or wait: the blockage of the run was to pass in 24 hours `[read in its line; the wait was not played]` |
+| Barred from the other side, with no second way out they know | **Nothing that gets them out.** Travel, the walk to the doors, the pick-up, an act that forces the doors ("Your action could not be settled. Nothing was spent or moved."), a search for somewhere new, and four days of waiting all leave them behind the doors (case 8). They leave when someone on the other side takes the thing away (played: One takes the staff, and Two's travel goes), or by an ability |
+
+**Two reasons the last row is as hard as it is.**
+
+- *A way out the narrator names is not a way out.* A part named into being (`features.adopt`) is linked to the
+  part the character stands at and lies at its depth or deeper. Named from behind a bar, it never joins the open
+  place. In the run a "coal hatch" named in the cellar was kept at depth 2; Two walked to it, and travel was
+  still refused `[run: case 8; read: features.adopt, _graph]`. The page can say a chute climbs to the yard while
+  the engine holds a dead end.
+- *A bar cannot be forced.* While a thing keeps a way shut, every act that would open it is refused whole (8.4),
+  from either side. Taking the thing away is the only ending a character can cause, and from the other side they
+  cannot reach it. Dying gets them out only by where they last rested: a character whose last rest was in this
+  place wakes at the part where they stood, and one who last rested elsewhere, or never rested, wakes outside
+  `[read: PATHS_STANDING.md, P20; not run]`.
+
+**How a character comes to be on the wrong side `[mine, from the facts of 8.14]`.**
+
+- *In stage 4a:* never, in play. Nothing in play makes a bar.
+- *In stage 4b, with one player:* only by their own doing, and not in one step. The placing puts a thing at the
+  face its owner stands at, so they are with it. To be shut in they must reach the other side by a way that does
+  not pass the bar, and that way must then shut for good: a second way in that is later blocked with no end and
+  that no ruling lets them clear. No person, companion or creature acts on things, so nobody else can bar a door
+  on them or take a staff away.
+- *With two players in one place:* one ordinary action. One bars the doors from outside while Two is in the
+  cellar, and walks away. Two can do nothing until One comes back.
+
+So the ruling adds no risk to stage 4a, a narrow one to stage 4b as a game for one player, and a plain one to the
+party work. What to do about it is the owner's (11.3, D41): leave it, or let a barred way be forced by a judged
+and rolled attempt. The second is nearer the method's own words (freeing a hold is the player's attempt, judged,
+rolled and checked) and is not designed.
+
+**Not played for this section:** the Chalk Door ability itself, cast by a character who has it; a companion sent
+through a chalk door beside a bar; a chalk door into another
+place from behind a bar; a Word of Recall, a knock and a death from behind a bar (they are unchanged code, read
+and not run); a wait that lets a blockage pass; the fork walked first and the road chosen on a later turn; any of
+it with the real model.
 ---
 
 ## 9. Stage 4b: the same, for an ordinary player
@@ -3253,8 +3503,11 @@ first and add this only if the bench of 9.5 shows the model corrects itself more
 5. **The existing paths that would ignore a bar** (8.14, the table of rows to settle before 4b): posting a
    companion, a fight's zones and cover, going deeper, a quarry's flight, an encounter's walk, tools to hand, a
    thing's mark on its place, and more. Each asks `route` or `gets_to` under the rule proposed there; none of it
-   is run. Three further rows are choices of the owner's (D38 to D40). Until they are settled, a player who bars
-   a door would meet a game that half ignores it.
+   is run. Three further rows were the owner's and are ruled; they are built with stage 4a (8.15). Until the
+   rest are built, a player who bars a door would meet a game that half ignores it.
+6. **Not needed to build 4b, and best ruled before two players share a place:** whether a way a thing keeps
+   shut can be forced from the side the thing is not on (D41). As specified it cannot, and a character shut in
+   from the other side stays there (8.15).
 
 ### 9.6 The engine's half of 4b, as played
 
@@ -3283,6 +3536,7 @@ model.
 | Whether the model reads the relation in a line (through, or beside), writes `held_by` when a thing keeps a state, and leaves it out when a thing is only a means | The bench of 9.5, bars first | A window on the owner's card; D27 |
 | What the name checks C1 and C2 refuse that an honest player typed | The same bench | The same |
 | What a real narrator writes from the request of 8.9 for a character on the far side | Play on the owner's card, read against the request | The same |
+| What a real narrator writes when a magic thing is sensed across a bar: whether it keeps the thing out of sight and out of reach (8.15) | The same play | The same |
 | Which thing a line picks in real play, old finders against `resolve` | On the game's own 190 item names it is measured (4.2). On real play: a comparison on kept recordings, which hold no drop today | The first build that moves a handler |
 | Where the startup check wants a new kind of row declared | Add `stored` and run it | The build that moves `store`. B3 and 4a add no kind of row: `left`, `gained`, `carried`, `changed`, `closed` and `failed` exist |
 | What the 45 features do in play, kind by kind | The recordings of stage 1 | Stage 1's design |
@@ -3295,7 +3549,7 @@ model.
 
 ### 11.1 Made by the owner
 
-All on 2026-12-03 unless a date is given.
+All on 2026-12-03 unless a date is given. Items 16 to 18 are of 2026-12-04.
 
 1. **The tree.** The engine stands on the trial branch, `codex/trial-62`. The choice was conditional on its whole
    suite running on a scratch copy with each failure explained; 941 of 948 passed and the seven were explained
@@ -3337,6 +3591,27 @@ All on 2026-12-03 unless a date is given.
     to Stage 5." Sections 7 and 8.7.
 14. **The project's tests may be run on the scratch copies,** with assertions and recordings kept as they are.
 15. **Old saves need no migration** (2026-12-01).
+16. **The Chalk Door stays another way in** (2026-12-04; it was D38). In the owner's words: "Keep the Chalk Door as
+    an alternate passage. If the gift can open a valid, unwarded wall and the traveler can land on the other side,
+    let them cross. The staff stays in place and the original doors stay barred. Once the traveler is physically
+    on the staff's side, ordinary reach determines whether they can pull it free. Preserve the gift's existing
+    restrictions." Section 8.15.
+17. **Ordinary travel needs a usable exit** (2026-12-04; it was D39). "Ordinary travel needs a usable exit. Word of
+    Recall keeps its own rules. If the only physical way out of the cellar goes through the barred doors, typing
+    'travel to town' should encounter the same obstruction as walking out. A known, usable coal chute gives the
+    player another way to leave. When the way out is clear, a single travel command is enough. Check departure
+    before charging road time or starting an encounter. Word of Recall can still take the character to an eligible
+    town from inside the cellar. Put the physical check in ordinary departure, since the shared arrival function
+    also serves recall and other relocations. Where the map doesn't establish which exit a bar controls, preserve
+    existing travel." Section 8.15.
+18. **Detect Magic senses through barred doors** (2026-12-04; it was D40). "Keep Detect Magic working through the
+    barred doors at its current level of detail. An outside character can sense the magic staff on the ground.
+    That tells them the staff is present. Learning that it runs through the handles requires further evidence,
+    and taking it requires physical reach. Give the narrator the same distinction." Section 8.15.
+
+With items 16 to 18 the owner asked for one cellar carried through all three, and, for the second: "also show
+what a character without either magical ability can do when the only known exit is blocked. That makes any risk
+of stranding a player visible before release." Both are in 8.15.
 
 ### 11.2 Proposed by the author, not approved
 
@@ -3345,8 +3620,11 @@ player sees are the rows of 11.3, each with what a player would see either way. 
 engineering, set out where they are used: the rank rule of `resolve` (4.2); `Transfer`, its debits and credits
 (4.1, 4.4); the two fields on an operation (4.3); the shape of a moved handler (4.5); the records `Position` and
 `Cause`, and a cause tied to one placing by a number (8.2); that whether a cause stands is worked out from where
-the thing is (8.4); `Placing` and `place` as the one entry (8.8); the name checks C1 and C2 (9.2); and the three
-fences (5.1). A builder builds them as written once the build is approved. None of them is the owner's ruling.
+the thing is (8.4); `Placing` and `place` as the one entry (8.8); the name checks C1 and C2 (9.2); the three
+fences (5.1); and, in building the owner's rulings of 8.15, that any way out counts and not only a shortest one,
+that a part the character does not know is no way out, that the two escorts of the Orenna story are relocations
+and not travel, and the words of the narrator's sentence for a thing sensed and not seen. A builder builds them
+as written once the build is approved. None of them is the owner's ruling.
 
 ### 11.3 The owner's to settle
 
@@ -3384,7 +3662,7 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |
 |---|---|---|---|---|---|
 | D15 | Reach where nothing is shut (8.3) | Place-wide, split only by a way a thing keeps shut (as specified): with doors, cellar and corridor all open and the staff at the doors, it is picked up from the corridor, as today | Only the doorway's own two sides: from the corridor, "Nothing of that kind is within your reach here.", with every door open. This option is not specified here: chosen, it is written out and run before 4a is built (8.3) | The first | 4a |
-| D16 | A part shut in itself (blocked, flooded, collapsed, or barred with nothing keeping it): does it stop the way to the parts behind it? | No, as today (as specified): the cellar behind blocked doors can be walked to | Yes: a walk to the cellar is stopped at the blocked doors | Left open by the owner; built as today until ruled | Nothing |
+| D16 | A part shut in itself (blocked, flooded, collapsed, or barred with nothing keeping it): does it stop the way to the parts behind it? | No, as today (as specified): the cellar behind blocked doors can be walked to | Yes: a walk to the cellar is stopped at the blocked doors | Left open by the owner; built as today until ruled. Since the ruling on leaving it has a second face: travel out past a part plainly shut goes today, though a walk to that part is refused (8.15, case 10), and is built so | Nothing |
 | D17 | Two ways equally short, one of them open | The walk takes the open one and says nothing (as specified): "I go to the cellar" succeeds by the chute, and the walker does not learn the doors are barred | The walk is stopped at the barred doors, and the player names the other way | The first | 4a |
 | D18 | A walk that is stopped by a way a thing keeps shut | The walker comes up to what stops them and a step's minutes pass (as specified). The page shows the refusal; a later passage learns where they stand from the list of parts | The walker stays where they were and no time passes, as at a closed part today | The first: the owner's case has the outside player approach the barred face | 4a |
 | D19 | Gear picked up from the ground | It comes back as itself, under its own id (as specified) | It gets a new id, as today: a staff pulled from the handles is another record than the one put there | The first | 4a (it amends a pair of B3) |
@@ -3401,9 +3679,10 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | D25 | A ruling that bars the doors and names nothing that keeps them so | Allowed, as today: the doors are barred for good and the staff stays worn | Refused: "Your action could not be settled. Nothing was spent or moved.", until a ruling names the thing | None until the bench shows how often the model leaves `held_by` out. I lean to refused: a bar that nothing keeps can never be taken away by an ordinary action | 4b |
 | D26 | Must the typed line name the part a thing is put at (C2)? | Yes (as specified): "I move the ivory plaque to the door", ruled as the slate slab, is refused. So is "I shove the pole through the handles", which names no part | Only a contradiction is refused: then the plaque line is carried out when no part there is called "the door", and the plaque goes to the slab | Yes, with the bench counting what it refuses | 4b |
 | D27 | The safeguard of intent, and the bars of its bench (9.5) | | | The design comes first; then the owner sets the bars before anything is measured | 4b |
-| D38 | The Chalk Door gift and a way a thing keeps shut (8.14). Today the gift steps a character, or sends a companion, to the space beyond a wall with no walk | As today: the chalk door is a way in of its own. A character draws it beside barred doors, steps through, stands inside and can take the staff there | A chalk door cannot be crossed into a part that lies behind a way a thing keeps shut | The first: it is "walk around by the other entrance", and passing walls is what the gift is for | 4b |
-| D39 | Leaving the place from behind a barred way (8.14). Today travel, a word of recall and the like take a character out of a place from whatever part they stand at | As today: a character barred into the cellar can still leave the place. Barring a door never traps anyone | Leaving needs a walk to an entry part first: a character barred in from outside stays in until the bar ends | The first for now: with one player nobody can be shut in by another, and the second can strand a player. It comes back with the party work | 4b |
-| D40 | Sensing magic across a barred way (8.14). Today the detect-magic ability names every magic item on the ground anywhere in the place | As today: a magic staff on the far face of barred doors is named to a character outside | It names only what the character is with | The first: sensing through a door is what the ability is for. If so, 8.9 must say that this one list is not filtered | 4b |
+| D41 | A way a thing keeps shut, tried from the side the thing is not on (8.15). It came out of the check the owner asked for with the ruling on leaving | As specified: every act that would open it is refused ("Your action could not be settled. Nothing was spent or moved."). A character shut in from the other side, with no second way out they know and neither ability, stays until someone on the other side takes the thing away | The attempt is judged and rolled, and on a success the thing that keeps the way gives and the way opens. Not designed: what the ruling names, where the engine gets how hard, and what becomes of the thing | The first while one player plays: nobody else can shut them in. The second before two players share a place, where it is one ordinary action away. Either way that refusal wants a line of its own: today's does not say why | Nothing now; the party work |
+
+D38, D39 and D40 stood here. The owner ruled them on 2026-12-04: they are items 16 to 18 of 11.1, and 8.15 is
+what is built from them.
 
 **Not tied to a build of this document.**
 
@@ -3480,9 +3759,16 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
   code for every path that touches a part's states, a thing lying in a place, or where a character stands: 187
   rows, of which sections 8.1 to 8.13 had named about 60. Section 8.14 has the judgment of each group. It found
   three more faults in stage 4a, all mended and run, and about fifteen ordinary paths that would ignore a bar once
-  a player can make one; those are now listed as part of what 4b needs, with three choices that are the owner's.
+  a player can make one; those are listed as part of what 4b needs. Three of them were choices of the owner's.
   A checker then read 8.14 against the code: 55 claims, two false and seven inexact, corrected. The survey is a
   reading of code by helpers, and they named what they did not read.
+- **The three rulings of 2026-12-04.** The owner ruled those three (11.1, items 16 to 18). Section 8.15 was typed
+  into both scratch builds and played as one cellar in ten cases before it was written. The project's
+  suite then passed 930 of 948 test files on stage 4a alone and 925 on stage 4 whole, each failing the very files
+  it failed before. One checker read the new and changed lines against the code and the run: about 78 claims, none
+  false and nine inexact, all corrected, and the cellar was played once more after. Reading every caller of a
+  journey, and not only the function they share, showed that a road that forks charged its walk before the check;
+  the check now stands in front of that walk. Section 8.15 has been read blind by nobody.
 - **Where earlier drafts of this failed.** At the exact behaviour of code the pseudocode calls. Three accounts of
   today's behaviour written from reading were wrong until they were run: the helper that debits a pack, a gift
   whose reply fails, and the cap for loose things. Stage 4's first draft was written before it was run, and a
@@ -3536,6 +3822,7 @@ Kept word for word from today's `on_drop`: "Left here: {what}. Items left behind
 | A walk is stopped, for a character who is not | "The way through {part} is {shows} from the other side." |
 | A pick-up of a thing on the other side of a shut way | "Nothing of that kind is within your reach here." |
 | A pick-up the mover refuses for any other cause but weight, full hands or a full pack | "You cannot get to that from here." |
+| A magic thing is sensed across a way a thing keeps shut (8.15). Sent to the narrator only; the player does not read it | "{What} is sensed, not seen: they do not know just where it lies or what it touches, and cannot reach it from where they stand." |
 | What did not fit the pack (a change to today's note, which ends "on the ground here.") | "No room in your pack, so you leave {what} where it lies." |
 
 In the lists a model is sent: " {Shows}: {what} keeps it so." and " {Shows} from the other side." at the end of a
