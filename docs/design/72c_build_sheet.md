@@ -247,6 +247,7 @@ For every pair `[run: scripts 1 and 9]`:
 |---|---|---|
 | A reference carries its owner and its place | 2026-12-03 `[owner]` | `Ref`, section 2 |
 | In a line of several steps, an engine line that names a protected row comes before the line's one passage | 2026-12-02 `[owner]`, recorded in doc 69 | B2 |
+| After B5, one unfamiliar action is taken end to end before the other kinds are moved | 2026-12-03 `[owner]` | Doc 72, section 7 and 7.1. It changes nothing in B1 to B5 |
 
 **Open, by the build each one holds.**
 

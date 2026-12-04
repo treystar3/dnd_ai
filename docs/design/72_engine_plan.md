@@ -4,9 +4,11 @@
 (doc 70) and the survey of the two trees (doc 71). Its section 3 is written to be built from: signatures, the data
 each part keeps, the existing function each one calls, and the tests that hold it.
 
-**Status.** A proposal, in its second draft, written on 2026-12-03 at the owner's request. Nothing in it is approved,
-built or measured. It changes no code. Its first draft had a fact check; this draft's is in section 12. Build B1 is
-specified in doc 72a and builds B2 to B5 in doc 72b; each has its own record of checks.
+**Status.** A proposal, in its second draft, written on 2026-12-03 at the owner's request. Two things in it are the
+owner's decisions (section 9, "Made"); the rest is not approved. Nothing is built. The pseudocode of builds B1 to B5
+has been run in a scratch copy (doc 72b's `RUN.md`). It changes no code. Its first draft had a fact check; this
+draft's is in section 12. Build B1 is specified in doc 72a and builds B2 to B5 in doc 72b; each has its own record of
+checks.
 
 **Where it stands among the others.** Doc 67 says what a player should be able to do. Doc 70 is the evidence: what
 the code holds, part by part. Doc 71 is the evidence about the two trees. **This is the plan.** Where it differs from
@@ -31,6 +33,9 @@ the plan sections of doc 70, this stands.
    (doc 71). The 50 that are off or tools-only come out first.
 6. **The work is smaller than the files suggest.** The 41 handlers' own bodies are about 2,000 lines over eleven
    files.
+7. **After the first kind is moved, one unfamiliar action is taken end to end, before the other kinds** (the
+   owner, 2026-12-03). It leaves a lasting fact that a native rule reads and an ordinary item action can end. It
+   is the first test of whether these shared pieces carry more than items (section 7.1).
 
 ### 0.2 What can be built from this document, and what cannot
 
@@ -43,9 +48,10 @@ it. This one draws a line.
 | Stage 2: the commitments, built once | Builds B1 to B4 and the fences: doc 72a (B1) and doc 72b (B2 to B4) | See each one's record of checks. |
 | The first kind moved: `drop` | Build B5: doc 72b, section 6 | See its record of checks. |
 | B1 to B5, as they stand with every amendment | Doc 72c, the build sheet | It is the one place a builder starts. Docs 72a and 72b and their amendments govern; the sheet gathers them. |
-| The next three kinds: pick up, store, retrieve | What is particular to each (3.7) | With a touch list made first. |
+| The first unfamiliar action, end to end (stage 4) | What it must show, what is known and what is not (7.1) | **No.** It needs a design of its own, written and checked before any kind after `drop` is moved. |
+| The next three kinds: pick up, store, retrieve | What is particular to each (3.7) | With a touch list made first. They come after stage 4. |
 | The view of lasting facts | A read-only tool (3.8) | Yes, for the tool. |
-| Stages 3 to 6: the other 37 kinds, holds, the one reader, the party's round | An outline (section 7) | **No.** Each needs a design of its own. |
+| Stages 5 to 8: the other 37 kinds, the rest of holds, the one reader, the party's round | An outline (section 7) | **No.** Each needs a design of its own. |
 
 Each "yes" left here is my judgment.
 
@@ -231,7 +237,7 @@ touch list before it is built: who calls the handler, and what reads the rows it
 |---|---|---|---|---|
 | `store` | pack, key | pack -> box | "Stored: <label>. Item box <used>/<cap>." | Refused with "There's no item box here." when `ws.can_store()` is false. A full box keeps the rest in the pack, with a note. A count of 0 means all (`intent.count or 99`). It has no narration today. **It waits on six stand-in sentences** for the new `stored` row (appendix A). Differences to rule: today the line names all that was taken out even when part came back, and it is printed even when nothing fitted, while `move` names the part that went in and prints nothing when none did; in a line of several steps the "Stored" line is placed ahead of the full-box note, the reverse of today. The row's `item` is the id the stack had in the pack; the box gives it a new one. |
 | `retrieve` | box, pack | box -> pack | "Took from the item box: <label>." | When the reader named a thing that is in the pack and not in the box, a note says "<Label> is already in your pack." and nothing moves. It is a note, not a refusal. A difference to rule: today the line is printed, naming the whole stack, even when the pack was full and the thing ended on the ground; `move` prints it only for what went into the pack. |
-| `pick_up` | ground, lying | ground -> pack; lying -> hand; lying -> pack when `inv.is_good(name)` is one of `inv.GOODS` | none today | On a tie the ground comes before loose things, as today; a fuller name in the other store now wins, a difference to rule. A coin word with nothing found is refused with the purse's sum. A loose thing whose data holds `physical_item` (c201) is refused in private with `physical_placement.refusal()`, and that stays in the handler. When `move` returns "heavy" or "full" the handler does not refuse: it writes a `failed` row (`self.failed(actor, why=...)`) and narrates that the thing stays where it lies, as `take_object` does today. When `move` returns "gone" the handler says so and does not bind again: a second look by name could pick another thing (doc 72b, 5.1). What an earlier step moved is handed on only from the step just before (doc 72b's A55). One of the game's goods or raw materials with none lying here is refused by `told.say("none_here")`. A full pack leaves the rest on the ground (`put_in_pack`), and the new line "Now in the pack" is said only of what went in. When nothing at all is found, its last branch narrates the taking of a bit of scenery and keeps nothing: that is the fleece fault, and it is not mended by moving the kind. It waits on asking the world (stage 6). |
+| `pick_up` | ground, lying | ground -> pack; lying -> hand; lying -> pack when `inv.is_good(name)` is one of `inv.GOODS` | none today | On a tie the ground comes before loose things, as today; a fuller name in the other store now wins, a difference to rule. A coin word with nothing found is refused with the purse's sum. A loose thing whose data holds `physical_item` (c201) is refused in private with `physical_placement.refusal()`, and that stays in the handler. When `move` returns "heavy" or "full" the handler does not refuse: it writes a `failed` row (`self.failed(actor, why=...)`) and narrates that the thing stays where it lies, as `take_object` does today. When `move` returns "gone" the handler says so and does not bind again: a second look by name could pick another thing (doc 72b, 5.1). What an earlier step moved is handed on only from the step just before (doc 72b's A55). One of the game's goods or raw materials with none lying here is refused by `told.say("none_here")`. A full pack leaves the rest on the ground (`put_in_pack`), and the new line "Now in the pack" is said only of what went in. When nothing at all is found, its last branch narrates the taking of a bit of scenery and keeps nothing: that is the fleece fault, and it is not mended by moving the kind. It waits on asking the world (stage 8). |
 
 ### 3.8 Build B6: what holds on a person or thing, as a tool first
 
@@ -303,9 +309,9 @@ features carry which approach is my matching, except where the review names them
 | 4. Build the pattern | Consequences stored where later rules read them | Commitments 3 and 5: a thing and a lasting fact each have one holder and one reader. |
 | 5. Build | Rich context for the narrator and an exact account of the outcome | Commitment 4: the narrator is sent the rows. |
 | 6. Keep, narrowly | An exact offer with confirmation for a consequential choice | c181's preview. The owner's ruling (section 9). |
-| 7. Keep | Separate permission for lasting effects, judged from the change | The check made when a hold is placed (stage 4). |
+| 7. Keep | Separate permission for lasting effects, judged from the change | The check made when a lasting fact is placed (stages 4 and 6). |
 | 8. Keep as a record | The whole statement kept with each act | Already on (c175). |
-| 9. Research branch | A trained reader | Stage 5, after the formats stop changing. |
+| 9. Research branch | A trained reader | Stage 7, after the formats stop changing. |
 | 10. Shelve | A backward planner | Leaves. |
 | 11 to 15. Drop | Other readers; second opinions and vetoes; strict word-span front doors (c200, c208, c209); a reader for each domain; a narrator composer | Leave. |
 | 16. Offline only | A page checker in line | Stays a tool. |
@@ -344,28 +350,98 @@ is renumbered. The owner has ruled that old saves need no migration.
 
 ---
 
-## 7. The order of work `[mine]`
+## 7. The order of work `[mine; reordered at the owner's word, 2026-12-03]`
 
 | Stage | What | Deletes |
 |---|---|---|
 | **0. The tree** | Section 6 | About 17,800 lines; 25 switches |
 | **1. The safety net** | A re-stamp that says what changed and refuses what was not named. A recording of what each kind does today on each of its branches. | |
 | **2. The commitments, built once** | B1 to B4, B6 and the fences (section 3) | The finder nothing calls and the four tags no code reads by name |
-| **3. Kinds moved** | `drop` (B5), then store, retrieve and pick up (3.7), then the rest, a few at a time | That kind's look-ups, moves, lines and saves |
-| **4. Holds** | Placing and ending a lasting fact; the improvised act's list of changes opened to them and to `move`; trial 62 re-homed | The older ruler; three odds formulas of four |
-| **5. The one reader** | Doc 39 with codes from `reach`, measured in a bench outside the game first | The intercepts, repairs and audit, as each is shown unneeded |
-| **6. Asking the world as one mechanism; the party's round** | Doc 67, sections 6 and 11 | |
+| **3. The first kind moved** | `drop` (B5) | Its look-ups, moves, lines and saves |
+| **4. The first unfamiliar action, end to end** | One improvised act that leaves a lasting fact, a native rule that reads it, and an ordinary item action that ends it (7.1). Its own design first | Nothing yet |
+| **5. The other kinds moved** | Store, retrieve and pick up (3.7), then the rest, a few at a time | That kind's look-ups, moves, lines and saves |
+| **6. Holds, the rest** | Placing and ending a lasting fact that no rule owns; the improvised act's list of changes opened to them and to `move`; trial 62 re-homed | The older ruler; three odds formulas of four |
+| **7. The one reader** | Doc 39 with codes from `reach`, measured in a bench outside the game first | The intercepts, repairs and audit, as each is shown unneeded |
+| **8. Asking the world as one mechanism; the party's round** | Doc 67, sections 6 and 11 | |
 
-**The size of stage 3 `[counted: KINDS]`.** The 41 handlers' own bodies are 1,999 lines. `talk` is 363 of them and
+**The size of stages 3 and 5 `[counted: KINDS]`.** The 41 handlers' own bodies are 1,999 lines. `talk` is 363 of them and
 `wait` 180; 33 of the 41 are under 60 lines. The bodies hold 22 finder calls, 37 notes, 68 refusals, 32 saves and 88
 uses of `self.player`. These are floors: a handler does more through the helpers it calls. About 110 test files call
 a handler directly.
 
-**The order inside stage 3.** The kinds that handle things first, because two commitments pay off there and the
-bodies are small: drop, store, retrieve, pick up, show, discard, use, equip, sell, give, then buy, craft, forage and
-commission. `talk` last, as a design of its own.
+**The order inside stage 5.** The kinds that handle things first, because two commitments pay off there and the
+bodies are small: store, retrieve, pick up, show, discard, use, equip, sell, give, then buy, craft, forage and
+commission. `talk` last, as a design of its own. `drop` went first, in stage 3.
 
-**Stages 0 to 3 have no model in them.**
+**Stages 0 to 3 have no model in them. Stage 4 does.**
+
+### 7.1 Stage 4: the first unfamiliar action, and what it must show
+
+**Why it moved.** In this plan's earlier order, lasting facts came after every kind had been moved. The second
+builder review's hand-off of 2026-12-03 asked for one unfamiliar action to come first, and the owner agreed ("yes
+reorder it"). I checked its grounds, and three facts made the case `[read]`:
+
+- Doc 67's record of a lasting effect has no field for what sustains it. Its cellar example uses the bench to judge
+  the attempt and then keeps only the passage and a label. A later move of the thing cannot end the effect.
+- Today's game already keeps "this way is shut" on a part of a place (`data/rules/features.yaml`: `barred`,
+  `blocked`; written by `features.change`, read by `features.obstruction` when a character walks to the part). It
+  has no link to a supporting thing either.
+- Under the earlier order, the first time an ordinary item action met a lasting fact came after about forty kinds
+  had been moved onto the mover's interface. A fault in that boundary would have been found last.
+
+**What it is.** One act that fits no kind of action, read from ordinary typed words, that leaves one lasting fact.
+Then a native rule meets that fact for a character who did not see it made. Then an ordinary item action takes away
+what sustains it, and the fact ends in that same operation. A separate cause, such as a lock, still holds.
+
+**The stage is done when a builder can point to each of these, in the code and in a played line.**
+
+1. The exact thing and the exact part of the place the act names.
+2. The one rule that owns the fact, and that no second record says the way is shut.
+3. What sustains the fact, kept with it.
+4. The native rule that reads it.
+5. What a character who was not there learns, and when they learn it.
+6. The write that ends it when the support is moved or destroyed, inside the operation that moves it.
+7. The same answers after the game is closed and opened again.
+8. Each part taking a character's id, and each character knowing only what they could perceive.
+
+**What is known `[read]`.**
+
+- A rule already owns a shut way (above). So by the owner's definition, a hold being a fact no existing rule owns,
+  a wedged way may be no hold at all. The stage's design says which it is, from the inventory of B6: where a rule
+  owns the fact it lives there and is read through the one view; where none does, it is a hold.
+- A character can already come to know of a closure by meeting it (`met_closure`, `scenes/road_actions.py`).
+- A loose thing can already stop marking a spot when the thing it leans on is moved (`objects.displace`). That is a
+  trial feature, c151, which is switched off, and stage 0 of this plan takes the switched-off features out. If
+  stage 4 wants it, that is said before stage 0 removes it.
+- An ordinary gift and a contract's hand-in commit differently on purpose: the hand-in is settled in an operation of
+  its own and stands if the reply fails, and the gift is taken back (`prepare_talk`; `line_stood_644_test`).
+
+**What is not known.**
+
+- **Which act and which thing.** The review's case is a bench wedged across a cellar passage, later carried off. A
+  bench is on today's list of things too heavy to carry (`data/rules/objects.yaml`), so the last step is refused
+  today `[read]`. The case needs a support light enough to carry, or a way to move a heavy thing, which the game
+  does not have.
+- **Whether the act may change the world at all.** Decision 2 of section 9 (c181) is open: on the trial branch an
+  improvised act's change to the world is asked about first, and that asking ships off, so today nothing lands.
+  Stage 4 cannot be designed until it is ruled.
+- **What a player's words carry to the rule.** Doc 72b's handler takes one chosen thing and a count. An act with
+  terms (a price, a condition) or with more than one thing needs more, and nothing in docs 72a to 72c gives it.
+
+**What it does not promise `[the review; read]`.** People off the page obeying the fact. A person's place is where
+a running situation has put them, or else worked out from the clock and their routine (`routines.where_now`); they
+do not walk through the ways between. Doc 67's example of a guard turned back by the wedge assumed otherwise.
+
+**How it is specified.** In a document of its own, by the recipe that docs 72a and 72b followed, with one step
+added: what today's game does on each path is run before it is written down. Three accounts of today's behaviour
+written from reading were wrong this week until they were run: the helper that debits a pack (doc 72b, section
+1), a gift whose reply fails (its A54), and the cap for loose things (its A50). It has a model in it: the act is read and judged by the model. Its design says
+which of its claims need a model to check.
+
+**A recommendation, not approved `[mine, with the review]`.** Take one native action that changes several things
+at once through the same shared pieces at this stage: a contract's hand-in, which moves goods, pays, ends the
+contract and may then draw a reply. It tests what the item slice cannot: that a shared mover does not decide
+whether the whole deed stood.
 
 ---
 
@@ -384,14 +460,21 @@ commission. `talk` last, as a design of its own.
 
 ## 9. Yours to decide
 
+**Made.** A reference to a thing carries its owner and its place (2026-12-03; doc 72a's A21). And, the same day:
+after the first kind is moved, one unfamiliar action is taken end to end before the other kinds are moved ("yes
+reorder it"; section 7, stage 4).
+
+**Open.**
+
 1. **The tree: do you accept the 45 features of doc 71, section 2, as part of the game,** with any you name struck
    out? If yes, the engine stands on the trial branch.
 2. **What an improvised act may do to the world by itself on a success** (c181). As it was before c181, the effect
    lands whenever the old path would have made it. As Codex built it, the player is asked first, which ships off, so
    today nothing lands and nobody is asked. Or: the ruling names the change, the engine checks it and places it as a
-   lasting fact with a row and an end. I recommend the third. Your row for f603 stands until you say.
+   lasting fact with a row and an end. I recommend the third. Your row for f603 stands until you say. Stage 4
+   waits on this.
 3. **May a change still be built as a second path behind a switch?** I recommend no.
-4. **Are the handlers moved onto the commitments now** (stages 2 and 3)? I recommend yes.
+4. **Are the handlers moved onto the commitments now** (stages 2, 3 and 5)? I recommend yes.
 5. **The words.** The three new lines of appendix A are yours to read before they are played. Six stand-in
    sentences for a new `stored` row are needed before `store` is moved, and nobody has written them. Two more
    wait for the first kind whose rows carry facts with no line of their own: `stood.left` serves two different
@@ -508,6 +591,10 @@ for a stack.
   its correction. In this document they changed the fence (what it sees and what it cannot), the test of the
   plan in section 1 (what a new store really costs), the pick-up row of 3.7, three rows of section 8 and item 6
   of section 9. One sheet now gathers the five builds as they stand: doc 72c.
+- **And the order of work changed.** The same reviewer's hand-off asked that one unfamiliar action come before the
+  bulk of the kinds. I checked its grounds in my own doc 67 and in today's code, agreed, and the owner said "yes
+  reorder it". Section 7 has the new order and 7.1 says what stage 4 must show. Stage 4 is not designed: 7.1 is a
+  statement of what its design must answer, and three things it cannot yet say.
 
 ---
 
