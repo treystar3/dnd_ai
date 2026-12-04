@@ -252,6 +252,7 @@ For every pair `[run: scripts 1 and 9]`:
 | An improvised act's change is named by its ruling, checked by the engine and kept as a lasting fact | 2026-12-03 `[owner]` | The stage after B5. It changes nothing in B1 to B5 |
 | The first case for that stage: a quarterstaff slid through the handles of a pair of doors, with a staff leaned beside them as the case that must shut nothing | 2026-12-03 `[owner]` | Doc 72, section 7.1. It changes nothing in B1 to B5 |
 | The trial feature c201: its list of verbs stops judging what the player meant; what it enforced is kept | 2026-12-03 `[owner]` | Doc 72, section 7.1. It changes nothing in B1 to B5 |
+| Doors get two sides in stage 4. Stage 4 proves the engine's half with a correct ruling supplied; tying intent to the player's clause comes later | 2026-12-03 `[owner]` | Doc 72, section 9; doc 73. It changes nothing in B1 to B5 |
 
 **Open, by the build each one holds.**
 

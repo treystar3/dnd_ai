@@ -532,6 +532,14 @@ whether the whole deed stood.
 - **The trial feature c201:** its list of verbs is retired as the judge of what the player meant; what it was
   enforcing is kept (only the thing acted on, only to where the character can reach, and a failed placement
   leaves nothing shut). The owner's words are in section 7.1. This takes c201 out of item 1 below.
+- **Doors get two sides in stage 4** ("Yes, two sides"). Asked after a builder review of doc 73's first draft
+  (`73_first_unfamiliar_action/BUILDER_REVIEW.md`), which showed that a bar stopping only a walk to the doors
+  keeps nobody out: the cellar behind them could still be walked to `[measured]`.
+- **Intent comes later.** In the owner's words: "As for the intent tying those things to a player's clause is
+  something that will come later. For now, we need to make sure that this engine rewrite can take a supplied
+  correct ruling and demonstrate that the engine handles sliding and leaning differently in those situations."
+  So stage 4 proves the engine's half with the ruling supplied. Reading what the player meant, and what takes
+  the verb list's place as the judge of it, is a later stage.
 
 **Open.**
 
