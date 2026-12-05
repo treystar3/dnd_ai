@@ -3,7 +3,8 @@
 **What this is.** The evidence for sections 8 and 9 of doc 72 (`72_engine_plan.md`): the scripts that played the
 design, and their whole output. Doc 72 governs; this file is what its `[run]` marks point to. It was first written
 for doc 73's drafts and is written again here for the fourth round of the rehearsal and for the run of stage 4a
-alone, and once more on 2026-12-04 for the owner's three rulings of that day (doc 72, 8.15).
+alone, and once more on 2026-12-04 for the owner's three rulings of that day (doc 72, 8.15) and for a part named
+beside one that lies behind a bar (8.3), and once more for the faults a review of that day found (doc 72, 12).
 
 **Why.** The first draft of the stage 4 design went to a reviewer with pseudocode nobody had run, and the review
 found faults a run would have shown at once. Since then the design is typed out and played before it is written
@@ -13,17 +14,17 @@ down.
 of B1 to B5 (the one `72b_b2_to_b5_amended/RUN.md` describes: the trial branch's code with builds B1 to B5 typed
 in). No game code differs between that commit and the branch as it stands: only documents changed.
 
-- **Stage 4 whole** (`apply_s4.py`): 66 exact replacements and one more that matches twice, the mover written again, and three
-  blocks of new source (215, 355 and 127 lines), with one function more for `engine/magic_sense.py`.
+- **Stage 4 whole** (`apply_s4.py`): 77 exact replacements and one more that matches twice, the mover written again, and three
+  blocks of new source (231, 389 and 133 lines), with one function more for `engine/magic_sense.py`.
   The act's own path is let through to the placing here, so that a ruling given by the stand-in is carried out.
-- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 47 and one. It leaves out
+- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 58 and one. It leaves out
   everything that changes a request to a model or lets a ruling reach the placing: the contract's field, the
   grammar, the kind `item`, gear in the act's list, the act's checks and its applying. Its `engine/placing.py` is
-  `placing_4a.py` (39 lines): `Placing` and `place`, with no caller in play.
+  `placing_4a.py` (45 lines): `Placing` and `place`, with no caller in play.
 
 `RUN_CODE.md` has all of it.
 
-**How.** Six scripts, run from the root of a copy with the test library's stand-in model. No model, no card, no
+**How.** Eight scripts, run from the root of a copy with the test library's stand-in model. No model, no card, no
 game. Nothing ran in the worktree or the main folder. The project's own tests were run separately, on copies of
 the same builds: `SUITE.md`.
 
@@ -37,6 +38,8 @@ the same builds: `SUITE.md`.
 | `s4_4_cases.py` | Stage 4 whole | A: the plaque and the wrong part. B: the crate and the lamp. C1: the open map doors, cellar, corridor. C2: the same with a coal chute, barred from within. D: the narrator's request for a second character who only looks, on each side, after a close and an open | A, B, C1, C2, D |
 | `s4a_1_supplied.py` | Stage 4a alone | The ruling supplied as a `Placing`. Part 1: the slide, a close and an open, the second character. Part 2: a typed act against the kept bar, the pick-up, the lean, and a typed slide line in this build. Part 3: the second way in. Part 4: placings that must fail. Part 5: the narrator's request, recorded. Part 6: a thing dropped the ordinary way inside a barred cellar. Part 7: "it" handed on to the pick-up. Part 8: a thing that keeps a bar is broken, mended and picked up. Part 9: an act of today's kind moves a thing that keeps a bar. Part 10: a lantern keeps a dark tunnel lit, a ruling says dark, the lantern is taken. Part 11: doors barred by two things and blocked in themselves. Part 12: behind barred doors, a full pack leaves a find on the ground. Part 13: the staff that already bars the doors is slid again. Last line: a scan for callers of `placing.place` | s4a_1, parts 1 to 13 |
 | `s4a_2_cellar.py` | Stage 4a alone | One cellar carried through the owner's three rulings of 2026-12-04, in ten cases. Detect Magic across the bar; a chalk door crossed each way; travel from behind the bar, by a road that forks and by a search for somewhere new; the same with a coal chute known, not known, and blocked; a full pack; a character with neither ability shut in from the other side; travel with nothing kept shut | Doc 72, 8.15 |
+| `s4a_3_beside.py` | Stage 4a alone | One bars the doors from outside. Two, in the cellar, names a spring there at the cellar's own depth, walks to it, and tries to take the staff and to travel | Doc 72, 8.3 and 8.13 |
+| `s4a_4_review.py` | Stage 4a alone | The cases a review found, A to H: two staffs and the one at the barrel; one torch of a pile; a broken pole; a chute nobody has found; a loose thing made again under the same ref; doors with nothing beyond; a loose good and a full pack; one thing keeping two states | Doc 72, 4.4, 8.3, 8.5, 8.7, 8.8 and 8.13 |
 
 In the three earlier scripts, any read of a part with causes that passes no store is recorded. There was none.
 
@@ -92,7 +95,26 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    walk before that is reached; it now stands in front of that walk too. Detect Magic is unchanged for the player,
    and the narrator is given one sentence for a thing sensed and not seen. The same run showed what a character
    shut in from the other side can do by ordinary play: nothing (`s4a_2`, case 8).
-14. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
+14. **A part named beside one behind a bar.** A blind reader of the committed text showed that `inside` followed
+   only links that go deeper. A part named into being of a kind that does not lie deeper (a spring, a
+   pool, a ledge) sits at the depth of the part it was named from, so a spring named in the cellar counted as
+   outside the doors: from it Two, shut in from outside, saw the staff, took it and travelled. `inside` now
+   follows every link to a part deeper than the barred part, sideways as well as down. From the spring Two is
+   refused all three (`s4a_3`). The other six scripts' output did not change by a line.
+15. **A review of 2026-12-04** found eight faults. Four were in what 4a's engine does, and each was typed in and
+   played (`s4a_4`): a pick-up took a staff that kept the doors barred when the player named the one at the barrel
+   (where a thing lies now counts beside its own words, never alone; two lots that lie apart are two lots; and a
+   tie across places asks which); a placing moved a whole pile (now one unit, and a cause ends only with its
+   placement); a broken pole could be placed to keep the doors barred and its line said so (now refused before
+   anything moves); a walk went through a chute nobody had found (a walk now steps through known parts only, as
+   leaving does, and falls back to every part only when the known ones give no way). With them: every loose thing
+   gets an instance number when it is made, so a thing made again under the same ref is not taken for the one
+   chosen; a bar on a part with nothing beyond it is refused; a loose good the pack cannot take gets its note; how
+   long a thing keeps follows all its causes; dead records go; and the narrator's list of parts no longer says the
+   player can go to each while a way is kept shut. The other scripts' output changed only in that header and in
+   placing numbers, which now share their counter with the instance numbers. The edge cases' tunnel was given a
+   far end, so that its bar is still one the rules allow (`s4_2`, E10).
+16. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
    owner (the row for a stopped walk names the walker); the second character's steps not entered as the game
    enters them (a fault of the script).
 
@@ -285,7 +307,7 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    -- the second character stands outside, in the open place
       the engine holds: [('barred', 'ash quarterstaff', 'face near')] | the staff: ('feature:trading_square:doors', 'near')
       a look: operation committed  | rows: [] | requests sent to the narrator: 1
-        | THE PARTS OF THIS PLACE (real: the player can go to each; name no other part of it):
+        | THE PARTS OF THIS PLACE (real: the player knows of each; name no other part of it):
         |   - the doors: tall oak doors with two iron handles Barred: the ash quarterstaff keeps it so.
         |   - the wine cellar: a cold cellar behind the doors
         | LYING ON THE GROUND HERE: ash quarterstaff (at the doors)
@@ -301,7 +323,7 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    -- the second character stands inside, in the cellar
       the engine holds: [('barred', 'ash quarterstaff', 'face near')] | the staff: ('feature:trading_square:doors', 'near')
       a look: operation committed  | rows: [] | requests sent to the narrator: 1
-        | THE PARTS OF THIS PLACE (real: the player can go to each; name no other part of it):
+        | THE PARTS OF THIS PLACE (real: the player knows of each; name no other part of it):
         |   - the doors: tall oak doors with two iron handles Barred from the other side.
         |   - the wine cellar (where the player stands): a cold cellar behind the doors
         | GAME EVENT: The player looks closely, focusing on what their words ask about. Answer that directly first, from what can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only the people relevant to what they are 
@@ -375,7 +397,7 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    operation: committed | failure: -
    page: [('ledger', 'Now at the doors: the boat pole.'), ('ledger', 'Barred: the doors. The boat pole keeps it so.')]
    rows: [{'kind': 'left', 'of': 'player', 'cause': 'put', 'shown': 'Now at the doors: the boat pole.'}, {'kind': 'changed', 'of': 'player', 'to': 'barred', 'shown': 'Barred: the doors. The boat pole keeps it so.'}]
-   the pole through the handles: causes on record 1 | way shut: True | now {'barred': 0} | the pole: here, placed 1
+   the pole through the handles: causes on record 1 | way shut: True | now {'barred': 0} | the pole: here, placed 2
    the pole broken by a raw write, nothing told: causes on record 1 | way shut: False | now {} | the pole: broken, placed None
    the first character's list: ['f1 the doors: tall oak doors with two iron handles', 'f2 the wine cellar: a cold cellar behind the doors', 'o1 the boat pole (long, iron shod; broken)']
    the pole mended where it lies: causes on record 1 | way shut: False | now {} | the pole: here, placed None
@@ -390,7 +412,7 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    operation: committed | failure: -
    page: [('ledger', 'Now at the doors: the boat pole.'), ('ledger', 'Barred: the doors. The boat pole keeps it so.')]
    rows: [{'kind': 'left', 'of': 'player', 'cause': 'put', 'shown': 'Now at the doors: the boat pole.'}, {'kind': 'changed', 'of': 'player', 'to': 'barred', 'shown': 'Barred: the doors. The boat pole keeps it so.'}]
-   barred by the pole: causes on record 1 | way shut: True | the pole: part doors, face near, placed 1, holds_until 0
+   barred by the pole: causes on record 1 | way shut: True | the pole: part doors, face near, placed 2, holds_until 0
 == [player] I put the boat pole on the rain barrel.
    operation: committed | failure: -
    page: [('ledger', 'No longer barred: the doors.'), ('note', 'the boat pole is at the rain barrel now.')]
@@ -668,6 +690,113 @@ calls of placing.place outside engine/placing.py, in the game's own folders: []
         rows: [] | minutes passed: 5 | now in: guild_house, at (no part)
 ```
 
+## Output of `s4a_3_beside.py` (stage 4a alone)
+
+```text
+######## E. One bars the doors from outside; Two, in the cellar, names a spring beside the cellar, walks to it, and tries
+   [One] [One, outside] the staff through the handles
+        page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred'] | minutes passed: 0 | now in: trading_square, at doors
+    the spring: depth 1 | linked to ['wine_cellar'] | inside the doors: ['cold_spring', 'wine_cellar']
+   [Two] I go to the cold spring.
+        page: []
+        rows: ['moved'] | minutes passed: 5 | now in: trading_square, at cold_spring
+    Two's lists: the doors' line: 'the doors: tall oak doors with two iron handles Barred from the other side.' | on the ground: []
+   [Two] I take the quarterstaff.
+        page: ['[Nothing of that kind is within your reach here.]']
+        rows: ['refused'] | minutes passed: 0 | now in: trading_square, at cold_spring
+    barred: True | the staff: on the ground at the doors, near face
+   [Two] I travel to the adventurers' guild house.
+        page: ['[The way through the doors is barred from the other side.]']
+        rows: ['closed'] | minutes passed: 0 | now in: trading_square, at cold_spring
+```
+
+## Output of `s4a_4_review.py` (stage 4a alone)
+
+```text
+######## A. Two plain staffs: one keeps the doors barred, one lies at the barrel
+  -- listed first: the barring staff
+   [set up] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred']
+    ground: [('ash quarterstaff', 1, 'doors'), ('ash quarterstaff', 1, 'barrel')] | barred: True
+   [I take the quarterstaff at the barrel.] page: ['Now in the pack: ash quarterstaff.', '[scene 1]']
+        rows: ['gained']
+    ground: [('ash quarterstaff', 1, 'doors')] | barred: True
+  -- listed first: the barrel staff
+   [set up] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred']
+    ground: [('ash quarterstaff', 1, 'barrel'), ('ash quarterstaff', 1, 'doors')] | barred: True
+   [I take the quarterstaff at the barrel.] page: ['Now in the pack: ash quarterstaff.', '[scene 2]']
+        rows: ['gained']
+    ground: [('ash quarterstaff', 1, 'doors')] | barred: True
+   [set up again] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred']
+   [I take the quarterstaff.] page: ['Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?']
+        rows: ['refused']
+   [I take the cup at the barrel.] page: ['[scene 3]']
+        rows: []
+    ground: [('ash quarterstaff', 1, 'doors'), ('ash quarterstaff', 1, 'barrel')] | barred: True
+######## B. One torch of a pile of five on the ground is placed to keep the doors barred
+   [a pile of five torches, in the open] page: []
+        rows: []
+   [one torch through the handles] page: ['Now at the doors: torch.', 'Barred: the doors. The torch keeps it so.']
+        rows: ['left', 'changed>barred']
+    the four: the same id: True | the same minute: True | at a part: False
+    ground: [('torch', 4, '-'), ('torch', 1, 'doors')] | barred: True
+   [I take the torches.] page: ['Which one: the torch at the doors, or the torch in the open?']
+        rows: ['refused']
+   [I take the torch at the doors.] page: ['Now in the pack: torch.', 'No longer barred: the doors.', '[scene 4]']
+        rows: ['gained', 'changed>freed']
+    ground: [('torch', 4, '-')] | barred: False
+######## C. A broken pole is put through the handles
+   [a broken pole lies here] page: []
+        rows: []
+   [the broken pole through the handles] refused by the engine: a thing that is not whole keeps nothing
+   [the broken pole leaned at the doors] page: ['Now at the doors: the boat pole.']
+        rows: ['left']
+    barred: False | the pole: broken | at: doors
+   [the pole mended where it lies] page: []
+        rows: []
+    barred: False
+######## D. A chute nobody has found joins the cellar to a yard; the doors are barred from outside
+   [the staff through the handles, from outside] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred']
+   [I go to the yard.] page: ['The way through the doors is barred from the other side.']
+        rows: ['closed']
+    now at: wine_cellar
+   [I travel on.] page: ['The way through the doors is barred from the other side.']
+        rows: ['closed']
+    now in: trading_square
+   [(the chute is found) I go to the yard.] page: []
+        rows: ['moved']
+    now at: yard
+######## E. A loose pole is chosen; it is gone, and another is made under the same ref; the choice is then carried out
+   [a boat pole lies here] page: []
+        rows: []
+   [the pole is gone; another is made] page: []
+        rows: []
+    the same ref: True | instance numbers: 1 2
+   [the earlier choice is carried out] page: []
+        rows: []
+    the transfer: none gone | the new pole: here
+######## F. A bar on doors with nothing beyond them
+   [the staff through the handles] refused by the engine: nothing lies beyond that part: no way across it to shut
+    barred: False | ground: []
+######## G. A loose torch and a full pack
+   [a loose torch; the pack full] page: []
+        rows: []
+   [I take the torch.] page: ['No room in your pack, so you leave the torch where it lies.']
+        rows: ['failed']
+    loose things here: [('the torch', 'here')]
+######## H. One staff keeps the doors barred (no end) and lit (eight hours), attached in either order
+   [barred, then lit] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.', 'Lit: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>barred', 'changed>lit']
+    holds_until: 0 | ten days on it keeps (does not age): True
+   [lit, then barred] page: ['Left at the doors: ash quarterstaff.', 'Lit: the doors. The ash quarterstaff keeps it so.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'changed>lit', 'changed>barred']
+    holds_until: 0 | ten days on it keeps (does not age): True
+```
+
 ## Output of `s4_1_walkthrough.py`
 
 ```text
@@ -807,7 +936,7 @@ reads of a part with causes that passed no store: []
 ######## E1. a loose pole lying in the place keeps the doors barred (the other kind of thing)
    [I shove the boat pole through the handles of the doors.] -> committed
       page: ['Now at the doors: the boat pole.', 'Barred: the doors. The boat pole keeps it so.']
-   the pole: ('here', 'part=doors', 'near', 1, 'holds_until', 0) | the doors: {'causes': [('barred', 'the boat pole', 'near', 1, 'stands')], 'plain': {}, 'now': {'barred': 0}, 'way shut': True}
+   the pole: ('here', 'part=doors', 'near', 2, 'holds_until', 0) | the doors: {'causes': [('barred', 'the boat pole', 'near', 2, 'stands')], 'plain': {}, 'now': {'barred': 0}, 'way shut': True}
    [I go to the wine cellar.] -> committed
       page: ['The way through the doors is barred. The boat pole keeps it so.']
    [I take the boat pole.] -> committed
@@ -834,10 +963,10 @@ reads of a part with causes that passed no store: []
    [I take the quarterstaff.] -> committed
       page: ['Nothing of that kind is within your reach here.']
 ######## E6. the staff and a pole both keep the doors barred; one is taken
-   the doors: [('barred', 'ash quarterstaff', 'near', 1, 'stands'), ('barred', 'the boat pole', 'near', 2, 'stands')]
+   the doors: [('barred', 'ash quarterstaff', 'near', 2, 'stands'), ('barred', 'the boat pole', 'near', 3, 'stands')]
    [I take the quarterstaff.] -> committed
       page: ['Now in the pack: ash quarterstaff.', 'The ash quarterstaff is free. Still barred: the doors.']
-   the doors: {'causes': [('barred', 'the boat pole', 'near', 2, 'stands')], 'plain': {}, 'now': {'barred': 0}, 'way shut': True}
+   the doors: {'causes': [('barred', 'the boat pole', 'near', 3, 'stands')], 'plain': {}, 'now': {'barred': 0}, 'way shut': True}
    [I take the boat pole.] -> committed
       page: ['Now in hand: the boat pole.', 'No longer barred: the doors.']
    the doors: {'causes': [], 'plain': {}, 'now': {}, 'way shut': False}
@@ -859,20 +988,20 @@ reads of a part with causes that passed no store: []
       page: ['No room in your pack, so you leave ash quarterstaff where it lies.']
    the staff: on the ground {'part': 'doors', 'face': 'near', 'placed': 1, 'holds_until': 0} | the doors: {'causes': [('barred', 'ash quarterstaff', 'near', 1, 'stands')], 'plain': {}, 'now': {'barred': 0}, 'way shut': True}
 ######## E10. age and the cap: the staff bars the doors for five days; a pole bars the tunnel for forty, and ten more things are left there
-   five days on. the staff: on the ground {'part': 'doors', 'face': 'near', 'placed': 1, 'holds_until': 0} | listed on the ground: ['ash quarterstaff']
+   five days on. the staff: on the ground {'part': 'doors', 'face': 'near', 'placed': 2, 'holds_until': 0} | listed on the ground: ['ash quarterstaff']
    forty days on, ten things made. lying here: 7 | the pole among them: True | the tunnel: {'barred': 0} | the doors: {'barred': 0}
    the pole, set down plainly and left 31 days: seen lying here: False
 ######## E11. the lantern: a dark tunnel lit while a lantern hangs there, for eight hours at most
    [I hang my lantern from the hook at the tunnel's mouth.] -> committed
       page: ['Left at the old tunnel: the lantern.', 'Lit: the old tunnel. The lantern keeps it so.']
-   the tunnel: {'causes': [('lit', 'the lantern', 'near', 1, 'stands')], 'plain': {'dark': 0}, 'now': {'lit': 1080}, 'way shut': False} | what the narrator's list of parts says: ['the old tunnel: a low tunnel behind the stalls Lit: the lantern keeps it so.']
+   the tunnel: {'causes': [('lit', 'the lantern', 'near', 2, 'stands')], 'plain': {'dark': 0}, 'now': {'lit': 1080}, 'way shut': False} | what the narrator's list of parts says: ['the old tunnel: a low tunnel behind the stalls Lit: the lantern keeps it so.']
    [I take the lantern.] -> committed
       page: ['Now in hand: the lantern.', 'No longer lit: the old tunnel. Dark again: the old tunnel.']
    the tunnel: {'dark': 0}
    [I hang my lantern from the hook at the tunnel's mouth.] -> committed
       page: ['Left at the old tunnel: the lantern.', 'Lit: the old tunnel. The lantern keeps it so.']
    hung again. lit until (hours from the first hanging): 8.1
-   nine hours on. the tunnel: {'causes': [('lit', 'the lantern', 'near', 2, 'stands')], 'plain': {'dark': 0}, 'now': {'dark': 0}, 'way shut': False} | the lantern still hangs there: ('here', 'old_tunnel')
+   nine hours on. the tunnel: {'causes': [('lit', 'the lantern', 'near', 3, 'stands')], 'plain': {'dark': 0}, 'now': {'dark': 0}, 'way shut': False} | the lantern still hangs there: ('here', 'old_tunnel')
    [I take the lantern.] -> committed
       page: ['Now in hand: the lantern.']
 ######## E12. the operation that takes the staff fails after the move, and is rolled back
@@ -973,7 +1102,7 @@ reads of a part with causes that passed no store (call sites still to change): [
       the engine holds: [('barred', 'ash quarterstaff', 'face near')] | the staff: ('feature:trading_square:doors', 'near')
       what an act of theirs could name: ['the doors: tall oak doors with two iron handles Barred: the ash quarterstaff keeps it so.', 'the wine cellar: a cold cellar behind the doors', 'the long corridor: a passage leading on from the cellar']
       a look: operation committed  | requests sent to the narrator: 1
-        | THE PARTS OF THIS PLACE (real: the player can go to each; name no other part of it):
+        | THE PARTS OF THIS PLACE (real: the player knows of each; name no other part of it):
         |   - the doors: tall oak doors with two iron handles Barred: the ash quarterstaff keeps it so.
         |   - the wine cellar: a cold cellar behind the doors
         |   - the long corridor: a passage leading on from the cellar
@@ -984,7 +1113,7 @@ reads of a part with causes that passed no store (call sites still to change): [
       the engine holds: [('barred', 'ash quarterstaff', 'face near')] | the staff: ('feature:trading_square:doors', 'near')
       what an act of theirs could name: ['the doors: tall oak doors with two iron handles Barred from the other side.', 'the wine cellar: a cold cellar behind the doors', 'the long corridor: a passage leading on from the cellar']
       a look: operation committed  | requests sent to the narrator: 1
-        | THE PARTS OF THIS PLACE (real: the player can go to each; name no other part of it):
+        | THE PARTS OF THIS PLACE (real: the player knows of each; name no other part of it):
         |   - the doors: tall oak doors with two iron handles Barred from the other side.
         |   - the wine cellar (where the player stands): a cold cellar behind the doors
         |   - the long corridor: a passage leading on from the cellar

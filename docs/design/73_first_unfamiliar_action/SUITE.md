@@ -149,3 +149,9 @@ meaningful difference" is closed by the check of names. Row 6's rule is gone: a 
 today (run E17 of `RUN.md`). Row 4 now reads: a thing on the other side of a way that a thing keeps shut is
 neither seen nor taken; where nothing is shut, the whole place, as before. The section numbers "5.x" are those of
 doc 73's third draft; doc 72's sections 8 and 9 replace them.
+
+**After the review of 2026-12-04 (doc 72, 12).** The review's changes were typed into both scratch builds and the
+whole suite run on each: 930 of 948 on stage 4a alone and 925 on stage 4 whole, failing the very files they failed
+before. A first run with the instance number kept under the key `incarnation` failed two more, the tests of the
+switched-off pilots c154 and c155, which read that key as 0 until they bind a thing; the number now has a key of its
+own, `instance`, and both pass.

@@ -1,14 +1,14 @@
 # Stage 4 of doc 72 as code that ran: the two scratch builds
 
 **What this is.** Everything typed into the scratch copies for the runs of `RUN.md` and the tests of `SUITE.md`,
-and the six scripts. It is a rehearsal and not a build: no feature number, no tests of its own, no fence. Where it
+and the eight scripts. It is a rehearsal and not a build: no feature number, no tests of its own, no fence. Where it
 and doc 72 (sections 8 and 9) differ, that is a fault in doc 72 to report.
 
 **The map.** `apply_s4.py` makes the copy of stage 4 whole and makes every edit. It appends `features_add.py` to
 `engine/features.py`, replaces `move` in `engine/holding.py` with the one in `holding_add.py`, and writes
 `placing.py` as a new file `engine/placing.py`. It appends `magic_sense_add.py` to `engine/magic_sense.py`.
 `mk_apply_s4a.py` makes `apply_s4a.py` from it, which builds stage 4a alone and writes `placing_4a.py` as
-`engine/placing.py`. The six scripts follow.
+`engine/placing.py`. The eight scripts follow.
 
 ## `apply_s4.py`: the edits of stage 4 whole
 
@@ -108,7 +108,7 @@ edit("engine/features.py", [
     ('for k in now_of(e, ws.minutes) if F["becomes"][k].get("shows")',
      'for k, _, c in effective(ws.store, e, ws.minutes) if c is None and F["becomes"][k].get("shows")'),
     ('+ ("" if ok else f" Closed now: {why}"))\n    return out',
-     '+ ("" if ok else f" Closed now: {why}") + kept_line(ws, e))      # (stage 4) what a thing keeps here\n    return out'),
+     '+ ("" if ok else f" Closed now: {why}") + kept_line(ws, ws.acting, e))      # (stage 4) what a thing keeps here\n    return out'),
 ], append=read(os.path.join(ADD, "features_add.py")))
 
 # ---------------------------------------------------------------- loose things, and items on the ground
@@ -471,6 +471,62 @@ edit("scenes/field_actions.py", [
      '            return result + " " + " ".join(features.H["sensed"].format(what=holding.cap(x)) for x in apart)\n'
      '        return result\n'),
 ])
+# ---------------------------------------------------------------- the review of 2026-12-04 (round 12)
+edit("engine/holding.py", [
+    ('    slot: str = field(compare=False, default="")\n',
+     '    slot: str = field(compare=False, default="")\n'
+     '    at: str = field(compare=False, default="")          # (stage 4) the part a thing set down lies at, for ground and lying\n'
+     '    where: str = field(compare=False, default="")       # (stage 4) that part\'s name\n'),
+    ('        if not shared:\n            continue\n        full = bool(own) and own <= asked\n',
+     '        if not shared:\n            continue\n'
+     '        shared |= {w for w in asked if w in words(r.where)}   # (stage 4) where it lies counts, beside a word of its own\n'
+     '        full = bool(own) and own <= asked\n'),
+    ('            and (inventory.interchangeable_lots(a.thing, b.thing) or inventory.alike(a.thing, b.thing)))\n',
+     '            and (inventory.interchangeable_lots(a.thing, b.thing) or inventory.alike(a.thing, b.thing)) and a.at == b.at)\n'),
+    ('                    for e in objects.here(ws.store, player.location, ws.minutes)]\n    return out\n',
+     '                    for e in objects.here(ws.store, player.location, ws.minutes)]\n'
+     '    return [with_place(ws.store, r) for r in out]          # (stage 4) where a thing set down lies\n'),
+])
+edit("engine/objects.py", [
+    ('def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", minute: int = 0, part: str = "", owner: str = "",\n',
+     'def _instance(store) -> int:\n'
+     '    """(stage 4) The instance number every loose thing is made with: a ref can be used again once a thing is gone, this cannot."""\n'
+     '    with store.transaction():\n'
+     '        return store.next_object_incarnation()\n'
+     '\n\n'
+     'def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", minute: int = 0, part: str = "", owner: str = "",\n'),
+    ('"touched": minute, "how": made_by, "mark": mark})\n',
+     '"touched": minute, "how": made_by, "mark": mark, "instance": _instance(store)})\n'),
+])
+edit("scenes/world_prompts.py", [
+    ('habits: list[str] = (), exemplars: str = "", in_view: list[str] = ()) -> str:\n',
+     'habits: list[str] = (), exemplars: str = "", in_view: list[str] = (), parts_shut: bool = False) -> str:\n'),
+    ('        + (("THE PARTS OF THIS PLACE (real: the player can go to each; name no other part of it):\\n"',
+     '        + ((("THE PARTS OF THIS PLACE (real: the player knows of each; name no other part of it):\\n" if parts_shut else '
+     '"THE PARTS OF THIS PLACE (real: the player can go to each; name no other part of it):\\n")'),
+])
+edit("scenes/world.py", [
+    ('                                       parts=features.lines(self),                                  # (f394) the parts of this place, real\n',
+     '                                       parts=features.lines(self),                                  # (f394) the parts of this place, real\n'
+     '                                       parts_shut=features.shut_here(self.store, self.player_of(self.acting).location, self.minutes),\n'),
+])
+edit("scenes/inventory_actions.py", [
+    ('            ref = holding.bind(self, self.acting, "pick_up", intent.item, text, among=("ground", "lying"), only=seen).ref\n'
+     '        if ref is not None:\n',
+     '            b = holding.bind(self, self.acting, "pick_up", intent.item, text, among=("ground", "lying"), only=seen)\n'
+     '            ref = b.ref\n'
+     '            if ref is not None and b.also and len({r.at for r in (ref,) + tuple(b.also)}) > 1:      # (stage 4) a tie across places\n'
+     '                where = lambda r: objects.name_of(r.name) + (" at " + self.store.load_entity(r.at).name if r.at else " in the open")\n'
+     '                self.refuse("Which one: " + ", or ".join(where(r) for r in (ref,) + tuple(b.also)) + "?")\n'
+     '                return\n'
+     '        if ref is not None:\n'),
+    ('                elif t.why != "no_room":                      # the mover has said that one itself\n'
+     '                    self.refuse("You cannot get to that from here.")\n',
+     '                elif t.why != "no_room":                      # the mover has said that one itself\n'
+     '                    self.refuse("You cannot get to that from here.")\n'
+     '                elif not t.rows:                             # (stage 4) a loose good the pack cannot take: no row has said it\n'
+     '                    console.note(f"No room in your pack, so you leave {objects.name_of(ref.name)} where it lies.")\n'),
+])
 edit("engine/magic_sense.py", [], append=read(os.path.join(ADD, "magic_sense_add.py")))
 io.open(os.path.join(HERE, "s4_count.txt"), "w").write(str(DONE[0]))
 edit("scenes/world.py", [
@@ -623,13 +679,14 @@ def beyond(parts: dict, e) -> list:
 
 
 def inside(parts: dict, e) -> set:
-    """The inside of a part's way: the parts beyond it, and beyond those."""
-    seen, todo = set(), list(beyond(parts, e))
+    """The inside of a part's way: the parts beyond it, and every part reached from those by links that stay deeper than
+    the part itself, sideways at the same depth as well as down."""
+    seen, todo, floor = set(), list(beyond(parts, e)), depth(e)
     while todo:
         n = todo.pop()
         if n not in seen:
             seen.add(n)
-            todo += beyond(parts, parts[n])
+            todo += [l for l in parts[n].data.get("links", []) if l in parts and depth(parts[l]) > floor]
     return seen
 
 
@@ -640,10 +697,11 @@ def standing_face(store, e, spot: str) -> str:
 
 
 def route(store, place_id: str, minutes: int, start: str, goal: str):
-    """A walk from `start` (a part's ref, or HUB) to `goal` (a part's ref, or HUB) takes a shortest way the links give. It goes when
-    one of the shortest ways crosses no way that a thing keeps shut. It never takes a longer way round by itself: a character who is
-    stopped chooses another way. A part shut in itself stops a walk to that part and nothing else, as before stage 4: the caller
-    asks open_now of the part walked to. (ok, where they are stopped, the part whose way is shut or None)."""
+    """A walk from `start` (a part's ref, or HUB) to `goal` (a part's ref, or HUB) takes a shortest way through parts the character
+    knows. It goes when one of the shortest ways crosses no way that a thing keeps shut. It never takes a longer way round by itself.
+    A part not yet found ("unseen") is never stepped through; only the start and the goal may be one. Nothing kept shut, or no known
+    way at all, is today's walk. (ok, where they are stopped, ("way", the part) or None). (stage 4; one search each way, no list of
+    every shortest way)"""
     parts, edges = _graph(store, place_id)
     start = start if start in parts else HUB
     if goal != HUB and goal not in parts:
@@ -651,6 +709,8 @@ def route(store, place_id: str, minutes: int, start: str, goal: str):
     if start == goal:
         return True, None, None
     shut = {ref for ref, e in parts.items() if causes(e) and way_shut(store, e, minutes)}
+    if not shut:
+        return True, None, None
 
     def blocked(a, b):
         for x, y in ((a, b), (b, a)):
@@ -658,32 +718,44 @@ def route(store, place_id: str, minutes: int, start: str, goal: str):
                 return "way", parts[x]
         return None
 
-    dist, todo = {start: 0}, [start]                                      # how far each part is, by the links alone
-    while todo:
-        a = todo.pop(0)
-        for b in sorted(edges.get(a, ())):
-            if b not in dist:
-                dist[b] = dist[a] + 1
-                todo.append(b)
-    if goal not in dist:
-        return True, None, None                                           # nothing says how the parts join: as before stage 4
+    every = [False]
 
-    def ways(a):                                                          # every shortest way from a to the goal, in a fixed order
-        if a == goal:
-            yield [a]
-            return
-        for b in sorted(edges.get(a, ())):
-            if dist.get(b) == dist[a] + 1 and dist[b] <= dist[goal]:
-                for rest in ways(b):
-                    yield [a] + rest
+    def known(x):
+        return every[0] or x in (start, goal, HUB) or parts[x].state != "unseen"
 
-    first = None
-    for path in ways(start):
-        stop = next(((a, why) for a, b in zip(path, path[1:]) if (why := blocked(a, b))), None)
-        if stop is None:
-            return True, None, None
-        first = first or stop
-    return False, first[0], first[1]
+    def far(src, open_only):
+        d, todo = {src: 0}, [src]
+        while todo:
+            x = todo.pop(0)
+            for y in sorted(edges.get(x, ())):
+                if y not in d and known(y) and not (open_only and blocked(x, y)):
+                    d[y] = d[x] + 1
+                    todo.append(y)
+        return d
+
+    dist = far(start, False)
+    if goal not in dist:                                              # the parts they know give no way: every part, as before
+        every[0] = True
+        dist = far(start, False)
+        if goal not in dist:
+            return True, None, None                                   # the links give no way at all: as today
+    if far(start, True).get(goal) == dist[goal]:
+        return True, None, None                                       # an open way as short as any
+    back = far(goal, False)
+    x = start
+    while x != goal:                                                  # the first shortest way, in sorted order: where it is stopped
+        y = min(z for z in edges.get(x, ()) if known(z) and dist.get(z) == dist[x] + 1 and dist[z] + back.get(z, 10 ** 9) == dist[goal])
+        why = blocked(x, y)
+        if why:
+            return False, x, why
+        x = y
+    return True, None, None
+
+
+def shut_here(store, place_id: str, minutes: int) -> bool:
+    """(stage 4) Whether a thing keeps any way of this place shut."""
+    parts, _ = _graph(store, place_id)
+    return any(causes(e) and way_shut(store, e, minutes) for e in parts.values())
 
 
 def with_it(store, place_id: str, minutes: int, spot: str, part_ref: str, face: str) -> bool:
@@ -705,10 +777,10 @@ def with_it(store, place_id: str, minutes: int, spot: str, part_ref: str, face: 
     return True
 
 
-def kept_line(ws, e) -> str:
-    """What a thing keeps at this part, for the narrator's list of parts, in the words the acting character's side can know."""
+def kept_line(ws, actor_id: str, e) -> str:
+    """What a thing keeps at this part, for the narrator's list of parts, in the words this character's side can know."""
     from engine import holding
-    return holding.told_of(ws, ws.acting, e)
+    return holding.told_of(ws, actor_id, e)
 
 
 def blocked_line(ws, actor_id: str, blocker) -> str:
@@ -830,6 +902,19 @@ def where(ws, actor_id: str) -> dict:
     return spot_pos(ws.store, ws.player_of(actor_id))
 
 
+def with_place(store, r):
+    """(stage 4) A Ref of a thing lying at a part of its place: `at` is that part, `where` its name, which resolve counts beside
+    the thing's own words, never alone."""
+    import dataclasses
+    if r.store not in ("ground", "lying"):
+        return r
+    pos = position(store, r.store, r.place, r.id)
+    part = store.load_entity(pos[0]) if pos and pos[0] else None
+    if part is None or part.kind != "feature" or part.place != r.place or part.state == "gone":
+        return r
+    return dataclasses.replace(r, at=part.ref, where=part.name)
+
+
 def _set_position(store, credit, pos: dict) -> None:
     if credit.store == "lying":
         e = store.load_entity(credit.id)
@@ -860,13 +945,18 @@ def sustain(ws, actor_id: str, part, state: str, credit, text: str = ""):
     thing = store.load_entity(credit.id).name if credit.store == "lying" else _entry(store.load_place(credit.place), credit.id)["item"]["name"]
     n = int(part.data.get("causes_made", 0)) + 1
     op = operation.current()
+    alive = [c for c in features.causes(part) if stands(store, c, part) and not (c.get("until") and int(c["until"]) <= now)]
     cause = {"id": f"cause:{part.ref}:{n}", "holder": part.ref, "state": state, "by": [credit.store, credit.place, credit.id],
              "placed": placed, "face": face, "what": thing, "lasts": "while_supported", "until": until, "text": text,
              "perceptible": "present", "source": {"kind": "act", "operation": op.id if op else "", "actor": actor_id}}
+    if not stands(store, cause, part):
+        raise ValueError("that thing cannot keep a part in a state: it does not lie whole as it was put")
+    mine = [c for c in alive + [cause] if tuple(c["by"]) == tuple(cause["by"]) and int(c["placed"]) == int(placed)]
+    holds = 0 if any(not int(c["until"]) for c in mine) else max(int(c["until"]) for c in mine)
     part.data["causes_made"] = n
-    part.data[features.FIELD] = features.causes(part) + [cause]
+    part.data[features.FIELD] = alive + [cause]                       # (stage 4) a record that no longer stands goes when its part is written
     store.save_entity(part)
-    _set_position(store, credit, {"part": part_ref, "face": face, "placed": placed, "holds_until": until})   # it does not age while it holds
+    _set_position(store, credit, {"part": part_ref, "face": face, "placed": placed, "holds_until": holds})   # it does not age while it holds
     line = features.H["made"].format(shows=cap(spec["shows"]), part=part.name, what=cap(objects.name_of(thing)))
     row = result("changed", {"what": thing, "state": state}, of=actor_id, ref=part.ref, name=part.name, to=state,
                  held_by=list(cause["by"]), line=line, say=line)
@@ -883,7 +973,8 @@ def released(ws, actor_id: str, kind: str, place: str, tid: str, placed: int) ->
         mine = [c for c in features.causes(part) if tuple(c["by"]) == (kind, place, tid) and int(c["placed"]) == int(placed)]
         if not mine:
             continue
-        part.data[features.FIELD] = [c for c in features.causes(part) if c not in mine]
+        part.data[features.FIELD] = [c for c in features.causes(part) if c not in mine and stands(store, c, part)
+                                     and not (c.get("until") and int(c["until"]) <= now)]     # dead records go too
         store.save_entity(part)
         after = features.now_of(part, now, store)
         for c in mine:
@@ -951,9 +1042,11 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
     if not in_save(ws, actor_id):
         raise ValueError(f"the save holds no character {actor_id!r}")
     held = next((r for r in reach(ws, actor_id, (ref.store,)) if r.id == ref.id and r.place == ref.place), None)
-    want = ref.n if ref.store == "ground" and to in ("pack", "ground") else n      # the whole entry is asked for there
+    want = ref.n if ref.store == "ground" and to == "pack" else n      # a pick-up asks for the whole entry; a placing for n
     if held is None:
         return nothing(want, "gone")
+    if ref.store in ("hand", "lying") and held.thing.data.get("instance") != getattr(ref.thing, "data", {}).get("instance"):
+        return nothing(want, "gone")                                 # (stage 4) another thing under the same ref: the one chosen is gone
     player = ws.player_of(actor_id)
     c, here = player.character, player.location
     now, store, pair = ws.minutes, ws.store, (ref.store, to)
@@ -1011,16 +1104,29 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
         g = _entry(state, ref.id)
         if g is None:
             return nothing(n, "gone")
-        for k in POSITION:
-            g.pop(k, None)
-        g.update(pos)
-        g["minute"] = now
+        q = int(g["item"]["quantity"])
+        k = min(n, q)
+        if k < q:                                                      # (stage 4) n of a pile: a new lot; the rest keeps its id, place and age
+            from engine import streams
+            taken = {x["item"]["uid"] for x in state.ground}
+            uid = streams.new_id(10)
+            while uid in taken:
+                uid = streams.new_id(10)
+            g["item"]["quantity"] = q - k
+            piece = held.thing.model_copy(deep=True, update={"uid": uid, "quantity": k})
+            state.ground.append({"item": piece.model_dump(), "minute": now, **pos})
+        else:
+            for key_ in POSITION:
+                g.pop(key_, None)
+            g.update(pos)
+            g["minute"] = now
+            piece = held.thing
         store.save_place(state)
-        what = inventory.label(held.thing)
-        row = result("left", {"what": what}, of=actor_id, cause="put", item=ref.id, count=held.thing.quantity,
+        what = inventory.label(piece)
+        row = result("left", {"what": what}, of=actor_id, cause="put", item=piece.uid, count=k,
                      line=said(what=what), say=what + " lies " + (f"at {where}" if at else "here") + " now, put there by the player.")
-        q = held.thing.quantity                                        # the whole entry moves: `n` is not read
-        t = _transfer(q, q, [Debit("", "ground", here, ref.id, q)], [Credit("", "ground", here, ref.id, q)], [held.thing], "", [row])
+        t = _transfer(n, k, [Debit("", "ground", here, ref.id, k)], [Credit("", "ground", here, piece.uid, k)], [piece],
+                      "" if k == n else "short", [row])
 
     if pair == ("ground", "pack"):
         state = store.load_place(here)
@@ -1111,7 +1217,7 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
         for cr in t.credits:
             if cr.store in ("ground", "lying"):
                 _set_position(store, cr, pos)
-    if was is not None and t.debits:                                   # what was attached to the placement that is no more
+    if was is not None and t.debits and position(store, ref.store, here, ref.id) != was:    # (stage 4) the placement is no more
         t = dataclasses.replace(t, rows=t.rows + tuple(released(ws, actor_id, ref.store, here, ref.id, was[2])))
     if op is not None and t.credits:
         op.moved.append(t)
@@ -1124,11 +1230,11 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
 def apart(ws, actor_id: str) -> list[str]:
     """(stage 4) The magic things on the ground that this character senses and can neither see nor reach: they lie across a way
     that a thing keeps shut. Empty wherever nothing keeps a way shut."""
-    from engine import holding
+    from engine import holding, objects
     state = ws.player_of(actor_id)
     if state.delve or state.road:
         return []
-    return [f"the {r.name}" for r in holding.reach(ws, actor_id, ("ground",))
+    return [objects.name_of(r.name) for r in holding.reach(ws, actor_id, ("ground",))
             if carries_magic(r.thing) and not holding.in_view(ws, actor_id, r)]
 ```
 
@@ -1162,6 +1268,12 @@ def place(ws, actor_id: str, p: Placing) -> list:
     part = ws.store.load_entity(p.part)
     if part is None or part.kind != "feature":
         raise ValueError("no such part")
+    if p.keeps and p.thing.store in ("hand", "lying"):
+        e = ws.store.load_entity(p.thing.id)
+        if e is not None and e.state not in ("here", "carried"):
+            raise ValueError("a thing that is not whole keeps nothing")        # checked before anything moves
+    if p.keeps and spec.get("shuts") and not features.beyond(features._graph(ws.store, part.place)[0], part):
+        raise ValueError("nothing lies beyond that part: no way across it to shut")
     to = "ground" if p.thing.store in ("worn", "pack", "ground") else "lying"
     tr = holding.move(ws, actor_id, p.thing, to, at=p.part)
     rows = list(tr.rows)
@@ -1259,6 +1371,12 @@ def check(ws, actor_id: str, T, ch, t, line=None) -> str:
                 return "what keeps it so must be a thing"
             if not B.get(state, {}).get("held"):
                 return f"nothing set down keeps a part {state}"
+            if s.kind == "object":
+                o = ws.store.load_entity(s.ref)
+                if o is not None and o.state not in ("here", "carried"):
+                    return "a thing that is not whole keeps nothing"
+            if B[state].get("shuts") and e is not None and not features.beyond(features._graph(ws.store, e.place)[0], e):
+                return "nothing lies beyond that part: no way across it to shut"
             return _thing(ws, actor_id, s, t, line) or "ok"
         if state == "opened" and e is not None and features.way_shut(ws.store, e, ws.minutes):
             return "a thing holds it shut"
@@ -2123,6 +2241,415 @@ J.walk(J.one, "the doors")
 J.travel(J.one)
 ```
 
+## `s4a_3_beside.py`
+
+```python
+"""Stage 4a, REHEARSAL ONLY. A part named into being beside a part that lies behind barred doors, at that part's own depth
+(doc 72, 8.3 and 8.15): One bars the doors from outside; Two, in the wine cellar, names "the cold spring" there
+(features.adopt, a kind that does not lie deeper), walks to it, and tries to take the staff and to travel. Before
+`inside` followed links sideways, the spring counted as outside the doors and both went. Every bar is made by a
+placing the test supplies (placing.place). Run from the root of run/s4a."""
+import contextlib
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+shown = simlib.quiet_console()
+from engine import actor, crossings, features, holding, items, placing, pulse, targets
+from storage.playerstable import FIRST
+from ui import console
+
+told = []
+
+
+class Page(console.Channel):
+    def __init__(self):
+        self.lines = []
+
+    def write(self, text, end=""):
+        if text.strip():
+            self.lines.append(text.strip())
+
+    def emit(self, args, sep, end, flush):
+        self.write(sep.join(str(a) for a in args), end)
+
+
+PAGE = Page()
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+def bound(scene):
+    stack = contextlib.ExitStack()
+    stack.enter_context(actor.bind(scene.actor))
+    stack.enter_context(scene.store.character_rows(scene.acting))
+    return stack
+
+
+N = [0]
+
+
+class Cellar:
+    """The doors and the wine cellar, with or without a coal chute. `one_at` and `two_at` are part names, or "" for the open place."""
+    def __init__(self, chute="", one_at="", two_at=""):
+        N[0] += 1
+        self.g = simlib.campaign(f"s4a_cellar_{N[0]}", seed=7, location="trading_square")
+        ws = self.g.scene
+        ws.enter("trading_square")
+        self.here = ws.player.location
+        self.part = {}
+        with ws.operation("test", "set the scene"):
+            kind = features.kinds_here(ws.world.places[self.here])[0]
+            reg = lambda name, what, depth, links, state="known": features.register(
+                ws, self.here, name, kind, what, state, "authored", depth_=depth, links=[self.part[x].ref for x in links])
+            self.part["the doors"] = reg("the doors", "tall oak doors with two iron handles", 0, [])
+            if chute:
+                self.part["the coal chute"] = reg("the coal chute", "an iron chute down from the yard", 0, [], "unseen" if chute == "unseen" else "known")
+            self.part["the wine cellar"] = reg("the wine cellar", "a cold cellar behind the doors", 1, ["the doors"] + (["the coal chute"] if chute else []))
+            d = ws.store.load_entity(self.part["the doors"].ref)              # read again: registering the cellar wrote the doors' link
+            d.data["walls"] = {self.part["the wine cellar"].ref: {}}          # a wall beside the doors, with the cellar beyond it
+            ws.store.save_entity(d)
+            if chute == "blocked":
+                features.change(ws, ws.store.load_entity(self.part["the coal chute"].ref), "blocked")
+            ws.store.save_world_state({**pulse.empty_state(ws.minutes), **(ws.store.load_world_state() or {})})
+            c = ws.player.character
+            c.inventory.append(c.equipment.pop("main_hand"))
+            staff = items.make("quarterstaff")
+            staff.legendary_effect = "hums when a door is near"               # a magic staff
+            c.equipment["main_hand"] = staff
+            ws.player.spot = self.part[one_at].ref if one_at else ""
+            ws.store.save_player(ws.player)
+            other = ws.player.model_copy(deep=True)
+            other.character.id, other.character.name = "guest", "Lea"
+            other.spot = self.part[two_at].ref if two_at else ""
+            other.character.actives, other.party, other.character.companions = [], [], []
+            other.character.equipment, other.character.inventory = {}, []
+            ws.store.save_player(other, "guest")
+        self.staff = staff.uid
+        self.one = ws
+        self.two = self.g.session.scene(self.g.catalog, other, out=PAGE)
+        for s in (self.one, self.two):
+            s.narrate = lambda event, text="": told.append(str(event))
+
+    def play(self, scene, kind, text, fn):
+        del shown[:], told[:], PAGE.lines[:]
+        before = self.g.store.meta.minutes
+        with bound(scene), scene.operation(kind, text) as o:
+            fn()
+        who = "Two" if scene.acting == "guest" else "One"
+        me = self.g.store.load_player("guest" if scene.acting == "guest" else FIRST)
+        page = [t[:170] for t in PAGE.lines] if scene.acting == "guest" else [t[:170] for k, t in shown]
+        say(f"   [{who}] {text}")
+        say(f"        page: {page}")
+        say(f"        rows: {[r['kind'] + ('>' + r['to'] if r.get('to') else '') for r in o.rows]} | minutes passed: {self.g.store.meta.minutes - before}"
+            f" | now in: {me.location}, at {(me.spot or '(no part)').split(':')[-1]}")
+        return o
+
+    def bar(self, scene, label):
+        def fn():
+            ref = next(r for r in holding.reach(scene, scene.acting, ("worn", "pack", "ground")) if r.id == self.staff)
+            placing.place(scene, scene.acting, placing.Placing(ref, self.part["the doors"].ref, "barred", "through the handles"))
+        self.play(scene, "action:other", label, fn)
+
+    def doors(self):
+        d, m = self.g.store.load_entity(self.part["the doors"].ref), self.g.store.meta.minutes
+        e = holding._entry(self.g.store.load_place(self.here), self.staff)
+        where = f"on the ground at the doors, {e['face']} face" if e else "not on the ground"
+        return f"barred: {bool(features.way_shut(self.g.store, d, m))} | the staff: {where}"
+
+    def lists(self, scene):
+        with bound(scene):
+            door = next(t.line for t in targets.targets_for(scene, scene.acting).rows if t.ref == self.part["the doors"].ref)
+            return f"the doors' line: '{door}' | on the ground: {scene.ground_lines()}"
+
+    def travel(self, scene):
+        dest = sorted(self.one.world.neighbors(self.here))[0]
+        return self.play(scene, "action:go", f"I travel to {self.one.world.places[dest].name}.", lambda: scene.travel_route(dest, "I travel there."))
+
+    def take(self, scene):
+        return self.play(scene, "action:pick_up", "I take the quarterstaff.",
+                         lambda: scene.on_pick_up(types.SimpleNamespace(item="quarterstaff", count=1), "I take the quarterstaff."))
+
+    def walk(self, scene, part):
+        return self.play(scene, "action:move", f"I go to {part}.", lambda: scene.walk_to_part(scene.store.load_entity(self.part[part].ref)))
+
+    def typed(self, scene, text, ruling):
+        stub.act_ruling = ruling
+        return self.play(scene, "action:other", text, lambda: scene.on_other(types.SimpleNamespace(kind="other", summary=text), text))
+
+    def code(self, scene, part):
+        with bound(scene):
+            return next(t.code for t in targets.targets_for(scene, scene.acting).rows if t.ref == self.part[part].ref)
+
+
+# ================================================================ a part beside the cellar, named into being at the cellar's depth
+say("######## E. One bars the doors from outside; Two, in the cellar, names a spring beside the cellar, walks to it, and tries")
+F = Cellar(one_at="the doors", two_at="the wine cellar")
+F.bar(F.one, "[One, outside] the staff through the handles")
+with bound(F.two), F.two.operation("test", "a spring is named beside the cellar"):
+    spring = features.adopt(F.two, F.here, "the cold spring", "spring", "narrated")
+parts, edges = features._graph(F.g.store, F.here)
+doors = parts[F.part["the doors"].ref]
+say(f"    the spring: depth {features.depth(spring)} | linked to {[x.split(':')[-1] for x in spring.data.get('links', [])]}"
+    f" | inside the doors: {sorted(x.split(':')[-1] for x in features.inside(parts, doors))}")
+F.play(F.two, "action:move", "I go to the cold spring.", lambda: F.two.walk_to_part(F.two.store.load_entity(spring.ref)))
+say("    Two's lists:", F.lists(F.two))
+F.take(F.two)
+say("   ", F.doors())
+F.travel(F.two)
+```
+
+## `s4a_4_review.py`
+
+```python
+"""Stage 4a, REHEARSAL ONLY. The cases a review of doc 72 found (2026-12-04), played on the scratch build of 4a alone. Every bar is
+made by a placing the test supplies (placing.place). Run from the root of run/s4a.
+A: two plain staffs, one keeping the doors barred, one at the barrel. B: one torch of a pile of five placed to keep the doors barred.
+C: a broken pole put through the handles. D: a chute nobody has found, between the cellar and a yard. E: a loose thing chosen, gone,
+and another made under the same ref. F: a bar on a part with nothing beyond it. G: a loose good and a full pack. H: one thing
+keeping two states, attached in either order."""
+import contextlib
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+shown = simlib.quiet_console()
+from engine import actor, features, holding, inventory as inv, items, objects, placing, pulse
+from storage.playerstable import FIRST
+
+N = [0]
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+def bound(ws):
+    st = contextlib.ExitStack()
+    st.enter_context(actor.bind(ws.actor))
+    st.enter_context(ws.store.character_rows(ws.acting))
+    return st
+
+
+def place_map(parts, spot):
+    """parts: (name, depth, links, state). The character stands at `spot`."""
+    N[0] += 1
+    g = simlib.campaign(f"s4a_review_{N[0]}", seed=7, location="trading_square")
+    ws = g.scene
+    ws.enter("trading_square")
+    here = ws.player.location
+    ref = {}
+    with bound(ws), ws.operation("test", "set the scene"):
+        kind = features.kinds_here(ws.world.places[here])[0]
+        for name, d, links, state in parts:
+            ref[name] = features.register(ws, here, name, kind, name, state, "authored", depth_=d, links=[ref[x] for x in links]).ref
+        ws.store.save_world_state({**pulse.empty_state(ws.minutes), **(ws.store.load_world_state() or {})})
+    ws.player.spot = ref[spot]
+    ws.store.save_player(ws.player)
+    return ws, here, ref
+
+
+def op(ws, label, fn):
+    """One operation, as the game makes them; what reached the page and the rows. A ValueError of the engine is printed."""
+    del shown[:]
+    out = None
+    with bound(ws), ws.operation("action:other", label) as o:
+        try:
+            out = fn()
+        except ValueError as x:
+            say(f"   [{label}] refused by the engine: {x}")
+            return None
+    say(f"   [{label}] page: {[t[:150] for k, t in shown]}")
+    say(f"        rows: {[r['kind'] + ('>' + r['to'] if r.get('to') else '') for r in o.rows]}")
+    return out
+
+
+def barred(ws, ref):
+    return bool(features.way_shut(ws.store, ws.store.load_entity(ref), ws.minutes))
+
+
+def ground(ws, here):
+    return [(g["item"]["name"], g["item"]["quantity"], (g.get("part") or "").split(":")[-1] or "-") for g in ws.store.load_place(here).ground]
+
+
+def take(ws, phrase, item):
+    return lambda: ws.on_pick_up(types.SimpleNamespace(item=item, count=1), phrase)
+
+
+def bar_with(ws, R, what, part="the doors", keeps="barred"):
+    def fn():
+        r = next(x for x in holding.reach(ws, ws.acting, ("worn", "pack", "ground", "hand", "lying")) if x.id == what)
+        return placing.place(ws, ws.acting, placing.Placing(r, R[part], keeps, "through the handles"))
+    return fn
+
+
+# ================================================================ A
+say("######## A. Two plain staffs: one keeps the doors barred, one lies at the barrel")
+for first in ("the barring staff", "the barrel staff"):
+    ws, here, R = place_map([("the doors", 0, [], "known"), ("the barrel", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")], "the doors")
+
+    def setup():
+        c = ws.player.character
+        a, b = items.make("quarterstaff"), items.make("quarterstaff")
+        c.inventory.append(a)
+        ws.store.save_player(ws.player)
+
+        def at_barrel():
+            st = ws.store.load_place(here)
+            inv.leave_on_ground(st, b, ws.minutes, {"part": R["the barrel"], "face": "near"})
+            ws.store.save_place(st)
+        if first == "the barrel staff":
+            at_barrel()
+        bar_with(ws, R, a.uid)()
+        if first == "the barring staff":
+            at_barrel()
+    say(f"  -- listed first: {first}")
+    op(ws, "set up", setup)
+    say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
+    op(ws, "I take the quarterstaff at the barrel.", take(ws, "I take the quarterstaff at the barrel.", "quarterstaff at the barrel"))
+    say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
+ws, here, R = place_map([("the doors", 0, [], "known"), ("the barrel", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")], "the doors")
+op(ws, "set up again", lambda: (ws.player.character.inventory.append(items.make("quarterstaff")), ws.store.save_player(ws.player),
+                               bar_with(ws, R, ws.player.character.inventory[-1].uid)(),
+                               (lambda st: (inv.leave_on_ground(st, items.make("quarterstaff"), ws.minutes,
+                                                                {"part": R["the barrel"], "face": "near"}), ws.store.save_place(st)))(
+                                   ws.store.load_place(here))))
+op(ws, "I take the quarterstaff.", take(ws, "I take the quarterstaff.", "quarterstaff"))
+op(ws, "I take the cup at the barrel.", take(ws, "I take the cup at the barrel.", "cup at the barrel"))
+say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
+
+# ================================================================ B
+say("######## B. One torch of a pile of five on the ground is placed to keep the doors barred")
+ws, here, R = place_map([("the doors", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")], "the doors")
+
+
+def pile():
+    t = inv.make_good("torch")
+    t.quantity = 5
+    st = ws.store.load_place(here)
+    inv.leave_on_ground(st, t, ws.minutes)
+    ws.store.save_place(st)
+    return t.uid
+
+
+uid = op(ws, "a pile of five torches, in the open", pile)
+pile_before = next(g for g in ws.store.load_place(here).ground if g["item"]["uid"] == uid)
+op(ws, "one torch through the handles", bar_with(ws, R, uid))
+pile_after = next(g for g in ws.store.load_place(here).ground if g["item"]["uid"] == uid)
+say("    the four: the same id:", pile_after["item"]["uid"] == uid, "| the same minute:", pile_after["minute"] == pile_before["minute"],
+    "| at a part:", bool(pile_after.get("part")))
+say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
+op(ws, "I take the torches.", take(ws, "I take the torches.", "torches"))
+op(ws, "I take the torch at the doors.", take(ws, "I take the torch at the doors.", "torch at the doors"))
+say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
+
+# ================================================================ C
+say("######## C. A broken pole is put through the handles")
+ws, here, R = place_map([("the doors", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")], "the doors")
+
+
+def broken_pole():
+    e = objects.make(ws.store, here, "a boat pole", "long, iron shod", minute=ws.minutes)
+    objects.change(ws.store, e, "broken", ws.minutes, "an act")
+    return e.ref
+
+
+pole = op(ws, "a broken pole lies here", broken_pole)
+op(ws, "the broken pole through the handles", bar_with(ws, R, pole))
+op(ws, "the broken pole leaned at the doors", bar_with(ws, R, pole, keeps=""))
+say("    barred:", barred(ws, R["the doors"]), "| the pole:", ws.store.load_entity(pole).state,
+    "| at:", (ws.store.load_entity(pole).data.get("part") or "").split(":")[-1])
+op(ws, "the pole mended where it lies", lambda: objects.change(ws.store, ws.store.load_entity(pole), "here", ws.minutes, "an act",
+                                                               effect="mended"))
+say("    barred:", barred(ws, R["the doors"]))
+
+# ================================================================ D
+say("######## D. A chute nobody has found joins the cellar to a yard; the doors are barred from outside")
+ws, here, R = place_map([("the doors", 0, [], "known"), ("the yard", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known"),
+                         ("the coal chute", 1, ["the wine cellar", "the yard"], "unseen")], "the doors")
+staff = items.make("quarterstaff")
+op(ws, "the staff through the handles, from outside",
+   lambda: (ws.player.character.inventory.append(staff), ws.store.save_player(ws.player), bar_with(ws, R, staff.uid)()))
+ws.player.spot = R["the wine cellar"]
+ws.store.save_player(ws.player)
+op(ws, "I go to the yard.", lambda: ws.walk_to_part(ws.store.load_entity(R["the yard"])))
+say("    now at:", (ws.store.load_player(FIRST).spot or "").split(":")[-1])
+dest = sorted(ws.world.neighbors(here))[0]
+op(ws, "I travel on.", lambda: ws.travel_route(dest, "I travel on."))
+say("    now in:", ws.store.load_player(FIRST).location)
+op(ws, "(the chute is found) I go to the yard.",
+   lambda: ((lambda e: (setattr(e, "state", "known"), ws.store.save_entity(e)))(ws.store.load_entity(R["the coal chute"])),
+            ws.walk_to_part(ws.store.load_entity(R["the yard"]))))
+say("    now at:", (ws.store.load_player(FIRST).spot or "").split(":")[-1])
+
+# ================================================================ E
+say("######## E. A loose pole is chosen; it is gone, and another is made under the same ref; the choice is then carried out")
+ws, here, R = place_map([("the doors", 0, [], "known")], "the doors")
+first = op(ws, "a boat pole lies here", lambda: objects.make(ws.store, here, "a boat pole", "long, iron shod", minute=ws.minutes))
+chosen = next(x for x in holding.reach(ws, ws.acting, ("lying",)) if x.id == first.ref)
+
+
+def swap():
+    objects.change(ws.store, ws.store.load_entity(first.ref), "gone", ws.minutes, "faded")
+    return objects.make(ws.store, here, "a boat pole", "long, iron shod", minute=ws.minutes)
+
+
+second = op(ws, "the pole is gone; another is made", swap)
+say("    the same ref:", second.ref == first.ref, "| instance numbers:", first.data.get("instance"), second.data.get("instance"))
+t = op(ws, "the earlier choice is carried out", lambda: holding.move(ws, ws.acting, chosen, "hand"))
+say("    the transfer:", t.status, t.why, "| the new pole:", ws.store.load_entity(second.ref).state)
+
+# ================================================================ F
+say("######## F. A bar on doors with nothing beyond them")
+ws, here, R = place_map([("the doors", 0, [], "known"), ("the office", 0, ["the doors"], "known")], "the doors")
+staff = items.make("quarterstaff")
+op(ws, "the staff through the handles",
+   lambda: (ws.player.character.inventory.append(staff), ws.store.save_player(ws.player), bar_with(ws, R, staff.uid)()))
+say("    barred:", barred(ws, R["the doors"]), "| ground:", ground(ws, here))
+
+# ================================================================ G
+say("######## G. A loose torch and a full pack")
+ws, here, R = place_map([("the doors", 0, [], "known")], "the doors")
+
+
+def full():
+    objects.make(ws.store, here, "a torch", "pitch-soaked", minute=ws.minutes)
+    c = ws.player.character
+    c.inventory = []
+    while len(c.inventory) < ws.pack_slots():
+        c.inventory.append(items.make("dagger"))
+    ws.store.save_player(ws.player)
+
+
+op(ws, "a loose torch; the pack full", full)
+op(ws, "I take the torch.", take(ws, "I take the torch.", "torch"))
+say("    loose things here:", [(e.name, e.state) for e in objects.here(ws.store, here, ws.minutes)])
+
+# ================================================================ H
+say("######## H. One staff keeps the doors barred (no end) and lit (eight hours), attached in either order")
+for order in (("barred", "lit"), ("lit", "barred")):
+    ws, here, R = place_map([("the doors", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")], "the doors")
+    staff = items.make("quarterstaff")
+
+    def two():
+        ws.player.character.inventory.append(staff)
+        ws.store.save_player(ws.player)
+        r = next(x for x in holding.reach(ws, ws.acting, ("pack",)) if x.id == staff.uid)
+        tr = holding.move(ws, ws.acting, r, "ground", at=R["the doors"])
+        for s in order:
+            holding.sustain(ws, ws.acting, ws.store.load_entity(R["the doors"]), s, tr.credits[0])
+        return tr.credits[0]
+    credit = op(ws, f"{order[0]}, then {order[1]}", two)
+    pos = holding._entry(ws.store.load_place(here), credit.id)
+    say("    holds_until:", pos.get("holds_until"), "| ten days on it keeps (does not age):", objects.keeps(pos, ws.minutes + 14400))
+```
+
 ## `s4_1_walkthrough.py`
 
 ```python
@@ -2567,7 +3094,7 @@ def say(*a):
 
 class W:
     """A fresh campaign: doors with a cellar behind them and an old tunnel, the first character with a quarterstaff worn."""
-    def __init__(self, title, worn=True):
+    def __init__(self, title, worn=True, far_end=False):
         N[0] += 1
         say(f"\n######## E{N[0]}. {title}")
         self.g = simlib.campaign(f"s4_edges_{N[0]}", seed=7, location="trading_square")
@@ -2582,6 +3109,9 @@ class W:
             self.cellar = features.register(ws, self.here, "the wine cellar", kind, "a cold cellar behind the doors", "known", "authored",
                                             depth_=1, links=[self.doors.ref])
             self.tunnel = features.register(ws, self.here, "the old tunnel", kind, "a low tunnel behind the stalls", "known", "authored", depth_=0)
+            if far_end:                                    # (round 12) a way through the tunnel to shut: a bar needs a far side
+                features.register(ws, self.here, "the far end", kind, "where the old tunnel comes out", "known", "authored", depth_=1,
+                                  links=[self.tunnel.ref])
             self.store.save_world_state({**pulse.empty_state(ws.minutes), **(self.store.load_world_state() or {})})
             c = ws.player.character
             c.inventory.append(c.equipment.pop("main_hand"))
@@ -2737,7 +3267,8 @@ w.take("quarterstaff")
 say("   the staff:", w.staff_at(), "| the doors:", w.part())
 
 # ---------------------------------------------------------------- E10: age and the cap
-w = W("age and the cap: the staff bars the doors for five days; a pole bars the tunnel for forty, and ten more things are left there")
+w = W("age and the cap: the staff bars the doors for five days; a pole bars the tunnel for forty, and ten more things are left there",
+      far_end=True)
 with w.ws.operation("test", "a pole"):
     pole = objects.make(w.store, w.here, "a boat pole", "long, iron shod", minute=w.ws.minutes)
 w.slide()

@@ -4,7 +4,8 @@
 is in force, what waits on the owner, and which documents to open for the task in hand. The detail lives in the
 documents it points to.
 
-**True as of 2026-12-03.** Written by Claude at the owner's request. On this branch `CLAUDE.md` and `AGENTS.md` name it
+**True as of 2026-12-03, with the rows that changed on 2026-12-04 brought up to date** (sections 2 and 3.3, and the
+rows of docs 44, 62, 62a, 71 and 72). Written by Claude at the owner's request. On this branch `CLAUDE.md` and `AGENTS.md` name it
 as the first thing to read, at the owner's word of 2026-12-03 (section 7). The working line does not have it yet.
 
 **If this page and another document disagree about what is current, stop and ask the owner.** Do not pick one.
@@ -27,9 +28,9 @@ as the first thing to read, at the owner's word of 2026-12-03 (section 7). The w
 | Tree | What it is | Who builds there |
 |---|---|---|
 | `play/faults` | **The working line.** About 94,000 lines of Python outside the tools. Features up to f867 are committed. | Claude sessions, features numbered fNNN |
-| `codex/trial-62` | The working line as it was on 2026-11-27, plus Codex's sandbox (c100 to c209), plus trial 62 (c210), plus design documents 49 to 70 except 62 and 62a. About 38,000 lines more than the working line; some 17,800 of them can be reached only through switches that ship off. **Not approved for merging.** | Codex, features numbered cNNN; Claude sessions writing documents |
+| `codex/trial-62` | The working line as it was on 2026-11-27, plus Codex's sandbox (c100 to c209), plus trial 62 (c210), plus design documents 49 to 73, plus f871 (2026-12-04), which mended five failures of upkeep in its suite and brought docs 44, 62 and 62a into the branch. Its whole suite passes, 948 of 948. Pushed at the owner's word on 2026-12-04. About 38,000 lines more than the working line; some 17,800 of them can be reached only through switches that ship off. **Not approved for merging.** | Codex, features numbered cNNN; Claude sessions writing documents |
 | `main` | Stale: 126 commits behind the working line, with 8 of its own. It is not the base of anything. | Nobody |
-| The main checkout, uncommitted | Work in progress on `play/faults` (f868 among it), and eight design documents that are in no branch (marked M in section 5). | |
+| The main checkout, uncommitted | Work in progress on `play/faults` (f868 among it), and design documents that are in no branch (marked M in section 5). | |
 
 **Codex branches are a sandbox** `[owner, 2026-11-30; recorded in doc 64]`: nothing on a `codex/*` branch is part of
 the game until the owner approves merging it. The engine's rewrite stands on this branch, `codex/trial-62`: the
@@ -70,11 +71,11 @@ decision 7).
 
 | What | Where |
 |---|---|
-| Ten decisions on the engine, gathered from docs 70 and 71: whether 45 Codex features that run for every player are accepted (the tree); what an improvised act may do to the world by itself (c181); switches; moving the handlers; and more. One list, each with what a player would see either way | Doc 72, section 11.3 |
+| The open decisions on the engine, one list, each with what a player would see either way: whether building may start (D1), the rulings each build waits on, which of the 45 Codex features that run for every player are struck, switches, and more. Nineteen are already ruled (its 11.1) | Doc 72, section 11.3 |
 | Nine, eleven and eight questions on the proposals they belong to. Most lose their subject if doc 70 is taken. | Docs 67 (section 18), 68 (section 9), 69 (section 10) |
 | Combat on the one ruling: written, not yet read by the owner | Doc 43 |
 | Play first: a draft with questions | Doc 35 (main checkout only) |
-| Phone play: "none of this will be built until later" `[owner, 2026-11-24]` | Doc 44 (main checkout only) |
+| Phone play: "none of this will be built until later" `[owner, 2026-11-24]` | Doc 44 |
 
 ## 4. What to read for which task
 
@@ -157,7 +158,7 @@ no branch.
 | 42 | The playable hour | **in force** | Approved 2026-11-23; scope frozen | W |
 | 42 gate | Report on doc 42's phase 1 gate | report | Written 2026-11-24 | M |
 | 43 | Combat on the one ruling | proposal | Not yet read by the owner | W |
-| 44 | Phone play from a paired browser | proposal | Planning only; "until later" | M |
+| 44 | Phone play from a paired browser | proposal | Planning only; "until later" | T |
 | 44a | Handing a character between PC and phone | part built | Says "built through c140" | T |
 | 45 | Multiplayer revised | **in force** | Its eight rules bind every feature; its staged work is unbuilt | W |
 | 46 | What six blind plays found | report | The rows the owner approved are doc 42's H rows | W |
@@ -177,7 +178,7 @@ no branch.
 | 59 | Deeds and earned rewards | part built | c175 to c193 in part | T |
 | 60 | Shared consequences in play | part built | c198 and c199 have tests; off; doc 64 calls the build status unconfirmed. A review of it is `60_shared_consequences_review.md` | T |
 | 61 | Action contract build plan | part built | c208, c209, off. Failed live, 0 of 109 (doc 64); the document was not updated | T |
-| 62, 62a | Conditions and triggers: a bounded trial, and its brief for Codex | proposal | Revised 2026-12-01. Trial 62 (c210) was built from it | M |
+| 62, 62a | Conditions and triggers: a bounded trial, and its brief for Codex | proposal | Revised 2026-12-01. Trial 62 (c210) was built from it | T |
 | 63 | Lines of several actions | **in force** | A requirement; nothing is built from it | T |
 | 64 | Handoff: where the rewrite stands | report | 2026-12-02 | T |
 | 65 | Research on infrastructure for holds | report | Its recommendation moved into doc 67 | T |
@@ -187,8 +188,8 @@ no branch.
 | 68 | Step 1: things held one way | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 69 | Step 2: the result first | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 70 | The engine we have against the engine we want | proposal | The map of what exists; its plan is carried into doc 72 | T |
-| 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree. The owner chose the trial branch on 2026-12-03, on condition of a run of its whole suite on a scratch copy. That run passed 941 of 948 test files, with each of the seven failures explained (`72_engine_plan/SUITE.md`), and the owner then said the tree is final. Five of those failures stand on the branch itself and are not yet mended. Which of its 45 features are struck is still open. Its questions are gathered in doc 72 | T |
-| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | **The one document a builder is handed.** Third draft, 2026-12-03. It holds builds B1 to B5 with every amendment applied (its section 4), the fences and the tool (5), stage 0 (6), the order of work (7), stage 4a as run in a scratch copy (8), the interface to stage 4b (9), and one list of what waits on the owner, each with what a player would see either way (11.3). Its section 0 says where to start and what is ready. Fifteen decisions of the owner's are recorded in its 11.1. Not approved | T |
+| 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree. The owner chose the trial branch on 2026-12-03, on condition of a run of its whole suite on a scratch copy. That run passed 941 of 948 test files, with each of the seven failures explained (`72_engine_plan/SUITE.md`), and the owner then said the tree is final. Five of those failures stood on the branch itself; f871 mended them on 2026-12-04, and the whole suite then passed on the branch, 948 of 948. Which of its 45 features are struck is still open. Its questions are gathered in doc 72 | T |
+| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | **The one document a builder is handed.** Third draft, 2026-12-03, with the owner's rulings of 2026-12-04 (its 8.15) and the corrections of a blind evaluation and a review of that day. It holds builds B1 to B5 with every amendment applied (its section 4), the fences and the tool (5), stage 0 (6), the order of work (7), stage 4a as run in a scratch copy (8), the interface to stage 4b (9), and one list of what waits on the owner, each with what a player would see either way (11.3). Its section 0 says where to start and what is ready. Nineteen decisions of the owner's are recorded in its 11.1. Not approved | T |
 | 72a | Build B1: one way to reduce a word, one list, one resolver | proposal | The first build of doc 72, cut out and frozen. Checked to the owner's bar on 2026-12-03: four fact checks, then a fresh reader with no must-fix. Eighteen numbered amendments stand in its `CHECKS.md`; the owner confirmed one of them on 2026-12-03 (A21: a reference carries its owner and its place). Its pseudocode was run in a scratch copy the same day, and each block ran as written on the cases played (doc 72b's `RUN.md`). Not approved: it waits on the owner. Its facts are a script's output. **Evidence now:** doc 72, section 4.2, holds B1 with the amendments applied, and governs | T |
 | 72b | Builds B2 to B5, amended: what passes between them | proposal | The amendment a builder review of 2026-12-03 asked for. It replaces doc 72's sections 3.3 to 3.6. Checked to the owner's bar on 2026-12-03: for each of the four builds a fact check with no false statement, then a blind reader with no must-fix. Every verdict was "buildable with small fixes"; fifty-two numbered amendments stand in its `CHECKS.md`, twelve of them from a second builder review that found eight faults the checks had passed. Its pseudocode was then run in a scratch copy against the game's real functions (`RUN.md` in its folder): each block the scripts played ran as written, two differences in `drop` were found that it had not named, and twenty-four of the project's own tests that it makes claims about were run on the scratch build, where the claims held but for one sentence. Frozen. Not approved: it waits on the owner. **Evidence now:** doc 72, sections 4.3 to 4.6, hold B2 to B5 with the amendments applied, and govern | T |
 | 72c | The build sheet for B1 to B5 | proposal | One current hand-off for a builder, asked for by the second builder review: the records and functions as they stand with every amendment in, what each pair of stores promises, what each build must do, the owner's decisions made and open, and three turns written out. It adds no decision. **Replaced** by doc 72, section 4 | T |

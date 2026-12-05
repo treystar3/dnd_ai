@@ -38,3 +38,7 @@ one error, and each is traced below.
 
 **The condition.** Each of the seven failures is explained above. The owner read them on 2026-12-03 and said:
 "Yes, tree is final". The five that stand on the branch itself are still to be mended before it is pushed.
+
+**Since.** On 2026-12-04 the owner said "Yes, mend them". f871 (commit `f6fc7b7`) mended all five on the
+branch itself, and the whole suite then passed there, 948 of 948 `[measured]`. At the owner's "Yes, push it"
+the branch was pushed; it is not merged (doc 72, 0.1 and 11.1, item 19).
