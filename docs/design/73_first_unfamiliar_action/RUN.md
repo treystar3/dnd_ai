@@ -4,7 +4,8 @@
 design, and their whole output. Doc 72 governs; this file is what its `[run]` marks point to. It was first written
 for doc 73's drafts and is written again here for the fourth round of the rehearsal and for the run of stage 4a
 alone, and once more on 2026-12-04 for the owner's three rulings of that day (doc 72, 8.15) and for a part named
-beside one that lies behind a bar (8.3), and once more for the faults a review of that day found (doc 72, 12).
+beside one that lies behind a bar (8.3), once more for the faults a review of that day found, and for those
+a review handoff found after it (doc 72, 12).
 
 **Why.** The first draft of the stage 4 design went to a reviewer with pseudocode nobody had run, and the review
 found faults a run would have shown at once. Since then the design is typed out and played before it is written
@@ -14,17 +15,17 @@ down.
 of B1 to B5 (the one `72b_b2_to_b5_amended/RUN.md` describes: the trial branch's code with builds B1 to B5 typed
 in). No game code differs between that commit and the branch as it stands: only documents changed.
 
-- **Stage 4 whole** (`apply_s4.py`): 77 exact replacements and one more that matches twice, the mover written again, and three
-  blocks of new source (231, 389 and 133 lines), with one function more for `engine/magic_sense.py`.
+- **Stage 4 whole** (`apply_s4.py`): 86 exact replacements and one more that matches twice, the mover written again, and three
+  blocks of new source (231, 421 and 136 lines), with one function more for `engine/magic_sense.py`.
   The act's own path is let through to the placing here, so that a ruling given by the stand-in is carried out.
-- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 58 and one. It leaves out
+- **Stage 4a alone** (`apply_s4a.py`, made from the first by `mk_apply_s4a.py`): 67 and one. It leaves out
   everything that changes a request to a model or lets a ruling reach the placing: the contract's field, the
   grammar, the kind `item`, gear in the act's list, the act's checks and its applying. Its `engine/placing.py` is
-  `placing_4a.py` (45 lines): `Placing` and `place`, with no caller in play.
+  `placing_4a.py` (47 lines): `Placing` and `place`, with no caller in play.
 
 `RUN_CODE.md` has all of it.
 
-**How.** Eight scripts, run from the root of a copy with the test library's stand-in model. No model, no card, no
+**How.** Nine scripts, run from the root of a copy with the test library's stand-in model. No model, no card, no
 game. Nothing ran in the worktree or the main folder. The project's own tests were run separately, on copies of
 the same builds: `SUITE.md`.
 
@@ -40,6 +41,7 @@ the same builds: `SUITE.md`.
 | `s4a_2_cellar.py` | Stage 4a alone | One cellar carried through the owner's three rulings of 2026-12-04, in ten cases. Detect Magic across the bar; a chalk door crossed each way; travel from behind the bar, by a road that forks and by a search for somewhere new; the same with a coal chute known, not known, and blocked; a full pack; a character with neither ability shut in from the other side; travel with nothing kept shut | Doc 72, 8.15 |
 | `s4a_3_beside.py` | Stage 4a alone | One bars the doors from outside. Two, in the cellar, names a spring there at the cellar's own depth, walks to it, and tries to take the staff and to travel | Doc 72, 8.3 and 8.13 |
 | `s4a_4_review.py` | Stage 4a alone | The cases a review found, A to H: two staffs and the one at the barrel; one torch of a pile; a broken pole; a chute nobody has found; a loose thing made again under the same ref; doors with nothing beyond; a loose good and a full pack; one thing keeping two states | Doc 72, 4.4, 8.3, 8.5, 8.7, 8.8 and 8.13 |
+| `s4a_5_handoff.py` | Stage 4a alone, with B1 to B5 in it | The cases a review handoff named: a whole line that names no thing (R1); two piles from one box lot (R2); a brace and a spare at the same doors, a brace and a staff at the barrel, and two free staffs at two parts (R3, R3b); salt, a lantern and a staff put to keep a tunnel lit (R5); a line of two steps with its passage lost (R8) | Doc 72, 4.3, 8.5, 8.7, 8.8, 8.13 and D9 |
 
 In the three earlier scripts, any read of a part with causes that passes no store is recorded. There was none.
 
@@ -114,7 +116,20 @@ In the three earlier scripts, any read of a part with causes that passes no stor
    player can go to each while a way is kept shut. The other scripts' output changed only in that header and in
    placing numbers, which now share their counter with the instance numbers. The edge cases' tunnel was given a
    far end, so that its bar is still one the rules allow (`s4_2`, E10).
-16. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
+16. **A review handoff of 2026-12-04** named more cases, each played (`s4a_5`). Two piles taken from one box lot
+   into a full pack lay under one id (R2): `to_pack` now gives what did not fit a fresh id when its own already
+   lies on that ground. A brace and a spare at the same doors were one lot, so the first listed was taken (R3): a
+   thing that holds something is now never one lot with another and ranks after one that holds nothing, so "the
+   quarterstaff" takes the spare, and the brace is taken when the phrase says more of it ("from the handles", the
+   ruling's own words); two things that hold nothing at different parts are asked about. Salt could keep a tunnel
+   lit (R5): each kept state now names a list of features.yaml's own block `keepers`, and the review's case B was
+   changed from a torch barring the doors to a torch lighting a tunnel, a torch being no brace. A first try put
+   the brace among the tags of objects.yaml; a re-check showed that the act reads those tags, so it would have
+   changed acts in play, and the lists moved. "I set down the lamp" drops raw griffon down (R1); a rule closing
+   that cost ordinary lines, so it is put to the owner with D9. The stop line is told from where the walker stands
+   (not played). A line of two steps with its passage lost was predicted to say nothing came of it (R8); played,
+   it does not. The other seven scripts' output did not change by a line.
+17. **Earlier rounds:** a line said twice (the act's note now leaves out what a receipt has said); a row with no
    owner (the row for a stopped walk names the walker); the second character's steps not entered as the game
    enters them (a fault of the script).
 
@@ -731,23 +746,23 @@ calls of placing.place outside engine/placing.py, in the game's own folders: []
     ground: [('ash quarterstaff', 1, 'doors')] | barred: True
    [set up again] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
         rows: ['left', 'changed>barred']
-   [I take the quarterstaff.] page: ['Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?']
-        rows: ['refused']
-   [I take the cup at the barrel.] page: ['[scene 3]']
+   [I take the quarterstaff.] page: ['Now in the pack: ash quarterstaff.', '[scene 3]']
+        rows: ['gained']
+   [I take the cup at the barrel.] page: ['[scene 4]']
         rows: []
-    ground: [('ash quarterstaff', 1, 'doors'), ('ash quarterstaff', 1, 'barrel')] | barred: True
-######## B. One torch of a pile of five on the ground is placed to keep the doors barred
-   [a pile of five torches, in the open] page: []
-        rows: []
-   [one torch through the handles] page: ['Now at the doors: torch.', 'Barred: the doors. The torch keeps it so.']
-        rows: ['left', 'changed>barred']
+    ground: [('ash quarterstaff', 1, 'doors')] | barred: True
+######## B. One torch of a pile of five on the ground is placed to keep a dark tunnel lit
+   [the tunnel dark; a pile of five torches, in the open] page: []
+        rows: ['changed>dark']
+   [one torch hung to light the tunnel] page: ['Now at the old tunnel: torch.', 'Lit: the old tunnel. The torch keeps it so.']
+        rows: ['left', 'changed>lit']
     the four: the same id: True | the same minute: True | at a part: False
-    ground: [('torch', 4, '-'), ('torch', 1, 'doors')] | barred: True
-   [I take the torches.] page: ['Which one: the torch at the doors, or the torch in the open?']
-        rows: ['refused']
-   [I take the torch at the doors.] page: ['Now in the pack: torch.', 'No longer barred: the doors.', '[scene 4]']
+    ground: [('torch', 4, '-'), ('torch', 1, 'old_tunnel')] | the tunnel: {'lit': 1080}
+   [I take the torches.] page: ['Now in the pack: torch x4.', '[scene 5]']
+        rows: ['gained']
+   [I take the torch at the old tunnel.] page: ['Now in the pack: torch.', 'No longer lit: the old tunnel. Dark again: the old tunnel.', '[scene 6]']
         rows: ['gained', 'changed>freed']
-    ground: [('torch', 4, '-')] | barred: False
+    ground: [] | the tunnel: {'dark': 0}
 ######## C. A broken pole is put through the handles
    [a broken pole lies here] page: []
         rows: []
@@ -795,6 +810,102 @@ calls of placing.place outside engine/placing.py, in the game's own folders: []
    [lit, then barred] page: ['Left at the doors: ash quarterstaff.', 'Lit: the doors. The ash quarterstaff keeps it so.', 'Barred: the doors. The ash quarterstaff keeps it so.']
         rows: ['left', 'changed>lit', 'changed>barred']
     holds_until: 0 | ten days on it keeps (does not age): True
+```
+
+## Output of `s4a_5_handoff.py` (stage 4a alone)
+
+```text
+######## R1. "I set down the lamp.", the reader naming no thing; raw griffon down in the pack
+   [raw griffon down in the pack] page: []
+        rows: []
+   [I set down the lamp.] page: ['Left here: raw griffon down. Items left behind vanish after 3 days.', '[scene 1]']
+        rows: ['left']
+   [I set down the raw griffon down.] page: ["You aren't carrying that."]
+        rows: ['refused']
+    in the pack: [] | on the ground: ['raw griffon down']
+######## R2. One torch, then two, taken from one box lot into a full pack
+   [five torches in the box; the pack full] page: []
+        rows: []
+   [I take 1 from the item box.] page: ['No room in your pack, so you leave torch on the ground here.', 'Took from the item box: torch.']
+        rows: ['left']
+   [I take 2 from the item box.] page: ['No room in your pack, so you leave torch x2 on the ground here.', 'Took from the item box: torch x2.']
+        rows: ['left']
+    ground: [(1, True), (2, False)] | piles sharing an id: 0
+######## R3. A brace through the handles and a spare leaning at the same face of the same doors; each phrase on a fresh map
+  -- listed first: the brace
+   [the brace and the spare] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.', 'Left at the doors: ash quarterstaff.']
+        rows: ['left', 'changed>barred', 'left']
+   [I take the quarterstaff.] page: ['Now in the pack: ash quarterstaff.', '[scene 2]']
+        rows: ['gained']
+    left lying: ['brace'] | barred: True
+  -- listed first: the brace
+   [the brace and the spare] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.', 'Left at the doors: ash quarterstaff.']
+        rows: ['left', 'changed>barred', 'left']
+   [I take the quarterstaff from the handles.] page: ['Now in the pack: ash quarterstaff.', 'No longer barred: the doors.', '[scene 3]']
+        rows: ['gained', 'changed>freed']
+    left lying: ['spare'] | barred: False
+  -- listed first: the spare
+   [the brace and the spare] page: ['Left at the doors: ash quarterstaff.', 'Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'left', 'changed>barred']
+   [I take the quarterstaff.] page: ['Now in the pack: ash quarterstaff.', '[scene 4]']
+        rows: ['gained']
+    left lying: ['brace'] | barred: True
+  -- listed first: the spare
+   [the brace and the spare] page: ['Left at the doors: ash quarterstaff.', 'Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'left', 'changed>barred']
+   [I take the quarterstaff from the handles.] page: ['Now in the pack: ash quarterstaff.', 'No longer barred: the doors.', '[scene 5]']
+        rows: ['gained', 'changed>freed']
+    left lying: ['spare'] | barred: False
+######## R3b. A staff barring the doors and a staff at the barrel, in either order; the cup at the barrel, then the quarterstaff
+  -- listed first: the barring staff
+   [the two staffs] page: ['Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.', 'Left at the barrel: ash quarterstaff.']
+        rows: ['left', 'changed>barred', 'left']
+   [I take the cup at the barrel.] page: ['[scene 6]']
+        rows: []
+    left lying: ['the barring staff', 'the barrel staff'] | barred: True
+   [I take the quarterstaff.] page: ['Now in the pack: ash quarterstaff.', '[scene 7]']
+        rows: ['gained']
+    left lying: ['the barring staff'] | barred: True
+  -- listed first: the barrel staff
+   [the two staffs] page: ['Left at the barrel: ash quarterstaff.', 'Left at the doors: ash quarterstaff.', 'Barred: the doors. The ash quarterstaff keeps it so.']
+        rows: ['left', 'left', 'changed>barred']
+   [I take the cup at the barrel.] page: ['[scene 8]']
+        rows: []
+    left lying: ['the barrel staff', 'the barring staff'] | barred: True
+   [I take the quarterstaff.] page: ['Now in the pack: ash quarterstaff.', '[scene 9]']
+        rows: ['gained']
+    left lying: ['the barring staff'] | barred: True
+  -- two staffs that hold nothing, one leaning at the doors and one at the barrel (D44's question)
+   [one leaned at the doors, one at the barrel] page: ['Left at the doors: ash quarterstaff.', 'Left at the barrel: ash quarterstaff.']
+        rows: ['left', 'left']
+   [I take the quarterstaff.] page: ['Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?']
+        rows: ['refused']
+   [I take the quarterstaff at the barrel.] page: ['Now in the pack: ash quarterstaff.', '[scene 10]']
+        rows: ['gained']
+    left lying: ['the one at the doors']
+######## R5. Salt, a lantern and a staff, each put to keep a dark tunnel lit
+   [the tunnel dark; the salt at hand] page: []
+        rows: ['changed>dark']
+   [the salt put to keep the tunnel lit] refused by the engine: salt is not a thing that can keep a part lit
+    the tunnel: {'dark': 0}
+   [the tunnel dark; the lantern at hand] page: []
+        rows: ['changed>dark']
+   [the lantern put to keep the tunnel lit] page: ['Now at the old tunnel: the lantern.', 'Lit: the old tunnel. The lantern keeps it so.']
+        rows: ['left', 'changed>lit']
+    the tunnel: {'lit': 1080}
+   [the tunnel dark; the staff at hand] page: []
+        rows: ['changed>dark']
+   [the staff put to keep the tunnel lit] refused by the engine: ash quarterstaff is not a thing that can keep a part lit
+    the tunnel: {'dark': 0}
+######## R8. "I pick up the silverleaf, then drop the brooch", the passage lost
+   [silverleaf lies at the doors] page: []
+        rows: []
+   passage written: page ['Now in the pack: silverleaf.', '[scene 11]', "You aren't carrying that.", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from "]
+    in the pack: ['silverleaf']
+   [silverleaf lies at the doors] page: []
+        rows: []
+   passage lost: page ['Now in the pack: silverleaf.', "You aren't carrying that.", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from "]
+    in the pack: ['silverleaf']
 ```
 
 ## Output of `s4_1_walkthrough.py`

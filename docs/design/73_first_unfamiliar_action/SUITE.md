@@ -155,3 +155,8 @@ whole suite run on each: 930 of 948 on stage 4a alone and 925 on stage 4 whole, 
 before. A first run with the instance number kept under the key `incarnation` failed two more, the tests of the
 switched-off pilots c154 and c155, which read that key as 0 until they bind a thing; the number now has a key of its
 own, `instance`, and both pass.
+
+**After a review handoff of 2026-12-04 (doc 72, 12).** Its corrections were typed into both scratch builds and
+the whole suite run on each: 930 of 948 on stage 4a alone and 925 on stage 4 whole, the same files as before. A
+run of their first form, since reworked, failed `nights_529` once on stage 4 whole, on a port already in use; it
+passed alone, all 18 of its checks.

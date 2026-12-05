@@ -83,7 +83,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | **B5** `drop` and `discard` moved | 4.6 | Ready. Run on forty scenarios beside today's code; read blind as doc 72b | D1, D11 to D14 |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Ready. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
-| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind six times, the last two on 2026-12-04. Five of the six reads found a fault of design, each since mended and run; the sixth found faults in the text only, since corrected and checked on their own lines. A review the same day found eight more faults, four of them in what 4a's engine does: each was typed into the scratch copy, run and mended (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24, D42 to D44. D16 is left open by the owner and holds nothing |
+| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind six times, the last two on 2026-12-04. Five of the six reads found a fault of design, each since mended and run; the sixth found faults in the text only, since corrected and checked on their own lines. A review the same day found eight more faults, four of them in what 4a's engine does, and a review handoff after it more: each was played on the scratch copy, then mended or put to the owner (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24, D42 to D44, D46. D16 is left open by the owner and holds nothing |
 | **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about twelve existing code paths would ignore a bar (8.14) | D25 to D27 and D45, and a window on the owner's card. D41 (a barred way forced from the other side) holds nothing now; the author proposes it be ruled before 4b reaches players, since one player alone can lose a thing behind their own bar (8.15) |
 | **Stage 0** the 50 switched-off features come out | 6.3 | The procedure is ready. Each removal's list of lines is made by search when it is built | D36, and the owner's word to start it |
 | **Stage 1** the safety net | Section 7, one line | **Not designed** | A design |
@@ -498,7 +498,8 @@ scores at a third of a name word, so a thing found today only by those words wil
 a tie (a caller that must refuse reads `also`). A name made only of small words is never found (none of the 190 is;
 `objects.find` has the same limit). It does not read how `equipment.find` and `ware_asked` match; each is read when
 its kind moves. It does not end the use of the whole typed line: "I set down the lamp" picks raw griffon down, today
-and under the rule `[run]`.
+and under the rule `[run]`, and drops it through B4 and B5 as specified `[run: s4a_5, R1]`. A third way to match a
+whole line would close that and costs ordinary lines; it is put to the owner with D9.
 
 #### Files
 
@@ -731,6 +732,12 @@ still gets one plain line that the deed stands; and a step whose only rows with 
 line, so the page is the engine's line alone `[run]` (evidence: 72b RUN.md, scripts 9 and 10). The last branch is
 the owner's to rule (D2). The other way named for it is a line that says how much was done, which needs new words
 that nobody has written.
+
+**A line of two steps, one standing and one refused, with its passage lost** `[run: s4a_5, R8, on the build of B1
+to B5 with 4a]`. "I pick up the silverleaf, then drop the brooch", no brooch held: the page is "Now in the pack:
+silverleaf." then "You aren't carrying that.", the same as with the passage written but for the passage (both
+pages then show the first-visit note on the town's guild). No stand-in line is added, and nothing says the attempt
+came to nothing.
 
 #### Files
 
@@ -2076,8 +2083,14 @@ move is a plain state in `data["now"]`, and no thing keeps it (9.3, the crate an
 ```
 # data/rules/features.yaml: two states gain `held`, and one block of lines is added
 becomes:
-  lit:    {hours: 8, shows: "lit",    undoes: [dark], held: optional}
-  barred: {hours: 0, shows: "barred", shuts: true, undoes: [], held: optional}
+  lit:    {hours: 8, shows: "lit",    undoes: [dark], held: optional, kept_by: light}
+  barred: {hours: 0, shows: "barred", shuts: true, undoes: [], held: optional, kept_by: brace}
+# `kept_by`: a list of the block `keepers`. `place` and 4b's `check` refuse a thing none of whose own words is on it
+# (8.8); `sustain` does not check it, so a test may call `sustain` itself
+keepers:                                # (D46) read by can_keep alone: no tag of objects.yaml, which the act reads
+  light: [torch, lantern, candle, brazier, lamp]
+  brace: [staff, quarterstaff, runestaff, pole, spear, pike, halberd, glaive, plank, beam, bar, rod, oar, broom,
+          crowbar, branch, log, post, stave, club, cudgel]                # long and rigid: what can keep a way barred
 # `held: optional`: a thing set down may keep a part in that state. `held: required` is not used in 4a (D25).
 held:                                   # {part} the part's name; {shows} the state as told; {what} the thing
   made:    "{shows}: {part}. {what} keeps it so."
@@ -2112,8 +2125,9 @@ line_of(rule, at=false, **facts) = (rule.line_at if at and the row has one, else
 ```
 
 **The startup check `[not run]`.** `features.problems` (today: `engine/features.py:591`, the startup check of this
-file) gains three faults: a state's `held` that is neither "optional" nor "required"; a block `held` whose keys
-are not exactly the seven above (`made`, `freed`, `still`, `again`, `way`, `way_far`, and `sensed` of 8.15); and a
+file) gains four faults: a state's `held` that is neither "optional" nor "required"; a block `held` whose keys
+are not exactly the seven above (`made`, `freed`, `still`, `again`, `way`, `way_far`, and `sensed` of 8.15); a held
+state's `kept_by` that names no list of `keepers`; and a
 line of that block that names anything but `{part}`, `{shows}` and `{what}`,
 or uses a format spec, or holds a dash. The rehearsal added no such check.
 
@@ -2220,11 +2234,14 @@ walk_to_part(self, e)                                          # scenes/part_act
         me = self.player_of(self.acting)
         ok, stopped, blocker = features.route(self.store, me.location, self.minutes, me.spot or "", e.ref)
         if not ok and blocker is not none:
-            why = features.blocked_line(self, self.acting, blocker)                      # 8.9
             at = the part `stopped`, when it is a part
             if at is not none and at.ref != me.spot and features.open_now(at, self.minutes) is ok:
                 self.advance(features.F["budget"]["step_minutes"]);  self.reach_part(at)
                 # never up to a part that is shut in itself: then the walker stays where they are
+            why = features.blocked_line(self, self.acting, blocker)        # 8.9; told from where they now stand.
+                                       # Not played. Start and stop lie on one side unless the walk crosses a seam
+                                       # (8.3); with every part at depth 0 joined to the open place, no shortest walk
+                                       # was found that does [mine]
         else if not ok:
             why = features.F["refused"]["unknown"]             # the goal is no part of this place
     if not ok: <as today: the note `why`, the row `closed`, the line halted>; the row gains of=self.acting
@@ -2449,8 +2466,13 @@ spot_pos(store, player) -> {part, face}
     return {part: "", face: ""}
 where(ws, actor_id) = spot_pos(ws.store, ws.player_of(actor_id))
 
-# the three callers: one argument more, and nothing else changes in them
+# the three callers: one argument more; to_pack also lays what did not fit under a fresh id when its own lies there
 to_pack:            inv.leave_on_ground(state, leftover, self.minutes, holding.where(self, self.acting))
+                    # and before it: when an entry on that ground already has leftover's id, leftover gets a fresh
+                    # one (streams.new_id(10), drawn again until no entry there holds it), so its row, its returned
+                    # Stowed and its pile name the same id. One id, one pile: what an
+                    # item box's lot leaves, taken twice into a full pack, lay as two piles under the lot's id
+                    # [run: s4a_5, R2, the mended build; the branch as it is was measured by a probe not kept here]
 the road stop:      inv.leave_on_ground(state, prize, self.minutes, holding.where(self, self.acting))
 purchase_writes:    inventory.leave_on_ground(at, overflow, self.minute, holding.spot_pos(store, buyer))
 ```
@@ -2515,9 +2537,9 @@ are read here by name for clearness; `position` returns a plain tuple (part, fac
 these branches is the record of the mover's own second look, not the caller's `Ref.thing`; and `Transfer.things`
 holds that record as it was read, before the position was written on it.
 
-**A placing moves one thing** `[run: s4a_4, B]`. One torch of a pile of five on the ground, put through the handles,
-lies at the doors as a lot of its own ("Now at the doors: torch."); the other four keep their id, their place and
-their minute (printed). Taking that one torch frees the doors. A debit that leaves a placement as it was (part of a
+**A placing moves one thing** `[run: s4a_4, B]`. One torch of a pile of five on the ground, hung to light a dark
+tunnel, lies there as a lot of its own ("Now at the old tunnel: torch."); the other four keep their id, their place
+and their minute (printed). Taking that one torch darkens the tunnel again. A debit that leaves a placement as it was (part of a
 lot that keeps a state) frees nothing; a placing puts one unit, so 4a never meets that case `[not run]`.
 
 Two existing pairs gain the line "Left at {part}: {what}." when a part is named: pack to ground, and hand to lying.
@@ -2601,6 +2623,10 @@ is at the rain barrel now." `[run: s4a_1, part 9]`. It runs inside the operation
 that moved the thing: a rollback takes the removal and the rows with it `[run: s4_2, E12]`. The part's state is
 right without this call (8.4); the call clears the record and tells what changed.
 
+**More than one thing may keep a part in one state.** Each adds a cause of its own and none is evicted; each ends
+with its own thing (moved, broken, hidden or gone) or by its own hours (8.13, E6). How many there are follows what
+players put there, as with any lasting fact; records that no longer stand are dropped (8.8).
+
 **Four things `released` does not do, as run.** A cause whose hours have run out stops counting at that minute, and
 nobody is told, as nobody is told today when a plain "lit" runs out; its record stays on the part until `sustain` or
 `released` next writes that part: both drop every record that no longer stands or has run out (8.6, 8.8). A second
@@ -2644,15 +2670,21 @@ bind(ws, actor_id, kind, item, text, among, only=none) -> Bound
 
 # engine/holding.py: stage 4a gives a Ref where a thing set down lies
 Ref gains  at     the part a thing on the ground or lying loose lies at; "" otherwise. Not compared (default "")
-           where  that part's name; "" otherwise. Not compared (default "")
-with_place(store, r) -> Ref                # NEW. reach ends: return [ with_place(ws.store, r) for r in out ]
+           where  that part's name and, while the thing holds it, the word of each state it keeps and the ruling's
+                  own words for it ("the doors barred through the handles"); "" otherwise. Not compared
+           holds  true while it keeps that part in a state. Not compared (default false)
+kept(store, part, r, now) = the causes on part whose by is r's and that stand (8.4) and have not run out
+with_place(store, r, now) -> Ref           # NEW. reach ends: return [ with_place(ws.store, r, ws.minutes) for r in out ]
     for a Ref of "ground" or "lying" whose position (8.4) names a part of its place that is not gone:
-        r with at = that part's ref and where = its name
+        r with at = that part's ref, where = its name and the shows and text of kept(...), holds = kept(...) is not empty
     else: r
-same_lot(a, b): one condition more, a.at == b.at          # two lots that lie apart are two lots, and tie as two
+kept_words(store, r, now) = r.at's name + " " + the shows of kept(...), each once, joined by " and "
+same_lot(a, b): two conditions more, a.at == b.at, and neither holds     # lots that lie apart, or hold, are not one
 resolve: one line more, after `if shared is empty: continue`:
     shared = shared | { w in asked : w is a word of words(r.where) }     # where it lies counts beside a word of its
                                                                           # own, never alone
+  and a fourth step of the rank, last: 1 for a thing that holds nothing, 0 for one that holds   # a holder is taken
+                                                       # only when the phrase says more of it than of any other
 
 on_pick_up(self, intent, text, *, chosen=none)                  # scenes/inventory_actions.py
     if the intent carries `_material_object` (a trial path): take_object(intent.item, text, bound_ref=<it>), as today
@@ -2662,8 +2694,9 @@ on_pick_up(self, intent, text, *, chosen=none)                  # scenes/invento
         b = holding.bind(self, self.acting, "pick_up", intent.item, text, among=("ground", "lying"), only=seen)
         ref = b.ref     # by name; or, when the step names nothing, the thing the step just before put down (4.5)
         if ref is not none, b.also is not empty, and ref and the Refs in b.also do not all have the same `at`:  # D44
-            self.refuse("Which one: " + each, as "<objects.name_of(its name)> at <its part's name>", or as
-                        "<...> in the open" when it lies at no part, joined by ", or ", + "?");  return
+            self.refuse("Which one: " + each, as "<objects.name_of(its name)> that keeps <kept_words>" when it
+                        holds, "<...> at <its part's name>", or "<...> in the open" when it lies at no part,
+                        joined by ", or ", + "?");  return
     if ref is not none:
         if ref is a loose thing whose data holds `physical_item`:                  # c201's pilot, kept in the handler
             self.refuse_for(self.acting, physical_placement.refusal()["text"], private=true);  return
@@ -2696,13 +2729,18 @@ on_pick_up(self, intent, text, *, chosen=none)                  # scenes/invento
     nowhere
 ```
 
-**Which thing a pick-up means where things lie apart** `[run: s4a_4, A and B]`. With two plain staffs on the ground,
-one keeping the doors barred and one at the barrel, "I take the quarterstaff at the barrel" takes the one at the
-barrel whichever is listed first, and the doors stay barred. "I take the quarterstaff" takes neither: "Which one:
-the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?" (D44). Two things at the same part are
-one lot, or for loose things the first listed, as today `[read; not run]`. A phrase that names only where finds
-nothing there: "I take the cup at the barrel", with no cup, takes nothing, and the handler narrates scenery as it
-does today `[run: s4a_4, A]`.
+**Which thing a pick-up means where things lie apart** `[run: s4a_4, A and B; s4a_5, R3 and R3b]`. A thing that
+holds something up ranks after a thing that holds nothing, so it is never taken by chance: with a staff barring the
+doors and another at the barrel, "I take the quarterstaff" takes the one at the barrel and the doors stay barred,
+whichever is listed first; with a brace and a spare at the same doors, it takes the spare, in either order. The
+brace is taken when the phrase says more of it, while the spare still lies there: "I take the quarterstaff from the
+handles" (the ruling's own words). Two things that hold nothing and lie at different parts are asked about: "Which
+one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?" (D44), and "the quarterstaff at the
+barrel" takes that one. Two at the same part are one lot, or for loose things the first listed, as today `[read; not
+run]`. A phrase that names only where finds nothing there: "I take the cup at the barrel", with a staff lying at the
+barrel and no cup, takes nothing, and the handler narrates scenery as it does today. The words of where reach
+`resolve` only as the reader hands them on ("quarterstaff from the handles" as the item), or in a whole line;
+whether the real reader keeps them is `[unmeasured]`.
 
 `{name}` in the two failed tellings is `ref.name`. The two finders this handler calls today, `inv.pick_up` and
 `take_object`, are no longer called by it (but for the trial path): they take anything in the place, whichever
@@ -2736,6 +2774,7 @@ place(ws, actor_id, p: Placing) -> list of rows          # inside the acting cha
     part = the entity p.part;  if none, or not a part (kind "feature"): raise ValueError     # words of an error are free
     if p.keeps and p.thing is a loose thing (hand or lying) whose state is neither "here" nor "carried":
         raise ValueError                        # a broken thing keeps nothing; checked before anything moves
+    if p.keeps and not holding.can_keep(p.thing, p.keeps): raise ValueError     # not of a kind that can keep it
     if the state p.keeps shuts and beyond(the parts of the place, part) is empty: raise ValueError
                                             # nothing lies beyond it: no crossing to shut (8.3)
     to = "ground" if p.thing.store is "worn", "pack" or "ground" else "lying"
@@ -2753,6 +2792,10 @@ place(ws, actor_id, p: Placing) -> list of rows          # inside the acting cha
     return rows + [row]
 
 # engine/holding.py  (NEW)
+can_keep(r, state) -> bool
+    need = the state's `kept_by` in features.yaml;  if none: true
+    text = a loose thing's name and data["what"]; an item's display name, its base's name and its good
+    return words(text) shares a key with the stems of features.yaml keepers[need]       # words and stem: 4.2
 sustain(ws, actor_id, part, state, credit, text="") -> (cause, row)
     (part_ref, face, placed) = position(store, credit.store, credit.place, credit.id)
     if part_ref != part.ref: raise ValueError
@@ -2774,10 +2817,17 @@ sustain(ws, actor_id, part, state, credit, text="") -> (cause, row)
     return (cause, row)
 ```
 
-**What may keep a part in a state** `[run: s4a_4, C, F and H]`. A broken pole put through the handles is refused
-before anything moves, and leaning it there still goes ("Now at the doors: the boat pole."); mended where it lies,
-it bars nothing. Doors with nothing beyond them cannot be barred. One staff that keeps the doors barred (no end) and
-lit (eight hours) keeps without end, whichever cause came first: ten days on it has not aged.
+**What may keep a part in a state** `[run: s4a_4, C, F and H; s4a_5, R5]`. A thing must be of a kind that can keep
+that state: features.yaml's `kept_by` names a list of its own block `keepers` ("light" for "lit", "brace" for
+"barred"), matched against the thing's own words. Salt or a staff put to keep a dark tunnel lit is refused; a
+lantern lights it. The lists are the owner's to settle (D46). They read words, so a name can fool them, and they say
+nothing of size or strength. They are not tags of `objects.yaml`: a tag there is stored on every loose thing made,
+and the act reads tags when it judges how well an act goes, so a new tag would change acts in play. A broken pole
+put through the handles is refused before anything moves, and leaning it there still goes ("Now at the doors: the
+boat pole."); mended where it lies, it bars nothing. Doors with nothing beyond them cannot be barred. One staff made
+to keep the doors barred (no end) and lit (eight hours) keeps without end, whichever cause came first: ten days on
+it has not aged. That case calls `sustain` itself: no thing in the run is on both lists, and `place` would refuse
+the staff for "lit".
 
 `place` and `sustain` ran as written here `[run: s4a_1, s4a_4]`. A test calls `place` as the game enters a step: inside
 `ws.operation(...)`, with the acting character's actor bound (`actor.bind(scene.actor)`) and the save's rows theirs
@@ -2944,7 +2994,7 @@ to agree with a part's name. Today's line for an act does not manage that: "The 
 | File | What changes in 4a `[run: the scratch build of 4a alone]` |
 |---|---|
 | `engine/features.py` | New: `HUB`, `causes`, `plain_now`, `live`, `effective`, `way_shut`, `_graph`, `beyond`, `inside`, `standing_face`, `route`, `with_it`, `blocked_line`, `kept_line`, `way_out` (8.15), `shut_here` (8.9). `now_of` takes the store. `obstruction` reads `plain_now`. `change` gains the guard of 8.4. `lines` as in 8.9. `problems` gains the checks of 8.2 |
-| `engine/holding.py` | `move` gains `at` and `face`, the three pairs, the two changes to pairs of 4.4 (8.5), the reach check and the release. `bind` gains `only` (and, if D10 is yes, `earlier`, `previous_step` and the handed-on branch of `bind` are written here: 4.5). `PAIRS`, `problems`, `line_of` as in 8.2. New: `position`, `stands`, `gets_to`, `in_view`, `spot_pos`, `where` (8.5), `with_place`, `Ref.at`, `Ref.where`, `same_lot`'s condition and `resolve`'s line for where a thing lies (8.7), `sustain`, `released`, `told_of`, `cap` (8.8, 8.15) |
+| `engine/holding.py` | `move` gains `at` and `face`, the three pairs, the two changes to pairs of 4.4 (8.5), the reach check and the release. `bind` gains `only` (and, if D10 is yes, `earlier`, `previous_step` and the handed-on branch of `bind` are written here: 4.5). `PAIRS`, `problems`, `line_of` as in 8.2. New: `position`, `stands`, `gets_to`, `in_view`, `spot_pos`, `where` (8.5), `with_place`, `Ref.at`, `Ref.where`, `Ref.holds`, `kept`, `kept_words`, `same_lot`'s conditions and `resolve`'s line and fourth step (8.7), `can_keep` (8.8), `sustain`, `released`, `told_of`, `cap` (8.8, 8.15) |
 | `engine/objects.py` | `take` and `drop` clear the position; `change` takes the placing's number off a thing that stops lying whole (8.4). New `keeps`; `_faded` and `trim` read it. `within_reach` and `lying_unmarked` as in 8.9 |
 | `engine/inventory.py` | `leave_on_ground` takes a position; `ground_items` reads `objects.keeps` |
 | `engine/placing.py` (new) | `Placing`, `place` |
@@ -2954,10 +3004,10 @@ to agree with a part's name. Today's line for an act does not manage that: "The 
 | `scenes/world.py` (`travel_route`), `scenes/exit_actions.py` (`leave_by`), `scenes/explore_actions.py` (`on_explore`) | One check each (an `if` and its `return`): the departure check, before any time or roll (8.15) |
 | `engine/magic_sense.py`, `scenes/field_actions.py` | New `apart`; `field_detect_magic` adds one sentence to what the narrator is given for a magic thing sensed across a bar (8.15). `sources` is not changed |
 | `scenes/world_prompts.py` | `narration_request` gains `parts_shut` and the header it chooses (8.9) |
-| `scenes/inventory_actions.py`, `scenes/world.py` | `on_pick_up` on the mover, with its question on a tie and its note for a loose good (8.7); `world.py` passes `parts_shut`; `ground_here` and the new `ground_lines`; the two requests that list the ground call it; `to_pack` passes where the character stands for what did not fit (8.5) |
+| `scenes/inventory_actions.py`, `scenes/world.py` | `on_pick_up` on the mover, with its question on a tie and its note for a loose good (8.7); `world.py` passes `parts_shut`; `ground_here` and the new `ground_lines`; the two requests that list the ground call it; `to_pack` passes where the character stands for what did not fit, under a fresh id when its own already lies there (8.5) |
 | `scenes/road_actions.py`, `engine/purchase_writes.py` | One argument each: the position of what is left on the ground for a character (8.5) |
 | `engine/battlefield_builder.py`, `engine/road_rescue.py` | One argument each: the store, to `now_of` |
-| `data/rules/features.yaml`, `data/rules/moves.yaml` | As in 8.2, and the line `held.sensed` (8.15). The data key moves, so the recordings and fight fixtures are re-stamped last |
+| `data/rules/features.yaml`, `data/rules/moves.yaml` | As in 8.2 (with `kept_by` and the block `keepers`), and the line `held.sensed` (8.15). The data key moves, so the recordings and fight fixtures are re-stamped last |
 
 Not touched in 4a: `llm/contracts.py`, the act's grammar and checks, `data/rules/changes.yaml`. Those are 4b (9.1).
 
@@ -2988,10 +3038,9 @@ change rows and requests that a recording would show if it held a refused walk, 
 Today's three kept recordings hold none of those `[read by a checker, 2026-12-04]`, so a re-stamp is expected at
 steps 1 and 5 only; the replay test says. Built as one commit, 4a re-stamps once, at step 11.
 
-1. `features.yaml` (8.2): `held` on two states and the block `held` with its seven lines; the three faults of
-   `features.problems`.
-2. Where a thing lies, read only (8.4, 8.7): `holding.position`, `stands`, `with_place`, `Ref.at`, `Ref.where`,
-   `same_lot`'s condition and `resolve`'s line; and `cap` (8.15).
+1. `features.yaml` (8.2): `held` and `kept_by` on two states, the block `held` with its seven lines and the block
+   `keepers`; the four faults of `features.problems`.
+2. Where a thing lies, read only (8.4): `holding.position`, `stands`; and `cap` (8.15).
 3. One view of a part's states (8.4): `causes`, `plain_now`, `live`, `effective`, `now_of` with the store,
    `way_shut`, and `obstruction` on `plain_now`. The callers that pass the store are changed here:
    `features.lines`, `targets_for`, `battlefield_builder`, `road_rescue` and the two tools (`released`, written
@@ -3003,9 +3052,11 @@ steps 1 and 5 only; the replay test says. Built as one commit, 4a re-stamps once
    (8.5: gear comes back as itself; the note "where it lies"), the reach check, one unit of a pile, and the
    release when a placement ends;
    `sustain`, `released`; `objects.take`, `drop`, `change`, `keeps`, `_faded`, `trim`;
-   `inventory.leave_on_ground` and `ground_items`; the three paths that leave a thing for a character; in the
+   `inventory.leave_on_ground` and `ground_items`; the three paths that leave a thing for a character, with
+   `to_pack`'s fresh id; where a thing lies, as reach reports it (8.7): `with_place`, `Ref.at`, `Ref.where`,
+   `Ref.holds`, `kept`, `kept_words`, `same_lot`'s conditions and `resolve`'s line and fourth step; in the
    act, the three calls of `released` and its own move clearing `face`, `placed` and `holds_until`.
-6. `placing.place` (8.8), with its two checks, and with no caller in play.
+6. `placing.place` (8.8), with its checks, `can_keep` among them, and with no caller in play.
 7. The guard on plain changes (8.4, `features.change`).
 8. `walk_to_part` asks `route` (8.3), with `blocked_line` (8.9) for its words and `of` on its `closed` row.
 9. `pick_up` on the mover, with its question on a tie and its note for a loose good, and `bind`'s `only` (8.7); if
@@ -3039,7 +3090,7 @@ lists a model is sent of what lies in the place.
 | P11 | "I drop the torch, then pick it up": the second step names nothing, and the handler narrates the taking of a bit of scenery; the torch stays on the ground | The torch just set down is taken back: "Now in the pack: torch." | 4.5, the rule for "it"; 8.7 | D10 |
 | P12 | A pick-up from the ground where only part fits, or nothing: the narrator is still asked for a passage of the whole being picked up ("The player picks up torch x5."), beside the note | Part fits: the passage names what went in ("torch x2"). Nothing fits: no passage is asked, and the page is the note alone | 8.7 | D22 |
 | P13 | A loose thing tagged as cover gives its part cover in a fight only when a ruling made it there | It also does when it was set down there, since every thing set down now records its part. Whether any thing that can be carried has that tag was not checked | 8.5; `engine/battlefield_builder.py` | D22 |
-| P14 | Two things a pick-up could mean lie at different parts of the place: the first listed is taken | "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?", and nothing is taken. A phrase that says where ("the quarterstaff at the barrel") takes that one | 8.7 | D44 |
+| P14 | Two things a pick-up could mean, equally, lie at different parts of the place; or one of them holds something up: the first listed is taken | "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?", and nothing is taken; a phrase that says where ("the quarterstaff at the barrel") takes that one. A thing that holds something up is taken only when the phrase says more of it ("the quarterstaff from the handles"); "the quarterstaff" takes one that holds nothing | 8.7 | D44 |
 
 Row P10 is the only fact 4a adds to what a model is sent: the lists of what lies in the place say where. No
 contract, grammar or instruction changes. Four rows change when a model is asked, or with what words: P7 and P11
@@ -3125,14 +3176,21 @@ and the open; W9 the second character walks through and takes the staff.
 | The pack is full when the staff that bars the way out is wanted back | The staff and the bar stay and travel is refused; after one thing is dropped the staff is taken and travel goes | s4a_2 case 7 |
 | A character with neither ability, shut in from the other side | Refused: travel, the walk to the doors, the pick-up, an act on the doors, a search for somewhere new, travel from a part named into being, travel after four days (the last two from that part, behind the doors). It goes once the other character takes the staff | s4a_2 case 8 |
 | The same, and the character in the cellar names a spring there, at the cellar's own depth, walks to it and tries | The spring is inside the doors: the doors' line ends "Barred from the other side." and nothing is listed on the ground; the pick-up is refused ("Nothing of that kind is within your reach here."); travel is refused ("The way through the doors is barred from the other side.", a `closed` row, no minute passed) | s4a_3 |
-| Two plain staffs, one keeping the doors barred and one at the barrel, in either order; "I take the quarterstaff at the barrel"; then "I take the quarterstaff" | The barrel staff is taken and the doors stay barred, whichever is listed first; then "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?" and nothing is taken; then "I take the cup at the barrel" takes nothing | s4a_4 A |
-| One torch of a pile of five placed to keep the doors barred; "I take the torches"; "I take the torch at the doors" | "Now at the doors: torch.", and four keep their place in the open; then "Which one: the torch at the doors, or the torch in the open?"; then that torch is taken and "No longer barred: the doors." | s4a_4 B |
+| Two plain staffs, one keeping the doors barred and one at the barrel, in either order; "I take the quarterstaff at the barrel"; then, on a fresh map, "I take the quarterstaff" and "I take the cup at the barrel" | The barrel staff is taken and the doors stay barred, whichever is listed first; "the quarterstaff" alone also takes the one at the barrel, the other holding the doors; with no cup, nothing is taken, the barrel staff being gone by then (R3b plays it with the staff there) | s4a_4 A |
+| One torch of a pile of five placed to keep a dark tunnel lit; "I take the torches"; "I take the torch at the old tunnel" | "Now at the old tunnel: torch.", and four keep their id, place and minute in the open; then the four are taken, not the one that holds; then that one, and "No longer lit: the old tunnel. Dark again: the old tunnel." | s4a_4 B |
 | A broken pole put through the handles; then leaned there; then mended where it lies | Refused before anything moves; the lean goes ("Now at the doors: the boat pole."); mended, it bars nothing | s4a_4 C |
 | Doors barred from outside and a chute nobody has found between the cellar and a yard: "I go to the yard" from the cellar; travel; then the chute found | Refused at the doors ("The way through the doors is barred from the other side."); travel refused with the same line; once the chute is found, the walk goes | s4a_4 D |
 | A loose pole chosen; it ends and another is made under the same ref; the choice carried out | The same ref, instance numbers 1 and 2; the move takes nothing ("gone") and the new pole stays | s4a_4 E |
 | Doors with nothing beyond them, barred by a placing | Refused: nothing lies beyond | s4a_4 F |
 | A loose torch and a full pack: "I take the torch." | "No room in your pack, so you leave the torch where it lies."; the torch still lies there, a loose thing | s4a_4 G |
 | One staff keeping the doors barred (no end) and lit (eight hours), the causes attached in either order | Kept without end both ways: ten days on it has not aged | s4a_4 H |
+| "I set down the lamp", the reader naming no thing, with raw griffon down in the pack | The raw griffon down is dropped, found by "down" (D9) | s4a_5 R1 |
+| One torch, then two, taken from one box lot into a full pack | Two piles, each under an id of its own (on the branch as it is they share the lot's id: measured by a probe not kept here) | s4a_5 R2 |
+| A brace through the handles and a spare leaning at the same doors, in either order, each phrase on a fresh map: "I take the quarterstaff"; "I take the quarterstaff from the handles" | The spare is taken and the doors stay barred; the brace is taken while the spare lies there, and "No longer barred: the doors." | s4a_5 R3 |
+| A staff barring the doors and one at the barrel, in either order: "I take the cup at the barrel", then "I take the quarterstaff" | Nothing taken, then the barrel staff; the doors stay barred | s4a_5 R3b |
+| Two staffs that hold nothing, at the doors and at the barrel; "I take the quarterstaff"; "I take the quarterstaff at the barrel" | "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?", nothing taken; then the one at the barrel | s4a_5 R3 |
+| Salt, a lantern and a staff, each put to keep a dark tunnel lit | Salt and the staff refused before anything moves; the lantern lights it | s4a_5 R5 |
+| A line of two steps, a pick-up that stands and a drop of a thing not held, with its passage lost | The receipt and the refusal, no stand-in line | s4a_5 R8 |
 | Nothing kept shut; then the doors plainly blocked | Travel goes, as today | s4a_2 case 10 |
 | A helper of these tests, called after each operation they play: every cause on every part of the place that has not run out by its hours passes `stands`, but for the rows above that leave a dead record on purpose | A cause left behind by a writer that forgot it | `[not run]`: to be written |
 
@@ -3140,15 +3198,16 @@ and the open; W9 the second character walks through and takes the staff.
 pass, and the 18 that fail are the same 18 that fail on the scratch build of B1 to B5. So 4a breaks no test
 that B1 to B5 had not already. One limit: the tests that replay a kept recording fail on both builds, at the
 data key or at a page where B2 and B5 put a receipt, so what the recordings show row by row after a re-stamp
-is not known from this run. The suite was run again after each change to the scratch code, thirteen times in all,
-the last after the review's changes of 2026-12-04, and gave the same 18 each time but twice. In one run a nineteenth
-file failed, `town_memory_484`, on a comparison of two timings; run alone on the same copy it passed three times,
-and it passed in the full run after. In one, two tests of switched-off pilots failed on the key the review's first
-change used for the instance number; it has a key of its own now (`73_first_unfamiliar_action/SUITE.md`). Every
-change of the scratch code before the review's was run with the scripts, and the last of them, two one-line changes,
-with the tests nearest them only (19 and 11 test files, all passing); the review's changes were run with the whole
-suite on both builds: 930 of 948 on 4a alone and 925 on stage 4 whole, failing the very files they failed before. Of
-the 18, five are mended on the branch since (f871) and three fail only in a scratch folder; the other ten wait on
+is not known from this run. The suite was run again after each change to the scratch code, fifteen times in all, the
+last after the corrections a review handoff turned up (2026-12-04), and gave the same 18 each time but twice. In one
+run a nineteenth file failed, `town_memory_484`, on a comparison of two timings; run alone on the same copy it
+passed three times, and it passed in the full run after. In one, two tests of switched-off pilots failed on the key
+the review's first change used for the instance number; it has a key of its own now
+(`73_first_unfamiliar_action/SUITE.md`). Every change of the scratch code before the review's was run with the
+scripts, and the last of them, two one-line changes, with the tests nearest them only (19 and 11 test files, all
+passing); the review's changes were run with the whole suite on both builds: 930 of 948 on 4a alone and 925 on stage
+4 whole, failing the very files they failed before; and so were the handoff's, with the same result on both builds.
+Of the 18, five are mended on the branch since (f871) and three fail only in a scratch folder; the other ten wait on
 the counts and the re-stamp a real build makes, so a build of 4a on the branch is expected to end with every file
 passing `[expected]`.
 
@@ -3596,6 +3655,8 @@ check(ws, actor_id, T, ch, t, line) -> "" | "ok" | why not
             s = T.get(ch.held_by);  if s is none or not an item or a loose thing: return "what keeps it so must be a thing"
             if the state is not marked `held`: return "nothing set down keeps a part <state>"
             if s is a loose thing that is not whole: return "a thing that is not whole keeps nothing"
+            if the Ref of s is found and not can_keep(it, the state):        # a thing gone: thing(s, t) says so
+                return "<its name> is not a thing that can keep a part <state>"
             if the state shuts and the part has nothing beyond it: return "nothing lies beyond that part"   # 8.3, 8.8
             return thing(s, t) or "ok"
         if state == "opened" and way_shut(store, the part, minute): return "a thing holds it shut"
@@ -3691,8 +3752,9 @@ M1  the relation: through the handles, or beside the doors. Both lines name the 
     A ruling that bars the doors on the lean line passes C1 to C4.
 M2  done, or only spoken of: "I point out the plaque by the door" names the plaque and the door. A ruling that
     moves it there passes C1 to C4. Today's test for this is tools/sim/ruling_source_c201_test.py.
-M3  the means and the keeper: a crate used to reach a lamp is not what keeps the lamp lit. A ruling that names the
-    crate in held_by passes C1 to C4, and the lamp would go dark when the crate is moved.
+M3  the means and the keeper: a crate used to reach a lamp is not what keeps the lamp lit. Since `kept_by` (8.8) a
+    ruling that names the crate in held_by is refused, a crate being no light; a means of the right kind (a torch
+    held up to light the lamp) still passes C1 to C4, and the lamp would go dark when the torch is taken.
 M4  the direction between two parts the line names: "from the shelf to the door".
 ```
 
@@ -3732,8 +3794,8 @@ the lamp). Because the second change is a plain state, `no_roll` does not apply:
 ruled a roll (in the run the ruling asked for none). The crate is heavy and is shoved, not carried (the lying to
 lying pair has no weight rule). The lamp is lit as a plain state for its eight hours. "I drag the crate over to
 the doors." then moves the crate, and the
-lamp is still lit `[run: s4_4, B]`. *What rests on the model:* M3. If the ruling names the crate in `held_by`, the
-lamp is lit only while the crate stays, and goes dark when it is dragged away.
+lamp is still lit `[run: s4_4, B]`. *What rests on the model:* M3, now in part the engine's: a ruling that names the
+crate in `held_by` is refused by `kept_by` (8.8), so the lamp is lit as a plain state or not at all `[read; not run]`.
 
 ### 9.4 What reaches the page when a ruling is refused
 
@@ -3901,7 +3963,10 @@ sees, and are rows of 11.3: D42 (any way out, not only a shortest) and D43 (the 
 The words of the narrator's new sentence are D21's. The fixes of a review of 2026-12-04 are choices of this kind
 too: a loose thing's instance number (4.4); one unit off a pile, and a cause ended only with its placement (8.5);
 what may keep a part in a state, how long a thing keeps from all its causes, and dead records dropped (8.8); a
-walk through known parts only, with three searches in place of a list (8.3); and the narrator's header (8.9). The
+walk through known parts only, with three searches in place of a list (8.3); and the narrator's header (8.9). So are
+those of a review handoff the same day: one id, one pile, in `to_pack` (8.5); a thing that holds something ranked
+last and never one lot with another (8.7); and the stop line told from where the walker stands (8.3). Which kinds of
+thing can keep a state is the owner's (D46). The
 two a player would see are D44 and D45. A builder builds the rest as written once the build is approved. None of
 them is the owner's ruling.
 
@@ -3929,7 +3994,7 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | D6 | A loose good taken into the pack: a receipt? | None, as today | A line, with new words | None given | B3 |
 | D7 | Gear whose quantity is not one (a fault in a save) | A fault: the step fails as a fault of the game | It is dropped whole, as today | None given | B3 |
 | D8 | Does every entry on the ground get a fresh id? | No: a whole lot keeps its id (as specified) | Yes: then gear cannot come back as itself (D19) | No | B3 |
-| D9 | A whole typed line, when the reader named no thing: matched strictly or loosely? | Strictly (as specified): "I drop my sword" with no full stop is refused; "she leaves it" drops nothing | Loosely: "I drop my sword" drops the longsword; "she leaves it" drops the silverleaf | Strictly: a wrong act is worse than a refusal | B4 |
+| D9 | A whole typed line, when the reader named no thing: matched strictly or loosely? | Strictly (as specified): "I drop my sword" with no full stop is refused; "she leaves it" drops nothing | Loosely: "I drop my sword" drops the longsword; "she leaves it" drops the silverleaf | Strictly: a wrong act is worse than a refusal. As specified, a word of the action can still find a thing: "I set down the lamp" drops raw griffon down, by "down" `[run: s4a_5, R1, strictly]`. A third option, not in the columns: take from a whole line only a thing whose whole own name it says. A player then sees "I set down the lamp" drop nothing, and "I take the quarterstaff" take nothing for an ash quarterstaff when the reader names no thing | B4 |
 | D10 | Is the code that hands "it" on written with `pick_up` in stage 4a, and B4 the short `bind` by name? | Yes: B4 is smaller. A player sees the same either way: the rule first fires when `pick_up` is moved, and then "drop two torches, then pick it up" takes the two back (8.12, P11) | No: B4 writes all of 4.5; it cannot fire until stage 4a | Yes | B4 (its scope); 4a |
 | D11 | Which thing a typed name means: rows 8 to 25 of 4.6, each a fix or a fault | Fix: the "after" column. "The rope" drops the rope and not the rope ladder; "torches" drops the torches where today it is refused | Fault: that case keeps today's answer or is refused | Eleven of the fourteen name cases are plain fixes; "the leaves" either way; the two whole-line losses follow D9 | B5 |
 | D12 | The other differences of 4.6 (rows 2 to 6 and 26 to 36) | The "after" column: a receipt for a thing set down from the hand; "Left here" before "Salvaged"; a row for every drop | Today's | The "after" column | B5 |
@@ -3951,7 +4016,8 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | D23 | A loose raw material that is picked up | To the hand, as today (as specified) | Into the pack, by a new rule | None given | 4a |
 | D42 | Leaving a place from behind a way a thing keeps shut: does any way out the character knows and can use count, or only a shortest, as for a walk (8.15)? | Any (as specified): with a known, open coal chute, "I travel to the guild house" goes at once, though "I go to the doors" is refused and a walk never goes round by itself | Only a shortest: the travel is refused while the shortest way out is barred, and the player walks to the chute first and then travels | The first: the owner's words are that a known, usable chute "gives the player another way to leave" | 4a |
 | D43 | The two escorts of the Orenna story (a stranger who brings the character to a ruin, and the guide who leads them out of it): relocations, which a bar does not stop, or travel (8.15)? | Relocations (as specified): a character behind barred doors who says yes to the stranger is brought to the ruin, and the doors and the staff stay as they are | Travel: the yes is refused with a stopped walk's line while the character cannot walk out, as a typed travel is | The first: the stranger's road is the story's. The guide's starts in the ruin, a dungeon, where no walk to a part is made (`features.walked_to`) `[read]` | 4a |
-| D44 | Two things a pick-up could mean lie at different parts (8.7) | Neither is taken (as specified): "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?" A phrase that says where takes that one | The first listed is taken, as today: "I take the quarterstaff" may take the one that keeps the doors barred, and free them | The first: a thing that holds something up is not taken by chance | 4a |
+| D44 | Which thing a pick-up takes when two could be meant (8.7) | As specified: two that hold nothing, at different parts, are asked about ("Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?"); a thing that holds something up is taken only when the phrase says more of it, so "I take the quarterstaff" takes the spare and leaves the brace | The first listed is taken, as today: "I take the quarterstaff" may take the brace and free the doors | The first: a thing that holds something up is not taken by chance | 4a |
+| D46 | What kind of thing can keep a part in a state (8.2, 8.8) | As specified, the lists of features.yaml's block `keepers`: "lit" needs a light (torch, lantern, candle, brazier, lamp); "barred" needs a brace: staff, quarterstaff, runestaff, pole, spear, pike, halberd, glaive, plank, beam, bar, rod, oar, broom, crowbar, branch, log, post, stave, club, cudgel. A sword, a torch or a chair cannot bar a door | Any thing can keep any state, as before: salt keeps a tunnel lit, and a rope bars doors | The first, with the owner's own words for the two lists | 4a |
 | D24 | How 4a keeps the placing from players | As specified: nothing in play calls it, and no contract, grammar or instruction of a request changes; an act in play behaves as today until 4b | The model's contract gains `held_by` in 4a and the engine drops it: the model is offered what is always refused, and five tests that pin the act's request fail (one kept recording stops replaying) | The first | 4a |
 
 **Stage 4b.**
@@ -4087,6 +4153,32 @@ what is built from them. D35 stood in the table below; it was ruled the same day
   alone, and claims marked run that no output showed. All are corrected; the two code faults were typed in and the
   scripts played again, and the whole suite was run on both builds after: the same files fail as before the review
   (8.13). The corrections after that last check have been read by nobody.
+- **A review handoff, 2026-12-04.** A handoff written to have the reviews checked (kept outside git) listed 23
+  findings: 14 about this plan and 9 about today's game outside it. Each of the 14 was checked here against the code
+  and the scratch build, and the 9 by three read-only helpers, the worst three read again here. Played on the
+  scratch build (`s4a_5`; each fault was first measured on the code before its change, in output not kept here): two
+  piles taken from one box lot into a full pack lay under one id, so a move would take from the wrong one (now
+  `to_pack` lays such a pile under a fresh id, 8.5); a brace and a spare at the same doors were one lot, and the
+  first listed was taken (now a thing that holds something is never one lot with another and ranks after one that
+  holds nothing, 8.7); salt could keep a tunnel lit (now `kept_by` and the block `keepers`, 8.8, and D46); and "I
+  set down the lamp" drops raw griffon down, which is put to the owner with D9, since the rule that closes it
+  refuses ordinary lines too. The stop line is now told from where the walker stands (8.3; not played). One
+  predicted fault did not happen when played: a line of two steps with its passage lost does not say nothing came of
+  it (4.3). The author disagreed in part with two findings and says why: that live supports must be bounded (each is
+  a thing a player chose to put there; 8.6), and that a walk through a part nobody has found can pass a bar (it
+  falls back to every part only when the known ones give no way at all, and is stopped at a bar as before). A fresh
+  reader then checked the first form of these corrections against the code that ran, and found that a tag put in
+  `objects.yaml` would have changed acts in play (the act reads those tags), that the question for a brace and a
+  spare could not be answered, that the whole-line rule refused ordinary lines, and that the build order and several
+  quotes were wrong. The corrections were reworked as written above, typed in again, the scripts played and the
+  whole suite run on both builds: the same files fail as before the handoff. The 9 findings outside the plan (an
+  item box's receipts, history lost on arrival, finished work handed in by showing anything to the payer, the price
+  of Blood Summons, a question that lets the narrator show an absent wolf, a failed discovery told as a dead end, a
+  lesson bought by a question or a stale offer, abilities that do not cool down, and fifteen cards made again for
+  one bad one) are reported to the owner and not built here; doc 42 governs that work. The reworked corrections were
+  checked once more by a fresh reader: the pseudocode can be built from, and the claims that said more than the
+  printed output were either played (R3 on fresh maps, R3b) or marked as measured on the code before the change.
+  Those last corrections have been read by nobody.
 - **Where earlier drafts of this failed.** At the exact behaviour of code the pseudocode calls. Three accounts of
   today's behaviour written from reading were wrong until they were run: the helper that debits a pack, a gift
   whose reply fails, and the cap for loose things. Stage 4's first draft was written before it was run, and a
@@ -4141,7 +4233,7 @@ Kept word for word from today's `on_drop`: "Left here: {what}. Items left behind
 | A pick-up of a thing on the other side of a shut way | "Nothing of that kind is within your reach here." |
 | A pick-up the mover refuses for any other cause but weight, full hands or a full pack | "You cannot get to that from here." |
 | A magic thing is sensed across a way a thing keeps shut (8.15). Sent to the narrator only; the player does not read it | "{What} is sensed, not seen: they do not know just where it lies or what it touches, and cannot reach it from where they stand." |
-| Two things a pick-up could mean lie at different parts (8.7; D44) | "Which one: " and each thing as "{what} at {part}", or "{what} in the open" when it lies at no part, joined by ", or ", and "?". As played: "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?" |
+| Two things a pick-up could mean, equally, lie at different parts (8.7; D44) | "Which one: " and each thing as "{what} that keeps {part} {shows}" when it holds something (two such at different parts: not played), "{what} at {part}", or "{what} in the open" when it lies at no part, joined by ", or ", and "?". As played: "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?" |
 | A loose good the pack cannot take (8.7) | "No room in your pack, so you leave {what} where it lies.", the words the ground's row already uses (8.5) |
 | The narrator's list of parts while a thing keeps any way of the place shut (8.9). Sent to the narrator only | "THE PARTS OF THIS PLACE (real: the player knows of each; name no other part of it):" in place of "... the player can go to each; ..." |
 | What did not fit the pack (a change to today's note, which ends "on the ground here.") | "No room in your pack, so you leave {what} where it lies." |

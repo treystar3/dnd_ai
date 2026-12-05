@@ -1,14 +1,14 @@
 # Stage 4 of doc 72 as code that ran: the two scratch builds
 
 **What this is.** Everything typed into the scratch copies for the runs of `RUN.md` and the tests of `SUITE.md`,
-and the eight scripts. It is a rehearsal and not a build: no feature number, no tests of its own, no fence. Where it
+and the nine scripts. It is a rehearsal and not a build: no feature number, no tests of its own, no fence. Where it
 and doc 72 (sections 8 and 9) differ, that is a fault in doc 72 to report.
 
 **The map.** `apply_s4.py` makes the copy of stage 4 whole and makes every edit. It appends `features_add.py` to
 `engine/features.py`, replaces `move` in `engine/holding.py` with the one in `holding_add.py`, and writes
 `placing.py` as a new file `engine/placing.py`. It appends `magic_sense_add.py` to `engine/magic_sense.py`.
 `mk_apply_s4a.py` makes `apply_s4a.py` from it, which builds stage 4a alone and writes `placing_4a.py` as
-`engine/placing.py`. The eight scripts follow.
+`engine/placing.py`. The nine scripts follow.
 
 ## `apply_s4.py`: the edits of stage 4 whole
 
@@ -527,6 +527,50 @@ edit("scenes/inventory_actions.py", [
      '                elif not t.rows:                             # (stage 4) a loose good the pack cannot take: no row has said it\n'
      '                    console.note(f"No room in your pack, so you leave {objects.name_of(ref.name)} where it lies.")\n'),
 ])
+# ---------------------------------------------------------------- a review handoff of 2026-12-04 (round 14)
+edit("engine/holding.py", [
+    ('    where: str = field(compare=False, default="")       # (stage 4) that part\'s name\n',
+     '    where: str = field(compare=False, default="")       # (stage 4) that part\'s name, and what it keeps it in\n'
+     '    holds: bool = field(compare=False, default=False)   # (stage 4) it keeps that part in a state now\n'),
+    ('and a.at == b.at)\n', 'and a.at == b.at and not a.holds and not b.holds)\n'),
+    ('    return [with_place(ws.store, r) for r in out]', '    return [with_place(ws.store, r, ws.minutes) for r in out]'),
+    ('        rank = (1 if full else 0, len(own) if full else 0, len(shared))\n',
+     '        rank = (1 if full else 0, len(own) if full else 0, len(shared), 0 if r.holds else 1)   # (stage 4) a holder last\n'),
+])
+edit("data/rules/features.yaml", [
+    ('undoes: [dark], held: optional}', 'undoes: [dark], held: optional, kept_by: light}'),
+    ('shuts: true, undoes: [], held: optional}', 'shuts: true, undoes: [], held: optional, kept_by: brace}'),
+], append="# (stage 4) what can keep a part in a state held: a state's kept_by names a list here, matched against the thing's own words\n"
+          "keepers:\n"
+          "  light: [torch, lantern, candle, brazier, lamp]\n"
+          "  brace: [staff, quarterstaff, runestaff, pole, spear, pike, halberd, glaive, plank, beam, bar, rod, oar, broom, crowbar, branch,\n"
+          "          log, post, stave, club, cudgel]\n")
+edit("scenes/part_actions.py", [
+    ('                why = features.blocked_line(self, self.acting, blocker)\n'
+     '                at = self.store.load_entity(stopped) if stopped else None\n'
+     '                if at is not None and at.ref != me.spot and features.open_now(at, self.minutes)[0]:   # never up to a part shut in itself\n'
+     '                    self.advance(features.F["budget"]["step_minutes"])\n'
+     '                    self.reach_part(at)                      # they come up to what stops them, on their own side\n',
+     '                at = self.store.load_entity(stopped) if stopped else None\n'
+     '                if at is not None and at.ref != me.spot and features.open_now(at, self.minutes)[0]:   # never up to a part shut in itself\n'
+     '                    self.advance(features.F["budget"]["step_minutes"])\n'
+     '                    self.reach_part(at)                      # they come up to what stops them, on their own side\n'
+     '                why = features.blocked_line(self, self.acting, blocker)     # (stage 4) told from where they now stand\n'),
+])
+edit("scenes/inventory_actions.py", [
+    ('                where = lambda r: objects.name_of(r.name) + (" at " + self.store.load_entity(r.at).name if r.at else " in the open")\n',
+     '                where = lambda r: objects.name_of(r.name) + (" that keeps " + holding.kept_words(self.store, r, self.minutes) if r.holds\n'
+     '                                                             else " at " + self.store.load_entity(r.at).name if r.at else " in the open")\n'),
+    ('            inv.leave_on_ground(state, leftover, self.minutes, holding.where(self, self.acting))\n',
+     '            if any(g["item"]["uid"] == leftover.uid for g in state.ground):     # (stage 4) one id, one pile: this one a fresh id\n'
+     '                from engine import streams\n'
+     '                taken = {g["item"]["uid"] for g in state.ground}\n'
+     '                uid = streams.new_id(10)\n'
+     '                while uid in taken:\n'
+     '                    uid = streams.new_id(10)\n'
+     '                leftover = leftover.model_copy(update={"uid": uid})\n'
+     '            inv.leave_on_ground(state, leftover, self.minutes, holding.where(self, self.acting))\n'),
+])
 edit("engine/magic_sense.py", [], append=read(os.path.join(ADD, "magic_sense_add.py")))
 io.open(os.path.join(HERE, "s4_count.txt"), "w").write(str(DONE[0]))
 edit("scenes/world.py", [
@@ -902,9 +946,38 @@ def where(ws, actor_id: str) -> dict:
     return spot_pos(ws.store, ws.player_of(actor_id))
 
 
-def with_place(store, r):
-    """(stage 4) A Ref of a thing lying at a part of its place: `at` is that part, `where` its name, which resolve counts beside
-    the thing's own words, never alone."""
+def _kept(store, part, r, now: int) -> list:
+    """(stage 4) The causes on `part` that this thing keeps standing now."""
+    from engine import features
+    return [c for c in features.causes(part) if tuple(c["by"]) == (r.store, r.place, r.id) and stands(store, c, part)
+            and not (c.get("until") and int(c["until"]) <= now)]
+
+
+def kept_words(store, r, now: int) -> str:
+    """(stage 4) "the doors barred": the part a thing keeps, and the states it keeps it in, joined by "and"."""
+    from engine import features
+    part = store.load_entity(r.at)
+    shows = dict.fromkeys(features.F["becomes"][c["state"]]["shows"] for c in _kept(store, part, r, now))
+    return part.name + " " + " and ".join(shows)
+
+
+def can_keep(r, state: str) -> bool:
+    """(stage 4) Whether this thing is of a kind that can keep a part in `state`: features.yaml `kept_by` names a list of its
+    block `keepers`, matched against the thing's own words (a loose thing's name and what it is; an item's name, base, good)."""
+    from engine import features
+    need = (features.F["becomes"].get(state) or {}).get("kept_by")
+    if not need:
+        return True
+    t = r.thing
+    text = f"{t.name} {t.data.get('what', '')}" if hasattr(t, "data") else \
+        f"{items.display_name(t)} {items.base_of(t).name} {(t.good or '').replace('_', ' ')}"
+    return bool(words(text) & {stem(w) for w in (features.F.get("keepers") or {}).get(need, [])})
+
+
+def with_place(store, r, now: int = 0):
+    """(stage 4) A Ref of a thing lying at a part of its place: `at` is that part; `where` its name and, while the thing holds
+    the part in a state, that state's word and the ruling's own words for it, which resolve counts beside the thing's own
+    words, never alone; `holds` puts it after a thing that holds nothing, on a tie."""
     import dataclasses
     if r.store not in ("ground", "lying"):
         return r
@@ -912,7 +985,10 @@ def with_place(store, r):
     part = store.load_entity(pos[0]) if pos and pos[0] else None
     if part is None or part.kind != "feature" or part.place != r.place or part.state == "gone":
         return r
-    return dataclasses.replace(r, at=part.ref, where=part.name)
+    from engine import features
+    held = _kept(store, part, r, now)
+    said = [part.name] + [x for c in held for x in (features.F["becomes"][c["state"]]["shows"], c.get("text") or "")]
+    return dataclasses.replace(r, at=part.ref, where=" ".join(x for x in said if x), holds=bool(held))
 
 
 def _set_position(store, credit, pos: dict) -> None:
@@ -1272,6 +1348,8 @@ def place(ws, actor_id: str, p: Placing) -> list:
         e = ws.store.load_entity(p.thing.id)
         if e is not None and e.state not in ("here", "carried"):
             raise ValueError("a thing that is not whole keeps nothing")        # checked before anything moves
+    if p.keeps and not holding.can_keep(p.thing, p.keeps):
+        raise ValueError(f"{p.thing.name} is not a thing that can keep a part {p.keeps}")   # features.yaml kept_by
     if p.keeps and spec.get("shuts") and not features.beyond(features._graph(ws.store, part.place)[0], part):
         raise ValueError("nothing lies beyond that part: no way across it to shut")
     to = "ground" if p.thing.store in ("worn", "pack", "ground") else "lying"
@@ -1375,6 +1453,9 @@ def check(ws, actor_id: str, T, ch, t, line=None) -> str:
                 o = ws.store.load_entity(s.ref)
                 if o is not None and o.state not in ("here", "carried"):
                     return "a thing that is not whole keeps nothing"
+            kept = ref_of(ws, actor_id, s)                # a thing gone is left to _thing to say so
+            if kept is not None and not holding.can_keep(kept, state):
+                return f"{kept.name} is not a thing that can keep a part {state}"
             if B[state].get("shuts") and e is not None and not features.beyond(features._graph(ws.store, e.place)[0], e):
                 return "nothing lies beyond that part: no way across it to shut"
             return _thing(ws, actor_id, s, t, line) or "ok"
@@ -2408,10 +2489,10 @@ F.travel(F.two)
 ```python
 """Stage 4a, REHEARSAL ONLY. The cases a review of doc 72 found (2026-12-04), played on the scratch build of 4a alone. Every bar is
 made by a placing the test supplies (placing.place). Run from the root of run/s4a.
-A: two plain staffs, one keeping the doors barred, one at the barrel. B: one torch of a pile of five placed to keep the doors barred.
+A: two plain staffs, one keeping the doors barred, one at the barrel. B: one torch of a pile of five placed to keep a dark tunnel lit.
 C: a broken pole put through the handles. D: a chute nobody has found, between the cellar and a yard. E: a loose thing chosen, gone,
 and another made under the same ref. F: a bar on a part with nothing beyond it. G: a loose good and a full pack. H: one thing
-keeping two states, attached in either order."""
+keeping two states, attached in either order (sustain called itself: no thing in the run is on both lists of keepers)."""
 import contextlib
 import sys
 import types
@@ -2525,11 +2606,12 @@ op(ws, "I take the cup at the barrel.", take(ws, "I take the cup at the barrel."
 say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
 
 # ================================================================ B
-say("######## B. One torch of a pile of five on the ground is placed to keep the doors barred")
-ws, here, R = place_map([("the doors", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")], "the doors")
+say("######## B. One torch of a pile of five on the ground is placed to keep a dark tunnel lit")
+ws, here, R = place_map([("the old tunnel", 0, [], "known")], "the old tunnel")
 
 
 def pile():
+    features.change(ws, ws.store.load_entity(R["the old tunnel"]), "dark")
     t = inv.make_good("torch")
     t.quantity = 5
     st = ws.store.load_place(here)
@@ -2538,16 +2620,16 @@ def pile():
     return t.uid
 
 
-uid = op(ws, "a pile of five torches, in the open", pile)
+uid = op(ws, "the tunnel dark; a pile of five torches, in the open", pile)
 pile_before = next(g for g in ws.store.load_place(here).ground if g["item"]["uid"] == uid)
-op(ws, "one torch through the handles", bar_with(ws, R, uid))
+op(ws, "one torch hung to light the tunnel", bar_with(ws, R, uid, part="the old tunnel", keeps="lit"))
 pile_after = next(g for g in ws.store.load_place(here).ground if g["item"]["uid"] == uid)
 say("    the four: the same id:", pile_after["item"]["uid"] == uid, "| the same minute:", pile_after["minute"] == pile_before["minute"],
     "| at a part:", bool(pile_after.get("part")))
-say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
+say("    ground:", ground(ws, here), "| the tunnel:", features.now_of(ws.store.load_entity(R["the old tunnel"]), ws.minutes, ws.store))
 op(ws, "I take the torches.", take(ws, "I take the torches.", "torches"))
-op(ws, "I take the torch at the doors.", take(ws, "I take the torch at the doors.", "torch at the doors"))
-say("    ground:", ground(ws, here), "| barred:", barred(ws, R["the doors"]))
+op(ws, "I take the torch at the old tunnel.", take(ws, "I take the torch at the old tunnel.", "torch at the old tunnel"))
+say("    ground:", ground(ws, here), "| the tunnel:", features.now_of(ws.store.load_entity(R["the old tunnel"]), ws.minutes, ws.store))
 
 # ================================================================ C
 say("######## C. A broken pole is put through the handles")
@@ -2648,6 +2730,201 @@ for order in (("barred", "lit"), ("lit", "barred")):
     credit = op(ws, f"{order[0]}, then {order[1]}", two)
     pos = holding._entry(ws.store.load_place(here), credit.id)
     say("    holds_until:", pos.get("holds_until"), "| ten days on it keeps (does not age):", objects.keeps(pos, ws.minutes + 14400))
+```
+
+## `s4a_5_handoff.py`
+
+```python
+"""Stage 4a, REHEARSAL ONLY. The cases a review handoff named (REVIEW_VERIFICATION.md, 2026-12-04), on the scratch build of 4a
+alone (B1 to B5 are in it). Run from the root of run/s4a.
+R1: a whole line with no thing named, "I set down the lamp", with raw griffon down in the pack (D9's cost). R2: one torch, then two, taken
+from one box lot into a full pack. R3: a brace through the handles and a spare leaning at the same doors, in either order, each phrase on a fresh map;
+R3b: a staff barring the doors and one at the barrel, in either order; then two staffs that hold nothing, at two parts
+(D44's question).
+R5: salt, a lantern and a staff put to keep a dark tunnel lit. R8: a line of two steps, a pick-up that stands and a drop of
+something not held, with the passage lost."""
+import contextlib
+import sys
+import types
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+shown = simlib.quiet_console()
+from engine import actor, features, holding, inventory as inv, items, objects, placing, pulse
+
+N = [0]
+
+
+def say(*a):
+    print(*a, file=sys.__stdout__)
+
+
+def place_map(parts, spot):
+    N[0] += 1
+    g = simlib.campaign(f"s4a_handoff_{N[0]}", seed=7, location="trading_square")
+    ws = g.scene
+    ws.enter("trading_square")
+    here = ws.player.location
+    ref = {}
+    with bound(ws), ws.operation("test", "set the scene"):
+        kind = features.kinds_here(ws.world.places[here])[0]
+        for name, d, links, state in parts:
+            ref[name] = features.register(ws, here, name, kind, name, state, "authored", depth_=d, links=[ref[x] for x in links]).ref
+        ws.store.save_world_state({**pulse.empty_state(ws.minutes), **(ws.store.load_world_state() or {})})
+    ws.player.spot = ref[spot]
+    ws.store.save_player(ws.player)
+    return ws, here, ref
+
+
+def bound(ws):
+    st = contextlib.ExitStack()
+    st.enter_context(actor.bind(ws.actor))
+    st.enter_context(ws.store.character_rows(ws.acting))
+    return st
+
+
+def op(ws, label, fn):
+    del shown[:]
+    out = None
+    with bound(ws), ws.operation("action:other", label) as o:
+        try:
+            out = fn()
+        except ValueError as x:
+            say(f"   [{label}] refused by the engine: {x}")
+            return None
+    say(f"   [{label}] page: {[t[:150] for k, t in shown]}")
+    say(f"        rows: {[r['kind'] + ('>' + r['to'] if r.get('to') else '') for r in o.rows]}")
+    return out
+
+
+def place_it(ws, R, uid, part, keeps, text="as the ruling says"):
+    def fn():
+        r = next(x for x in holding.reach(ws, ws.acting, ("worn", "pack", "ground", "hand", "lying")) if x.id == uid)
+        return placing.place(ws, ws.acting, placing.Placing(r, R[part], keeps, text))
+    return fn
+
+
+def full_pack(ws, keep=()):
+    c = ws.player.character
+    c.inventory = list(keep)
+    while len(c.inventory) < ws.pack_slots():
+        c.inventory.append(items.make("dagger"))
+    ws.store.save_player(ws.player)
+
+
+# ================================================================ R1
+say("######## R1. \"I set down the lamp.\", the reader naming no thing; raw griffon down in the pack")
+ws, here, R = place_map([("the doors", 0, [], "known")], "the doors")
+op(ws, "raw griffon down in the pack", lambda: (ws.player.character.inventory.append(items.make_raw("griffon_down")),
+                                                ws.store.save_player(ws.player)))
+op(ws, "I set down the lamp.", lambda: ws.on_drop(types.SimpleNamespace(item="", count=1), "I set down the lamp."))
+op(ws, "I set down the raw griffon down.", lambda: ws.on_drop(types.SimpleNamespace(item="", count=1), "I set down the raw griffon down."))
+say("    in the pack:", [i.name for i in ws.player_of(ws.acting).character.inventory if "griffon" in i.name],
+    "| on the ground:", [g["item"]["name"] for g in ws.store.load_place(here).ground])
+
+# ================================================================ R2
+say("######## R2. One torch, then two, taken from one box lot into a full pack")
+ws, here, R = place_map([("the doors", 0, [], "known")], "the doors")
+box = inv.make_good("torch")
+box.quantity = 5
+op(ws, "five torches in the box; the pack full", lambda: (setattr(ws.player, "stash", [box]), full_pack(ws)))
+ws.fld["box"] = {"until": ws.minutes + 600}
+for n in (1, 2):
+    op(ws, f"I take {n} from the item box.", lambda n=n: ws.on_retrieve(types.SimpleNamespace(item="torch", count=n),
+                                                                          f"I take {n} torch from the item box."))
+uids = [g["item"]["uid"] for g in ws.store.load_place(here).ground]
+say("    ground:", [(g["item"]["quantity"], g["item"]["uid"] == box.uid) for g in ws.store.load_place(here).ground],
+    "| piles sharing an id:", len(uids) - len(set(uids)))
+
+# ================================================================ R3
+say("######## R3. A brace through the handles and a spare leaning at the same face of the same doors; each phrase on a fresh map")
+for first in ("the brace", "the spare"):
+    for line, item in (("I take the quarterstaff.", "quarterstaff"), ("I take the quarterstaff from the handles.", "quarterstaff from the handles")):
+        ws, here, R = place_map([("the doors", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")], "the doors")
+        a, b = items.make("quarterstaff"), items.make("quarterstaff")
+
+        def setup():
+            ws.player.character.inventory += [a, b]
+            ws.store.save_player(ws.player)
+            for it, keeps in ([(a, "barred"), (b, "")] if first == "the brace" else [(b, ""), (a, "barred")]):
+                place_it(ws, R, it.uid, "the doors", keeps, "through the handles")()
+        say(f"  -- listed first: {first}")
+        op(ws, "the brace and the spare", setup)
+        op(ws, line, lambda line=line, item=item: ws.on_pick_up(types.SimpleNamespace(item=item, count=1), line))
+        say("    left lying:", ["brace" if g["item"]["uid"] == a.uid else "spare" for g in ws.store.load_place(here).ground],
+            "| barred:", bool(features.way_shut(ws.store, ws.store.load_entity(R["the doors"]), ws.minutes)))
+
+say("######## R3b. A staff barring the doors and a staff at the barrel, in either order; the cup at the barrel, then the quarterstaff")
+for first in ("the barring staff", "the barrel staff"):
+    ws, here, R = place_map([("the doors", 0, [], "known"), ("the barrel", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")],
+                            "the doors")
+    a, b = items.make("quarterstaff"), items.make("quarterstaff")
+
+    def setup():
+        ws.player.character.inventory += [a, b]
+        ws.store.save_player(ws.player)
+        for it, part, keeps in ([(a, "the doors", "barred"), (b, "the barrel", "")] if first == "the barring staff"
+                                else [(b, "the barrel", ""), (a, "the doors", "barred")]):
+            place_it(ws, R, it.uid, part, keeps, "through the handles")()
+    say(f"  -- listed first: {first}")
+    op(ws, "the two staffs", setup)
+    for line, item in (("I take the cup at the barrel.", "cup at the barrel"), ("I take the quarterstaff.", "quarterstaff")):
+        op(ws, line, lambda line=line, item=item: ws.on_pick_up(types.SimpleNamespace(item=item, count=1), line))
+        say("    left lying:", ["the barring staff" if g["item"]["uid"] == a.uid else "the barrel staff" for g in ws.store.load_place(here).ground],
+            "| barred:", bool(features.way_shut(ws.store, ws.store.load_entity(R["the doors"]), ws.minutes)))
+
+say("  -- two staffs that hold nothing, one leaning at the doors and one at the barrel (D44's question)")
+ws, here, R = place_map([("the doors", 0, [], "known"), ("the barrel", 0, [], "known"), ("the wine cellar", 1, ["the doors"], "known")],
+                        "the doors")
+a, b = items.make("quarterstaff"), items.make("quarterstaff")
+op(ws, "one leaned at the doors, one at the barrel", lambda: (ws.player.character.inventory.extend([a, b]), ws.store.save_player(ws.player),
+                                                               place_it(ws, R, a.uid, "the doors", "")(), place_it(ws, R, b.uid, "the barrel", "")()))
+for line, item in (("I take the quarterstaff.", "quarterstaff"), ("I take the quarterstaff at the barrel.", "quarterstaff at the barrel")):
+    op(ws, line, lambda line=line, item=item: ws.on_pick_up(types.SimpleNamespace(item=item, count=1), line))
+say("    left lying:", ["the one at the doors" if g["item"]["uid"] == a.uid else "the one at the barrel" for g in ws.store.load_place(here).ground])
+
+# ================================================================ R5
+say("######## R5. Salt, a lantern and a staff, each put to keep a dark tunnel lit")
+for what in ("salt", "lantern", "staff"):
+    ws, here, R = place_map([("the old tunnel", 0, [], "known")], "the old tunnel")
+
+    def setup():
+        features.change(ws, ws.store.load_entity(R["the old tunnel"]), "dark")
+        if what == "lantern":
+            return objects.make(ws.store, here, "a lantern", "a hooded tin lantern", minute=ws.minutes).ref
+        it = inv.make_good("salt") if what == "salt" else items.make("quarterstaff")
+        ws.player.character.inventory.append(it)
+        ws.store.save_player(ws.player)
+        return it.uid
+    uid = op(ws, f"the tunnel dark; the {what} at hand", setup)
+    op(ws, f"the {what} put to keep the tunnel lit", place_it(ws, R, uid, "the old tunnel", "lit"))
+    say("    the tunnel:", features.now_of(ws.store.load_entity(R["the old tunnel"]), ws.minutes, ws.store))
+
+# ================================================================ R8
+say("######## R8. \"I pick up the silverleaf, then drop the brooch\", the passage lost")
+for lose in (False, True):
+    ws, here, R = place_map([("the doors", 0, [], "known")], "the doors")
+
+    def setup():
+        st = ws.store.load_place(here)
+        inv.leave_on_ground(st, inv.make_good("silverleaf"), ws.minutes, {"part": R["the doors"], "face": "near"})
+        ws.store.save_place(st)
+    op(ws, "silverleaf lies at the doors", setup)
+    real = stub.a_Narration
+
+    def lost(u, k):
+        raise RuntimeError("the passage could not be written")
+    stub.plan = [{"kind": "pick_up", "item": "silverleaf"}, {"kind": "drop", "item": "brooch"}]
+    if lose:
+        stub.a_Narration = lost
+    del shown[:]
+    try:
+        ws.turn("I pick up the silverleaf, then drop the brooch.")
+    finally:
+        stub.plan, stub.a_Narration = None, real
+    say(f"   passage {'lost' if lose else 'written'}: page {[t[:120] for k, t in shown]}")
+    say("    in the pack:", [i.name for i in ws.player_of(ws.acting).character.inventory if i.name == "silverleaf"])
 ```
 
 ## `s4_1_walkthrough.py`
