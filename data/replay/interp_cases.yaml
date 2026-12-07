@@ -1756,3 +1756,69 @@
   plan: [{kind: talk, target: maren, speech: "Thanks Maren, let's go"}]
   expect: {handled_by: interpret, not_by: [mentor_quoted_late]}
   note: "(f865) the hunt's own door is gone and the reader has the line; its reading (talk, or a move to the Greywood) is the owner's to rule, so only the door is pinned"
+# (f881) a way out by a road's name or a direction, whole or short: the right reading is the way's handle (doc 77, Q5, the owner's)
+- name: go_ne_in_parth_is_the_kings_pass
+  text: "go NE"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: kings_pass}]
+  expect: {handled_by: interpret, moves: [kings_pass]}
+- name: n_up_the_quarry_rd_is_the_old_quarry_road
+  text: "n up the quarry rd"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: old_quarry_road}]
+  expect: {handled_by: interpret, moves: [old_quarry_road]}
+- name: following_that_track_nw_is_the_way_northwest
+  text: "Follow that track NW out into the woods."
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: northwest}]
+  expect: {handled_by: interpret, moves: [northwest]}
+- name: sw_in_riverhaven_is_the_coast_road
+  text: "sw"
+  scene: {place: riverhaven}
+  plan: [{kind: move, destination: coast_road}]
+  expect: {handled_by: interpret, moves: [coast_road]}
+- name: the_lakeshore_rd_is_that_road_at_the_fork
+  text: "take the lakeshore rd"
+  scene: {place: riverhaven}
+  plan: [{kind: move, destination: lakeshore_road}]
+  expect: {handled_by: interpret, moves: [lakeshore_road]}
+- name: go_e_at_redstones_fork_is_the_way_east
+  text: "go e"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: east}]
+  expect: {handled_by: interpret, moves: [east]}
+- name: se_pls_in_redstone_is_the_track_southeast
+  text: "se pls"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: southeast}]
+  expect: {handled_by: interpret, moves: [southeast]}
+- name: n_in_the_blackpine_forest_is_the_track_north
+  text: "n"
+  scene: {place: blackpine_forest}
+  plan: [{kind: move, destination: north}]
+  expect: {handled_by: interpret, moves: [north]}
+- name: salt_rd_in_kelpmoor_is_the_salt_road
+  text: "salt rd"
+  scene: {place: kelpmoor}
+  plan: [{kind: move, destination: salt_road}]
+  expect: {handled_by: interpret, moves: [salt_road]}
+- name: the_blackpine_rd_from_greyhollow_is_that_road
+  text: "the blackpine rd"
+  scene: {place: greyhollow}
+  plan: [{kind: move, destination: blackpine_road}]
+  expect: {handled_by: interpret, moves: [blackpine_road]}
+- name: salt_rd_in_redstone_is_the_salt_road_by_name
+  text: "salt rd"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: "the salt road"}]
+  expect: {handled_by: interpret, moves: ["the salt road"]}
+- name: walk_to_ironvein_is_the_place_not_the_road
+  text: "walk to Ironvein"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: ironvein}]
+  expect: {handled_by: interpret, moves: [ironvein]}
+- name: go_to_the_market_is_the_market_not_a_road
+  text: "go to the market"
+  scene: {place: guild_house}
+  plan: [{kind: move, destination: trading_square}]
+  expect: {handled_by: interpret, moves: [trading_square]}

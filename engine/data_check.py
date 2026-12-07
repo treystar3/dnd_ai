@@ -1011,6 +1011,7 @@ def check() -> list[str]:
     need(all(isinstance(w, str) and len(w) >= 4 and w == w.lower() for w in _cd.I.get("function_words", [])),
          "interpret.yaml: function_words are lower case words of four letters or more (f709: shorter ones never count)")
     need(isinstance(_cd.I.get("audit_sees_whole_plan"), bool), "interpret.yaml audit_sees_whole_plan: true or false")   # (f843) the key
+    need(isinstance(_cd.I.get("ways_out_shown"), bool), "interpret.yaml ways_out_shown: true or false")   # (f881) the key
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),

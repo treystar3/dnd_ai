@@ -1,9 +1,8 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status: f880 approved and built, committed on the owner's yes (2026-12-06). f881 (the reader shown the ways out)
-approved 2026-12-06 (second draft, below), with its thirteen corpus cases as listed; to be built switched off, then
-measured live in a window the owner gives once it is built.** Written 2026-12-06 on claude/engine-faults
-(from the trial branch, b69da3c). The brief is docs/design/engine_faults_c248.md on claude/trial-62; the evidence is
+**Status (2026-12-06): f880 committed. f881 built switched off and committed; its live measure waits for the owner's
+window. f882 (fault 2, the safe half) approved, fourth draft, with Q9 and Q10 answered; being built.** Written 2026-12-06 on claude/engine-faults
+(from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
 Marks: `[read]` read in the file named, `[run]` I ran it, `[measured]` counted in saved results, `[mine]` my judgment,
@@ -26,6 +25,11 @@ The order of work is now: f880 (fault 1), f881 (the reader shown the ways out), 
 5, 6, 7, then the two follow-ups.
 - Later the same day: f880 built and reviewed, "Yes, commit". f881 approved ("Approve f881"); Q5, the thirteen corpus
   cases, "All right as listed"; Q6, the live measure "After f881 is built".
+- Fault 2, after three plan reviews found no engine word rule that sorts a creature from anything else: "Split: safe
+  now, danger later" (f882 fixes searches in safe places and foraging; the dangerous half waits for a reader-led design
+  measured with f881), and f883 (a person by trade) "Later, with the reader design".
+- Later: f881 "Yes, commit". f882 "Approve f882"; Q9 "Keep the roll" (a ruled forage in a dangerous place rolls
+  foraging's own chance of a meeting); Q10 "Keep it" (forage_words: [herb, plant]).
 
 ## f880: a move whose destination is a way out of here leaves by it (pillar 2)
 
@@ -291,7 +295,7 @@ disagrees with the map (Q3), `part_of_here`'s rule (Q4), and what the narrator i
 
 ## f881: the reader is shown each way out of here (pillar 2)
 
-**Status: planned (second draft, after a goals review), waiting for the owner's approval. Builds after f880. Switched
+**Status: approved 2026-12-06 and built, switched off; committed. The live measure waits for the owner's window. Switched
 off until a live measure says keep it.**
 
 ### What the player sees today `[measured: c248 reads.jsonl.gz, reader A; read: survey]`
@@ -349,8 +353,12 @@ pass the tagging loop untagged (world.py:4860) `[read: review]`.
 
 **tools/interp_eval.py**: `--ways-out on|off` sets the key for a run, as `--zone-key` sets combat.yaml's for the fight.
 
-Parth with it on adds 9 handles, about 576 characters, roughly 145 tokens `[read: review]`; no town has more than 7
-directions or 7 named roads.
+Parth with it on shows 9 handles. They count inside `most_places`, so in a town whose list is full they take the room of
+the last tiers: in Parth nine places inside neighbouring towns drop out and the request is 10 characters shorter, not
+longer `[run: the build]`. A place the words name is in the first tier and never drops; offline, none of the corpus's 39
+moves loses its right destination from the list with the key on `[run: candidates.places over interp_cases.yaml]`. No
+town has more than 7 directions or 7 named roads. The compound reader (behind DND_COMPOUND_ROUTING, off by default) is
+not given the handles; the live measure runs with it unset.
 
 No instruction text changes: the move kind already says "they want to go to one of the PLACES", and the explore kind
 "Naming a place from PLACES is move, never explore" (engine/actions.py:79-86). The ids are road ids (none collides with
@@ -415,3 +423,135 @@ and the re-stamp checks the rebless skill lists.
 - **Q5.** The thirteen corpus cases and their right readings above: rule each, or change any.
 - **Q6.** The live measure is the whole corpus three times on your card with the game's model server (a good while).
   When can you give that window? Until then f881 sits in the code switched off.
+
+## Fault 2: a search or a forage keeps what the player is looking for (f882; pillar 2)
+
+**Status: fourth draft, approved by the owner 2026-12-06 ("Approve f882"; Q9 "Keep the roll"; Q10 "Keep it"), after
+four reviews and the owner's choice "Split: safe now, danger later". f882 builds the safe half; the dangerous half and
+the search for a person by trade wait for a reader-led design.**
+
+### What the player sees today `[run: c248 traces; read: survey of on_search and on_forage]`
+
+- In a safe place, every search with a subject gets the same cue, "There is no wild game or danger here. Describe the
+  search and what ordinary things they notice instead.", no time, nothing found or refused: a jack in a wreck, wood
+  smoke, anybody else hurt, a priest (R01-k026, k045, k118, k129).
+- Foraging for anything but the four growing goods silently gathers those instead: firewood, dry wood, edible mushrooms
+  and moss became yarrow, silverleaf and wild garlic, with nothing said of what was sought (R01-k070, k151, k156, k171).
+- In a dangerous place a search for anything becomes an animal hunt ("look for water": a cockatrice fight, R01-k165;
+  black-bear tracks saved as "sought: water", R03-k019). **Not in f882** (below).
+
+### Why `[read]`
+
+```text
+on_search(intent)                                 scenes/world.py on_search
+    markers, a spared camp, Maren's hunt, a dungeon, the part stood at, a matter's find, a growing good, a named person
+    not place.danger -> the "no wild game" cue    the subject is never read
+    else the hunt
+on_forage(intent)                                 scenes/inventory_actions.py on_forage
+    plant_sought(seek) or None -> the biome's herbs, whatever was sought
+```
+
+The game already has the place for a subject no rule covers: the act's one ruling (engine/act.py `act`, reached from
+`on_other`; the owner's f603: "every improvised line outside a fight goes to the act's one ruling"). It rules yes, yes
+at a cost, not here, or no from what the scene holds, keeps the ruling, and makes what it grants real.
+
+### Why the split `[owner: 2026-12-06; read: three reviews]`
+
+In a dangerous place a subject must first be sorted: a creature to hunt, or something else to rule on. Every engine
+word rule for that failed review: the existing match is a substring test ("water" is Water Elemental, "jack" Jackal,
+"smoke" Smoke Wraith); a head-noun rule still caught everyday words (tree, pack, flame, scout, sword) and broke
+"wolf tracks". Sorting the subject is the reader's job under the one reader decision. So the dangerous half waits for a
+design where the reader is offered the creatures that live here as handles (as f881 offers the ways out), measured in
+the same live window. A safe place and a forage need no such sorting, so they are fixed now.
+
+### The class `[mine]`
+
+- **A search with a subject in a safe place** that reaches the place where the "no wild game" cue is today. A safe
+  place has no hunt, so every such subject, a creature or footprints included, goes to the ruling. A subject foraging
+  knows (below) forages, as a growing good does today. The empty search keeps today's cue.
+- **A forage with a subject.** Its handler has a rule for a growing good named by its whole name (today's
+  `plant_sought`, unchanged) and for the kinds it gathers, named in data (`inventory.yaml forage_words: [herb, plant]`,
+  singular or plural: the forage kind's own definition, engine/actions.py, "herbs or plants"; Q10). Every other
+  subject goes to the ruling, before "nothing worth gathering grows here". The empty forage is unchanged.
+
+Named boundaries, older branches that answer a search before its subject is read `[read: re-check]`: a matter's find
+path answers any search at its place ("finds what they were looking for", engine/matters.py:382-447); the part the
+player stands at is chosen by a loose word test (scenes/part_actions.py spot_target: "here" inside "there"); a growing
+good named anywhere in the subject forages ("silverleaf seller"); a subject naming two things ("silverleaf and moss")
+gathers the first. They join the follow-up on loose matching (with part_of_here and features.find), not f882.
+
+Not in f882: a search in a dangerous place or a dungeon; a search for a person by trade (f883, later); tracks in a
+dangerous place.
+
+### The change (pseudocode)
+
+```text
+scenes/world.py on_search, the safe-place branch (where the cue is today):
+    if not self.place.danger:
+        if intent.seek:
+            self.rule_on_sought(intent, text)       # (f882) a safe place has no hunt to swap in: the subject is ruled on
+            return
+        today's cue; return
+
+def rule_on_sought(self, intent, text):             # scenes/world.py, beside on_other
+    act.act(self, self.acting, intent.summary or text, text)      # on_other's own last line
+
+scenes/inventory_actions.py on_forage, first:
+    if intent.seek and not self.forage_knows(intent.seek):
+        self.rule_on_sought(intent, text)           # (f882) dry wood, mushrooms, moss: ruled on, never other plants
+        return
+
+def forage_knows(self, seek) -> bool:
+    return self.plant_sought(seek) is not None or (a word of seek, singular, is in inventory.yaml forage_words)
+
+scenes/world.py on_search, the step that sends a growing good to forage:
+    if self.forage_knows(intent.seek): self.on_forage(intent, text); return     # (f882) was plant_sought alone
+```
+
+So "search for herbs" and "forage for herbs" both gather; "garlic" alone (not a whole name) is ruled on, which may grant
+garlic as any act may yield a real item.
+
+Model calls: one `act_ruling` for a fresh subject, none for a kept one. A call inside an operation is asked outside its
+transaction (f485, llm/gateway.py:204; engine/asked.py:164); `act_ruling` is not in prepared_470's RECORDED. The test
+drives a real turn and checks the operation's legacy list holds no act_ruling.
+
+The data key moves the data hash: the goldens and fight fixtures are re-stamped with the rebless skill after review
+(their search turns have no subject or are in a dangerous place, so none should replay differently).
+
+Multiplayer: `rule_on_sought` passes the acting character; `act.act` takes it already. The safe-place test reads
+`self.place`, which is the one player's place (world.py:263), as on_search does throughout; named, not changed.
+
+### A risk to test, not yet a change `[read: act.py:326-334]`
+
+A kept ruling is found by the whole line's words. Two ruled steps in one line ("forage for moss and look for a lost
+ring") would share one key, so the second could take the first's ruling. on_other has the same exposure today. The test
+holds such a line; if the second step takes the first's ruling, I bring the fix to you before building it (it touches
+act's key, which every improvised line uses).
+
+### Tests, written first: tools/sim/sought_ruled_882_test.py
+
+Away from the found cases (they come last): in two towns other than Parth, "look for a loose cobblestone", "search for
+chalk marks", "look for wolves" and "look for footprints" reach the ruling (the stub's ruling recorded; no cue); an empty
+search keeps the cue; "look for <a named person>" stays f404; "search for silverleaf" and "search for garlic" forage.
+Forage in a forest or farmland other than the Greywood: "acorns", "pine resin", "firewood", "wild mushrooms", "garlic"
+reach the ruling and gather no herb; "herbs", "plants", "wild garlic" and an empty forage gather; "search for herbs" in
+a town forages; a subject where nothing
+grows is ruled, an empty forage there still hears "nothing worth gathering". A kept ruling is not asked twice; a real
+turn's operation holds no act_ruling; a second character's search rules on their own words; the two-ruled-steps line.
+Unchanged, pinned: a search for water in a dangerous place still hunts (the half that waits). Then the survey's search
+and forage tests, prepared_470, the goldens.
+
+### Questions `[open]`
+
+- **Q9.** A forage with a subject ruled on in a dangerous place: also roll foraging's own chance of a meeting (as
+  gathering herbs there does), or no roll? I recommend the roll: time spent in the wilds is time in danger.
+- **Q10.** `forage_words: [herb, plant]` is the engine reading the subject's words, which the one reader decision says
+  to stop; it is the forage kind's own definition ("herbs or plants") written as data, so "forage for herbs" keeps
+  gathering. Keep it (recommended), or send every subject but a growing good's whole name to the ruling?
+
+### Later, with the reader-led design (not planned yet)
+
+- The dangerous half: the reader is offered the creatures that live here (and the current quarry) as handles; a
+  search whose subject is a creature handle hunts, any other subject is ruled on. Same switch-and-measure as f881.
+- f883: a search for a person by trade, from the town's people (needs a lookup by trade word; `ROLES_OF` is keyed by
+  building).

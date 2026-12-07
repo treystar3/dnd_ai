@@ -4810,9 +4810,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         this town and its ways out plus any place named or close in meaning, the people met who are named, and a catalogue (wares, the
         pack, abilities...) only when the words are about that kind of thing."""
         from engine import candidates as cand
-        here = self.player_of(self.acting).location
+        me = self.player_of(self.acting)
+        here = me.location
         parts = features.offered(self, here)
-        places = features.candidates(self, parts) + cand.places(self.world, here, text)
+        ways = (cand.I["ways_out_shown"] and features.walked_to(self.world.places.get(here)) and not me.delve
+                and not self.combat)                      # (f881) a road's stop, a dungeon and a fight keep their own ways (f812)
+        places = features.candidates(self, parts) + cand.places(self.world, here, text, ways=bool(ways))
         spot, permissions = features.reader_position(self, self.acting, parts)
         from engine import truth
         _sc = truth.scene_of(self)
