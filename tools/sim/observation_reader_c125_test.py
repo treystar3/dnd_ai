@@ -143,7 +143,7 @@ try:
             only, = w.interpret(silent)
             assert only.kind == "look" and reading.questions_for(only, w.acting)
             bare = only.model_copy(update={"seek":"", "summary":"attend to the quarry"})
-            assert bare in w.drop_restatements("Easy now. Are the makers in sight?", [rows[0], bare])
+            # (f887) drop_restatements is gone: nothing drops the look that carries the player's questions
 finally:
     game.close()
 print("observation_reader_c125 OK")

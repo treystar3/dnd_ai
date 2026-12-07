@@ -10,8 +10,9 @@ then the compare, then it runs), and the audit's "no" stands where the second re
 another's goods: nothing runs and the player is asked to put it another way.
 Held: the deposit line and a second line of its kind at another person and sum; a tip and a gift said; "nothing, keep it", a deed, a
 ware and a bribe at the question; a fee and a bribe as before; the badge shown and a line that parts with it; an ordinary thing given; a
-repeated buy and a repeated theft stopped, a repeated talk run, a repeat that differs only by the repairs run in the repaired order; a
-repair that throws is a fault, never the model's; both lists refused malformed; a second character's coin question theirs (rule 8).
+repeated buy and a repeated theft stopped, a repeated talk run, a repeat that differs only by the repairs run as repaired (f887: in the
+order read); a repair that throws is a fault, never the model's; both lists refused malformed; a second character's coin question
+theirs (rule 8).
 Round six: the answer to the coin question gives the coin only when every clause is a giving form whole or a filler (one leading no
 allowed); any sentence that asks, any clause that is a no, any negation lets it go before the ware, fee and bribe roads, and the
 bribe road never reads a take-back word; a stated purpose is paid by saying it is given. Every line of the third review's section a,
@@ -489,13 +490,18 @@ ws.to_pack(hide_)
 SELL = "\"I've a hide here, fresh from the Greywood,\" I tell the hunter, and I sell him the hide."
 FIRST = [{"kind": "talk", "target": hunter.id, "speech": "I've a hide here, fresh from the Greywood,"},
          {"kind": "sell", "target": hunter.id, "item": hide_.name}]
+TALKED.clear()
 got = line(SELL, FIRST, FIRST)
-check("a second reading that differs only by what the repairs do is recorded as repeated, and the repaired plan runs (deal first, f417)",
-      got["row"].get("audit") == "repeated" and got["ran"] == ["sell", "talk"], (got["row"].get("audit"), got["ran"]))
+final = got["row"].get("final") or []
+check("a second reading that differs only by what the repairs do is recorded as repeated, and the repaired plan runs as read (f887): "
+      "the words to the hunter as repaired, then the sale, the hide gone and paid for",
+      got["row"].get("audit") == "repeated" and got["ran"] == ["talk", "sell"] and [s.get("kind") for s in final] == ["talk", "sell"]
+      and TALKED[:1] == [(hunter.id, final[0].get("speech"))] and final[0].get("speech") != FIRST[0]["speech"]
+      and got["coins"] > 0 and not got["pack"], (got["row"].get("audit"), got["ran"], final, TALKED, got["coins"], got["pack"]))
 reps = got["row"].get("repairs") or []
 check("...the turn row keeps the first reading's repairs and the second reading's, told apart",
-      any(r.get("rule") == "deal_then_word" and not r.get("reading") for r in reps)
-      and any(r.get("rule") == "deal_then_word" and r.get("reading") == 2 for r in reps), reps)
+      any(r.get("rule") == "scrub_markup" and not r.get("reading") for r in reps)          # (f887) deal_then_word is gone; scrub_markup acts on both
+      and any(r.get("rule") == "scrub_markup" and r.get("reading") == 2 for r in reps), reps)
 
 calls = [0]
 real_repair = type(ws).repair

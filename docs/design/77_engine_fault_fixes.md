@@ -34,6 +34,11 @@ The order of work is now: f880 (fault 1), f881 (the reader shown the ways out), 
   corpus case is listed for the owner before it is written; the misread rate is counted in the live window). f884
   "Approve with those" (its own key; the late talk intercepts stand aside too; a compass word with no road refused;
   move_to_present measured alone by Codex with narrated_talk). Order: "f885 after f887; f886 before the window".
+- f887's 22 corpus cases ruled (see f887). The order of work now: f887, f885, f884 and f886 (both switched off), the
+  live window (f881, f884, f886), faults 5, 6, 7, then the follow-ups: Parth's road directions agree with the map; loose
+  local matching (part_of_here, features.find, spot_target, a matter's find path, forage_knows anywhere in a subject);
+  a talk's reply knows the line's later steps (f887's priestess case); a pack item named by its id (lamp_oil, shared with
+  the Sell path); the dangerous half of fault 2 and f883 with the reader-led design.
 
 ## f880: a move whose destination is a way out of here leaves by it (pillar 2)
 
@@ -586,6 +591,40 @@ the reader to fill it (`fills=("seek",)` and "put what they gather in seek") cha
 the one reader decision it goes behind its own data key, shipped off, and is measured in its own run in the same live
 window as f881 and f884, reported apart so the results do not mix.
 
+### f886: the reader is told what a forage seeks, behind its own key `[planned; owner's order: before the live window]`
+
+**Status: planned, waiting for the owner's approval. Ships switched off; measured in its own run in the live window.**
+
+**Why** `[read: engine/actions.py:124; scenes/world_prompts.py:9]`. The forage kind declares no field to fill and its
+instruction is "they gather, forage, pick or collect herbs or plants", so the live reader is not asked to put "moss" in
+`seek`. f882's forage half (a subject foraging has no rule for goes to the act's ruling) then never sees a subject in
+live play. The reader's instructions are the system text built when the program loads (INTERPRET_SYSTEM).
+
+**The change.**
+
+```text
+data/rules/interpret.yaml:
+    forage_seek_told: false      # (f886) on: the forage kind asks the reader to put what is gathered in seek
+engine/actions.py, the forage kind:
+    fills=("seek",) only when the key is on; its instruction gains "Put what they gather in seek." only when on
+scenes/world_prompts.py:
+    the system text is chosen by the key at request time (built once per value, both kept), so with the key off the
+    request is byte for byte today's
+tools/interp_eval.py:
+    --forage-seek on|off sets the key for a run, as --ways-out does
+```
+
+**Corpus** (data/replay/interp_cases.yaml), for the owner to rule before writing: Blackpine Forest "forage for moss"
+(forage, seek moss), Riverhaven "gather some dry wood for the fire" (forage, seek dry wood), the Greywood "pick some wild
+garlic" (forage, seek wild garlic), and "forage a while" (forage, no seek).
+
+**Tests, written first:** tools/sim/forage_seek_886_test.py: with the key off the request is byte for byte today's;
+with it on the forage instruction carries the seek sentence and data_check's fills check passes; a stubbed reading with
+seek "moss" reaches f882's ruling; the corpus cases pass offline. The data key moves the hash: re-stamp after review.
+
+**Measure:** its own run in the window (off, and on with only this key), reported apart from f881 and f884. Kept on only
+if the forage cases gain beyond the noise floor and no kind falls by more than two cases.
+
 ## Fault 3: repairs that override a reading (measured by Codex, c250; the owner rules each rule)
 
 **Status: ruled by the owner 2026-12-06: drop grounded_item, to_the_named, drop_restatements ("Drop all three"),
@@ -639,7 +678,7 @@ checked singly), I write Codex a request to switch that one rule off alone on th
 
 ### f887: the five repairs the owner ruled against leave the repair table `[planned; survey: f887_survey]`
 
-**Status: approved by the owner 2026-12-06 ("Approve; list the cases first").** One clause: the table loses grounded_item, to_the_named,
+**Status: approved by the owner 2026-12-06 ("Approve; list the cases first"); built, full suite 952/952, committed on the owner's yes.** One clause: the table loses grounded_item, to_the_named,
 drop_restatements, deal_then_word and gesture_only. They share no helper that goes with them; no data key belongs to
 any; no golden replays differently (every recorded plan is one step, none an item kind, none a hire target, no nod or
 wave word) `[read: survey]`.
@@ -674,13 +713,21 @@ five no longer rewrites a plan it rewrote (one line per rule away from c250's ca
 kept, Ken spoken to, the listen at the well kept, a purchase left after the words, "bow" left a noun); the kept rules
 still act (name_the_target, tidy_fields, scrub_markup); the whole corpus offline passes with the changed cases.
 
-**Questions** `[open]`
-- **Q17.** About 23 corpus cases change from "the repair puts it right" to "a misread the reader must not make", each
-  keeping its ruled outcome. I list them before writing. Go ahead on that basis?
-- **Q18.** drop_restatements and to_the_named have the most corpus cases (about 9 and 6) built from real play. Drop them
-  now as ruled, or first run those cases live in the measure window to see how often today's reader makes those
-  misreadings? I recommend dropping as ruled and counting them in the window: the count tells the reader's work, not the
-  repair's.
+**The owner's case rulings (2026-12-06), after the list of 22 changed cases:** the two cases that say the words before
+the deal (Odo's fair price and the sale; the priestess, "the work is done", and the receipt) expect the line's order,
+talk then sell or give ("In order; plan the real fix"): the priestess answers before the receipt reaches her, the play
+fault f667 was built for, until a follow-up lets a talk's reply know the line's later steps. The three contract lines
+said to the clerk read the taking first, then the words ("Take it, then the words"). `misread` is recorded only for the
+10 cases that come from recorded live runs; the 12 written by hand just get the right reading ("Misread only for the
+10 real ones").
+
+**Questions, answered** `[owner, 2026-12-06]`
+- **Q17.** "Approve; list the cases first": 22 cases listed and ruled (above).
+- **Q18.** Dropped as ruled; the misread rate is counted in the live window.
+- **The night's silverleaf.** A replay fixture (data/replay/scenes.yaml grounded_coins) held a real night's misread,
+  "I hand over five silver coins to the merchant." read as giving the silverleaf, which grounded_item put right. The
+  fixture now reads the coins, and the night's misread is kept as one more corpus case with `misread` ("Yes, keep it as
+  a case"). The cost, plainly: that live misread would now give the silverleaf away; the measure counts it.
 
 ### Also found: a pack item named by its id is refused `[read: parent session's note of c250 step 2 and c247]`
 
@@ -777,3 +824,22 @@ ways_out_shown off; `#goroad` unchanged. Riverhaven, Redstone and Frostholm firs
 - **Q15.** `move_to_present` drops a move when a talk to someone here follows it. It is a plan repair c250 did not see
   fire. Rule it with fault 3's drops, or leave it for now?
 - **Q16.** The four new corpus cases and their right readings above: rule each.
+
+## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
+
+A Codex tester played the trial branch at b69da3c with the live model, before any fix here. Four faults are the
+engine's, not the reader's (the reader's misreadings in that log belong to the reading work):
+
+| Fault | What the player saw | Of what kind | Where it fits |
+|---|---|---|---|
+| A lit torch gives no light | "light my torch and enter floor one of the Deep Lair": the narration has the torch flare; six floors then say "pitch black ... you carry no light (-20)" | the use handler applies no effect (as c248 R01-k016) | fault 6 (narrator facts from what changed) and the use handler |
+| The audit's merge dropped a requested step | the same line: the delve was dropped by `audit_fix` | the audit merge, which fault 3 kept "for now" | new evidence against the audit merge; Codex can measure it alone with narrated_talk and move_to_present |
+| A coin that never moves | "I give the laborer five silver to pay a wheelwright": read as talk and other; the page says she accepts the five silver; the purse is the same before and after | an act's ruling names coin in hand with no purse move (pillar 1: prose and state disagree) | new, of fault 6's kind (facts the state does not back) |
+| A refused act becomes an attack | in a fight, "try to tame the saber-toothed tiger": "You have no gift for binding wild creatures. You attack instead." | a refusal substitutes another act | new, of fault 2's kind (a swap for what the player tried) |
+
+One more, not the engine's alone: an unrelated next line ("go to the guild house") was joined to a pending refused
+purchase and ran it (51 copper paid for rations the player did not want, the narration saying loaves for thirty). That
+touches the question rule (f833's let-go) and the Sell-fix session's deal card: put to the owner, not built here.
+
+`narrated_talk` helped once in this log (it removed a talk to a companion the reader invented on "I use Pathfinder's
+Sight to find a way round the salt slump"). f887 does not remove it: the owner kept it for its own measure.

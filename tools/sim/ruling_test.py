@@ -1,6 +1,7 @@
 """(f395) The dungeon master's ruling (engine/ruling.py): the model rules on sense, and the engine refuses a yes on its four grounds only:
-means, consistency, kind and budget. Also the grounded listening repairs (scenes/listening.py), the fork read from the line itself, and
-offers of work that lapse."""
+means, consistency, kind and budget. Also whether a line names a thing (scenes/listening.py `said`), the fork read from the line itself,
+and offers of work that lapse. (f887) The grounded listening repairs (grounded_item, gesture_only, to_the_named) were dropped by the
+owner's ruling of 2026-12-06, and their checks with them."""
 import random, shutil, subprocess, sys, types
 sys.path.insert(0, ".")
 import simlib
@@ -136,33 +137,12 @@ except ValueError:
 check("a change that is not one of the kinds is sent back to the model", sent_back)
 stub.ruling = None
 
-# ---- listening: what the words are about is what the game acts on
+# ---- listening: whether a line names a thing
 check("'sword' names a longsword", said("longsword", "i sell my sword"))
 check("'silver coins' names no silverleaf", not said("silverleaf", "i hand over five silver coins"))
 ws.enter("trading_square")
 from engine import inventory
 ws.to_pack(inventory.make_good("silverleaf", 1))
-plan = [ActionIntent(kind="give", item="silverleaf", target="m1")]
-ws.grounded_item("I hand over five silver coins to the merchant.", plan)
-check("coins handed over are coins, not the silverleaf whose name holds 'silver'", plan[0].item == "coins", plan[0].item)
-plan = [ActionIntent(kind="give", item="silverleaf", target="m1")]
-ws.grounded_item("I give the merchant my silverleaf.", plan)
-check("...and the silverleaf named is the silverleaf", plan[0].item == "silverleaf", plan[0].item)
-plan = [ActionIntent(kind="talk", target="m1", speech="")]
-ws.gesture_only("I nod at him.", plan)
-check("a nod is a gesture, not speech", plan[0].kind == "other", plan[0].kind)
-plan = [ActionIntent(kind="talk", target="m1", speech="Thank you.")]
-ws.gesture_only("I nod and say \"Thank you.\"", plan)
-check("...a nod with words is still talk", plan[0].kind == "talk")
-ws.hire_by_id = lambda hid: {"name": "Bram Tull"}
-ws.named_here = lambda text: "hermit_1" if "hermit" in text.lower() else ""
-plan = [ActionIntent(kind="talk", target="hire:h1", speech="Who are you?")]
-ws.to_the_named("I ask the hermit who he is.", plan)
-check("words to the person the line names go to them, not to the companion who spoke last", plan[0].target == "hermit_1", plan[0].target)
-plan = [ActionIntent(kind="talk", target="hire:h1", speech="Who is he?")]
-ws.to_the_named("Bram, who is the hermit?", plan)
-check("...words to the companion by name stay with them", plan[0].target == "hire:h1", plan[0].target)
-del ws.hire_by_id, ws.named_here
 
 # ---- a fork: the road the line already named
 fork = {"members": [{"name": "", "side": "left fork", "to": "a"}, {"name": "", "side": "right fork", "to": "b"},

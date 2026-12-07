@@ -1,10 +1,11 @@
-"""(f650) Out of a fight, a talk goes to the one the line speaks to, read as the fight reads an order (engine/addressing.py)
-(docs/design/21_play_faults_plan.md, B1; found by B0's corpus: "I ask my companion what he makes of the guard's story" was said to the
-guard). When the line speaks to someone (their trade or their name at its head, called at its end, or the one the player asks or
-tells: "I ask the guard who he serves", "I tell the guard that my companion needs rest", "Guard, what did my companion do last
-night?"), a talk the reading aimed at a companion is theirs, and of two of one trade, the one already talking; a line that speaks to
-the companion keeps the talk with them, whoever else it names. A line that speaks to no one is left to the old rule (a name or trade
-it holds), so nothing that rule reached is lost ("I talk to the guard about the road").
+"""(f650) Who a line speaks to, out of a fight, read as the fight reads an order (engine/addressing.py) (docs/design/21_play_faults_plan.md,
+B1; found by B0's corpus: "I ask my companion what he makes of the guard's story" was said to the guard). Held here: the corpus's
+readings of this class run as read (a companion asked about the guard keeps the talk; a guard or a cook spoken to, and of two guards
+the one already talking, has it in the reading itself); addressing.addressed finds the one spoken to (their trade or name at the
+line's head, called at its end, or the one the player asks or tells: "I ask the guard who he serves", "Guard, what did my companion do
+last night?") and not one only spoken of, and a line that speaks to no one finds no one ("I talk to the guard about the road"); and in
+a fight, the player's own act after what a companion is asked. (f887) The repair this was written for, to_the_named, which re-aimed a
+talk the reading gave a companion, was dropped by the owner's ruling of 2026-12-06: the corpus cases pin the reading, not a repair.
 Run: python tools/sim/addressed_talk_650_test.py"""
 import shutil
 import sys
@@ -28,9 +29,9 @@ NAMES = ["asking_a_companion_about_the_guard_stays_with_the_companion", "asking_
          "talking_to_the_guard_about_the_road_is_the_guard"]
 check("the corpus holds the cases of this class", all(n in cases for n in NAMES), [n for n in NAMES if n not in cases])
 out = interp_eval.evaluate([cases[n] for n in NAMES if n in cases], quiet=True, save="addressed_talk_650")
-check("a companion asked about the guard keeps the talk; a guard or a cook spoken to gets it; of two guards, the one talking", not out["wrong"] and not out["owed"], out)
+check("the corpus's readings run as read (f887: the readings alone are pinned, no repair re-aims them): a companion asked about the "
+      "guard keeps the talk; a guard or a cook spoken to has it; of two guards, the one talking", not out["wrong"] and not out["owed"], out)
 check("...and the case B0 owed to B1 is no longer marked owed", not cases["asking_a_companion_about_the_guard_stays_with_the_companion"].get("owed"))
-check("to_the_named still acts where the line speaks to someone else", "to_the_named" in out["acted"] and "to_the_named" in out["held_off"], out)
 
 # ---- the reading of who is spoken to, out of a fight
 people = {"g1": ["the guard", "guard"], "hire:h0": ["bram voss", "bram", "my companion", "my friend"]}   # as addressees_here gives them, one companion
@@ -47,7 +48,7 @@ check("words asked or told of someone are no order: 'I tell Kennard that I will 
 check("...nor 'I ask Kennard if he can take wolf 1'", [a.said for a in addressing.addressed("I ask Kennard if he can take wolf 1", {"k": ["kennard"]})] == [""],
       addressing.addressed("I ask Kennard if he can take wolf 1", {"k": ["kennard"]}))
 
-# ---- (f650's second review) the repair itself: two spoken to, a trade used as a verb, the player's act after an ask in a fight
+# ---- (f650's second review) the player's act after an ask in a fight
 from llm.contracts import ActionIntent as A
 from npc.models import NPC
 g = simlib.campaign("addressed_talk_650_scene", cls="warrior", seed=3, location="trading_square")
@@ -56,23 +57,6 @@ guard = NPC(id="g1", name="Garran Holt", people="human", role="guard", location=
 ws.present = [guard]
 ws.player.party = [{"id": "h0", "name": "Bram Voss", "role": "fighter", "level": 3, "permanent": True}]
 ws.partner, ws.last_spoken = None, None
-
-
-def turned(line, targets):
-    plan = [A(kind="talk", target=t, speech="x") for t in targets]
-    ws.to_the_named(line, plan)
-    return [a.target for a in plan]
-
-
-for line, before, after in (("I ask the guard who he serves. I ask Bram what he thinks.", ["g1", "hire:h0"], ["g1", "hire:h0"]),
-                            ("I ask the guard who he serves, then I ask Bram what he thinks", ["g1", "hire:h0"], ["g1", "hire:h0"]),
-                            ("I ask the guard who he serves. Bram, keep watch.", ["g1", "hire:h0"], ["g1", "hire:h0"]),
-                            ("Guard the gate while I sleep, I tell Bram", ["hire:h0"], ["hire:h0"]),
-                            ("Guard, who do you serve?", ["hire:h0"], ["g1"]),
-                            ("Guard, has Bram been here before?", ["hire:h0"], ["g1"]),
-                            ("I ask my companion what he makes of the guard's story", ["hire:h0"], ["hire:h0"]),
-                            ("I talk to the guard about the road", ["hire:h0"], ["g1"])):
-    check(f"each talk goes to the one it is said to: {line!r}", turned(line, before) == after, turned(line, before))
 import types
 from scenes.combat_scene import CombatScene
 sc = CombatScene.__new__(CombatScene)

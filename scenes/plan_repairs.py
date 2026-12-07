@@ -1,17 +1,17 @@
 """Plan repairs (f333): what the engine straightens in the interpreter's reading before any step runs, declared in one ordered table.
 
 Why: the live evaluator (tools/interp_eval.py --live) showed the model making the same few slips over and over, each one a habit rather
-than a misunderstanding - the catalogue's own label copied into `ware`, the seller's id put in `destination`, an attack added after the
-spell that already starts the fight, a `look` invented at the end of a line that never looks, a parting narrated as speech, a hand of
-cards read as talk, "I use Mending Light" read as an item. Each habit is one small rule the game applies itself; the model is never
-asked twice. The rules grew into a second pipeline whose order decided meaning, the way the intercepts once were (scenes/intercepts.py),
-so they are declared the same way: each mixin lists the repairs it owns (its REPAIRS tuple), the scene gathers them in order, repair()
-runs them one after another, and every change is recorded by the rule's name - in the turn log (engine/turnlog.py `repairs`), in --debug,
-and in the evaluator's count of which rules fire. data_check refuses to start a game whose table is inconsistent.
+than a misunderstanding - the catalogue's own label copied into `ware`, the seller's id put in `destination`, a parting narrated as
+speech, a hand of cards read as talk, "I use Mending Light" read as an item. Each habit is one small rule the game applies itself; the
+model is never asked twice. The rules grew into a second pipeline whose order decided meaning, the way the intercepts once were
+(scenes/intercepts.py), so they are declared the same way: each mixin lists the repairs it owns (its REPAIRS tuple), the scene gathers
+them in order, repair() runs them one after another, and every change is recorded by the rule's name - in the turn log
+(engine/turnlog.py `repairs`), in --debug, and in the evaluator's count of which rules fire. data_check refuses to start a game whose
+table is inconsistent.
 
 A repair is a scene method `fn(text, plan) -> list | None`: it may change the steps in place (None) or return the steps to keep. It only
-ever moves a field, changes a kind, drops a step or (f417) puts a deal before the word said with it; none adds a step the model did not
-read. Every rule here is pinned offline by a case
+ever moves a field, changes a kind or drops a step; none adds a step the model did not read, and (f887) none reorders the steps read.
+Every rule here is pinned offline by a case
 in data/replay/interp_cases.yaml that carries the model's own reading, so a rule that stops working is caught without a model."""
 from __future__ import annotations
 
@@ -95,12 +95,7 @@ PRAYING = re.compile(r"\b(pray|prayer|prayers|light a candle|lights? a candle|ca
                      r"vow|blessing|the gods|the god|goddess)\b")          # (f653) kneeling alone is no prayer: "I kneel and jam the plates"
 TELLS = re.compile(r"\b(last night|yesterday|the other day|earlier today|used to|ago|lost|won(?!')|played|threw|rolled)\b")   # (f653) a deed told of
 CLAUSE = re.compile(r"[.;!?,]|\s+(?:but|then|and then)\s+")
-LOOKING = re.compile(r"\b(look|looks|looking|examine|inspect|see|watch|glance|study|survey|around|peer|gaze|check|take in|scan|notice|read|"
-                     r"admire|observe|eye)\b")
 PARTING = ("turn", "walk", "step", "nod", "wave", "leave", "move", "stop", "fall", "say", "go", "back")
-RELEASE_WORDS = {"bond", "bonds", "rope", "ropes", "tie", "ties", "untie", "cut", "free", "loose", "prisoner", "captive", "unbind"}
-STOP = {"the", "and", "what", "from", "can", "take", "taken", "look", "looking", "for", "with", "they", "that", "this", "into", "over",
-        "there", "here", "then", "them", "his", "her", "its", "player", "their", "some", "much", "will", "would", "could"}
 
 
 # (f429) a thing handed over for coin, or held out to be looked at; and the words that make it a gift after all
@@ -116,10 +111,6 @@ def norm(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", " ", (text or "").lower())).strip()
 
 
-def words(text: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z]+", (text or "").lower()) if len(w) >= 4 and w not in STOP}
-
-
 class PlanRepairs:
     REPAIRS = (
         Repair("tidy_fields", 60, "tidy_fields", "'room from i1' is the catalogue's label: the ware is the room, the seller the target; a person's id in destination is the target"),
@@ -130,14 +121,10 @@ class PlanRepairs:
         Repair("use_to_ability", 100, "use_to_ability", "an ability named as if it were an item in the pack is the ability"),
         Repair("move_elsewhere", 110, "move_elsewhere", "out of a delve is leave_dungeon; a roof is a climb (other); upstairs or the bar is look"),
         Repair("fishing", 120, "fishing", "fishing is one attempt where they stand, not a hunt for fish or a journey to the water"),
-        Repair("drop_restatements", 130, "drop_restatements", "a step that only says again what another does goes: the attack after the spell, the ingredient beside the craft, a look nobody asked for"),
         Repair("buy_what_was_named", 135, "buy_what_was_named", "a piece of stock the line never named, bought beside the asking for something else, goes: the asking stands (f342)"),
         Repair("name_the_target", 140, "name_the_target", "a step aimed at someone, with nobody named in it, is for the one person the line names"),
         Repair("social_check", 155, "social_check", "'I try to persuade him: ...' said of the player's own act: the talk rolls that check (f683)"),
-        Repair("deal_then_word", 165, "deal_then_word", "a word to someone, then a deal with them: the deal is settled first, so what they say knows how it went (f417)"),
     )
-    DEALS = ("buy", "sell", "give", "show", "work", "accept_quest", "commission", "haggle", "gamble", "train")
-    GOING = ("move", "explore", "delve", "leave_dungeon")
 
     # ---------- the runner
 
@@ -222,26 +209,6 @@ class PlanRepairs:
                 lead = re.findall(r"[a-z']+", said)[:2]
                 if lead and lead[0] in PARTING:
                     a.speech = ""
-
-    def deal_then_word(self, text: str, plan: list) -> list | None:
-        """(f417) A word to someone and a deal with them in one line ("I ask the smith if he takes cloth, and sell him the hood") are done
-        deal first, so the answer is given knowing how it went: a night's smith said he did not deal in cloth and then bought the hood,
-        an innkeeper agreed to a room that was never let. Steps after a journey are left where they are."""
-        partner = self.partner.id if self.partner else ""
-        named = {x.target for x in plan if x.target}
-        for k, a in enumerate(plan):
-            who = a.target or partner
-            if a.kind != "talk" or not who:
-                continue
-            last = None
-            for j, b in enumerate(plan[k + 1:], k + 1):
-                if b.kind in self.GOING:
-                    break
-                if b.kind in self.DEALS and (b.target == who or (not b.target and (b.kind not in actions.TARGETED or named <= {who}))):
-                    last = j                         # a deal aimed at them; one with no one named, in a line that speaks to them alone (f667)
-            if last is not None:
-                return plan[:k] + plan[k + 1:last + 1] + [a] + plan[last + 1:]
-        return None
 
     # ---------- a talk that is a deed
 
@@ -405,50 +372,6 @@ class PlanRepairs:
             if a.kind in ("search", "forage", "look") and FISHING.search(f"{a.seek} {a.summary} {a.item}".lower()):
                 a.kind, a.seek, a.summary = "other", "", a.summary or text
             elif a.kind == "move" and not GOING.search(low):
-                continue
-            kept.append(a)
-        return kept or plan
-
-    # ---------- a step restating another
-
-    def drop_restatements(self, text: str, plan: list) -> list | None:
-        """Steps the model adds that only say again what another step does: an attack after the ability that opens the fight; the
-        ingredient 'used' beside the craft that uses it; the material 'given' beside the commission made from it; cutting the bonds
-        beside the release; a look or search after the harvest, about the same beast; a look nobody asked for at the end of a line."""
-        from engine import items, loadout
-        low = text.lower()
-        kept: list = []
-        materials = {v.name.lower() for v in items.MATERIALS.values()} | {k.lower().replace("_", " ") for k in items.MATERIALS}
-        brought = {ab.id: ab for ab in loadout.prepared(self.player.character)}
-
-        def opens_a_fight(b) -> bool:                   # a damaging ability starts the fight itself; a buff or a heal does not
-            ab = brought.get(b.ability.strip().lower())
-            return ab is not None and getattr(b, "approach", "") != "draw_closer" and ab.effect.value not in ("buff", "healing", "crafting", "utility")
-        for k, a in enumerate(plan):
-            before = plan[:k]
-            why = ""
-            if a.kind == "attack" and any(b.kind == "ability" and opens_a_fight(b) and (not a.target or not b.target or a.target == b.target) for b in before):
-                why = "the ability opens the fight"
-            elif a.kind == "use" and any(b.kind == "craft" for b in plan) and \
-                    (any(w in materials for w in re.findall(r"[a-z]+", a.item.lower().replace("raw", "")))
-                     or any(b.kind == "craft" and (words(a.item.replace("raw", "")) & words(f"{b.summary} {b.item}")) for b in plan if b is not a)):
-                why = "the ingredient or material of the craft"
-            elif a.kind == "talk" and any(b.kind == "steal" and (not b.target or not a.target or b.target == a.target) for b in plan if b is not a) \
-                    and (not norm(a.speech) or norm(a.speech) not in norm(low)) and '"' not in low:
-                why = "a word to the mark the line never said"
-            elif a.kind == "give" and any(b.kind == "commission" for b in plan) \
-                    and any(w in materials for w in re.findall(r"[a-z]+", a.item.lower().replace("raw", ""))) \
-                    and not re.search(r"\b(gift|present|keep it|for you)\b", low):
-                why = "the material of the commission"
-            elif a.kind == "other" and any(b.kind == "release" for b in plan) and set(re.findall(r"[a-z]+", a.summary.lower())) & RELEASE_WORDS:
-                why = "the release itself"
-            elif a.kind in ("look", "search", "other") and any(b.kind == "harvest" and words(a.summary) & words(f"{b.item} {b.summary}") for b in before):
-                why = "the harvest itself"
-            elif (a.kind == "look" and k and not a.seek.strip() and len(plan) > 1 and not LOOKING.search(low) and not a.checks
-                  and not getattr(a, "questions", None)):
-                why = "a look the line never asked for"
-            if why:
-                console.debug(f"dropped a {a.kind} step that restates {why}: {a.summary[:50]!r}")
                 continue
             kept.append(a)
         return kept or plan

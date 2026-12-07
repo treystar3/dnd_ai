@@ -328,10 +328,10 @@ WAVE = "*Maren gets a wave from me while I check the snares?*"
 maren(WAVE)
 turnlog.record = _record
 row = next((r for r in reversed(ROWS) if r[0] == WAVE), None)
-check("...her name in a line of deed (f840: named, not called): the reader takes it, not her intercept, and its talk with no words is "
-      "read as the gesture it is (gesture_only), so nothing is said to her and nothing is what they told her",
-      row is not None and row[1] == "interpret" and [x.get("kind") for x in row[2] or []] == ["other"]
-      and not any(t == "MentorReply" for t, _ in ASKED) and not any("snares" in t for t in told_maren()), (row, ASKED, told_maren()))
+check("...her name in a line of deed (f840: named, not called): the reader takes it, not her intercept; its talk with no words runs "
+      "as read (f887: gesture_only is gone), she answers it, and nothing is what they told her",
+      row is not None and row[1] == "interpret" and [(x.get("kind"), x.get("speech", "")) for x in row[2] or []] == [("talk", "")]
+      and any(t == "MentorReply" for t, _ in ASKED) and not any("snares" in t for t in told_maren()), (row, ASKED, told_maren()))
 maren("*Maren gets a wave from me while I check the snares* Anything out here?", speech="Anything out here?")
 check("...and with words in it, read as talk: answered, and the deed is never what they told her",
       any(t == "MentorReply" for t, _ in ASKED) and not any("snares" in t for t in told_maren()), (ASKED, told_maren()))

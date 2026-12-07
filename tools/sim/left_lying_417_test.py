@@ -1,7 +1,10 @@
 """(f417) What the turn gives and leaves, told as it is. A night's after-fight passage slid an amulet into a pocket a line after the game had
 left it on the ground for want of room, and a bought tonic left on the ground was narrated as handed over; a road find was 'taken' with
 the pack full; a smith said he did not deal in cloth and then bought the hood, because his answer was written before the sale; and a won
-road fight walked on before the player had said what becomes of the one who yielded, while the arrival never heard of the fight."""
+road fight walked on before the player had said what becomes of the one who yielded, while the arrival never heard of the fight.
+Held for the smith: a sale settled is a row of the turn's record, for the buyer's answer. (f887) The repair that settled the deal before
+the word said with it (deal_then_word) was dropped by the owner's ruling of 2026-12-06: the steps run in the order read, so a word said
+before a sale is answered before it, and the smith's fault can come back until a talk's reply knows the line's later steps."""
 import random, shutil, sys
 sys.path.insert(0, ".")
 import simlib
@@ -107,8 +110,8 @@ if smith is not None:
     ws.finish_sale(hide, smith, "I sell it", quiet=True)
 check("a sale settled is on the turn's record, for the buyer's answer", smith is not None and any(r["kind"] == "received" and "settled" in r["say"]
                                                                                              for r in ledger.this_turn()), ledger.this_turn())
-check("...and a word with someone before a deal with them waits for the deal (the plan repair is declared)",
-      any(r.name == "deal_then_word" for r in ws.REPAIR_TABLE))
+check("...and a word with someone before a deal with them runs in the order said (f887: no plan repair puts the deal first)",
+      not any(r.name == "deal_then_word" for r in ws.REPAIR_TABLE))
 
 # ---- a won road fight: the arrival hears of it, and the walk waits on a yield
 ws.player.road = {"id": "road_x", "from": road.from_, "to": road.to, "title": "Wolves on the ford", "log": ["Wolves on the ford: they come."],
