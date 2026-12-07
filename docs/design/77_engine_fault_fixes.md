@@ -30,6 +30,10 @@ The order of work is now: f880 (fault 1), f881 (the reader shown the ways out), 
   measured with f881), and f883 (a person by trade) "Later, with the reader design".
 - Later: f881 "Yes, commit". f882 "Approve f882"; Q9 "Keep the roll" (a ruled forage in a dangerous place rolls
   foraging's own chance of a meeting); Q10 "Keep it" (forage_words: [herb, plant]).
+- Fault 3 ruled (see its section). Then: f882 "Yes, commit". f887 "Approve; list the cases first" (every changed
+  corpus case is listed for the owner before it is written; the misread rate is counted in the live window). f884
+  "Approve with those" (its own key; the late talk intercepts stand aside too; a compass word with no road refused;
+  move_to_present measured alone by Codex with narrated_talk). Order: "f885 after f887; f886 before the window".
 
 ## f880: a move whose destination is a way out of here leaves by it (pillar 2)
 
@@ -426,7 +430,8 @@ and the re-stamp checks the rebless skill lists.
 
 ## Fault 2: a search or a forage keeps what the player is looking for (f882; pillar 2)
 
-**Status: fourth draft, approved by the owner 2026-12-06 ("Approve f882"; Q9 "Keep the roll"; Q10 "Keep it"), after
+**Status: built (review fixes in: the meeting rolled first, the same time as "other"); fourth draft, approved by the
+owner 2026-12-06 ("Approve f882"; Q9 "Keep the roll"; Q10 "Keep it"), after
 four reviews and the owner's choice "Split: safe now, danger later". f882 builds the safe half; the dangerous half and
 the search for a person by trade wait for a reader-led design.**
 
@@ -474,6 +479,10 @@ the same live window. A safe place and a forage need no such sorting, so they ar
   singular or plural: the forage kind's own definition, engine/actions.py, "herbs or plants"; Q10). Every other
   subject goes to the ruling, before "nothing worth gathering grows here". The empty forage is unchanged.
 
+Also named (f882's own, after the build's review): `forage_knows` reads the forage words anywhere in the subject, so in
+a safe place "look for the herb seller" or "a plant pot" forages ("nothing worth gathering grows here" in a town). It
+belongs with the person-by-trade search (f883, later) and the loose-matching follow-up.
+
 Named boundaries, older branches that answer a search before its subject is read `[read: re-check]`: a matter's find
 path answers any search at its place ("finds what they were looking for", engine/matters.py:382-447); the part the
 player stands at is chosen by a loose word test (scenes/part_actions.py spot_target: "here" inside "there"); a growing
@@ -488,6 +497,8 @@ dangerous place.
 ```text
 scenes/world.py on_search, the safe-place branch (where the cue is today):
     if not self.place.danger:
+        if intent.seek and self.forage_knows(intent.seek):
+            self.on_forage(intent, text); return    # (f882) "search for herbs" in a safe place forages
         if intent.seek:
             self.rule_on_sought(intent, text)       # (f882) a safe place has no hunt to swap in: the subject is ruled on
             return
@@ -504,8 +515,8 @@ scenes/inventory_actions.py on_forage, first:
 def forage_knows(self, seek) -> bool:
     return self.plant_sought(seek) is not None or (a word of seek, singular, is in inventory.yaml forage_words)
 
-scenes/world.py on_search, the step that sends a growing good to forage:
-    if self.forage_knows(intent.seek): self.on_forage(intent, text); return     # (f882) was plant_sought alone
+on_search's earlier step that sends a growing good to forage stays plant_sought alone, so a dangerous place is
+untouched ("plant creatures" there still hunts) `[as built, after the build's review]`.
 ```
 
 So "search for herbs" and "forage for herbs" both gather; "garlic" alone (not a whole name) is ruled on, which may grant
@@ -532,7 +543,8 @@ act's key, which every improvised line uses).
 
 Away from the found cases (they come last): in two towns other than Parth, "look for a loose cobblestone", "search for
 chalk marks", "look for wolves" and "look for footprints" reach the ruling (the stub's ruling recorded; no cue); an empty
-search keeps the cue; "look for <a named person>" stays f404; "search for silverleaf" and "search for garlic" forage.
+search keeps the cue; "look for <a named person>" stays f404; "search for silverleaf" forages; "search for garlic" is
+ruled on; "search for plant creatures" in a dangerous place hunts as today.
 Forage in a forest or farmland other than the Greywood: "acorns", "pine resin", "firewood", "wild mushrooms", "garlic"
 reach the ruling and gather no herb; "herbs", "plants", "wild garlic" and an empty forage gather; "search for herbs" in
 a town forages; a subject where nothing
@@ -555,3 +567,213 @@ and forage tests, prepared_470, the goldens.
   search whose subject is a creature handle hunts, any other subject is ruled on. Same switch-and-measure as f881.
 - f883: a search for a person by trade, from the town's people (needs a lookup by trade word; `ROLES_OF` is keyed by
   building).
+
+## Found while building f882: two proposals (f885, f886), not yet planned in full
+
+**f885: a kept ruling is found by its step's own words, not the whole line** `[run: f882's test; read: engine/act.py
+326-334]`. A kept ruling is keyed on the whole line. In "forage for moss in the gutter and look for a lost coin", when
+the first step's ruling is made but makes and changes nothing, the second step is never asked: it is resolved on the
+moss ruling. on_other has had the same exposure since the line-wide key (f594; f839 added the earlier steps not done to
+it; any line with two improvised steps); its fix may move the goldens' kept rulings. f882 makes it easier to
+reach. f882's test pins it as a known failure. The fix belongs in act's key (every improvised line uses it), so it gets
+its own plan: the key takes the step's own words with the line, so two steps differ and the same act asked again still
+finds its ruling. No past-save compatibility is kept (owner 2026-12-01).
+
+**f886: the reader is told what a forage seeks** `[read: engine/actions.py:124]`. The forage kind declares no field to
+fill, so the live reader is not told to put "moss" in `seek`; f882's forage half then never sees a subject, and
+"forage for moss" gathers herbs as before. c248 supplied the field directly, which is why it showed the fault. Telling
+the reader to fill it (`fills=("seek",)` and "put what they gather in seek") changes what the reader is sent, so under
+the one reader decision it goes behind its own data key, shipped off, and is measured in its own run in the same live
+window as f881 and f884, reported apart so the results do not mix.
+
+## Fault 3: repairs that override a reading (measured by Codex, c250; the owner rules each rule)
+
+**Status: ruled by the owner 2026-12-06: drop grounded_item, to_the_named, drop_restatements ("Drop all three"),
+deal_then_word ("Drop it") and gesture_only ("Drop it"); measure narrated_talk alone first and keep name_the_target,
+tidy_fields, scrub_markup and the audit's merge ("Measure narrated_talk alone; keep the rest"). The drops are planned
+next as f887 (one clause: the five rules the owner ruled against leave the repair table); Codex's request for
+narrated_talk alone is in the shared notes (narrated-talk-codex-request.md).**
+
+### What was measured `[measured: Codex's c250 step1.md, untracked in the dnd_ai-cit worktree's reader_harm_c250 folder, spot-checked]`
+
+The repair table (scenes/plan_repairs.py, scenes/listening.py, and the audit's merge of repeats) rewrites a reading
+before it runs. It was built for misreadings. Codex replayed the 216 c248 lines (three seeds each, 648 reads) with the
+table on and off, twice: with the owner-checked correct readings, and with the game reader's own readings from run 2
+(reader A). Two AI judges voted on every changed read; a fresh pair re-judged the 47 changed reads and agreed 47 of 47.
+
+| Readings | Harmed with the table off | Harmed with it on | Harms added / removed |
+|---|---|---|---|
+| Correct (gold) | 120 of 648 | 135 of 648 | 15 / 0 |
+| The game reader's own (A) | 158 of 648 | 168 of 648 | 11 / 1 |
+
+So the table hurts correct readings and, on the reader's own readings, it adds eleven harms for one it removes. The one
+it removed: `tidy_fields` moved the hunter from the destination slot to the listener ("go see the hunter about a bow").
+
+**Limit:** the table was switched on and off as a whole. A rule's row below says what happened on the reads where that
+rule fired, inside the whole chain; it cannot say exactly what dropping that rule alone would do (rules overlap: the
+audit merged the bandage copies that `grounded_item` made).
+
+### Each rule, in plain words
+
+| Rule | What it does | Reader's own readings (fired / harm added / helped) | Correct readings (fired / harm added) | Recommendation `[mine]` |
+|---|---|---|---|---|
+| grounded_item | Swaps an item not named word for word for the first pack item the line names | 3 / 2 / 0 | 3 / 3 | **Drop.** Sold the bandage the player said to keep. |
+| to_the_named | Re-addresses a talk to a person whose full name is in the line | 3 / 3 / 0 | 3 / 3 | **Drop.** Sent the order meant for Ken to the trapped merchant. |
+| drop_restatements | Deletes a later look it takes for a repeat | 8 / 0 / 0 | 6 / 6 | **Drop.** Deleted a listen at the well and a comparison of goods; never helped. |
+| deal_then_word | Moves a purchase ahead of the speech before it | 10 / 3 / 3 (unclear to clear) | 0 / 0 | **Drop.** It reorders the line's steps, against your ruling of 2026-12-01 (steps one at a time, in order). |
+| narrated_talk | Shortens or removes speech it takes for narration | 12 / 8 / 0 | 0 / 0 | **Measure alone first.** On work/30 and work/41 the harm was done by grounded_item and to_the_named later in the chain. |
+| gesture_only | Turns a talk into a gesture when a gesture word appears | 2 / 0 / 2 (unclear to clear) | 3 / 3 | **Drop.** It read the noun "bow" as a gesture; the reader can read a wink as an act. |
+| name_the_target | Fills a missing seller or listener the line names | 5 / 0 / 3 (unclear to clear) | 0 / 0 | **Keep.** |
+| tidy_fields | Moves a person from the wrong slot to the listener | 12 / 0 / 1 (harm removed) | 0 / 0 | **Keep.** The only rule that removed a harm. |
+| scrub_markup | Trims markup from speech | 1 / 0 / 0 | 3 / 0 | **Keep.** No effect either way. |
+| audit merge (fix) | The audit removes repeated steps | 10 / 2 / 0 | 3 / 3 | **Keep for now.** Its harms were merging what grounded_item made; it is the audit, not the table. |
+
+Your approach review of 2026-11-17 already ruled that a misread found in play is recorded as a corpus case, never given a
+repair of its own `[read: GOALS.md]`; the four drops follow that ruling.
+
+### Next, after your rulings
+
+The drops are one feature each (one clause per feature), tested on lines other than the ones that found them, with the
+interpretation corpus offline to show which `not_by` and `owed` cases move. For `narrated_talk` (and any rule you want
+checked singly), I write Codex a request to switch that one rule off alone on the same 648 reads.
+
+### f887: the five repairs the owner ruled against leave the repair table `[planned; survey: f887_survey]`
+
+**Status: approved by the owner 2026-12-06 ("Approve; list the cases first").** One clause: the table loses grounded_item, to_the_named,
+drop_restatements, deal_then_word and gesture_only. They share no helper that goes with them; no data key belongs to
+any; no golden replays differently (every recorded plan is one step, none an item kind, none a hire target, no nod or
+wave word) `[read: survey]`.
+
+**Where they are.** scenes/listening.py:25-27 (grounded_item order 57, gesture_only 85, to_the_named 145) and
+scenes/plan_repairs.py:133, 137 (drop_restatements 130, deal_then_word 165), all gathered by `plan_repairs.gather`.
+Removing the rows leaves helpers others use (`said`, `GENERIC`, `Listening.GESTURE` for journey_motion, the addressing
+helpers); only the five's own private words go (`ITEM_KINDS`, `is_coin`, `SPEAKING`, `LOOKING`, `RELEASE_WORDS`, `STOP`,
+`words()`, `DEALS`, `GOING`).
+
+**What it costs, which c250 could not see** `[read: survey; mine]`. The five were built for misreadings found in play
+(f395, f417, f667, f333). The interpretation corpus holds about 23 cases where a reader's misreading is put right by one
+of them: a coin line read as a give of the wrong item (grounded_item, 1), a nod read as speech (gesture_only, 1), words
+for a named person aimed at the companion who spoke last (to_the_named, 6), a sale or a taking put before the words
+(deal_then_word, 5), and a step the reader added that repeats another, an attack after a spell that already strikes or
+an ingredient used again beside the craft (drop_restatements, about 9). c248's 216 lines held none of those misreadings,
+so c250 measured the repairs only where they misfired. With them gone, a live misreading of those kinds runs as read:
+a duplicate step acts twice; a word meant for the guard goes to the companion. Your approach review already ruled the
+way such misreads are handled: recorded as corpus cases, never repaired.
+
+**The corpus, as that ruling says.** Each of those cases keeps the outcome you ruled fair; its `plan` becomes the right
+reading (so the engine gets it right without a repair) and its old plan is recorded as the reader's `misread` (f818's
+field), which the live measure counts as the reader's. The six `not_by` entries naming a removed rule (interp_cases.yaml
+966, 981, 986, 1001, 1041, 1076) lose that entry; their readings are already right. I list every changed case for you to
+check before it is written (Q17).
+
+**Tests.** line_patterns_648 (its census counts and the `made_wrong` fixture that rests on grounded_item),
+addressed_talk_650, deal_first_667, left_lying_417, own_words_845, audit_test, unsaid_825, and direct calls in
+ruling_test, addressing_forms_841, observation_reader_c125: each check that pinned a removed rule's rewrite is removed or
+turned to pin its absence; nothing else in them changes. tools/sim/repairs_dropped_887_test.py, written first: each of the
+five no longer rewrites a plan it rewrote (one line per rule away from c250's cases, the c250 lines last: the bandage
+kept, Ken spoken to, the listen at the well kept, a purchase left after the words, "bow" left a noun); the kept rules
+still act (name_the_target, tidy_fields, scrub_markup); the whole corpus offline passes with the changed cases.
+
+**Questions** `[open]`
+- **Q17.** About 23 corpus cases change from "the repair puts it right" to "a misread the reader must not make", each
+  keeping its ruled outcome. I list them before writing. Go ahead on that basis?
+- **Q18.** drop_restatements and to_the_named have the most corpus cases (about 9 and 6) built from real play. Drop them
+  now as ruled, or first run those cases live in the measure window to see how often today's reader makes those
+  misreadings? I recommend dropping as ruled and counting them in the window: the count tells the reader's work, not the
+  repair's.
+
+### Also found: a pack item named by its id is refused `[read: parent session's note of c250 step 2 and c247]`
+
+Reader A named the lamp oil and the buyer right on three reads; the pack lookup refused `lamp_oil` with "You aren't
+carrying that." (engine/inventory.py, about line 234, replaces underscores only in the pack's text). Codex's c247 saw the
+same and cautioned that making ids match alone can turn a misread slot into a wrong sale. It is a fault of fault 7's
+kind (a lookup that refuses what is there), shared with the selling path the Sell-fix session owns. Added to the list
+for you to rank; not planned.
+
+## Fault 4: the exit shortcut takes a line with several acts (f884; pillar 2)
+
+**Status: second draft, approved by the owner 2026-12-06 ("Approve with those": Q13 yes, the late talk intercepts stand
+aside too; Q14 refuse; Q15 move_to_present measured alone by Codex). Ships switched off, behind its own key; the fault
+stays live as shipped until the live measure. Q16's four corpus cases are listed for the owner before they are
+written.**
+
+### What the player sees today `[run: c248 traces; read: survey]`
+
+"Buy a torch and light it, then head down the salt road": the shortcut leaves at once; the purchase and the lighting
+never happen (R01-k016). "Take both things lying there and leave for the southeast": the pick-ups are skipped
+(R01-k064). A plea to go east for help, flag down a wagon and bring its driver back left by the road and dropped the rest
+(R03-k010). Found while planning f881: in Frostholm "take the north rd" leaves north by the Cloud Stair, though the North
+Road leaves south (the shortcut reads "north" because "north rd" is not the road's whole name).
+
+### Why `[read: survey, review]`
+
+The turn runs its intercepts on the whole line before the reader (scenes/world.py:3383, the exit intercept at order
+100). `exit_request` (scenes/exit_actions.py:46-63) leaves when `exits.match` finds a road's whole name or a compass word
+beside a leaving or road word; it reads nothing else of the line. No fact the engine holds tells a line of one act from
+a line of several before it is read (`addressing.clauses` gives one clause for both c248 lines). The owner ruled that a
+line's steps run one at a time, in order (2026-12-01, doc 63); the one reader decision says the engine stops reading the
+words again. Only the reader can tell these lines apart, and with f880 a reading's move to a way out already leaves as
+the shortcut does (forks, landmarks, refusals, shared road).
+
+### f884: behind its own key, the exit shortcut stands aside and the reader reads every leaving line
+
+```text
+data/rules/interpret.yaml:
+    exit_shortcut_aside: false      # (f884) on: the exit intercept takes no line; the reader reads it, f880 leaves
+engine/data_check.py:
+    exit_shortcut_aside on while ways_out_shown is off -> a problem at startup (the reader would not be shown the ways)
+scenes/world.py, the intercept loop (about 3383), where each row is offered the line:
+    skip the "exit" row when cand.I["exit_shortcut_aside"]                    # (f884)
+```
+
+Its own key, so the owner can keep f881 and not f884. The gate sits at the intercept row, not inside `exit_request`, so
+the tests and the pane's `#goroad` that call it directly are untouched.
+
+### What changes with the key on `[read: review]`
+
+- **Kept:** forks, shared road, refusals in settlements with the road list, the delve and fight guards, the place-name
+  guard, every intercept before exit (orders 10 to 85).
+- **Moved to the reader:** f654's trimming of words said to someone, the f709 landmark rule (f880 has it too), the
+  question guard ("tell me about the Red Road" is a question), the gate wording.
+- **Lost unless ruled:** (a) "Thanks Bram, off to the north gate": the late intercepts that take a line said to a hire or
+  to Maren (hire_late, mentor_named_late, orders 107-108) take it as talk and the leaving is lost (Q13). (b) A compass
+  word with no road exactly that way: the shortcut took the only way either side; f880 refuses, as the label spec's
+  direction rule (6.3) says (Q14). (c) `move_to_present` (a plan repair) drops "head north and tell Hollis goodbye"'s
+  move because a talk to someone here follows (Q15).
+- **Cost:** every leaving line takes the reader's call, plus the audit's two quick calls on a plan of several steps,
+  reported in the measure (the owner's card is the measure's card; the 3060 is the floor).
+
+### The measure
+
+Its own run in the f881 window, separate keys so each is judged alone: **off, off again, f881 on, f881 and f884 on**.
+Paired flips by kind beside the off-against-off noise floor; the way-out, multi-act and shortcut cases apart. Kept on
+only if the multi-act and way-out cases gain and no kind falls by more than two cases. (f886, the reader told what a
+forage seeks, is another key and another run in the same window, reported apart.)
+
+### Corpus (data/replay/interp_cases.yaml)
+
+Expectations tied to the key, as the fight's zone key does (f819): with the key off a case expects today's stage; with
+it on, the reader's. The five cases the shortcut takes today (about lines 255, 259, 1263, 1736, 1746) keep their right
+readings; 1736 and 1746 never reach the reader today and 255's `moves` needs the bench's move stub (interp_eval.py:197)
+to record a way out. New cases, the owner to rule: "buy a torch and light it, then head down the salt road" (Parth; buy,
+use, move salt_road in order), "take both things and leave for the southeast" (pick up, pick up, move), Frostholm "take
+the north rd" (move north_road), and one away from the found towns ("sell the pelts to the hunter and head out on the
+river road", Riverhaven).
+
+### Tests, written first: tools/sim/exit_aside_884_test.py
+
+With the key off, nothing changes (roads_test, road_seen_709, way_out_move_880 as they are). With it on: the exit row is
+skipped and `exit_request` called directly still works; a stubbed reading of each multi-act line runs its steps in order
+and leaves last; Frostholm "take the north rd" read as north_road leaves south; data_check refuses the key on with
+ways_out_shown off; `#goroad` unchanged. Riverhaven, Redstone and Frostholm first; Parth and the Greywood last.
+
+### Questions `[open]`
+
+- **Q13.** With the shortcut aside, should the late talk intercepts (a line said to a hire or to Maren) also stand
+  aside under the same key, so the reader reads "Thanks Bram, off to the north gate" as a talk then a move? I recommend
+  yes: the same reason applies to them.
+- **Q14.** A whole compass word with no road exactly that way: refuse with the road list (the label spec's rule, f880
+  today), or take the only way either side as the shortcut did? I recommend refusing.
+- **Q15.** `move_to_present` drops a move when a talk to someone here follows it. It is a plan repair c250 did not see
+  fire. Rule it with fault 3's drops, or leave it for now?
+- **Q16.** The four new corpus cases and their right readings above: rule each.

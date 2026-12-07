@@ -1192,6 +1192,7 @@ def check() -> list[str]:
     need({"sale_not_buyer", "sale_not_here", "sale_no_such", "sale_unlike", "sale_who", "sale_short", "sale_declined"} <= set(_load("data/rules/told.yaml") or {}),
          "told.yaml: the words for a sale refused (sale_not_buyer, sale_not_here, sale_no_such, sale_unlike, sale_short), asked (sale_who) and declined (sale_declined)")
     bad += reader_number_problems()                                    # (f844) the reader's numbers: their bounds and their lines
+    bad += forage_words_problems()                                     # (f882) the kinds a forage gathers, by their words
     bad += improv_problems()                                           # (f567) the fight's improvisations, held to the resolver
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
     from engine import purse as _purse
@@ -1800,6 +1801,17 @@ def plain_problems(P: dict | None = None) -> list[str]:
     if not P.get("plain_line") or not P.get("json_lines"):
         out.append("prose.yaml: needs json_lines and the plain_line that stands in their place")
     return out
+
+
+def forage_words_problems(I: dict | None = None) -> list[str]:
+    """(f882) inventory.yaml forage_words (scenes/inventory_actions.py forage_knows): a list of single plain words, none twice once
+    made singular, no dash. A forage or a search for one of them gathers; any other subject but a growing good's name is ruled on."""
+    I = (_load("data/rules/inventory.yaml") or {}) if I is None else I
+    words = I.get("forage_words")
+    if not isinstance(words, list) or not words or not all(isinstance(w, str) and re.fullmatch(r"[a-z]+", w) for w in words):
+        return ["inventory.yaml forage_words: a list of single plain words, lower case, no dash"]
+    from engine.inventory import _stem
+    return ["inventory.yaml forage_words: a word is there twice once made singular"] if len({_stem(w) for w in words}) != len(words) else []
 
 
 def reader_number_problems() -> list[str]:
