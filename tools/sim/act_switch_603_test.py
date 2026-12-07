@@ -9,10 +9,12 @@ import sys
 import types
 sys.path.insert(0, ".")
 import simlib
+import config
+config.IMPROVISED_EFFECT_CHOICES = True
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 simlib.quiet_console()
-from engine import act, checks, pulse, ruling, world_improv
+from engine import act, checks, features, objects, pulse, ruling, targets, world_improv
 
 bad = []
 def check(n, ok, x=""):
@@ -38,8 +40,15 @@ act.act = real
 check("an improvised line goes to the act's ruling, the acting character's", spied == [(ws.acting, "I wave at the gulls.")], spied)
 
 
-def attempt(text, words, roll="success", ruled=None):
+def proposal(effect, entity, source):
+    code = next(t.code for t in targets.targets_for(ws, ws.acting).rows if t.ref == entity.ref)
+    return dict(effect=effect, target=code, subject=entity.name.removeprefix("the "), source=source, eligibility="unconditional")
+
+
+def attempt(text, words, roll="success", ruled=None, selected=None):
     stub.act_ruling = ruled or {"sense": "cost", "why": "it can be done", "stakes": {"check": "dexterity", "hard": "fair"}, "fail": "time_lost"}
+    if selected:
+        stub.act_ruling["place_effect"] = proposal(*selected, text)
     real_roll = checks.roll
     checks.roll = lambda odds, rng=None, c=None: (roll, 1)
     try:
@@ -47,24 +56,30 @@ def attempt(text, words, roll="success", ruled=None):
             ws.on_other(types.SimpleNamespace(kind="other", summary=words), text)
     finally:
         checks.roll = real_roll
+    if selected and ws.store.load_question(ws.acting):
+        ws.play("yes")
     return op
 
 
-op = attempt("I bar the gate with the cart.", "bar the gate with the cart")
-seen = pulse.happenings_at(store, world, "trading_square", ws.minutes + 1)
-check("a way barred by an act is closed for a while, and the world tells it as the player's own doing", op.state == "committed"
-      and any("barred the way here themselves" in h for h in seen), seen)
+gate = features.register(ws, "trading_square", "the gate", "tunnel", "A way under the yard.", "known", "authored")
+bell = objects.make(store, "trading_square", "the alarm bell", made_by="authored", minute=ws.minutes)
+op = attempt("I bar the gate with the cart.", "bar the gate with the cart", selected=("block", gate))
+gate = store.load_entity(gate.ref)
+check("the designated gate is barred for a while, with its own recorded state and reopening time", op.state == "committed"
+      and not features.open_now(gate, ws.minutes)[0] and features.open_now(gate, ws.minutes + 91)[0])
 check("...it never bars the player who barred it", pulse.closed_reason(store, "trading_square", ws.minutes + 1) == "")
-check("...and the place carries the mark", any(m.startswith("the way is blocked") for m in store.load_place("trading_square").marks),
-      store.load_place("trading_square").marks[-3:])
+check("...and the saved receipt names the character responsible and the gate",
+      any(row.get("place_effect") == "block" and row.get("ref") == gate.ref and row.get("actor") == ws.acting
+          for receipt in store.load_operations()["ops"] for row in receipt["rows"]))
 
-attempt("I ring the alarm bell.", "ring the alarm bell")
+attempt("I ring the alarm bell.", "ring the alarm bell", selected=("signal", bell))
 check("a signal is talked of", any("signal was raised" in n["text"] and n["origin"] == "trading_square" for n in store.load_world_state()["news"]),
       store.load_world_state()["news"][-1:])
 
 ws.enter("greywood")
 t = ws.minutes
-attempt("I rig a snare across the deer path.", "rig a snare across the deer path")
+snare = objects.make(store, "greywood", "a snare", made_by="authored", minute=ws.minutes)
+attempt("I rig a snare across the deer path.", "rig a snare across the deer path", selected=("rig", snare))
 mine = [e for e in store.load_world_state()["effects"] if e.get("cause") == "improvised" and e.get("place") == "greywood"]
 check("a snare rigged in the wood makes it a little safer for a day", any(e["kind"] == "danger" and e["value"] == -10 for e in mine), mine)
 
@@ -124,17 +139,20 @@ attempt("I bar the north gate with a cart.", "bar the north gate with a cart", r
 check("a partial whose closing of a way was refused leaves the way unbarred: no closure, no mark, nothing told of it",
       len(store.load_world_state()["effects"]) == n_fx and not any("bar the north gate" in m for m in store.load_place("trading_square").marks)
       and "barred for a while" not in told[-1], told[-1][-300:])
-attempt("I ring the alarm bell again.", "ring the alarm bell again")
+attempt("I ring the alarm bell again.", "ring the alarm bell again", selected=("signal", bell))
 check("what an act makes true besides its own changes is told to the narrator", told and "word of it will go round" in told[-1],
       told[-1][-300:] if told else "")
-stub.act_ruling = {"sense": "yes", "why": "anyone can"}
+horn = objects.make(store, "trading_square", "the hunting horn", made_by="authored", minute=ws.minutes)
+stub.act_ruling = {"sense": "yes", "why": "anyone can",
+                   "place_effect": proposal("signal", horn, "I blow the hunting horn.")}
 with ws.operation("act:waiting", "I blow the hunting horn."):
     T = targets.targets_for(ws, ws.acting)
     act.decide(ws, ws.acting, T, act.ask(ws, ws.acting, T, "blow the hunting horn", "I blow the hunting horn."), True,
                "blow the hunting horn", "I blow the hunting horn.", continuing="the attempt they began a moment ago,")
+ws.play("yes")
 said = store.load_world_state()["news"][-1]["text"]
 check("an act taken up after waiting makes true what its own words read as, never the words it was told with",
-      "blow the hunting horn" in said and "began" not in said, said)
+      "hunting horn" in said and "began" not in said, said)
 ws.narrate = real_narrate
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))

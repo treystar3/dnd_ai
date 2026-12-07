@@ -10,7 +10,8 @@ The owner's decisions of 5 Nov (GOALS.md, Bundle F's survey and design rows):
   card. Faster cards play the minimum card's game, faster. Below it the game still plays, with one plain line on the load screen that
   it will be slow, once each launch: only the time limits are lifted (budget.deadline() is None, and a call outside a turn keeps the
   hang guard of data/runtime/server.yaml, 30 minutes, not the 120 seconds), and turns are still priced as on the minimum card, so a
-  slow machine plays the 3060's game, slowly but whole.
+  slow machine plays the 3060's game, slowly but whole. (f811) Until the game is shown to be fun, every machine's turns are priced on
+  the owner's card instead (the owner 2026-11-23; engine/data_check.py priced_on_problems); the minimum cards and this class stay.
 - A supported card that cannot load the model offers "Play slowly on the processor" beside Try again and Quit; a machine that cannot
   hold the model at all is told the memory it needs.
 
@@ -142,7 +143,7 @@ def choose_build(present: list[str], listed: dict, cfg: dict | None = None) -> t
 
 
 def classify(build: str | None, device: dict | None, offloaded: str | None, cfg: dict) -> dict:
-    """The machine's class: 'minimum' (at or above the minimum card, the game played at its pace) or 'below' (slow: the time limits
+    """The machine's class: 'minimum' (at or above the minimum card, the time limits standing) or 'below' (slow: the time limits
     lifted). At the minimum means the whole model on the card, and the card an NVIDIA one of minimum_cuda_mib through CUDA or any of
     minimum_vulkan_mib through Vulkan (data/runtime/server.yaml machine)."""
     m = cfg.get("machine") or {}
@@ -185,7 +186,7 @@ def cannot_hold(ram_gib: float, devices: list[dict], cfg: dict) -> bool:
 
 def apply_slow(slow: bool, cfg: dict, source=None) -> None:
     """Below the minimum: no wall-clock cut inside a turn (budget.deadline() is None) and the hang guard outside one, on the source's
-    chat server; the budget's arithmetic is untouched, so the game played is the minimum card's."""
+    chat server; the budget's arithmetic is untouched, so the game played is the priced card's (f811: engine/data_check.py priced_on_problems)."""
     from engine import budget
     budget.SLOW = bool(slow)
     hang = float((cfg.get("server") or {}).get("hang_seconds") or 1800)

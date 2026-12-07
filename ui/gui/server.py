@@ -11,14 +11,17 @@ from html import escape as html_escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from core import paths
+from core.typed import LINE_MAX, is_pane_action
 from core.version import VERSION
 from urllib.parse import parse_qs, urlparse
 
 import config
-from ui.gui.bridge import MENU, PINNABLE
+from ui.gui.bridge import PINNABLE
+from ui.gui.desktop import DesktopScreens
 
 WEB = paths.BUNDLE / "ui" / "gui" / "web"          # (f777) where the code is unpacked, said by core.paths (the project from source)
 STATIC = {"/app.js": "text/javascript; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/map.jpg": "image/jpeg",
+          "/desktop_phone.js": "text/javascript; charset=utf-8", "/phone_outcomes.js": "text/javascript; charset=utf-8",
           "/home_bg.jpg": "image/jpeg"}     # (f345) the home page's backdrop: the map without its names, cropped past the west coast
 for _f in ("literata-latin-400-normal", "literata-latin-400-italic", "literata-latin-600-normal", "literata-latin-700-normal"):
     STATIC[f"/fonts/{_f}.woff2"] = "font/woff2"                       # (f326) the reading face for the story column
@@ -122,8 +125,11 @@ def save_prefs(new: dict) -> dict:
     return load_prefs()
 
 
-def make_server(bridge, token: str | None = None):
+def make_server(bridge, token: str | None = None, *, phone_host=None):
+    from ui.gui.phone import PhoneError, PhoneHost
     token = token or secrets.token_urlsafe(16)
+    windows = DesktopScreens(bridge)
+    phone = phone_host if phone_host is not None else PhoneHost(bridge)
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -160,6 +166,7 @@ def make_server(bridge, token: str | None = None):
                 return self._send(403, b"forbidden", "text/plain")
             if u.path == "/":
                 html = (WEB / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", token)
+                html = html.replace("__DESKTOP_SCREEN__", windows.open())
                 for mark, value in (("__TITLE__", config.GAME_TITLE), ("__SUBTITLE__", getattr(config, "GAME_SUBTITLE", "")), ("__VERSION__", VERSION)):
                     html = html.replace(mark, html_escape(value))         # the home page is on screen before the game's first event
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
@@ -170,6 +177,9 @@ def make_server(bridge, token: str | None = None):
             self._send(404, b"not found", "text/plain")
 
         def _events(self, q):
+            window = (q.get("screen") or [None])[0]
+            if window is not None and not windows.known(window):
+                return self._send(403, b"forbidden", "text/plain")
             try:
                 last = int(self.headers.get("Last-Event-ID") or (q.get("after") or ["0"])[0])
             except ValueError:
@@ -180,9 +190,41 @@ def make_server(bridge, token: str | None = None):
             self.send_header("Connection", "close")
             self.end_headers()
             self.close_connection = True
+            parked = delivered = None
             try:
                 while True:
-                    evs = bridge.since(last)
+                    state = windows.status(window)
+                    if not state["active"]:
+                        if state != parked:
+                            body = json.dumps({"k": "screen", **state})
+                            self.wfile.write(f"data: {body}\n\n".encode("utf-8"))
+                            self.wfile.flush()
+                            parked = state
+                            delivered = None
+                        if bridge.closed:
+                            return
+                        with bridge.cv:
+                            bridge.cv.wait(1)
+                        continue
+                    parked = None
+                    with bridge.lock:
+                        seat = bridge.desktop_seat
+                        observed = seat.state() if seat else None
+                        proof = windows.proof(window, observed) if observed else None
+                        view = bridge.screen_view(seat.desktop, observed) if proof and proof != delivered and windows.active(window) else None
+                    if view and view["active"] and windows.active(window):
+                        delivered = view["ready"] = proof
+                        last = view["desktop_cursor"]
+                        body = json.dumps({"k": "takeover", "view": view})
+                        self.wfile.write(f"id: {last}\ndata: {body}\n\n".encode("utf-8"))
+                        self.wfile.flush()
+                        continue
+                    evs = bridge.since(last, timeout=2)
+                    with bridge.lock:
+                        seat = bridge.desktop_seat
+                        latest = windows.proof(window, seat.state()) if seat else None
+                    if not windows.active(window) or latest != proof:
+                        continue
                     if evs:
                         chunk = "".join(f"id: {i}\ndata: {json.dumps(e)}\n\n" for i, e in evs)
                         last = evs[-1][0]
@@ -204,19 +246,58 @@ def make_server(bridge, token: str | None = None):
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 return self._json(400, {"error": "bad length"})
-            if n > MAX_BODY:
+            if n < 0 or n > MAX_BODY:
                 return self._json(413, {"error": "too large"})
             try:
                 data = json.loads(self.rfile.read(n) or b"{}")
             except ValueError:
                 return self._json(400, {"error": "bad json"})
+            window = self.headers.get("X-Screen")
+            if window is not None and not windows.known(window):
+                return self._json(403, {"error": "screen"})
+            if u.path.startswith("/phone/"):
+                if not windows.known(window) or not isinstance(data, dict):
+                    return self._json(403, {"error": "screen"})
+                action = u.path.removeprefix("/phone/")
+                try:
+                    if action == "reclaim":
+                        if not windows.reclaim(window, data.get("control"), data.get("request_id")):
+                            return self._json(409, {"error": "control changed"})
+                        result = phone.status()
+                    elif action in ("status", "enable", "invite", "disable"):
+                        result = getattr(phone, action)()
+                    elif action in ("approve", "revoke") and isinstance(data.get("device"), str):
+                        result = getattr(phone, action)(data["device"])
+                    else:
+                        return self._json(404, {"error": "unknown action"})
+                except PhoneError as error:
+                    return self._json(error.status, {"error": error.code})
+                if action != "invite":
+                    result = {k: v for k, v in result.items() if k != "control"}
+                    result["screen"] = windows.status(window)
+                return self._json(200, result)
             if u.path == "/input":
-                text = data.get("text")
-                if not isinstance(text, str):
-                    return self._json(400, {"error": "text"})
-                if text.startswith("#") and not bridge.at_main and not (bridge.at_menu and text.strip().lower() in MENU):
-                    return self._json(409, {"error": "not at the main prompt"})
-                return self._json(200, {"ok": True}) if bridge.submit(text[:2000]) else self._json(409, {"error": "not waiting"})
+                if not isinstance(data, dict):
+                    return self._json(400, {"error": "invalid input"})
+                control = {k: data[k] for k in ("control", "request_id") if k in data}
+                payload = {k: v for k, v in data.items() if k not in control}
+                if set(payload) == {"text"} and isinstance(payload["text"], str):
+                    value = payload["text"][:LINE_MAX]
+                elif is_pane_action(payload):
+                    value = payload
+                else:
+                    return self._json(400, {"error": "invalid input"})
+                if not windows.permits_input(window, self.headers.get("X-View")):
+                    return self._json(409, {"error": "not waiting"})
+                if not control and windows.known(window) and (question := bridge.creation_question(value)) is not None:
+                    # (c207) Only the asking window sees the answer; the creation prompt stays open.
+                    from ui import help_reference
+                    return self._json(200, {"ok": True, "help_answer": help_reference.answer(question)})
+                if control:
+                    accepted = isinstance(control.get("control"), dict) and bridge.submit(value, **control)
+                else:
+                    accepted = bridge.submit(value)
+                return self._json(200, {"ok": True}) if accepted else self._json(409, {"error": "not waiting"})
             if u.path == "/update":
                 from core import updates
                 if not updates.enabled():                  # (f780) an offer already on the bridge installs nothing once the switch is off
@@ -234,8 +315,7 @@ def make_server(bridge, token: str | None = None):
                 cmd = data.get("command")
                 if cmd is not None and not (isinstance(cmd, str) and cmd in PINNABLE):
                     return self._json(400, {"error": "that view cannot be pinned"})
-                bridge.pinned = cmd
-                bridge.dirty = False
+                bridge.set_pin(cmd)
                 return self._json(200, {"ok": True})
             if u.path == "/prefs":
                 problem = prefs_problem(data)
@@ -247,8 +327,15 @@ def make_server(bridge, token: str | None = None):
     class Server(ThreadingHTTPServer):
         daemon_threads = True
 
+        def server_close(self):
+            try:
+                phone.close()
+            finally:
+                super().server_close()
+
     srv = Server(("127.0.0.1", 0), Handler)
     srv.token = token
+    srv.phone = phone
     srv.url = f"http://127.0.0.1:{srv.server_address[1]}/?t={token}"
     return srv
 

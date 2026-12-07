@@ -76,7 +76,7 @@ HP_EXEMPT = {
 # (tools/sim/cause_first_757_test.py pins it).
 TAKE_DAMAGE_ALLOWED_FUNCTIONS = {("engine/combat.py", "side_damage")}
 TAKE_DAMAGE_EXEMPT = {
-    ("engine/combat.py", "taken = take_damage(combat, dfn, taken, att, rng, att.damage_type, rec=rec)"),    # the blow, its line at its own mark
+    ("engine/combat.py", "taken = take_damage(combat, dfn, taken, att, rng, att.damage_type, rec=rec, out=landed)"),    # the blow, its line at its own mark
 }
 # (f766) The one way out of a fight: a fighter is set fled, or taken off a fight's fighter list, by engine/combat.py leave alone, which
 # releases every tie first. Any other such write stands here, (file, the line as written): a list that may only shrink

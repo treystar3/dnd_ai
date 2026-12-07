@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import config
 from core import yamlio
 
 CH = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "changes.yaml").read_text(encoding="utf-8"))
@@ -65,27 +66,35 @@ def _state(*parts) -> str:
 def targets_for(ws, actor_id: str) -> Targets:
     """Everything an act of this character here can name: the people present, the parts of the place, the things lying here and the
     things they carry, the roads out, and each live situation whose trouble is here with its parts."""
-    from engine import features, objects, pulse, roads, situation_parts
+    from engine import features, objects, presence, pulse, road_rescue, roads, situation_parts
     store, world = ws.store, ws.world
     mine = ws.player_of(actor_id)
     place = mine.location
     out: list[Target] = []
     codes: dict[str, str] = {}
-    for i, n in enumerate((n for n in ws.present if not getattr(n, "gone", False)), 1):
+    held = road_rescue.held_doings(ws, actor_id, place)
+    for i, n in enumerate(presence.people_for(ws, actor_id), 1):
         label, role = n.label(actor_id), n.role.replace("_", " ")
         codes[n.id] = f"p{i}"
-        out.append(Target(f"p{i}", "person", n.id, f"{label}{'' if role in label else f' ({role})'}, here", state=_state(n.location)))
+        now = f"; right now: {held[n.id]}" if n.id in held else ""      # (c210) a doing a situation holds says who it is about
+        out.append(Target(f"p{i}", "person", n.id, f"{label}{'' if role in label else f' ({role})'}, here{now}", state=_state(n.location)))
     for i, m in enumerate(getattr(mine, "party", None) or [], 1):          # the character's own companions
+        if not presence.hire_here(mine, m, assisting=True):
+            continue
         out.append(Target(f"c{i}", "person", str(m.get("id", "")), f"{m.get('name', 'a companion')} ({m.get('role', 'companion')}), "
                           "your companion", state=_state(getattr(mine, "party_mode", ""))))
-    known = [e for e in sorted(features.here(store, place), key=lambda e: (features.depth(e), e.ref)) if e.state != "unseen"]
+    known = [e for e in sorted(features.here(store, place), key=lambda e: (features.depth(e), e.ref))
+             if e.state != "unseen" and features.in_sight(ws, e, actor_id)]
     for i, e in enumerate(known, 1):
         now = sorted(features.now_of(e, ws.minutes))
+        if features.operable(e):
+            now.append(e.data["operable"]["position"])
         out.append(Target(f"f{i}", "part", e.ref, f"{e.name}: {e.data.get('what', '')}".rstrip(": "), state=_state(e.state, ",".join(now))))
-    things = [(e, "") for e in objects.here(store, place, ws.minutes)] + [(e, "carried by you") for e in objects.carried(store, actor_id)]
+    things = [(e, "") for e in objects.within_reach(ws, actor_id)] + [(e, "carried by you") for e in objects.carried(store, actor_id)]
     for i, (e, how) in enumerate(things, 1):
-        said = [x for x in (e.data.get("what", ""), "broken" if e.state == "broken" else "", how) if x]
-        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner),
+        said = [x for x in (e.data.get("what", ""), objects.condition_of(e), how) if x]
+        instance = e.data.get("incarnation") if config.LODGING_AGREEMENTS else None
+        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner, instance),
                           tags=tuple(e.data.get("tags") or ())))
     town = pulse.town_of(world, place) if place in world.places else ""
     ways = sorted(rid for rid, r in world.roads.items() if {r.from_, r.to} & {place, town} or roads.on_road(world, place, rid))

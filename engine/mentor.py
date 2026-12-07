@@ -5,8 +5,8 @@ The engine owns every part of it: when she appears, the order of the steps, the 
 troll's death (worked out with the same damage code as any fight). The words the player reads are fixed in data/world/mentor.yaml.
 Nothing the model says can add a step or change what is true.
 
-Stages, in order: "" -> invite (waiting for the player to join the guild) -> board (waiting for them to take the hunt from the board)
--> hunt -> done."""
+Stages, in order: "" -> met (she came over once, f859) -> board (waiting for them to take the hunt from the board) -> hunt ->
+harvest -> done."""
 from __future__ import annotations
 
 import random
@@ -19,7 +19,7 @@ from core import yamlio
 
 import config
 
-from engine import combat, money, quests
+from engine import combat, money, quests, slots
 
 M = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "mentor.yaml").read_text(encoding="utf-8"))
 NAME = M["name"]
@@ -39,15 +39,82 @@ def set_stage(player, name: str) -> None:
 
 
 def may_appear(player, minutes: int, location: str, parent: str | None) -> bool:
-    """Is it time for her to come over? Only in Parth, only for someone still new, only once."""
-    if stage(player) or player.mentor.get("never"):
+    """May she come over to this character? Neither skipped nor `never`, not met yet, still new (no higher than the gate's level, no
+    contract ever handed in), and in Parth or a part of it. (f859) Whether she is about and free is hers (about_and_free)."""
+    if player.mentor.get("skipped") or player.mentor.get("never") or stage(player):
         return False
     if player.character.level > M["gate"]["max_level"] or player.guild_done:
         return False
-    if M["gate"]["place"] not in (location, parent):
-        return False
-    since = player.mentor.setdefault("since", minutes)
-    return minutes >= since + M["gate"]["wait_minutes"]
+    return M["gate"]["place"] in (location, parent)
+
+
+OLD_FLOW = ("hunt", "harvest")              # (f859) the stages the old flow carries her through (doc 48 "Order"), her record in no place; (f862) `board` is her record's
+MOVED_ON = "mentor_moved_on"                 # (f859) the world state's key: set when her record left alive at the lesson's end (moved_on); read as set or not
+
+
+def about_and_free(npc, minutes: int, world) -> bool:
+    """(f859) Her record's own reading: she stands in a place (free: the placing takes her out while any character is at a stage the old
+    flow carries), not gone, not stepped away, and within her role's hours."""
+    from engine import clock
+    return (npc is not None and bool(npc.location) and not npc.gone and npc.away_until <= minutes
+            and clock.in_hours(minutes, world.roles[npc.role].hours))
+
+
+def meeting_lines(player, place_type: str, others=()) -> tuple[str, str]:
+    """(f859) What her approach hands the remark for the character `player` (with `others`, the rest she comes over to): E1, or its
+    form without "armed" when any of them is empty-handed (one remark is said to all); and F1 with the fee, only where its words are
+    true for all of them (no badge, a weapon in hand, not in the hall), else no fallback."""
+    T = M["meeting"]
+    them = [player, *others]
+    fact = T["fact_unarmed"] if any(empty_handed(p.character) for p in them) else T["fact"]
+    true = place_type != "guild" and not any(p.guild_rank or empty_handed(p.character) for p in them)
+    return fact, (T["fallback"].format(fee=money.words(G["joining_fee"])) if true else "")
+
+
+def signed_lines(player) -> tuple[str, str]:
+    """(f862) What the signing hands her remark for the character `player` (mentor.yaml signed): E2 with the fee, and F2 with it only
+    where its words are true at the moment it is noted, her posting standing on their board and not taken; else no fallback."""
+    T, fee = M["signed"], money.words(G["joining_fee"])
+    true = bool(player.mentor.get("posting")) and not has_contract(player)
+    return T["fact"].format(fee=fee), (T["fallback"].format(fee=fee) if true else "")
+
+
+def hall_of(world) -> str | None:
+    """(f859) The guild hall of her town: the one place she goes back to (the guild-type place whose parent is the gate's place)."""
+    return next((p.id for p in world.places.values() if p.type == "guild" and p.parent == M["gate"]["place"]), None)
+
+
+def journal_text(player) -> str:
+    """(f859) Her journal line for this character, from their own record: the lesson running (the old flow's stages), the lesson run
+    to its end with the troll, or a character who knows her and took no lesson."""
+    J = M["journal"]
+    if stage(player) in ("board", *OLD_FLOW):              # (f862) the lesson runs from the signing, whoever carries her
+        return J["lesson"]
+    if stage(player) == "done" and player.mentor.get("troll_done"):
+        return J["after"]
+    return J["known"]
+
+
+def stands_line(player, seen) -> str:
+    """(f861) Where her lesson stands with the character `player`, the line her reply is handed (mentor.yaml stands, doc 48 L1 to L5),
+    by their own stage and only where its words are true of them, else none: `seen` is her regard for them (engine/regard.py). L1
+    for one armed and with no rank; L2 while they have no rank and she has spoken to them once (met, by her remark, and no reply of
+    hers to them yet: a reply writes last_talk_at); L3 at `board` while they do not hold her hunt; L5 at `done` only after the troll (troll_done, the old end's mark). None for one
+    who skipped it or carries `never`."""
+    if player.mentor.get("skipped") or player.mentor.get("never"):
+        return ""
+    S, st = M.get("stands") or {}, stage(player)
+    if st == "":
+        true = not player.guild_rank and not empty_handed(player.character)
+    elif st == "met":
+        true = not player.guild_rank and seen.met and seen.last_talk_at < 0
+    elif st == "board":
+        true = not has_contract(player)                          # (f861) L3 says they mean to go along: false once the hunt is taken
+    elif st == "done":
+        st, true = "harvest", bool(player.mentor.get("troll_done"))
+    else:
+        true = True
+    return str(S.get(st) or "") if true else ""
 
 
 def rank_lines() -> list[str]:
@@ -58,31 +125,6 @@ def rank_lines() -> list[str]:
         if req:
             out.append(f"{letter}: level {req['level']} and {req['completed']} contracts")
     return out
-
-
-def rank_table() -> list[tuple[str, int, int]]:
-    """(letter, level, contracts) for every rank that must be earned, from the guild's rules."""
-    return [(letter, int(r["requires"]["level"]), int(r["requires"]["completed"])) for letter, r in G["ranks"].items() if r.get("requires")]
-
-
-def check_ranks(text: str, table: list[tuple[str, int, int]]) -> str:
-    """Why a speech about the ranks has them wrong, or '': every rank is named, and the level and contract count that follow its letter
-    (within a few words) are the guild's own. Said her own way, but never wrong."""
-    words = re.findall(r"[A-Za-z0-9#']+", text)
-    for letter, level, contracts in table:
-        spots = [i for i, w in enumerate(words) if w == letter]
-        if not spots:
-            return f"you left out rank {letter}: it needs level {level} and {contracts} contracts"
-        ok = False
-        for i in spots:
-            window = {w.lower() for w in words[i + 1:i + 14]}
-            nums = {str(WORD_NUM[w]) if w in WORD_NUM else w for w in window}
-            if str(level) in nums and str(contracts) in nums:
-                ok = True
-                break
-        if not ok:
-            return f"rank {letter} is wrong or unclear: it needs level {level} and {contracts} contracts, said together right after the letter"
-    return ""
 
 
 def topic_text(topic: str) -> list[str]:
@@ -110,25 +152,10 @@ def pick_topic(text: str) -> str:
     return ""
 
 
-def is_question(text: str) -> bool:
-    """Is this line asking her something, rather than nodding along or saying what they do next?"""
-    low = (text or "").strip().lower()
-    return "?" in low or low.startswith(("how", "what", "where", "why", "when", "who", "which", "can ", "could ", "do ", "does ", "did ", "is ", "are ",
-                                         "will ", "would ", "should ", "tell me", "explain"))
-
-
-def wants_to_go_on(text: str) -> bool:
-    """Plainly done: nothing said, 'go on', or a word or two of assent. Anything longer is read by the model (MentorReply.moves_on)."""
-    low = (text or "").strip().lower()
-    words = set(w.strip(".,!?'\"") for w in low.split())
-    return not low or "go on" in low or (len(words) <= 3 and bool(words & {"continue", "next", "done", "ready", "enough", "no", "nothing", "thanks", "ok", "okay", "skip", "go"}))
-
-
 def make_contract(now: int) -> dict:
     """The first contract: three wolves in the Greywood, still there if the player has to try again (f491: no contract runs out)."""
     H = M["hunt"]
-    title = H["title"].format(name=NAME)
-    q = quests._quest("hunt", "F", title, now, place=H["place"], creature=H["creature"], count=H["count"])
+    q = quests._quest("hunt", "F", H["title"], now, place=H["place"], creature=H["creature"], count=H["count"])
     q["mentor"] = True
     return q
 
@@ -137,12 +164,17 @@ def has_contract(player) -> bool:
     return any(q.get("mentor") for q in player.quests)
 
 
-TUTORIAL_STAGES = ("invite", "sign", "board", "hunt")
+TUTORIAL_STAGES = ("board", "hunt")
 
 
 def tutorial_on(player) -> bool:
     """While she is teaching, the guild's board shows only her hunt, and the hunt cannot be put down."""
     return stage(player) in TUTORIAL_STAGES
+
+
+def board_hers(player) -> bool:
+    """(f859) The board holds her one posting from the approach on (doc 48 beat 1): at `met` as well as while she teaches."""
+    return stage(player) == "met" or tutorial_on(player)
 
 
 def tutorial_board(player, minutes: int) -> list[dict]:
@@ -153,14 +185,6 @@ def tutorial_board(player, minutes: int) -> list[dict]:
     if not post:
         post = player.mentor["posting"] = make_contract(minutes)
     return [post]
-
-
-def at(section: dict, key: str, ptype: str) -> str:
-    """A line of narration that depends on where the player stands: at a table (an inn), in the guild hall, in a temple, or out in the open."""
-    for suffix in ({"inn": "", "guild": "_guild", "temple": "_temple"}.get(ptype, "_open"), "_open", ""):
-        if section.get(key + suffix):
-            return section[key + suffix]
-    return section[key]
 
 
 def combat_facts() -> str:
@@ -230,17 +254,24 @@ def empty_handed(character) -> bool:
         return weapon is None
 
 
-def line(player, key: str, seed=0) -> str:
-    """One of the phrasings of a lesson, for this build. The same advice each time, said a little differently on a retry."""
+def line(player, key: str, seed=0, minute: int | None = None) -> str:
+    """One of the phrasings of a lesson, for this build. The same advice each time, said a little differently on a retry. minute: the game
+    minute, for what a slot may name (engine/slots.py)."""
     L = M["lessons"][key]
     build = build_of(player.character)
     if build == "melee" and isinstance(L, dict) and L.get("unarmed") and empty_handed(player.character):
         build = "unarmed"                                   # (f385) "Draw. Now." to someone with nothing to draw
     options = L[build] if isinstance(L, dict) else L
+    options = slots.fit(options, player.character, minute)     # (f836) the slots filled from their own record; a line nothing fills is not said
+    seen = {build}
+    while not options and isinstance(L, dict) and M["slot_fallback"].get(build) not in (None, *seen):    # (f836) none left: another build's lines
+        build = M["slot_fallback"][build]
+        seen.add(build)
+        options = slots.fit(L[build], player.character, minute)
     said = player.mentor.setdefault("said", {})
     n = said.get(key, 0)
     said[key] = n + 1
-    return options[(n + zlib.crc32(f"{seed}:{key}".encode())) % len(options)]
+    return slots.pick(options, n + zlib.crc32(f"{seed}:{key}".encode()), f"mentor.yaml lessons.{key}.{build}")
 
 
 def text(x) -> str:
@@ -248,23 +279,12 @@ def text(x) -> str:
     return x if isinstance(x, str) else x[0]
 
 
-def line_from(player, options: list[str]) -> str:
-    """One of a few phrasings, rotating so a repeat is not word for word."""
+def line_from(player, options: list[str], minute: int | None = None) -> str:
+    """One of a few phrasings, rotating so a repeat is not word for word, its slots filled like a lesson's (f836)."""
     said = player.mentor.setdefault("said", {})
     n = said.get("_from", 0)
     said["_from"] = n + 1
-    return options[n % len(options)]
-
-
-YES_WORDS = {"yes", "yeah", "yep", "yup", "sure", "certain", "understand", "know", "do", "ok", "okay", "aye", "absolutely", "definitely", "totally"}
-NO_WORDS = {"no", "nope", "nah", "not", "dont", "don't", "unsure", "explain", "teach", "show", "tell", "learn", "little", "bit", "help", "maybe", "unclear"}
-
-
-def says_yes(text: str) -> bool:
-    """Is this a yes? Any doubt at all ('not really', 'sort of', 'I don't know') counts as no, so the walkthrough is the safe default."""
-    low = (text or "").lower().replace("n't", " not")
-    words = {w.strip(".,!?'\"*") for w in low.split()}
-    return bool(words & YES_WORDS) and not (words & NO_WORDS) and "sort of" not in low and "kind of" not in low
+    return slots.pick(slots.fit(options, player.character, minute), n, "mentor.yaml, a line said by line_from")
 
 
 _STOP = {"the", "and", "his", "her", "with", "small", "tall", "old", "young", "big", "little"}
@@ -315,6 +335,11 @@ def topics_in(text: str) -> set[str]:
         if sims is not None:
             top = max(sims)
             return {n for n, v in zip(names, sims) if v >= config.SIM_TOPIC and v >= top - 0.05}
+    return topics_by_words(text)
+
+
+def topics_by_words(text: str) -> set[str]:
+    """(f833) Which of her subjects a line touches by TOPIC_WORDS alone, never the embedder: topics_in's fallback, and her claim."""
     low = (text or "").lower()
     words = set(re.findall(r"[a-z#]+", low))
     out = set()
@@ -324,7 +349,7 @@ def topics_in(text: str) -> set[str]:
     return out
 
 
-def facts(player, where: str, about: str = "", objective: bool = False) -> str:
+def facts(player, where: str, about: str = "", objective: bool = False, minute: int | None = None) -> str:
     """The fact sheet for her replies: who she is, where things stand, how she feels about the player, and a compact index of what she knows.
     Only the subjects `about` touches (what the player said, or the lines she is about to say) are given in full, so a personal question is
     not buried under the hit-chance table."""
@@ -339,6 +364,10 @@ def facts(player, where: str, about: str = "", objective: bool = False) -> str:
                "harvest": M["chat"]["harvest_state"] if player.mentor.get("troll_done") else M["chat"]["skin_state"]}.get(st, "")
     if st in ("hunt", "harvest") and player.mentor.get("troll"):
         now = M["chat"]["troll_state"]
+    elif st == "harvest" and player.mentor.get("spared_troll"):
+        now = "The wolf contract is complete. The player left the troll alive. You will walk back to Parth together."
+    elif st == "harvest" and player.mentor.get("spared_wolves") and not player.mentor.get("troll_done"):
+        now = "The wolf contract is complete. Some wolves were spared. You keep watch while the player skins the dead wolves."
     elif st == "hunt" and player.mentor.get("found"):
         now = "You are in the Greywood fighting the wolves alongside the player. Wolves cannot be run from or talked to."
     elif st == "hunt" and player.mentor.get("briefed"):
@@ -355,8 +384,9 @@ def facts(player, where: str, about: str = "", objective: bool = False) -> str:
         "joining": f"JOINING: {A['topic_joining'].format(fee=money.words(G['joining_fee']))}",
         "combat": combat_facts(),
         "status": status_facts(),
-        "commands": "COMMANDS:\n" + "\n".join(f"  - {x}" for x in M["chat"]["commands"]),
     }
+    if "commands" in want:                              # (f836) filled only when asked for: each slotted line builds a fighter
+        full["commands"] = "COMMANDS:\n" + "\n".join(f"  - {x}" for x in slots.fit(M["chat"]["commands"], c, minute))
     index = ("YOU KNOW EXACTLY, and are given in full only when asked: the ranks, the board, joining, how a fight's hits work, the conditions, "
              "the commands. Asked about one not given here, say you will explain it properly if they ask plainly; never guess a figure.")
     told_you = [t for who, t in player.mentor.get("chat", []) if who == "Player" and len(t.split()) >= 5][-3:]
@@ -437,16 +467,18 @@ def wants_objective(about: str) -> bool:
 
 
 def chat_prompt(player, where: str, text: str, scene: str = "", unsaid: str = "", props: str = "", leaned: str = "", again: str = "",
-                again_how: str = "", fix: str = "", truth_text: str = ""):
+                again_how: str = "", fix: str = "", truth_text: str = "", minute: int | None = None, about: str | None = None):
     """Her request in typed parts (engine/prompt.py), like every other speaker's. truth_text is her view of the moment from the truth layer
-    (engine/truth.py, f315): where she is, who is here, what the town has, the board as it really is."""
+    (engine/truth.py, f315): where she is, who is here, what the town has, the board as it really is. (f863) about: what of the fight
+    her subjects are read from (the names, conditions and statuses in `scene`, never its engine-written words); `scene` when None."""
     from engine.prompt import Prompt
     recent = player.mentor.get("chat", [])[-8:]
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
+    seen = text + " " + (scene if about is None else about)
     p = Prompt()
-    p.fact(facts(player, where, text + " " + scene), "FACTS")
+    p.fact(facts(player, where, seen, minute=minute), "FACTS")
     p.fact(truth_text)
-    p.instruction(rules_for(text + " " + scene), "FOR THIS QUESTION")
+    p.instruction(rules_for(seen), "FOR THIS QUESTION")
     p.fact(scene, "RIGHT NOW IN THE FIGHT")
     p.fact(fix)
     p.fact(again, "ASKED BEFORE")
@@ -474,18 +506,51 @@ def _chat_cap() -> int:
     return int((memory.caps().get("maren") or {}).get("chat") or 24)
 
 
+DEED = "Player (no words)"         # (f825) a line of theirs that said nothing: in her talk, never among what they told her
+
+
 def remember_chat(player, text: str, reply: str) -> None:
+    from engine import operation
     log = player.mentor.setdefault("chat", [])
-    log += [["Player", text[:300]]] + ([[NAME.split()[0], reply[:400]]] if reply else [])
+    log += [[DEED if operation.wordless() else "Player", text[:300]]] + ([[NAME.split()[0], reply[:400]]] if reply else [])
     del log[:-_chat_cap()]                                   # (f479) one cap, in data
-    if reply:
-        player.mentor["last_voice"] = True
+    talked_to(player)
+
+
+TALKED = "talked_to_her"           # (f840) the key of the mark: the player's last talk was to her (an older save's last_voice is dropped, v18)
+
+
+def talked_to(player) -> None:
+    """(f840) The player's last talk is to her: their line logged to her, or their own "hire Maren"."""
+    player.mentor[TALKED] = True
+
+
+def talked_elsewhere(player) -> None:
+    """(f840) The player has talked to someone else: their last talk is no longer to her."""
+    player.mentor.pop(TALKED, None)
+
+
+def talked_last(player) -> bool:
+    """(f840) Was the player's last talk to her?"""
+    return bool(player.mentor.get(TALKED))
+
+
+def record_owed(store) -> bool:
+    """(f857) Her record is owed to the campaign: it holds none, and at least one of its characters does not carry `never` (none: none owed)."""
+    return not store.npc_exists(M["npc"]["id"]) and any(not c.mentor.get("never") for c in store.characters())
 
 
 def make_npc(player, minutes: int, turn: int, place_id: str):
-    """Her record as a person of the world once the tutorial is over: what she remembers of the player, how she feels, where she is."""
-    from npc.models import NPC, Memory, Regard
-    from engine import clock
+    """Her record as a person of the world once the tutorial is over: made from her block (npc/authored.py), with what the end adds."""
+    from npc import authored
+    return lesson_ended(authored.make(M["npc"], _world()), player, minutes, turn, place_id)
+
+
+def lesson_ended(npc, player, minutes: int, turn: int, place_id: str):
+    """What the old end of the lesson adds to her record for the character `player` whose lesson ends: where she stood, what she remembers
+    of them (added to what she holds), her regard for them alone (another character's is left), how she feels, and that she goes."""
+    from npc.models import Memory
+    from engine import clock, regard
     said = [t for who, t in player.mentor.get("chat", []) if who == "Player" and t.strip()]
     day = clock.day(minutes)
     mem = [Memory(day=day, turn=turn, text="Met a stranger in Parth, armed and with no guild badge. At first I took them for a bandit.")]
@@ -495,14 +560,13 @@ def make_npc(player, minutes: int, turn: int, place_id: str):
             Memory(day=day, turn=turn, text="Let them hire me as practice. Fought a troll beside them in the Greywood, where no troll should be."),
             Memory(day=day, turn=turn, text="They did well."),
             Memory(day=day, turn=turn, text="Left Parth after, on the work the capital sent me south to do. My own party is to catch me up on the road. They are my companions, not the stranger's: the stranger came alone.")]
-    npc = NPC(id="maren", name=NAME, people="human", role="guild_contractor", location=place_id, gender="female", tier="significant",
-              epithet="the A-rank adventurer", description="A broad-shouldered woman in her middle years in dark plate with gold detailing and a greatsword on her back.",
-              concern="Things where they do not belong, and the work the capital sent her south to do.",
-              mood="fond of the player, though she would not say so", mood_source="the lesson", concern_state="active",   # (f483)
-              protected=True, memories=mem,
-              regard={player.character.id: Regard(trust=65, met=True, name_known=True, knows_as=player.character.name,   # (f480) hers of them
-                                                  knows_as_source="self")},
-              gone=M["npc"]["gone"])                                 # (f382) she goes on her way: a record, in no place
+    npc.location = place_id
+    npc.memories = [*npc.memories, *mem]
+    seen = regard.own(npc, player.character.id)                         # (f480) hers of them
+    seen.trust, seen.met, seen.name_known, seen.knows_as, seen.knows_as_source = 65, True, True, player.character.name, "self"
+    npc.concern = "Things where they do not belong, and the work the capital sent her south to do."
+    npc.mood, npc.mood_source, npc.concern_state = "fond of the player, though she would not say so", "the lesson", "active"   # (f483)
+    npc.gone = M["npc"]["gone"]                                          # (f382) she goes on her way: a record, in no place
     return own_voice(npc, player)
 
 
@@ -517,7 +581,13 @@ def moved_on(store, world, npc, t: int) -> None:
     pulse.journal_gone(store, npc, npc.gone, t, dead=False)                  # (f664) she left alive: said, not read from words
     state = store.load_world_state()
     pulse.add_news(state, M["npc"]["news"], pulse.town_of(world, M["gate"]["place"]), t, ["everyone"])
+    state[MOVED_ON] = t                                                      # (f859) the campaign's mark that she left alive, never read from `gone`
     store.save_world_state(state)
+
+
+def moved_on_at(store) -> int | None:
+    """(f859) The minute her record moved on at the lesson's end, alive, or None: she has not (or her record has died)."""
+    return store.load_world_state().get(MOVED_ON)
 
 
 def own_voice(npc, player=None):
@@ -540,7 +610,7 @@ def own_voice(npc, player=None):
 def maren_fighter(level_mentor: int | None = None):
     """Her fighting sheet: a veteran far above the troll, with a greatsword worth several plain ones."""
     T = M["troll_sheet"]
-    me = combat.fighter_from_creature(_world().bestiary[T["stand_in"]], level_mentor or T["level_mentor"], "normal", "maren", NAME, "near")
+    me = combat.fighter_from_creature(_world().bestiary[T["stand_in"]], level_mentor or T["level_mentor"], "normal", combat.MENTOR, NAME, "near")
     me.side = "ally"
     me.ally_role = "mentor"                              # not a bonded companion: her gear and passives are her own
     me.weapon_name = T["weapon"]
@@ -574,12 +644,13 @@ def troll_fight(seed, level_mentor: int | None = None) -> dict:
     return {"max": troll.max_hp, "blows": blows, "left": left}
 
 
-def remember_said(player, text: str) -> None:
-    """What she has just said goes into the lately-said log, so the next thing she says follows from it."""
+def remember_said(player, text: str, at: int | None = None) -> None:
+    """What she has just said goes into the lately-said log, so the next thing she says follows from it. at: the line it was said on."""
     log = player.mentor.setdefault("chat", [])
     log.append([NAME.split()[0], text[:400]])
     del log[:-_chat_cap()]                                   # (f479) one cap, in data
-    player.mentor["last_voice"] = True
+    if at is not None:
+        player.mentor["spoke_at"] = int(at)                  # (f840) her own words claim the next line only, as a hire's do (f291)
 
 
 # ---------- her words, from the model, inside limits ----------
@@ -703,14 +774,14 @@ def chat_system_persona() -> str:
     return M["chat"]["persona"].strip() + "\n\n" + WORLD_RULES
 
 
-def voice_request(player, where: str, beat: str, lines: list[str], reply_to: str = "") -> str:
+def voice_request(player, where: str, beat: str, lines: list[str], reply_to: str = "", minute: int | None = None) -> str:
     recent = player.mentor.get("chat", [])[-6:]
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
     numbered = "\n".join(f"{n}. {x}" for n, x in enumerate(lines, 1))
     ask = ""
     if reply_to:
         ask = (f"\n\nTHE PLAYER JUST SAID: \"{reply_to[:300]}\"\n{M['voice']['reply_rule']}")
-    return (f"FACTS:\n{facts(player, where, ' '.join(lines) + ' ' + reply_to, objective=True)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\n"
+    return (f"FACTS:\n{facts(player, where, ' '.join(lines) + ' ' + reply_to, objective=True, minute=minute)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\n"
             f"WHAT THIS IS: {beat or 'what Maren says next'}{ask}\n\nLINES TO SAY ({len(lines)}):\n{numbered}")
 
 
@@ -740,10 +811,6 @@ def check_speech(paragraphs: list[str], ctx: dict) -> str:
         return "do not begin by saying your own name"
     if ctx.get("ends_question") and not paragraphs[-1].rstrip().endswith("?"):
         return "end with the question"
-    if ctx.get("ranks"):
-        why = check_ranks(whole, ctx["ranks"])
-        if why:
-            return why
     return ""
 
 
@@ -757,14 +824,15 @@ def speech_system(player) -> str:
             "\n\nRespond only with JSON matching the schema: {\"paragraphs\": [\"first paragraph\", \"second paragraph\"]}.")
 
 
-def speech_request(player, where: str, beat: str, points: list[str], must: list[str], reply_to: str = "", ends: str = "") -> str:
+def speech_request(player, where: str, beat: str, points: list[str], must: list[str], reply_to: str = "", ends: str = "",
+                   minute: int | None = None) -> str:
     recent = player.mentor.get("chat", [])[-6:]
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
     pts = "\n".join(f"{n}. {x}" for n, x in enumerate(points, 1))
     musts = "\n".join(f"  - {x}" for x in must) or "  (none)"
     heard = f"\n\nTHE PLAYER JUST SAID: \"{reply_to[:300]}\"\n{V_REPLY()}" if reply_to else ""
     end = f"\n\nHOW IT ENDS: {ends}" if ends else ""
-    return (f"FACTS:\n{facts(player, where, ' '.join(points) + ' ' + ' '.join(must) + ' ' + reply_to, objective=True)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\nWHAT THIS IS: {beat}{heard}\n\n"
+    return (f"FACTS:\n{facts(player, where, ' '.join(points) + ' ' + ' '.join(must) + ' ' + reply_to, objective=True, minute=minute)}\n\nWHAT WAS SAID LATELY:\n{talk}\n\nWHAT THIS IS: {beat}{heard}\n\n"
             f"POINTS TO COVER, in this order. They are how Maren might put it; say it in your own words and your own order of sentences, "
             f"but cover every point:\n{pts}\n\nWORD FOR WORD: these must appear exactly as written, inside your own sentences:\n{musts}{end}")
 

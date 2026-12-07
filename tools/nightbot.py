@@ -970,8 +970,7 @@ class Bot:
         from engine import features
         ws, rng = self.ws, self.rng
         parts = [e for e in features.here(ws.store, ws.player.location) if e.state in ("known",) and e.ref != ws.player.spot]
-        named = next((n for m in re.finditer(r"\b(?:the|a|an)\s+((?:[a-z'-]+\s+){0,2}[a-z'-]+)", (self.passage() or "").lower())
-                      for n in [features.named_part(m.group(1))] if n), None)        # (f432) a phrase of it, never "the you stand"
+        named = next(features.narrated_parts(self.passage() or ""), None)
         r = rng.random()
         if parts and r < 0.4:
             e = rng.choice(parts)

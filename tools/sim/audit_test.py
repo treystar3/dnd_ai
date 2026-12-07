@@ -69,7 +69,13 @@ a = Ask(matches=False, proposals=[[A(kind="give", target="guard1", item="5 silve
 check("a mismatch takes the valid proposal", r.status == "changed" and [s.kind for s in r.plan] == ["give"] and a.calls == ["meaning", "compare", "propose"], (r.status, a.calls))
 a = Ask(matches=False, proposals=[[A(kind="talk", target="guard1")] * 1 and [A(kind="talk", target="guard1", speech="here"), A(kind="buy", ware="trail_rations")]])
 r = ia.audit("I give the guard 5 silver", risky, sit, a)
-check("a proposal identical to the plan counts as unchanged", r.status == "unchanged", r.status)
+check("(f845) a proposal identical to a plan that buys: the audit's no stands, the reading fails", r.status == "failed"
+      and r.reason.startswith(ia.NO_STANDS) and "buy" in r.reason, (r.status, r.reason))
+talks = [A(kind="talk", target="guard1", speech="here"), A(kind="wait", wait_minutes=5)]
+a = Ask(matches=False, proposals=[[A(kind="talk", target="guard1", speech="here"), A(kind="wait", wait_minutes=5)]])
+r = ia.audit("I give the guard my word and wait", talks, sit, a)
+check("(f845) a proposal identical to a plan that takes nothing runs, recorded as repeated", r.status == "repeated" and len(r.plan) == 2,
+      (r.status, r.reason))
 bad_plan = [A(kind="talk", target="ghost")]
 a = Ask(proposals=[[A(kind="talk", target="clerk1")]]); r = ia.audit("hello ghost", bad_plan, sit, a)
 check("an impossible plan skips straight to a proposal", r.status == "changed" and a.calls == ["propose"], (r.status, a.calls))
@@ -130,7 +136,7 @@ config.AUDIT_ENABLED = False
 ws.interpret = lambda text, hint="": [A(kind="talk", target="g1", speech="x"), A(kind="buy", ware="trail_rations", count=2)]
 ws.audit_asker = lambda: (_ for _ in ()).throw(AssertionError("audit should be off"))
 ws.handle("I give the guard 5 silver to look away")
-check("with the audit off the plan runs as read (the buy from the guard first: f417 deal_then_word)", [r[0] for r in ran] == ["on_buy", "on_talk"], ran)
+check("with the audit off the plan runs as read, in its order (f887: no repair puts the buy first)", [r[0] for r in ran] == ["on_talk", "on_buy"], ran)
 config.AUDIT_ENABLED = True
 
 # replay cases

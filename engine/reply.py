@@ -21,6 +21,11 @@ def on() -> bool:
     return bool(R.get("decide_then_speak"))
 
 
+def note_when_due() -> bool:
+    """(f808) The key (reply.yaml note_when_due): on, a reply's answer has a place for the journal note only when one is due."""
+    return bool(R.get("note_when_due"))
+
+
 @dataclass(frozen=True)
 class Candidate:
     """One thing they could say in this reply, and whether they would say it to this character."""
@@ -285,6 +290,8 @@ def told(decision: Decision) -> list[str]:
 
 TELLS = {"name": (), "yours": (), "gift": ("name", "description"), "work": ("task", "minutes", "pay"), "hunt": ("what", "count"), "gather": ("what", "count"),
          "deliver": ("item", "to")}                                          # each telling, and the figures its words must have a place for
+STANDING = {"round": ("round",), "them": ("condition",), "beside": ("list",), "against": ("list",), "out": ("list",), "yielded": ("name",),
+            "fled": ("name",), "unnamed": (), "only_speak": (), "floor": ()}             # (f863) what someone standing by a fight is told, and each line's places
 
 
 def problems(rules: dict | None = None) -> list[str]:
@@ -294,6 +301,12 @@ def problems(rules: dict | None = None) -> list[str]:
     bad = []
     if not isinstance(D.get("decide_then_speak"), bool):
         bad.append("reply.yaml decide_then_speak: true or false")
+    if not isinstance(D.get("note_when_due"), bool):
+        bad.append("reply.yaml note_when_due: true or false")
+    RM = D.get("remark") or {}                                              # (f850) remarks a turn, and what a speaker keeps of one
+    for k in ("per_turn", "memory_chars"):
+        if not isinstance(RM.get(k), int) or isinstance(RM.get(k), bool) or RM[k] < 1:
+            bad.append(f"reply.yaml remark.{k}: a whole number above zero")
     M = D.get("moves") or {}
     kinds = M.get("kinds") or {}
     if not isinstance(M.get("running"), int) or isinstance(M.get("running"), bool) or M["running"] < 1:
@@ -338,6 +351,20 @@ def problems(rules: dict | None = None) -> list[str]:
     for k, fields in TELLS.items():
         if not isinstance(T2.get(k), str) or not T2[k].strip() or not all("{" + f + "}" in T2[k] for f in fields):
             bad.append(f"reply.yaml tells.{k}: its words, with a place for each of {', '.join(fields) or 'nothing'}")
+    import re
+    from engine.data_check import DASHED
+    SB = D.get("standing_by") if isinstance(D.get("standing_by"), dict) else {}
+    bad += [f"reply.yaml standing_by.{k}: no such line (one of {', '.join(STANDING)})" for k in SB if k not in STANDING]
+    for k, fields in STANDING.items():                                      # (f863) what someone standing by a fight is told
+        v = SB.get(k)
+        if not isinstance(v, str) or not v.strip():
+            bad.append(f"reply.yaml standing_by.{k}: its words, not empty")
+        elif sorted(set(re.findall(r"\{([^{}]*)\}", v))) != sorted(fields):
+            bad.append(f"reply.yaml standing_by.{k}: a place for each of {', '.join(fields) or 'nothing'}, and for nothing else")
+        elif DASHED.search(v):
+            bad.append(f"reply.yaml standing_by.{k}: a dash in its words (owner's rule)")
+        elif DECIDED in v:
+            bad.append(f"reply.yaml standing_by.{k}: never a line of what they must say ({DECIDED}...)")
     if not isinstance(G.get("temperature"), (int, float)) or isinstance(G.get("temperature"), bool) or not 0 <= G["temperature"] <= 2:
         bad.append("reply.yaml decide.temperature: a number from 0 to 2")
     if not isinstance(M.get("forced"), str) or M["forced"] not in kinds or (kinds.get(M["forced"]) or {}).get("needs"):

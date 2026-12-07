@@ -42,6 +42,8 @@ def night(text, camp=None):
     c = ws.player.character
     c.health = 1
     asked.clear(); NOTES.clear()
+    from engine import clock                    # (f844) a night begun at nine: "until morning" from a morning is a day, refused
+    ws.store.meta.minutes += (21 * 60 - clock.absolute(ws.store.meta.minutes) % 1440) % 1440
     m0 = ws.minutes
     ws.on_wait(A(kind="wait", wait_until="morning", summary="sleep"), text)
     return m0, c
@@ -82,6 +84,8 @@ c = ws.player.character
 c.health = 1
 NOTES.clear()
 asked.clear()
+from engine import clock                        # (f844) at nine, as the nights above
+ws.store.meta.minutes += (21 * 60 - clock.absolute(ws.store.meta.minutes) % 1440) % 1440
 m4 = ws.minutes
 ws.on_other(A(kind="other", summary="make camp and sleep"), "We make camp by the pool and sleep until morning.")
 check("'We make camp and sleep.', read as an act, makes the camp and sleeps the night in it: the full rest",

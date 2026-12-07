@@ -25,6 +25,20 @@ def two_handed_equipped(c: Character) -> bool:
     return bool(main and items.base_of(main).hands == 2)
 
 
+def armor_weights(c: Character) -> tuple[str, str]:
+    """(c134) Raw and penalizing armor classes include material weight and the wearer's fitting perk."""
+    from engine import world_perks
+    raw = penalizing = "light"
+    for item in c.equipment.values():
+        weight = items.weight(item)
+        if not weight or items.base_of(item).weaponlike:
+            continue
+        raw = max(raw, weight, key=items.WEIGHTS.index)
+        if not world_perks.fitted(c, item):
+            penalizing = max(penalizing, weight, key=items.WEIGHTS.index)
+    return raw, penalizing
+
+
 def check(c: Character, item: Item) -> str | None:
     b = items.base_of(item)
     if b.slot != "none" and c.level < level_needed(item):

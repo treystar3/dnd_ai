@@ -50,7 +50,7 @@ class Read(BaseModel):
     x: str
 
 
-def req(task="stranger_read", temperature=0.1, attempt=0, max_tokens=60, text="hello", voice=None):
+def req(task="canon_check", temperature=0.1, attempt=0, max_tokens=60, text="hello", voice=None):
     plan = sampling.resolve(task, temperature)
     return backend.ChatRequest(messages=[{"role": "system", "content": "sys"}, {"role": "user", "content": text}], schema=Read,
                                sampling=plan.at(attempt), max_tokens=max_tokens, voice=voice)
@@ -164,13 +164,13 @@ took = time.monotonic() - t0
 check("three 503s then an answer is one answer", rep.text == '{"x": "z"}' and len(fake.chats()) - n0 == 4, len(fake.chats()) - n0)
 check("the load's wait was not on the deadline's clock", took > 0.25, took)
 fake.loading = 3
-before_tally = dict(gateway.TALLY.get("stranger_read", {"calls": 0, "attempts": 0, "failed": 0}))
+before_tally = dict(gateway.TALLY.get("canon_check", {"calls": 0, "attempts": 0, "failed": 0}))
 use = backend.use(src)
 try:
-    out = gateway.generate("stranger_read", "sys", "hi", Read, temperature=0.1)
+    out = gateway.generate("canon_check", "sys", "hi", Read, temperature=0.1)
 finally:
     use()
-after = gateway.TALLY.get("stranger_read", {})
+after = gateway.TALLY.get("canon_check", {})
 check("through the gateway the loading wait is no try", out.x == "z" and after.get("attempts", 0) - before_tally["attempts"] == 1
       and after.get("failed", 0) == before_tally["failed"], (before_tally, after))
 fake.loading = 1000
@@ -308,7 +308,7 @@ try:
     s = backend.source()
     check("DND_BACKEND=llama makes the llama-server the default", s.name == "llama-server" and s.chat_server.port == fake.port)
     fake.script = lambda p, b, n: {"content": '{"x": "switched"}'}
-    check("and the gateway reaches it", gateway.generate("stranger_read", "sys", "hi", Read, temperature=0.1).x == "switched")
+    check("and the gateway reaches it", gateway.generate("canon_check", "sys", "hi", Read, temperature=0.1).x == "switched")
     os.environ["DND_LLAMA_URL"] = "http://10.1.2.3:8080"
     backend.forget_switch()
     check("only on this machine", kind_of(lambda: backend.source()) == "ValueError")

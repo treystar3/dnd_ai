@@ -34,8 +34,8 @@ people = {"Bram": "a scarred sellsword", "Isel": "a quiet healer"}
 
 # ---- one system for every exchange; what this one adds at the end, before the count
 SEEN.clear()
-ws.exchange(people, "They wait out the rain.", [], (2, 3))
-ws.exchange(people, "They wait out the rain.", [], (2, 3), extra_rules="Nobody mentions the war.", members={"Bram": {"id": "h1", "name": "Bram"}})
+ws.exchange(people, "They wait out the rain.", [], (2, 3), labelled=())
+ws.exchange(people, "They wait out the rain.", [], (2, 3), extra_rules="Nobody mentions the war.", members={"Bram": {"id": "h1", "name": "Bram"}}, labelled=())
 ex = [s for s in SEEN if s[0] == "Exchange"]
 check("an exchange's system is the same with and without a rule of its own and the rule that what they said stands", len(ex) == 2 and ex[0][1] == ex[1][1],
       [len(e[1]) for e in ex])
@@ -48,7 +48,7 @@ c1, c2 = simlib.two_characters(ws)
 c1.pronoun, c2.pronoun = "she", "they"
 ws.characters = lambda: [c1, c2]
 SEEN.clear()
-ws.exchange(people, "They wait out the rain.", [], (2, 3))
+ws.exchange(people, "They wait out the rain.", [], (2, 3), labelled=())
 del ws.characters
 req = next((s[2] for s in SEEN if s[0] == "Exchange"), "")
 check("the characters here are listed, each with a pronoun", f"{c1.name}, level {c1.level} (she)" in req and f"{c2.name}, level {c2.level} (they)" in req,
@@ -59,7 +59,7 @@ from engine import asked
 check("the party's own talk is named to be asked outside", {"exchange", "overheard", "pair_dynamic", "persona_details"} <= asked.tasks())
 SEEN.clear()
 ws.store.arm(True)
-op, _ = ws.asked_operation("tail", "", lambda op: ws.exchange(people, "They wait out the rain.", [], (2, 3)), world=True)
+op, _ = ws.asked_operation("tail", "", lambda op: ws.exchange(people, "They wait out the rain.", [], (2, 3), labelled=()), world=True)
 ws.store.arm(False)
 ex = [s for s in SEEN if s[0] == "Exchange"]
 check("...and an exchange the tail asks for is made with no operation open", op.state == "committed" and ex and all(s[3] is None for s in ex), [s[3] for s in ex])

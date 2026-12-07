@@ -96,7 +96,9 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
     degree, rolled = checks.roll(odds_for(p, effect, bool(scant)), rng)
     good = degree in ("success", "strong success")
     partial = degree == "partial"
-    fight.log.append(f"{p.name} improvises ({effect.replace('_', ' ')}{', poor ground' if scant else ''}): {degree}")
+    from engine import facts
+    facts.write(fight, "improvised", p, target, degree, what=effect,                       # (f810) the improvisation's fact
+                line=f"{p.name} improvises ({effect.replace('_', ' ')}{', poor ground' if scant else ''}): {degree}")
     tried = f"{who(p)} {vb(p, 'try', 'tries')} it ({words.strip() or effect.replace('_', ' ')})"
     if not good and not partial:
         bf.gain(p, "exposed")
@@ -122,10 +124,10 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
         if partial:
             bf.gain(p, "exposed")
     elif effect == "gain_position":
+        from engine import ways
         field = fight.battlefield
-        here = field.zones.get(p.zone_id) if field else None
-        high = next((z for z in field.adjacent(p.zone_id) if field.zones[z].has("elevated")), None) if field else None
-        if here is not None and here.has("elevated") or not field:
+        high = ways.high_ground(fight, p.id)                     # (f814) where high ground is: the move's rule
+        if not field or (high and high == p.zone_id):
             bf.gain(p, "elevated")
         elif high and not partial:
             bf.enter_zone(fight, p, high)
@@ -146,7 +148,7 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
         if t is not None and combat_perks.unmovable(fight, t):
             tell(fight, f"{who(t)} {vb(t, 'do', 'does')} not move an inch {combat_perks.tag(t, 'juggernaut')}")
         elif t is not None:
-            grade = C.contest(p, t, CONTEST_ATTRS, rng)            # (f569) a control meets the target's resolve, worn down by repetition
+            grade = C.contest(p, t, CONTEST_ATTRS, rng, fight)            # (f569) a control meets the target's resolve, worn down by repetition
             if grade == "none":
                 tell(fight, f"{who(t)} {vb(t, 'hold', 'holds')} {C.possessive(t)} ground")
             else:
@@ -157,7 +159,7 @@ def resolve(fight, p, target, words: str, rng: random.Random, effect: str = "") 
                 tell(fight, f"{who(t)} {vb(t, 'are', 'is')} driven stumbling out of position")
     elif effect == "disable":
         t = target
-        grade = C.contest(p, t, CONTEST_ATTRS, rng) if t is not None else "none"      # (f569) as an ability's control
+        grade = C.contest(p, t, CONTEST_ATTRS, rng, fight) if t is not None else "none"      # (f569) as an ability's control
         if t is not None and grade == "none":
             tell(fight, f"{who(t)} {vb(t, 'shake', 'shakes')} it off")
         elif t is not None:

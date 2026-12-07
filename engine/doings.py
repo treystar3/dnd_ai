@@ -63,14 +63,16 @@ def doing_for(npc, seed, minutes: int, taken=(), moment: dict | None = None, pla
     return pick(npc.role, period, rng, taken, person=npc.id, place_type=place_type)
 
 
-def assign(store, people: list, minutes: int, moment: dict | None = None, save: bool = True, visiting=(), place_type: str = "") -> list[tuple]:
+def assign(store, people: list, minutes: int, moment: dict | None = None, save: bool = True, visiting=(), place_type: str = "",
+           held=()) -> list[tuple]:
     """Give each present person their doing, no two alike; the record is saved when it changed. Returns [(npc, before, after)] for
     those that changed (a revisit's 'what has changed' line is built from them). (f352) `visiting`: the ids of those here on their
-    routine, who do what people do at a place of this kind rather than their trade."""
+    routine, who do what people do at a place of this kind rather than their trade. (c210) `held`: ids whose doing a situation holds
+    for one person (a road need); STILL is the other way a doing is kept, for every person of a role the story sets."""
     from engine import clock, routines
     taken, changed = set(), []
     for n in sorted(people, key=lambda x: x.id):
-        if n.role in STILL:
+        if n.role in STILL or n.id in held:
             continue
         if n.id in visiting and not override(moment, n.role):
             new = routines.doing_at(place_type, random.Random(f"{store.meta.seed}:visit:{n.id}:{clock.day(minutes)}:{clock.period(minutes)}"), taken)

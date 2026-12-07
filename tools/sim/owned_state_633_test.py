@@ -263,10 +263,13 @@ check("...by its own word", all(before.values()), [k for k, ok in before.items()
 
 # ---- where the game ties something to a thread
 THREAD_SITES = {
+    "storage.campaign:CampaignStore.__init__": "(c131) the saved character row selected in this store and command context",
+    "ui.gui.bridge:Bridge.__init__": "(c139) each producer thread groups its own actor's complete console passages and panes",
     "engine.actor:Registers.claim": "the thread that plays the turn, taken by the first of a budget, an operation or a serving to open",
     "engine.actor:Registers.mine": "...and asked of every call: off that thread there is no turn",
     "engine.actor:<module>": "the actor bound on this thread (a context variable: each thread has its own)",
     "engine.streams:<module>": "the set of dice that answers on this thread (a context variable)",
+    "engine.hygiene:<module>": "(f848) where the screen's gate counts a line's mends until it is shown (a context variable: each thread its own)",
     "ui.console:<module>": "(f635) the channel in use on this thread (a context variable); a thread with none has the process's",
     "engine.recording:Recorder.install.ask": "the thread asking for the next line, while it asks",
     "engine.recording:Recorder._layer": "...a call that thread makes meanwhile, or a closed session's thread makes, is passed through unrecorded",
@@ -278,6 +281,10 @@ THREAD_SITES = {
     "llm.worker:_Call.__init__": "the thread a waiting call belongs to: the Thread itself, since an id is used again once its thread ends",
     "llm.worker:Worker.__init__": "whether this thread's foreground call is being sent (a thread-local of the worker)",
     "llm.worker:Worker.background": "the calling thread's place among the background calls waiting for the card",
+    "engine.purse:<module>": "(c180) a call's prepared purse reading belongs to the bound actor in the current execution context",
+    "llm.offer_verification:<module>": "(c206) the optional verifier backend is scoped to its experiment; each request supplies the acting seat's facts",
+    "scenes.inference_trial:<module>": "(c186) experimental readers belong to the current actor's exact submission",
+    "scenes.inference_trial:_owner": "(c186) a task or thread inheriting that context cannot borrow its owner's reader",
 }
 THREADY = {"get_ident", "current_thread", "local", "ContextVar"}
 

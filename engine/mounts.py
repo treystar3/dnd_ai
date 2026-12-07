@@ -70,7 +70,8 @@ def buy(player, character, mount: dict, price: int) -> str:
         return f"It needs a rider of level {mount['min_level']}; you are level {character.level}."
     if character.coins < price:
         return "short"
-    character.coins -= price
+    from engine import money, purse                                  # (f804) one purse: the stable's passage names no amount
+    purse.move(character, -price, "price", say=f"The player has paid the stablemaster {money.words(price)} for {mount['name']}; it is settled.")
     entry = {k: mount[k] for k in ("id", "name", "speed", "stamina")}
     player.mounts.append(entry)
     if not player.mount:

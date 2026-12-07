@@ -237,6 +237,3 @@ def unsaid_rule(recent: list[str], query: str | None = None, k: int = 3) -> str:
         return ""
     return "SAID LATELY BY YOU (say something new; do not reuse these turns of phrase):\n" + "\n".join(f"  - {r[:140]}" for r in recent)
 
-
-def clerk_fallback(m: str, fee: str) -> list[tuple[str, str]]:
-    return [(who, text.format(fee=fee)) for who, text in B["clerk"]["fallback"][m if m in B["clerk"]["fallback"] else "neutral"]]

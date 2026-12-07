@@ -1,5 +1,35 @@
 MODEL = "gemma4-12b-bb722270"                 # (f527) the chat model's GGUF id: its file's stem, name and sha prefix, pinned in data/runtime/server.yaml
+ACTION_CONTRACT_PILOT = __import__("os").environ.get("DND_ACTION_CONTRACT_PILOT") == "1"  # (c208) Enroll new campaigns only.
+ACTION_CONTRACT_DISCOVERY = __import__("os").environ.get("DND_ACTION_CONTRACT_DISCOVERY") != "0"  # (c209) Compare direct offers on the same reader.
 THINK = False
+PHYSICAL_PLACEMENT = __import__("os").environ.get("DND_PHYSICAL_PLACEMENT", "") == "1"  # (c201) Enroll the physical placement trial.
+DECLARATION_READING = __import__("os").environ.get("DND_DECLARATION_READING", "")  # (c200) Enroll the actor-scoped declaration trial.
+SHARED_CONSEQUENCES = __import__("os").environ.get("DND_SHARED_CONSEQUENCES", "") == "1"  # (c198) Enroll physical support and its travel consumer.
+SUPPORT_READING = __import__("os").environ.get("DND_SUPPORT_READING", "")  # (c199) Compare readings at an enrolled physical site.
+SPOKEN_COMMITMENTS = __import__("os").environ.get("DND_SPOKEN_COMMITMENTS", "") == "1"  # (c191) Verify work and gaming choices before rewriting speech.
+LOCAL_JOURNEY_AUTHORITY = __import__("os").environ.get("DND_LOCAL_JOURNEY_AUTHORITY", "") == "1"  # (c183) Compare chosen travel with a route mentioned in speech.
+SCOPED_JOURNEYS = __import__("os").environ.get("DND_SCOPED_JOURNEYS", "") == "1"  # (c183) Admit only independently bound travel policies.
+SPOKEN_DESTINATIONS = __import__("os").environ.get("DND_SPOKEN_DESTINATIONS", "") == "1"  # (c183) Bind a journey to the actor's preceding conversation.
+PACK_OBSERVATION = __import__("os").environ.get("DND_PACK_OBSERVATION", "") == "1"  # (c190) An inventory inspection uses this character's actual pack.
+RESOLVED_JOURNEY_SEQUENCE = __import__("os").environ.get("DND_RESOLVED_JOURNEY_SEQUENCE", "") == "1"  # (c183) Link a departure to this actor's completed wait.
+PERCEPTION_SUBJECT_AUTHORITY = __import__("os").environ.get("DND_PERCEPTION_SUBJECT_AUTHORITY", "") == "1"  # (c189) Retain the subject of a perception check in its narration.
+LODGING_AGREEMENTS = __import__("os").environ.get("DND_LODGING_AGREEMENTS", "") == "1"  # (c154) Isolate the agreement trial from existing play.
+IMPROVISED_EFFECT_CHOICES = __import__("os").environ.get("DND_IMPROVISED_EFFECT_CHOICES", "") == "1"  # (c181) Preview the scoped choices pending owner wording review.
+REGISTERED_OPENING = __import__("os").environ.get("DND_REGISTERED_OPENING", "") == "1"  # (c183) Enroll authored passage positions in the physical ruling trial.
+OWNED_ACT_AUTHORITY = __import__("os").environ.get("DND_OWNED_ACT_AUTHORITY", "") == "1"  # (c187) Ground an improvised act's existing possessions before keeping its outcome.
+OWNED_ACT_SEMANTIC = __import__("os").environ.get("DND_OWNED_ACT_SEMANTIC", "") == "1"  # (c187) Compare source-bound material roles with the ownership wording trial.
+SELLER_PRODUCT_FACTS = __import__("os").environ.get("DND_SELLER_PRODUCT_FACTS", "") == "1"  # (c188) Keep a public product answer when its draft price is rejected.
+CHECKOUT_CHOICE_SHADOW = __import__("os").environ.get("DND_CHECKOUT_CHOICE_SHADOW", "") == "1"  # (c182) Record a compact second opinion on declined purchases.
+INVESTIGATION_EVIDENCE = __import__("os").environ.get("DND_INVESTIGATION_EVIDENCE", "") == "1"  # (c157) Enroll new witness conversations only during the investigation trial.
+OBSERVATION_PAGE_TRIAL = __import__("os").environ.get("DND_OBSERVATION_PAGE_TRIAL", "") == "1"  # (c161) Measure stricter public evidence publication in the opt-in comparison.
+DEED_FIRST_TRIAL = __import__("os").environ.get("DND_DEED_FIRST_TRIAL", "") == "1"  # (c204) Preview voluntary acts on enrolled rules before rollout.
+PREPARED_OFFER_TRIAL = __import__("os").environ.get("DND_PREPARED_OFFER_TRIAL", "") == "1"  # (c205) Compare complete rule offers on enrolled interactions.
+
+
+def deed_rules_enabled():
+    return DEED_FIRST_TRIAL or PREPARED_OFFER_TRIAL
+
+
 # (f533) The model's thinking for chosen tasks only, to measure it before the owner decides (tools/think_ab.py): DND_THINK_TASKS in the
 # environment, task names split by commas, turns thinking on for those tasks' calls, each given THINK_ROOM more tokens to think in (so
 # the thinking does not cut the answer short); empty, every call goes as THINK says. Not in the data hash; off, nothing kept moves. On,
@@ -90,3 +120,4 @@ SAMPLING_ARM = __import__("os").environ.get("DND_SAMPLING_ARM", "").strip()
 SAMPLING_ARMS = {k: dict(v or {}) for k, v in (_SAMPLING_FILE.get("arms") or {}).items()}
 ARM_TASKS = frozenset(_SAMPLING_FILE.get("arm_tasks") or ())
 PROFANITY = "strong"        # how a companion who curses may curse: "off" (the world's own curses only), "mild" (damn, hell...), "strong"
+COMPOUND_ROUTING = __import__("os").environ.get("DND_COMPOUND_ROUTING", "") == "1"  # (c170) Enroll ordinary mixed-company input in the routing trial.

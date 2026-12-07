@@ -39,10 +39,11 @@ def bad(c, degree: str) -> bool:
     return degree == "failure" and owns(c, "all_or_nothing")
 
 
-def best_hands(c, check: str, party: list[dict]) -> tuple[str, float]:
+def best_hands(c, check: str, party: list[dict], *, companions=None) -> tuple[str, float]:
     """Borrowed Hands: the companion whose hands are better than yours at this check, and the points that lends.
     A hire's attributes come from their role's profile (data/rules/party.yaml); the player's from what they allocated."""
-    if not owns(c, "borrowed_hands") or not party:
+    from engine import pools
+    if not party or pools.mechanic(c, "borrowed_hands", companions=companions) is None:
         return "", 0.0
     from core.rules import STATS
     from engine import checks

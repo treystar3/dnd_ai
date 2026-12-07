@@ -34,13 +34,8 @@ def passive_points(c: Character, check: str, active_triggers: set[str]) -> float
 
 def gear_points(c: Character, check: str, active_triggers: set[str]) -> float:
     """Points that worn gear gives this specific check (a '+20 stealth' ring is 20). Attribute points never come through here."""
-    from engine import items as _items
-    total = 0.0
-    for item in c.equipment.values():
-        for e in _items.effects(item):
-            if e.modifies == check and e.trigger in active_triggers:
-                total += e.magnitude
-    return total
+    from engine import sets
+    return sum(e.magnitude for e in sets.worn_effects(c.equipment) if e.modifies == check and e.trigger in active_triggers)
 
 
 def chance(c: Character, check: str, active_triggers: set[str], npc=None,

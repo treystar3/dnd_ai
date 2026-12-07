@@ -20,11 +20,13 @@ APP = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolv
 RUNTIME = Path(os.environ.get("MERAVIA_RUNTIME") or APP / "runtime")
 MODELS = Path(os.environ.get("MERAVIA_MODELS") or APP / "models")
 RUN = Path(os.environ.get("MERAVIA_RUN") or APP / "run")
+TRIAL_LOGS: Path | None = None
 
 
-def _named() -> str:
-    """(f779) The folder MERAVIA_LOGS names (a test's own, named by tools/run_suite.py or simlib), or "". A built game never reads it,
-    so it writes beside the exe whatever the environment holds."""
+def _named() -> str | Path:
+    """The explicit phone trial's log folder, or the source test's MERAVIA_LOGS. A build ignores test environment settings."""
+    if TRIAL_LOGS is not None:
+        return TRIAL_LOGS
     return "" if FROZEN else os.environ.get("MERAVIA_LOGS", "")
 
 

@@ -61,7 +61,9 @@ def identity(ws, ref: str) -> Identity | None:
         return Identity("player", c.name, truth.player_pronoun(c), people_word(world, getattr(c, "people", "")), "player", "the player")
     if ref == "maren":
         from engine import mentor
-        return Identity("maren", mentor.NAME, "she", "human", "maren", "the mentor travelling with the player")
+        known = ws.knows_her_name(ws.acting) if hasattr(ws, "knows_her_name") else True     # (f859) as the viewer knows her
+        name = mentor.NAME if known else mentor.M["npc"]["epithet"]
+        return Identity("maren", name, "she", "human", "maren", "the mentor travelling with the player")
     if ref.startswith("hire:"):
         m = ws.hire_by_id(ref) if hasattr(ws, "hire_by_id") else None
         if m is not None:
@@ -124,7 +126,7 @@ _AGREE = {"are": "is", "were": "was", "have": "has", "do": "does", "go": "goes",
           "haven't": "hasn't", "'re": "'s", "'ve": "'s"}
 _MODAL = {"can", "could", "will", "would", "shall", "should", "may", "might", "must", "used", "can't", "won't", "wouldn't", "couldn't",
           "shouldn't", "did", "didn't", "had", "hadn't", "'d", "'ll"}
-_ADVERB = {"always", "never", "often", "sometimes", "still", "also", "only", "just", "rarely", "ever", "even", "once", "now", "already",
+ADVERBS = {"always", "never", "often", "sometimes", "still", "also", "only", "just", "rarely", "ever", "even", "once", "now", "already",
            "seldom", "usually", "really", "nearly", "almost", "quietly", "openly"}
 _NOT_VERB = {"him", "her", "his", "hers", "himself", "herself", "it", "its", "itself", "and", "or", "but", "who", "that", "all", "both",
              "too", "is", "was", "has", "does", "goes", "the", "a", "an", "not"}
@@ -161,7 +163,7 @@ def gendered(text: str, pronoun: str) -> str:
     out = re.sub(r"\b(they|them|their|theirs|themselves)\b", word, text, flags=re.I)
     subj = w["they"]
     out = re.sub(rf"\b({subj})'(re|ve)\b", r"\1's", out, flags=re.I)              # they're, they've
-    out = re.sub(rf"\b({subj})(\s+)((?:(?:{'|'.join(_ADVERB)})\s+)*)([A-Za-z']+)",
+    out = re.sub(rf"\b({subj})(\s+)((?:(?:{'|'.join(ADVERBS)})\s+)*)([A-Za-z']+)",
                  lambda m: m.group(1) + m.group(2) + m.group(3) + (m.group(4) if m.group(4).lower() in _NOT_VERB else _agree(m.group(4))),
                  out, flags=re.I)
     return out
@@ -173,10 +175,12 @@ def get(store, ref: str) -> Entity | None:
     return store.load_entity(ref)
 
 
-def begin(store, kind: str, ref: str, name: str, minute: int, **fields) -> Entity:
+def begin(store, kind: str, ref: str, name: str, minute: int, *, initial: str = "", **fields) -> Entity:
     """A new entity in its kind's first state, published."""
     spec = L[kind]
-    e = Entity(ref=ref, kind=kind, name=name, state=spec["start"], since=minute, **fields)
+    if initial and initial != spec["start"] and initial not in spec.get("other_starts", ()):
+        raise ValueError(f"a {kind} cannot begin {initial}")
+    e = Entity(ref=ref, kind=kind, name=name, state=initial or spec["start"], since=minute, **fields)
     e.history = [[minute, "", e.state, fields.get("data", {}).get("how", "")]]
     store.save_entity(e)
     _publish(e, "", e.state, minute, "")
@@ -185,6 +189,15 @@ def begin(store, kind: str, ref: str, name: str, minute: int, **fields) -> Entit
 
 def move(store, e: Entity, to: str, minute: int, why: str = "") -> Entity:
     """Move it to another state of its lifecycle: refused (ValueError) if its kind does not allow it. Kept, and published."""
+    was = e.state
+    transition(e, to, minute, why)
+    store.save_entity(e)
+    _publish(e, was, to, minute, why)
+    return e
+
+
+def transition(e: Entity, to: str, minute: int, why: str) -> None:
+    # (c182) Committing and independently projecting a lifecycle change use the same transition rule.
     spec = L[e.kind]
     if to not in (spec.get("moves") or {}).get(e.state, []):
         raise ValueError(f"a {e.kind} cannot go from {e.state} to {to}")
@@ -193,9 +206,6 @@ def move(store, e: Entity, to: str, minute: int, why: str = "") -> Entity:
     if to in spec.get("final", []):
         e.owner, e.deadline = "", 0
     e.history = (e.history + [[minute, was, to, why]])[-HISTORY_KEPT:]
-    store.save_entity(e)
-    _publish(e, was, to, minute, why)
-    return e
 
 
 def final(e: Entity) -> bool:
@@ -223,6 +233,9 @@ def problems() -> list[str]:
         states = set(spec.get("states") or [])
         if spec.get("start") not in states:
             bad.append(f"lifecycles.yaml {kind}: start '{spec.get('start')}' is not one of its states")
+        for initial in spec.get("other_starts", ()):
+            if initial not in states or initial in spec.get("final", ()):
+                bad.append(f"lifecycles.yaml {kind}: cannot begin in '{initial}'")
         for a, tos in (spec.get("moves") or {}).items():
             for b in [a] + list(tos):
                 if b not in states:

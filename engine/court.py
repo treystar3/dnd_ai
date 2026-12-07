@@ -14,6 +14,7 @@ import yaml
 from core import yamlio
 
 from ui import console
+from engine import actor, invitations
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,13 +40,15 @@ def is_keeper(world, npc) -> bool:
     return bool(g) and npc.role == g.get("keeper")
 
 
-def admitted(ws, place_id: str) -> bool:
-    return ws.player.audiences.get(place_id, -1) > ws.minutes
+def admitted(ws, place_id: str, actor_id=None) -> bool:
+    who = actor.actor_of(ws).character_id if actor_id is None else actor_id
+    state = ws.player_of(who)
+    return state.audiences.get(place_id, -1) > ws.minutes or invitations.until(ws, place_id, who) > ws.minutes
 
 
-def visible(ws, npc) -> bool:
+def visible(ws, npc, actor_id=None) -> bool:
     """Whether this person is met where they are: anyone not behind a door, and the gated once the player has been admitted."""
-    return not is_gated(ws.world, npc) or admitted(ws, npc.location)
+    return not is_gated(ws.world, npc) or admitted(ws, npc.location, actor_id)
 
 
 def asks_audience(text: str) -> bool:
@@ -59,13 +62,15 @@ def decide(ws, place_id: str) -> tuple[bool, str]:
     from engine import pulse, standing, clock
     g = gate(ws.world, place_id) or {}
     town = pulse.town_of(ws.world, place_id)
-    rep = ws.player.reputation.get(town, 0)
+    state = ws.player_of(ws.acting)
+    account = ws.standing_account(town)
+    rep = state.reputation.get(account, 0)
     need = g.get("reputation", A.get("reputation", 25))
     if admitted(ws, place_id):
         return True, "they were admitted already"
     if rep >= need:
         return True, f"the town knows their name ({ws.reputation_words(town)})"
-    nob = standing.value(ws.player, town, "nobility", clock.day(ws.minutes))
+    nob = standing.value(state, account, "nobility", clock.day(ws.minutes))
     if nob >= A.get("standing_nobility", 10):
         return True, f"the great houses speak well of them ({standing.word(nob)})"
     if rep <= -A.get("refuse_below", 10):
@@ -74,25 +79,28 @@ def decide(ws, place_id: str) -> tuple[bool, str]:
 
 
 def grant(ws, place_id: str, why: str, minutes: int | None = None) -> None:
-    ws.player.audiences[place_id] = ws.minutes + (minutes or A.get("minutes", 120))
-    ws.store.save_player(ws.player)
-    if ws.player.location == place_id:
+    state = ws.player_of(ws.acting)
+    state.audiences[place_id] = ws.minutes + (minutes or A.get("minutes", 120))
+    ws.store.save_player(state, ws.acting)
+    if state.location == place_id:
         ws.refresh_present()
     console.debug(f"audience at {place_id}: granted - {why}")
 
 
 def keeper_lines(ws, npc, speech: str) -> list[str]:
     """For the keeper's prompt: that they keep the door, and - when the player asks - what the game has decided."""
+    invitation = invitations.talk_lines(ws, npc)
     if not is_keeper(ws.world, npc):
-        return []
+        return invitation
     g = gate(ws.world, npc.location)
     who = ", ".join(r.replace("_", " ") for r in g.get("sees", []))
     out = [f"YOU KEEP THE DOOR here: nobody sees the {who} unless you admit them, and you decide nothing yourself - the game does, below. "
-           "You may say who gets seen and who does not, in your own words, without explaining the rules."]
+           "You may say who gets seen and who does not, in your own words, without explaining the rules.", *invitation]
     if asks_audience(speech):
         ok, why = decide(ws, npc.location)
         if ok:
-            grant(ws, npc.location, why)
+            if not invitations.until(ws, npc.location, ws.acting):
+                grant(ws, npc.location, why)
             out.append(f"THEY HAVE JUST ASKED TO BE SEEN, AND THE ANSWER IS YES: {why}. Say so, and show them through - the doors open for them now.")
         else:
             out.append(f"THEY HAVE JUST ASKED TO BE SEEN, AND THE ANSWER IS NO: {why}. Say so, plainly and without apology; you have said it to better than them.")
@@ -103,8 +111,11 @@ def gated_lines(ws, npc) -> list[str]:
     """For a gated person's prompt: the terms of the audience."""
     if not is_gated(ws.world, npc):
         return []
-    left = ws.player.audiences.get(npc.location, 0) - ws.minutes
-    return [f"AUDIENCE: the player has been admitted to see you, and has a short while ({max(1, left // 10) * 10} minutes at most). The keeper of the door "
+    state = ws.player_of(ws.acting)
+    until = state.audiences.get(npc.location, 0)
+    invited = invitations.until(ws, npc.location, ws.acting)
+    left = invited - ws.minutes if invited > until else max(1, (until - ws.minutes) // 10) * 10
+    return [f"AUDIENCE: the player has been admitted to see you, and has a short while ({left} minutes at most). The keeper of the door "
             "stands by. You are not obliged to them, and you do not explain yourself; you hear them out, or you do not."]
 
 

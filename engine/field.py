@@ -29,11 +29,29 @@ def cooldown_minutes(ability) -> int:
 
 def ready_in(fld: dict, ability, minutes: int) -> int:
     """(f503) The minutes before this field ability can be used again, 0 when it can."""
-    return max(0, fld.get("cd", {}).get(ability.id, 0) - minutes)
+    timers = fld.get("cd", {})
+    return max(0, max(timers.get(key, 0) for key in cooldown_keys(ability)) - minutes)
+
+
+def cooldown_keys(ability):
+    yield ability.id
+    fn = getattr(ability, "field_use", "")
+    if F["functions"].get(fn, {}).get("shared_cooldown"):
+        yield "field:" + fn
+
+
+def can_lure(ability, creature) -> bool:
+    """(c108) The function or command the character actually learned determines what the call can reach."""
+    if ability.effect.value == "command" and ability.command == "distract":
+        return True
+    return ability.context.value != "combat" and (ability.field_use == "showmanship"
+            or ability.field_use == "beastspeak" and creature.category == "beast")
 
 
 def start_cooldown(fld: dict, ability, minutes: int) -> None:
-    fld.setdefault("cd", {})[ability.id] = minutes + cooldown_minutes(ability)
+    until = minutes + cooldown_minutes(ability)
+    for key in cooldown_keys(ability):
+        fld.setdefault("cd", {})[key] = until
 
 
 def keep_bodies(bodies: list[dict], minutes: int) -> list[dict]:
@@ -157,8 +175,12 @@ def draw(interp, rng=None, minimum: int = 0, count: int | None = None, skip=(), 
     lo, hi = F["offer"]["size"]
     n = count if count is not None else max(rng.randint(lo, hi), minimum)
     keep_companions = bool(getattr(interp, "uses_companions", False))
+    from engine import ability_slots
+    can_cast = not ability_slots.fighter(interp) or ability_slots.mixed(interp)
     table = {fn: spec for fn, spec in F["functions"].items()
-             if (keep_companions or spec.get("needs") != "companions") and allowed(spec, level, lesson)}
+             if (keep_companions or spec.get("needs") != "companions") and allowed(spec, level, lesson)
+             and (not spec.get("requires_family") or set(spec["fits"]).intersection(interp.families or []))
+             and (spec.get("resource") != "mana" or can_cast)}
     return AT._draw(table, n, interp, rng, skip)
 
 

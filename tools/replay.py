@@ -65,8 +65,10 @@ def matches(final: list, expect: list[dict]) -> bool:
     return True
 
 
-def run_case(case: dict, ask, raw=None) -> ia.Result:
-    return ia.audit(case["text"], raw if raw is not None else steps(case["raw"]), situation(case), ask)
+def run_case(case: dict, ask, raw=None, withheld=None) -> ia.Result:
+    sit = situation(case)
+    sit.withheld = tuple(case.get("withheld", ()) if withheld is None else withheld)
+    return ia.audit(case["text"], raw if raw is not None else steps(case["raw"]), sit, ask)
 
 
 def deterministic(cases=None, quiet=False) -> list[str]:
@@ -87,13 +89,15 @@ def live(cases=None) -> None:
     from llm.gateway import generate
     from llm.contracts import ActionPlan, AuditMeaning, AuditVerdict
     from scenes import audit_actions as aa
+    from engine import candidates
 
     def interpret(case, text, hint=""):
         sc = case.get("scene", {})
         people = [(k, str(v), "") for k, v in (sc.get("present") or {}).items()]
         req = wp.interpret_request("Day 1 10:00", sc.get("place", "somewhere"), [(p, p) for p in sc.get("places", [])], people, [], None, None,
                                    text, sc.get("wares", []), sc.get("abilities", []), sc.get("pack", []), [], None, [], [], [], "", hint)
-        return generate("interpret_action", wp.INTERPRET_SYSTEM, req, ActionPlan, temperature=0.2, max_tokens=700).actions
+        return generate("interpret_action", wp.INTERPRET_SYSTEM, req, ActionPlan, temperature=0.2,
+                        max_tokens=candidates.I["plan_answer_tokens"], validation_context={"player_line": text})
 
     right = audited = fixed = broke = 0
     cases = cases or load_cases()
@@ -110,17 +114,17 @@ def live(cases=None) -> None:
                 return v.matches, v.reason
 
             def propose(s, text, hint):
-                return interpret(case, text, hint)
+                return interpret(case, text, hint).actions
         first = interpret(case, case["text"])
-        before = matches(ia.fix(first), case["expect"])
-        res = run_case(case, Ask(), first)
+        before = matches(ia.fix(first.actions), case["expect"])
+        res = run_case(case, Ask(), first.actions, first.dropped_words)
         after = res.status != "failed" and matches(res.plan, case["expect"])
         right += after
         audited += res.status != "skipped"
         fixed += (not before) and after
         broke += before and not after
         print(("ok   " if after else "FAIL ") + f"{case['name']:34} audit={res.status:9} calls={res.calls} "
-              f"{[s.kind for s in first]} -> {[s.kind for s in res.plan]}  {res.verdict or res.reason}")
+              f"{[s.kind for s in first.actions]} -> {[s.kind for s in res.plan]}  {res.verdict or res.reason}")
     n = len(cases)
     print(f"\n{right}/{n} right in the end; audit ran on {audited}; it repaired {fixed} and broke {broke} that were already right.")
 
@@ -139,7 +143,8 @@ def promote_case(e: dict) -> dict:
         if (first.get("shown") or {}).get(key):
             scene[key] = list(first["shown"][key])
     return {"name": "promoted_turn", "text": e["text"], "scene": scene, "raw": e.get("raw") or [], "expect": e.get("final") or [],
-            "status": e.get("audit", "unchanged")}
+            "status": e.get("audit", "unchanged"),
+            **({"withheld": [s.get("source") or s.get("summary") or s["kind"] for s in first["dropped"]]} if first.get("dropped") else {})}
 
 
 def promote(path: str, index: int) -> None:

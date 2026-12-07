@@ -3,7 +3,8 @@ stands: a sound first reading is never refused over the audit's own addition (fo
 docs/play/2026-11-16_blind_play_journal.md). "We set off for Ironvein to hand in the snake bounty." was read as a move, the talk that
 only narrated it dropped; the audit wanted the talk back ("The player tells the group they are heading to Ironvein"), f699 refused
 that addition twice, and the player was asked "Are you telling the group we're leaving, or are you asking to start the trek?".
-Held here: a correction whose only change is an unasked step leaves the first reading as it was (unchanged); a correction that sets a
+Held here: a correction whose only change is an unasked step leaves the first reading as it was (recorded repeated, f845: the compare
+said no and, the addition dropped, the second reading repeated the first); a correction that sets a
 step right and adds an unasked one keeps the step set right and drops the addition; an addition the words do ask for stands (f699).
 Run: python tools/sim/audit_keeps_707_test.py"""
 import sys
@@ -48,10 +49,11 @@ go = "We set off for Ironvein to hand in the snake bounty."
 move = [A(kind="move", destination="ironvein", summary="Travel to Ironvein")]
 tell = A(kind="talk", target="hire:0-0", speech="We set off for Ironvein.", summary="The player tells the group they are heading to Ironvein")
 st, steps, why = run(go, move, move + [tell])
-check("a sound move is never refused over the audit's own unasked talk: the first reading stands", st == "unchanged" and steps == [("move", "ironvein")],
+check("a sound move is never refused over the audit's own unasked talk: the first reading stands, recorded repeated (f845)",
+      st == "repeated" and steps == [("move", "ironvein")],
       (st, steps, why))
 st, steps, why = run(go, move, [tell] + move)
-check("...whichever side of the move the audit puts it", st == "unchanged" and steps == [("move", "ironvein")], (st, steps, why))
+check("...whichever side of the move the audit puts it", st == "repeated" and steps == [("move", "ironvein")], (st, steps, why))
 
 wrong = [A(kind="move", destination="ironvein_mine", summary="go to the mine")]
 st, steps, why = run("We go to Ironvein.", wrong, [A(kind="move", destination="ironvein", summary="go to Ironvein"),

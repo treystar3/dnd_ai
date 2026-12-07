@@ -5,11 +5,12 @@ Mixed into WorldScene, so every method can use the scene's state (player, place,
 
 import random
 import re
-from typing import NamedTuple
+from dataclasses import dataclass
 
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
 from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
+from engine import operation, purse
 from npc.models import Memory
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -17,10 +18,31 @@ from engine.names import cap_first                      # (f422) a capital first
 R = inv.RULES
 
 
-class Stowed(NamedTuple):
+def key_item_receipt(key):
+    meant = f" (meant for {key.for_whom})" if key.for_whom else ""
+    return f"{'Quest' if key.kind == 'quest' else 'Key'} item received: {key.name}{meant}. {key.description}"
+
+
+@dataclass(frozen=True)
+class Stowed:
     """(f417) What to_pack did with a thing: the part that went into the pack, and the part left on the ground for want of room."""
     kept: Item | None
     left: Item | None
+    packed_ids: tuple[str, ...] = ()
+
+    def __iter__(self):
+        return iter((self.kept, self.left))
+
+    @property
+    def stock_ids(self) -> tuple[str, ...]:
+        packed = self.packed_ids or ((self.kept.uid,) if self.kept else ())
+        return packed + ((self.left.uid,) if self.left else ())
+
+    @property
+    def custody(self) -> str:
+        if self.left is None:
+            return "pack"
+        return "split" if self.kept is not None else "ground"
 
 
 def quality_name(item: Item) -> str:
@@ -40,11 +62,19 @@ class InventoryActions:
         """Add to the pack; anything that does not fit is left on the ground here. (f417) It says which, and the turn's record keeps both,
         so no passage pockets what lies on the ground: a night's after-fight passage slid an amulet into a pocket a line after the game
         had left it on the ground, and the player reached for it later and was told it was not there."""
-        leftover = inv.add(self.pack, item, self.pack_slots())
+        # (c182) Reference the stacks that actually received the goods, including a partly filled existing stack.
+        credited = {} if getattr(operation.current(), "purchase_rule", None) else None
+        leftover = inv.add(self.pack, item, self.pack_slots(), credited=credited)
         kept = item if leftover is None else item.model_copy(update={"quantity": item.quantity - leftover.quantity}) \
             if leftover.quantity < item.quantity else None
+        fields = {}
+        if credited:
+            kept = item.model_copy(update={"uid": next(iter(credited)), "quantity": sum(credited.values())})
+            fields = dict(lots=list(credited), quantities=credited)
         if kept is not None:
-            ledger.add("gained", item=kept.uid, say=f"{inv.label(kept)} is in the player's pack now.")
+            row = ledger.add("gained", item=kept.uid, **fields,
+                             say=f"{inv.label(kept)} is in the player's pack now.")
+            operation.transfer(self.acting, "in", inv.label(kept), row)
         if leftover:
             state = self.store.load_place(self.player.location)
             inv.leave_on_ground(state, leftover, self.minutes)
@@ -52,7 +82,8 @@ class InventoryActions:
             console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
             ledger.add("left", item=leftover.uid, say=f"{inv.label(leftover)} is LEFT LYING here: there was no room in the player's pack. "
                                                        "Never show it taken, pocketed or carried.")
-        return Stowed(kept, leftover)
+            operation.transfer(self.acting, "left", inv.label(leftover))
+        return Stowed(kept, leftover, tuple(credited or ()))
 
     def ground_here(self) -> list[Item]:
         """(f492) What lies here, read and never written: the understanding asks it outside any operation, with the write fence armed (a
@@ -67,28 +98,37 @@ class InventoryActions:
         return bool(getattr(self.place, "storage", False)) or \
             (self.place.type == "guild" and self.guild_perks()["storage"]) or self.box_open()
 
-    def consume(self, item: Item) -> str:
+    def consume(self, item: Item, *, effects: dict | None = None) -> str:
         """Apply a consumable or food to the player outside combat. Returns a short description of the effect."""
         g = inv.GOODS[item.good]
         c = self.player.character
         restores = g.restores or ({"stamina": 10} if g.kind == "food" else {})
         felt = []
+        changes = {}
         medic = 1 + (self.has("field_medic") or 0) / 100 if g.kind != "food" else \
             1 + (self.has("raw_appetite") or 0) / 100
         for pool, pct in restores.items():
             pct = pct * medic
             top = pools.maximum(c, pool)
-            setattr(c, pool, min(top, pools.current(c, pool) + top * pct / 100))
+            before = pools.current(c, pool)
+            setattr(c, pool, min(top, before + top * pct / 100))
+            changes[pool] = {"before": before, "after": getattr(c, pool)}
             felt.append(pool)
         if g.feeds:
+            before = c.hunger
             needs.eat(c, g.feeds)
+            changes["hunger"] = {"before": before, "after": c.hunger}
             felt.append("hunger")
         if item.origin and g.kind == "food" and not inv.GOODS[item.good].drops_from and self.owns("symbiosis"):
             from engine import world_perks
             c.gift = {"family": item.origin, "mechanics": world_perks.gift_for(item.origin)}
+            if effects is not None:
+                effects["gift"] = dict(c.gift)
             gift = ", ".join(k.replace("_", " ") for k in c.gift["mechanics"])
             console.note(f"The {item.origin.replace('_', ' ')}'s strength is in you until you sleep: {gift} (Symbiosis).")
             felt.append(f"and the {item.origin.replace('_', ' ')}'s gift ({gift})")
+        if effects is not None:
+            effects["pools"] = changes
         return f"restoring {', '.join(felt)}" if felt else "to no real effect"
 
     def find_key(self, name: str) -> KeyItem | None:
@@ -120,19 +160,24 @@ class InventoryActions:
         words = name.lower()
         return not any(re.search(rf"\b{w}", words) for w in self.NOT_STORY) and not inv.is_good(name)
 
-    def receive_key_item(self, gift, npc) -> None:
-        c = self.player.character
+    def offered_key_item(self, actor_id, gift, npc):
+        c = self.player_of(actor_id).character
         if any(k.name.lower() == gift.name.strip().lower() for k in c.key_items):
+            return None
+        return KeyItem(id=re.sub(r"[^a-z0-9]+", "_", gift.name.lower()).strip("_"), name=gift.name.strip(),
+                       description=gift.description.strip(), kind=gift.kind, source=npc.name,
+                       day=clock.day(self.minutes), for_whom=gift.for_whom.strip() if gift.kind == "quest" else "")
+
+    def receive_key_item(self, gift, npc) -> None:
+        key = self.offered_key_item(self.acting, gift, npc)
+        if key is None:
             return
-        key = KeyItem(id=re.sub(r"[^a-z0-9]+", "_", gift.name.lower()).strip("_"), name=gift.name.strip(),
-                      description=gift.description.strip(), kind=gift.kind, source=npc.name,
-                      day=clock.day(self.minutes), for_whom=gift.for_whom.strip() if gift.kind == "quest" else "")
-        c.key_items.append(key)
+        player = self.player_of(self.acting)
+        player.character.key_items.append(key)
         npc.memories.append(Memory(importance=2, day=key.day, turn=self.store.meta.turn, text=f"I gave the stranger {key.name}."))
         self.store.save_npc(npc)
-        self.store.save_player(self.player)
-        meant = f" (meant for {key.for_whom})" if key.for_whom else ""
-        console.note(f"{'Quest' if key.kind == 'quest' else 'Key'} item received: {key.name}{meant}. {key.description}")
+        self.store.save_player(player)
+        console.note(key_item_receipt(key))
 
     @staticmethod
     def how_many(intent) -> int:
@@ -142,11 +187,11 @@ class InventoryActions:
         from engine import mentor
         n = int(getattr(intent, "count", 1) or 1)
         if n > 1:
-            return min(99, n)
+            return min(int(R["most_at_once"]), n)
         for w in re.findall(r"\d+|[a-z]+", re.sub(r"\s+x\d+\s*$", "", (intent.item or "").lower())):   # "draught x3" is what is carried
             k = int(w) if w.isdigit() else mentor.WORD_NUM.get(w)
             if k:
-                return max(1, min(99, k))
+                return max(1, min(int(R["most_at_once"]), k))
         return 1
 
     @staticmethod
@@ -164,17 +209,27 @@ class InventoryActions:
         head, of, rest = name.partition(" of ")                         # "three tomes of the second circle"
         return f"{word} {head if head.endswith('s') else quests.plural(head)}{of}{rest}"
 
-    def delivery_for(self, key):
-        """(f545's review) The delivery a key item is carried for, when it is one of the player's jobs."""
-        return next((q for q in self.player.quests if q.get("kind") == "deliver" and key.id == f"quest_{q['id']}"), None)
+    def delivery_for(self, key, actor_id: str):
+        """(f545's review) The delivery a key item is carried for, when it is one of the character's jobs (f845: the character's, by id)."""
+        return next((q for q in self.player_of(actor_id).quests if q.get("kind") == "deliver" and key.id == f"quest_{q['id']}"), None)
 
-    def meant_for(self, npc, key) -> bool:
+    def meant_for(self, npc, key, actor_id: str) -> bool:
         """Is this the one a carried item is meant for: by who they are when the job names one person (to_id), else as is_recipient
-        reads its words. (f545's review) The giving and the job's progress decide it alike."""
-        q = self.delivery_for(key)
+        reads its words. (f545's review) The giving and the job's progress decide it alike. (f845) Words that give only a trade name
+        the one person of that trade here, when exactly one is here; else no one, and the item is shown."""
+        from engine import quests
+        q = self.delivery_for(key, actor_id)
         if q is not None and q.get("to_id"):
             return npc.id == q["to_id"]
-        return key.kind == "quest" and self.is_recipient(npc, key.for_whom)
+        if key.kind != "quest" or not self.is_recipient(npc, key.for_whom):
+            return False
+        return quests.names_person(npc, key.for_whom, by_trade=False) or \
+            sum(1 for n in self.present if self.is_recipient(n, key.for_whom)) == 1
+
+    def delivers(self, actor_id: str, npc, key) -> bool:
+        """(f845) A key item given to this person is delivered: they are the one its own data names (meant_for: the character's delivery
+        job, else the item's for_whom), with any word of giving, job or no job."""
+        return self.meant_for(npc, key, actor_id)
 
     def is_recipient(self, npc, for_whom: str) -> bool:
         """Does this person match who a quest item was meant for - by name, first name or role?"""
@@ -235,26 +290,46 @@ class InventoryActions:
     # ---------- actions ----------
 
     def on_use(self, intent, text: str) -> None:
-        item = inv.find(self.pack, intent.item or text)
+        player = self.player_of(self.acting)
+        pack = player.character.inventory
+        returned = getattr(intent, "_compound_returned_lots", None)
+        item = (next((i for uid in returned for i in pack if i.uid == uid), None) if returned is not None
+                else inv.find(pack, intent.item or text))
+        if getattr(intent, "target", "").startswith("fallen:"):
+            self.tend_fallen(intent, item, text)
+            return
         if item is not None and item.good and inv.GOODS[item.good].kind == "book":
-            self.read_spell_book(item, text)                       # (f397) a spell book teaches a rank (scenes/spell_actions.py)
+            self.read_spell_book(item, text, exact=returned is not None)
             return
         if item is not None and item.good and inv.GOODS[item.good].kind == "codex":
             self.read_codex(item, text)                            # (f397) a codex teaches its named spell
             return
         if not item or not item.good or inv.GOODS[item.good].kind in ("herb", "trade"):        # (f545) a trade good is carried, never used
+            console.action_result(facts={"item": item.uid if item else None, "consumer": None, "consumed": False})
             self.refuse("You have nothing like that you can use." if not item else f"{items.display_name(item)} can't be used like that.")
             return
         whom = self.used_on(intent, text)
         if whom is not None:                                       # (f645) it is theirs or it is refused: never the player's in their place
             self.use_on(whom, item, intent, text)
             return
-        used = inv.take(self.pack, inv.GOODS[item.good].name, 1)
-        effect = self.consume(used)
-        if self.frugal_save():
-            self.to_pack(inv.make_good(used.good, 1) if not used.origin else used.model_copy(update={"quantity": 1}))
+        position = pack.index(item) if returned is not None else None
+        used = inv.take_item(pack, item, 1, exact=True) if returned is not None else inv.take(pack, inv.GOODS[item.good].name, 1)
+        if used is None:
+            self.refuse("You have nothing like that you can use.")
+            return
+        facts = {"item": used.uid, "good": used.good, "consumer": self.acting}
+        effect = self.consume(used, effects=facts)
+        frugal = self.frugal_save()
+        if frugal:
+            if returned is None:
+                self.to_pack(inv.make_good(used.good, 1) if not used.origin else used.model_copy(update={"quantity": 1}))
+            elif item in pack:
+                item.quantity += 1
+            else:
+                pack.insert(position, item)
             effect += " - and somehow there is still one left (Frugal Hands)"
-        self.store.save_player(self.player)
+        self.store.save_player(player)
+        console.action_result(facts={**facts, "consumed": not frugal})
         self.narrate(f"The player uses {inv.GOODS[used.good].name} ({inv.GOODS[used.good].description}), {effect}.", text)
 
     def used_on(self, intent, text: str) -> tuple | None:
@@ -308,22 +383,30 @@ class InventoryActions:
                 self.refuse(f"{first} is not hurt.")
             else:
                 intent.item = g.name
-                self.give_to_hire(who, intent, text)
+                if getattr(intent, "_compound_returned_lots", None) is not None:
+                    self.give_to_hire(who, intent.model_copy(update={"count": 1}), text, held=item)
+                else:
+                    self.give_to_hire(who, intent, text)
         else:
             intent.item = g.name
-            self.on_give(intent, text)
+            self.on_give(intent, text, confirmed_use=True)
 
     def frugal_save(self) -> bool:
         """Frugal Hands: a consumable that is not used up, some of the time (the mechanic's value is the percent)."""
         return self.owns("frugal_hands") and self.rng.random() * 100 < self.mech("frugal_hands")
 
-    def take_object(self, words: str, text: str) -> bool:
+    def take_object(self, words: str, text: str, *, bound_ref: str = "") -> bool:
         """(f592) A thing lying here (engine/objects.py) picked up: one that names a good becomes that good in the pack; any other is
         carried as itself, unless it is too heavy to carry off or the character's hands are full. False when no thing here is meant."""
         from engine import objects
-        obj = objects.find(objects.here(self.store, self.player.location, self.minutes), words)
+        here = objects.here(self.store, self.player_of(self.acting).location, self.minutes)
+        obj = next((e for e in here if e.ref == bound_ref), None) if bound_ref else objects.find(here, words)
         if obj is None:
             return False
+        if "physical_item" in obj.data:
+            from engine import physical_placement
+            self.refuse_for(self.acting, physical_placement.refusal()["text"], private=True)
+            return True
         good = inv.is_good(obj.name)
         if good and good in inv.GOODS:
             objects.change(self.store, obj, "gone", self.minutes, "taken into the pack")
@@ -332,13 +415,16 @@ class InventoryActions:
             self.narrate(f"The player picks up {obj.name}.", text)
             return True
         why = objects.take(self.store, obj, self.acting, self.minutes)
+        if why:
+            self.failed(self.acting, why=why)   # (f839) not got: its mark on the turn's record
         if why == "heavy":
             self.narrate(f"The player tries to lift {obj.name}, but it is far too heavy to carry off; it stays where it lies.", text)
         elif why == "full":
             held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
             self.narrate(f"The player's hands are already full ({held}); {obj.name} stays where it lies.", text)
         else:
-            ledger.add("carried", {"what": obj.name}, ref=obj.ref, say=f"The player carries {obj.name} now, in hand.")
+            row = ledger.add("carried", {"what": obj.name}, ref=obj.ref, say=f"The player carries {obj.name} now, in hand.")
+            operation.transfer(self.acting, "in", obj.name, row)
             self.narrate(f"The player picks up {obj.name} and carries it.", text)
         return True
 
@@ -348,19 +434,25 @@ class InventoryActions:
         obj = objects.find(objects.carried(self.store, self.acting), words)
         return obj if obj is not None and objects._words(words) <= objects._words(obj.name) else None
 
-    def drop_object(self, words: str, text: str) -> bool:
+    def drop_object(self, words: str, text: str, *, bound_ref: str = "") -> bool:
         """(f592) A thing the character carries set down where they stand. False when they carry no such thing."""
         from engine import objects
-        obj = self.carried_named(words) or objects.find(objects.carried(self.store, self.acting), words)
+        carried = objects.carried(self.store, self.acting)
+        obj = (next((e for e in carried if e.ref == bound_ref), None) if bound_ref else
+               self.carried_named(words) or objects.find(carried, words))
         if obj is None:
             return False
         objects.drop(self.store, obj, self.player.location, self.minutes)
+        operation.transfer(self.acting, "out", obj.name)
         ledger.add("left", {"what": obj.name}, ref=obj.ref, say=f"{obj.name} lies here now, set down by the player.")
         self.narrate(f"The player sets down {obj.name} and leaves it here.", text)
         return True
 
     def on_drop(self, intent, text: str) -> None:
         if self.refuse_key(intent.item or text, "drop"):
+            return
+        if ref := getattr(intent, "_material_object", None):
+            self.drop_object(intent.item, text, bound_ref=ref)
             return
         if self.carried_named(intent.item or text) is not None:       # (f592) a thing in hand named in full comes before the pack's
             self.drop_object(intent.item or text, text)
@@ -373,6 +465,7 @@ class InventoryActions:
             return
         state = self.store.load_place(self.player.location)
         inv.leave_on_ground(state, item, self.minutes)
+        operation.transfer(self.acting, "out", inv.label(item))
         self.salvage(item)
         self.store.save_place(state)
         self.store.save_player(self.player)
@@ -380,6 +473,9 @@ class InventoryActions:
         self.narrate(f"The player sets down {inv.label(item)} and leaves it here.", text)
 
     def on_pick_up(self, intent, text: str) -> None:
+        if ref := getattr(intent, "_material_object", None):
+            self.take_object(intent.item, text, bound_ref=ref)
+            return
         state = self.store.load_place(self.player.location)
         item = inv.pick_up(state, intent.item or text, self.minutes)
         if not item and self.coin_word(intent.item or text):        # (f384) loot coin goes straight to the purse
@@ -422,49 +518,131 @@ class InventoryActions:
                 total += n * money.to_smallest(**{coin: 1})
         return total or None
 
-    def pay_with_coins(self, intent, text: str, npc) -> None:
-        """Handing over money: pays for what's being discussed, or is a gift of that amount."""
+    @staticmethod
+    def count_paid(count: int, amount: int) -> int:
+        """(f796) How many a coin paid for a ware buys: the reading's count, unless that count is the coin's own number (the
+        reading of "fifteen copper" counts the copper, 15 of it), then one. Worked from the amount, never by reading the line again."""
+        n = max(1, int(count or 1))
+        own = {amount // money.to_smallest(**{coin: 1}) for coin in ("gold", "silver", "copper")
+               if amount and amount % money.to_smallest(**{coin: 1}) == 0}
+        return 1 if n > 1 and n in own else n
+
+    def pay_with_coins(self, intent, text: str, npc, answer: str = "", amount: int | None = None, gives: bool = False) -> bool:
+        """Handing over money: pays for what's being discussed, or is a gift of that amount. (f845) With nothing to book it against it is a
+        gift only when the line's own words call it one; else the game asks what it is for. `answer` is the line typed at that question,
+        read for the ware, the fee or the bribe in place of the line; `gives`, the answer gives it (on_answer_coin_for): then it is given
+        as the step would have before; else nothing moves and False."""
         c = self.player.character
-        amount = self.coin_amount(intent.item or "") or self.coin_amount(text)
+        amount = amount or self.coin_amount(intent.item or "") or self.coin_amount(text)
         wares = self.wares_of(npc)                            # (f545) their trade's and what they hold
         recent = " ".join(line for _, line in self.convo[-4:]).lower()
-        ware = self.ware_paid_for(npc, wares, amount, f"{intent.item or ''} {text}".lower(), recent, intent)
+        said = (f"{intent.item or ''} {answer}" if answer else f"{intent.item or ''} {text}").lower()
+        ware = self.ware_paid_for(npc, wares, amount, said, recent, intent)
         if ware:
             intent.target, intent.ware = npc.id, ware.id
-            self.on_buy(intent, text)
-            return
-        fee = self.fee_asked(npc, amount, f"{intent.item or ''} {text}".lower(), recent, intent)
+            if amount:                                        # (f796) never the coin's own number as the count
+                intent.count = self.count_paid(intent.count, amount)
+            self._coin_ceiling = amount or None               # (f796) the purchase's total is held to the coin (buy_ware)
+            try:
+                self.on_buy(intent, text)
+            finally:
+                self._coin_ceiling = None
+            return True
+        fee = self.fee_asked(npc, amount, said, recent, intent)
         if fee:                                               # (f660) coin for a deed with a price pays for it, or is refused: never a gift
             kind, why = fee
             if kind:
                 getattr(self, f"on_{kind}")(intent.model_copy(update={"kind": kind, "target": npc.id, "item": "", "ware": ""}), text)
             else:
                 self.refuse(why)
-            return
+            return True
         if not amount:
             self.refuse("How much? Say an amount, or what you're paying for.")
-            return
+            return True
         if c.coins < amount:
             self.refuse(f"You only have {money.words(c.coins)}.")
-            return
-        if self.is_bribe(intent, text):
+            return True
+        if (self.answer_bribe(answer) if answer else self.is_bribe(intent, text)):
             self.offer_bribe(intent, text, npc, amount)
-            return
-        c.coins -= amount                                     # coin for nothing is a gift: taken, remembered, and the companions have a view
-        from engine.domain_events import Gift
-        self.notice(Gift(minute=self.minutes, place=self.player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(self.acting), coin=amount), npc)
-        self.store.save_player(self.player)
-        console.ledger(f"Gave {money.fmt(amount)} to {npc.label(self.acting)}. Purse: {money.fmt(c.coins)}")
+            return True
+        if not answer and not inv.gift_said(text):        # (f845) coin for nothing is asked what it is for
+            return self.ask_coin_for(self.acting, npc, amount, intent, text)
+        if answer and not gives:                          # (f845) an answer that does not give it, past the roads, moves nothing
+            return False
+        return self.give_coin_gift(self.acting, intent, text, npc, amount)
+
+    def give_coin_gift(self, giver_id, intent, text, npc, amount):
+        me = self.player_of(giver_id)
+        c = me.character
+        if c.coins < amount:
+            self.refuse(f"You only have {money.words(c.coins)}.")
+            return True
+        sum_, who = money.words(amount), npc.label(giver_id)
         intent.target = npc.id
-        intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + \
-            f"[They hand you {money.words(amount)}, asking nothing for it.]"
+        seen = regard.of(npc, giver_id)
+        trust = seen.trust if seen.met else seen.trust + self.opening_trust(npc)     # a stranger as the first meeting will find them
+        if not purse.gift_taken(trust, npc.traits):           # (f797) decided before any coin moves
+            self.pending_check = f"[THE GAME HAS DECIDED: they offer you {sum_} as a gift. You refuse it and do NOT take it. Act on this.]"
+            intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They offer you {sum_}, asking nothing for it.]"
+            self.on_talk(intent, text)
+            return
+        intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They hand you {sum_}, asking nothing for it.]"
+        purse.move(c, -amount, "gift", to=npc.id,             # coin for nothing is a gift: taken, remembered, and the companions have a view
+                   say=f"The player has given {who} {sum_} as a gift, and they took it; it is settled.")             # (f802) one purse
+        from engine.domain_events import Gift
+        self.notice(Gift(minute=self.minutes, place=me.location, witnesses=(npc.id,), npc=npc.id, name=who, coin=amount), npc)
+        self.store.save_player(me)
+        console.ledger(f"Gave {money.fmt(amount)} to {who}. Purse: {money.fmt(c.coins)}")
+        self.pending_check = f"[THE GAME HAS DECIDED: they hand you {sum_} as a gift, and you take it. Act on this.]"
         self.on_talk(intent, text)
+        return True
+
+    def ask_coin_for(self, giver_id: str, npc, amount: int, intent, text: str) -> bool:
+        """(f845) Coin handed to someone with nothing to book it against and no word of a gift: nothing moves, and the character who
+        holds it out is asked what it is for (questions.yaml coin_lines), the person as they know them; the next line answers
+        (on_answer_coin_for). True when asked (or refused for want of the coin)."""
+        from engine import operation, questions
+        me = self.player_of(giver_id)
+        if me.character.coins < amount:
+            self.refuse(f"You only have {money.words(me.character.coins)}.")
+            return True
+        operation.not_done("asked what the coin is for")
+        self.ask_next("coin_for", questions.coin_line("what_for", self.store.meta.turn, name=npc.label(giver_id), amount=money.words(amount)),
+                      actor=giver_id, npc=npc.id, amount=amount, step=intent.model_dump(exclude_defaults=True), text=text)
+        return True
+
+    def on_answer_coin_for(self, asked: dict, text: str):
+        """(f845) The answer to "what is the coin for?". The coin is given when every clause is a giving form whole or a filler
+        (inventory.yaml answer_gives, answer_fillers; one leading no allowed); a ware the person sells, a fee or a bribe takes it by its
+        own road. Anything else lets the question go, nothing moved: any sentence that asks, any clause that is a no (questions.yaml no,
+        read before any road), any negation, a line not read (a deed of the player's own is let go before it reaches here)."""
+        from engine import convo, questions
+        from llm.contracts import ActionIntent
+        d = asked["data"]
+        npc = next((n for n in self.present if n.id == d.get("npc")), None)
+        if d.get("actor") != self.acting or npc is None:
+            return None
+        if R["bind_typed_trades"] and self.market_people_here():
+            console.note("Kept.")
+            return True
+        if "?" in text or any(convo.is_question(s) for s in re.findall(r"[^.!?;]+", text)):
+            return None
+        gives = inv.answer_gives(text, questions.Q["no"])
+        if not gives and (any(questions.yes_no(c) is False for c in inv.said_clauses(text)) or inv.negated(text)):
+            return None
+        intent = ActionIntent(**{**(d.get("step") or {}), "kind": "give", "target": npc.id})
+        return True if self.pay_with_coins(intent, d.get("text") or text, npc, answer=text, amount=int(d.get("amount") or 0),
+                                           gives=gives) else None
+
+    def answer_bribe(self, answer: str) -> bool:
+        """(f845) The answer to the coin question makes it a bribe: the bribe words without those a take-back says ("forget")."""
+        low = answer.lower()
+        return any(w in low for w in self.BRIBE_WORDS if w not in self.TAKE_BACK_WORDS)
+
+    TAKE_BACK_WORDS = ("forget", "overlook")              # (f845) bribe words that are also how a player takes coin back
 
     BRIBE_WORDS = ("bribe", "look the other way", "blind eye", "let me through", "let me pass", "let me in", "keep quiet", "say nothing",
                    "forget", "overlook", "in exchange", "for your silence", "slip ", "grease", "so that you", "if you will", "to let")
-
-    GIFT_WORDS = ("keep it", "keep the change", "for your trouble", "for her trouble", "for his trouble", "for their trouble", "a gift",
-                  "as a gift", "a tip", "for luck", "for the children", "for nothing", "no need to")
 
     def ware_paid_for(self, npc, wares, amount: int, said: str, recent: str, intent):
         """(f545's review) The ware coin handed over pays for, or None (then it is a bribe or a gift). A ware named in the words that
@@ -476,7 +654,7 @@ class InventoryActions:
         now = [w for w in wares if named(w, said)]
         if now:
             return next((w for w in now if priced(w)), now[0])
-        if self.is_bribe(intent, said) or any(g in said for g in self.GIFT_WORDS):
+        if self.is_bribe(intent, said) or inv.no_price_said(said) or inv.gift_said(said):   # (f845) the words read before, and the gift's
             return None
         before = [w for w in wares if named(w, recent)]
         at_price = [w for w in wares if priced(w)]
@@ -491,7 +669,7 @@ class InventoryActions:
         """(f660) Coin handed to someone who takes coin for a deed with a price (each scene part's FEES: the clerk's joining fee): the
         deed's kind when the coin meets its price and is said to be for it, or is that price exactly; else ("", why) to refuse it, the
         coin kept. None when they take coin for nothing, or the words make it a gift or a bribe."""
-        if self.is_bribe(intent, said) or any(g in said for g in self.GIFT_WORDS):
+        if self.is_bribe(intent, said) or inv.no_price_said(said) or inv.gift_said(said):
             return None
         fees = [(kind, got) for cls in type(self).__mro__ for kind, fn in cls.__dict__.get("FEES", ()) if (got := getattr(self, fn)(npc))]
         if not fees:
@@ -529,7 +707,9 @@ class InventoryActions:
         regard.step(npc, self.acting, B["trust"][degree], cause="bribed", minute=self.minutes)   # (f480)
         sum_ = money.words(amount)
         if paid:
-            c.coins -= amount
+            from engine import purse                           # (f802) one purse
+            purse.move(c, -amount, "bribe", to=npc.id,
+                       say=f"The player has paid {npc.label(self.acting)} {sum_} to {favor}, and they took it; it is settled.")
             from engine import law
             npc.looks_away_until = self.minutes + law.N["look_away_minutes"]
             from engine import obligations                     # (f481) what they were paid for, kept once the time bought has passed
@@ -573,7 +753,8 @@ class InventoryActions:
         if c.coins < amount:
             self.refuse(f"You only have {money.words(c.coins)}.")
             return True
-        c.coins -= amount
+        purse.move(c, -amount, "gift",                               # (f804) one purse: the box's passage names no amount
+                   say=f"The player has left {money.words(amount)} in the tithe box at {self.place.name}; it is settled.")
         from engine.domain_events import Tithe
         self.notice(Tithe(minute=self.minutes, place=self.player.location, name=self.place.name, amount=amount, weight=standing.tithe_weight(amount)))
         self.store.save_player(self.player)
@@ -582,12 +763,14 @@ class InventoryActions:
                      f"nobody makes a fuss.", text)                      # (f413) no length (f375)
         return True
 
-    def give_to_hire(self, m: dict, intent, text: str) -> None:
+    def give_to_hire(self, m: dict, intent, text: str, *, held=None) -> None:
         """(f420) Coin or a thing from the pack handed to a companion: it is theirs, they remember it, and what restores health, given
         to one who is hurt, is used at once."""
         from engine import party as rules
-        c, first, day = self.player.character, m["name"].split()[0], clock.day(self.minutes)
-        if self.coin_word(intent.item or "") and not inv.find(self.pack, intent.item or ""):
+        player = self.player_of(self.acting)
+        c, first, day = player.character, m["name"].split()[0], clock.day(self.minutes)
+        coin = held is None and bool(self.coin_word(intent.item or "") and not inv.find(self.pack, intent.item or ""))
+        if coin:
             amount = self.coin_amount(intent.item or "") or self.coin_amount(text)
             if not amount:
                 self.refuse("How much? Say an amount.")
@@ -595,19 +778,30 @@ class InventoryActions:
             if c.coins < amount:
                 self.refuse(f"You only have {money.words(c.coins)}.")
                 return
-            c.coins -= amount
+            purse.move(c, -amount, "gift", to=m["id"], say=f"The player has handed {first} {money.words(amount)}; it is theirs now.")   # (f804) the amount told
             console.ledger(f"Gave {first} {money.fmt(amount)}. Purse: {money.fmt(c.coins)}")
             rules.remember(m, day, f"The player gave me {money.words(amount)}.", 2)
             what, used = "some coin", False
         else:
-            item = inv.take(self.pack, intent.item or text, 1)
+            if held is not None:
+                # (c170) Take the exact authorized lots; a hire's gift stays in their own existing gift memory.
+                moved = inv.move_lots(c.inventory, [], held.uid, intent.count, len(c.inventory))
+                item = moved[0].model_copy(update={"quantity": intent.count}) if moved else None
+            else:
+                item = inv.take(self.pack, intent.item or text, 1)
             if not item:
-                self.refuse("You aren't carrying that.")
+                if held is not None:
+                    self.refuse_for(self.acting, "Kept.", needed_by_rest=False)
+                else:
+                    self.refuse("You aren't carrying that.")
                 return
             g = inv.GOODS.get(item.good) if item.good else None
             used = bool(g and g.restores.get("health") and m.get("hp_frac", 1.0) < 1.0)
             if used:
-                m["hp_frac"] = min(1.0, m.get("hp_frac", 1.0) + g.restores["health"] / 100)
+                before = m.get("hp_frac", 1.0)
+                m["hp_frac"] = min(1.0, before + item.quantity * g.restores["health"] / 100)
+                console.action_result(facts={"item": item.uid, "good": item.good, "consumer": m["id"], "consumed": True,
+                                             "health_fraction": {"before": before, "after": m["hp_frac"]}})
             else:
                 m.setdefault("given", []).append(inv.label(item))
                 del m["given"][:-10]
@@ -615,11 +809,104 @@ class InventoryActions:
             rules.remember(m, day, f"The player gave me {inv.label(item)}" + (" when I was hurt, and I used it." if used else "."), 2)
             what = inv.label(item)
         m["bond"] = m.get("bond", 0) + 1
-        self.store.save_player(self.player)
-        ledger.add("given", to=m["id"], say=f"The player has handed {first} {what}" + (", and they use it at once." if used else "; it is theirs now."))
+        self.store.save_player(player)
+        if not coin:                                                     # (f804) coin's row is the move's, written where it moved
+            operation.transfer(self.acting, "out", what)
+            receipt = dict(of=self.acting, item=item.uid, count=item.quantity) if held is not None else {}
+            ledger.add("given", to=m["id"], **receipt, say=f"The player has handed {first} {what}" + (", and they use it at once." if used else "; it is theirs now."))
         self.narrate(f"The player hands {first} {what}." + (f" {first} uses it at once." if used else ""), text)
 
-    def on_give(self, intent, text: str) -> None:
+    def market_people_here(self) -> bool:
+        for npc in self.present:
+            role = self.world.roles[npc.role]
+            if role.buys or role.stock or role.relics or self.wares_of(npc):
+                return True
+        return False
+
+    def market_transfer_blocked(self, intent, text: str) -> bool:
+        """Check the actor's whole input before any merchant can receive goods or coin through a give or sell."""
+        from engine import operation, typed_trade
+        actor_id = self.acting
+        if intent.kind == "give" and getattr(intent, "_compound", None):
+            from scenes import custody_give
+            if custody_give.live(self, intent) is None:
+                self.refuse_for(actor_id, "Kept.", needed_by_rest=False)
+                return True
+            return False
+        if not self.market_people_here():
+            return False
+        op = operation.current()
+        if (intent.kind == "give" and op and op.actor == actor_id and op.text == text and op.kind == "action:give"
+                and len(self.plan_now or ()) == 1 and not self.let_go):
+            recipients = {n.id: (n.label(actor_id), "the " + n.role.replace("_", " ")) for n in self.present if not n.gone}
+            if self.partner and self.partner.id in recipients:
+                recipients[self.partner.id] += ("you",)
+            pack = self.player_of(actor_id).character.inventory
+            held = []
+            stacks = []
+            for item in pack:
+                if any(inv.same_stack(item, other) for other in stacks):
+                    continue
+                stacks.append(item)
+                names = typed_trade.item_names("", items.display_name(item))
+                held.append((item.uid, names, inv.stacked_count(pack, item)))
+            gift = typed_trade.read_gift(text, recipients, held)
+            if gift:
+                intent.target = gift.recipient
+                intent._merchant_gift = gift
+                return False
+        self.refuse("Kept.")
+        return True
+
+    def prepare_give(self, intent, text: str) -> None:
+        if getattr(intent, "_compound", None):
+            from scenes import custody_give
+            intent._scoped_gift = custody_give.prepare(self, intent)
+
+    def on_give(self, intent, text: str, *, confirmed_use=False) -> None:
+        if getattr(intent, "_compound", None):
+            from engine import presence
+            from scenes import custody_give
+            held = custody_give.live(self, intent)
+            npc = next((n for n in self.present if n.id == intent.target and not n.gone), None)
+            hire = self.hire_by_id(intent.target)
+            if held is None or (npc is None and (not hire or hire not in presence.hires(self)
+                                                  or self.player_of(self.acting).party_mode != "with")):
+                self.refuse_for(self.acting, "Kept.", needed_by_rest=False)
+                return
+            if self.contract_wanting(intent.item, intent.target) is not None:
+                proof = intent._scoped_gift
+                import config
+                if config.deed_rules_enabled():
+                    from scenes import quest_handover
+                    quest_handover.propose_give(self, intent.target, held, intent.count, proof.contract)
+                    return
+                if (proof.contract and not (R["bind_typed_trades"] and self.market_people_here()) and
+                        self.turn_in(intent.target, delivery=proof)):
+                    self.on_talk(intent, text, answer_only=True)
+                else:
+                    self.refuse_for(self.acting, "Kept.", needed_by_rest=False)
+                return
+            if npc:
+                self.give_goods(intent, text, npc, held=held)
+            else:
+                self.give_to_hire(hire, intent, text, held=held)
+            return
+        gift = getattr(intent, "_merchant_gift", None)
+        if gift:
+            npc = next(n for n in self.present if n.id == gift.recipient)
+            if gift.coins:
+                self.give_coin_gift(self.acting, intent, text, npc, gift.coins)
+            else:
+                held = next(i for i in self.player_of(self.acting).character.inventory if i.uid == gift.uid)
+                intent.item = items.display_name(held)
+                intent.count = gift.count
+                if not self.contract_asks(intent, text, npc.id, npc.label(self.acting)):
+                    self.give_goods(intent, text, npc, held=held)
+            return
+        if getattr(intent, "target", "").startswith("fallen:"):
+            self.tend_fallen(intent, inv.find(self.pack, intent.item or text), text)
+            return
         if self.tithe_box(intent, text):
             return
         from engine import mentor as _mt
@@ -639,7 +926,7 @@ class InventoryActions:
         if not npc:
             key = self.find_key(intent.item or text)
             if key and key.for_whom:
-                npc = next((n for n in self.present if self.meant_for(n, key)), None)
+                npc = next((n for n in self.present if self.meant_for(n, key, self.acting)), None)
         if not npc or npc not in self.present:
             self.refuse("There's no one here to give that to.")
             return
@@ -648,22 +935,21 @@ class InventoryActions:
             self.pay_with_coins(intent, text, npc)
             return
         key = None if inv.find(self.pack, intent.item or text) else self.find_key(intent.item or text)
+        if key and not self.delivers(self.acting, npc, key):   # (f845) a key item is shown to anyone it is not meant for, never lost on a word
+            intent.kind, intent.target = "show", npc.id
+            self.on_show(intent, text)
+            return
         if key:
             c = self.player.character
             c.key_items.remove(key)
+            operation.transfer(self.acting, "out", key.name)
             day = clock.day(self.minutes)
-            delivered = self.meant_for(npc, key)
-            if delivered:
-                regard.step(npc, self.acting, R["gift_trust"] + 1, cause="a gift", minute=self.minutes)   # (f480)
-                c.item_history.append(f"Delivered {key.name} to {npc.name}, as {key.source} asked (day {day}).")
-                console.ledger(f"Delivered: {key.name}.")
-            else:
-                meant = f", though it was meant for {key.for_whom}" if key.for_whom else ""
-                c.item_history.append(f"Gave {key.name} to {npc.name}{meant} (day {day}).")
-                console.ledger(f"Handed over: {key.name}{meant}.")
+            regard.step(npc, self.acting, R["gift_trust"] + 1, cause="a gift", minute=self.minutes)   # (f480) (f845) only ever delivered
+            c.item_history.append(f"Delivered {key.name} to {npc.name}, as {key.source} asked (day {day}).")
+            console.ledger(f"Delivered: {key.name}.")
             from engine.domain_events import Delivered
             self.notice(Delivered(minute=self.minutes, place=self.player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(self.acting),
-                                  item=key.name, asked_by=key.source, meant=delivered), npc)
+                                  item=key.name, asked_by=key.source, meant=True), npc)
             self.record_delivery(key, npc)
             self.store.save_player(self.player)
             intent.target = npc.id
@@ -672,7 +958,24 @@ class InventoryActions:
             self.on_talk(intent, text)
             return
         if not self.contract_asks(intent, text, npc.id, npc.label(self.acting)):
-            self.give_goods(intent, text, npc)
+            self.give_goods(intent, text, npc, confirmed=confirmed_use)
+
+    def tend_fallen(self, intent, item, text):
+        from engine import mercy
+        good = inv.GOODS.get(item.good) if item and item.good else None
+        if not good or not good.restores.get("health"):
+            self.refuse("You need something that heals wounds.")
+            return
+        name = mercy.heal(self, self.acting, intent.target, good.restores["health"])
+        if not name:
+            self.refuse("There is no unconscious creature here by that name.")
+            return
+        state = self.player_of(self.acting)
+        inv.take(state.character.inventory, good.name, 1)
+        self.store.save_player(state, self.acting)
+        result = f"{cap_first(name)} wakes as you tend the wound with {good.name.lower()}."
+        console.note(result)
+        self.narrate(result, text)
 
     def contract_asks(self, intent, text: str, to: str, name: str) -> bool:
         """(f676) Goods a held contract asks for: given to the one who pays and enough of them, they hand it in; given to anyone else
@@ -682,6 +985,12 @@ class InventoryActions:
             return False
         q, pays, ready, have = wanted
         if pays and ready:                                    # (f676) to the one who pays: on_talk's turn_in hands it in
+            import config
+            if config.deed_rules_enabled():
+                from scenes import quest_handover
+                held = inv.find(self.player_of(self.acting).character.inventory, intent.item, unambiguous=True)
+                quest_handover.propose_give(self, to, held, intent.count, str(q["id"]))
+                return True
             intent.target = to
             self.on_talk(intent, text)
             return True
@@ -715,7 +1024,7 @@ class InventoryActions:
         yes = questions.yes_no(text)
         if yes is None:
             return None
-        if not yes:
+        if not yes or (R["bind_typed_trades"] and self.market_people_here()):
             console.note("Kept.")
             return True
         d = asked["data"]
@@ -729,22 +1038,46 @@ class InventoryActions:
         if npc is None:
             self.refuse("There's no one here to give that to.")
             return True
-        self.give_goods(intent, d.get("text") or text, npc)
+        self.give_goods(intent, d.get("text") or text, npc, confirmed=True)
         return True
 
-    def give_goods(self, intent, text: str, npc) -> None:
-        """Goods from the pack given for nothing: taken, remembered, and the companions have a view."""
-        item = inv.take(self.pack, intent.item or text, self.how_many(intent))   # (f545's review) as many as said, never a figure
-                                                                                  # said of something else
-        if not item:
-            self.refuse("You aren't carrying that.")
+    def give_goods(self, intent, text: str, npc, *, held=None, confirmed=False) -> None:
+        """An ordinary gift transfers custody before the recipient answers."""
+        who = self.acting
+        player = self.player_of(who)
+        pack = player.character.inventory
+        bound = held is not None
+        n = intent.count if bound else self.how_many(intent)
+        if held is None:
+            held = inv.find(pack, intent.item or text, unambiguous=True)
+        if held is None:
+            self.refuse("Kept." if inv.find(pack, intent.item or text) else "You aren't carrying that.")
             return
-        from engine.domain_events import Gift                 # a thing given for nothing: taken, remembered, and the companions have a view
-        n = max(1, int(item.quantity or 1))
-        self.notice(Gift(minute=self.minutes, place=self.player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(self.acting),
-                         item=self.counted(item, n), count=n), npc)                    # (f545's review) "three candles", never "candles x3"
-        self.store.save_player(self.player)
-        console.ledger(f"Gave {inv.label(item)} to {npc.label(self.acting)}.")
+        if not bound and not confirmed:
+            from scenes import custody_give
+            if not custody_give.authorized(self, self.last_text or text, npc, items.display_name(held), n):
+                self.refuse("Kept.")
+                return
+        moved = inv.move_lots(pack, npc.possessions, held.uid, n, R["pack_slots"])
+        if not moved:
+            self.refuse("Kept.", needed_by_rest=False if getattr(intent, "_compound", None) else None)
+            return
+        # (c169) The recipient's memory and next action must refer to the same physical gift.
+        npc.possession_givers.update({lot.uid: who for lot in moved})
+        if who not in npc.known_givers:
+            npc.known_givers.append(who)
+        self.store.save_npc(npc)
+        self.store.save_player(player)
+        from engine.domain_events import Gift
+        n = sum(lot.quantity for lot in moved)
+        item = moved[0].model_copy(update={"quantity": n})
+        operation.transfer(who, "out", inv.label(item))
+        self.notice(Gift(minute=self.minutes, place=player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(who),
+                         item=self.counted(item, n), count=n), npc)
+        if getattr(intent, "_compound", None):
+            ledger.add("given", of=who, to=npc.id, item=item.uid, count=n, lots=[i.uid for i in moved],
+                       say=f"The player gave {self.counted(item, n)} to {npc.label(who)}.", told=True)
+        console.ledger(f"Gave {inv.label(item)} to {npc.label(who)}.")
         intent.target = npc.id
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They hand you {self.counted(item, n)}, asking nothing for it.]"
         self.on_talk(intent, text)
@@ -795,7 +1128,22 @@ class InventoryActions:
         low = (seek or "").lower()
         return next((g for g in inv.GOODS.values() if g.grows_in and re.search(rf"\b{re.escape(g.name.lower())}", low)), None) if low else None
 
+    def forage_knows(self, seek: str) -> bool:
+        """(f882) Whether foraging has a rule for what is sought: a growing good by its whole name, or a word of inventory.yaml
+        forage_words (herbs, plants), singular or plural."""
+        kinds = {inv._stem(w) for w in R.get("forage_words") or ()}
+        return self.plant_sought(seek) is not None or any(inv._stem(w) in kinds for w in re.findall(r"[a-z]+", (seek or "").lower()))
+
+    def forage_meeting(self) -> bool:
+        """Foraging's own chance of a meeting in a dangerous place; True when one began. (f882) A ruled forage rolls it too (Q9)."""
+        return bool(self.place.danger) and self.maybe_encounter(
+            encounters.E["chance_per_hour"] * R["forage_minutes"] / 60 * 2, "While you forage,")
+
     def on_forage(self, intent, text: str) -> None:
+        if getattr(intent, "seek", "") and not self.forage_knows(intent.seek):
+            if not self.forage_meeting():                  # (f882) Q9: rolled first, as gathering's is; a meeting stops the act
+                self.rule_on_sought(intent, text)          # (f882) dry wood, mushrooms, moss: ruled on, never other plants
+            return
         biome = self.place.biome
         herbs = [g for g in inv.GOODS.values() if biome in g.grows_in]
         want = self.plant_sought(getattr(intent, "seek", "") or "")
@@ -810,8 +1158,7 @@ class InventoryActions:
             self.narrate("The player looks for useful plants, but nothing worth gathering grows here.", text)
             return
         self.advance(R["forage_minutes"])
-        if self.place.danger and self.maybe_encounter(
-                encounters.E["chance_per_hour"] * R["forage_minutes"] / 60 * 2, "While you forage,"):
+        if self.forage_meeting():
             return
         found = {}
         boost = (self.has("forager") or 0)
@@ -921,11 +1268,13 @@ class InventoryActions:
         if fee and c.coins < fee:
             self.refuse(f"Using the {station.replace('_', ' ')} costs {money.words(fee)}, and you have {money.words(c.coins)}.")
             return
-        c.coins -= fee
+        if fee:                                                          # (f804) one purse: the making's passage names no fee
+            purse.move(c, -fee, "fee", to=owner.id if owner else "",
+                       say=f"The player has paid {money.words(fee)} to use the {station.replace('_', ' ')}; it is settled.")
         saved = sum(1 for _ in range(need) if self.rng.random() < crafting.mechanic(c, "thrifty") / 100)
         crafting.use_material(self.pack, material, need - min(saved, need - 1))
         boost = getattr(self, "craft_boost", 0)
-        skill = crafting.effective_skill(c) - (self.mech("field_kit") if field else 0)
+        skill = crafting.effective_skill(c, self.conditions()) - (self.mech("field_kit") if field else 0)
         floor = "common" if self.owns("never_shoddy") else "crude"
         studied = c.studied.get(base.id) if self.owns("reverse_engineer") else None
         if studied and crafting.RARITY_ORDER.index(studied) > crafting.RARITY_ORDER.index(floor):
@@ -974,7 +1323,8 @@ class InventoryActions:
             self.refuse(f"{crafter.label(self.acting)} would want {money.words(price)} for {base.name} in "
                          f"{items.MATERIALS[material].name}; you have {money.words(c.coins)}.")
             return
-        c.coins -= price
+        purse.move(c, -price, "price", to=crafter.id,                  # (f804) one purse: the order's passage names no amount
+                   say=f"The player has paid {crafter.label(self.acting)} {money.words(price)} to make {base.name}; it is settled.")
         if use_own:
             crafting.use_material(self.pack, material, need)
         ready = self.minutes + round(crafting.RULES["commission_days"] * 1440
@@ -1005,19 +1355,21 @@ class InventoryActions:
 
     def ensure_stock(self, npc) -> None:
         rule = self.world.roles[npc.role].stock
+        if rule:
+            self.store.refresh_merchant_stock(npc)
         if rule and crafting.restock_due(npc, rule, clock.day(self.minutes)):
             crafting.lay_out_stock(npc, rule, self.place.trade_level, clock.day(self.minutes), self.store.meta.seed)
-            if self.store.writable():
-                self.store.save_npc(npc)
-            else:
-                self.store.save_npc_later(npc)            # (f470) read during the understanding, outside any operation: the next operation saves it
+            self.store.save_merchant_restock(npc)
 
-    def stock_here(self) -> list[tuple]:
-        """(npc, item, price) for every piece of gear on sale from merchants present."""
+    def stock_here(self, people=None, *, refresh=True) -> list[tuple]:
+        """(npc, item, price) for every piece of gear on sale from merchants present (or from `people` among them, f845)."""
         out = []
-        for n in self.present:                                    # (f418) priced as everything else is (scenes/shop_actions.py price_of)
+        for n in (self.present if people is None else people):   # (f418) priced as everything else is (scenes/shop_actions.py price_of)
             if self.world.roles[n.role].stock:
-                self.ensure_stock(n)
+                if refresh:
+                    self.ensure_stock(n)
+                else:
+                    n = self.store.load_npc(n.id)    # (c182) Read the published shelf without generating a new one during consent.
                 out += [(n, i, self.price_of(items.price(i) * self.stock_multiplier(n, i), n)) for i in crafting.stock_items(n)]
             if self.world.roles[n.role].relics:
                 town = property_rules.town_of(self.world, self.player.location)
@@ -1065,15 +1417,12 @@ class InventoryActions:
         self.show_stable()
         console.note(f"Your purse: {data['purse']}")
 
-    def buy_from_stock(self, intent, text: str) -> bool:
-        """Buy a piece of gear from a merchant's stock. Returns False if nothing in stock matches."""
-        offers = self.stock_here()
-        if not offers:
+    def buy_from_stock(self, intent, text: str, chosen=None) -> bool:
+        """Buy a piece of gear from a merchant's stock. Returns False if the seller chosen (seller_of, f845) sells none from stock."""
+        chosen = chosen or self.seller_of(self.acting, intent.ware, intent.target, intent.item, text, self.target_hint(intent))
+        if chosen.stock is None:
             return False
-        named = inv.find([i for _, i, _ in offers], intent.ware or intent.item or text)
-        if not named:
-            return False
-        npc, item, price = next(o for o in offers if o[1].uid == named.uid)
+        npc, item, price = chosen.stock
         if not self.one_only(intent):                                 # (f646)
             self.buy_stock_item(npc, item, price, text)
         return True
@@ -1086,12 +1435,49 @@ class InventoryActions:
             worn = equipment.find(self.player.character, intent.item or text, "equipped")
             self.refuse(f"{cap_first(items.display_name(worn))} is equipped. Unequip it first." if worn else "You aren't carrying that.")
             return
-        cat = inv.category(item)
-        buyers = [n for n in self.present if cat in self.world.roles[n.role].buys or "any" in self.world.roles[n.role].buys]
-        buyer = next((n for n in buyers if n.id == intent.target), None) or \
-            (sorted(buyers, key=lambda n: -(self.world.roles[n.role].buy_rate or R["sell_rate"]))[0] if buyers else None)
-        if not buyer:
-            self.refuse(f"No one here buys {inv.category_word(cat)}.")      # (f545's review) "trade goods", never "trade"
-            return
-        sold = inv.take(self.pack, intent.item or text, max(1, intent.count))
-        self.finish_sale(sold, buyer, text)
+        self.settle_sale(self.acting, item.uid, max(1, intent.count), intent.target or "", text)       # (f822) the one function
+
+    def on_answer_sale_buyer(self, asked: dict, text: str):
+        """(f822) The answer to 'who do you sell it to?': a line that, once its lead and tail words are set aside, IS the name of one of those
+        asked (sale_named), settles it through settle_sale; a no keeps the goods. A line that is more than a name ("not the hunter"), or names
+        none or two, is not an answer; (f833) a deed of the player's own, and (f846) a bare command, is let go before it reaches here, by the
+        turn's rule (questions.yaml deed)."""
+        from engine import questions, told
+        d = asked["data"]
+        if d.get("actor") != self.acting:
+            return None
+        if R["bind_typed_trades"] or questions.yes_no(text) is False:
+            console.note(told.say("sale_declined", self.store.meta.turn))
+            return True
+        named = self.sale_named(asked, text)
+        if len(named) != 1:
+            return None
+        self.settle_sale(self.acting, d["uid"], d["count"], named.pop(), d.get("text") or text)
+        return True
+
+    def sale_named(self, asked: dict, text: str) -> set:
+        """(f822) The ids of those asked whose name the line IS, once its lead and tail words are set aside (questions.yaml sale_lead,
+        sale_tail): their trade, a first name the player knows, the label the question showed, or the full name once known; compared whole,
+        never searched or near."""
+        from engine import questions
+        Q = questions.Q
+        words = lambda ws_: "|".join(re.escape(w) for w in sorted(ws_, key=len, reverse=True))
+        said = re.sub(r"[.!,?\s]+$", "", text.strip().lower())
+        said = re.sub(rf"^(?:{words(Q['sale_lead'])})\s+", "", said)
+        said = re.sub(rf"[\s,]+(?:{words(Q['sale_tail'])})$", "", said)                  # "..., please"
+        said = re.sub(r"[.!,?\s]+$", "", said)
+        bare = lambda w: re.sub(r"^(?:the|a|an)\s+", "", w.strip().lower())
+        named = set()
+        for n in [n for n in self.present if n.id in asked["data"].get("buyers", ())]:
+            forms = {bare(f) for f in self.name_forms(n)} | {bare(n.label(self.acting))}
+            if regard.of(n, self.acting).name_known and n.name:
+                forms.add(n.name.lower())
+            if bare(said) in forms:
+                named.add(n.id)
+        return named
+
+    def claims_sale_buyer(self, asked: dict, text: str) -> bool:
+        """(f846) The sale's own claim before the turn's rule: a no, or a line that names one of those asked ("sell it to the hunter" opens
+        on a command word, and is the answer)."""
+        from engine import questions
+        return questions.yes_no(text) is False or len(self.sale_named(asked, text)) == 1

@@ -100,19 +100,28 @@ def _sims(text: str, items: list[str]) -> list[float] | None:
     return embed.whole(text, items)
 
 
-def judge(claim: str, facts: list[str]) -> tuple[str, str]:
+def judge(claim: str, facts: list[str], *, require_source: bool = False) -> tuple[str, str]:
     """('same' | 'contradicts' | 'new' | 'unverified', the fact it repeats or contradicts). One small call. (f435) If the model cannot be
     asked, the claim is unverified, never new: a claim nobody checked is not kept as who they are."""
     from llm.contracts import CanonCheck
     from llm.gateway import generate, LLMError
     listed = "\n".join(f"{i + 1}. {f}" for i, f in enumerate(facts))
+    system = ("You compare a new statement a person makes about themselves with what is already true of them. "
+              "same: it says the same fact again, in other words or with a little more detail that changes nothing. contradicts: it "
+              "and a listed fact cannot both be true. new: it adds something that is not already there and fits with it. Respond only "
+              'with JSON matching the schema: {"verdict": "new", "which": 0}.')
+    if require_source:
+        # (c125) Showing a voice as evidence requires support for the whole utterance and an actual cited fact.
+        system = ("Compare every assertion in the proposed words with the numbered facts. Return same only when every material "
+                  "detail follows from those facts. Give the number of the supporting fact in which. Locations, objects, "
+                  "sounds, earlier events, and schedules each need support even when another clause repeats a listed fact. "
+                  "Return new if any detail adds information, or contradicts if any detail conflicts. Use 0 when unsupported.")
     try:
-        r = generate("canon_check", "You compare a new statement a person makes about themselves with what is already true of them. "
-                     "same: it says the same fact again, in other words or with a little more detail that changes nothing. contradicts: it "
-                     "and a listed fact cannot both be true. new: it adds something that is not already there and fits with it. Respond only "
-                     "with JSON matching the schema: {\"verdict\": \"new\", \"which\": 0}.",
+        r = generate("canon_check", system,
                      f"ALREADY TRUE OF THEM:\n{listed}\n\nNEW STATEMENT: {claim}", CanonCheck, temperature=0.1, retries=1, max_tokens=40)
     except LLMError:
+        return "unverified", ""
+    if require_source and r.verdict == "same" and not 1 <= r.which <= len(facts):
         return "unverified", ""
     hit = facts[r.which - 1] if 1 <= r.which <= len(facts) else (facts[0] if facts else "")
     return r.verdict, hit if r.verdict != "new" else ""

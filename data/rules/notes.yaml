@@ -1,0 +1,45 @@
+# (f851) The game's first-time notes: what must be told to play, shown once to each character (engine/notes.py).
+# A row, by its id:
+#   hangs: what it is read at: a deed, by its class name in engine/domain_events.py (read for the character whose deed it is), or
+#          a moment, or a list of moments (f854), each read for one character: a fight's fight_opening (each fighter's character),
+#          round_end (the character whose line it was), fight_end (a fight won with someone fallen or yielded and rewards given:
+#          not a trial, a taming alone, foes got away), and the turn's turn_end (the acting character, outside a fight)
+#   reads: the reading in engine/notes.py READINGS that must hold for that character, and that fills the text's {slots}
+#   text:  the note, as it is read
+#   text_terminal: (f854) the note where no window draws the game, when its words differ there; held to the rules of text
+# What a character has been shown is kept by their id in the campaign's row (storage/campaign.py notes_shown); an id taken out of
+# this table is dropped from that row when it is next written. Checked at startup (engine/data_check.py notes_problems).
+notes:
+  skinning:
+    hangs: fight_end
+    reads: can_be_worked
+    text: "The fallen can be {remains}. Say so if you want to."
+  guild_hall:
+    hangs: turn_end
+    reads: hall_unjoined
+    text: "{town} has an adventurers' guild. A badge from the hall costs {fee}. Only those who wear one can take a contract from its board."
+  contract_walk:
+    hangs: ContractTaken
+    reads: contract_afar
+    text: "{place} is {walk} from {town}. Contracts held are under Quests."
+    text_terminal: "{place} is {walk} from {town}. Type #quests to see the contracts held."
+  hunt_search:
+    hangs: turn_end
+    reads: hunt_here
+    text: "What a contract hunts has to be found first. Say \"search for {quarry}\"."
+  fight_words:
+    hangs: fight_opening
+    reads: fight_foe
+    text: "A fight is played in plain words, such as \"attack the nearest {foe}\", \"guard\" or \"step back\". An ability is used by its name."
+  item_free:
+    hangs: round_end
+    reads: hurt_with_healer
+    text: "Using an item does not spend the turn. Say \"use the {item}\"."
+  item_handed:
+    hangs: round_end
+    reads: ally_hurt_with_healer
+    text: "An item can be handed to someone fighting alongside. Say \"give {name} a {item}\". It counts as an item used, and does not spend the turn."
+  order_free:
+    hangs: [fight_opening, round_end]
+    reads: ally_takes_orders
+    text: "Someone fighting alongside can be given one order each turn, and it does not spend the turn. Say \"{name}, attack the {foe}\"."

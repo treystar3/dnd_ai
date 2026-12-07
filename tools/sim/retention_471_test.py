@@ -169,7 +169,9 @@ with gzip.open(folder / "calls.jsonl.gz", "wt", encoding="utf-8") as f:
     f.write(json.dumps({"i": 0, "input": 1, "kind": "chat", "title": "Narration", "task": "narrate", "request": {"messages": msgs}, "answer": "z" * 20000, "seconds": 1.0}) + "\n")
     f.write(json.dumps({"i": 1, "input": 2, "kind": "chat", "title": "Exchange", "task": "exchange", "request": {"messages": msgs}, "answer": "z" * 20000, "seconds": 1.0}) + "\n")
     f.write(json.dumps({"i": 2, "input": 2, "kind": "chat", "title": "ActionPlan", "task": "interpret_action", "request": {"messages": msgs}, "answer": "z" * 100, "seconds": 1.0}) + "\n")
-est = dict(cp.estimate_inputs(folder))
+from engine import budget
+with budget.priced(read_tps=750.0, write_tps=30.0, embed_seconds_per_text=0.1):     # (f811) the rule at fixed speeds, whichever card is measured
+    est = dict(cp.estimate_inputs(folder))
 check("the estimate names the input whose required path exceeds the minute and leaves an optional call's seconds out", est.get(1, 0) > 60 and 0 < est.get(2, 0) < 60, est)
 shutil.rmtree(folder, ignore_errors=True)
 

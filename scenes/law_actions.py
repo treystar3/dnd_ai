@@ -8,7 +8,7 @@ import re
 from core.models import KeyItem
 from engine import regard                                   # (f480)
 from engine import voice_rules
-from engine import checks, clock, inventory as inv, items, law, locks, money, pools, pulse, questions, standing
+from engine import checks, clock, inventory as inv, items, law, locks, money, pools, pulse, purse, questions, standing
 from engine.domain_events import BreakIn, Bribe, FinePaid, Jailed, PersonHarmed, RanFromWatch, TalkedOut, Theft
 from engine.combat import RULES as COMBAT_RULES
 from llm.contracts import ObjectVerdict
@@ -44,7 +44,8 @@ class LawActions:
         return bool(self.world.places[self.town_here()].danger)
 
     def heat_here(self) -> int:
-        return law.current_heat(self.player, self.town_here(), clock.day(self.minutes))
+        state = self.player_of(self.acting)
+        return law.current_heat(state, standing.visible_town(state, self.acting, self.town_here()), clock.day(self.minutes))
 
     def heat_price(self) -> float:
         return law.price_factor(self.heat_here()) * self.standing_price()
@@ -121,6 +122,8 @@ class LawActions:
         if loot["mode"] == "hidden" and not nothing and loot["record"].get("lock"):
             blocked = self.lock_blocks(loot["record"]["lock"], text)
             if blocked:
+                after = dict(self.loot_sought(intent, loot), lock_id=loot["record"]["lock"], place=self.player_of(self.acting).location)
+                self.failed(self.acting, intent, after=after, why="locked")
                 self.narrate(blocked, text)
                 return
         holder = owner.label(self.acting) if owner else f"the {self.place.name}"
@@ -137,7 +140,10 @@ class LawActions:
         from engine import world_perks
         degree = "failure" if nothing else world_perks.gamble(c, res["degree"])
         if world_perks.bad(c, degree) and not nothing:
-            law.add_heat(self.player, self.town_here(), world_perks.P["all_or_nothing"]["bad_heat"], clock.day(self.minutes))
+            from engine import public_identity
+            state = self.player_of(self.acting)
+            law.add_heat(state, self.town_here(), world_perks.P["all_or_nothing"]["bad_heat"], clock.day(self.minutes),
+                         public_identity.visible_ref(state, self.acting))
             console.note("You fumble it, badly and loudly. People will talk about this (All or Nothing).")
         console.debug(f"steal: zone {zone}, window {res['window']}, score {res['score']:.0f}, bar {res['bar']:.0f}, "
                       f"x{res['mult']:.2f}, roll {res['roll']} -> {degree}{' (hopeless: the roll is skipped)' if res['hopeless'] else ''}")
@@ -148,30 +154,40 @@ class LawActions:
             noticed.append(owner)
         noticed += [w for w in watchers if law.notices(degree, w.role)]
         took = (not nothing) and degree != "failure"
-        if took:
-            self.take_loot(loot, owner, holder)
+        if took and not self.take_loot(loot, owner, holder):
+            took, nothing = False, self.STALE_OFFER
+        if not took:
+            self.failed(self.acting, intent, after=self.loot_sought(intent, loot), why=nothing or degree)   # (f839) not got
         self.record_theft(loot, owner, noticed, took, degree, nothing, day, turn)
         if took and loot["mode"] == "hidden" and loot["record"].get("opens"):
             self.key_taken(loot["record"]["opens"], day, bool(noticed))
         self.narrate(self.theft_event(loot, holder, degree, took, nothing, res["hopeless"], owner, noticed), text)
         self.store.save_player(self.player)
 
-    def take_loot(self, loot: dict, owner, holder: str) -> None:
+    def loot_sought(self, intent, loot: dict) -> dict:
+        """(f839) What a theft was after: the step's item or ware, else the loot it chose by the line's words (never its holder);
+        nothing named when it chose none."""
+        if (intent.item or intent.ware or "").strip():
+            return self.after_of(intent)
+        return {"item": loot["label"]} if loot["mode"] != "new" and loot.get("label") else {}
+
+    def take_loot(self, loot: dict, owner, holder: str) -> bool:
         mode = loot["mode"]
         if mode == "stock":
             item, npc = loot["item"], loot["npc"]
             if item.uid.startswith("relic_"):
                 self.player.relics_bought.append(item.uid[len("relic_"):])
             else:
-                from engine import crafting
-                crafting.remove_from_stock(npc, item.uid)
-            self.store.save_npc(npc)
+                item = self.store.take_merchant_stock(npc, item.uid)
+                if item is None:
+                    return False
             self.to_pack(item)
         elif mode == "ware":
             w = loot["ware"]
             if w.id.startswith("stock:"):                             # (f545) taken from what they hold: one fewer, and lost to them
                 from engine import situation_parts
-                situation_parts.take_stock(self.store, loot["npc"].id, w.item, 1, self.minutes, "lost")
+                if not situation_parts.take_stock(self.store, loot["npc"].id, w.item, 1, self.minutes, "lost"):
+                    return False
             self.to_pack(items.make_raw(w.item) if w.kind == "material" else inv.make_good(w.item, 1))
         else:
             rec = loot["record"]
@@ -180,8 +196,11 @@ class LawActions:
             self.player.character.key_items.append(KeyItem(
                 id=re.sub(r"[^a-z0-9]+", "_", rec["name"].lower()).strip("_"), name=rec["name"], description=rec["description"],
                 kind="key", source=owner.name if owner else self.place.name, day=clock.day(self.minutes), opens=rec.get("opens", "")))
+            from engine import operation
+            operation.transfer(self.acting, "in", rec["name"])
             console.ledger(f"Key item taken: {rec['name']}. {rec['description']}")
         console.note(f"You take {loot['label']}.")
+        return True
 
     def record_theft(self, loot, owner, noticed, took, degree, nothing, day, turn) -> None:
         """The world learns of it (engine/reactions.py): who saw it remembers and trusts less, the tale starts, the watch may hear."""
@@ -230,7 +249,9 @@ class LawActions:
             return found
         if len(state.locks) >= law.L["lock"]["max_per_place"]:
             return None
-        lock = locks.make(behind, owner.id if owner else "", worth, state.locks)
+        lock = locks.make(behind, owner.id if owner else "", worth, state.locks, keeper=owner.role if owner else "")
+        if spot := self.player_of(self.acting).spot:
+            lock["spot"] = spot
         state.locks.append(lock)
         self.store.save_place(state)
         return lock
@@ -251,7 +272,9 @@ class LawActions:
         name = verdict.name.strip()
         if not (verdict.plausible and name and self.story_object(name)
                 and not any(k.name.lower() == name.lower() for k in c.key_items)):
-            return (verdict.reason.strip() or "nothing of the kind is here") if not verdict.plausible else "nothing of the kind is here"
+            if not verdict.plausible and verdict.reason.strip():
+                console.debug(f"steal: not plausible ({verdict.reason.strip()})")   # (f839) the model's reason is the record's, never the brief's
+            return "nothing of the kind is here"
         rec = {"name": name, "description": verdict.description.strip(), "worth": verdict.worth, "taken": False}
         behind = verdict.behind.strip()
         if verdict.is_key:
@@ -388,6 +411,8 @@ class LawActions:
             lock["state"] = "open"
         else:
             locks.jam(lock)
+            after = dict(self.after_of(intent), lock_id=lock["id"], place=self.player_of(self.acting).location)
+            self.failed(self.acting, intent, after=after, why=degree)
         self.save_lock(lock)
         self.record_break_in(lock, lock_owner, noticed, opened, day, turn)
         self.narrate(self.unlock_event(lock, degree, opened, res["hopeless"], tool, changed, noticed), text)
@@ -427,19 +452,34 @@ class LawActions:
         return base
 
     # ------------------------------------------------------------------ force
-    def after_force(self, intent, text: str) -> None:
-        """Hands laid on someone: an assault. The target always knows; others may see."""
-        npc = next((n for n in self.present if n.id == intent.target), None) or (self.partner if self.partner in self.present else None)
-        if not npc:
-            return
+    def after_force(self, intent, text: str) -> bool:
+        """Hands laid on someone: an assault. The target always knows; others may see. (f824) Only on the one the reader named, here, and
+        only when the step happened; with law.yaml's key on, only when a ruling applied to them in this step an effect the law counts.
+        Judged once a step. True when they fought back."""
+        from engine import operation
+        op = operation.current()
+        if op is not None:
+            if op.settled:
+                return False
+            op.settled = True
+        named = getattr(intent, "_named", None)               # (f824) the one the reader named, never one the game filled in
+        want = intent.target if named is None else (self.settle_target(named) if named else "")
+        npc = next((n for n in self.present if want and n.id == want), None)
+        if npc is None or not operation.stood(op):
+            return False
+        if law.assault_needs_effect() and not law.assaulted(op.changed if op is not None else (), npc.id):
+            return False
         seen = [w for w in self.watchers(npc) if law.notices("success", w.role, assault=True)]
-        self.notice(PersonHarmed(minute=self.minutes, place=self.player.location, witnesses=tuple(n.id for n in [npc] + seen), npc=npc.id, name=npc.label(self.acting)), npc, *seen)
+        place = self.player_of(self.acting).location                   # (f824) the mover's place, by id
+        self.notice(PersonHarmed(minute=self.minutes, place=place, witnesses=tuple(n.id for n in [npc] + seen), npc=npc.id, name=npc.label(self.acting)), npc, *seen)
         if law.fights_back(npc.role, npc.traits):
             console.debug(f"{npc.label(self.acting)} fights back")
             self.narrate(f"{npc.label(self.acting)} does not take it. They break free and hit back, shoving the player away and shouting for "
                          f"help. No one is killed; keep it to a scuffle of a few seconds.", text)
             if npc.role in H["guard_roles"]:
                 self.arrest(npc, self.town_here(), forced=True)
+            return True
+        return False
 
     # ------------------------------------------------------------------ the law catches up
     def law_check(self) -> None:
@@ -447,27 +487,32 @@ class LawActions:
         if self.combat or self.lawless_here():
             return
         town, day = self.town_here(), clock.day(self.minutes)
-        heat = law.current_heat(self.player, town, day)
-        level = law.tier(heat + standing.heat_shift(self.player, town, day))
-        if level in ("clear", "cold") or self.player.confronted.get(town) == day:
-            return
-        guard = next((n for n in self.present if n.role in H["guard_roles"] and n.looks_away_until <= self.minutes), None)
-        if not guard:
-            return
-        self.player.confronted[town] = day
-        self.store.save_player(self.player)
-        if level == "wanted":
-            self.arrest(guard, town)
-        else:
-            self.law_confront(guard, town)
+        actor = self.acting
+        state = self.player_of(actor)
+        for guard in self.present:
+            if guard.role not in H["guard_roles"] or guard.looks_away_until > self.minutes:
+                continue
+            for subject, level in law.charges(state, actor, guard, town, day):
+                state.confronted[standing.book_town(town, subject)] = day
+                self.store.save_player(state, actor)
+                args = {"subject": subject} if getattr(state, "public_persona", None) else {}
+                if level == "wanted":
+                    self.arrest(guard, town, **args)
+                else:
+                    self.law_confront(guard, town, **args)
+                return
 
-    def ask_law(self, keys: tuple[str, ...], menu: str, guard, town: str, fine: int) -> None:
+    def ask_law(self, keys: tuple[str, ...], menu: str, guard, town: str, fine: int, subject: str | None = None) -> None:
         """(f460) The watch's question ends the turn: the next line typed answers it (on_answer_law). A line that picks none of the
         choices is asked again, and after questions.TRIES of those the player is taken to have run, as the loop it replaces did."""
-        self.ask_next("law", menu, guard=guard.id, town=town, fine=fine, keys=list(keys), tries=0)
+        case = {"subject": subject, "case": law.case_id(self.player_of(self.acting), town, subject)} if subject else {}
+        self.ask_next("law", menu, guard=guard.id, town=town, fine=fine, keys=list(keys), tries=0, **case)
 
     def on_answer_law(self, asked: dict, text: str):
         d = asked["data"]
+        subject = d.get("subject")
+        if d.get("case") and d["case"] != law.case_id(self.player_of(self.acting), d["town"], subject):
+            return True
         guard = next((n for n in self.present if n.id == d["guard"]), None)
         if guard is None:
             try:
@@ -483,84 +528,90 @@ class LawActions:
                 self.ask_next("law", asked["question"], **{**d, "tries": tries})
                 return True
             pick = "run"
-        self.settle(guard, d["town"], pick, d["fine"])
+        self.settle(guard, d["town"], pick, d["fine"], **({"subject": subject} if subject else {}))
         return True
 
     WORDS = {"pay": ("pay", "fine", "settle", "coin"), "talk": ("talk", "persuade", "convince", "explain", "argue", "plead", "reason"),
              "bribe": ("bribe", "slip", "grease", "sweeten"), "run": ("run", "flee", "escape", "bolt", "dash"),
              "jail": ("jail", "cell", "prison", "serve", "time")}
 
-    def law_confront(self, guard, town: str) -> None:
-        heat = law.current_heat(self.player, town, clock.day(self.minutes))
+    def law_confront(self, guard, town: str, subject: str | None = None) -> None:
+        heat = law.assessed_heat(self.player_of(self.acting), town, clock.day(self.minutes), subject)
         fine = law.fine(heat)
         self.narrate(f"{guard.label(self.acting)} steps into the player's path: word of their thieving has reached the watch. Describe the guard "
                      f"stopping them, stern, hand near a weapon but not drawing it. Do not resolve anything; the game will.", "")
         menu = (f"The watch wants {money.fmt(fine)}. You can: pay the fine, talk your way out, offer a bribe, or run.")
-        self.ask_law(("pay", "talk", "bribe", "run"), menu, guard, town, fine)         # (f460) answered by the next line
+        self.ask_law(("pay", "talk", "bribe", "run"), menu, guard, town, fine, subject)
 
-    def arrest(self, guard, town: str, forced: bool = False) -> None:
-        heat = law.current_heat(self.player, town, clock.day(self.minutes))
+    def arrest(self, guard, town: str, forced: bool = False, subject: str | None = None) -> None:
+        state = self.player_of(self.acting)
+        if subject is None and getattr(state, "public_persona", None):
+            from engine import public_identity
+            subject = public_identity.visible_ref(state, self.acting)
+        heat = law.assessed_heat(state, town, clock.day(self.minutes), subject)
         fine = law.fine(heat)
         self.narrate(f"{guard.label(self.acting)} and the watch take hold of the player: they are wanted here. Describe the arrest. "
                      f"Do not resolve anything; the game will.", "")      # (f413) no length (f375)
         if self.owns("above_the_law"):
             menu = (f"You're under arrest, but your kind don't go to jail. Pay the fine ({money.fmt(fine)}), and what your purse can't cover "
                     f"comes out of your good name here. Or offer a bribe, or run.")
-            self.ask_law(("pay", "bribe", "run"), menu, guard, town, fine)
+            self.ask_law(("pay", "bribe", "run"), menu, guard, town, fine, subject)
         else:
             menu = (f"You are under arrest. Pay the fine ({money.fmt(fine)}), serve time in jail, offer a bribe, or run.")
-            self.ask_law(("pay", "jail", "bribe", "run"), menu, guard, town, fine)     # (f460) answered by the next line
+            self.ask_law(("pay", "jail", "bribe", "run"), menu, guard, town, fine, subject)
 
-    def settle(self, guard, town: str, pick: str, fine: int) -> None:
-        c, day = self.player.character, clock.day(self.minutes)
-        heat = law.current_heat(self.player, town, day)
+    def settle(self, guard, town: str, pick: str, fine: int, subject: str | None = None) -> None:
+        c, day = self.player_of(self.acting).character, clock.day(self.minutes)
         seen = (guard.id,)
         if pick == "pay":
             if c.coins >= fine:
-                c.coins -= fine
-                law.set_heat(self.player, town, H["after_paid"], day)
+                purse.move(c, -fine, "fine", to=guard.id,              # (f804) one purse: the passage names no amount
+                           say=f"The player has paid {guard.label(self.acting)} the watch's fine, {money.words(fine)}; it is settled.")
+                law.close_case(self.player_of(self.acting), town, day, subject)
                 self.notice(FinePaid(minute=self.minutes, place=self.player.location, witnesses=seen, npc=guard.id, name=guard.label(self.acting), amount=fine), guard)
                 console.note(f"You pay {money.fmt(fine)}. Purse: {money.fmt(c.coins)}")
                 self.narrate(f"The player pays {guard.label(self.acting)} the fine. The guard counts it and lets them go with a warning.", "")
             else:
                 console.note("You cannot cover the fine.")
-                self.serve_time(guard, town, fine)
+                self.serve_time(guard, town, fine, subject)
         elif pick == "jail":
-            self.serve_time(guard, town, fine)
+            self.serve_time(guard, town, fine, subject)
         elif pick == "talk":
             degree = self.resolve("persuasion", guard, talking=True)
             relief = H["talk_relief"].get(degree, 0)
             if relief:
-                law.set_heat(self.player, town, heat - relief, day)
+                law.relieve(self.player_of(self.acting), town, day, subject, relief)
                 self.notice(TalkedOut(minute=self.minutes, place=self.player.location, witnesses=seen, npc=guard.id, name=guard.label(self.acting)), guard)
                 self.narrate(f"The player talks {guard.label(self.acting)} down. The guard relents with a warning. Keep it short.", "")
             elif degree == "partial":
                 console.note("The guard isn't swayed and still wants the fine.")
-                self.settle(guard, town, "pay", fine)
+                self.settle(guard, town, "pay", fine, subject)
             else:
                 console.note("The guard won't hear it. You're under arrest.")
-                self.arrest(guard, town, forced=True)
+                self.arrest(guard, town, forced=True, subject=subject)
         elif pick == "bribe":
-            self.settle_bribe(guard, town, fine)
+            self.settle_bribe(guard, town, fine, subject)
         else:
             self.notice(RanFromWatch(minute=self.minutes, place=self.player.location, witnesses=seen, npc=guard.id, name=guard.label(self.acting)), guard)
             self.narrate(f"The player bolts from {guard.label(self.acting)} and slips away through the crowd.", "")
         self.store.save_npc(guard)
         self.store.save_player(self.player)
 
-    def settle_bribe(self, guard, town: str, fine: int) -> None:
-        c, day = self.player.character, clock.day(self.minutes)
+    def settle_bribe(self, guard, town: str, fine: int, subject: str | None = None) -> None:
+        c, day = self.player_of(self.acting).character, clock.day(self.minutes)
         if c.coins < fine:
             console.note("You cannot cover that.")
-            return self.arrest(guard, town, forced=True)
+            return self.arrest(guard, town, forced=True, subject=subject)
         B = checks.RULES["bribe"]
         wealth = B["wealth"].get(guard.role, B["default_wealth"])
         pct = fine / wealth * 100
         bonus = max(B["floor"], min(B["cap"], B["per_percent"] * (pct - B["break_even"])))
         degree = self.resolve("persuasion", guard, talking=True, extra=[(f"offer is {pct:.0f}% of their wealth", bonus)])
         if degree in ("strong success", "success"):
-            c.coins -= fine
-            law.set_heat(self.player, town, law.current_heat(self.player, town, day) - H["bribe_relief"], day)
+            purse.move(c, -fine, "bribe", to=guard.id,                 # (f804) one purse: "some coin" in the passage
+                       say=f"The player has paid {guard.label(self.acting)} {money.words(fine)} to forget what they knew, and they took it; "
+                           "it is settled.")
+            law.relieve(self.player_of(self.acting), town, day, subject, H["bribe_relief"])
             guard.looks_away_until = self.minutes + law.N["look_away_minutes"]
             self.notice(Bribe(minute=self.minutes, place=self.player.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), amount=fine,
                               worked=True, degree=degree, favor="forget what they knew", confrontation=True, guard=True), guard)
@@ -571,32 +622,38 @@ class LawActions:
             self.notice(Bribe(minute=self.minutes, place=self.player.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), amount=fine,
                               worked=False, degree=degree, favor="forget what they knew", confrontation=True, guard=True), guard)
             console.note("The guard refuses the bribe. You're under arrest.")
-            self.arrest(guard, town, forced=True)
+            self.arrest(guard, town, forced=True, subject=subject)
 
-    def serve_time(self, guard, town: str, fine: int) -> None:
+    def serve_time(self, guard, town: str, fine: int, subject: str | None = None) -> None:
         c = self.player.character
         if self.owns("above_the_law"):
-            return self.pay_in_standing(guard, town, fine)
+            return self.pay_in_standing(guard, town, fine, subject)
         price = min(c.coins, round(fine * H["jail_fine_share"]))
-        c.coins -= price
+        if price:                                                        # (f804) one purse: the stay's passage tells no coin
+            purse.move(c, -price, "bail", to=guard.id,
+                       say=f"The player has paid {money.words(price)} to the watch on their release from the cells; it is settled.")
         self.advance(H["jail_days"] * 1440)
-        law.set_heat(self.player, town, H["after_paid"], clock.day(self.minutes))
+        law.close_case(self.player_of(self.acting), town, clock.day(self.minutes), subject)
         self.notice(Jailed(minute=self.minutes, place=self.player.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), days=H["jail_days"]), guard)
         console.note(f"You serve {H['jail_days']} days and pay {money.fmt(price)}. Purse: {money.fmt(c.coins)}")
         self.narrate(f"The player spends {H['jail_days']} days in the town cells and is released with a stern warning. "
                      f"Describe the stay.", "")
 
-    def pay_in_standing(self, guard, town: str, fine: int) -> None:
+    def pay_in_standing(self, guard, town: str, fine: int, subject: str | None = None) -> None:
         """Above the Law: no cell, ever. The purse pays what it can; the rest comes off the player's name in this town."""
         from engine import pulse, world_perks
-        c, day = self.player.character, clock.day(self.minutes)
+        c, day = self.player_of(self.acting).character, clock.day(self.minutes)
         paid = min(c.coins, fine)
-        c.coins -= paid
+        if paid:                                                         # (f804) one purse: "what coin they have", no amount
+            purse.move(c, -paid, "fine", to=guard.id,
+                       say=f"The player has paid {guard.label(self.acting)} {money.words(paid)} toward the watch's fine of "
+                           f"{money.words(fine)}" + ("; that much is settled, and the rest goes unpaid and comes off their name here."
+                                                     if paid < fine else "; it is settled."))
         owed = fine - paid
         lost = round(owed / 10000 * world_perks.P["above_the_law"]["standing_per_gold"]) if owed else 0
         if lost:
-            self.reputation_add(pulse.town_of(self.world, town), -lost, spread=False)
-        law.set_heat(self.player, town, H["after_paid"], day)
+            self.reputation_add(pulse.town_of(self.world, town), -lost, spread=False, subject=subject)
+        law.close_case(self.player_of(self.acting), town, day, subject)
         self.notice(Jailed(minute=self.minutes, place=self.player.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), walked=True), guard)
         console.note(f"No cell for you. You pay {money.fmt(paid)}" + (f". The rest ({money.fmt(owed)}) comes out of your standing here ({-lost})" if owed else "")
                      + f". Purse: {money.fmt(c.coins)} (Above the Law)")

@@ -17,7 +17,7 @@ tool measures it on the one call that may think, the situation's parts (engine/s
      measure a different arm). The arms go in turn for each case, the order turning, so none always finds the prompt cached.
   4. Each answer scored by the game's own contract and check (situations.check against the scratch world): the parts accepted by kind,
      every reason a part was dropped, how the call finished (stop, length, thought_out: the room spent on thinking with no answer, or
-     failed), the tokens, and what the call would take on the minimum card (data/measured/card_profile.yaml); a capped call that went
+     failed), the tokens, and what the call would take on the priced card (data/measured/card_profile.yaml, f811); a capped call that went
      past its budget, a thinking call that came back without thinking, and an answer that is not the JSON alone are flagged.
   5. Blind packs (pack/pack_N.md; key.json apart, beside the results): each case's accepted parts as the engine renders them, each
      part worded by its own content (no model prose; the same parts read the same whatever the arm or the order), each thinking arm
@@ -629,7 +629,7 @@ def write_summary(folder: Path, rows: list[dict], decision: dict | None, meta: d
     stats = arm_stats(rows)
     out = ["# Thinking in a situation's parts", "",
            f"{meta.get('cases')} case(s), seed {meta.get('seed')}, arms {', '.join(meta.get('arms') or stats)}. Card seconds are what a "
-           "call would take on the minimum card (data/measured/card_profile.yaml); a failed call counts as past any limit. A closure of "
+           "call would take on the priced card (data/measured/card_profile.yaml); a failed call counts as past any limit. A closure of "
            "an only way is judged as at a birth with no way through offered yet. The answer's shape was sent to every arm as "
            f"{'response_format (the server binds it after any thinking; a ```json fence around an answer is taken off and counted)' if meta.get('constraint', 'schema') == 'schema' else 'the raw grammar the game sends, bound from the first token'}.", ""]
     if meta.get("stopped"):

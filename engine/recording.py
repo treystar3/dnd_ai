@@ -6,7 +6,7 @@ compared input by input:
 
   recordings/<name>/start.db       the save as the session opened (an sqlite backup, taken before anything is played)
   recordings/<name>/meta.json      the seed, the data hash (storage/statehash.py), the model, the version and commit, the start state
-  recordings/<name>/inputs.jsonl   every line the player gave, a question's answer mid-turn and a pane's command included
+  recordings/<name>/inputs.jsonl   each input in its original JSON type: typed lines, answers mid-turn and structured pane actions
   recordings/<name>/calls.jsonl.gz every call to the model, in order: the request in full, the answer or the failure, its time
   recordings/<name>/turns.jsonl    after each input: the state's fingerprint, what the turn recorded, and what the player was shown
 
@@ -43,6 +43,7 @@ from pathlib import Path
 
 import config
 from core import paths
+from core.typed import help_question
 from engine import actor
 from llm.errors import Failure                  # (f527) the interface's own failure kinds, no model client
 
@@ -228,6 +229,7 @@ class Recorder:
             finally:
                 out.close()
         streams.STRICT = True
+        from engine import act
         from core.version import VERSION
         from engine import budget
         from llm import embed
@@ -239,6 +241,20 @@ class Recorder:
             "save": store.meta.name,
             "profile": dict(budget.PROFILE), "limit_seconds": budget.B.get("limit_seconds"),     # (f468) the speeds the budget priced calls at
             "budget_cached": bool(budget.CACHED)}                  # (f538) and whether a reused prompt was charged as reused
+        from engine import inventory
+        if act.RULING_PROTOCOL > 1:                    # (c181) An older recording had no marker and keeps its original shape.
+            self.meta["act_ruling_protocol"] = act.RULING_PROTOCOL
+        if config.IMPROVISED_EFFECT_CHOICES:
+            self.meta["improvised_effect_choices"] = True
+        if config.LODGING_AGREEMENTS:                       # (c154) Replay uses the same reader and offer authority.
+            self.meta["lodging_agreements"] = True
+        if inventory.RULES["bind_typed_trades"]:
+            self.meta["typed_trades"] = True
+        if inventory.RULES["verify_purchase_authority"]:
+            self.meta["verify_purchase_authority"] = True
+            self.meta["bind_shop_clicks"] = inventory.RULES["bind_shop_clicks"]
+        if inventory.RULES["bind_shop_clicks"] or inventory.RULES["verify_purchase_authority"]:
+            self.meta["shop_scope"] = store.shop_scope      # (c131) replay the same buttons from a scratch slot
         if budget.SLOW:                                     # (f526) made below the minimum card: a replay lifts the same time limits
             self.meta["slow"] = True
         if getattr(config, "THINK_TASKS", None):            # (f533) the tasks that thought, and their room: a replay asks as they did
@@ -281,6 +297,8 @@ class Recorder:
                 text = self._apart(real_ask, a, k) if apart and main else real_ask(*a, **k)
             finally:
                 self.asking = None
+            if (main or k.get("menu")) and help_question(text) is not None:
+                return text  # (c207) Private reference lookups are outside the recorded campaign.
             self.inputs.write(json.dumps({"i": self.n_input + (1 if main else 0), "main": main, "text": text, "turn": self.store.meta.turn,
                                           "steps": self.store.meta.steps, "actor": actor.who()}, ensure_ascii=False) + "\n")   # (f629) whose line
             self.inputs.flush()
@@ -307,7 +325,7 @@ class Recorder:
             ch.set(name, told)
         return self
 
-    def _apart(self, real_ask, a, k) -> str:
+    def _apart(self, real_ask, a, k) -> str | dict:
         """(f442) Ask, then take back whatever the asking wrote to the save. A new line is asked for between turns, outside any
         transaction, so this one is the outermost and its rollback undoes only what the asking did."""
         class Apart(Exception):

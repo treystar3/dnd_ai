@@ -1,3 +1,5 @@
 pydantic>=2.12
 pyyaml>=6.0
 pywebview>=5.0   # the game window (without it the game opens in your browser)
+cryptography>=46   # (c140) verify the paired browser's P-256 signatures
+segno>=1.6         # (c140) encode QR invitations locally

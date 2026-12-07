@@ -14,3 +14,99 @@ dropped:
   - "Fine, forget the question."
   - "We'll leave it there."
   - "All right, we'll leave that question."
+# (f833) What lets each question go, per kind and stage (engine/questions.py lets_go): `answer`, every line is its answer; or a list of
+# what lets it go, the line then read as new in the same turn. (f846) command: a bare command ("check my pack", "go north"); deed: any
+# deed of the player's own, a going among them ("I look around", "I walk past her"). A line the kind claims as its answer comes first.
+deed:
+  discard: answer
+  give_wanted: answer
+  enchant: answer
+  allocate: answer
+  orenna_name: answer
+  orenna_ruin: answer
+  executioner: answer
+  seal: answer
+  fork: answer
+  reforge_keep: answer
+  reforge_take: answer
+  law: answer
+  yield: answer
+  sale_buyer: [command, deed]
+  wait_long: [command, deed]
+  site_investigation: [command, deed]
+  wait_hours: [command, deed]
+  coin_for: [command, deed]
+# (f846) The words a bare command opens on, one list read through one test (engine/questions.py command), not followed by a comma
+# ("look, ...") nor by "me" or "us". command_words: the hire's own, read by the hire's test of a line plainly not for the hire who spoke
+# last (scenes/party_actions.py not_to_them) as they stood; command_words_here: those f846 added, which the hire's test takes only where
+# the whole bare command holds (anchored here). The question rule reads both, always anchored.
+command_words: [follow, execute, kill, slap, punch, kick, throw, pee, poop, fart, spit, rub, turn in, hand in, report, pick up, grab, push,
+                pull, climb, jump, run, flee, hide, sneak, steal, open, close, light, burn, break, smash, destroy, dig, eat, drink, sleep,
+                kneel, pray, sing, dance, play, loot, skin, harvest, search, track, hunt, explore, leave, enter, attack, fight, buy, sell,
+                use, cast, go, head, walk, look]
+command_words_here: [check, inspect, abandon, set out, discard, give, hand]
+# (f846) An opener before a comma, at most this many words, is set aside before a bare command or a deed: "ok, check my pack".
+opener_words: 3
+# (f846) The words that open a phrase after a command's object or a going's verb: what follows each must be anchored here too.
+preps: [to, toward, towards, into, onto, at, "on", in, with, for, from, through, by, past, around, across, over, under, along, inside,
+        outside, behind, near, of, out, "off", down, up]
+# (f846) A habit, never a deed nor a going (engine/questions.py habit), at every question that reads one:
+#   markers:     how often, or a later time: "I travel, mostly", "I head to the market most days", "I leave tomorrow", "then I go home";
+#   purposes:    a living: "I hunt beasts for coin";
+#   determiners: what may open a deed's object; an object with none of them (and no way, pronoun or direction) is a bare plural or a
+#                mass noun, a habit: "I mend things", "I fix clocks", "I pay attention" (and, known, "I buy rations").
+habit:
+  markers: [tomorrow, later, mostly, usually, sometimes, often, eventually, someday, always, never, again, soon, tonight, where, then,
+            after, when, until, once, every, each, whenever, wherever, ago, last, years, seasons, most days, every day, at a time]
+  purposes: [for coin, for pay, for a living, for money, for work, for a drink]
+  determiners: [the, a, an, my, our, your, his, her, their, its, this, that, these, those, some, any, "no", one, all, both, it, them, him,
+                me, us, you, myself, herself, himself, and, or, but, so, then, there, here]
+# (f846) A deed of the player's own read at a question (engine/questions.py own_deed_in, told_now): told in the present ("I walk",
+# "I'm leaving"; never past, never "I'll"), and how it stands to the one asking:
+#   asker:  how a line speaks of the one asking; going to or with them is no deed of its own ("I walk over to her", "I walk with her");
+#   past:   before the asker, a deed whatever the verb ("I shoulder past her", "I step around her");
+#   toward: before the asker, a going to or with them; closer: a going to them by itself ("I step closer");
+#   past_tense: each verb of going (GO_WORDS' own) with its past, so a past is never read as a deed now ("I left", "I ran past
+#               her"; null for a word of going that is no verb); the startup check holds it to GO_WORDS; any past of another verb
+#               beside them; words ending in -ed are past besides.
+going:
+  asker: [her, him, you, them]
+  past: [past, by, around]
+  toward: [to, toward, towards, over to, up to, with, beside, after, behind, at, near]
+  closer: [closer, nearer]
+  past_tense: {go: went, head: headed, move: moved, push: pushed, press: pressed, set: set, make: made, travel: travelled, walk: walked,
+               return: returned, get: got, keep: kept, carry: carried, continue: continued, march: marched, ride: rode, leave: left,
+               cross: crossed, onward: null, onwards: null, forward: null, step: stepped, stride: strode, stroll: strolled,
+               wander: wandered, run: ran, storm: stormed, stalk: stalked, come: came, take: took, stand: stood, see: saw, meet: met,
+               pass: passed}
+# (f844) The dropped lines that fit a question that is not yes or no (the wait's): one of these is read when such a question is let go.
+# (f845) Which questions those are, by kind: the line read when one of these is let go is drawn from dropped_open, chosen once by the
+# turn's rule (scenes/world.py take_line); every other kind asks a yes or a no and draws from dropped.
+open_questions: [coin_for, sale_buyer, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, orenna_name]
+dropped_open:
+  - "Never mind the question, then."
+  - "You let the question pass."
+  - "We'll leave it there."
+  - "All right, we'll leave that question."
+# (f844) The wait's own lines, two wordings each as the owner approved them (2026-11-25), drawn by the turn: the wait of six hours or
+# more asked ({hours}: the span to the nearest whole hour), the length the game could not read asked, the wait over the longest
+# refused ({max}: time_words.yaml wait longest_minutes, in hours).
+wait_lines:
+  asks: ["That's {hours} hours. Sleep or wait?", "{hours} hours. Sleep, or stay up?"]
+  how_long: ["How many hours?", "How long?"]
+  too_long: ["Too long. {max} hours at most.", "The most you can wait is {max} hours."]
+# (f845) The coin question's own lines, the two wordings the owner approved (2026-11-25), drawn by the turn: coin handed to someone with
+# nothing to book it against and no word of a gift ({name}: the person as the character knows them; {amount}: the sum as the game writes one).
+coin_lines:
+  what_for: ["Pay {name} {amount} for what?", "What's the {amount} for?"]
+# (f844) The answers to "Sleep or wait?", whichever line asked it: once the words of wait_lead are set aside from the start and those of
+# wait_tail from the end, the line's stops aside, what is left is one of wait_sleep (it sleeps) or wait_awake (it waits awake).
+wait_sleep: ["sleep", "go to sleep", "get some sleep", "turn in", "bed down", "lie down", "sleep it is"]
+wait_awake: ["wait", "stay up", "stay awake", "keep watch", "wait it out", "wait awake", "keep waiting", "wait it is", "stay up it is"]
+wait_lead: ["i", "i'll", "i will", "we", "we'll", "we will", "let's", "let me", "i'd rather", "i'd", "i think i'll", "just", "i want to",
+            "i'd like to", "i'll just", "i guess i'll", "rather"]
+wait_tail: ["please", "then", "thanks", "thank you", "i think", "for now", "i guess", "instead"]
+# (f822) What may come before the name in the answer to "who do you sell to?": "to the smith", "I sell it to the smith".
+sale_lead: ["to", "sell to", "sell it to", "i sell it to", "i sell them to", "sell them to"]
+# (f822) What may follow the name in that answer: "the smith, please".
+sale_tail: ["please", "thanks", "thank you"]

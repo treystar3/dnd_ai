@@ -114,9 +114,17 @@ class Scene:
 
     @staticmethod
     def key(ws) -> tuple:
-        return (ws.store.meta.turn, ws.minutes, ws.player.location, tuple(n.id for n in ws.present), len(ws.player.quests),
-                tuple(m.get("id") for m in ws.player.party), ws.player.party_mode, bool(ws.combat), bool(ws.wildlife),
-                ws.player.mentor.get("stage", ""), ws.player.guild_rank, player_pronoun(ws.player.character))     # (f386) '#pronoun' is seen at once
+        from engine import presence
+        state = ws.player_of(ws.acting)
+        hires = tuple((m.get("id"), presence.hire_here(state, m), presence.hire_here(state, m, assisting=True)) for m in state.party)
+        animals = tuple(c.id for c in presence.companions_here(state))
+        key = (ws.acting, ws.store.meta.turn, ws.minutes, state.location, tuple(n.id for n in ws.present), len(state.quests),
+               hires, animals, state.party_mode, bool(ws.combat), bool(ws.wildlife),
+               state.mentor.get("stage", ""), state.guild_rank, player_pronoun(state.character))
+        if state.public_persona:
+            from engine import public_identity
+            return (*key, public_identity.visible_ref(state, ws.acting))
+        return key
 
     def facts(self, name: str) -> list[Fact]:
         if name not in self._facts:
@@ -142,14 +150,14 @@ class Scene:
         out |= {r.name for r in retrieval.people_in_town(self.ws.store, self.ws.world, town, gone=None) if r.name}
         return out
 
-    def known_words(self) -> frozenset:
+    def known_words(self, npc=None, who: str = "") -> frozenset:
         """The words of every name a speaker here may use whatever their prompt happens to hold (f315): the people here and of this town,
         the party, the player, Maren, and the places of the world. The speech check (check_speech) lets these pass and nothing else that
         was not in the prompt."""
         if getattr(self, "_known", None) is None:
             ws = self.ws
             from engine import mentor
-            names = self.names() | {ws.player.character.name, mentor.NAME, ws.world.name} | {m.get("name", "") for m in ws.player.party}
+            names = self.names() | {mentor.NAME, ws.world.name} | {m.get("name", "") for m in ws.player.party}
             names |= {p.name for p in ws.world.places.values()} | {r.name for r in ws.world.regions.values()} | {p.name for p in ws.world.peoples.values()}
             t = ws.world.town(ws.player.location)
             if t:                                                   # (f316) the town's named things and quarters
@@ -158,7 +166,18 @@ class Scene:
             for n in names:
                 words |= set(_WORD.findall((n or "").lower()))
             self._known = frozenset(words)
-        return self._known
+        ws = self.ws
+        from engine import public_identity
+        state = public_identity.state_for(ws, who or ws.acting)
+        if state is None:
+            names = [sheet.name for sheet in ws.characters() if sheet.id == who]
+        elif npc is not None and who and state.public_persona:
+            face = public_identity.visible_ref(state, who)
+            sources = (public_identity.alias_ref(who), who) if public_identity.linked(npc, who) else (face,)
+            names = [name for ref in sources for name in public_identity.known_names(ws, npc, who, ref)]
+        else:
+            names = [state.character.name]
+        return self._known.union(word for name in names for word in _WORD.findall((name or "").lower()))
 
     def view(self, viewer: Viewer, profile: str) -> "View":
         return View(self, viewer, profile)
@@ -293,8 +312,9 @@ def _present_people(ws) -> list[Present]:
     for n in ws.present:
         who = entities.identity(ws, n.id)                                    # (f392) she or he, and their people: never guessed at
         people = f"{who.pronoun}, {who.people}" if who else (ws.world.peoples[n.people].name if n.people in ws.world.peoples else n.people)
-        from scenes.work_actions import offer_open                  # (f395) an offer that still stands; (f481) in the registry
-        job = offer_open(ws.store, n, ws.acting)
+        from engine import obligations
+        offer = obligations.addressed(ws, "work", n)
+        job = offer.data["terms"] if offer is not None else None
         note = (f"Has offered the player paid work ({job['task']}): the player agreeing to it, doing it or finishing it is a work action, "
                 "and 'taking the pay' once it is done is part of that work." if job else "")
         out.append(Present(id=n.id, name=n.name or n.label(ws.acting), label=n.label(ws.acting), kind="npc", doing=n.activity or "", role=n.role.replace("_", " "),
@@ -303,22 +323,39 @@ def _present_people(ws) -> list[Present]:
                            local=ws.world.locals_group(n.location) or ""))
     her = ws.mentor_person()
     if her:
-        out.append(Present(id="maren", name=her[0], label=her[0], desc=her[1].replace("(human)", "(she, human)", 1), doing=her[2], kind="maren",
+        from engine import mentor as _mentor
+        out.append(Present(id="maren", name=_mentor.NAME, label=her[0],   # (f859) her label as the viewer knows her
+                           desc=her[1].replace("(human)", "(she, human)", 1), doing=her[2], kind="maren",
                            note="travelling with the player; speech to her is talk with target maren"))
     for hid, name, desc, doing in ws.hire_people():
         out.append(Present(id=hid, name=name, label=name, desc=desc, doing=doing, kind="hire",
-                           note=f"hired, travelling with the player; speech to them is talk with target {hid}"))
-    for comp in [c for c in getattr(ws.player.character, "companions", None) or [] if c.active and c.name]:     # (f384) Fenris, at your side
+                           note=f"hired, {doing.partition(',')[0]}; speech to them is talk with target {hid}"))
+    from engine import presence
+    for comp in presence.companions_here(ws.player_of(ws.acting)):
+        if not comp.name:
+            continue
         kind_of = (ws.world.bestiary[comp.creature].name.lower() if comp.creature in ws.world.bestiary else (comp.kind or "animal"))
         out.append(Present(id=f"companion:{comp.id}", name=comp.name, label=comp.name,
                            desc=f"({entities.identity(ws, f'companion:{comp.id}').pronoun}) the player's own {kind_of}, at the player's side",
                            doing="at the player's side", kind="companion",
                            note="the player's own companion: telling it to track, sniff out or hunt something is search; it is not talked with"))
     if ws.wildlife:
+        from engine import encounters
         from engine.combat import plain_name
         seen = ", ".join(plain_name(e.name) for e in ws.wildlife[1])       # (f696) never the game's tag or counter
+        creature, group = ws.wildlife
+        ident = getattr(group[0], "story_id", "") if group else ""
+        watch = ws.approach_to(ws.acting, ident) if ident else {}
+        doing = ""
+        if watch:
+            doing = ("asleep" if encounters.resting(creature, ws.minutes, watch.get("called", False)) else "awake") + (", observer close" if watch["close"] else ", observed from afar")
         out.append(Present(id="wildlife", name=seen, label=seen,
-                           desc="a creature, keeping its distance", doing="", kind="wildlife"))
+                           desc=doing or "a creature, keeping its distance", doing=doing, kind="wildlife"))
+    from engine import mercy
+    for ref, row in mercy.here(ws, ws.acting).items():
+        label = mercy.label(ws, ws.acting, ref, row)
+        out.append(Present(id="fallen:" + ref, name=label, label=label, desc="Unconscious here. Healing wakes them.",
+                           doing="lying unconscious", kind="fallen"))
     return out
 
 
@@ -466,7 +503,7 @@ def _happenings(scene: Scene):
     out += [Fact("happenings", h) for h in moments.lines_at(ws.store, ws.player.location, ws.minutes)]       # (f348) a moment under way here
     for i, f in enumerate(out):
         f.id = f"happening:{i}"                                        # (f724) the town's own, by id; the ordinary day below has none
-    out += [Fact("ambient", h) for h in ambient.lines(ws.store, ws.world, ws.player.location, ws.minutes, ws.player)]
+    out += [Fact("ambient", h) for h in ambient.lines(ws.store, ws.world, ws.player.location, ws.minutes, ws.player_of(ws.acting), ws.acting)]
     return out
 
 
@@ -515,7 +552,7 @@ def _fallen(scene: Scene):
 def _lately(scene: Scene):
     """(f330) What the player did here lately that people saw, from the journal (engine/reactions.py publishes every deed): a deed is known to
     those who saw it and to the narrator; a public one (a job done, a tithe) to everyone of the town. Nothing done unseen, nothing elsewhere."""
-    from engine import clock, mapview
+    from engine import clock, mapview, public_identity
     ws = scene.ws
     L = T.get("lately") or {}
     if not L or ws.place.danger:
@@ -525,11 +562,12 @@ def _lately(scene: Scene):
     here = {pid for pid in world.places if mapview.top_of(world, pid) == top}
     public = set(L.get("public", []))
     keep = int(L.get("days", 10)) * 1440
-    played = {c.id for c in ws.characters()}                 # (f630) the scene's characters by their ids
+    faces = {c.id: public_identity.visible_ref(public_identity.state_for(ws, c.id), c.id) for c in ws.characters()}
     out = []
     for row in ws.store.journal_tail(int(L.get("rows", 150))):
         data = row.get("data") or {}
-        if row["actor"] not in played or data.get("place") not in here or ws.minutes - row["minute"] > keep or not row["text"]:
+        actor_id = row["actor"]
+        if actor_id not in faces or data.get("place") not in here or ws.minutes - row["minute"] > keep or not row["text"]:
             continue
         witnesses = [w for w in (data.get("witnesses") or []) if w]
         if row["kind"] in public:
@@ -538,6 +576,11 @@ def _lately(scene: Scene):
             known = frozenset({f"npc:{w}" for w in witnesses} | {"narrator"})
         else:
             continue
+        if data.get("public_subject", actor_id) != faces[actor_id]:
+            # (c122) A deed belongs to the stranger in front of a witness only when they can connect the two faces.
+            public_deed = "all" in known
+            informed = {f"npc:{n.id}" for n in ws.present if (public_deed or n.id in witnesses) and public_identity.linked(n, actor_id)}
+            known = frozenset(informed | {NARRATOR.kind} | ({PLAYER.kind} if public_deed and actor_id == ws.acting else set()))
         when = "today" if clock.day(row["minute"]) == clock.day(ws.minutes) else clock.ago(row["minute"], ws.minutes)   # (f477) never a day number
         out.append(Fact("lately", f"{when}: the stranger {row['text']}", known, id=row["kind"]))
     return out[-int(L.get("most", 8)):]
@@ -565,14 +608,21 @@ def player_pronoun(c) -> str:
 def _player(scene: Scene):
     """What anyone can see of the player: whether a man or a woman, the badge, the weapon, the company they keep."""
     ws = scene.ws
-    c = ws.player.character
+    state = ws.player_of(ws.acting)
+    c = state.character
     out = [Fact("player", SEEN_AS[player_pronoun(c)])]
-    if getattr(c, "look_text", ""):                     # (f388) what they chose to keep of themselves: what anyone sees
-        out.append(Fact("player", "looks like this: " + c.look_text))
+    from engine import items, public_identity
+    masked = public_identity.visible_ref(state, ws.acting) != ws.acting
+    if masked:
+        disguise = next(it for it in c.equipment.values() if it.base == state.public_persona.disguise)
+        appearance = "wears a " + items.base_of(disguise).name
+    else:
+        appearance = "looks like this: " + c.look_text if getattr(c, "look_text", "") else ""
+    if appearance:
+        out.append(Fact("player", appearance))
     out.append(Fact("player", f"wears a guild badge (rank {ws.rank})" if ws.rank else "wears no guild badge"))
     weapon = (c.equipment or {}).get("main_hand")
     if weapon:
-        from engine import items
         out.append(Fact("player", f"carries a {items.base_of(weapon).name.lower()}"))
     crew = [p.name for p in scene.present_people() if p.kind in ("hire", "maren")]
     if crew:

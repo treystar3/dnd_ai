@@ -2,9 +2,10 @@
 The rules (which roads leave where, forks, matching the player's words) are in engine/exits.py; this is the play of it."""
 import re
 
-from engine import clock, exits, mapview, questions, roads
+from engine import clock, exits, features, journey_clock, mapview, questions, roads
 from engine.roads import R
 from llm.gateway import LLMError
+from scenes import shared_road
 from ui import console
 
 SETTLEMENTS = ("city", "town", "village")
@@ -57,16 +58,50 @@ class ExitActions:
             self.leave_by(gp, text)
             return True
         if why and self.world.places[top].type in SETTLEMENTS:
-            rows = ", ".join(f"{r['dir']} ({r['name'].lower()})" for r in self.road_rows())
-            self.refuse(why + (f" Roads out of here: {rows}." if rows else ""))
+            self.refuse_way(why)
             return True
         return False
+
+    def refuse_way(self, why: str) -> None:
+        """(f880) No way out by those words: why, then the roads out of here, one list for the shortcut and a move."""
+        rows = ", ".join(f"{r['dir']} ({r['name'].lower()})" for r in self.road_rows())
+        self.refuse(why + (f" Roads out of here: {rows}." if rows else ""))
+
+    def leave_named_way(self, dest: str, text: str) -> bool:
+        """(f880) A move whose destination is a way out of here (a road's id or whole name, the pane's label for a way, a whole compass
+        word) leaves by it, as the pane's road button does; a road that leaves from elsewhere is refused. True if the move was answered."""
+        me = self.player_of(self.acting)
+        if not features.walked_to(self.world.places.get(me.location)) or me.delve or self.combat:
+            return False                                  # (f812) a road stop and a dungeon keep their own rules of movement
+        if any(exits.plain(e.name) == exits.plain(dest) for e in features.here(self.store, me.location)):
+            return False                                  # (f880) a known part named exactly so comes first; a shared word is no name
+        if self.fresh_trail() and self.toward_trail(dest, text):
+            return False                                  # (f381) fresh signs that way are followed first
+        top = mapview.top_of(self.world, me.location)
+        been, heard = mapview.known(self.world, me.visited, me.location, me.heard)
+        gp, member, why = exits.way_named(self.world, top, dest, been | heard)
+        if gp is None and not why:
+            return False
+        named = self.landmark_named(f"{dest} {self.own_deeds(text)}", aimed=True)
+        if named is not None and named[1]:               # (f709) a thing kept on that road, named wholly: there, as exit_request does
+            self.go_landmark(named[0], text)
+            return True
+        if gp is None:
+            if exits.plain(dest) in exits.SECTORS and self.world.places[top].type not in SETTLEMENTS:
+                return False                              # (f880) in the wild a direction with no road explores
+            self.refuse_way(why)
+            return True
+        self.leave_by(gp, text, member)
+        return True
 
     def own_deeds(self, text: str) -> str:
         """(f654) The line less the words said to someone here ("I tell the guard the road north is clear"): the clauses said to no one,
         and the player's own part of those said to someone ("I tell Hollis goodbye and head out the north gate")."""
         from engine import addressing
+        forms = addressing.addressed(text or "", self.addressees_here()).by_forms       # (f841) asked apart: the line census follows clauses only from a call looped directly
         spoken = {a.clause: a.mine for a in addressing.addressed(text or "", self.addressees_here())}
+        if forms:
+            spoken = {}                                  # (f841) said to someone only by f841's forms: the line whole, as the leaving read it before
         return " . ".join(spoken.get(c, c) for c in addressing.clauses(text or "") if spoken.get(c, c))
 
     def goroad_click(self, text: str, back_to: str = "places") -> None:
@@ -75,10 +110,12 @@ class ExitActions:
         d = parts[1] if len(parts) > 1 else ""
         gp = next((g for g in exits.groups(self.world, self.here_top()) if g["dir"] == d), None)
         if not gp:
-            console.note("There is no road that way.")
+            console.action_result("There is no road that way.")
         else:
+            start = self.player_of(self.acting).location
             self.leave_by(gp, f"I head {d}.")
             self.halted = False
+            self.travel_action_result(start, direction=d)
         if not self.combat:
             if back_to == "map":
                 with console.scope("#map"):
@@ -104,7 +141,7 @@ class ExitActions:
                 "using only the notes below. Do NOT name any town or place, and do not say where any branch ends.\n"
                 "BRANCHES:\n{lines}").format(town=self.world.places[top].name, d=gp["dir"], lines="\n".join(lines))
 
-    def fork_walk(self, gp: dict, top: str, fork: int, text: str) -> int | None:
+    def fork_walk(self, gp: dict, top: str, fork: int, text: str, tell_fork: bool = False) -> int | None:
         """Walk the shared stretch to the fork. It rolls road events like any other trip. Returns how many happened,
         or None if one stopped the player on the road (a fight, or a big event)."""
         found = self.world.path(top, gp["members"][0]["to"])
@@ -113,6 +150,7 @@ class ExitActions:
         quiet = getattr(self, "journey_event_factor", 1.0)
         log: list[str] = []
         done = events = 0
+        since = self.minutes
         for leg in legs:
             self.advance(leg, exert=True)
             done += leg
@@ -124,36 +162,44 @@ class ExitActions:
                 continue                                    # (f541's review) nothing happens on a shut road: its barrier is met in travel_route
             a, b = route[0], route[1]
             m = max(1, self.world.travel_minutes(a, b))
+            interval = journey_clock.span(since, self.minutes)
             outcome = self.road_event(route, a, b, m, min(0.95, done / m), text, log, resume="",
-                                      stop_name=f"the road out of {self.world.places[top].name}")
+                                      stop_name=f"the road out of {self.world.places[top].name}",
+                                      **({"walked": done, "interval": interval} if interval else {}))
             if outcome:
                 events += 1
+                since = self.minutes
             if outcome in ("stopped", "fight"):
                 return None
+        if tell_fork:
+            try:
+                interval = journey_clock.span(since, self.minutes)
+                self.narrate(journey_clock.passage(self.fork_text(gp, top), interval, self.time_label), text)
+            except LLMError:
+                console.narrate(f"The road forks ahead: {', or '.join(exits.option_label(m) for m in gp['members'])}.")
         return events
 
-    def leave_by(self, gp: dict, text: str) -> None:
+    def leave_by(self, gp: dict, text: str, member: dict | None = None) -> None:     # (f880) member: the road a move named, taken at a fork
         top = self.here_top()
         members = gp["members"]
         if len(members) == 1:
             self.travel_route(members[0]["to"], text)
             return
         fork = gp["fork_minutes"]
+        if shared_road.active(self):
+            fork = shared_road.fork_distance(self, top, gp)
         self.end_conversation()
-        events = self.fork_walk(gp, top, fork, text)
+        events = self.fork_walk(gp, top, fork, text, tell_fork=True) if fork else 0
         if events is None:
             return                                    # something on the road stopped the walk before the fork
-        try:
-            self.narrate(self.fork_text(gp, top), text)
-        except LLMError:
-            console.narrate(f"The road forks ahead: {', or '.join(exits.option_label(m) for m in members)}.")
-        chosen = exits.pick(gp, text)                 # (f395) the road the line already named: a night took the left fork after
+        chosen = member or exits.pick(gp, text)       # (f395) the road the line already named: a night took the left fork after
         if chosen:                                    # the player named the Cairn Road, because only the answers to the question were read
             console.note(f"You take {exits.option_label(chosen)}.")
             self.travel_route(chosen["to"], text, already=fork, events=events)
             return
         self.ask_next("fork", "The road forks: " + "; ".join(exits.option_label(m) for m in members) + ". Which way?",
-                      top=top, dir=gp["dir"], text=text, events=events, tries=0)   # (f460) the walk out is walked; the next line answers
+                      top=top, dir=gp["dir"], text=text, events=events, tries=0,
+                      **({"walked": fork} if shared_road.active(self) else {}))
 
     def on_answer_fork(self, asked: dict, text: str):
         """(f460) The answer at a fork: a road named or pointed at is taken (the walk out already made: already=fork), 'back' turns back
@@ -163,7 +209,7 @@ class ExitActions:
         gp = next((g for g in exits.groups(self.world, d["top"]) if g["dir"] == d["dir"]), None)
         if gp is None or len(gp["members"]) < 2:
             return None
-        members, fork = gp["members"], gp["fork_minutes"]
+        members, fork = gp["members"], d.get("walked", gp["fork_minutes"])
         if exits.wants_back(text):
             self.advance(fork, exert=True)
             console.note("You turn back and walk the way you came.")

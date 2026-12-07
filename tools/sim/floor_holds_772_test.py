@@ -800,7 +800,7 @@ ST = yaml.safe_load(open("data/rules/stages.yaml", encoding="utf-8"))
 CB = yaml.safe_load(open("data/rules/combat.yaml", encoding="utf-8"))
 TABLE = ST.get("floors") or {}
 PATHS = ST["damage"]
-OWNER = ["duel_floor", "lifeline", "tether", "boss_last_stand", "breath", "mentor_floor", "deathless", "deathward", "yields_floor"]
+OWNER = ["duel_floor", "lifeline", "tether", "boss_last_stand", "breath", "mentor_floor", "deathless", "deathward", "yields_floor", "hunters_mercy"]
 check("stages.yaml declares the floors once, in a table beside the paths, in the order a path meets them", list(TABLE) == OWNER, list(TABLE))
 check("...the rebound is a path of its own, the force turned back: its floors, its health, the fall", "rebound" in PATHS
       and "rebound" not in PATHS.get("rebound", []), PATHS.get("rebound"))

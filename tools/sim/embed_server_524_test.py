@@ -154,7 +154,7 @@ try:
         # a validator embedding while a chat is in flight
         out = {}
         th = threading.Thread(target=lambda: out.setdefault("r", backend.chat(
-            [{"role": "user", "content": "slow chat"}], Read, sampling.resolve("stranger_read", 0.1).at(0), 40)))
+            [{"role": "user", "content": "slow chat"}], Read, sampling.resolve("canon_check", 0.1).at(0), 40)))
         th.start()
         time.sleep(0.3)
         t0 = time.monotonic()
@@ -201,7 +201,7 @@ try:
         check("the next death turns embeddings off for the session", v is None and embed.failed() and rt.facts()["embedder"] is False)
         check("said once in crash.log", crash.count("embeddings are off for this session") == 1, crash[-400:])
         check("the chat server goes on", json.loads(backend.chat([{"role": "user", "content": "u"}], Read,
-                                                                 sampling.resolve("stranger_read", 0.1).at(0), 40).text)["x"] == "y")
+                                                                 sampling.resolve("canon_check", 0.1).at(0), 40).text)["x"] == "y")
     finally:
         undo()
         embed.reset()

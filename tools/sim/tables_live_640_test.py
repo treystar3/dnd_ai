@@ -1,8 +1,8 @@
 """(f640) The one migration: the world's lists and the player's record are kept in their tables (docs/design/20_phase3_plan.md).
 Until here a save was version 16: the world one row, the player another. Held here:
-- a new save is version 17, has the five tables, and its store reads and writes them: no row of the player is left in the small
+- a new save is at the current version (17, or a later step), has the five tables, and its store reads and writes them: no row of the player is left in the small
   table, and the world's row holds a marker where each list stood;
-- each save kept at version 16 opens at 17 with one backup taken, and the state it holds, read as version 16 held it
+- each save kept at version 16 opens at the current version with one backup taken, and the state it holds, read as version 16 held it
   (statehash.view), is the state it held before, table for table; its tables and indexes are a new save's;
 - a save with rows of an older shape (news with no certainty, a matter with no place, a deed with no number) keeps each as written;
 - a save with no world loads none; a save with no player has none;
@@ -82,11 +82,12 @@ def tables(store) -> set:
 
 
 # ---- a new save
-check("the save's version is 17, and the step before it is 16", migrations.CURRENT == 17 and migrations.MIGRATIONS[-2][0] == 16, migrations.CURRENT)
+check("the tables' step is 17 and the step before it is 16; the current version is that step or a later one",
+      migrations.TABLED == 17 and [v for v, _, _ in migrations.MIGRATIONS][15:17] == [16, 17] and migrations.CURRENT >= 17, migrations.CURRENT)
 folder("tables_640_new")
 new = simlib.campaign("tables_640_new", seed=3, location="trading_square")
 store = new.store
-check("a new save is version 17 with the five tables, and its store reads and writes them", store.version == 17 and FIVE <= tables(store)
+check("a new save is at the current version with the five tables, and its store reads and writes them", store.version == migrations.CURRENT and FIVE <= tables(store)
       and type(store._world) is worldtables.TableWorld and type(store._players) is playerstable.TablePlayers,
       (store.version, sorted(tables(store)), type(store._world).__name__, type(store._players).__name__))
 st = store.load_world_state()
@@ -140,7 +141,7 @@ for kept in sorted(p.name for p in KEPT.glob("*.db")):
     s = CampaignStore.open_or_create(f"tables_640_{stem}")
     backs = [b.name for b in (path.parent / "backups").glob("*.db")]
     after = statehash.view(statehash.dump(s), 16)
-    check(f"{kept}: opens at 17 with one backup of it at 16, its store on the tables", s.version == 17 and len(backs) == 1 and "v16" in backs[0]
+    check(f"{kept}: opens at the current version with one backup of it at 16, its store on the tables", s.version == migrations.CURRENT and len(backs) == 1 and "v16" in backs[0]
           and type(s._world) is worldtables.TableWorld and type(s._players) is playerstable.TablePlayers, (s.version, backs))
     check(f"{kept}: read as version 16 held it, its state is what it was, table for table", all(after[t] == before[t] for t in OLD),
           statehash.diff({t: before[t] for t in OLD}, after)[:3])
@@ -154,7 +155,7 @@ for kept in sorted(p.name for p in KEPT.glob("*.db")):
           listed["ready"] and {k: v for k, v in listed.items() if k != "played"} == {k: v for k, v in again.items() if k != "played"}
           and listed["character"], (listed, again))
     s = CampaignStore.open_or_create(f"tables_640_{stem}")
-    check(f"{kept}: opened again, nothing more is done to it", s.version == 17 and len(list((path.parent / "backups").glob("*.db"))) == 1
+    check(f"{kept}: opened again, nothing more is done to it", s.version == migrations.CURRENT and len(list((path.parent / "backups").glob("*.db"))) == 1
           and statehash.view(statehash.dump(s), 16) == after)
     s.close()
 
@@ -184,7 +185,7 @@ db = sqlite3.connect(path)
 db.execute("DELETE FROM kv WHERE key IN ('player', 'world_state')")
 db.commit(); db.close()
 s = CampaignStore.open_or_create("tables_640_bare")
-check("a save with no world and no player opens at 17 with neither, and the tables empty", s.version == 17 and s.load_world_state() == {}
+check("a save with no world and no player opens at the current version with neither, and the tables empty", s.version == migrations.CURRENT and s.load_world_state() == {}
       and not s.player_exists() and s._kv_text("world_state") is None
       and all(s._db.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0] == 0 for t in FIVE))
 s.close()
@@ -205,7 +206,7 @@ old.set_version(5)
 old.close()
 s = CampaignStore.open_or_create("tables_640_older")
 maren = s.load_npc("maren")
-check("a save from before v6 is brought to 17", s.version == 17 and type(s._world) is worldtables.TableWorld and s._kv_text("player") is None, s.version)
+check("a save from before v6 is brought to the current version", s.version == migrations.CURRENT and type(s._world) is worldtables.TableWorld and s._kv_text("player") is None, s.version)
 check("...Maren has the voice she was written with (v6, which reads the player)", maren.voice == mentor.M["npc"]["voice"], maren.voice)
 check("...she has moved on and the town was told (v7, which writes the world), the news now a row",
       bool(maren.gone) and "maren" not in s.load_place("guild_house").residents
@@ -250,7 +251,7 @@ def broke(store) -> None:
 path = copied("tables_640_partway", "stub_party.db")
 copied("tables_640_clean", "stub_party.db")
 steps, current = migrations.MIGRATIONS, migrations.CURRENT
-migrations.MIGRATIONS, migrations.CURRENT = steps + [(18, "a step that fails", broke)], 18
+migrations.MIGRATIONS, migrations.CURRENT = steps + [(current + 1, "a step that fails", broke)], current + 1
 try:
     CampaignStore.open_or_create("tables_640_partway")
     line = cause = None
@@ -262,11 +263,11 @@ db = sqlite3.connect(path)
 left = (db.execute("PRAGMA user_version").fetchone()[0], {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")})
 db.close()
 check("a step that fails after another stood is refused in the same line, the step and its error named under it", line == cmod.NOT_MIGRATED
-      and isinstance(cause, migrations.StepFailed) and cause.version == 18 and isinstance(cause.__cause__, RuntimeError) and "the step broke" in str(cause), (line, cause))
-check("...the save is left at the last step that stood: at 17 with its tables, nothing of the failed step, a copy from before the first in its backups",
-      left[0] == 17 and FIVE <= left[1] and "half_made" not in left[1] and len(list((path.parent / "backups").glob("*v16*.db"))) == 1, left)
+      and isinstance(cause, migrations.StepFailed) and cause.version == current + 1 and isinstance(cause.__cause__, RuntimeError) and "the step broke" in str(cause), (line, cause))
+check("...the save is left at the last step that stood: at the current version with its tables, nothing of the failed step, a copy from before the first in its backups",
+      left[0] == current and FIVE <= left[1] and "half_made" not in left[1] and len(list((path.parent / "backups").glob("*v16*.db"))) == 1, left)
 s, c = CampaignStore.open_or_create("tables_640_partway"), CampaignStore.open_or_create("tables_640_clean")
-check("...and it opens afterwards as the save a clean migration makes", s.version == 17 and statehash.digest(s) == statehash.digest(c),
+check("...and it opens afterwards as the save a clean migration makes", s.version == current and statehash.digest(s) == statehash.digest(c),
       statehash.diff(statehash.dump(c), statehash.dump(s))[:3])
 s.close(); c.close()
 
@@ -311,7 +312,7 @@ except SaveTooNew as e:
     line = str(e)
 finally:
     migrations.CURRENT = real
-check("a version 17 save is refused by a build that reads up to 16", bool(line) and "v17" in line and "v16" in line, line)
+check("a save at the current version is refused by a build that reads up to 16", bool(line) and f"v{real}" in line and "v16" in line, line)
 check("...and that is no fault: nothing is written to the logs for it", len(crashlog.SESSION) == logged, crashlog.SESSION[logged:])
 
 # ---- the export

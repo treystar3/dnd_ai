@@ -32,7 +32,8 @@ check("the gate prices the three goldens: no input with a speech or a fight call
       and all(held[g] == [] for g in held), held)
 base = latency._yaml(latency.BASELINE)
 over = latency.over_limit(base=base)
-over_all = latency.over_limit()
+AT_BASE = {"priced_at": base["priced_at"]}                                 # (f811) Bundle D's debt is the baseline's, at its own prices
+over_all = latency.over_limit(base=AT_BASE)
 limit = card_profile.budget_limit()
 debt = {g: [(int(i), float(s)) for i, s in (base["estimates"].get(g) or {}).items() if float(s) > limit] for g in held}
 check("every input is under the limit, apart from those the pre-D baseline already priced over it (Bundle D's own debt, named)", all(over[g] == [] for g in over)
@@ -46,7 +47,7 @@ check("a fight input the baseline priced over the limit would still fail the gat
       F in {i for i, _ in latency.over_limit(base={"estimates": {"stub_fight": {F: 99.0}}}, limit=priced[F] - 1.0)["stub_fight"]}, (F, priced[F]))
 P, *others = over_all["stub_short"]                                    # the plain inputs over the minute: the first forgiven, the rest still named
 check("...while a plain input the baseline priced over it is left to Bundle D", P[0] not in fights["stub_short"] and others
-      and latency.over_limit(base={"estimates": {"stub_short": {P[0]: 99.0}}}, limit=60.0)["stub_short"] == others, (P, others))
+      and latency.over_limit(base={**AT_BASE, "estimates": {"stub_short": {P[0]: 99.0}}}, limit=60.0)["stub_short"] == others, (P, others))
 
 # ---- the fight measures
 kept = yaml.safe_load(Path("data/measured/bundle_e_fights.yaml").read_text(encoding="utf-8"))

@@ -44,7 +44,7 @@ class Read(BaseModel):
 
 def req():
     return backend.ChatRequest(messages=[{"role": "system", "content": "s"}, {"role": "user", "content": "u"}], schema=Read,
-                               sampling=sampling.resolve("stranger_read", 0.1).at(0), max_tokens=40)
+                               sampling=sampling.resolve("canon_check", 0.1).at(0), max_tokens=40)
 
 
 def kind_of(fn):

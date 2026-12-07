@@ -1,0 +1,26 @@
+# (c200) Prototype materials and physical costs belong to the rule that spends them.
+fixture_name: dispatch folio
+fixture_slug: dispatch_folio
+work_minutes: 2
+units: {wax: 1, hair: 1}
+material_names: {wax: sealing wax, hair: horsehair}
+notes:
+  sealed: "You set a strand of hair in wax across the opening of {object}."
+  decorated: "You press the hair into a spot of wax on the outside of {object}."
+  opened: "You open {object}."
+  opened_seal: "The wax splits as you open {object}."
+  closed: "You close {object}."
+  inspect_open: "{label} is open."
+  inspect_closed: "{label} is closed."
+  none: "There is no seal across the opening."
+  intact: "The strand still lies across the opening in unbroken wax."
+  broken: "The wax across the opening has split."
+  decoration: "A strand of hair curls in the wax on the outside."
+  already_open: "{label} is already open."
+  already_closed: "{label} is already closed."
+  already_sealed: "The seal on {object} is still intact."
+  already_decorated: "The wax ornament is already on {object}."
+  needs_closing: "The opening must be closed before you can seal it."
+  missing_material: "This takes both sealing wax and a strand of horsehair from your pack."
+  changed: "Things have changed since you chose how to do that."
+  unavailable: "That is out of reach."

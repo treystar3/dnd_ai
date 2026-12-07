@@ -1,0 +1,244 @@
+# Start here
+
+**Every session reads this page first,** Claude or Codex, before any other document. It says where the work is, what
+is in force, what waits on the owner, and which documents to open for the task in hand. The detail lives in the
+documents it points to.
+
+**True as of 2026-12-03, with the rows that changed on 2026-12-04 brought up to date** (sections 2 and 3.3, and the
+rows of docs 44, 62, 62a, 71 and 72). Written by Claude at the owner's request. On this branch `CLAUDE.md` and `AGENTS.md` name it
+as the first thing to read, at the owner's word of 2026-12-03 (section 7). The working line does not have it yet.
+
+**If this page and another document disagree about what is current, stop and ask the owner.** Do not pick one.
+
+---
+
+## 1. The project in five lines
+
+- Meravia is a sandbox RPG told by a model on the player's own card (Gemma 4 12B; the least cards are an RTX 3060
+  with 12 GB and a Radeon RX 7600 XT with 16 GB; 60 seconds of model time for the longest turn).
+- The engine decides every number and every change of state. The model names, describes and speaks, and what it
+  writes is checked before the player sees it.
+- Several players in one game is a goal: everything built now must be compatible with it.
+- The rules of how to work are in `CLAUDE.md` (Claude) and `AGENTS.md` (Codex and others). The goals, the pillars and
+  the owner's dated decisions are in `GOALS.md`.
+- The owner's decisions stand until the owner changes them. They may be challenged, with evidence.
+
+## 2. Where the work is
+
+| Tree | What it is | Who builds there |
+|---|---|---|
+| `play/faults` | **The working line.** About 94,000 lines of Python outside the tools. Features up to f867 are committed. | Claude sessions, features numbered fNNN |
+| `codex/trial-62` | The working line as it was on 2026-11-27, plus Codex's sandbox (c100 to c209), plus trial 62 (c210), plus design documents 49 to 73, plus f871 (2026-12-04), which mended five failures of upkeep in its suite and brought docs 44, 62 and 62a into the branch. Its whole suite passes, 948 of 948. Pushed at the owner's word on 2026-12-04. About 38,000 lines more than the working line; some 17,800 of them can be reached only through switches that ship off. **Not approved for merging.** | Codex, features numbered cNNN; Claude sessions writing documents |
+| `main` | Stale: 126 commits behind the working line, with 8 of its own. It is not the base of anything. | Nobody |
+| The main checkout, uncommitted | Work in progress on `play/faults` (f868 among it), and design documents that are in no branch (marked M in section 5). | |
+
+**Codex branches are a sandbox** `[owner, 2026-11-30; recorded in doc 64]`: nothing on a `codex/*` branch is part of
+the game until the owner approves merging it. The engine's rewrite stands on this branch, `codex/trial-62`: the
+owner chose it on 2026-12-03 and said the choice is final (doc 72, 11.1). Whether a build may start is a separate
+question, and no build is approved (doc 72, 0.1).
+
+**This page lives on the trial branch.** A session on the working line will not find it there until it is copied
+across.
+
+## 3. What is in force now
+
+### 3.1 Standing rules, beyond CLAUDE.md and GOALS.md
+
+| Rule | Where | Since |
+|---|---|---|
+| Eight rules that keep every feature compatible with several players | Doc 45, section 2 | 2026-11-24 |
+| A typed line of several steps is done one step at a time, in order | Doc 63 (a requirement, not a build plan) | 2026-12-01 |
+| The bar a design must pass before it is built: a touch list made by search; no "nothing else reads this" without the list; every test named by the fault it catches; a freeze; then a fact check and one fresh reader | Doc 70, section 0.2 | 2026-12-03 |
+| A longer time planning is preferred to another rewrite; a past part that holds the rest back is rewritten now, and nothing is changed for the sake of change | Doc 70, section 0.1 (the owner's words) | 2026-12-03 |
+
+**None of these, nor the sandbox rule of section 2, is in `GOALS.md` yet.** Its table of the owner's decisions was
+last changed on 2026-11-28. They stand in the documents named.
+
+### 3.2 Plans in force
+
+| Plan | State | Where it is built |
+|---|---|---|
+| **Doc 42, the playable hour.** Approved 2026-11-23; its scope is frozen. | By its own table: 41 or 42 rows built and 30 planned, of 73 or 75 (two counts of it differ by two rows). | The working line |
+| **Doc 48, Maren refined.** Approved 2026-11-25. It is step 1m of doc 42. | 12 of 25 rows built, by doc 42's table. Its log is `48_build_log.md`. | The working line |
+| **Doc 76a, the deal card's step 1.** Approved 2026-12-06. | Nothing built yet; seven features in order, f875 first. | claude/sale-fixes (the trial branch plus f872 to f874) |
+| **The rewrite of the engine.** Under way `[owner, 2026-12-02]`: it is the method of holds and of freeing holds, built so far as trial 62 (c210), behind a switch that ships off. Its gate is not passed. | **No plan for it is approved.** Doc 72 is the plan and the one document a builder is handed: it holds builds B1 to B5 and stage 4 with every amendment applied. Docs 70 and 71 are its evidence, doc 67 the direction, and docs 72a, 72b, 72c and 73 the record of how its builds were checked and run. | The trial branch |
+
+**Approved and never built:** doc 39, one reader (approved 2026-11-22).
+
+**Not settled:** whether feature work on the working line pauses while the engine's handlers are moved (doc 70,
+decision 7).
+
+### 3.3 What waits on the owner
+
+| What | Where |
+|---|---|
+| The open decisions on the engine, one list, each with what a player would see either way: whether building may start (D1), the rulings each build waits on, which of the 45 Codex features that run for every player are struck, switches, and more. Nineteen are already ruled (its 11.1) | Doc 72, section 11.3 |
+| Nine, eleven and eight questions on the proposals they belong to. Most lose their subject if doc 70 is taken. | Docs 67 (section 18), 68 (section 9), 69 (section 10) |
+| Combat on the one ruling: written, not yet read by the owner | Doc 43 |
+| Play first: a draft with questions | Doc 35 (main checkout only) |
+| Phone play: "none of this will be built until later" `[owner, 2026-11-24]` | Doc 44 |
+
+## 4. What to read for which task
+
+Read this page, then `GOALS.md` (the pillars, "How it is built", "Checking a change"), then:
+
+| If the task touches | Open first | Then |
+|---|---|---|
+| What is being built on the working line | Doc 42 | Doc 48 and its build log |
+| The rewrite of the engine | Doc 72 (the plan) | Docs 70 and 71 (its evidence), doc 67 (the direction), doc 64 (how it got here) |
+| The turn, operations, saving, rollback | Doc 70 section 3.1 and survey S01 | Docs 20 and 27, both built |
+| Reading the typed line | Doc 70 section 3.7 and survey S02 | Doc 39 (approved, unbuilt), doc 63 |
+| Things, packs, coin, trade | Doc 70 section 3.3 and survey S03 | Doc 38 (one purse, built), doc 05 |
+| The page, the turn's record, the recordings | Doc 70 sections 3.4 to 3.6 and survey S06 | Docs 40 and 37 |
+| Improvised acts, rulings, what the world answers | Doc 70 section 3.8 and survey S05 | Docs 02, 14, 19 |
+| Fights, and lasting facts on a person or thing | Doc 70 section 3.9 and survey S04 | Doc 34 (built), doc 43 (a proposal) |
+| Several players | Doc 45 section 2 | Survey S07 |
+| Model calls, the budget, time on the card | Survey S10 | Doc 36 |
+| People, speech, Maren | Doc 48 | Docs 28 and 09 |
+| The narrator and pre-written lines | Docs 40 and 37 | Docs 09, 36, 24 |
+| Tests, the suite, the recordings | Doc 27 | Surveys S06 and S08; the `rebless` skill |
+| What Codex built in its sandbox, and which of it runs for every player | Doc 71 | Doc 64, docs 49 to 61 |
+| A measurement or a live run | `docs/measure/` (332 files) | `docs/play/` (blind plays) |
+
+The surveys S01 to S10 are in `docs/design/70_engine_map/`. They describe the trial branch on 2026-12-03.
+
+## 5. Every design document and its state
+
+**States.** *in force*: approved and being built, or a standing rule or requirement. *approved, unbuilt*. *part built*. *built*.
+*built, off*: built behind a switch that ships off. *superseded*: replaced, by the document named. *proposal*: not
+approved. *report*: a survey, audit, review, brief or log, with nothing in it to build. *unclear*: the documents do
+not say.
+
+**Tree.** W: on the working line and the trial branch. T: on the trial branch only. M: in the main checkout only, in
+no branch.
+
+| Doc | What it is | State | Note | Tree |
+|---|---|---|---|---|
+| 01 | Review of the situation, quest, arc and event modules | report | Its recommendations went into doc 14 | W |
+| 02 | One ruling for improvised acts everywhere | part built | Built outside fights (doc 14); not in fights | W |
+| 03 | Two bugs with repro tests | built | f559, f569 | W |
+| 04 | Performance patch | built | f558 | W |
+| 05 | World objects: parts of places, things as entities | part built | Steps 1, 2 and 6 built; 3, 4, 5 and 7 not | W |
+| 06 | Time when players split up | superseded | In part, by doc 17; doc 45 reopens it | W |
+| 07 | How other games handled shared time | report | | W |
+| 08 | Multiplayer implementation plan | superseded | In part, by docs 17 and 45; its first milestone is built | W |
+| 09 | Prose and dialogue: recommendations A, B, C | part built | A measured, with mixed results; parts of B built under docs 28, 36 and 40; C open | W |
+| 09a | Exemplar pools for the narrator | built | f583 | W |
+| 10 | Testing the way people play | unclear | In the order agreed 2026-11-10 (ROADMAP); no build found | W |
+| 11 | A "send a report" button | unclear | In the order agreed 2026-11-10 (ROADMAP); no build found | W |
+| 12 | Survey for the foundations work | report | | W |
+| 13 | Foundations design | built | f578 to f581 under its own numbers; the rest as f589, f590 and doc 20's f628 to f641 | W |
+| 14 | Phase 2 plan: improvised acts outside fights | built | f589 to f603. Its "nothing built" line is stale | W |
+| 15 | Survey for phase 2 | report | | W |
+| 16 | How a situation's end is read | built | f598 | W |
+| 17 | Multiplayer survey and plan | superseded | In part, by doc 45; its first milestone is built | W |
+| 18 | Class fixes plan | built | f615 to f622; its part D became doc 19 | W |
+| 19 | Feats of the body | part built | f623 to f627 are built and called by nothing: "leave it for now" `[owner, 2026-11-14]` | W |
+| 20 | Phase 3 plan: turn context, actor context, world tables | built | f628 to f641 | W |
+| 21 | Play faults plan | part built | Groups A to D and F built; E moved to doc 40; G and H waiting | W |
+| 22 | People met on the road | built | f710 | W |
+| 23 | What the world does after a walk | built | f711 | W |
+| 24, 24b, 24c | Every pre-written line in a human author's voice | built | f712 | W |
+| 25 | Companion speech, a partial turn's line, a camp | built | f713 to f716 | W |
+| 26 | Review of the approach; ten infrastructure changes | report | Changes 1 to 5 became doc 27; no plan was found for 6 to 10 | W |
+| 27 | Infrastructure plan | built | f717 to f722. Its "nothing below is built" line is stale | W |
+| 28 | Phase 4 plan: speech, then combat | part built | f723 to f729 built; A6 closed as failed; its combat part replaced by doc 43 | W |
+| 29 | One reader plan | superseded | By doc 39 (doc 41 says to mark it so). Kept out of git by an ignore rule | M |
+| 30 | Engaging talk | report | "A thinking paper"; it builds nothing. Kept out of git by an ignore rule | M |
+| 31 | No with yes | proposal | "Nothing is built until the owner approves." Kept out of git by an ignore rule | M |
+| 32 | Code audit: 584 findings | report | | W |
+| 33 | Audit fix plan: 341 features in 22 phases | part built | Phases 1, 2, 3 and 6 built. The rest is not approved and rests on plans since replaced | W |
+| 34 | One fall step for deaths in a fight | built | f768 to f774 | W |
+| 35 | Play first: putting fun into how the game is built | superseded | By doc 42, which says it replaces it. A draft of 2026-11-21, never approved | M |
+| 36 | Narration as plain text | part built | One of three features; its switch ships off | W |
+| 37 | Prose the engine backs | part built | Three of six features; f798 was never built | W |
+| 38 | One purse: every coin through one function | built | f802 to f806 | W |
+| 39 | One reader of the typed line | approved, unbuilt | Approved 2026-11-22 | W |
+| 40 | What the turn did: one record for the narrator | part built | Step 0 built (f806); steps 1 to 6 not recorded as built | W |
+| 41 | Audit of the plans against each other | report | "Plans are being written faster than they are closed" | W |
+| 42 | The playable hour | **in force** | Approved 2026-11-23; scope frozen | W |
+| 42 gate | Report on doc 42's phase 1 gate | report | Written 2026-11-24 | M |
+| 43 | Combat on the one ruling | proposal | Not yet read by the owner | W |
+| 44 | Phone play from a paired browser | proposal | Planning only; "until later" | T |
+| 44a | Handing a character between PC and phone | part built | Says "built through c140" | T |
+| 45 | Multiplayer revised | **in force** | Its eight rules bind every feature; its staged work is unbuilt | W |
+| 46 | What six blind plays found | report | The rows the owner approved are doc 42's H rows | W |
+| 47 | Brief for the Maren design | report | Doc 48 followed it | W |
+| 48 | Maren refined | **in force** | Approved 2026-11-25 | W |
+| 48 log | Build log of doc 48 | report | Kept by the session that builds it | W |
+| 49 | 200 starting gifts as twelve shared rules | part built | Tests exist for 5 of 12 groups | T |
+| 50 | The narrator answers the player's question | built, off | c125 | T |
+| 51 | From a player's intent to a playable scene | part built | Its first steps only (c125); off | T |
+| 52 | From a resolved action to the page | proposal | Its feature c127 was not found | T |
+| 53 | A narrator for the whole game | proposal | | T |
+| 54 | Game master build plan (agreements) | proposal | A review of it is `54_game_master_build_review.md` | T |
+| 55 | Open-ended actions | proposal | "Not built as designed" (doc 64) | T |
+| 56 | Persistent physical results | proposal | "Not built as designed" (doc 64) | T |
+| 57 | The dungeon master | part built | c155 to c164, most behind switches that ship off | T |
+| 58 | One game master plan | part built | Its first increment only, c165 to c169 | T |
+| 59 | Deeds and earned rewards | part built | c175 to c193 in part | T |
+| 60 | Shared consequences in play | part built | c198 and c199 have tests; off; doc 64 calls the build status unconfirmed. A review of it is `60_shared_consequences_review.md` | T |
+| 61 | Action contract build plan | part built | c208, c209, off. Failed live, 0 of 109 (doc 64); the document was not updated | T |
+| 62, 62a | Conditions and triggers: a bounded trial, and its brief for Codex | proposal | Revised 2026-12-01. Trial 62 (c210) was built from it | T |
+| 63 | Lines of several actions | **in force** | A requirement; nothing is built from it | T |
+| 64 | Handoff: where the rewrite stands | report | 2026-12-02 | T |
+| 65 | Research on infrastructure for holds | report | Its recommendation moved into doc 67 | T |
+| 66 | Things taken and made | proposal | | T |
+| 66a | Build plan for a kept bit of the place | superseded | By doc 68, itself a proposal | T |
+| 67 | The engine proposal | proposal | The direction; doc 70 says where it must change | T |
+| 68 | Step 1: things held one way | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
+| 69 | Step 2: the result first | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
+| 70 | The engine we have against the engine we want | proposal | The map of what exists; its plan is carried into doc 72 | T |
+| 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree. The owner chose the trial branch on 2026-12-03, on condition of a run of its whole suite on a scratch copy. That run passed 941 of 948 test files, with each of the seven failures explained (`72_engine_plan/SUITE.md`), and the owner then said the tree is final. Five of those failures stood on the branch itself; f871 mended them on 2026-12-04, and the whole suite then passed on the branch, 948 of 948. Which of its 45 features are struck is still open. Its questions are gathered in doc 72 | T |
+| 72 | The engine plan: seven commitments, each tied to the code it grows from | proposal | **The one document a builder is handed.** Third draft, 2026-12-03, with the owner's rulings of 2026-12-04 (its 8.15) and the corrections of a blind evaluation, a review and a review handoff of that day. It holds builds B1 to B5 with every amendment applied (its section 4), the fences and the tool (5), stage 0 (6), the order of work (7), stage 4a as run in a scratch copy (8), the interface to stage 4b (9), and one list of what waits on the owner, each with what a player would see either way (11.3). Its section 0 says where to start and what is ready. Nineteen decisions of the owner's are recorded in its 11.1. Not approved | T |
+| 72a | Build B1: one way to reduce a word, one list, one resolver | proposal | The first build of doc 72, cut out and frozen. Checked to the owner's bar on 2026-12-03: four fact checks, then a fresh reader with no must-fix. Eighteen numbered amendments stand in its `CHECKS.md`; the owner confirmed one of them on 2026-12-03 (A21: a reference carries its owner and its place). Its pseudocode was run in a scratch copy the same day, and each block ran as written on the cases played (doc 72b's `RUN.md`). Not approved: it waits on the owner. Its facts are a script's output. **Evidence now:** doc 72, section 4.2, holds B1 with the amendments applied, and governs | T |
+| 72b | Builds B2 to B5, amended: what passes between them | proposal | The amendment a builder review of 2026-12-03 asked for. It replaces doc 72's sections 3.3 to 3.6. Checked to the owner's bar on 2026-12-03: for each of the four builds a fact check with no false statement, then a blind reader with no must-fix. Every verdict was "buildable with small fixes"; fifty-two numbered amendments stand in its `CHECKS.md`, twelve of them from a second builder review that found eight faults the checks had passed. Its pseudocode was then run in a scratch copy against the game's real functions (`RUN.md` in its folder): each block the scripts played ran as written, two differences in `drop` were found that it had not named, and twenty-four of the project's own tests that it makes claims about were run on the scratch build, where the claims held but for one sentence. Frozen. Not approved: it waits on the owner. **Evidence now:** doc 72, sections 4.3 to 4.6, hold B2 to B5 with the amendments applied, and govern | T |
+| 72c | The build sheet for B1 to B5 | proposal | One current hand-off for a builder, asked for by the second builder review: the records and functions as they stand with every amendment in, what each pair of stores promises, what each build must do, the owner's decisions made and open, and three turns written out. It adds no decision. **Replaced** by doc 72, section 4 | T |
+| 73 | Stage 4: the first unfamiliar action. A staff through the doors' handles | proposal | **Replaced** by doc 72, sections 8 and 9, which govern; three of this draft's rules are superseded there (its rule for reach, its two forms made one, and every shut part stopping the way behind it). Its folder's `RUN.md`, `RUN_CODE.md` and `SUITE.md` are doc 72's evidence and are current. What follows describes the draft. A third draft of 2026-12-03 for the case the owner gave that day. It is the first of two milestones: the engine's half with a correct ruling supplied (4a). The ordinary player's milestone (4b) needs a check of intent that is not designed, and the owner holds the new placing back from live play until then. Doors have two sides. Its design was typed into a scratch copy and played before it was written: a walk-through with two characters, one doorway with a second entrance, and nineteen edge cases (`RUN.md`, with the code in `RUN_CODE.md`). The project's suite was run on that copy: 924 of 948 pass, against 930 on the earlier builds alone; the six that differ are traced (`SUITE.md`). Decisions in it are the owner's. Not read by a fresh reader, not frozen, not approved | T |
+| 75 | Shop clicks: a Sell click sells its own row, and a stale Sell or Buy click is refused | built | Approved 2026-12-06, from Codex's investigation c247: f872, f873, f874 | T |
+| 76 | The deal card: a typed trade settles on a card in the shop pane | approved, unbuilt | The direction and its section 9 decided by the owner on 2026-12-06; built step by step, each step planned first. Step 1 is doc 76a | T |
+| 76a | The deal card, step 1: f875 to f879, f900 and f901 | in force | Approved 2026-12-06 after three plan reviews and four fact checks; being built in order on claude/sale-fixes | T |
+| README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
+| ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
+| meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
+
+What each row rests on (the line quoted from the document, what later documents say, the commits found) is in
+`docs/design/00_start_here/D1.md`, `D2.md` and `D3.md`. The page was then checked once against the documents
+themselves, about 130 claims: 4 were wrong and 22 close, and all are corrected here (`FC_front.md`, same folder).
+
+## 6. What not to trust
+
+- **`ROADMAP.md` and `README.md` in this folder.** Both are stale.
+- **A document's opening line that says nothing is built.** Docs 14, 27 and 33 each open with one, and all three are
+  built in whole or in part.
+- **Line numbers in any document, and any count older than a week.** Search again.
+- **Docs 68 and 69.** They lean on code the working line does not have (doc 70, section 1.2).
+- **The unbuilt phases of doc 33.** They rest on plans that were replaced (doc 41).
+- **A "built" in a Codex document** without its switch. Most of that work ships off; check the switch.
+- **This page, where the test of section 7 does not exist.** Until it does, only the rule in `CLAUDE.md` keeps it
+  true, and a rule can be forgotten.
+
+## 7. How this page is kept true
+
+A front page that nobody must keep true goes stale. The two before this one did. Three things hold it. Two are in
+force on this branch, at the owner's word of 2026-12-03 ("Yes, add them"). One is still owed.
+
+1. **The same commit** `[in force on this branch]`. A commit that changes the state of a plan (approved, built, part
+   built, superseded, dropped) changes its row in section 5, and section 3 if it is in force. `CLAUDE.md` says so
+   under "How to work".
+2. **A test that fails** `[owed]`. One small test in `tools/sim` that fails when a file `docs/design/NN_*.md` has no
+   row in section 5 (its number, the part before the first underscore, must appear in the first column), or when a
+   row's state is not one of the nine words. It reads file names and this page only. It is not written: the session
+   that wrote this page changed no code. Both checks were run by hand on 2026-12-03 and passed.
+3. **The entry files name it** `[in force on this branch]`. These three lines were added as written here:
+   - In `CLAUDE.md`, before "Read GOALS.md before building": "**Read `docs/design/00_start_here.md` first**: where the
+     work is, which plan is in force, what waits on the owner, and what to read for the task."
+   - In `CLAUDE.md`, under "How to work": "A commit that changes the state of a plan changes its row in
+     `docs/design/00_start_here.md` in the same commit."
+   - In `AGENTS.md`, in its second paragraph: "Read `docs/design/00_start_here.md` before CLAUDE.md."
+
+**Where this does not reach yet.** `CLAUDE.md` and `AGENTS.md` on the working line and on Codex's other branches are
+unchanged. A session started there is not told to read this page, and will not find it.
+
+**What it cannot do.** It tells a session what is current. It does not tell a session what the code does. For that the
+bar in section 3.1 asks for a search each time.

@@ -195,9 +195,9 @@ def census(rec: dict) -> list[str]:
     failed_at = {c["input"] for c in calls if c.get("title") == "CombatIntent" and c.get("error")}
     if not any(i + 1 < len(texts) and texts[i] == texts[i + 1] and mains[i]["i"] in failed_at for i in range(len(texts) - 1)):
         missing.append("the line said again after the failure")
-    if not any(t.startswith("I creep up on") for t in texts):
+    if not any(isinstance(t, str) and t.startswith("I creep up on") for t in texts):
         missing.append("the sneaking start")
-    if not any(t.startswith("#useitem") for t in texts):
+    if not any(isinstance(t, str) and t.startswith("#useitem") for t in texts):
         missing.append("the draught drunk mid-fight")
     shown = "\n".join(l for t in rec["turns"] for l in t.get("shown_text") or [])
     for mark, what in (("Victory.", "the victory"), ("LEVEL UP!", "the level gained"), ("You got away.", "the fight run from")):

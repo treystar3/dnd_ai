@@ -4,12 +4,13 @@ same ambush in the same place at the same time stands on the same ground, in pla
 from __future__ import annotations
 
 import random
+from collections import deque
 from pathlib import Path
 
 import yaml
 from core import yamlio
 
-from engine.battlefield import BattleEdge, Battlefield, BattleZone
+from engine.battlefield import PANE_WORDS, TERRAIN_TAGS, BattleEdge, Battlefield, BattleZone
 
 ROOT = Path(__file__).resolve().parent.parent
 B = yamlio.safe_load((ROOT / "data" / "rules" / "battlefields.yaml").read_text(encoding="utf-8"))
@@ -23,7 +24,7 @@ TYPE_FAMILY = {"forest": "forest", "hills": "hills", "mountains": "mountains", "
 
 UNDER = {"dungeon": "underground"}      # (f665) the place types under the ground, and the family their fights take
 FURTHER = " further on"     # (f571) a repeated zone beyond is this one further on; battlefield.ground_words reads its own name back
-FAMILIES = tuple(k for k in B if k not in ("sides", "side_link", "big", "tag_words", "hazards"))
+FAMILIES = tuple(k for k in B if k not in ("sides", "side_link", "big", "tag_words", "hazards") + PANE_WORDS)   # (f815) no ground
 
 
 def family_of(place, world=None) -> str:
@@ -105,14 +106,70 @@ def duel_ground(place_name: str = "") -> Battlefield:
     return Battlefield(zones={"z1": z}, start="z1")
 
 
-def for_scene(ws, duel: bool = False, big: str = "") -> Battlefield:
-    """The battlefield for a fight starting now, where the player stands. A big fight (camp, lair, or wild) gets a larger field."""
+def for_opening(ws, duel: bool = False, big: str = "", allies=()) -> tuple[Battlefield, dict[str, str]]:
+    """The ground at the actor's spot and the starting zones of allies posted at other known parts."""
     if duel:
-        return duel_ground(ws.place.name)
+        return duel_ground(ws.place.name), {}
     rng = random.Random(f"{ws.store.meta.seed}:{ws.minutes}:{ws.place.id}:field")
-    if big:
-        return build_big(family_of(ws.place, ws.world), big, rng)
-    return build(family_of(ws.place, ws.world), rng)
+    family = family_of(ws.place, ws.world)
+    field = build_big(family, big, rng) if big else build(family, rng)
+    from engine import features, objects
+    me = ws.player_of(ws.acting)
+    at = features.spot_of(ws)
+    orders = me.field.get("posts") or {}
+    posts = {f.id: orders[f.id] for f in allies if f.id in orders}
+    if at is None and not posts:
+        return field, {}
+    things = objects.here(ws.store, me.location, ws.minutes)
+
+    def terrain(part):
+        tags = set(TERRAIN_TAGS).intersection(part.data.get("tags") or ())
+        if any(features.F["becomes"][s].get("shuts") for s in features.now_of(part, ws.minutes)):
+            tags.add("narrow")    # (c105) a closed approach limits how many can press the same defender.
+        if any(o.state == "here" and o.data.get("part") == part.ref and "cover" in o.data.get("tags", ()) for o in things):
+            tags.add("cover")
+        return [tag for tag in TERRAIN_TAGS if tag in tags and (tag != "open" or len(tags) == 1)]
+
+    home = field.player_start or field.start
+    if at is not None:
+        tags = terrain(at)
+        if tags or posts:
+            field.zones[home] = BattleZone(id=home, name=at.name, tags=tags or ["open"])
+    sites = {at.ref: home} if at is not None else {}
+    placed = {}
+    if not posts:
+        return field, placed
+    known = {part.ref: part for part in features.offered(ws, me.location)}
+    # (c105) Keep the real route to a post when the place records one.
+    previous = {at.ref: ""} if at and at.ref in known else {}
+    frontier = deque(previous)
+    while frontier:
+        ref = frontier.popleft()
+        for link in known[ref].data.get("links", ()):
+            if link in known and link not in previous:
+                previous[link] = ref
+                frontier.append(link)
+    for fid, ref in posts.items():
+        if ref not in known:
+            continue
+        route, step = [], ref
+        while step and step not in sites:
+            route.append(step)
+            step = previous.get(step)
+        origin = sites.get(step, home)
+        for part_ref in reversed(route):
+            part = known[part_ref]
+            zid = f"z{len(field.zones) + 1}"
+            field.zones[zid] = BattleZone(id=zid, name=part.name, tags=terrain(part) or ["open"])
+            field.edges.append(BattleEdge(a=origin, b=zid))
+            sites[part_ref] = origin = zid
+        placed[fid] = sites[ref]
+    return field, placed
+
+
+def for_scene(ws, duel: bool = False, big: str = "") -> Battlefield:
+    """The battlefield for a fight starting where the acting character stands."""
+    return for_opening(ws, duel, big)[0]
 
 
 def big_kind(enemies: list, reserves: list, asked: str = "") -> str:

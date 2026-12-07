@@ -1,7 +1,7 @@
 """The intercepts: what reads a typed line before the model does, declared in one ordered table.
 
 A few things claim a line before the interpreter sees it: the mentor stepping in on a newcomer's first move, the answer to a companion's
-errand, a word about your own trial, a party order, a camp approached, a line said to Maren or to a hire, the hunt setting out, a way out
+errand, a word about your own trial, a party order, a camp approached, a line said to Maren or to a hire, a way out
 of town. They used to be wired by hand in handle(), in an order nobody could see. Now each mixin declares the intercepts it owns
 (its INTERCEPTS tuple), the scene gathers them in order, handle() tries them one after another, and the first that takes the line ends
 the turn under its name: the turn log says which (engine/turnlog.py), --debug prints it, and data_check refuses to start a game whose
@@ -22,6 +22,7 @@ class Intercept:
     method: str                # the scene method: fn(text) -> bool, True when the line was taken and acted on
     note: str = ""             # what it takes, for anyone reading the table
     after: str = ""            # a scene method to run once it took the line
+    kw: tuple = ()             # (f841) keyword arguments the method is called with, as (name, value) pairs: ("forms", True)
 
 
 def gather(scene_class) -> tuple[Intercept, ...]:
@@ -51,4 +52,5 @@ def problems(scene_class) -> list[str]:
 
 
 def describe(scene_class) -> list[str]:
-    return [f"{i.order:>4}  {i.name:<18} {i.method}{(' -> ' + i.after) if i.after else ''}  {i.note}" for i in gather(scene_class)]
+    return [f"{i.order:>4}  {i.name:<18} {i.method}{''.join(f' {k}={v}' for k, v in i.kw)}{(' -> ' + i.after) if i.after else ''}  {i.note}"
+            for i in gather(scene_class)]

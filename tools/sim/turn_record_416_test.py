@@ -60,8 +60,8 @@ def turn(text, plan):
 
 # ---- a refused step is told as not done, before the player's words, and logged
 n0 = sum(1 for r in refusals.SESSION if r["kind"] == "refused")
-req = turn("I sit on a bench and sharpen my blade with my whetstone",
-           [A(kind="other", summary="sit on a bench and sharpen the blade"), A(kind="use", item="whetstone", summary="use the whetstone")])
+req = turn("I look around and try to sharpen my blade with my whetstone",
+           [A(kind="look", summary="look around"), A(kind="use", item="whetstone", summary="use the whetstone")])
 check("the player reads why the whetstone cannot be used", "You have nothing like that you can use." in NOTES, NOTES)
 check("...and the passage is told it did not happen", "NOT DONE, never show it done: use the whetstone" in req, req[-700:])
 did, ev, words = req.find("WHAT THE GAME DID THIS TURN"), req.find("GAME EVENT:"), req.find("PLAYER'S WORDS")
@@ -73,6 +73,12 @@ check("...and the refusal is in the log, with the line and the reason", len(logg
       and "nothing like that" in logged[-1]["why"], logged[-1:])
 rows = [json.loads(l) for l in pathlib.Path(LOG).read_text().splitlines()] if pathlib.Path(LOG).exists() else []
 check("...written to logs/refusals.jsonl", any(r["kind"] == "refused" and "whetstone" in r["text"] for r in rows), rows[-1:])
+
+# (c201) A model can fold the missing tool into an improvised step as well as reporting its use.
+req = turn("I sit on a bench and sharpen my blade with my whetstone",
+           [A(kind="other", summary="sit on a bench and sharpen the blade"), A(kind="use", item="whetstone", summary="use the whetstone")])
+check("the improvised step cannot narrate sharpening with the absent tool",
+      not req and "You have nothing like that you can use." in NOTES, (req, NOTES))
 
 # ---- the rest of the line goes on unless it rests on the refused step
 m0 = ws.minutes

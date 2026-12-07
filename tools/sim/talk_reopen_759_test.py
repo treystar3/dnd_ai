@@ -215,7 +215,7 @@ ws = reopen(g)
 store = g.store
 check("someone who came looking is still here after the open", any(n.id == caller.id for n in ws.present), [n.id for n in ws.present])
 check("...and the talk with them, where no resident is about, is as it was", talk_kept(ws, caller.id, lines), (ws.partner and ws.partner.id, len(ws.convo)))
-play(ws, "I wait a while.", [{"kind": "wait", "wait_minutes": 150}])
+play(ws, "I wait two and a half hours.", [{"kind": "wait", "wait_minutes": 150}])   # (f844) a length the line states
 check("...and they leave at their hour, and the talk with them ends",
       not any(n.id == caller.id for n in ws.present) and ws.partner is None, ([n.id for n in ws.present], ws.partner and ws.partner.id))
 check("...and the save holds no one come looking once they have gone", not store._kv("visitors"), store._kv("visitors"))

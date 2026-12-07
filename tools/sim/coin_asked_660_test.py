@@ -4,7 +4,8 @@ docs/play/2026-11-15_play_findings.md 6.2 and 6.3). Asking the chandler what he 
 Held here: a haggle whose line only asks (a question, no word of buying) is a word with the seller, and nothing is bought; a haggle
 that says it buys still buys at the price it won. Coin handed to someone who takes coin for a deed with a price (the clerk, the guild's
 joining fee) pays for that deed when it meets the price or the words name it, and is refused, kept in the purse, when it falls short
-or names nothing that person sells; words of a gift or a bribe are still a gift or a bribe; once the deed is done, coin is a gift again.
+or names nothing that person sells; words of a gift or a bribe are still a gift or a bribe; once the deed is done, coin is a gift again
+when the line says so, and (f845) asked what it is for when it does not.
 Run: python tools/sim/coin_asked_660_test.py"""
 import shutil
 import sys
@@ -81,11 +82,19 @@ NOTES.clear()
 paid = pay("I slide two silver across to the clerk", "two silver")
 check("coin that meets nothing the clerk takes coin for is refused and kept, and the player told what it would pay for",
       paid == 0 and NOTES and "3 silver" in " ".join(NOTES).replace("three silver", "3 silver"), (paid, NOTES))
-paid = pay("Two silver for your trouble, keep it", "two silver")
+paid = pay("Two silver as thanks for your trouble", "two silver")   # (f845) a form of the gift list (inventory.yaml gift_words)
 check("words of a gift are a gift", paid == 200 and ws.player.guild_rank == "", paid)
+paid = pay("Two silver for your trouble, keep it", "two silver")
+check("(f845) 'Two silver for your trouble, keep it', the old gift line, is now asked what it is for: nothing moved, no fee taken",
+      paid == 0 and (ws.store.load_question() or {}).get("kind") == "coin_for" and ws.player.guild_rank == "", (paid, ws.store.load_question()))
+ws.store.clear_question()
 ws.player.guild_rank = "F"
 paid = pay("I hand the clerk three silver")
-check("once a member, there is no fee: coin to the clerk is a gift as before", paid == 300, paid)
+check("once a member, there is no fee: coin to the clerk for nothing is asked what it is for (f845), nothing moved",
+      paid == 0 and (ws.store.load_question() or {}).get("kind") == "coin_for", (paid, ws.store.load_question()))
+ws.store.clear_question()
+paid = pay("I hand the clerk three silver as a tip for the help")
+check("...and a gift at once when the line calls it one, as before", paid == 300, paid)
 shutil.rmtree("saves/coin_asked_660_test", ignore_errors=True)
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

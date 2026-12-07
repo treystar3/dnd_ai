@@ -187,7 +187,7 @@ three kept recordings (250 calls) and a play of the world script was read for th
 
 | What | Choke point | Since |
 |---|---|---|
-| The story on screen (narration, speech) | ui/console.py guard_outputs: say, narrate, npc_says, dialogue | f396, f403 |
+| The story on screen (narration, speech) | ui/console.py _door: every output and every name of the seam that carries words (f848; before it guard_outputs: say, narrate, npc_says, dialogue) | f396, f403, f848 |
 | Everything a model writes | llm/gateway.py undash_answer | f396, f403 |
 | What the narrator is told happened (GAME EVENT) | scenes/world.py _narrate_now, narrate_with, opening_telling | f413 |
 | A fight's story (61 `tell` sites, engine/bosses.py:81 and the three in engine/damage.py among them) | engine/combat.py tell | f413 |

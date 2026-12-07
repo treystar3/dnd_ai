@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "contract": "OutcomeReading",
+  "cases": [
+    {
+      "id": "lamp-service",
+      "family": "lamp maintenance",
+      "split": "train",
+      "authored_by": "Codex",
+      "reviewed_by": "Codex independent reviewer /root/review_reader_192",
+      "messages": [
+        {"role":"system","content":"Read the acting character's request using the public scene."},
+        {"role":"user","content":"{\"scene\":{\"options\":{\"p0\":{\"name\":\"Ren\"},\"o0\":{\"name\":\"my lantern\",\"custody\":\"pack\"}}},\"player\":\"Ren, please polish my lantern.\"}"}
+      ],
+      "expected": {"deeds":[{"words":"Ren, please polish my lantern.","effect":"service","timing":"now","who":"listener","target":"o0","listener":"p0","amount":0,"condition":"","price_words":""}]}
+    },
+    {
+      "id": "quote-paper",
+      "family": "stationer quotes",
+      "split": "train",
+      "authored_by": "Codex",
+      "reviewed_by": "Codex independent reviewer /root/review_reader_192",
+      "messages": [
+        {"role":"system","content":"Read the acting character's request using the public scene."},
+        {"role":"user","content":"{\"scene\":{\"options\":{\"p0\":{\"name\":\"the stationer\"},\"g0\":{\"name\":\"a sheet of paper\",\"seller\":\"p0\",\"unit_copper\":2}},\"conversation\":{\"with_person\":\"p0\",\"lines\":[]}},\"player\":\"How much for a sheet of paper?\"}"}
+      ],
+      "expected": {"deeds":[{"words":"How much for a sheet of paper?","effect":"price","timing":"now","who":"self","target":"g0","listener":"p0","amount":1,"condition":"","price_words":""}]}
+    },
+    {
+      "id": "wait-for-bell",
+      "family": "waiting for a bell",
+      "split": "dev",
+      "authored_by": "Codex",
+      "reviewed_by": "Codex independent reviewer /root/review_reader_192",
+      "messages": [
+        {"role":"system","content":"Read the acting character's request using the public scene."},
+        {"role":"user","content":"{\"scene\":{\"here\":\"the bell tower\",\"options\":{}},\"player\":\"I wait five minutes.\"}"}
+      ],
+      "expected": {"deeds":[{"words":"I wait five minutes.","effect":"wait","timing":"now","who":"self","target":"","listener":"","amount":5,"condition":"","price_words":""}]}
+    },
+    {
+      "id": "inspect-ledger",
+      "family": "examining a ledger",
+      "split": "test",
+      "authored_by": "Codex",
+      "reviewed_by": "Codex independent reviewer /root/review_reader_192",
+      "messages": [
+        {"role":"system","content":"Read the acting character's request using the public scene."},
+        {"role":"user","content":"{\"scene\":{\"options\":{\"o0\":{\"name\":\"my ledger\",\"custody\":\"pack\"}}},\"player\":\"I inspect my ledger.\"}"}
+      ],
+      "expected": {"deeds":[{"words":"I inspect my ledger.","effect":"inspect","timing":"now","who":"self","target":"o0","listener":"","amount":0,"condition":"","price_words":""}]}
+    }
+  ]
+}

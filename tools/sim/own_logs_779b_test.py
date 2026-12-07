@@ -172,7 +172,7 @@ def named_under_saves():
     turnlog._write({"turn": 2, "text": "f779b"})
 
 
-write("audit", lambda: gateway.generate("stranger_read", "sys", "hi", Read, temperature=0.1))
+write("audit", lambda: gateway.generate("canon_check", "sys", "hi", Read, temperature=0.1))
 write("crash", lambda: crashlog.note("f779b", "an older test's fault"))
 write("refusals", lambda: refusals.note("refused", "f779b probe line", "an older test"))
 write("turns", lambda: turnlog._write({"turn": 1, "text": "f779b"}))

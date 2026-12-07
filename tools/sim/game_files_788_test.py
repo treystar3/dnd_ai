@@ -7,8 +7,8 @@ Held here:
 - no test keeps a definition of its own: no literal collection in tools/sim or in a root harness holds three or more of the game's
   folders, of the folders that are not the game, or of the root harnesses' names, but game_files.py's own (each form planted and
   caught); a fence that leaves a folder out on purpose says so beside game_files();
-- the twelve fences of phase 6 each see a top-level package added later: on a copy of the checkout (every file git tracks and every
-  .py not yet added, as the working tree holds them) made a repository of its own, a package planted with one of each thing they
+- the twelve fences of phase 6 each see a top-level package added later: on a copy of the checkout (every tracked file plus
+  nonignored, untracked Python and game data files, as the working tree holds them) made a repository of its own, a package planted with one of each thing they
   refuse is named by each, run there as a process of its own: owned_state_633, carried_faults_781, crash_log_781b, built_check_775,
   data_check_once_776, logs_beside_exe_777, log_caps_779, own_logs_779b, datahash_tools_785 and names_vocab_786 over the game,
   audit_log_test and updates_test over the game and the tools.
@@ -30,6 +30,7 @@ os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 import simlib                                                         # (f741, f779) saves and logs of the test's own
 from game_files import HARNESS, NOT_GAME, game_files
+from storage.statehash import game_data
 
 bad: list[str] = []
 
@@ -44,20 +45,31 @@ def git(cwd: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
+def checkout_files(root: Path) -> list[str]:
+    tracked = set(git(root, "ls-files", "-z", "--cached").split("\0"))
+    new = git(root, "ls-files", "-z", "--others", "--exclude-standard", "*.py", "data/").split("\0")
+    content = {f.relative_to(root).as_posix() for f in game_data(root)}
+    return sorted((tracked - {""}) | {rel for rel in new if rel.endswith(".py") or rel in content})
+
+
 scratch = Path(tempfile.mkdtemp(prefix="game_files_788_")).resolve()
 try:
     # ---- the definition, on a scratch repository
     repo = scratch / "repo"
     TREE = ["main.py", "config.py", "simlib.py", "smoke_test.py", "engine/a.py", "engine/smoke_test.py", "multiplayer/__init__.py",
             "multiplayer/seat.py", "tools/rerun.py", "tools/suite_ran/sitecustomize.py", "tools/sim/x_test.py", "tools/sim/helper.py",
-            "data/rules/y.py", "/".join(("docs", "z.py")), ".claude/hooks/h.py", "engine/ignored_788.py", "engine/notes.txt"]
+            "data/rules/y.py", "data/rules/new.yaml", "data/rules/ignored.yaml", "data/tools/untracked.yaml",
+            "/".join(("docs", "z.py")), ".claude/hooks/h.py", "engine/ignored_788.py", "engine/notes.txt"]
     # (f788) the made-up docs file is joined, so f787's citation rule does not read it as a document cited
     for rel in TREE:
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text("x = 1\n", encoding="utf-8")
-    (repo / ".gitignore").write_text("engine/ignored_788.py\n", encoding="utf-8")
+    (repo / ".gitignore").write_text("engine/ignored_788.py\ndata/rules/ignored.yaml\n", encoding="utf-8")
     git(repo, "init", "-q")
     git(repo, "add", "main.py", "engine/a.py", "tools/rerun.py")          # some tracked, the rest not yet added
+    manifest = checkout_files(repo)
+    check("the planted checkout includes untracked game content alongside its Python callers", "data/rules/new.yaml" in manifest
+          and not {"data/rules/ignored.yaml", "data/tools/untracked.yaml", "engine/notes.txt"}.intersection(manifest), manifest)
     got = [p.as_posix() for p in game_files(repo)]
     tooled = [p.as_posix() for p in game_files(repo, with_tools=True)]
     game = ["config.py", "engine/a.py", "engine/smoke_test.py", "main.py", "multiplayer/__init__.py", "multiplayer/seat.py"]
@@ -106,8 +118,7 @@ try:
 
     # ---- the twelve fences of phase 6 each see a top-level package added later
     copy = scratch / "copy"
-    listed = git(ROOT, "ls-files", "-z", "--cached").split("\0") + git(ROOT, "ls-files", "-z", "--others", "--exclude-standard", "*.py").split("\0")
-    for rel in sorted(set(filter(None, listed))):
+    for rel in checkout_files(ROOT):
         if (ROOT / rel).is_file():
             (copy / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, copy / rel)

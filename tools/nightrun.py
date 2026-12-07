@@ -44,6 +44,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from nightbot import ROTATION as PERSONAS, Bot, persona_for      # (f368) the player with goals; Bot stays importable from here (tools/eventrun.py)
+import turn_counts                                               # (f820) the send-backs a turn's row carries, counted in one place for both runners
 
 from engine import failures as _failures
 HESITATIONS = tuple(_failures.lines())               # (f437) what the game says when a turn's model call failed and was rolled back
@@ -130,8 +131,7 @@ class Run:
         console.put("status_block", lambda *a, **k: None)
         console.put("header", lambda text: None)
         console.put("debug", lambda message: None)
-        console.put("ask", self.ask)
-        console.guard_outputs()                      # (f391) the transcript gets what the player would see, through the output gate
+        console.put("ask", self.ask)                 # (f848) the transcript gets what the player would see: the console's door gates it
 
     def seen(self, who: str, text: str, words: str = "") -> None:
         if self.first_word is None and self.current is not None:
@@ -206,6 +206,7 @@ class Run:
         self.transcript.write(f"### {self.current['n']} · {self.current['time'][11:]} · {self.current['where']}\n\n> {text}\n\n")
         self.transcript.flush()
         self.first_word, self.calls = None, []
+        self.marked = getattr(self, "marked", None) or turn_counts.mark()                  # (f820) the first turn's window begins here; a later one where the last ended
         self.t_line = time.time()
         return text
 
@@ -224,6 +225,9 @@ class Run:
                    hesitated=row.get("hesitated", False), level_after=self.bot.c.level, deaths=self.bot.c.deaths,
                    notes=self.turn_notes[-8:], state=self.state_now(),
                    outcomes=[{k: (str(v)[:160] if isinstance(v, str) else v) for k, v in o.items()} for o in self.last_outcomes()])
+        from engine import actor as _actor, turnlog as _turnlog                            # (f821) the first result, from first_word's zero
+        ws = getattr(self.bot, "ws", None)
+        row.update(_turnlog.result_fields(self.t_line, _actor.actor_of(ws) if ws is not None else None))
         from engine import budget as _budget                                               # (f468) the budget's own measures, apart from hesitations
         spent = _budget.last()
         row.update(budget_seconds=int(spent.get("estimated") or 0), required_seconds=spent.get("required") or 0,
@@ -239,6 +243,7 @@ class Run:
                     row["around"] = town_around(self.bot.ws)
                 except Exception as e:
                     self.errors.write(f"town_around: {type(e).__name__}: {e}\n")
+        row["sent_back"], self.marked = turn_counts.evidence(getattr(self, "marked", None)), turn_counts.mark()   # (f820) what the turn sent back; the next window begins here
         row["crashed"] = bool(row["hesitated"] and getattr(getattr(self.bot, "ws", None), "last_crash", False))   # (f492) the game's fault
         self.crash_streak = self.crash_streak + 1 if row["crashed"] else 0 if not row["hesitated"] else self.crash_streak
         if not row["hesitated"]:
@@ -247,7 +252,8 @@ class Run:
         self.turn_file.write(json.dumps(row, ensure_ascii=False) + "\n")
         self.turn_file.flush()
         print(f"#{row['n']:<4} {row['seconds']:6.1f}s  {row['kind']:<8} {row['text'][:60]:<60}  "
-              f"{row['chat_calls']} calls {row['chat_seconds']:.1f}s" + (f"  first word {row['first_word']}s" if row["first_word"] else "")
+              f"{row['chat_calls']} calls {row['chat_seconds']:.1f}s" + (f"  first result {row['first_result']}s ({row.get('first_result_by')})" if row.get("first_result") is not None else "")
+              + (f"  first word {row['first_word']}s" if row["first_word"] else "")
               + ("  (model failed)" if row["hesitated"] else ""), flush=True)
         self.current = None
 
@@ -443,6 +449,8 @@ def hire_party(ws, n: int) -> list[dict]:
     with ws.store.transaction():
         for m in picks:
             svc.hire(m, c.level)
+    from engine import ledger
+    ledger.begin()                                   # (f804) the fees are the past, before any turn: their rows are told to nobody
     ws.store.save_player(ws.player)
     return [{"name": m["name"], "role": m["role"], "level": m["level"], "people": m.get("people", "")} for m in ws.player.party]
 
@@ -563,6 +571,60 @@ def made_through_outage(make, rng, tries: int = 3, wait=None, stub: bool = False
                 raise
 
 
+def begin_player(session, cls: str, seed: int, rng, level: int, point: dict | None, stub: bool, turn: int = 1):
+    """(f819) A new campaign's character, the one way a tool makes one: the seed, the turn and the clock, the character through an outage, a
+    look of its own, the levels a start past level 1 has lived (gear, spells, rank), saved as the player. Returns (character, its class's
+    spec, the player). The night run begins at turn 1 and a character of its start's level; the hour's runner (tools/hour_run.py) at turn 0
+    and level 1, as a new game wakes."""
+    import simlib
+    from engine import leveling, look, quests
+    from storage.campaign import PlayerState
+    store, world = session.store, session.world
+    store.meta.seed, store.meta.turn, store.meta.minutes = seed, turn, 8 * 60
+    store.save_meta()
+    char, spec = made_through_outage(lambda r: simlib.make_character(cls, r, perks=True), rng, stub=stub)
+    seen = look.surprise(random.Random(f"{seed}:{cls}:look"))                                   # (f388) a look of its own, seeded, as a player chooses one first
+    char.pronoun, char.people, char.look, char.look_text = seen["pronoun"], seen["people"], {k: seen[k] for k in ("look", "flags", "extra")}, look.describe(seen)
+    if level > 1:
+        leveling.level_up(char, level - 1)
+        spend_points(char, spec)
+        outfit(char, spec, level, rng)
+        from engine import spells
+        spells.catch_up(char)                                           # (f397) the spell ranks they would have learned on the way
+    player = PlayerState(character=char, location=world.start_location)
+    if level > 1:
+        player.guild_rank = (point or {}).get("rank") or quests.letter_for_level(level)   # (f366) past the tutorial means a member: the board, contracts and the hall's notice are play
+    store.save_player(player)
+    return char, spec, player
+
+
+def own_logs(out: Path):
+    """(f819) This run's logs are the folder `out`: every path the game writes a log to, kept whole (the game's trimming never touches them).
+    Returns the function that puts every one back, for a tool that plays more than one run in a process (tools/hour_run.py)."""
+    import config
+    from llm import audit
+    from storage import worldrow
+    names = ("LOG_PATH", "PULSE_LOG_PATH", "TURN_LOG_PATH", "SESSION_STATS_PATH", "REFUSALS_LOG_PATH", "CRASH_LOG_PATH", "LOG_MAX_MB", "LOG_FULL_PROMPTS")
+    was = {n: getattr(config, n) for n in names}
+    was_audit, was_stale = audit.FOLDER, worldrow.WATCH_STALE
+    config.LOG_PATH = str(out / "llm_calls.jsonl")          # the run's own logs, kept whole: the game's trimming never touches them
+    config.PULSE_LOG_PATH = str(out / "pulse.jsonl")        # (f355) what the world did, and what of it the player met
+    config.TURN_LOG_PATH = str(out / "turns_game.jsonl")
+    config.SESSION_STATS_PATH = str(out / "sessions.jsonl")
+    config.REFUSALS_LOG_PATH = str(out / "refusals.jsonl")
+    config.CRASH_LOG_PATH = str(out / "crash.log")            # (f492) each run's faults in its own folder: runs on one card never interleave
+    audit.FOLDER = out / "audit"                             # (f779) its audit too: a night's runs never use up the window kept for play
+    config.LOG_MAX_MB = 10 ** 6
+    config.LOG_FULL_PROMPTS = True                           # (f361) every system prompt whole: a run's log is training data (tools/lora_dataset.py)
+    worldrow.WATCH_STALE = True                              # (f589) a world state saved over a newer one is noted in run.json
+
+    def undo() -> None:
+        for n, v in was.items():
+            setattr(config, n, v)
+        audit.FOLDER, worldrow.WATCH_STALE = was_audit, was_stale
+    return undo
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Play a campaign with the real model for hours and log what every turn cost.")
     ap.add_argument("--hours", type=float, default=6.0, help="stop after this many hours (default 6)")
@@ -608,18 +670,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     import config
-    config.LOG_PATH = str(out / "llm_calls.jsonl")          # the run's own logs, kept whole: the game's trimming never touches them
-    config.PULSE_LOG_PATH = str(out / "pulse.jsonl")        # (f355) what the world did, and what of it the player met
-    config.TURN_LOG_PATH = str(out / "turns_game.jsonl")
-    config.SESSION_STATS_PATH = str(out / "sessions.jsonl")
-    config.REFUSALS_LOG_PATH = str(out / "refusals.jsonl")
-    config.CRASH_LOG_PATH = str(out / "crash.log")            # (f492) each run's faults in its own folder: runs on one card never interleave
-    from llm import audit
-    audit.FOLDER = out / "audit"                             # (f779) its audit too: a night's runs never use up the window kept for play
-    config.LOG_MAX_MB = 10 ** 6
-    config.LOG_FULL_PROMPTS = True                           # (f361) every system prompt whole: a run's log is training data (tools/lora_dataset.py)
-    from storage import worldrow
-    worldrow.WATCH_STALE = True                              # (f589) a world state saved over a newer one is noted in run.json
+    own_logs(out)
 
     import simlib
     if args.cls not in simlib.CLASSES:
@@ -645,9 +696,7 @@ def main() -> None:
     rng = random.Random(args.seed)
     session = CampaignSession.open(save)                                 # (f457) the campaign's session, as main.py opens it
     store, world = session.store, session.world
-    store.meta.seed, store.meta.turn, store.meta.minutes = args.seed, 1, 8 * 60
-    store.save_meta()
-    from engine import quests, starts
+    from engine import starts
     if args.start not in starts.names():
         die(f"--start must be one of: {', '.join(starts.names())}")
     point = starts.spec(args.start)
@@ -655,20 +704,7 @@ def main() -> None:
     if persona not in PERSONAS:
         die(f"--persona must be one of: {', '.join(PERSONAS)}")
     level = int(point.get("level") or args.level)                       # (f367) the starting point's level, else --level
-    char, spec = made_through_outage(lambda r: simlib.make_character(args.cls, r, perks=True), rng, stub=args.stub)
-    from engine import look                                             # (f388) a look of its own, seeded, as a player chooses one first
-    seen = look.surprise(random.Random(f"{args.seed}:{args.cls}:look"))
-    char.pronoun, char.people, char.look, char.look_text = seen["pronoun"], seen["people"], {k: seen[k] for k in ("look", "flags", "extra")}, look.describe(seen)
-    if level > 1:
-        leveling.level_up(char, level - 1)
-        spend_points(char, spec)
-        outfit(char, spec, level, rng)
-        from engine import spells
-        spells.catch_up(char)                                           # (f397) the spell ranks they would have learned on the way
-    player = PlayerState(character=char, location=world.start_location)
-    if level > 1:
-        player.guild_rank = point.get("rank") or quests.letter_for_level(level)   # (f366) past the tutorial means a member: the board, contracts and the hall's notice are play
-    store.save_player(player)
+    char, spec, player = begin_player(session, args.cls, args.seed, rng, level, point, args.stub)           # (f819) shared with tools/hour_run.py
     catalog = load_traits()
     began = starts.apply(store, world, catalog, player, args.start, rng, char.name)     # (f367) the clock, the record, the town's memory of them
     ws = session.scene(catalog, store.load_player())

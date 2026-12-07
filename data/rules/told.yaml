@@ -2,6 +2,10 @@
 # not the passage says it (docs/design/21_play_faults_plan.md, group C). Several lines a kind (pillar 3); engine/told.py draws one
 # without a die. New lines: the owner reads them before they are played.
 
+zone_not_near:       # (f828) a place named for a move that is not joined to where the fighter stands: refused, no turn spent
+  - "{zone} is not within a move from here."
+  - "You can't get to {zone} from where you stand."
+  - "{zone} is too far to reach in one move."
 approach:            # an attack on a foe out of reach: the action is spent closing on them
   - "{foe} is too far off to hit. You close the distance instead."
   - "You can't reach {foe} from here, so you close in."
@@ -82,3 +86,31 @@ at_hall:             # (f666) a party act done only at a guild hall, before its 
   - "{act} is done at a guild hall, in front of the clerk."
   - "{act} is guild business. Find a hall with its clerk at the desk."
   - "That needs a guild hall, and its clerk at the desk."
+sale_not_buyer:      # (f822) a sale to someone who does not trade in that kind of thing: refused, naming who here does
+  - "{name} doesn't deal in {wares}. Here, that would be {who}."
+  - "{name} won't buy {wares}. Try {who}."
+  - "{name} has no use for {wares}. {Who} would buy it."
+sale_not_here:       # (f822) a sale to a person who is somewhere else
+  - "{name} isn't here to sell to."
+  - "{name} isn't here."
+  - "You'd have to find {name} first."
+sale_no_such:        # (f822) a sale to words that match no one here
+  - "There's no one here by that name to sell to."
+  - "No one here goes by that name."
+  - "Nobody here answers to that name."
+sale_unlike:         # (f822) a number of one make of gear that are not the same piece (a name, a material or a rolled property differs)
+  - "Those aren't the same piece. Sell them one at a time."
+  - "They're different pieces. One at a time."
+  - "Those don't match. Pick one to sell."
+sale_who:            # (f822) a sale with no one named and more than one who would buy: asked, the next line answers
+  - "Who are you selling {goods} to: {names}?"
+  - "Who gets {goods}, {names}?"
+  - "Here, {names} would buy {goods}. Which one?"
+sale_short:          # (f822) a sale of more than the pack holds
+  - "You hold {held} of that, and you offered {count}."
+  - "Your pack has {held} of that, not {count}."
+  - "You only have {held}, not {count}."
+sale_declined:       # (f822) the question of who to sell to, answered with a no
+  - "Nothing is sold."
+  - "You hold on to your goods."
+  - "No sale."

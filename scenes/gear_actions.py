@@ -1,6 +1,9 @@
 """The gear pane: what you wear, what you carry that could be worn, and buttons to swap them."""
 
-from engine import equipment, items, sets
+from contextlib import contextmanager
+import re
+
+from engine import equipment, items, public_identity, sets
 from ui import console
 
 SLOT_LABEL = {"main_hand": "Main hand", "off_hand": "Off hand", "head": "Head", "body": "Body", "hands": "Hands",
@@ -8,6 +11,54 @@ SLOT_LABEL = {"main_hand": "Main hand", "off_hand": "Off hand", "head": "Head", 
 
 
 class GearActions:
+
+    def can_choose_disguise(self) -> bool:
+        return self.owns(public_identity.KEY)
+
+    @contextmanager
+    def outfit_change(self, actor_id):
+        """(c122) Save a visible change of identity alongside the outfit that caused it."""
+        state = self.player_of(actor_id)
+        before = public_identity.visible_ref(state, actor_id)
+        yield state
+        if before != public_identity.visible_ref(state, actor_id):
+            for witness in public_identity.observe_change(state, actor_id, before, self.watchers(None)):
+                self.store.save_npc(witness)
+            if self.partner and not public_identity.linked(self.partner, actor_id):
+                self.end_conversation()
+            if self.store.load_invitations():
+                self.refresh_present(assign=False)
+        self.store.save_player(state, actor_id)
+
+    def disguise_command(self, text: str) -> None:
+        who = self.acting
+        state = self.player_of(who)
+        choice = re.fullmatch(r"#disguise\s+(\S+)\s+as\s+(.+)", text.strip(), re.I)
+        bound = False
+        if choice:
+            worn = state.character.equipment.get(choice[1].lower())
+            if worn is not None:
+                with self.outfit_change(who):
+                    bound = public_identity.bind(state, who, worn, choice[2])
+                if bound:
+                    with console.scope("#gear"):
+                        console.panel("gear", self.gear_data())
+        console.action_result(self.disguise_status(state) or console.DISGUISE_COMMAND,
+                              facts={"disguise_bound": bound, "refused": not bound})
+
+    def disguise_status(self, state) -> str:
+        persona = state.public_persona
+        if persona is None:
+            return ""
+        char = state.character
+        if public_identity.visible_ref(state, self.acting) == public_identity.alias_ref(self.acting):
+            worn = next(i for i in char.equipment.values() if i.base == persona.disguise)
+            return f"In disguise as {persona.name} ({items.display_name(worn)}).  #unequip {equipment.slot_of(char, worn)}"
+        for index, item in enumerate(char.inventory, 1):
+            if item.base == persona.disguise and equipment.check(char, item) is None:
+                return f"In plain clothes. Wear {items.display_name(item)} to return as {persona.name}.  #equip {index}"
+        look = items.CATALOG.get(persona.disguise)
+        return f"In plain clothes. Disguise for {persona.name} ({look.name if look else persona.disguise})."
 
     def gear_row(self, item) -> dict:
         return {"uid": item.uid, "name": items.display_name(item), "detail": items.summary(item), "rarity": item.rarity,
@@ -35,7 +86,8 @@ class GearActions:
         return lines
 
     def gear_data(self) -> dict:
-        c = self.player.character
+        state = self.player_of(self.acting)
+        c = state.character
         slots = [{"slot": s, "label": SLOT_LABEL[s], "item": self.gear_row(c.equipment[s]) if s in c.equipment else None, "note": ""}
                  for s in items.SLOTS]
         if equipment.two_handed_equipped(c):
@@ -50,12 +102,24 @@ class GearActions:
             row = self.gear_row(item)
             row.update(ok=problem is None, reason=problem or "", compare=self.gear_compare(item))
             carried.append(row)
-        return {"slots": slots, "carried": carried, "sets": sets.summary(c.equipment)}
+        data = {"slots": slots, "carried": carried, "sets": sets.summary(c.equipment)}
+        if self.can_choose_disguise():
+            if state.public_persona:
+                data["disguise_status"] = self.disguise_status(state)
+            else:
+                for row in slots:
+                    if public_identity.wearable(c.equipment.get(row["slot"])):
+                        row["can_disguise"] = True
+        return data
 
     def show_gear(self) -> None:
         data = self.gear_data()
         if console.panel("gear", data):
             return
+        if data.get("disguise_status"):
+            console.note(data["disguise_status"])
+        elif any(s.get("can_disguise") for s in data["slots"]):
+            console.note(console.DISGUISE_COMMAND)
         for s in data["slots"]:
             it = s["item"]
             console.note(f"  {s['label']:<10} " + (f"{it['name']} - {it['detail']}" if it else (f"-- ({s['note']})" if s["note"] else "--")))
@@ -68,12 +132,12 @@ class GearActions:
     def gear_click(self, text: str) -> None:
         """The pane's hidden commands:  #gearequip <item uid>   #gearunequip <slot>."""
         parts = text.split()
-        c = self.player.character
-        if parts[0].lower() == "#gearequip" and len(parts) >= 2:
-            item = next((i for i in c.inventory if i.uid == parts[1]), None)
-            console.note(equipment.equip(c, item) if item else "You no longer carry that.")
-        elif parts[0].lower() == "#gearunequip" and len(parts) >= 2:
-            console.note(equipment.unequip(c, parts[1]))
-        self.store.save_player(self.player)
+        with self.outfit_change(self.acting) as state:
+            c = state.character
+            if parts[0].lower() == "#gearequip" and len(parts) >= 2:
+                item = next((i for i in c.inventory if i.uid == parts[1]), None)
+                console.action_result(equipment.equip(c, item) if item else "You no longer carry that.")
+            elif parts[0].lower() == "#gearunequip" and len(parts) >= 2:
+                console.action_result(equipment.unequip(c, parts[1]))
         with console.scope("#gear"):
             self.show_gear()

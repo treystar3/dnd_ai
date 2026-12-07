@@ -40,7 +40,7 @@ ws.enter("guild_house")
 roster = ws.party_roster()
 ws.party_service.hire(roster[0], char.level)
 ws.player.party_mode = "with"
-ws.player.mentor["stage"] = "board"; ws.player.mentor["since"] = 0      # her lesson: she stands with the player
+ws.player.mentor["stage"] = "hunt"; ws.player.mentor["since"] = 0       # her lesson: she stands with the player (f862: the old flow's from the taking)
 sc = truth.scene_of(ws)
 kinds = {p.kind for p in sc.present_people()}
 check("Maren and a hire stand in the scene with the townsfolk", {"npc", "maren", "hire"} <= kinds, kinds)

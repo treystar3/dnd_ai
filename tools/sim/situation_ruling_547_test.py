@@ -116,8 +116,31 @@ eff = [e for e in st["effects"] if e.get("thread") == th["id"] and e.get("of_par
 check("...kept through the game's own writers: his willingness, the road's own effect lifted, the prisoner safe",
       th["parts"][N - 1]["willing"][by] == "open" and eff and all(e.get("lifted") for e in eff) and th["parts"][P - 1]["now"] == "safe"
       and th["parts"][ROAD - 1]["now"] == "lifted", (th["parts"][N - 1], eff))
-told = [r for r in memory.records(store, noble.id) if r["kind"] == "told" and r["about"] == f"belief:{th['id']}:{N}"]
-check("...what he now believes kept as a claim (a told memory), never as what is", len(told) == 1, told)
+held = [r for r in memory.records(store, noble.id) if r["about"] == f"belief:{th['id']}:{N}"]
+check("...(f832) his being moved kept as his own experience (from himself, about the character by id), never as a claim and never as "
+      "what he now believes", [(r["kind"], r["source"], r["subject"]) for r in held] == [("experienced", "self", by)], held)
+raw_text = [r[0] for r in store._db.execute("SELECT text FROM npc_memory WHERE npc_id = ? AND about = ?", (noble.id, f"belief:{th['id']}:{N}"))]
+check("...(f832) its words carry nothing of what he believes: a line of the pool with the slot for the character, never the letter's "
+      "words or the character's name", raw_text and raw_text[0] in {x.format(name="{them}") for x in situations.S["rulings"]["beliefs"]["believes"]}
+      and "letter" not in raw_text[0] and ws.player.character.name not in raw_text[0], raw_text)
+
+
+def fact_reads():
+    """(f832) What the engine reads as fact about the noble and the situation: the clues he holds to tell (engine/matters.py
+    clue_facts), his view of the character (regard), the situation's own record and the law's heat on the character."""
+    import json
+    from engine import clock, law, matters
+    n_ = store.load_npc(noble.id)
+    th_ = next(x for x in store.load_world_state()["threads"] if x["id"] == th["id"])
+    return (repr(matters.clue_facts(store, world, n_)), json.dumps({k: v.model_dump() for k, v in n_.regard.items()}, sort_keys=True, default=str),
+            json.dumps(th_["parts"], sort_keys=True, default=str), json.dumps(th_.get("changes"), sort_keys=True, default=str),
+            law.current_heat(ws.player, town, clock.day(ws.minutes)))
+
+
+with_row = fact_reads()
+store._db.execute("DELETE FROM npc_memory WHERE npc_id = ? AND about = ?", (noble.id, f"belief:{th['id']}:{N}"))
+check("...(f832) and nothing the engine reads as fact rests on that row: with it taken away, the clues he holds, his view of the "
+      "character, the situation's own record and the law read the same", fact_reads() == with_row)
 check("...and the situation's record holds each change once", [x["becomes"] for x in th["changes"]] == ["believes", "open", "lifted", "safe"],
       th.get("changes"))
 

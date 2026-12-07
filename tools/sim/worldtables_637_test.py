@@ -71,8 +71,9 @@ plain = scratch("worldtables_637_plain")
 shutil.rmtree(simlib.saves_path("worldtables_637_live"), ignore_errors=True)
 MADE.append("worldtables_637_live")
 live = CampaignStore.open_or_create("worldtables_637_live")
-check("a save is version 17 and its world is the tables'; one put back is version 16, its world the one row, with none of the four",
-      migrations.CURRENT == 17 and live.version == 17 and type(live._world) is worldtables.TableWorld and set(LISTS) <= tables(live)
+check("a save is at the current version, the tables' step (17) or later, and its world is the tables'; one put back is version 16, "
+      "its world the one row, with none of the four",
+      migrations.CURRENT >= migrations.TABLED == 17 and live.version == migrations.CURRENT and type(live._world) is worldtables.TableWorld and set(LISTS) <= tables(live)
       and plain.version == 16 and type(plain._world) is worldrow.RowWorld and not tables(plain) & set(LISTS),
       (migrations.CURRENT, type(live._world).__name__, type(plain._world).__name__, tables(plain)))
 live.close()

@@ -43,12 +43,11 @@ check("the terminal's own output is gated", "You pull out a map." in out.getvalu
 SEEN = []
 real = console.now("note")
 console.put("note", lambda m, *a, **k: SEEN.append(m))
-console.guard_outputs()
 console.note("Remembered here: The player takes out their journal")
-check("a harness that puts its own output in place is gated once it asks", SEEN == ["Remembered here: You take out their journal"], SEEN)
-console.guard_outputs()
+check("a harness that puts its own output in place is handed the gated words: the gate stands at the console's door (f848)",
+      SEEN == ["Remembered here: You take out their journal"], SEEN)
 console.note("x")
-check("...and gating twice is a no-op", SEEN[-1] == "x" and getattr(console.now("note"), "inner", None) is not None and not getattr(console.now("note").inner, "gated", False))
+check("...and a line the gate leaves alone reaches it as it was", SEEN[-1] == "x", SEEN)
 console.put("note", real)
 check("an improvised act's mark speaks of 'you', not 'the player'", world_improv.what_of("The player takes out their journal and sketches the gate.")
       == "take out your journal and sketches the gate", world_improv.what_of("The player takes out their journal and sketches the gate."))
@@ -58,6 +57,9 @@ check("the narrator's 'I' and 'my' outside quotes are found", hygiene.problem("n
 check("...but not inside someone's quoted speech", hygiene.problem("narrate", {"text": 'She says, "I am here, my friend."'}) == ("", ""))
 check("a speaker may say 'I'", hygiene.problem("npc_conversation", {"speech": "I am here, my friend."}) == ("", ""))
 check("ids in an answer's own fields (what it reveals) are not prose", hygiene.problem("npc_conversation", {"speech": "Fair enough.", "reveals": ["parth_on_trade_road"]}) == ("", ""))
+check("(f850) a remark's speaker may say 'I' too, and its words are read for the machinery as a reply's are",
+      hygiene.problem("npc_remark", {"speech": "I am here, my friend."}) == ("", "")
+      and hygiene.problem("npc_remark", {"speech": "Mind the mud_r_{road}."})[0] != "")
 answers = iter(['{"text": "Rain turns the square to slick patches in the mud_r_{road}."}', '{"text": "Rain turns the square to slick patches of mud."}'])
 SENT = []
 def chat(**k):
@@ -90,6 +92,10 @@ reply = NPCReply.model_construct(speech="He's just near enough to see from where
 hygiene.undash_answer("npc_conversation", reply)
 check("a speaker's answer reaches the game without dashes, speech and gesture", "\u2014" not in reply.speech + reply.gesture
       and "standing: he does his trade-work" in reply.speech and reply.gesture == "She smiles, briefly, and turns.", (reply.speech, reply.gesture))
+from llm.contracts import NPCRemark
+remark = NPCRemark.model_construct(speech="That wheel was loose—I said so last week.", gesture="He shrugs — slowly — and turns.")
+hygiene.undash_answer("npc_remark", remark)
+check("(f850) a remark's answer reaches the game without dashes, speech and gesture", "—" not in remark.speech + remark.gesture, (remark.speech, remark.gesture))
 check("a stammer is an ellipsis", hygiene.undash('"I\u2014I don\'t know."') == '"I... I don\'t know."', hygiene.undash('"I\u2014I don\'t know."'))
 check("...and a thought broken off", hygiene.undash("I was going to \u2014 no. Never mind.") == "I was going to... no. Never mind.",
       hygiene.undash("I was going to \u2014 no. Never mind."))

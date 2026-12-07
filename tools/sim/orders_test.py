@@ -90,6 +90,45 @@ r = sc.order_of("Bram, don't heal me")
 check("...and told only what not to do, they do the other thing (stop healing: fight)", r and r[1] == "focus", r)
 r = sc.order_of("Ayla, don't let them reach me, cover me")
 check("...a not that belongs to another clause leaves the order alone", r and r[1] == "guard", r)
+# (f854) an order finds a foe by its kind: the kind the line names first, the focus if of that kind, else the first of it
+f8, (fa8, pa8), (c0, c1) = fight()
+boar = combat.fighter_from_creature(world.bestiary["boar"], 3, "normal", "boar0", "Tusker", "engaged")
+f8.fighters.append(boar)
+f8.focus = c1.id
+sc.fight, sc.ws = f8, type("WS", (), {"world": world})()
+r = sc.order_of("Ayla, attack the boar")
+check("(f854) an order naming a kind goes to a foe of that kind standing, not the focus", r and r[1] == "focus" and r[2] == boar.id, r)
+r = sc.order_of("Ayla, attack the wolf")
+check("(f854) ...of several of that kind, the focus when it is one of them", r and r[2] == c1.id, r)
+f8.focus = boar.id
+r = sc.order_of("Ayla, attack the wolf")
+check("(f854) ...else the first of that kind in the fight's order", r and r[2] == c0.id, r)
+r = sc.order_of("Ayla, attack the goblin")
+check("(f854) a kind no standing foe has falls back as before: the focus", r and r[2] == boar.id, r)
+r = sc.order_of("Ayla, attack Wolf 1")
+check("(f854) a foe's own name still comes first", r and r[2] == c1.id, r)
+r = sc.order_of("Ayla, attack the wolves")
+check("(f854) a kind's plural, as the game makes it (quests.plural), names it too", r and r[2] == c0.id, r)
+r = sc.order_of("Ayla, attack the wolfs")
+check("(f854) ...and a plural the game does not make names no kind: the focus", r and r[2] == boar.id, r)
+for boar_first in (False, True):
+    f9, _, (e0, e1) = fight()
+    tusk = combat.fighter_from_creature(world.bestiary["boar"], 3, "normal", "boar0", "Tusker", "engaged")
+    f9.fighters.insert(3 if boar_first else len(f9.fighters), tusk)
+    sc.fight = f9
+    where = "the boar standing first" if boar_first else "the wolves standing first"
+    r = sc.order_of("Bram, attack the boar by the wolf")
+    check(f"(f854) two kinds of one length in a line: the one named first is the target ({where})", r and r[2] == tusk.id, r)
+    r = sc.order_of("Bram, attack the wolf by the boar")
+    check(f"(f854) ...and named the other way round, the other ({where})", r and r[2] == e0.id, r)
+f10, _, (g0, g1) = fight()
+boar2 = combat.fighter_from_creature(world.bestiary["boar"], 3, "normal", "boar2", "Boar 2", "engaged")
+f10.fighters.append(boar2)
+f10.focus = g1.id
+sc.fight = f10
+r = sc.order_of("Bram, attack Boar 2, not the wolf")
+check("(f854) a kind's word in the line that is not the target: the foe's own name wins", r and r[1] == "focus" and r[2] == boar2.id, r)
+del sc.ws
 f7, (fa7, pa7), _ = fight()
 sc.fight = f7
 NARR.clear()

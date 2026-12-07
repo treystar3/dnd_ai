@@ -2,9 +2,7 @@
 docs/play/2026-11-16_blind_play_journal.md). "I press a page of my journal against the carvings and rub charcoal over it to copy the
 markings." was ruled a plain yes: no roll, nothing changed, so no outcome line was shown (the "Attempt:" line is only for a roll or a
 change), and the passage stopped on "as you try to capture the depth of those grooves": the player could not tell whether it worked.
-Held here: an act that works with no roll and nothing changed is told to the player in the game's own line (told.yaml act_done) by
-what the ruling says it comes to (f609's `works`, never what the line claims), in long words or short, a pose too; a rolled act keeps
-its own line ("Attempt: ..."), and a failure is never told as working.
+An outcome is always shown. A copy needs a real object; a fleeting act can be shown by the character's own action (c201).
 Run: python tools/sim/act_done_703_test.py"""
 import shutil
 import sys
@@ -18,7 +16,7 @@ import ui.console as uc
 LINES = []
 uc.put("note", lambda m, *a, **k: LINES.append(("note", str(m))))
 uc.put("ledger", lambda m, *a, **k: LINES.append(("ledger", str(m))))
-from engine import checks, pulse
+from engine import act, checks, pulse
 
 bad = []
 def check(n, ok, x=""):
@@ -49,14 +47,15 @@ def attempt(text, ruled, roll="success"):
 YES = {"sense": "yes", "why": "anyone with paper can", "uses": [], "requires": [], "changes": [], "fail": "noticed",
        "works": "A smudged copy of the grooves on the page."}
 said = attempt("I press a page of my journal against the carvings and rub charcoal over it to copy the markings.", YES)
-check("a plain yes that changes nothing is told by what the ruling says it comes to, in the game's own line",
-      "smudged copy of the grooves on the page" in said and "journal" not in said, said)
+check("the request for a copy is left unsettled when no writer made a copy",
+      act.A["unsettled"] in said and not any("copy" in e.name for e in store.find_entities(kind="object"))
+      and not any("copy" in item.name for item in store.load_player(ws.acting).character.inventory), said)
 said = attempt("I rub charcoal over the carving.", YES)
-check("...the same act in fewer words too", "smudged copy" in said, said)
+check("...the same act in fewer words too", act.A["unsettled"] in said and "smudged copy" not in said, said)
 said = attempt("I whistle a tune while I wait.", {**YES, "works": "A tune carries across the square."})
-check("...and another act, not the one that found it", "tune carries across the square" in said, said)
+check("a tune is told without inventing what anyone in the square heard", "you whistle a tune" in said, said)
 said = attempt("I lean against the wall.", {**YES, "works": "You lean there, the stone cool at your back."})
-check("a pose is told by what it comes to as well: no act ends without one", "lean there" in said, said)
+check("a pose is told by the character's action", "you lean" in said, said)
 COST = {"sense": "cost", "why": "a hard climb", "uses": [], "requires": [], "stakes": {"check": "strength", "hard": "hard"}, "changes": [],
         "fail": "noticed", "works": "You reach the top of the wall."}
 said = attempt("I climb the wall of the fountain.", COST, "failure")

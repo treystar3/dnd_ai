@@ -25,19 +25,14 @@ def reforge_problem(item: Item) -> str | None:
 
 def prop_text(item: Item, p: ItemProperty) -> str:
     e = items.to_flat([items.Effect(modifies=p.modifies, trigger=p.trigger, magnitude=p.magnitude)], item.item_level)[0]
-    return items._describe_effect(e)
+    return items._describe_effect(e, item)
 
 
 def reroll(item: Item, keep: int, rng: random.Random) -> list[ItemProperty]:
     """A new set of rolls: the one at index `keep` stays, every other is rolled afresh (never the same stat as the kept one)."""
     kept = item.properties[keep]
-    stats = [s for s in loot.gear_stats(item) if s != kept.modifies]
-    for _ in range(6):
-        fresh = loot.roll_properties(item.rarity, rng, count=len(item.properties) - 1, only=stats)
-        if len(fresh) == len(item.properties) - 1 and all(f.modifies != kept.modifies for f in fresh):
-            break
-    out = [kept] + fresh
-    return out
+    fresh = loot.gear_properties(item, rng, count=len(item.properties) - 1, exclude=kept.modifies)
+    return [kept, *fresh]
 
 
 def salvage_problem(item: Item) -> str | None:

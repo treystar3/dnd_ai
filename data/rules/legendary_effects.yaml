@@ -11,17 +11,17 @@
 - {id: vampiric,     name: Vampiric,      applies: weapon, value: 15, description: "Heals you for {value}% of the damage you deal."}
 - {id: retribution,  name: Retribution,   applies: armor,  value: 20, description: "Returns {value}% of the damage you take to the attacker."}
 - {id: deathward,    name: Deathward,     applies: armor,    value: 20, description: "Once per fight, a killing blow leaves you at 1 health and you recover {value}% of your health."}
-- {id: cleave,       name: Cleave,        applies: weapon, value: 50, description: "Your melee weapon hits carry through into one other enemy engaged with you for {value}% damage."}
+- {id: cleave,       name: Cleave,        applies: weapon, reaches: [melee, extended], value: 50, description: "Your melee weapon hits carry through into one other enemy engaged with you for {value}% damage."}
 - {id: executioner,  name: Executioner,   applies: weapon, value: 50, description: "+{value}% damage against enemies below 30% health."}
 - {id: first_blood,  name: First Blood,   applies: weapon, value: 0,  description: "Your first strike in every fight is a critical hit."}
 - {id: relentless,   name: Relentless,    applies: weapon, value: 8,  description: "Each consecutive hit deals +{value}% more damage, up to five times. A miss resets it."}
 - {id: aegis,        name: Aegis,         applies: armor,  value: 30, description: "The first hit you take each round is reduced by {value}%."}
-- {id: phantom,      name: Phantom,       applies: armor,  value: 15, description: "{value}% chance to slip through an attack untouched."}
-- {id: stormcaller,  name: Stormcaller,   applies: weapon, value: 25, description: "{value}% chance on hit to call lightning for extra spell damage."}
+- {id: phantom,      name: Phantom,       applies: armor,  value: 15, description: "The first enemy strike against you each fight passes through you."}
+- {id: stormcaller,  name: Stormcaller,   applies: weapon, value: 25, description: "Every third hit you land calls down lightning for half the blow's power."}
 - {id: frostbite,    name: Frostbite,     applies: weapon, value: 30, description: "{value}% chance on hit to slow the target."}
 - {id: rending,      name: Rending,       applies: weapon, value: 35, description: "{value}% chance on hit to make the target bleed."}
 - {id: thunderous,   name: Thunderous,    applies: weapon, value: 12, description: "{value}% chance on hit to stun the target."}
-- {id: echoing,      name: Echoing,       applies: weapon,    value: 30, description: "{value}% chance an ability doesn't go on cooldown."}
+- {id: echoing,      name: Echoing,       applies: weapon,    value: 30, description: "Each fight, you regain the mana and stamina spent on your first ability."}
 - {id: unburdened,   name: Unburdened,    applies: weapon,    value: 30, description: "Abilities cost {value}% less."}
 - {id: regeneration, name: Regeneration,  applies: armor,  value: 3,  description: "You recover {value}% of your health every round of combat."}
 - {id: unyielding,   name: Unyielding,    applies: armor,  value: 0,  description: "You cannot be stunned or knocked prone."}
@@ -29,12 +29,12 @@
 - {id: wardbreaker,  name: Wardbreaker,   applies: weapon, value: 50, description: "Your attacks ignore {value}% of spell wards."}
 - {id: last_stand,   name: Last Stand,    applies: armor,    value: 30, description: "Below 25% health: +{value}% damage and +20% defense."}
 - {id: lightfoot,    name: Lightfoot,     applies: jewelry,  value: 25, description: "Travel {value}% faster, and fleeing is much easier."}
-- {id: packbond,     name: Packbond,      applies: weapon,    value: 35, companions: true, description: "{value}% chance each time you hit that every companion strikes the same target at once."}
+- {id: packbond,     name: Packbond,      applies: weapon,    value: 35, companions: true, description: "When you hit an enemy, each of your companions has a {value}% chance to strike it."}
 - {id: lifebinder,   name: Lifebinder,    applies: weapon,    value: 20, companions: true, description: "Your companions are healed for {value}% of the damage you deal."}
 - {id: lifeline,     name: Lifeline,      applies: armor,     value: 0,  companions: true, description: "Once per fight, a companion that would fall is held to life at 1 health."}
 - {id: guardian,     name: Guardian,      applies: armor,    value: 30, companions: true, description: "Your companions take {value}% less damage."}
 - {id: spellblade,   name: Spellblade,    applies: weapon, value: 25, description: "Every hit also deals spell damage equal to {value}% of the blow."}
-- {id: longreach,    name: Longreach,     applies: weapon, value: 0,  description: "Melee strikes reach like a spear."}
+- {id: longreach,    name: Longreach,     applies: weapon, reaches: [melee], value: 0, description: "Melee strikes reach like a spear."}
 - {id: dragonslayer, name: Dragonslayer,  applies: weapon, value: 40, category: dragon,         description: "+{value}% damage against dragons and their kin."}
 - {id: giantsbane,   name: Giantsbane,    applies: weapon, value: 40, category: giant,          description: "+{value}% damage against giants."}
 - {id: gravewarden,  name: Gravewarden,   applies: weapon, value: 40, category: undead,         description: "+{value}% damage against the undead."}
@@ -44,7 +44,7 @@
 - {id: soulbound,    name: Soulbound,     applies: any,    value: 0,  enabled: false, description: "Bound to your soul: it survives your death."}
 
 # --- armor ---
-- {id: riposte,      name: Riposte,       applies: armor,  value: 25, description: "When struck in melee, {value}% chance to strike back at once."}
+- {id: riposte,      name: Riposte,       applies: armor,  value: 25, description: "Once each round, when an enemy misses you in melee, strike back if you can reach them."}
 - {id: hardening,    name: Hardening,     applies: armor,  value: 5,  description: "Each hit you take hardens you: {value}% less damage per hit already taken this fight, up to five times."}
 - {id: spellmirror,  name: Spellmirror,   applies: armor,  value: 30, description: "Returns {value}% of spell damage you take to the caster."}
 - {id: triumph,      name: Triumph,       applies: armor,  value: 10, description: "Defeating an enemy restores {value}% of your health."}
@@ -92,7 +92,7 @@
 - {id: opportunist,   name: Hamstringer,   applies: weapon, value: 35, description: "+{value}% damage against enemies that are slowed, prone, stunned, bleeding or frightened."}
 - {id: terrify,       name: Dread Edge,    applies: weapon, value: 20, description: "{value}% chance on hit to frighten the target."}
 - {id: blinding,      name: Ashblind,      applies: weapon, value: 15, description: "{value}% chance on hit to blind the target."}
-- {id: hex,           name: Hexbrand,      applies: weapon, value: 0,  description: "Your first hit on an enemy lays a curse on it: it takes more damage from you for the rest of the fight."}
+- {id: hex,           name: Hexbrand,      applies: weapon, value: 1,  description: "Your first hit on an enemy lays a curse on it: it takes more damage from you for the rest of the fight."}
 - {id: soul_harvest,  name: Soul Reaper,   applies: weapon, damage: magical, value: 30, description: "Each enemy you fell restores {value}% of your mana."}
 - {id: battle_rhythm, name: War Rhythm,    applies: weapon, value: 4,  description: "Each hit restores {value}% of your stamina."}
 - {id: elementbane,   name: Elementbane,   applies: weapon, value: 40, category: elemental,    description: "+{value}% damage against elementals."}

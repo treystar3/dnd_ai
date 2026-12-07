@@ -33,9 +33,14 @@ def hurt(frac):
     c.health = pools.maximum(c, "health") * frac
     c.fatigue = 80
 hurt(0.2)
-ws.on_wait(ActionIntent(kind="wait", wait_minutes=360), "I wait")
+said = len(SAID)
+ws.on_wait(ActionIntent(kind="wait", wait_minutes=360), "I wait for six hours")
+check("(f844) six hours by a line that does not say sleep asks sleep or wait, and nothing is told yet",
+      (store.load_question() or {}).get("kind") == "wait_long" and len(SAID) == said, store.load_question())
+store.clear_question()
+ws.on_wait(ActionIntent(kind="wait", wait_minutes=360), "I sleep for six hours")
 p = SAID[-1]
-check("a long wait is narrated as sleeping", "sleeps at" in p and town.name in p, p)
+check("a six hour sleep the line asks for is narrated as sleeping", "sleeps at" in p and town.name in p, p)
 check("the prompt says the wounds close", "wounds close" in p or "hurts ease" in p, p)
 check("and that they wake rested", "wake rested" in p, p)
 check("and forbids numbers", "no numbers" in p, p)

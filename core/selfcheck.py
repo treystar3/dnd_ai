@@ -38,10 +38,11 @@ def _traits() -> list[str]:
 
 
 def _page() -> list[str]:
-    """Every file the window serves (ui/gui/server.py: the page and STATIC, under WEB), read as the server reads it."""
-    from ui.gui import server
+    """Read each packaged asset used by the desktop window and the trial phone page."""
+    from ui.gui import phone_http, server
     out = []
-    for name in ["index.html"] + [p.lstrip("/") for p in server.STATIC]:
+    assets = {"index.html", *(p.lstrip("/") for p in server.STATIC), *(name for name, _ in phone_http.FILES.values())}
+    for name in sorted(assets):
         f = Path(server.WEB) / name
         try:
             if name == "index.html":

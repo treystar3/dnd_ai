@@ -126,7 +126,7 @@ def moved(want: str, k: str) -> str:
     return "\n".join(x[:300] for x in out[:24])
 
 
-def call(task: str, k: str, ask):
+def call(task: str, k: str, ask, *, outside: bool = False):
     """For the gateway, inside a restartable operation: the answer this point was given (or its failure, raised again). Reached for the
     first time, a task asked outside raises NeedAnswer (the executor makes `ask()` with no operation open); any other task is made here,
     inside, as it always was, and kept, so running the operation again never asks the model twice for one call."""
@@ -141,7 +141,7 @@ def call(task: str, k: str, ask):
         if error is not None:
             raise error
         return result.model_copy(deep=True) if hasattr(result, "model_copy") else result
-    if task in tasks():
+    if outside or task in tasks():
         raise NeedAnswer(k, ask)
     from core.interrupts import Interrupt
     mine = actor.registers()

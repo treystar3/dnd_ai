@@ -90,6 +90,11 @@ def _head(label: str) -> str:
     return text
 
 
+def never_cast(world) -> set[str]:
+    """(f856) The trades a situation never casts: the list in data/rules/situations.yaml, with every role written only in data."""
+    return set(S.get("never_roles") or ()) | (set(world.roles) - set(world.invented_roles()))
+
+
 def trade_of(who: str, label: str, world, never=frozenset()) -> str:
     """(f545 part 5) The trade a proposal meant by a `who` that is neither an id nor a trade as written, or "": a trade it numbered or
     tagged ("merchant_1", "scout_01", "trade: guard", "new_scout"), else - a name of its own ("marek_vane") - the trade its label's
@@ -213,7 +218,7 @@ def check(parts, store, world, tier: str, rng: random.Random, *, town: str, ways
     players = {players} if isinstance(players, str) else set(players or ())
     from engine import pulse
     caps, why = S["caps"], S["reasons"]
-    never = set(S.get("never_roles") or ())
+    never = never_cast(world)
     accepted: list[dict] = []
     dropped: list[tuple[dict, str]] = []
 
@@ -500,7 +505,7 @@ def menus(store, world, state: dict, place, t: int, ways: bool = False) -> dict:
     import hashlib
     from engine import pulse
     town = pulse.town_of(world, place.id)
-    never = set(S.get("never_roles") or ())
+    never = never_cast(world)
     rows = [n for n in retrieval.people_in_town(store, world, town) if n.role not in never]
     day = int(t) // 1440
     rows.sort(key=lambda n: (n.location != place.id, hashlib.sha1(f"{place.id}:{day}:{n.id}".encode()).hexdigest()))

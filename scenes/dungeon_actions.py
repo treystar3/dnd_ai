@@ -2,7 +2,7 @@
 
 import random
 
-from engine import combat, dungeons, items, loot, money
+from engine import combat, dungeons, items, loot, money, purse, quarry_evidence
 from engine import field as _field
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -34,6 +34,9 @@ class DungeonActions:
                         self.player.delve = None
                         console.note(f"{cap_first(d['name'])} has shifted and been remade. Your progress there is gone.")
                     fresh["entrance"] = d["entrance"]
+                    quarry_evidence.release_fighter(self.store, d.get("surviving_boss"))
+                    for saved in d.get("remaining_guards", []):
+                        quarry_evidence.release_fighter(self.store, saved)
                     self.void_dungeon_contracts(d["id"], fresh)
                 known[place.id] = fresh
                 made.add(place.id)
@@ -100,6 +103,11 @@ class DungeonActions:
             self.refuse("You need to be at a dungeon's entrance to go down.")
             return
         nxt = dungeons.next_chamber(d)
+        last = len(d["floors"]) - 1
+        boss_room = (last, len(d["floors"][last]["chambers"]) - 1)
+        returning = d.get("surviving_boss") if nxt in (None, boss_room) else None
+        if returning:
+            nxt = boss_room
         if nxt is None:
             days = max(0, (d["made"] + D["respawn_days"] * 1440 - self.minutes) // 1440)
             self.refuse(f"{cap_first(d['name'])} is cleared to the bottom. It will be remade in {days} days.")
@@ -131,8 +139,22 @@ class DungeonActions:
             for i in range(chamber["count"]):
                 name = chamber.get("name") or (d["boss_name"] if rank == "boss" else creature.name.lower() + (f" {i + 1}" if chamber["count"] > 1 else ""))
                 foes.append(combat.fighter_from_creature(creature, chamber["level"], rank, f"e{i + 1}", name, "near"))
+            if returning or "remaining_guards" in d and nxt == boss_room:
+                from engine import mercy
+                asleep = mercy.sleepers(self.store, self.minutes)
+                saved = ([returning] if returning else []) + d.get("remaining_guards", [])
+                occupants = [fighter for row in saved if (fighter := quarry_evidence.returning_fighter(self.store, row))]
+                if returning and returning.get("ref") in asleep:
+                    console.note(f"{cap_first(d['boss_name'])} lies unconscious here.")
+                foes = [fighter for fighter in occupants if fighter.quarry_ref not in asleep]
+                if not foes:
+                    if not occupants:
+                        console.note("The master is no longer guarding this chamber.")
+                    self.chamber_cleared(d, f, c, boss_dead=bool(d.get("boss_slain")))
+                    return
+                creature = self.world.bestiary[foes[0].creature]
             from scenes.combat_scene import CombatScene, purpose
-            console.note(label + (". The master of this place waits here." if rank == "boss" else ""))
+            console.note(label + (". The master of this place waits here." if any(foe.rank == "boss" for foe in foes) else ""))
             self.combat = CombatScene.begin(self, creature, foes, f"In the {d['theme']}'s depths ({label.lower()}),",
                                             big="lair" if rank == "boss" else "",
                                             purpose=purpose(self, "dungeon", dungeon=d["id"], floor=f, chamber=c, made=d["made"]))
@@ -153,7 +175,7 @@ class DungeonActions:
             picked = bool(chamber.get("picked"))
             coins = round(self.rng.randint(lo, hi) * floor["level"] * (1 + (self.has("cache_hunter") or 0) / 100)
                           * (1 + (_field.F["picklock"]["coin_bonus"] if picked else 0)))
-            self.player.character.coins += coins
+            purse.move(self.player_of(self.acting).character, coins, "find", say="")   # (f803) the cache's passage below tells the coin
             found = [money.words(coins)]
             if self.rng.random() < D["cache"]["item_chance"] + (self.has("grave_robber") or 0) / 100 \
                     + (_field.F["picklock"]["item_bonus"] if picked else 0):
@@ -177,8 +199,7 @@ class DungeonActions:
         rarity = loot.roll_rarity(rng)
         rarity = {"common": "uncommon", "crude": "common", "legendary": "epic"}.get(rarity, rarity)
         item = items.make(base.id, rarity, level, rng=rng)
-        material = items.material_of(item)
-        item.properties = loot.roll_properties(rarity, rng, material.extra_properties if material else 0)
+        loot.roll_gear(item, rng)
         return item
 
     def void_dungeon_contracts(self, dungeon_id: str, fresh: dict) -> None:
@@ -198,12 +219,13 @@ class DungeonActions:
             except Exception:
                 pass
 
-    def chamber_cleared(self, d: dict, f: int, c: int) -> None:
+    def chamber_cleared(self, d: dict, f: int, c: int, boss_dead: bool = False) -> None:
         if f >= len(d["floors"]) or c >= len(d["floors"][f]["chambers"]):
             return
-        if [f, c] > d["cleared"]:
-            d["cleared"] = [f, c]
-            self.save_dungeon(d)
+        if [f, c] <= d["cleared"]:
+            return
+        d["cleared"] = [f, c]
+        self.save_dungeon(d)
         floor = d["floors"][f]
         if c == len(floor["chambers"]) - 1 and d.get("fixed") == "orenna":
             self.orenna_floor_done(d, f)
@@ -217,28 +239,51 @@ class DungeonActions:
                 if q["kind"] == "delve" and q.get("dungeon") == d["id"] and q.get("floor") == f:
                     q["progress"] = 1
                     console.note(f"{q['title']}: done")
-                if last and q["kind"] == "dungeon_boss" and q.get("dungeon") == d["id"]:
-                    q["progress"] = 1
-                    console.note(f"{q['title']}: done")
             if last:
-                from engine import pulse
                 from engine.domain_events import DungeonCleared
-                self.notice(DungeonCleared(minute=self.minutes, place=d["place"], dungeon=d["id"], boss=d.get("boss_name", "")))
-                state = self.store.load_world_state() or pulse.empty_state(self.minutes)
-                pulse.add_news(state, f"A newcomer went down into {d['name']} and killed {d['boss_name']}.",
-                               d["place"], self.minutes, ["guild", "hunters", "merchants",
-                                                          self.world.locals_group(pulse.town_of(self.world, d['place'])) or "everyone"])
-                self.store.save_world_state(state)
+                self.notice(DungeonCleared(minute=self.minutes, place=d["place"], dungeon=d["id"], boss=d["boss_name"] if boss_dead else ""))
         self.store.save_player(self.player)
 
-    def dungeon_fight_over(self, outcome: str, info: dict) -> None:
+    def dungeon_fight_over(self, outcome: str, info: dict, fighters: list) -> None:
         """Called when a fight that started in a dungeon ends. (f765) `info` is the fight's purpose: the dungeon, floor, chamber and
         when the dungeon was made."""
         d = next((x for x in self.store.load_dungeons() if x["id"] == info.get("dungeon")), None)
-        if d is not None and d["made"] != info.get("made"):
+        if not d or d["made"] != info.get("made"):
             return  # the dungeon was remade mid-fight
-        if outcome == "victory" and d:
-            self.chamber_cleared(d, info["floor"], info["chamber"])
+        f, c = info["floor"], info["chamber"]
+        final = f == len(d["floors"]) - 1 and c == len(d["floors"][f]["chambers"]) - 1
+        foes = [e for e in fighters if e.side == "enemy"] if final and not d.get("fixed") else []
+        boss = next((e for e in foes if e.rank == "boss" and e.name == d["boss_name"]), None)
+        interrupted = outcome != "victory" and (any(e.unconscious_round for e in foes) or
+                                                 bool(d.get("surviving_boss")) or "remaining_guards" in d)
+        if foes and not d.get("fixed") and ("remaining_guards" in d or interrupted):
+            for saved in d.pop("remaining_guards", []):
+                quarry_evidence.release_fighter(self.store, saved)
+            if interrupted:
+                d["remaining_guards"] = [quarry_evidence.keep_fighter(self.store, e) for e in foes
+                                         if e is not boss and e.alive and not e.surrendered and not e.fled]
+            self.save_dungeon(d)
+        if boss and not boss.alive and not d.get("boss_slain"):
+            from engine import pulse
+            d["boss_slain"] = True
+            quarry_evidence.release_fighter(self.store, d.pop("surviving_boss", None))
+            self.save_dungeon(d)
+            player = self.player_of(self.acting)
+            for q in player.quests:
+                if q["kind"] == "dungeon_boss" and q.get("dungeon") == d["id"] and not q["progress"]:
+                    q["progress"] = 1
+                    console.note(f"{q['title']}: done")
+            self.store.save_player(player, self.acting)
+            state = self.store.load_world_state() or pulse.empty_state(self.minutes)
+            pulse.add_news(state, f"A newcomer went down into {d['name']} and killed {d['boss_name']}.",
+                           d["place"], self.minutes, ["guild", "hunters", "merchants",
+                                                      self.world.locals_group(pulse.town_of(self.world, d['place'])) or "everyone"])
+            self.store.save_world_state(state)
+        elif boss and boss.alive and (outcome == "victory" or interrupted):
+            d["surviving_boss"] = quarry_evidence.keep_fighter(self.store, boss)
+            self.save_dungeon(d)
+        if outcome == "victory":
+            self.chamber_cleared(d, f, c, boss_dead=bool(d.get("boss_slain")))
         elif outcome == "fled":
             console.note("You fall back to the chamber you came from. The way ahead is still held.")
         elif outcome == "defeat":
@@ -263,7 +308,8 @@ class DungeonActions:
             degree = "success"
         if degree in ("strong success", "success"):
             coins = self.rng.randint(1, 4) * max(1, d["floors"][self.player.delve["floor"]]["level"])
-            self.player.character.coins += coins
+            purse.move(self.player_of(self.acting).character, coins, "find",       # (f803) one purse: the passage names no amount
+                       say=f"The player has found {money.words(coins)} in the chamber; it is settled.")
             self.store.save_player(self.player)
             console.ledger(f"Found: {money.words(coins)}.")
             self.narrate(f"The player searches the chamber carefully and turns up coin that others missed.", text)

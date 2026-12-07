@@ -52,6 +52,25 @@ def most_hits(families) -> int:
     return max(found) if found else int(M["flurry"]["default_most"])
 
 
+def required_weapon(move) -> str:
+    return FORMS.get(getattr(move, "martial_form", ""), {}).get("weapon", "")
+
+
+def ground_aim(move) -> bool:
+    return FORMS.get(getattr(move, "martial_form", ""), {}).get("aim") == "zone"
+
+
+def in_bowshot(combat, att, zone: str) -> bool:
+    from engine import spellcraft
+    field = combat.battlefield
+    return bool(field and zone in field.zones and att.zone_id in field.zones and
+                field.steps(att.zone_id, zone) < 99 and (zone == att.zone_id or not spellcraft.zone_hidden(combat, zone)))
+
+
+def ground_refusal(combat, att, zone: str) -> str:
+    return "" if in_bowshot(combat, att, zone) else "Choose an area within bowshot."
+
+
 # ---- size ---------------------------------------------------------------------------------------------------------------------
 
 def _size(f) -> int:
@@ -99,10 +118,13 @@ def maneuver(combat, att, t, move, rng, contested: bool = False) -> bool:
         return False
     if mid == "stagger":
         broke = []
+        from engine import facts
         if t.winding:
             t.winding = {}
+            facts.write(combat, "winding", t, None, "interrupted", why="stagger")          # (f810) the wind-up broken
             broke.append("the blow it was winding up")
         if t.charging:
+            facts.write(combat, "charging", t, None, "broken", what=t.charging.get("move", {}).get("id", ""), why="stagger")   # (f810)
             t.charging = {}
             broke.append("what it was gathering")
         C.leave_open(combat, t)
@@ -123,17 +145,16 @@ def maneuver(combat, att, t, move, rng, contested: bool = False) -> bool:
         finally:
             move.rider = held
         return True
-    if "status" in m and C.add_status(combat, t, m["status"], int(m["rounds"]), att):
+    if "status" in m and C.add_status(combat, t, m["status"], int(m["rounds"]), att, line=f"{t.name} is {m['status']} ({m['label']})"):
         if m["status"] == "grappled":
             from engine import battlefield as bf
             bf.engage(combat, att, t)
-        combat.log.append(f"{t.name} is {m['status']} ({m['label']})")
         C.tell(combat, f"{C.who(t)} {C.STATUS_WORDS.get(m['status'], ('', 'is ' + m['status']))[0 if t.side == 'player' else 1]} ({m['label']})")
         return True
     return False
 
 
-def control(combat, att, move, target, rng) -> None:
+def control(combat, att, move, target, rng, act=None) -> None:
     """Martial control: the maneuver is the whole ability, contested with the technique's attributes; a partial success still
     lands it, a round shorter where it has rounds."""
     enemies = combat.foes_of(att)
@@ -145,12 +166,14 @@ def control(combat, att, move, target, rng) -> None:
     if not fits(att, t, move.maneuver):
         maneuver(combat, att, t, move, rng)                # says why it cannot work
         return
-    grade = C.contest(att, t, att.weapon_attrs, rng)
+    grade = C.contest(att, t, att.weapon_attrs, rng, combat)
+    from engine import facts
     if grade == "none":
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: resisted")
+        facts.settle(combat, act, "resisted", f"{att.name} uses {move.name} on {t.name}: resisted")    # (f810)
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'try', 'tries')} {move.name} on {C.who(t)}, but {C.vb(t, 'you see', 'it sees')} it coming")
         return
-    combat.log.append(f"{att.name} uses {move.name} on {t.name}" + (" (partial)" if grade == "partial" else ""))
+    facts.settle(combat, act, "partial" if grade == "partial" else "used",                    # (f810)
+                 f"{att.name} uses {move.name} on {t.name}" + (" (partial)" if grade == "partial" else ""))
     rounds = m.get("rounds")
     if grade == "partial" and rounds and rounds > 1:
         m = dict(m, rounds=rounds - 1)
@@ -247,7 +270,7 @@ def one_attack(combat, att, t, move, strikes: list[dict], planned: int, s0: int,
         how += ", only glancing"
     line = f"{C.who(att)} {C.vb(att, 'use', 'uses')} {move.name} on {C.who(t)}, {num(made)} strikes in one motion: {how}"
     if landed:
-        line += f" - together {C.severity(total, t.max_hp)}"
+        line += f" - together {C.severity(sum(int(r.get('dealt', r.get('final')) or 0) for r in landed), t.max_hp)}"    # (f842) its force
     if t.alive:
         line += f" - {C.who(t)} {C.vb(t, 'are', 'is')} {C.condition(t)}"
     elif made < planned:
@@ -270,13 +293,16 @@ def one_attack(combat, att, t, move, strikes: list[dict], planned: int, s0: int,
     combat.hits[:] = [h for h in combat.hits if h is head or h.get("tag") not in tags]
     own = (f"{att.name} uses {move.name} on {t.name}:", f"{att.name} strikes again at {t.name}:")
     lines = [l for l in combat.log[l0:] if not l.startswith(own)]
-    combat.log[l0:] = [f"{att.name} uses {move.name} on {t.name}: {head['figure'][1:-1]}"] + lines
+    from engine import facts
+    facts.fold(combat, [r["id"] for r in strikes], head["outcome"], head["label"],      # (f809) the strikes' facts are one blow's too
+               f"{att.name} uses {move.name} on {t.name}: {head['figure'][1:-1]}", l0, lines)
 
 
 def ready_counter(combat, att, move) -> None:
     att.counters["counter_round"] = combat.round
     att.counter_move = move.model_dump()
-    combat.log.append(f"{att.name} readies {move.name}")
+    from engine import facts
+    facts.write(combat, "counter", att, None, "readied", what=move.id, line=f"{att.name} readies {move.name}")    # (f810)
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'settle', 'settles')} into {move.name}, waiting for someone to come at {'you' if att.side == 'player' else 'it'}")
 
 
@@ -295,6 +321,8 @@ def strike_back(combat, dfn, att, rng) -> None:
         return                                          # (f773) no line of a strike that cannot land, and nothing spent on it
     move = C.Move(**dfn.counter_move)
     dfn.counter_move = {}
+    from engine import facts
+    facts.write(combat, "counter", dfn, att, "spent", what=move.id)                  # (f810) the counter meets the blow
     if not dfn.alive:
         return
     mult = (move.power or C.RULES["damage"]["multiplier"][move.tier]) * FORMS["counter"]["mult"]

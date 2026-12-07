@@ -105,20 +105,21 @@ def usable_effects(c: Character | None, item: Item, option: Option) -> list[Item
             and (keep or not e.modifies.startswith("companion_"))]
 
 
-def available(c: Character, item: Item) -> list[Option]:
+def usable_flags(item: Item, option: Option) -> dict[str, float]:
     from engine import accessories
+    return {} if accessories.is_accessory(item) else items.applicable_flags(item, option.flags)
+
+
+def can_bind(c: Character, item: Item, option: Option) -> bool:
     b = items.base_of(item)
     kind = "weapon" if b.is_weapon else "armor"
+    return (b.slot != "none" and option.applies in (kind, "any") and not any(e.id == option.id for e in item.enchantments)
+            and bool(usable_effects(c, item, option) or usable_flags(item, option)))
+
+
+def available(c: Character, item: Item) -> list[Option]:
     have = {i.material for i in c.inventory if i.base == "raw_material"}
-    taken = {e.id for e in item.enchantments}
-    out = []
-    for o in OPTIONS.values():
-        if o.applies not in (kind, "any") or o.id in taken or (o.reagent and o.reagent not in have):
-            continue
-        if not usable_effects(c, item, o) and not (o.flags and not accessories.is_accessory(item)):
-            continue
-        out.append(o)
-    return out
+    return [o for o in OPTIONS.values() if (not o.reagent or o.reagent in have) and can_bind(c, item, o)]
 
 
 def check(c: Character, item: Item, option: Option) -> str | None:
@@ -130,6 +131,8 @@ def check(c: Character, item: Item, option: Option) -> str | None:
         return "You can't afford the enchanter's fee."
     if option.reagent and not any(i.base == "raw_material" and i.material == option.reagent for i in c.inventory):
         return f"You need a raw {items.MATERIALS[option.reagent].name}."
+    if not can_bind(c, item, option):
+        return "Choose an enchantment by number."
     return None
 
 
@@ -140,16 +143,16 @@ def enchant(c: Character, item: Item, option: Option, rng: random.Random) -> tup
         return False, problem
     cost = fee(item, option)
     chance = success_chance(item)
-    c.coins -= cost
+    from engine import money, purse                                  # (f804) one purse: the answer has no passage, so no narrator reads it yet
+    purse.move(c, -cost, "fee", say=f"The player has paid the enchanter's fee, {money.words(cost)}, to try binding {option.name} into "
+                                    f"{items.display_name(item)}; it is settled, whether the binding takes or not.")
     if option.reagent:
         from engine import crafting
         crafting.use_material(c.inventory, option.reagent, 1)          # (f740) one off the stack, as the question says, not the whole Item
     if rng.uniform(0, 100) >= chance:
         return False, "The binding fails. The reagent is spent and the fee is gone."
-    from engine import accessories
-    flags = {} if accessories.is_accessory(item) else option.flags
     item.enchantments.append(Enchantment(id=option.id, name=option.name, suffix=option.suffix,
-                                         effects=usable_effects(c, item, option), flags=flags))
+                                         effects=usable_effects(c, item, option), flags=usable_flags(item, option)))
     if len(item.enchantments) == 1 and not item.title and option.suffix and option.suffix not in item.name:
         item.name = f"{item.name} {option.suffix}"
     if item.title:

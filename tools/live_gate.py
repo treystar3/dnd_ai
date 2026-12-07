@@ -92,6 +92,7 @@ def reading(live: bool, source=None, n: int = 0) -> dict:
     """The corpus read, by the real model when live: the share right, and each kind's."""
     import interp_eval
     cases = interp_eval.load_cases()
+    cases, held, state = interp_eval.held_off(cases, live)                        # (f819) a fight case that names a zone is not offered with the key off: in no count
     if n:
         cases = pick_cases(cases, n, interp_eval.group_of)
     got = interp_eval.evaluate(cases, live=live, quiet=True, source=source)
@@ -99,7 +100,9 @@ def reading(live: bool, source=None, n: int = 0) -> dict:
     right = sum(r for r, _ in by_kind.values())                    # as the game is: an owed case is a wrong one
     return {"cases": got["cases"], "right": right, "share": round(right / got["cases"], 3) if got["cases"] else None,
             "by_kind": {k: {"right": r, "of": t} for k, (r, t) in by_kind.items()},
-            "model_failed": got["model_failed"], "repairs": sum(got["repairs"].values()), "wrong": sorted(got["wrong"] + got["owed"])}
+            "model_failed": got["model_failed"], "repairs": sum(got["repairs"].values()), "wrong": sorted(got["wrong"] + got["owed"]),
+            "known_misreads": ({"still": len(got["known_misreads"]["still"]), "right": len(got["known_misreads"]["right"])} if live else None),
+            "zone_key": state, "not_offered": len(held)}                          # (f819) which state the key was in, and what that left out
 
 
 def load_script(path: Path = SCRIPT) -> dict:
@@ -145,14 +148,16 @@ def _p95(xs: list[float]) -> float:
 
 def timing(rows: list[dict], limit: float) -> dict:
     """Seconds by the turn's shape: the script's own word for each line, and "fight" for any line played inside one."""
+    import turn_counts
     by: dict[str, list[float]] = {}
     for r in rows:
-        by.setdefault("fight" if r.get("combat") else str(r.get("kind") or "other"), []).append(float(r.get("seconds") or 0))
+        by.setdefault(turn_counts.shape_of(r), []).append(float(r.get("seconds") or 0))        # (f820) the one definition of a turn's shape
     every = [x for xs in by.values() for x in xs]
     return {"inputs": len(rows), "median_seconds": round(statistics.median(every), 1) if every else None,
             "p95_seconds": round(_p95(every), 1) if every else None,
             "by_shape": {k: {"n": len(xs), "median": round(statistics.median(xs), 1), "p95": round(_p95(xs), 1)} for k, xs in sorted(by.items())},
             "over_limit": sum(1 for x in every if x > limit), "limit_seconds": limit,
+            "over_by_shape": {k: sum(1 for x in xs if x > limit) for k, xs in sorted(by.items())},      # (f820) beside each shape's median and 95th
             "stand_ins": sum(len(r.get("stand_ins") or []) for r in rows), "model_failed": sum(1 for r in rows if r.get("hesitated"))}
 
 
@@ -335,9 +340,13 @@ def report(m: dict, bad: list[str], F: dict, about: dict) -> str:
            else "No floor is set yet: this run is a baseline.", "",
            "## Reading, by kind", "", "| Kind | Right | Of |", "|---|---|---|"]
     out += [f"| {k} | {v['right']} | {v['of']} |" for k, v in sorted(r["by_kind"].items())]
-    out += ["", f"The model gave no usable reading for {r['model_failed']} cases; repairs fired {r['repairs']} times.", "",
-            "## Time, by the turn's shape", "", "| Shape | Lines | Median s | 95th s |", "|---|---|---|---|"]
-    out += [f"| {k} | {v['n']} | {v['median']:g} | {v['p95']:g} |" for k, v in t["by_shape"].items()]
+    out += ["", f"The model gave no usable reading for {r['model_failed']} cases; repairs fired {r['repairs']} times.", ""]
+    if r.get("known_misreads"):                                    # (f818) the marked lines, counted by the same run
+        out += [f"Known misreads (cases marked with what the model returned): {r['known_misreads']['still']} still misread, {r['known_misreads']['right']} now read right.", ""]
+    if r.get("not_offered"):
+        out += [f"Not offered with the key off: {r['not_offered']} fight cases that name a zone (combat.yaml move_names_zone is off): in no count above.", ""]
+    out += ["## Time, by the turn's shape", "", "| Shape | Lines | Median s | 95th s | Over " + f"{t['limit_seconds']:g}" + " s |", "|---|---|---|---|---|"]
+    out += [f"| {k} | {v['n']} | {v['median']:g} | {v['p95']:g} | {(t.get('over_by_shape') or {}).get(k, 0)} |" for k, v in t["by_shape"].items()]
     out += ["", f"All lines: median {show(t['median_seconds'])} s. The model failed {t['model_failed']} lines.", "",
             "## Inventions and speech", "",
             f"{inv['passages_checked']} passages were checked for a creature the game does not have there; {inv['phantoms']} were sent back once.",
@@ -404,8 +413,8 @@ def main(argv=None) -> int:
     n_cases = a.cases or (F["quick"]["cases"] if a.quick else 0)
     n_lines = a.lines or (F["quick"]["lines"] if a.quick else 0)
     import config
-    from engine import budget
-    limit = float(budget.B["limit_seconds"])
+    import turn_counts
+    limit = turn_counts.bar()                                 # (f820) the one reader of the bar
 
     read = {"cases": 0, "right": 0, "share": None, "by_kind": {}, "model_failed": 0, "repairs": 0, "wrong": []}
     if not a.no_reading:

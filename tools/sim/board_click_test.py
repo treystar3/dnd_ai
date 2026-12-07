@@ -159,11 +159,12 @@ if len(two) == 2:                                     # (f329) two people with o
 from engine import mentor as _m
 ws.player.mentor["stage"] = "board"; ws.player.mentor["since"] = 0
 d = ws.board_data()
-check("during Maren's lesson she is the only one for hire, free (f283)", d["hires"] and len(d["hires"]) == 1 and d["hires"][0]["id"] == "maren" and d["hires"][0]["fee"] == "free" and d["hires"][0]["ok"] and d["lesson"], d["hires"][:2])
+check("(f862) during Maren's lesson no one is for hire, she no more than anyone (f283's closed roster)", d["hires"] == [] and d["lesson"], d["hires"][:2])
 check("...and the typed roster is empty too", ws.party_roster() == [])
+n0 = len(lines)
 ws.board_click("#boardhire maren")
-check("...and Hire takes her on as practice", ws.mentor_in_party(), [m.get("name") for m in ws.player.party])
-check("...after which the list is empty until the lesson is done", ws.board_data()["hires"] == [])
+check("...and `#boardhire maren` takes no one, as a stale Hire", not ws.mentor_in_party() and any("The roster has changed" in str(l) for l in lines[n0:]),
+      ([m.get("name") for m in ws.player.party], lines[n0:]))
 
 # ---- (f298) hiring from the pane only inside the hall
 out_spot = next((p.id for p in world.places.values() if p.parent == world.places[gid].parent and p.id != gid and p.type != "guild"), None)

@@ -77,6 +77,7 @@ WRITERS = {
     "budget_last": lambda: (budget.open(), budget.close()),
     "open_turn": lambda: turnlog.begin(),
     "shown": lambda: turnlog.shown("note", "a line the player read"),
+    "first_result": lambda: (turnlog.begin(), turnlog.result_shown("note", ("a result the player read",))),   # (f821)
     "serving": lambda: asked.begin(asked._Serving()),
     "owner": lambda: budget.open(),
 }

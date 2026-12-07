@@ -206,7 +206,7 @@ def category(item: Item) -> str:
     return "jewelry" if b.slot in ("neck", "ring") else "armor"
 
 
-def add(bag: list[Item], item: Item, capacity: int) -> Item | None:
+def add(bag: list[Item], item: Item, capacity: int, *, credited: dict[str, int] | None = None) -> Item | None:
     """Put an item (or stack) into a bag. Returns whatever did not fit, or None."""
     left = item.quantity
     if stack_size(item) > 1:
@@ -215,10 +215,15 @@ def add(bag: list[Item], item: Item, capacity: int) -> Item | None:
                 room = stack_size(have) - have.quantity
                 moved = min(room, left)
                 have.quantity += moved
+                if credited is not None:
+                    credited[have.uid] = moved
                 left -= moved
     while left and len(bag) < capacity:
         moved = min(stack_size(item), left)
-        bag.append(item.model_copy(update={"uid": streams.new_id(10), "quantity": moved}))
+        stack = item.model_copy(update={"uid": streams.new_id(10), "quantity": moved})
+        bag.append(stack)
+        if credited is not None:
+            credited[stack.uid] = moved
         left -= moved
     return item.model_copy(update={"quantity": left}) if left else None
 
@@ -231,23 +236,119 @@ def fits(bag: list[Item], item: Item, capacity: int) -> bool:
     return left <= 0 or (capacity - len(bag)) * stack_size(item) >= left
 
 
-def find(bag: list[Item], name: str) -> Item | None:
+def interchangeable_lots(first: Item, other: Item) -> bool:
+    """(c169) Units drawn from distinct lots can substitute for one another only with their full provenance intact."""
+    ignored = {"uid", "quantity"}
+    return (stack_size(first) > 1 and (first.base, first.good) == (other.base, other.good)
+            and first.model_dump(exclude=ignored) == other.model_dump(exclude=ignored))
+
+
+def find(bag: list[Item], name: str, *, unambiguous: bool = False) -> Item | None:
     """The best match for something the player named: 'the draught', 'wolf hides', 'my old sword'."""
     words = [w.rstrip("s") for w in name.lower().replace("-", " ").split() if w not in ("the", "my", "a", "an", "some", "of")]
     best, best_score = None, 0
+    ambiguous = False
     for it in bag:
         text = f"{items.display_name(it)} {it.good} {it.material} {items.base_of(it).name}".lower().replace("_", " ")
         score = sum(1 for w in words if w and w in text)
         if score > best_score:
-            best, best_score = it, score
-    return best
+            best, best_score, ambiguous = it, score, False
+        elif unambiguous and score == best_score and best is not None:
+            if not interchangeable_lots(best, it):
+                ambiguous = True
+    return None if ambiguous else best
+
+
+def fight_healer(bag: list[Item]) -> Item | None:
+    """(f854) The first thing in the bag usable in a fight that restores health: what a hand-over falls back on, and what the
+    first-time notes name."""
+    return next((i for i in bag if i.good in GOODS and GOODS[i.good].combat and "health" in GOODS[i.good].restores), None)
 
 
 def take(bag: list[Item], name: str, count: int = 1) -> Item | None:
     """Remove up to count of the named item from a bag (across stacks). Returns what was removed."""
     first = find(bag, name)
-    if not first:
-        return None
+    return take_item(bag, first, count) if first else None
+
+
+def stacked_count(bag: list[Item], item: Item) -> int:
+    """(f822) How many of this item the bag holds, across the stacks it stacks with (one for a thing that does not stack)."""
+    return sum(b.quantity for b in bag if same_stack(b, item)) if stack_size(item) > 1 else 1
+
+
+def alike(a: Item, b: Item) -> bool:
+    """(f822) Two pieces of gear the same in everything but the uid: nothing a player can see tells them apart."""
+    return a.model_dump(exclude={"uid"}) == b.model_dump(exclude={"uid"})
+
+
+def plan_lot_move(source: list[Item], destination: list[Item], uid: str, count: int, capacity: int,
+                  *, eligible_uids: set[str] | None = None) -> tuple[str, list[tuple[Item, int]]]:
+    """(c170) Before requesting consent, distinguish available custody from enough space for its actual lots."""
+    if source is destination or not uid or type(count) is not int or count <= 0:
+        return "unavailable", []
+    ids = {lot.uid for lot in source + destination}
+    if len(ids) != len(source) + len(destination):
+        return "unavailable", []
+    eligible = [lot for lot in source if eligible_uids is None or lot.uid in eligible_uids]
+    first = next((lot for lot in eligible if lot.uid == uid), None)
+    if first is None or (first.good and first.good not in GOODS):
+        return "unavailable", []
+    candidates = [first]
+    if stack_size(first) > 1 and count > first.quantity:
+        candidates.extend(lot for lot in eligible if lot.uid != uid
+                          and interchangeable_lots(first, lot))
+    elif stack_size(first) == 1 and first.quantity != 1:
+        return "unavailable", []
+
+    plan = []
+    left = count
+    for lot in candidates:
+        if lot.quantity < 1:
+            return "unavailable", []
+        amount = min(left, lot.quantity)
+        plan.append((lot, amount))
+        left -= amount
+        if left == 0:
+            break
+    if left:
+        return "unavailable", []
+    if len(destination) + len(plan) > capacity:
+        return "capacity", []
+    return "ready", plan
+
+
+def move_lots(source: list[Item], destination: list[Item], uid: str, count: int, capacity: int,
+              *, eligible_uids: set[str] | None = None) -> list[Item]:
+    """(c169) Move an exact quantity between holders, keeping each lot's identity and provenance. Empty means neither bag changed."""
+    _, plan = plan_lot_move(source, destination, uid, count, capacity, eligible_uids=eligible_uids)
+    if not plan:
+        return []
+    ids = {lot.uid for lot in source + destination}
+
+    moved = []
+    for lot, amount in plan:
+        if amount == lot.quantity:
+            moved.append(lot)
+        else:
+            new_uid = streams.new_id(10)
+            while new_uid in ids:
+                new_uid = streams.new_id(10)
+            moved.append(lot.model_copy(deep=True, update={"uid": new_uid, "quantity": amount}))
+
+    for lot, amount in plan:
+        if amount == lot.quantity:
+            source.remove(lot)
+        else:
+            lot.quantity -= amount
+    destination.extend(moved)
+    return moved
+
+
+def take_item(bag: list[Item], first: Item, count: int = 1, *, exact=False) -> Item | None:
+    """(f822) take() for an item already found: up to count of it, across the stacks it stacks with."""
+    if exact:
+        moved = move_lots(bag, [], first.uid, count, 1, eligible_uids={first.uid})
+        return moved[0] if moved else None
     if stack_size(first) == 1:
         bag.remove(first)
         return first
@@ -332,3 +433,102 @@ def pick_up(state, name: str, now: int) -> Item | None:
             state.ground.remove(g)
             break
     return found
+
+
+WORD_LISTS = ("gift_words", "no_price_words", "answer_gives", "answer_fillers", "negations")
+
+
+def _said(text: str) -> str:
+    """(f845) The typed words as the lists are matched against them: case blind, curly quotes made plain, spaces single."""
+    return " ".join((text or "").lower().replace("\u2019", "'").replace("\u2018", "'").split())
+
+
+def _holds(text: str, key: str, rules: dict | None = None) -> bool:
+    low = _said(text)
+    return any(re.search(rf"(?<![\w']){re.escape(_said(w))}(?![\w'])", low) for w in (rules or RULES).get(key) or ())
+
+
+def said_clauses(text: str) -> list[str]:
+    """(f845) The typed words as clauses: split at stops, commas and "but"."""
+    return [c.strip() for c in re.split(r"[,.;!?:]+|\s+but\s+", _said(text)) if c.strip()]
+
+
+def _unnegated(clause: str, form: str) -> bool:
+    """(f845) The form stands in the clause, whole, with none of inventory.yaml negations in the two words before it."""
+    nots = {_said(w) for w in RULES.get("negations") or ()}
+    for m in re.finditer(rf"(?<![\w']){re.escape(_said(form))}(?![\w'])", clause):
+        before = clause[:m.start()].split()[-2:]
+        if not any(w in nots or w.endswith("n't") or " ".join(before[i:]) in nots for i, w in enumerate(before)):
+            return True
+    return False
+
+
+def gift_said(text: str) -> bool:
+    """(f845) The line's own words call coin a gift (inventory.yaml gift_words), never in a negation ("not as a gift")."""
+    return any(_unnegated(c, w) for c in said_clauses(text) for w in RULES.get("gift_words") or ())
+
+
+def _strip_fillers(clause: str) -> str:
+    """(f845) A clause with the fillers (inventory.yaml answer_fillers) taken off both ends."""
+    fills = sorted((_said(w) for w in RULES.get("answer_fillers") or ()), key=len, reverse=True)
+    c, last = clause.strip(), None
+    while c != last:
+        last = c
+        for f in fills:
+            if c == f:
+                return ""
+            if c.startswith(f + " "):
+                c = c[len(f):].strip()
+            if c.endswith(" " + f):
+                c = c[:-len(f)].strip()
+    return c
+
+
+def answer_gives(text: str, nos=()) -> bool:
+    """(f845) An answer to the coin question that gives it: every clause one of inventory.yaml answer_gives whole, or a filler, at least
+    one giving form, and one leading no allowed (a clause of `nos`' single words: "No, it's a gift", "Nah, he earned it")."""
+    forms = {_said(w) for w in RULES.get("answer_gives") or ()}
+    single_no = {_said(w) for w in nos if _said(w) and " " not in _said(w)}
+    gave = seen = False
+    for whole in said_clauses(text):
+        c = _strip_fillers(whole)
+        if whole in forms or c in forms:
+            gave = seen = True
+            continue
+        if not c:
+            continue
+        if c in forms:
+            gave = seen = True
+        elif not seen and set(c.split()) <= single_no:
+            seen = True
+        else:
+            return False
+    return gave
+
+
+def negated(text: str) -> bool:
+    """(f845) A clause of the answer holds one of inventory.yaml negations, or a word ending in n't."""
+    nots = {_said(w) for w in RULES.get("negations") or ()}
+    return any(w in nots or w.endswith("n't") or f"{p} {w}" in nots for c in said_clauses(text)
+               for p, w in zip([""] + c.split(), c.split()))
+
+
+def no_price_said(text: str) -> bool:
+    """(f845) The words make coin no payment for a ware at its price nor a fee (inventory.yaml no_price_words), as before f845."""
+    return _holds(text, "no_price_words")
+
+
+def word_problems(rules: dict | None = None) -> list[str]:
+    """(f845) For engine/data_check.py: each list is there, words of text, none twice, none with a dash."""
+    from engine.failures import DASH
+    d = RULES if rules is None else rules
+    bad = []
+    for key in WORD_LISTS:
+        words = d.get(key)
+        if not isinstance(words, list) or not words or not all(isinstance(w, str) and w.strip() for w in words):
+            bad.append(f"inventory.yaml {key}: needs a list of words or phrases")
+            continue
+        if len({_said(w) for w in words}) != len(words):
+            bad.append(f"inventory.yaml {key}: a word is there twice")
+        bad += [f"inventory.yaml {key}: '{w}' carries a dash" for w in words if DASH.search(w)]
+    return bad

@@ -1,8 +1,7 @@
 """(f488) The hires and Maren: their talk is asked with no operation open (hire_chat, Maren's, and the canon check and extract a hire's
 reply makes); a promise made to a hire is theirs to hold; a hire's memories are told from now in words, never a day number; a deed reaches
 only the hires here and awake (one fallen, or held behind elsewhere, has no view of it); the fallen are remembered by state, never by
-age, by the hires who travelled with them and not by one hired later (the narrator's as before); and Maren reads "shall we go?" from the
-words alone, never by a second whole call."""
+age, by the hires who travelled with them and not by one hired later (the narrator's as before)."""
 import sys
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools")
@@ -72,12 +71,6 @@ check("ninety days on, the hire who travelled with her still has her among the f
 check("...one hired after does not", not any("Ula Brand" in t for t in lines(truth.viewer_for_hire("hire:h2"))))
 narrator = truth.Viewer(id="narrator", kind="narrator", groups=frozenset({"everyone"}))
 check("...and the narrator's sixty days are as they were", not any("Ula Brand" in t for t in lines(narrator)))
-
-# ---- Maren reads "shall we go?" from the words alone
-n0 = len(LOG)
-went = ws.mentor_talk_means_go("I think I understand most of it now, thank you kindly.")
-check("Maren never makes a second whole call to read whether they mean to go", spy.live() and not went and len(LOG) == n0, (spy.live(), LOG[n0:]))
-check("...plain going words still settle it", ws.mentor_talk_means_go("Let's go to the hall then."))
 
 check("the spy was the model's source throughout, and every call it saw it answered", spy.live() and LOG and sum(spy.src.calls.values()) >= len(LOG),
       (spy.live(), dict(spy.src.calls), len(LOG)))

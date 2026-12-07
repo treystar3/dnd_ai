@@ -1,9 +1,11 @@
 """Checks in play: the engine rolls, shows the outcome DM-style, and tells the narrator and NPCs what happened."""
 
 import random
+import re
+import config
 
 from engine import regard                                   # (f480)
-from engine import checks, clock, money
+from engine import checks, clock, law, money, purse
 from npc.life import promote
 from ui import console
 
@@ -62,6 +64,28 @@ class CheckActions:
         return next((n for n in self.present if n.id == intent.target), None) or \
             (self.partner if self.partner in self.present else None)
 
+    def perception_subject(self, actor_id, intent, source):
+        from engine import addressing, inventory, presence
+        from scenes.part_actions import _detail_terms, _inspection_request, _title
+
+        request = _inspection_request(source)
+        words = _title(request.subject).replace("\u2019", "'")
+        owner, suffix, part = words.partition("'s ")
+        if suffix and part in inventory.RULES["trade_prose_words"]["body"].split():
+            words = owner
+        people = [n for n in presence.people_for(self, actor_id) if not n.gone and words and words in
+                  {_title(name.lstrip("~")) for name in addressing.forms_of(n, actor_id)}]
+        person = people[0] if len(people) == 1 and (not intent.target or intent.target == people[0].id) else None
+        # (c189) A conversation partner alone gives no evidence that an environmental check studied that person.
+        place = self.world.places[self.player_of(actor_id).location]
+        if person:
+            following = [_inspection_request(re.sub(r"^(?:and )?then\s+", "", clause, flags=re.I)).subject
+                         for clause in request.later]
+            terms = _detail_terms(" ".join(following))
+        else:
+            terms = _detail_terms(source)
+        return person, tuple(line for line in place.visible if terms.intersection(_detail_terms(line)))
+
     def run_checks(self, intent, text: str) -> bool:
         """Roll the checks an action calls for. Returns True if the checks fully handled the action."""
         self.last_text = text
@@ -76,6 +100,10 @@ class CheckActions:
         if not wanted:
             return False
         npc = self.target_npc(intent)
+        scoped = config.PERCEPTION_SUBJECT_AUTHORITY and intent.kind in {"look", "search"}
+        observed, surroundings = self.perception_subject(self.acting, intent, text) if scoped else (npc, ())
+        if scoped:
+            npc = observed
         if npc and npc.tier == "background":
             promote(npc, self.store, self.world, self.catalog)
         events, handled = [], intent.kind in ("look", "other", "search") or not intent.kind
@@ -83,12 +111,14 @@ class CheckActions:
             if check in checks.SOCIAL:
                 if not npc:
                     continue
-                degree = self.resolve(check, npc, talking=True)
-                self.last_social = (check, degree, npc.id)
-                self.pending_check = self.social_outcome(check, degree, npc)
+                if not (getattr(intent, "force", False) and intent.kind != "attack" and law.assault_needs_effect()):   # (f824) a forced talk's die is the act's
+                    degree = self.resolve(check, npc, talking=True)
+                    self.last_social = (check, degree, npc.id)
+                    self.pending_check = self.social_outcome(check, degree, npc)
                 if intent.kind != "talk":
                     intent.kind, intent.target = "talk", npc.id
-                    intent.speech = intent.speech or text
+                    from scenes import markup
+                    intent.speech = markup.spoken(intent, text)       # (f824) what was said, decided once
                 handled = False
             elif check == "insight":
                 if not npc:
@@ -97,7 +127,17 @@ class CheckActions:
             elif check == "stealth":
                 events.append(self.stealth(npc, self.resolve(check, npc)))
             elif check == "perception":
-                events.append(self.perception(npc, self.resolve(check, npc)))
+                degree = self.resolve(check, observed)
+                facts = self.perception(observed, degree)
+                if scoped:
+                    from engine import ledger
+                    ref = observed.id if observed else self.player_of(self.acting).location
+                    ledger.add("happened", of=self.acting, visible_to=["character:" + self.acting], check="perception",
+                               degree=degree, subject_kind="person" if observed else "scene", subject_ref=ref,
+                               **({"public_details": list(surroundings)} if surroundings and degree != "failure" else {}))
+                    if surroundings and degree != "failure":
+                        facts += " Public details of the current place: " + " ".join(surroundings)
+                events.append(facts)
             elif check == "lore":
                 events.append(self.lore(text, self.resolve(check)))
             elif check == "performance":
@@ -217,14 +257,16 @@ class CheckActions:
             self.reputation_change("performed")
         self.troubadour(degree)
         if tips and self.place.danger is None:
-            self.player.character.coins += tips
+            purse.move(self.player_of(self.acting).character, tips, "tips", say="")   # (f803) the check's own words below tell them
             console.ledger(f"Tips: {money.fmt(tips)}")
         if degree == "strong success":
             for n in audience[:4]:
                 regard.step(n, self.acting, 1, cause="a check", minute=self.minutes)   # (f480)
                 self.store.save_npc(n)
-        reaction = {"strong success": "The audience is delighted - applause, a few coins, warm looks.",
-                    "success": "It goes over well - a few smiles and a coin or two.",
+        reaction = {"strong success": "The audience is delighted - applause and warm looks.",
+                    "success": "It goes over well - a few smiles.",
                     "partial": "A mixed reception - some listen, most go back to what they were doing.",
                     "failure": "It falls flat - awkward silence, a few winces."}[degree]
-        return f"The player performs for the people here. {reaction}"
+        paid = tips if tips and self.place.danger is None else 0         # (f797) coin told only as the engine paid it
+        coin = f" They are given {money.words(paid)} in tips." if paid else " No coin comes of it."
+        return f"The player performs for the people here. {reaction}{coin}"

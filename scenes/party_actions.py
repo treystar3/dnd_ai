@@ -15,7 +15,7 @@ from engine.party import P
 from llm.contracts import ActionIntent, CompanionReply, PartyIntent
 from llm.gateway import LLMError, generate
 from scenes import party_prompts as ppr
-from engine import actions, actor, clock, ledger, money, pulse, telling
+from engine import actions, actor, clock, ledger, money, pulse, questions, telling
 from ui import console
 
 G = quests.G
@@ -49,7 +49,8 @@ def keyword_party(text: str) -> str | None:
 class PartyActions:
     from scenes.intercepts import Intercept as _I
     INTERCEPTS = (_I("party", 40, "party_turn", "hiring and directing the party, and a friend asked along"),
-                  _I("hire", 80, "hire_turn", "a line said to a hire by name, or going on with the one who spoke last"))
+                  _I("hire", 80, "hire_turn", "a line said to a hire by name, or going on with the one who spoke last", kw=(("forms", False),)),
+                  _I("hire_late", 108, "hire_turn", "a line said to a hire only by f841's forms", kw=(("forms", True),)))
 
     # ---------- when the guild will send help ----------
 
@@ -97,13 +98,17 @@ class PartyActions:
         """Handle hiring and directing a party. False means it is not about the party."""
         if self.combat or text.lstrip().startswith(("#", "/")):
             return False
+        if self.party_post(text):
+            return True
         if self.companion_join(text):                       # (f309) hiring is the Board pane's alone; asking a friend along is still talk
             return True
         low = re.sub(r"\badventurers?'?s?'?\s+guild", " ", text.lower())      # (f386) the guild's own name is not about a party
         if not any(h in low for h in HINTS):
             return False
         here = self.at_guild_hall()
-        if not here and not self.player.party:
+        me = self.player_of(self.acting)
+        posts = me.field.get("posts")
+        if not here and not me.party and not posts:
             return False
         offered = self.party_roster() if here else []
         intent = self.party_read(text, offered)
@@ -112,7 +117,7 @@ class PartyActions:
             return False
         if kind in ("list", "hire"):
             return False                                    # (f309) talk about hiring is just talk; the hiring itself is done in the Board pane
-        if kind == "with" and self.player.party_mode == "with" and not self.held_alone():
+        if kind == "with" and me.party_mode == "with" and not self.held_alone() and not posts:
             return False                                    # (f386) they are already with you: the line is about something else ("head back to
                                                             # the guild house" was answered seven times with "your party moves beside you")
         if kind in self.AT_HALL and not (self.at_guild_hall() and self.clerk_here()):
@@ -129,6 +134,7 @@ class PartyActions:
 
     def companion_join(self, text: str) -> bool:
         """'Maren, come with me': a person of the world who likes you enough joins the party, unpaid, and stays until dismissed."""
+        return False                                        # (f857) closed: "come with me" reaches her as any line; the code is her return's (row M18)
         import re
         from engine import mentor
         low = text.lower()
@@ -142,7 +148,7 @@ class PartyActions:
         if n.gone or not any(p.id == n.id for p in self.present):
             return False
         if len(self.player.party) >= P["max_party"]:
-            console.note(f"Your party is full ({P['max_party']}).")
+            console.action_result(f"Your party is full ({P['max_party']}).")
             return True
         from engine import regard
         if regard.of(n, self.acting).trust < 50:              # (f480)
@@ -216,6 +222,8 @@ class PartyActions:
             state = "Fallen, back on its feet in " + clock.describe_duration(wait) if wait else "Fallen, but ready to get up"
         else:
             state = "Ready"
+        if comp.station:
+            state += " · " + self.station_name(comp.station)
         role = getattr(comp.role, "value", comp.role) or "striker"
         return {"id": comp.id, "name": comp.name, "role": role, "note": self.ROLE_NOTE.get(role, ""), "kind": comp.kind or "beast",
                 "level": c.level, "state": state, "ok": comp.active, "hp": round(f.max_hp), "damage": round(f.weapon_damage),
@@ -232,15 +240,33 @@ class PartyActions:
         row["tip"] = statsheet.lines(self.member_sheet(m), notes=False)
         if m.get("held_at"):                                                 # (f651) the pane says where one held alone is (the owner, Q19)
             row["doing"] = "holding back here, ready to come if there is trouble"
+        if m.get("station"):
+            row["doing"] = self.station_name(m["station"])
         return row
 
+    def station_name(self, station):
+        where, spot = station
+        part = self.store.load_entity(spot) if spot else None
+        return part.name if part is not None else self.world.places[where].name
+
     def party_data(self) -> dict:
-        for note in rules.sync_levels(self.player.party, self.player.character.level):
+        me = self.player_of(self.acting)
+        for note in rules.sync_levels(me.party, me.character.level):
             console.note(note)
-        return {"companions": [self.companion_row(m) for m in self.player.character.companions],
-                "adventurers": [self.adventurer_row(m) for m in self.player.party],
-                "mode": ("moving beside you" if self.player.party_mode == "with" else "holding back, ready to come if there is trouble")
-                        if self.player.party else ""}
+        data = {"companions": [self.companion_row(m) for m in me.character.companions],
+                "adventurers": [self.adventurer_row(m) for m in me.party],
+                "mode": ("moving beside you" if me.party_mode == "with" else "holding back, ready to come if there is trouble")
+                        if me.party else ""}
+        if me.field.get("posts"):
+            names = self.postable_members(me)
+            posts = []
+            for fid, ref in me.field["posts"].items():
+                part = self.store.load_entity(ref)
+                if fid in names and part is not None and part.place == me.location:
+                    posts.append(self.POST_LINE.format(name=names[fid], place=part.name))
+            if posts:
+                data.update(mode="", posts=posts)
+        return data
 
     def show_party(self) -> None:
         data = self.party_data()
@@ -253,10 +279,13 @@ class PartyActions:
             console.note(f"  {m['name']} - {m['role']} ({m['kind']}), level {m['level']}: {m['hp']} health, {m['damage']} damage, "
                          f"{m['armor']} armor, {m['ward']} ward. {m['state']}.")
         if data["adventurers"]:
-            console.note("Your party: " + "; ".join(self.party_lines()) + f". They are {data['mode']}.")
+            mode = f" They are {data['mode']}." if data["mode"] else ""
+            console.note("Your party: " + "; ".join(self.party_lines()) + "." + mode)
             for a in data["adventurers"]:
                 if a.get("kit"):
                     console.note(f"  {a['name'].split()[0]} can use: {a['kit']}.")
+        for line in data.get("posts", ()):
+            console.note(line)
         if data["companions"]:
             console.note("  #name <companion> = <new name>   to rename one")
 
@@ -276,16 +305,16 @@ class PartyActions:
             comp = next((m for m in c.companions if parts and m.id == parts[0]), None)
             new = parts[1].strip() if len(parts) > 1 else ""
         if not comp:
-            console.note("You have no such companion. (#name <companion> = <new name>)")
+            console.action_result("You have no such companion. (#name <companion> = <new name>)")
         elif not self.NAME_OK.match(new):
-            console.note("A name is 1 to 24 letters, numbers, spaces and simple punctuation.")
+            console.action_result("A name is 1 to 24 letters, numbers, spaces and simple punctuation.")
         elif any(o is not comp and o.name.lower() == new.lower() for o in c.companions) or \
                 any(m["name"].lower() == new.lower() for m in self.player.party):
-            console.note(f"Someone in your party is already called {new}.")
+            console.action_result(f"Someone in your party is already called {new}.")
         else:
             old, comp.name = comp.name, new
             self.store.save_player(self.player)
-            console.note(f"{old} is now called {new}.")
+            console.action_result(f"{old} is now called {new}.")
         with console.scope("#party"):
             self.show_party()
 
@@ -337,10 +366,11 @@ class PartyActions:
             except PartyFull:
                 break
             except CannotAfford:
-                console.note(f"{m['name']} wants {money.fmt(m['fee'])} and you cannot cover it.")
+                console.action_result(f"{m['name']} wants {money.fmt(m['fee'])} and you cannot cover it.")
                 continue
             hired.append(m)
-            console.note(f"{m['name']} takes the coin ({money.fmt(m['fee'])}) and signs on with you.")
+            console.action_result(f"{m['name']} takes the coin ({money.fmt(m['fee'])}) and signs on with you.",
+                                  facts={"hired": [member["id"] for member in hired]})
         if hired:
             self.relations_seed()
             self.narrate("[THE GAME HAS DECIDED: the player hires " + ", ".join(f"{m['name']} ({m['blurb']})" for m in hired) +
@@ -351,8 +381,7 @@ class PartyActions:
 
     # a line with an action word in it is not said to a hire or to Maren, whatever name it carries: the one list is the action table's
     TALK_ACTIONS = actions.action_re(PARTY_WORDS)
-    # (f373) set phrases of assent that carry an action word ('go ahead', 'go for it'): an answer, not a step
-    ASSENT = re.compile(r"\b(go ahead|go for it|go on then|go on(?=\s*[,.!]|\s*$)|do it|do so|do that|sounds good|good to go)\b")
+    ASSENT = actions.ASSENT                              # (f846) one pattern, the question rule's too
 
     def action_line(self, text: str) -> bool:
         """A line that does something rather than answering someone: an action word outside the set phrases of assent, the player doing
@@ -367,9 +396,7 @@ class PartyActions:
                           r"(?:let'?s|let us|we(?:'ll| will|'re| are)? ?(?:need to|have to|must|should|ought to|can|could|better|got to|gotta)?|"
                           r"time to|i'?m ready to|i am ready to|ready to|can we|could we|shall we|should we|may i|can i|could i|may we|"
                           r"keep|move|push|press)\b(?P<rest>.*)$", re.I)
-    GO_WORDS = re.compile(r"\b(go|going|head|heading|move|moving|move out|push on|push ahead|pushing|press on|set out|set off|make (?:our|my) way|"
-                          r"travel|travell?ing|walk|walking|return|returning|get back|get going|keep going|carry on|continue|march|ride|riding|"
-                          r"leave|leaving|cross|onward|onwards|forward)\b", re.I)
+    GO_WORDS = actions.GO_WORDS                          # (f846) one pattern, the question rule's deed of going too
     SEEK_WORDS = re.compile(r"\b(search|searching|look for|looking for|hunt|hunting|track|tracking|find|seek)\b", re.I)
     REST_WORDS = re.compile(r"\b(rest|resting|make camp|camp|sleep|bed down|turn in for the night)\b", re.I)
 
@@ -429,30 +456,34 @@ class PartyActions:
         return [step if a is talks[0] else a for a in plan] if step else plan
 
     def hire_people(self) -> list[tuple[str, str, str, str]]:
-        """The hired adventurers travelling with the player, as people here: (id, name, description, what they are doing). Nobody is listed
-        while the party holds back, or in a fight (the fight has its own view)."""
-        if self.combat or self.player.party_mode != "with":
+        """Hires in this scene, including an individual waiting here. A party holding back leaves the acting character out front."""
+        state = self.player_of(self.acting)
+        if self.combat or state.party_mode != "with":
             return []
+        from engine import presence
         out = []
-        for m in self.player.party:
+        for m in presence.hires(self, self.acting):
             if not m.get("permanent") or m.get("story"):
                 continue
             rank = m.get("rank") or rules.rank_of(m["level"])
-            p = rules.pronoun_pair(rules.pronoun_of(m, self.store.meta.seed, self.player.party_used))         # (f385) the same she or he every time
+            p = rules.pronoun_pair(rules.pronoun_of(m, self.store.meta.seed, state.party_used))         # (f385) the same she or he every time
             folk = entities.people_word(self.world, m.get("people", ""))                                      # (f392) and their people
-            out.append((f"hire:{m['id']}", m["name"], f"(a hired {m['role']}, rank {rank}; {p}{', ' + folk if folk else ''}) {m.get('blurb', '')} Manner: {self.temper_text(m)}.",
-                        "travelling with the player, close at hand"))
+            doing = ("travelling with the player, close at hand" if presence.hire_here(state, m, assisting=True)
+                     else "holding back here, ready to come if there is trouble")
+            out.append((f"hire:{m['id']}", m["name"], f"(a hired {m['role']}, rank {rank}; {p}{', ' + folk if folk else ''}) {m.get('blurb', '')} Manner: {self.temper_text(m)}.", doing))
         return out
 
     def hire_by_id(self, hid: str) -> dict | None:
         key = (hid or "").split(":", 1)[-1] if str(hid).startswith("hire:") else ""
-        return next((m for m in self.player.party if key and str(m.get("id")) == key and m.get("permanent")), None)
+        state = self.player_of(self.acting)
+        return next((m for m in state.party if key and str(m.get("id")) == key and m.get("permanent") and rules.stationed_here(state, m.get("station"))), None)
 
     def hire_named(self, text: str) -> dict | None:
         """The permanent hire the player is speaking to by name, if any."""
         low = text.lower()
-        for m in self.player.party:
-            if m.get("permanent") and re.search(rf"\b{re.escape(m['name'].split()[0].lower())}\b", low):
+        state = self.player_of(self.acting)
+        for m in state.party:
+            if m.get("permanent") and rules.stationed_here(state, m.get("station")) and re.search(rf"\b{re.escape(m['name'].split()[0].lower())}\b", low):
                 return m
         return None
 
@@ -476,10 +507,7 @@ class PartyActions:
             return None
         return next((m for m in self.player.party if m.get("permanent") and m.get("name") == last[0]), None)
 
-    COMMAND = re.compile(r"^\s*(?:please\s+)?(follow|execute|kill|slap|punch|kick|throw|pee|poop|fart|spit|rub|turn in|hand in|report|"
-                         r"pick up|grab|push|pull|climb|jump|run|flee|hide|sneak|steal|open|close|light|burn|break|smash|destroy|dig|eat|"
-                         r"drink|sleep|kneel|pray|sing|dance|play|loot|skin|harvest|search|track|hunt|explore|leave|enter|attack|fight|"
-                         r"buy|sell|use|cast|go|head|walk|look)\b(?!,)")
+    COMMAND = questions.COMMAND                          # (f846) the one list of command words, questions.yaml's, the question rule's too
     TO_SOMEONE = re.compile(r"^\s*(?:\*\s*)?(?:ask|tell|talk to|speak to|say to|call to)\s+(?:the\s+)?([a-z']+)")
 
     def not_to_them(self, text: str, name: str) -> bool:
@@ -494,23 +522,24 @@ class PartyActions:
             return True
         if "?" not in text and self.goes_to_place(low):     # (f708) "Start the trek to Ironvein.": a step, in any wording
             return True
-        if self.COMMAND.match(low) and "?" not in text and not low.startswith(("go on", "go ahead", "look,")):
-            return True
+        said = questions.command(low) if "?" not in text and not low.startswith(("go on", "go ahead", "look,")) else None
+        if said is not None and (said[0] not in questions.HERE_WORDS or questions.bare_command(text, self.line_here)):
+            return True                                     # (f846) one opening test; the words f846 added only where anchored here
         m = self.TO_SOMEONE.match(low)
         return bool(m) and m.group(1) not in (first, "me", "us", "him", "her", "them", "you")
 
-    TOWARD = re.compile(r"\b(?:to|toward|towards|for|into)\s+(?:the\s+)?(?P<rest>.*)")
+    TOWARD = re.compile(r"\b(?P<via>to|toward|towards|for|into|through)\s+(?:the\s+)?(?P<rest>.*)")
 
     @staticmethod
     def _plain(s: str) -> str:
         return " ".join(re.sub(r"[^a-z ]", " ", re.sub(r"'s\b", "", s.lower().replace("’", "'"))).split())
 
-    def goes_to_place(self, low: str) -> bool:
+    def goes_to_place(self, low: str, who: str = "") -> bool:
         """(f708) Does the line name a place walked to, other than here, right after to / toward / for / into? The place's whole name
         opens the words that follow ("to Parth's gate", "toward the Greyhollow foothills"), so 'for the great help' is never the Great
         River reaches. Only whole places, and the parts of this town: another town's chapel is not walked to by its name alone."""
         from engine import mapview
-        here = self.player_of(self.acting).location
+        here = self.player_of(who or self.acting).location             # (f840) the character the line is of
         here_top = mapview.top_of(self.world, here)
         names = set()
         for pid, p in self.world.places.items():
@@ -519,6 +548,11 @@ class PartyActions:
                 names.add(self._plain(re.sub(r"^the\s+", "", p.name, flags=re.I)))
         for m in self.TOWARD.finditer(low):
             rest = self._plain(m.group("rest"))
+            if m.group("via") == "through":
+                from engine import crossings
+                if rest == "chalk door" and crossings.doors(self, who or self.acting):
+                    return True
+                continue
             if any(n and (rest == n or rest.startswith(n + " ")) for n in names):
                 return True
         return False
@@ -527,17 +561,18 @@ class PartyActions:
         from engine import mentor
         return mentor.addresses(text, npc)
 
-    def hire_turn(self, text: str) -> bool:
+    def hire_turn(self, text: str, forms: bool = True) -> bool:
         """A line said to one of the hires: named with no action in it, or going on with the one who spoke last turn."""
-        m = self.hire_wants_talk(text)
+        m = self.hire_wants_talk(text, forms)
         if not m:
             return False
         self.advance(clock.TALK_MINUTES)
         self.tend_when_asked(m, text)                      # (f396) "Aldo, see to my wounds": done, then answered in their own voice
+        self.said_aloud(None, text)                        # (f825) what was said, decided once, for what they keep of it
         self.hire_talk(m, text)
         return True
 
-    def hire_wants_talk(self, text: str) -> dict | None:
+    def hire_wants_talk(self, text: str, forms: bool = True) -> dict | None:
         if self.combat or text.lstrip().startswith(("#", "/")):
             return None
         m = self.hire_named(text)
@@ -546,38 +581,50 @@ class PartyActions:
         from engine import addressing
         first = m["name"].split()[0].lower()
         low = text.strip().lower()
-        found = [a for a in addressing.addressed(text, {m["id"]: [m["name"].lower(), first]}) if m["id"] in a.who]
-        if not found and not re.fullmatch(rf"\W*{re.escape(first)}\W*", low):
+        reading = addressing.addressed(text, {m["id"]: [m["name"].lower(), first]})
+        found = [a for a in reading if m["id"] in a.who]
+        bare = re.fullmatch(rf"\W*{re.escape(first)}\W*", low)
+        if reading.by_forms and not forms and not bare:
+            return None                                  # (f841) said to them only by f841's forms: taken after every rule that took lines before
+        if not found and not bare:
             return None                                  # (f654) named, not spoken to: "Raerei is still white as a sheet. We sit..."
-        if any(self.pack_thing_in(a.said or a.clause) for a in found) or any(a.mine for a in found):
-            return None                                  # (f654) something handed over, or the player's own deed: the interpreter reads it
-        if "?" not in text and self.goes_to_place(low):
-            return None                                  # (f708) "Morm, start the trek to Greyhollow.": a step, read with Morm as the one spoken to
+        ask = self.HEAL_ASK.search(text) if reading.by_forms else None
+        if ask and not any(self.HEAL_ASK.match(addressing.opened(a.said)) for a in found):
+            return None                                  # (f841) read by f841's forms, a tending asked only where its words open what is said
+        return m if self.words_only(text, found) else None
+
+    def words_only(self, text: str, found: list, who: str = "") -> bool:
+        """Are the clauses said to someone (found, engine/addressing.py) all the line of the character `who` (the acting one when none is
+        named) does? Asked of a line to a hire, and (f840) of a line to Maren, before either takes it ahead of the reader."""
+        from engine import addressing
+        who = who or self.acting
+        if any(self.pack_thing_in(a.said or a.clause, who) for a in found) or any(a.mine for a in found):
+            return False                                 # (f654) something handed over, or the player's own deed: the interpreter reads it
+        if "?" not in text and self.goes_to_place(text.strip().lower(), who):
+            return False                                 # (f708) "Morm, start the trek to Greyhollow.": a step, read with Morm as the one spoken to
         spoken = {a.clause for a in found}
-        if any(self.own_deed(c) for c in addressing.clauses(text) if c not in spoken):
-            return None                                  # (f674) '"Pae, hold it off!" I cast Chilling Touch': the cast is the player's
-        return m
+        return not any(self.own_deed(c, who) for c in addressing.clauses(text) if c not in spoken)   # (f674) '"Pae, hold it off!" I cast ...'
 
     SAYING = re.compile(r"^(?:and\s+)?i\s+(?:ask|say|said|tell|told|whisper|call|shout|yell|reply|answer|add|mutter|murmur|laugh|sigh|grin|smile|nod)\b")
 
-    def own_deed(self, clause: str) -> bool:
+    def own_deed(self, clause: str, who: str = "") -> bool:
         """(f674) A sentence of the player's own deed, said to no one: one that starts with what the player does ("I cast", "we go"), or
         names one of the acting character's abilities; never the words that only tag speech ("I ask", "I say")."""
         low = " ".join((clause or "").lower().split()).strip(" .!?,;:\"'")
         if not low or self.SAYING.match(low):
             return False
-        names = [a.name.lower() for a in getattr(self.player_of(self.acting).character, "actives", []) or [] if a.name]
+        names = [a.name.lower() for a in getattr(self.player_of(who or self.acting).character, "actives", []) or [] if a.name]
         return bool(re.match(r"(?:and\s+|then\s+)?(?:i|we|let's|let us)\b", low)) or any(re.search(rf"\b{re.escape(n)}\b", low) for n in names)
 
     HANDING = re.compile(r"\b(give|hand|take|here|toss|throw|pass|offer|feed|share|lend|drink|use|pour|apply|tip|eat|wear)\b")
 
-    def pack_thing_in(self, words: str) -> bool:
+    def pack_thing_in(self, words: str, who: str = "") -> bool:
         """(f654) Is a thing from the pack handed over or used ("take this healing draught", "I make Odly drink it")? Then it is a deed. The thing is
         named as a given thing is named everywhere (listening.said)."""
         from engine import inventory as inv
         from scenes.listening import said
         low = (words or "").lower()
-        return bool(self.HANDING.search(low)) and any(said(inv.label(i), low) for i in self.player_of(self.acting).character.inventory)
+        return bool(self.HANDING.search(low)) and any(said(inv.label(i), low) for i in self.player_of(who or self.acting).character.inventory)
 
     @staticmethod
     def hurt_words(h: float) -> str:
@@ -698,7 +745,11 @@ class PartyActions:
         quirks.shown's form: an optional (gesture) paragraph, then the speech."""
         import config
         speech, gesture = shown.strip(), ""
-        if speech.startswith("(") and "\n" in speech:
+        from engine import quirks as _quirks
+        said, done, _named = _quirks.said_with(shown)
+        if done:                                                    # (f848) the pieces as they were made, never read back out of the block
+            speech, gesture = said.strip(), _quirks.framed(f"{_quirks.called(m['name'], named=True)} {done}")[1:-1]
+        elif speech.startswith("(") and "\n" in speech:
             g, speech = speech.split("\n", 1)
             gesture, speech = g.strip().strip("()").strip(), speech.strip()
         elif speech.startswith("(") and speech.endswith(")") and speech.count("(") == 1:
@@ -737,7 +788,7 @@ class PartyActions:
                 return
             except LLMError:
                 pass
-        console.say(shown, name)
+        console.say(said, name, gesture=done, named=True)              # (f848) a hire is shown under their given name
 
     def fellow_names(self, m: dict) -> list[str]:
         """(f385) Everyone else in the party a hire might mix the player up with: the other hires, Maren when she is along."""
@@ -747,11 +798,13 @@ class PartyActions:
             out.append(mentor.NAME)
         return out
 
-    def hire_talk(self, m: dict, text: str) -> None:
+    def hire_talk(self, m: dict, text: str, *, audience=None, recipients=(), page_review=None) -> None:
         """What the player says to a hire: the model answers as them from who they are, how they are with the player, what presses now
         and what they remember. Anything worth keeping from the exchange is kept, on the same call."""
         from engine import banter
         self._hire_last = (m.get("name"), self.store.meta.turn)       # the next line may go on with them (hire_followup)
+        from engine import mentor as _mentor
+        _mentor.talked_elsewhere(self.player_of(self.acting))         # (f840) the player's last talk is to the hire, not to Maren
         console.debug(f"talk -> {m['name']} (hire, {m.get('role')}, rank {m.get('rank')}): mood={rules.mood_now(m, self.minutes)!r} "
                       f"relation={self.hire_relation(m)[:120]!r}")
         console.debug(f"  memories used: {rules.pick_memories(m, text, day=self.minutes // 1440)}")
@@ -764,6 +817,8 @@ class PartyActions:
         from engine import canon, context, convo
         before = convo.find(m, text)
         now = self.hire_now(m, text)
+        if page_review:
+            now.append(page_review.brief)
         day = self.minutes // 1440
         fix = ""
         from engine import voice_profile
@@ -803,16 +858,29 @@ class PartyActions:
                              CompanionReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx,
                              relaxed_context=dict(ctx, recent=[] if before else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
             except LLMError:
+                if page_review:
+                    raise
                 reply = P["temperaments"][(m.get("temper") or ["dry"])[0]].get("quip", "")
                 break
+            if page_review and not page_review.accepts(r.speech, gesture=r.gesture,
+                                                       writing=dict(remember=r.remember, impression=r.impression,
+                                                                    they_promised=r.they_promised)):
+                if attempt:
+                    from scenes import custody_return
+                    custody_return.unvoiced(self, self.step, page_review)
+                    return
+                fix = page_review.fact
+                continue
             fix = canon.settle(canon.read(m, m["name"], r.speech, text, day), attempt)
             if fix:                                             # it contradicted what is true of them: once more, told what is true; nothing kept
                 continue
             reply, gesture = r.speech, r.gesture
             console.debug(f"{m['name']} (hire): remember={r.remember!r} impression={r.impression!r}")
-            if r.remember:
+            from engine import operation
+            spoke = not operation.wordless()                # (f825) a line that said nothing gives them no fact or promise of the player's
+            if r.remember and spoke:
                 rules.remember(m, day, r.remember, 2, kind="fact")
-            if r.they_promised.strip():                         # (f488, G4) the promise made to them: their word, theirs to hold
+            if r.they_promised.strip() and spoke:               # (f488, G4) the promise made to them: their word, theirs to hold
                 rules.remember(m, day, f"The one who hired me promised: {r.they_promised.strip()}", 2, kind="fact")
             if r.impression:
                 m["impression"] = r.impression
@@ -823,7 +891,9 @@ class PartyActions:
         if gesture and not reply:
             console.narrate(f"{m['name']} {gesture.rstrip('.')}.")
         elif reply:
-            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m)), text)   # (f325) framed like Maren's and the townsfolk's
+            # (c170) An addressed reply is shown without a shared frame that could attribute private words to a bystander.
+            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m), named=True), text,
+                                why=[] if audience is not None else None)
             rules.said(m, reply)
         quirks.note_line(m, gesture)
         if move and (reply or gesture):                      # (f728) kept for the next roll, no longer than the rule looks back
@@ -833,13 +903,18 @@ class PartyActions:
         brief.page(recent)                                  # (f488) cut only when full: a page turned, never slid each reply
         from engine import presence                         # (f290) the others here heard it: 'what about you?' has something to follow on from;
         for o in presence.hires(self):                      # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
-            if o is m or not o.get("permanent") or o.get("story"):
+            if (o is m or not o.get("permanent") or o.get("story")
+                    or (audience is not None and f"hire:{o['id']}" not in audience)):
                 continue
             log = o.setdefault("talk", [])
-            log += [[f"Player (to {m['name'].split()[0]})", text[:250]]] + said[1:]
+            sender = "Player" if f"hire:{o['id']}" in recipients else f"Player (to {m['name'].split()[0]})"
+            log += [[sender, text[:250]]] + said[1:]
             brief.page(log)
         if reply and m.get("permanent"):                    # the others travelling along heard it: whether any joins in is theirs to have reason for
-            self.chime_in(m, text, reply)
+            if audience is None:
+                self.chime_in(m, text, reply)
+            elif any(f"hire:{o['id']}" in audience for o in presence.hires(self) if o is not m):
+                self.chime_in(m, text, reply, audience=audience, page_review=page_review)
         day = self.minutes // 1440
         if m.get("talked_day") != day:
             m["talked_day"] = day
@@ -901,7 +976,8 @@ class PartyActions:
         party = [m for m in self.player_of(self.acting).party if m.get("name") and m.get("active", True) and not m.get("tutorial")]
         people = {m["id"]: [m["name"].lower(), m["name"].split()[0].lower()] for m in party}
         found = addressing.addressed(text or "", people)
-        said = {w for a in found for w in a.who if w != addressing.PARTY}
+        said = {w for a in found for w in a.who if w != addressing.PARTY      # (f841) read by f841's forms: only where a party order opens the words
+                and (not found.by_forms or any(addressing.opened(a.said).startswith(k) for _, ks in KEYWORDS for k in ks))}
         if said:
             return [m for m in party if m["id"] in said]
         if any(a.who == (addressing.PARTY,) and not re.search(r"\b(else|rest|others)\b", a.clause.lower()) for a in found):
@@ -910,12 +986,69 @@ class PartyActions:
         named = [m for m in party if hay and any(re.search(rf"\b{re.escape(w)}\b", hay) for w in (m["name"].lower(), m["name"].split()[0].lower(), m["role"]))]
         return named or None
 
+    POST_LINE = "{name} will hold {place}."
+
+    def postable_members(self, me) -> dict[str, str]:
+        from engine import presence
+        from scenes.combat_scene import service_of
+        members = {f"ally_{m['id']}": m["name"] for m in presence.hires(self) if not m.get("tutorial") and not m.get("held_at")
+                   and me.party_mode == "with"}
+        members.update({c.id: c.name for c in service_of(self).companion_line(me.character)})
+        return members
+
+    def party_post(self, text: str) -> bool:
+        """A fighting companion directed by name to hold a known part of the place."""
+        from engine import addressing, features, objects
+        me = self.player_of(self.acting)
+        members = self.postable_members(me)
+        if not members:
+            return False
+        # (c105) An instruction given about a companion has the same addressee as one spoken to them.
+        put = re.fullmatch(r"(?:I\s+)?(?:post|station|position)\s+(.+?)\s+(?:at|on|by|in)\s+([^.!?]+)[.!]?", text.strip(), re.I)
+        directed = f"{put[1]}, hold {put[2]}" if put else text
+        reading = addressing.addressed(directed, {k: [v, v.split()[0]] for k, v in members.items() if v})
+        if len(reading) != 1 or len(reading[0].who) != 1 or reading[0].mine or len(addressing.parts(text)) != 1:
+            return False
+        who = reading[0].who[0]
+        if who not in members or "?" in text:
+            return False
+        order = re.fullmatch(r"(?:please )?(?:hold|guard|cover|watch|wait|stand(?: guard)?|stay|take (?:up )?position)"
+                             r"\s+(?:(?:at|in|on|by)\s+)?(.+)", addressing.opened(reading[0].said).strip(" .!"))
+        if not order:
+            return False
+        name = order[1].removeprefix("the ")
+        places = [p for p in features.offered(self, me.location) if (p.ref == me.spot if name == "here" else objects.same_thing(p.name, name))]
+        if len(places) != 1:
+            return False
+        part = places[0]
+        ok, why = features.open_now(part, self.minutes)
+        if not ok and me.spot != part.ref:
+            console.note(why)
+            return True
+        # (c105) Replacing the active roster's posts bounds the record even as companions leave.
+        posts = {fid: ref for fid, ref in me.field.get("posts", {}).items() if fid in members}
+        posts[who] = part.ref
+        me.field["posts"] = posts
+        self.store.save_player(me)
+        console.note(self.POST_LINE.format(name=members[who], place=part.name))
+        return True
+
     def party_hold(self, target: str, text: str, offered: list[dict]) -> None:
         me = self.player_of(self.acting)
         if not me.party:
             console.note("You have no party.")
             return
         meant = self.members_meant(target, text)
+        if me.field.get("posts"):
+            held = {f"ally_{m['id']}" for m in meant or me.party}
+            rest = {fid: ref for fid, ref in me.field["posts"].items() if fid not in held}
+            if rest:
+                me.field["posts"] = rest
+            else:
+                me.field.pop("posts")
+        self.hold_members(me, meant)
+
+    def hold_members(self, me, meant) -> None:
         if meant is not None and len(meant) < len(me.party):              # (f651) one held back, the others stay
             for m in meant:
                 m["held_at"] = me.location
@@ -927,13 +1060,49 @@ class PartyActions:
 
     def party_with(self, target: str, text: str, offered: list[dict]) -> None:
         me = self.player_of(self.acting)
-        if not me.party:
+        posts = me.field.pop("posts", None)
+        if not me.party and not posts:
             console.note("You have no party.")
             return
         for m in me.party:                                                  # (f651) those held back alone come too
             m.pop("held_at", None)
         self.party_service.set_mode("with")
         console.note("Your party moves up beside you. As a group, you're a lot louder.")
+
+    def party_scoped_order(self, command, recipients, audience, words) -> bool:
+        from engine import brief, presence
+        me = self.player_of(self.acting)
+        here = {f"hire:{m['id']}": m for m in presence.hires(self) if m.get("permanent") and not m.get("story")
+                and not m.get("tutorial") and m.get("held_at") in (None, "", me.location)}
+        if (command not in ("hold", "follow") or not recipients or len(set(recipients)) != len(recipients)
+                or not set(recipients) <= here.keys() or not set(recipients) <= set(audience)):
+            return False
+        meant = [here[who] for who in recipients]
+        if command == "hold":
+            self.hold_members(me, meant)
+        elif len(meant) == len(me.party):
+            self.party_with("", "", [])
+        else:
+            if me.party_mode == "hold":
+                # (c170) Only named followers rejoin; the remaining members keep their current position.
+                for member in me.party:
+                    if member not in meant:
+                        member.setdefault("held_at", me.party_hold_at)
+                self.party_service.set_mode("with")
+            for member in meant:
+                member.pop("held_at", None)
+            self.show_fall_in(meant)
+        for who in audience:
+            if who in here and words:
+                talk = here[who].setdefault("talk", [])
+                talk.append(["Player", words[:250]])
+                brief.page(talk)
+        self.store.save_player(me)
+        return True
+
+    @staticmethod
+    def show_fall_in(members):
+        console.note(f"{' and '.join(m['name'].split()[0] for m in members)} {'falls' if len(members) == 1 else 'fall'} in beside you again.")
 
     def held_alone(self) -> list[dict]:
         """(f651) The companions held back on their own while the rest go with the player."""
@@ -942,6 +1111,8 @@ class PartyActions:
     def party_falls_in(self, place_id: str) -> None:
         """(f392) Leaving the place the party was held: they fall in beside the player again; (f651) and so does one held alone."""
         me = self.player_of(self.acting)
+        if any(not ref.startswith(f"feature:{place_id}:") for ref in me.field.get("posts", {}).values()):
+            me.field.pop("posts")
         if me.party_mode == "hold" and place_id != me.party_hold_at:
             self.party_service.set_mode("with")
             if me.party:
@@ -951,7 +1122,7 @@ class PartyActions:
             m.pop("held_at", None)
         able = [m for m in back if m.get("active", True) and not m.get("fallen") and not m.get("down")]
         if able:
-            console.note(f"{' and '.join(m['name'].split()[0] for m in able)} {'falls' if len(able) == 1 else 'fall'} in beside you again.")
+            self.show_fall_in(able)
 
     # ---------- what happens to them ----------
 
@@ -1028,25 +1199,39 @@ class PartyActions:
     def tend_when_asked(self, m: dict, text: str) -> bool:
         """(f396) A hire who can heal, asked to see to the player's wounds outside a fight: they do, once in a while, and it takes a little
         time. Their answer in their own voice follows (hire_talk). True if the line was such an ask."""
-        from engine import pools, techniques
-        if not techniques.healing(m.get("role", "")) or not self.HEAL_ASK.search(text or ""):
+        if not self.HEAL_ASK.search(text or ""):
             return False
+        return bool(self.tend_member(m))
+
+    def tend_for_reply(self, m: dict, words: str):
+        from scenes.custody_return import CustodyPage
+        fact = self.tend_member(m, scoped=True) or "You could not provide this treatment. No treatment took place."
+        return CustodyPage(words, fact, treatment=True).for_speaker(self, f"hire:{m['id']}")
+
+    def tend_member(self, m: dict, *, scoped=False) -> str:
+        from engine import pools, techniques
+        if not techniques.healing(m.get("role", "")):
+            return ""
         T = techniques.P["tending"]
-        c = self.player.character
+        player = self.player_of(self.acting)
+        c = player.character
         first = m["name"].split()[0]
         if pools.current(c, "health") >= pools.maximum(c, "health") * 0.98:
             console.note(f"{first} looks you over. Nothing needs tending.")
-            return True
+            return "The player needed no treatment. You looked them over. No health was restored."
         if self.minutes - m.get("tended_at", -10 ** 9) < T["asked_every"]:
             console.note(f"{first} can't do more for now. What's left will take rest and time.")
-            return True
+            return "It was too soon for further treatment. No health was restored. What remains needs rest and time."
         self.advance(T["minutes"])
-        gained, tended = techniques.tend(c, self.player.party, techniques.tend_pct(m, "asked"), self.minutes, m)
+        gained, tended = techniques.tend(c, player.party, techniques.tend_pct(m, "asked"), self.minutes, m)
         m["tended_at"] = self.minutes
         console.note(f"{first} sees to your wounds: +{gained} health" + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
-        ledger.add("tended", name=m["name"], say=f"{m['name']} has just tended the player's wounds; they feel better for it.")
-        self.store.save_player(self.player)
-        return True
+        receipt = dict(healer=f"hire:{m['id']}", of=self.acting) if scoped else {}
+        ledger.add("tended", name=m["name"], **receipt,
+                   say=f"{m['name']} has just tended the player's wounds; they feel better for it.")
+        self.store.save_player(player)
+        return (f"You spent {T['minutes']} minutes tending the player and restored {gained} health."
+                + (f" You also tended {', '.join(tended)}." if tended else ""))
 
     def party_disband(self, arc_id: str | None, why: str) -> None:
         gone = self.party_service.disband(arc_id, why)

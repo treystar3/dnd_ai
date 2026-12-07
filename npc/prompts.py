@@ -13,6 +13,12 @@ look and dress like a wanderer of the woods). Their role still decides what they
 Respond only with JSON matching the schema."""
 
 
+def work_terms(work):
+    reward = work.get("reward_name") or f"{work['pay']} copper"
+    term = " during this shift" if work.get("counter") else ""
+    return f"{work['task']} for {reward}{term}"
+
+
 def residents_request(place, world_summary: str, slots: list[tuple[str, str, str, str, str]], town_lines: list[str] = ()) -> str:
     """town_lines (engine/towns.py resident_lines, f316): the town's character, its condition and the trouble underneath, so the people
     made here belong to it."""
@@ -115,6 +121,53 @@ Your reply:
     pay in copper at honest village rates (about 20 copper an hour). If you already offered work, don't offer it again.
 """ + __import__("engine.quirks", fromlist=["style_block"]).style_block() + "\n" + __import__("llm.prompts", fromlist=["WORLD_RULES"]).WORLD_RULES + """
 Respond only with JSON matching the schema."""            # (f307) townsfolk talk like people too: the shared style rules; (f583) the voice shown at the end of each request; and they know their world
+_NOTE_RULE = "  journal_note: empty unless JOURNAL NOTE DUE appears in your context; it says what to write.\n"
+CONVERSATION_SYSTEM_UNNOTED = CONVERSATION_SYSTEM.replace(_NOTE_RULE, "")     # (f808) reply.yaml note_when_due: the request's own line asks
+
+
+def _part(start: str, end: str) -> str:
+    """(f850) A stretch of CONVERSATION_SYSTEM, from `start` up to `end`: what a remark shares with a reply, never written twice."""
+    s = CONVERSATION_SYSTEM
+    return s[s.index(start):s.index(end, s.index(start))]
+
+
+def _without(text: str, cuts) -> str:
+    """(f850) The shared text less these stretches, each of which must be there (a reply's wording changed fails loudly here).
+    (f858) A cut may be a pair (stretch, words): the stretch becomes the words, so a rule is kept whole where it is cut."""
+    for cut in cuts:
+        old, new = cut if isinstance(cut, tuple) else (cut, "")
+        if old not in text:
+            raise ValueError(f"REMARK_SYSTEM: the shared text no longer holds {old[:60]!r}")
+        text = text.replace(old, "", 1) if not new else text.replace(old, new, 1)
+    return text
+
+
+ON_ANSWERING_KNOWLEDGE = (                         # (f850) cut from the voice and knowledge stretch (HOW YOU TALK to Your reply): nothing was said to a remark's speaker
+    "\n  If asked about someone not given to you, you have not heard of them.",
+    " (given when they ask about the town)",
+    ("- If they ask for a kind of place or tradesman (a smith, a healer, an inn), answer from WHAT THIS TOWN HAS: name the one there is, or say\n"
+     "  there is none here and where the nearest one is. Never make up a shop, a craftsman or their name.\n",
+     "- Never make up a shop, a craftsman or their name.\n"),                    # (f858) the half about being asked goes, the rule stays
+    "If what they ask about is not there, you do not know where it is found - say so. ",
+    (" what they have said\n  or done in this conversation and", " what has just happened and"),     # (f858) a remark is handed what has just happened as fact
+)
+ON_ANSWERING_STYLE = (                             # (f850) cut from the shared dialogue style rules (data/rules/quirks.yaml), from DIALOGUE STYLE on
+    "- Answer what was just said, first and plainly, the way a person would: a greeting gets a greeting back, a question its answer, thanks "
+    "a word or a nod. Then stop, or add the one thing that matters to you.\n",
+    "- Match the length of what was said to you: a few words get a few words back; small talk is a sentence or two, never a speech.\n",
+    " every reply",                                 # (f858) the rule then reads "or end on a polished conclusion", not an order to summarise
+    "you are asked or ",
+)
+REMARK_SYSTEM = ("You play one ordinary person in a fantasy role-playing game. Something has just happened in front of you, and you say "
+                 "something about it.\n"
+                 + _part("Stay true to them:", "When THEY SAY")
+                 + "RIGHT NOW YOU ARE, when it is given, is how you are for this conversation. WHAT HAS JUST HAPPENED is fact: what you "
+                   "say keeps to it.\n"
+                 + _without(_part("HOW YOU TALK, when it is given", "Your reply:"), ON_ANSWERING_KNOWLEDGE)
+                 + "What you write:\n  speech: what you say aloud, in your voice. "
+                 + _part("No narration inside it.", "  intent:")
+                 + _without(_part(__import__("engine.quirks", fromlist=["style_block"]).style_block(), "Respond only with JSON"), ON_ANSWERING_STYLE)
+                 + "Respond only with JSON matching the schema.")   # (f850) a remark (npc/life.py remark): voice and knowledge as a reply's, no line to answer
 
 
 SPEAK_SYSTEM = """You play one ordinary person in the fantasy world of Meravia, and you write what they say. The request gives who
@@ -187,7 +240,7 @@ Respond only with JSON matching the schema."""            # (f725) the reading b
 
 def decide_request(npc, place, convo: list[tuple[str, str]], player_text: str, stance: str, move: str, could: list, most: int,
                    given: list[str] = (), *, who: str, work: dict | None = None, pronoun: str = "", promised: bool = False,
-                   forced: list[str] = (), sells: list[str] = (), memories: str = "", note: str = "") -> str:
+                   forced: list[str] = (), sells: list[str] = (), memories: str = "", note: str = "", now: int | None = None) -> str:
     """(f725) The request for the reading: who they are in three lines, how they are with the one in front of them, the stance and
     the move in plain words, the game's lines that bear on what they do, what they could tell (one line an id; `forced`: the ids
     the game has decided they tell; with a move that tells nothing, none is shown), the talk's last lines, and what was said.
@@ -206,12 +259,12 @@ def decide_request(npc, place, convo: list[tuple[str, str]], player_text: str, s
     return (
         _who(npc, place)
         + f"PERSONALITY: {npc.personality}\nON YOUR MIND: {npc.concern}\n"
-        + _them(npc, who, pronoun) + "\n"
+        + _them(npc, who, pronoun, now) + "\n"
         + (f"YOUR MEMORIES OF THEM:\n{memories}\n" if memories else "")
         + (f"RIGHT NOW YOU ARE: {stance}\n" if stance else "")
         + f"WHAT YOU DO WITH WHAT THEY SAY: {move}\n"
         + (("YOUR WARES (fixed prices):\n" + "\n".join(f"  - {w}" for w in sells) + "\n") if sells else "")
-        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work['task']} for {work['pay']} copper\n" if work else "")
+        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work_terms(work)}\n" if work else "")
         + (("WHAT ELSE IS SO RIGHT NOW:\n" + "\n".join(f"  - {x}" for x in given) + "\n") if given else "")
         + tell
         + f"THIS CONVERSATION SO FAR:\n{so_far}\n"
@@ -257,13 +310,14 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
                         land: list[str] = (), buildings: list[str] = (), truth_text: str = "",
                         stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (), unsaid: str = "",
                         worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                        promised: bool = False, exemplars: str = ""):
+                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = ""):
     """(f347) The request in typed parts (engine/prompt.py), so the gateway can tell an instruction from a fact and send back a reply that
-    lifts the instructions' wording. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
+    lifts the instructions' wording. (f850) remark: `player_text` is what has just happened, standing where what they say stands;
+    name_line, the engine's word that they give their name. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
     voice_lines: their people and tongue, and this reply's lines on how they talk (engine/voice_profile.resident_lines); material: a
     saying offered to be said as it is; unsaid: what they said lately, so they say something new. who (f480): the id of the character
     in front of them, whose view of them (engine/regard.py) the request reads. promised (f493): what was said may promise them
-    something, and the reply's contract asks what (PROMISE_ASK)."""
+    something, and the reply's contract asks what (PROMISE_ASK). source_name (f827): how they name whom a remembered thing came from."""
     from engine.prompt import Prompt
     p = Prompt()
     p.fact(_identity(npc, place, trait_lines, time_label, nearby, here_with, people_known, buildings, truth_text, land))
@@ -278,13 +332,18 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
     samples = (getattr(npc, "speech", None) or {}).get("samples") or []
     if samples:                                                     # (f374) a person written by hand: their way of talking, shown
         p.history("\n".join(f"- {s}" for s in samples), "HOW YOU SOUND (things you have said: the way you talk, to keep; never say these again)")
-    p.fact(_knowledge(npc, facts, convo, wares, extra, now, who, work, pronoun))
+    p.fact(_knowledge(npc, facts, convo, wares, extra, now, who, work, pronoun, source_name))
     p.history(unsaid)
     if worn:
         p.instruction(", ".join(worn), "WORDS PEOPLE HERE HAVE WORN OUT (said again and again lately; find other words)")
     so_far = "\n".join(f"  {who_}: {what}" for who_, what in convo[-10:]) or "  (this is the start of the conversation)"
     p.history(so_far, "THIS CONVERSATION SO FAR")
     p.instruction(exemplars)                                     # (f583) drawn for this call, near the end: the system stays cached
+    if remark:
+        p.fact(player_text, "WHAT HAS JUST HAPPENED")
+        if name_line:
+            p.instruction(name_line)
+        return p
     p.fact(f'THEY SAY: "{player_text}"')                     # (f375) no length: they say what they would say
     if promised:
         p.instruction(PROMISE_ASK, "A PROMISE?")
@@ -295,19 +354,21 @@ def speak_prompt(npc, place, trait_lines: list[str], convo: list[tuple[str, str]
                  people_known: list[str], time_label: str = "", wares: list[str] = (), extra: list[str] = (), land: list[str] = (),
                  truth_text: str = "", stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (),
                  unsaid: str = "", worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                 exemplars: str = "", does: list[str] = (), tells: list[str] = ()):
+                 exemplars: str = "", does: list[str] = (), tells: list[str] = (), source_name=None):
     """(f726) The request for the words alone, the decision made (docs/design/28_phase4_plan.md A4), in typed parts as a reply's
     is. The person first: who they are, how they are with the one in front of them and what they remember of them, how they
     talk. Then what is plainly around them (the truth's view, once), and what else is theirs to know. Then the talk, and what
     was said. Last the decision: `does`, in plain words (engine/reply.py words), and `tells`, the things decided in full (told).
-    Nothing they could have told and did not is here, nor the line naming what else they know."""
+    Nothing they could have told and did not is here, nor the line naming what else they know. source_name (f827): how they
+    name whom a remembered thing came from (memories)."""
     from engine.prompt import Prompt
     p = Prompt()
     p.fact(_card(npc, place, trait_lines).rstrip())
     from engine import memory as _memory
     from engine import reply as _reply
-    days = memories(npc, now, int(_reply.R["speak"]["lived"]), keep=_memory.lived)
-    p.fact(_them(npc, who, pronoun) + "\nYOUR MEMORIES OF THEM:\n" + memories(npc, now, keep=lambda m: _memory.of(m, who))
+    days = memories(npc, now, int(_reply.R["speak"]["lived"]), keep=_memory.lived, facing=who, source_name=source_name)
+    p.fact(_them(npc, who, pronoun, now) + "\nYOUR MEMORIES OF THEM:\n"
+           + memories(npc, now, keep=lambda m: _memory.of(m, who), facing=who, source_name=source_name)
            + (f"\nYOUR OWN DAYS LATELY:\n{days}" if days.strip() != "(none)" else ""))
     if stance:
         p.instruction(stance, "RIGHT NOW YOU ARE")
@@ -327,7 +388,7 @@ def speak_prompt(npc, place, trait_lines: list[str], convo: list[tuple[str, str]
            + (("\nTHE LAND AROUND YOU (what everyone here knows of where things grow and are hunted):\n" + "\n".join(f"  - {x}" for x in land)) if land else ""))
     p.fact((("WHAT YOU SELL (fixed prices: quote them exactly. They pay through the game when they agree, so never pretend coins "
              "have already changed hands):\n" + "\n".join(f"  - {w}" for w in wares) + "\n\n") if wares else "")
-           + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work['task']} for {work['pay']} copper\n\n" if work else "")
+           + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work_terms(work)}\n\n" if work else "")
            + (("RIGHT NOW YOU ALSO KNOW:\n" + "\n".join(f"  - {x}" for x in extra)) if extra else ""))
     p.history(unsaid)
     if worn:
@@ -350,16 +411,20 @@ def _listed(lines) -> str:
     return lines[0] if len(lines) == 1 else "\n".join(f"- {x}" for x in lines)
 
 
-def memories(npc, now: int | None, last: int = 12, keep=None) -> str:
+def memories(npc, now: int | None, last: int = 12, keep=None, *, facing: str = "", source_name=None) -> str:
     """What they remember, the latest `last`, a line each; '  (none)' when there is nothing. keep (f726): which rows, for a reply
     made from a decision (engine/memory.py of, lived): those about the character in front of them, or those of their own days.
-    With none, as a whole reply's request has it: every row but their own life's."""
+    With none, as a whole reply's request has it: every row but their own life's. (f827) facing: the id of the character in front
+    of them; source_name: how they name whom a row came from (npc/life.py source_names). With memory.yaml recall.attributed on, each
+    line says how they hold it (engine/memory.py lead), before its words."""
     from engine import clock
     from engine import memory as _memory
     shared = [m for m in npc.memories if (keep(m) if keep is not None else m.kind != "own_life")]   # their own life is given separately (f478: by kind)
     shared = shared[-last:] if last > 0 else []
-    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id) if now is not None else f'day {m.day}'}: {_memory.render(m.text)}"   # (f477) from now, in words
-                     for m in shared) or "  (none)"
+    held = _memory.attributed()
+    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id) if now is not None else f'day {m.day}'}"   # (f477) from now, in words
+                     + (f" ({_memory.lead(m, facing, source_name)})" if held else "")                   # (f827) the lead before the words, never in them
+                     + f": {_memory.render(m.text)}" for m in shared) or "  (none)"
 
 
 def _card(npc, place, trait_lines) -> str:
@@ -379,17 +444,28 @@ def _who(npc, place) -> str:
     return f"YOU ARE: {npc.name}, a {npc.people.replace('_', '-')} {npc.role.replace('_', ' ')} at {place.name}.\n"
 
 
-def _them(npc, char_id: str, pronoun: str = "") -> str:
-    """How they know the one in front of them and how far they trust them (engine/regard.py: this character's view), in a line."""
-    from engine import regard
+def _them(npc, char_id: str, pronoun: str = "", now: int | None = None) -> str:
+    """How they know the one in front of them and how far they trust them (engine/regard.py: this character's view), in a line.
+    (f799) Someone they remember they have met; and, with the time now, when they last saw them on an earlier day."""
+    from engine import clock, regard
+    from engine import memory as _memory
     seen = regard.of(npc, char_id)                                  # (f480) their view of the one in front of them
-    if not seen.met:
+    mine = [m for m in npc.memories if _memory.of(m, char_id)]
+    at = lambda m: m.minute if m.minute >= 0 else (m.day - 1) * clock.MINUTES_PER_DAY - clock.WAKE_HOUR * 60     # as clock.ago_day reads a day
+    dealt = [m for m in mine if m.kind == "experienced" or m.source == char_id]       # (f799) dealt with them, or heard it from them
+    saw = [m for m in mine if m.kind in _memory.FIRST_HAND or m.source == char_id]   # ...or saw them: never hearsay
+    if not (seen.met or dealt):
         who = "A stranger you have never met."
     elif seen.knows_as:
         who = f"Someone you have met before. They told you their name is {seen.knows_as}."
     else:
         who = "Someone you have met before, though you don't know their name."
-    return (f"THE PERSON IN FRONT OF YOU: {who} {trust_words(seen.trust).capitalize()}."
+    last = max([seen.last_talk_at, seen.first_met if seen.met else -1] + [at(m) for m in saw])
+    since = ""
+    if now is not None and last >= 0 and clock.day(now) > clock.day(last):   # (f799) an earlier day: how long since they saw them
+        heard_since = any(at(m) > last for m in mine)
+        since = f" You last saw them {clock.ago(last, now, npc.id)}" + ("." if heard_since else ", and you do not know where they have been since.")
+    return (f"THE PERSON IN FRONT OF YOU: {who}{since} {trust_words(seen.trust).capitalize()}."
             + (f" Speak of them as {pronoun}." if pronoun else ""))        # (f486) their pronoun, by id
 
 
@@ -407,16 +483,17 @@ def _identity(npc, place, trait_lines, time_label, nearby, here_with, people_kno
     )
 
 
-def _knowledge(npc, facts, convo, wares, extra, now: int | None, char_id: str, work: dict | None = None, pronoun: str = "") -> str:
+def _knowledge(npc, facts, convo, wares, extra, now: int | None, char_id: str, work: dict | None = None, pronoun: str = "",
+               source_name=None) -> str:
     known = "\n".join(f"  [{f.id}] {' '.join(f.text.split())}" for f in facts) or "  (nothing in particular)"
     return (
-        _them(npc, char_id, pronoun) + "\n\n"
+        _them(npc, char_id, pronoun, now) + "\n\n"
         f"WHAT YOU KNOW:\n{known}\n\n"
-        + (("WHAT YOU SELL (fixed prices - quote them exactly; the player pays through the game when they agree, so "
+        + (("WHAT YOU SELL (fixed prices: quote them exactly; the player pays through the game when they agree, so "
             "never pretend coins have already changed hands):\n" + "\n".join(f"  - {w}" for w in wares) + "\n\n")
            if wares else "")
-        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work['task']} for {work['pay']} copper\n\n"     # (f481) the offer that stands
+        + (f"WORK YOU HAVE OFFERED THEM (not yet done): {work_terms(work)}\n\n"     # (f481) the offer that stands
            if work else "")
         + (("RIGHT NOW YOU ALSO KNOW:\n" + "\n".join(f"  - {x}" for x in extra) + "\n\n") if extra else "") +
-        f"YOUR MEMORIES OF THEM:\n{memories(npc, now)}"
+        f"YOUR MEMORIES OF THEM:\n{memories(npc, now, facing=char_id, source_name=source_name)}"
     )

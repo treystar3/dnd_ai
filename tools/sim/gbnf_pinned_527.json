@@ -246,7 +246,7 @@
      "type": "object"
     }
    },
-   "description": "What the player does this message: one to three actions, in order. More than three are kept aside (f332: the scene tells the player\nwhat was not done) rather than refused, since the gateway would only retry the whole reading.",
+   "description": "All actions the player requests, in order, including any the engine will leave undone.",
    "properties": {
     "actions": {
      "items": {

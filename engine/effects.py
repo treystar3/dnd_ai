@@ -13,6 +13,8 @@ put_status, end_status, tick_status, set_strength and clear for statuses; put_bu
 and drop_ground. A row's slot says which view it belongs to; its id is slot:key, so a buff and a status of one name cannot collide."""
 from __future__ import annotations
 
+import contextlib
+
 from typing import Callable
 
 from pathlib import Path
@@ -32,6 +34,7 @@ class EffectDef(BaseModel):
     expiry: str
     stacking: str
     deltas: str = ""
+    tracks_sources: bool = False
 
 
 _T = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "active_effects.yaml").read_text(encoding="utf-8"))
@@ -124,6 +127,12 @@ def _id_of(source) -> str:
     return "" if source is None else (source if isinstance(source, str) else source.id)
 
 
+def placed_by(f, status: str, source) -> bool:
+    r = status_row(f, status)
+    sid = _id_of(source)
+    return bool(r and sid and (r.source == sid or sid in r.data.get("other_sources", ())))
+
+
 def put_status(f, status: str, rounds, source=None) -> ActiveEffect:
     """A status on this fighter for these rounds. A row it already has is refreshed in its place, its strength kept; a new row is
     appended, so the order the statuses landed in (the order they are worn down in) holds. The source, when given, is who placed it;
@@ -137,7 +146,13 @@ def put_status(f, status: str, rounds, source=None) -> ActiveEffect:
     else:
         r.left = left
         if source is not None:
-            r.source = _id_of(source)
+            sid = _id_of(source)
+            if r.source and r.source != sid and KINDS[status].tracks_sources:
+                others = [s for s in r.data.get("other_sources", ()) if s != sid]
+                r.data["other_sources"] = (others + [r.source])[-keep():]   # (c135) a shared mark remembers each maker until cleansed
+            r.source = sid
+    if left >= 99 and KINDS[status].expiry == "fight":
+        r.data["until_end"] = True      # (c135) a fight-long grant can keep counting down without wearing off
     return r
 
 
@@ -156,6 +171,8 @@ def tick_status(f, status: str, n: int = -1) -> int:
     if r is None:
         raise KeyError(status)
     r.left += n
+    if r.data.get("until_end"):
+        r.left = max(1, r.left)
     return r.left
 
 
@@ -174,6 +191,66 @@ def set_strength(f, status: str, value, fixed=None) -> ActiveEffect | None:
             r.data["fixed"] = list(fixed)
     else:
         r.value = float(value)
+    return r
+
+
+def lose(combat, f, status: str, why: str = "", by=None) -> int | None:
+    """(f810) A status ends in a fight: its row goes (end_status), and the ending is a fact. Returns the rounds it had left, or None
+    when it was not there (no fact)."""
+    left = end_status(f, status)
+    if left is not None and combat is not None:
+        from engine import facts
+        facts.write(combat, "status", by, f, "lost", what=status, why=why)
+    return left
+
+
+def lose_all(combat, f, why: str = "") -> None:
+    """(f810) Every status ends at once (clear), each ending a fact."""
+    gone = list(statuses_of(f))
+    clear(f)
+    if combat is not None:
+        from engine import facts
+        for s in gone:
+            facts.write(combat, "status", None, f, "lost", what=s, why=why)
+
+
+def worn(f, status: str) -> tuple | None:
+    """(f810) What of a status this fighter wears, to tell a status newly worn from one refreshed or left as it was: its rounds and its
+    strength; None when it wears none."""
+    r = status_row(f, status)
+    if r is None:
+        return None
+    return r.left, r.value, list(r.data.get("stacks", [])), list(r.data.get("fixed", [])), tuple(r.data.get("other_sources", ()))
+
+
+def told_worn(combat, f, status: str, was: tuple | None, source=None, why: str = "") -> None:
+    """(f810) A status put on is its fact: gained when newly worn, refreshed when what is worn changed (its length or its strength),
+    nothing when nothing changed."""
+    if combat is None:
+        return
+    now = worn(f, status)
+    if now is None or now == was:
+        return
+    from engine import facts
+    facts.write(combat, "status", source, f, "gained" if was is None else "refreshed", what=status, why=why, figures={"rounds": now[0]})
+
+
+@contextlib.contextmanager
+def reworked(combat, f, statuses, source=None, why: str = ""):
+    """(f810) What is done inside changes what a fighter wears of these statuses past the stages (put on as it is, lengthened,
+    strengthened): each change is its fact when the block ends (told_worn)."""
+    names = [statuses] if isinstance(statuses, str) else list(statuses)
+    was = {s: worn(f, s) for s in names}
+    yield
+    for s in names:
+        told_worn(combat, f, s, was[s], source, why)
+
+
+def put_raw(combat, f, status: str, rounds, source=None, why: str = "") -> ActiveEffect:
+    """(f810) A status put on as it is, past the stages (a price, a copy, a carried status, surprise): its row (put_status) and, in a
+    fight, its fact (told_worn)."""
+    with reworked(combat, f, status, source, why):
+        r = put_status(f, status, rounds, source)
     return r
 
 
@@ -299,6 +376,7 @@ class Landing:
         from engine import combat as C
         self.combat, self.f, self.status, self.rounds, self.source = combat, f, status, rounds, source
         self.by = by                    # (f768) who laid it when no source is passed: for the record alone, never to size or turn it
+        self.line = ""                  # (f809) a refusing stage's words for the log, written with the refusal's fact
         self.fm = C.mechanics(f, combat)
         self.element = C.ELEMENT_STATUS.get(status) or ((source.hit_element or source.element) if source is not None
                                                      and status in ("slowed", "blinded", "bleeding", "prone", "petrified") else "")
@@ -315,7 +393,7 @@ def reached(l: Landing):
 def unyielding(l: Landing):
     from engine import combat as C
     if "unyielding" in l.fm and l.status in ("stunned", "prone"):
-        l.combat.log.append(f"{l.f.name} stands firm (Unyielding)")
+        l.line = f"{l.f.name} stands firm (Unyielding)"
         C.tell(l.combat, f"{C.who(l.f)} {C.vb(l.f, 'stand', 'stands')} firm, unshaken (Unyielding)")
         return False
 
@@ -337,7 +415,7 @@ def iron_will(l: Landing):
     f = l.f
     if "iron_will" in l.fm and l.status in ("stunned", "prone", "slowed", "frightened", "blinded") and f.counters.get("shrugged", 0) < l.fm["iron_will"]:
         f.counters["shrugged"] = f.counters.get("shrugged", 0) + 1
-        l.combat.log.append(f"{f.name} shrugs it off (Iron Will)")
+        l.line = f"{f.name} shrugs it off (Iron Will)"
         C.tell(l.combat, f"{C.who(f)} {C.vb(f, 'shrug', 'shrugs')} it off as if it were nothing, and the effort sharpens {C.whose(f)} resolve (Iron Will)")
         return False
 
@@ -360,7 +438,7 @@ def attune_extend(l: Landing):
 def sanctified(l: Landing):
     from engine import combat as C
     if "sanctified" in l.fm and l.status in ("bleeding", "frightened"):
-        l.combat.log.append(f"{l.f.name} is untouched by it (Sanctified)")
+        l.line = f"{l.f.name} is untouched by it (Sanctified)"
         C.tell(l.combat, f"a holy calm keeps {C.who(l.f)} untouched (Sanctified)")
         return False
 
@@ -369,7 +447,9 @@ def boss_resisted(l: Landing):
     """Legendary resistance: a boss turns aside the first few attempts (engine/bosses.py resisted spends a charge)."""
     if l.f.boss:
         from engine import bosses
-        if bosses.resisted(l.combat, l.f, l.status):
+        line = bosses.resisted(l.combat, l.f, l.status)
+        if line:
+            l.line = line                                  # (f817) the refusal's fact carries its words
             return False
 
 
@@ -420,7 +500,8 @@ def winding_cancel(l: Landing):
     if l.status in ("stunned", "prone") and f.winding:
         f.winding = {}
         C.leave_open(l.combat, f)
-        l.combat.log.append(f"{f.name}'s wound-up blow is interrupted")
+        from engine import facts
+        facts.write(l.combat, "winding", f, None, "interrupted", why=l.status, line=f"{f.name}'s wound-up blow is interrupted")   # (f810)
         C.tell(l.combat, f"the blow {C.who(f)} was winding up never falls - {C.who(f)} {C.vb(f, 'are', 'is')} left open")
 
 
@@ -431,13 +512,39 @@ STAGES: dict[str, Callable[[Landing], object]] = {
     "winding_cancel": winding_cancel}
 
 
-def land(combat, f, status: str, rounds, source=None, by=None) -> bool:
+def refused(l: Landing, stage: str) -> None:
+    """(f809) A status turned aside: its fact, by the stage that refused it, with the stage's words (written before its telling, as
+    they always were). Nothing is said of one who has left the fight."""
+    if stage == "reached" or l.combat is None:
+        return
+    from engine import facts
+    facts.write(l.combat, "status", l.source if l.source is not None else l.by, l.f, "refused", what=l.status, why=stage, line=l.line)
+
+
+def land(combat, f, status: str, rounds, source=None, by=None, line: str = "") -> bool:
     """A status lands unless a stage turns it aside: the stages stages.yaml status_eligibility names, in order, each returning False
-    to refuse. True when it took hold. This is engine/combat.py add_status."""
+    to refuse. True when it took hold. This is engine/combat.py add_status. (f809) Each landing and each refusal is a fact. (f817) line:
+    the site's words when it took hold, after all it set off, on the status's own fact (an `unchanged` one when nothing changed)."""
+    n0 = combat.fact_seq if combat is not None else 0
+    took = _land(combat, f, status, rounds, source, by)
+    if took and line and combat is not None:
+        from engine import facts
+        facts.words(combat, n0, "status", line, {"kind": "status", "by": source if source is not None else by, "on": f, "result": "unchanged",
+                                                 "what": status}, on=f, results=("gained", "refreshed"), first=True)
+    return took
+
+
+def _land(combat, f, status: str, rounds, source, by) -> bool:
     l = Landing(combat, f, status, rounds, source, by)
+    was = {status: worn(f, status)}
     for name in ELIGIBLE:
+        if name == "record" and l.status not in was:
+            was[l.status] = worn(f, l.status)              # a perk made it another status: what was worn of that one
         if STAGES[name](l) is False:
+            refused(l, name)
             return False
+        if name == "record":
+            told_worn(combat, f, l.status, was[l.status], l.source if l.source is not None else l.by)
     return True
 
 
@@ -448,5 +555,6 @@ def eligible(combat, f, status: str, rounds, source=None) -> tuple[str, int] | N
     l = Landing(combat, f, status, rounds, source)
     for name in ELIGIBLE[:ELIGIBLE.index("affliction_law")]:
         if STAGES[name](l) is False:
+            refused(l, name)
             return None
     return l.status, l.rounds

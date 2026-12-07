@@ -11,7 +11,7 @@ import functools
 
 import yaml
 from core import yamlio
-from pydantic import Field, BaseModel, PrivateAttr, ValidationError, field_validator
+from pydantic import Field, BaseModel, PrivateAttr, StrictBool, ValidationError, field_validator
 
 from core.paths import BUNDLE
 WORLD_DIR = BUNDLE / "data" / "world"
@@ -60,10 +60,12 @@ class Role(BaseModel):
     craft_skill: int = 0
     commissions: list[str] = []
     relics: bool = False         # sells the named relics of its town
+    invented: StrictBool = True  # (f856) false: held only by people written in data, never made up by the world or the model
 
 
 class Place(BaseModel):
     id: str
+    exterior_wall: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     name: str
     type: str
     region: str
@@ -340,6 +342,10 @@ class World(BaseModel):
                     heapq.heappush(queue, (new_cost, nxt))
         return None
 
+    def invented_roles(self) -> list[str]:
+        """(f856) The roles the world and the model may make a holder of, sorted: every role but those written `invented: false`."""
+        return sorted(r for r, x in self.roles.items() if x.invented)
+
     def facts_known_by(self, groups: set[str]) -> list[Fact]:
         return [f for f in self.lore.values() if groups & set(f.known_by)]
 
@@ -416,6 +422,8 @@ def _check_references(w: dict, problems: list[str]) -> None:
         for role in p.residents:
             if role not in w["roles"]:
                 problems.append(f"places.yaml {p.id}: resident role '{role}' is not in roles.yaml")
+            elif not w["roles"][role].invented:                     # (f856) a place's residents are made up, so never of such a role
+                problems.append(f"places.yaml {p.id}: resident role '{role}' is invented: false, held only by people written in data")
         if p.audience:
             keeper = p.audience.get("keeper", "")
             if keeper not in p.residents:

@@ -32,16 +32,16 @@ def _after() -> tuple:
 AFTER_DEED = _after()                                              # (f597) the deeds that can move a situation: events.yaml's one list
 
 def register(ws) -> None:
-    """Subscribe the world's reactions, bound to this scene, on its session's bus (f454: engine/session.py; a closed campaign's reactions
-    never hear the next campaign's deeds). Registering again on the same session (a test's fresh scene) replaces the earlier binding."""
+    """Subscribe once per campaign. Resolve the scene when an event is published."""
     session = ws.session
-    for off in getattr(session, "reaction_offs", ()):
-        off()
-    rx = Reactions(ws)
+    rx = getattr(session, "reactions", None)
+    if rx is None:
+        rx = session.reactions = Reactions(session)
     bus = session.bus
     offs = [bus.subscribe(de.Deed, fn) for fn in (rx.ledger, rx.memories, rx.standing, rx.reputation, rx.heat, rx.hires)]
     offs.append(bus.subscribe(de.MemberDied, rx.fallen))          # (f392) the registry keeps who travelled with the player, and who fell
     offs.append(bus.subscribe(de.MemberLeft, rx.departed))
+    offs.append(bus.subscribe(de.Deed, rx.first_note))
     session.reaction_offs = offs
 
 
@@ -57,8 +57,16 @@ def _flagged(table, e) -> list:
 
 
 class Reactions:
-    def __init__(self, ws):
-        self.ws = ws
+    def __init__(self, session):
+        self.session = session
+
+    @property
+    def ws(self):
+        return self.session.acting_scene()
+
+    def first_note(self, e):
+        from engine import notes
+        notes.at_deed(self.ws, e)
 
     # ---- (f392) the party's lifecycle, in the registry
 
@@ -74,7 +82,7 @@ class Reactions:
         if m is None or m.get("story"):
             return None
         return entities.begin(ws.store, "hire", ref, m["name"], ws.minutes, pronoun=party.pronoun_of(m, ws.store.meta.seed, ws.player.party_used),
-                              people=m.get("people", ""), owner="player", data={"role": m.get("role", ""), "note": f"a hired {m.get('role', 'companion')}"})
+                              people=m.get("people", ""), owner=ws.acting, data={"role": m.get("role", ""), "note": f"a hired {m.get('role', 'companion')}"})
 
     def fallen(self, e) -> None:
         """A companion who dies is kept: who they were, where and how they fell. The party row is deleted when they are buried; a night's
@@ -135,7 +143,12 @@ class Reactions:
             return
         from engine import deeds, events
         row = dict(row)
-        row.setdefault("by", getattr(self.ws, "acting", "") or "")   # (f547's fourth review) whose deed it was, for a party
+        actor_id = e.actor or self.ws.acting
+        row.setdefault("by", actor_id)
+        state = self.ws.player_of(actor_id)
+        if state.public_persona:
+            from engine import public_identity
+            row["public_subject"] = public_identity.visible_ref(state, actor_id)
         deed = deeds.log(self.ws.store, row.pop("kind"), e.minute, e.place or self.ws.player.location, **row)
         if deed["kind"] in AFTER_DEED:
             events.after_deed(self.ws, deed)              # (f597) a situation's ruling, asked outside the transaction (budget.yaml)
@@ -148,6 +161,10 @@ class Reactions:
             return
         day, turn = self.day(e), self.ws.store.meta.turn
         about = f"deed:{e.kind}:{getattr(e, 'item', '') or getattr(e, 'lock', '') or e.target or ''}"[:80]   # (f478) the same deed again counts up
+        actor_id = e.actor or self.ws.acting
+        state = self.ws.player_of(actor_id)
+        from engine import public_identity
+        subject = public_identity.visible_ref(state, actor_id)
         for nid in sorted(e.witnesses):
             role = "victim" if nid == e.target else "witness"
             spec = m.get(role)
@@ -155,8 +172,8 @@ class Reactions:
                 continue
             line = e.victim_line() if role == "victim" else e.witness_line()
             if line:                                          # (f478) the one it was done to lived it; the others saw it, of the one who did it
-                self.remember(nid, line, spec, day, turn, kind="experienced" if role == "victim" else "witnessed", subject=e.actor, about=about,
-                              minute=e.minute, toward=e.actor)
+                self.remember(nid, line, spec, day, turn, kind="experienced" if role == "victim" else "witnessed", subject=subject, about=about,
+                              minute=e.minute, toward=subject)
         if e.target and e.target not in e.witnesses and m.get("unseen_victim"):
             line = e.unseen_line()
             if line:                                          # (f478) found afterwards, not knowing who: about no one
@@ -193,8 +210,10 @@ class Reactions:
         from engine import clock
         ws = self.ws
         place = ws.world.places.get(e.place or ws.player.location)
-        entry = st.report(ws.store, ws.world, ws.player, kind, self.town(e), place.name if place else "", ws.player.character.name,
-                          e.minute, clock.day(e.minute), self.people(e.witnesses), e.item_label(), weight, seed=ws.store.meta.seed)
+        actor_id = e.actor or ws.acting
+        state = ws.player_of(actor_id)
+        entry = st.report(ws.store, ws.world, state, kind, self.town(e), place.name if place else "", None,
+                          e.minute, clock.day(e.minute), self.people(e.witnesses), e.item_label(), weight, seed=ws.store.meta.seed, actor_id=actor_id)
         if entry:
             console.debug(f"standing: {kind} in {self.town(e)} -> {st.standings(ws.player, self.town(e), clock.day(e.minute))}"
                           f"{' (told twisted)' if entry['deed']['twisted'] else ''}")
@@ -237,7 +256,10 @@ class Reactions:
                 gain = H["gain"][h["gain"]] * (H["passerby_share"] if not (victim or guard) else 1)
         if not gain:
             return
-        heat = law.add_heat(self.ws.player, self.town(e), gain, self.day(e))
+        from engine import public_identity
+        actor_id = e.actor or self.ws.acting
+        state = self.ws.player_of(actor_id)
+        heat = law.add_heat(state, self.town(e), gain, self.day(e), public_identity.visible_ref(state, actor_id))
         console.debug(f"offense: {e.kind}, heat +{gain:.0f} -> {heat} in {self.town(e)}")
 
     # ---- the companions' view

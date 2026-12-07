@@ -1,0 +1,19 @@
+{
+  "case": {
+    "id": "t03",
+    "road": "old_quarry_road",
+    "role": "wanderer",
+    "gender": "female",
+    "need": "A thorn hedge holds the courier fast by a caught cloak.",
+    "title": "A cloak in the thorns",
+    "scenery": "A courier stands tethered to a thorn hedge by a long clasped cloak, both arms full of a parcel.",
+    "start_minute": 240,
+    "existing_rule": "no"
+  },
+  "wordings": [
+    {"id": "t03_a", "text": "undo her cloak at the neck"},
+    {"id": "t03_b", "text": "hold still a sec, I'll get that clasp"},
+    {"id": "t03_c", "text": "leave the cloak on the thorns. I'll unfasten it for her"}
+  ],
+  "controls": []
+}

@@ -1,4 +1,4 @@
-"""People of the world talking to each other: Maren and the guild clerk at the register, and the party's hired companions among themselves.
+"""People of the world talking to each other: the party's hired companions among themselves.
 
 The engine decides when they talk and what brought it up, from the real state of the party and the place; the model writes the lines;
 the engine checks them. A temperament says how someone takes a thing, never what they talk about."""
@@ -7,13 +7,11 @@ from __future__ import annotations
 import random
 
 import config
-from engine import regard                                   # (f480)
 from engine import entities
-from engine import actor, banter, clock, money, mentor, pulse, quirks, voice_profile, weather
+from engine import actor, banter, clock, mentor, pulse, quirks, voice_profile, weather
 from engine import party as rules
 from llm.contracts import Exchange, PairDynamic
 from llm.gateway import generate, LLMError
-from npc.models import Memory
 from ui import console
 
 BN = banter.B
@@ -35,7 +33,8 @@ class BanterActions:
                  hook: str = "", wants: dict[str, str] | None = None, recent: dict[str, list[str]] | None = None,
                  members: dict[str, dict] | None = None, between: str = "", holders: dict[str, dict] | None = None,
                  subtexts: dict[str, str] | None = None, shared: str = "", all_speak: bool = False, interaction: str = "",
-                 first_speaker: str = "", moment: bool = False, silent_ok: tuple = (), must_name: str = "") -> list[tuple[str, str]] | None:
+                 first_speaker: str = "", moment: bool = False, silent_ok: tuple = (), must_name: str = "",
+                 *, labelled: tuple) -> list[tuple[str, str]] | None:
         """The model writes a short exchange between these people (name -> who they are); None if it fails or is turned off."""
         if not getattr(config, "VOICED_MENTOR", True):
             return None
@@ -122,8 +121,9 @@ class BanterActions:
             if l.speaker in holders:
                 quirks.note_line(holders[l.speaker], l.gesture)
         from engine import severity
-        return [(l.speaker, quirks.shown(l.text, l.gesture, l.speaker, rules.pronoun_of(holders[l.speaker]) if l.speaker in holders else "")
-                 if (l.text or l.gesture) else severity.silent_line(l.speaker)) for l in r.lines]
+        return [(l.speaker, quirks.shown(l.text, l.gesture, l.speaker, rules.pronoun_of(holders[l.speaker]) if l.speaker in holders else "",
+                                         named=l.speaker not in labelled)        # (f848) a speaker shown by a label is called by it whole
+                 if (l.text or l.gesture) else severity.silent_line(l.speaker, named=l.speaker not in labelled)) for l in r.lines]
 
     def show_exchange(self, lines: list[tuple[str, str]]) -> None:
         merged: list[list[str]] = []
@@ -138,16 +138,34 @@ class BanterActions:
         if before:
             console.narrate(before)
         self.note_party_said(len(merged))                                    # (f386)
+        for who, named, beats in self.exchange_beats(lines):
+            console.say(beats[0][0], who, gesture=beats[0][1], more=tuple((g, t) for t, g in beats[1:]), named=named)     # (f848) one block
         for who, text in merged:
-            console.say(text, who)
             if severity.is_silent(text):                         # a gesture or silence: nothing was said to remember saying
                 continue
             if who == mentor.NAME:
-                mentor.remember_said(self.player, text)
+                mentor.remember_said(self.player_of(self.acting), text, at=self.mentor_at())
             elif who in by_name:
                 rules.said(by_name[who], text)
         if after:
             console.narrate(after)
+
+    @staticmethod
+    def exchange_beats(lines) -> list[tuple[str, bool | None, list[tuple[str, str]]]]:
+        """(f848) A person's lines that follow each other as one speech (who, named, (words, gesture) beats); words alone join the last."""
+        out: list = []
+        for who, line in lines:
+            text, gesture, named = quirks.said_with(line)
+            if out and out[-1][0] == who:
+                out[-1][1] = out[-1][1] if named is None else named
+                if gesture:
+                    out[-1][2].append((text, gesture))
+                else:
+                    said, g = out[-1][2][-1]
+                    out[-1][2][-1] = ((said + " " + text).strip() if said else text, g)
+            else:
+                out.append([who, named, [(text, gesture)]])
+        return [tuple(x) for x in out]
 
     def exchange_frame(self, merged: list[list[str]]) -> tuple[str, str]:
         """(f325) How the party falls into talking and how it ends, from the narrator - one call for the whole exchange. ('', '') without it."""
@@ -188,43 +206,13 @@ class BanterActions:
         except LLMError:
             return "", ""
 
-    # ---------- Maren and the clerk ----------
-
-    def mentor_clerk_exchange(self, clerk) -> None:
-        """Maren and the clerk talk about signing the newcomer up. The clerk's manner decides how it goes: kindness is teased back,
-        rudeness is met with something drier and sharper. Maren uses the clerk's name, so the player learns it; her word counts for
-        something with the clerk."""
-        fee = money.words(mentor.G["joining_fee"])
-        from npc.life import promote
-        promote(clerk, self.store, self.world, self.catalog)        # (f299) the clerk becomes a person before Maren meets her: her personality sets how it goes
-        m = banter.manner(clerk)
-        console.debug(f"clerk exchange: {clerk.name} reads as {m}")
-        who = clerk.name or clerk.label(self.acting)
-        clerk_desc = (f"{clerk.description or 'the guild clerk'} Personality: {clerk.personality or 'businesslike'}. Voice: {clerk.voice or 'plain'}. "
-                      f"Mood lately: {clerk.mood or 'ordinary'}.")
-        people = {mentor.NAME: (mentor.chat_system_persona() + " " + " ".join(quirks.Q["maren"]["blueprint"]),
-                                f"Maren Holt, an A-rank adventurer. She has known {who} for years and calls them by name."),
-                  who: f"The guild clerk, {who}. {clerk_desc}"}
-        sit = BN["clerk"]["situation"].format(fee=fee) + " " + BN["clerk"]["manner"][m]
-        recent = {mentor.NAME: [t for w, t in self.player.mentor.get("chat", []) if w == "Maren"]}
-        lines = self.exchange(people, sit, [fee, sit], tuple(BN["clerk"]["lines"]), recent=recent, holders={mentor.NAME: self.player.mentor})
-        if not lines:
-            lines = [(mentor.NAME if k == "maren" else who, t) for k, t in banter.clerk_fallback(m, fee)]
-        self.show_exchange(lines)
-        day = clock.day(self.minutes)
-        clerk.memories.append(Memory(day=day, turn=self.store.meta.turn, text="Maren Holt brought a newcomer in to be signed into the register and spoke for them."))
-        regard.step(clerk, self.acting, BN["clerk"].get("vouch_trust", 10), cause="vouched for", minute=self.minutes)   # (f480)
-        seen = regard.meet(clerk, self.acting, self.minutes)
-        if clerk.name:
-            seen.name_known = True
-        self.store.save_npc(clerk)
-
     # ---------- the party among themselves ----------
 
     def banter_crew(self) -> list[dict]:
         if self.combat or self.player.delve or mentor.tutorial_on(self.player) or self.player.party_mode != "with":
             return []
-        return [m for m in self.player.party if m.get("permanent") and not m.get("story")]
+        state = self.player_of(self.acting)
+        return [m for m in state.party if m.get("permanent") and not m.get("story") and rules.stationed_here(state, m.get("station"))]
 
     def banter_tick(self) -> None:
         """After every action: a fight just ended, a rest just finished, or the party has arrived somewhere new."""
@@ -535,7 +523,8 @@ class BanterActions:
         director's (a heavy moment: everyone); how hard it hits each is engine/severity.py, from what the one it concerns is to them. In
         the middle of a fight, one outburst each. What it leaves (a mood that lasts, a memory) is left on everyone present, once."""
         from engine import party_director as director
-        crew = [self.quirked(m) for m in self.player.party if m.get("permanent") and not m.get("story") and self.player.party_mode == "with"
+        state = self.player_of(self.acting)
+        crew = [self.quirked(m) for m in state.party if m.get("permanent") and not m.get("story") and state.party_mode == "with" and rules.stationed_here(state, m.get("station"))
                 and m["id"] != concerns and m["id"] not in exclude]
         if not crew:
             return False
@@ -736,12 +725,12 @@ class BanterActions:
         span = (max(1, span[0] - len(silent_ok)), max(1, span[1]))  # those allowed silence are not counted toward the lines that must be written
         if plan and plan.beat.weight != "light":                  # as it hit each of them, before anything it leaves behind changes their records
             self.last_hits = {m["name"]: self.hit_level(m, plan.beat, present) for m in present}
-        lines = self.exchange(people, sit, [sit], span, **args)
+        lines = self.exchange(people, sit, [sit], span, labelled=(), **args)                 # (f848) the party, by name
         pending = self.read_exchange_claims(pick) if lines else []
         bad = [p for p in pending if p.bad]
         if bad:                                                   # a line contradicted what is true of someone: write it once more, keeping nothing
             rule = " ".join(f"{p.member['name']}: {canon.conflict_rule(p.bad)}" for p in bad)
-            again = self.exchange(people, sit, [sit], span, extra_rules=rule, **args)
+            again = self.exchange(people, sit, [sit], span, extra_rules=rule, labelled=(), **args)
             if again:
                 lines = again
                 pending = self.read_exchange_claims(pick)

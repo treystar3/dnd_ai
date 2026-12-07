@@ -16,6 +16,7 @@ stub = simlib.Stub("warrior", 7)
 simlib.install(stub)
 simlib.quiet_console()
 import config
+config.IMPROVISED_EFFECT_CHOICES = True
 from engine import act, checks, features, objects, pools, pulse, regard, retrieval, ruling, situation_parts, situations, targets
 from llm.contracts import SituationParts
 from llm.gateway import LLMError
@@ -191,8 +192,12 @@ n_deeds = len(store.load_world_state()["deeds"])
 stub.act_ruling = {"sense": "yes", "why": "easy"}
 other("I lean on the rail and watch the gulls.")
 check("a plain yes that changes nothing is no deed (the ledger keeps what the world could notice)", len(store.load_world_state()["deeds"]) == n_deeds)
-other("I wave at the gulls once more.")
-check("...one whose words make something true besides (a signal talked of, f603) is", len(store.load_world_state()["deeds"]) == n_deeds + 1)
+signal = "I wave to signal the pilot."
+stub.act_ruling["place_effect"] = dict(effect="signal", target="actor", subject="I", source=signal, eligibility="unconditional")
+other(signal)
+ws.play("yes")
+check("...an explicitly selected bodily signal is a witnessed deed", len(store.load_world_state()["deeds"]) == n_deeds + 1
+      and any("signal was raised" in n["text"] for n in store.load_world_state()["news"]))
 
 # ---- a strong success only with something real enabling it
 checks.roll = lambda odds, rng=None, c=None: ("strong success", 1)

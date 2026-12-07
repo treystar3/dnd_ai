@@ -69,3 +69,23 @@ desktop.ini
 /docs/measure/2026-11-18_gemma_qwen_pairs_key.md
 # awaiting the owner's blind reading of the Gemma and Qwen pairs (the played game's)
 /docs/measure/2026-11-18_gemma_qwen_played_pairs_key.md
+# the blind plays of 2026-11-25 (cited by docs 42, 47 and 48), left out of git at the owner's word in the 1m build session until the owner commits them
+/docs/play/2026-11-25_blind_five/
+# Codex's review of 2026-12-01, kept in the main checkout, out of git until the owner decides
+/docs/reviews/2026-12-01_codex_review.md
+# Codex's response of 2026-12-01, kept in the main checkout, out of git until the owner decides
+/docs/reviews/2026-12-01_codex_response.md
+# Codex's response to the revision, 2026-12-01, kept in the main checkout, out of git until the owner decides
+/docs/reviews/2026-12-01_codex_response_to_revision.md
+# the builder review of docs 72 and 72a, 2026-12-03, kept in the main checkout, out of git until the owner decides
+/docs/reviews/2026-12-03_engine_plan_72_72a_builder_review.md
+# the fresh cases' original, untracked in the main checkout; its frozen copy is docs/measure/62_trial/fresh-cases.md
+/docs/measure/fresh_cases/
+# helper study c245's results, cited by CORRECT_INPUT_TEST.md; studies stay outside git (one-line setup, 2026-12-06)
+/docs/measure/helpers_c245/
+# Codex investigation c247's outcomes, cited by sale_fixes_c247.md; studies stay outside git (one-line setup, 2026-12-06)
+/docs/measure/outcomes_c247/
+# reader study c242's results, cited by CORRECT_INPUT_TEST.md; studies stay outside git (one-line setup, 2026-12-06)
+/docs/measure/reader_c242/
+# reader prep c246's sheets, cited by owner_key_check/answers.md; they stay in the prep worktree, out of git (2026-12-06)
+/docs/measure/reader_prep_c246/

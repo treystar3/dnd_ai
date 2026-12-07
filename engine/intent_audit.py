@@ -28,6 +28,40 @@ for _w in _law.L["words"]["steal"]:
 for _w in _law.L["words"]["unlock"]:
     VERB_KINDS.setdefault(_w, ("unlock", "steal"))
 FORCE_WORDS = set(_law.L["words"]["force"])
+from engine import actions as _actions
+TAKES = frozenset(a.kind for a in _actions.ACTIONS if a.takes)     # (f845) declared on the action table: a step that takes coin or goods
+NO_STANDS = "the audit's no stands"                  # (f845) the reasons a count searches for
+REPEATED = "the second reading repeated the first"
+ADDS = "the second reading kept what the plan takes and added what the line asks for"   # (f845) a reason a count searches for
+
+
+def taking(plan: list, sit=None) -> list[tuple]:
+    """(f845) The steps of a plan that take coin or goods, as what they take: kind, the thing as the engine resolves it (sit.resolve:
+    the ware a purchase would buy, the loot a theft would reach for), else the step's own words, and the count."""
+    norm = lambda v: " ".join(str(v or "").lower().split())
+    out = []
+    for s in plan:
+        if s.kind in TAKES:
+            got = sit.resolve(s) if sit is not None and callable(getattr(sit, "resolve", None)) else None
+            out.append((s.kind, got if got is not None else (norm(s.target), norm(s.ware or s.item)), max(1, int(s.count or 1))))
+    return out
+
+
+def adds_only(plan: list, proposal: list) -> bool:
+    """(f845) The proposal is the plan's own steps, by _key, and more: what it adds is all it changes."""
+    from collections import Counter
+    mine, theirs = Counter(_key(s) for s in plan), Counter(_key(s) for s in proposal)
+    return not (mine - theirs) and bool(theirs - mine)
+
+
+def keeps_taking(plan: list, proposal: list, sit=None) -> bool:
+    """(f845) The proposal keeps every taking of the plan: the same kind and thing, at the same count or more."""
+    now = taking(proposal, sit)
+    return bool(taking(plan, sit)) and all(any(k == k2 and t == t2 and c2 >= c for k2, t2, c2 in now) for k, t, c in taking(plan, sit))
+
+
+class RepairFault(RuntimeError):
+    """(f845) The world's repairs threw on the audit's second reading: the game's fault, never the model's, so audit() lets it through."""
 
 
 @dataclass
@@ -42,6 +76,10 @@ class Situation:
     lines: list[str] = field(default_factory=list)            # plain scene facts shown to the model
     people_at: object = None                                  # (f384) place -> the ids, names and roles of who is found there, or None
     hunts: object = None                                      # (f698) target -> whether it names a creature this place holds, or None
+    resolve: object = None                                    # (f845) step -> what a taking step takes, as the engine resolves it, or None
+    purchase_listing: object = None                           # (c156) A purchase is compared with the locally listed goods or service.
+    withheld: tuple[str, ...] = ()                            # (c159) The audit compares the player's words with the entire reading.
+    option_line: object = None                                # (c210) (step, cut) -> the scene option a step selects, in plain words, or ""
 
     def knows_target(self, target: str) -> bool:
         t = target.strip().lower()
@@ -60,7 +98,7 @@ class AuditAsk(Protocol):
 
 @dataclass
 class Result:
-    status: str                       # skipped | unchanged | changed | failed | unsure (f332: flagged, and the audit could not be made)
+    status: str                       # skipped | unchanged | changed | failed | unsure (f332: flagged, and the audit could not be made) | repeated (f845)
     plan: list
     reason: str = ""
     risk: list[str] = field(default_factory=list)
@@ -69,6 +107,7 @@ class Result:
     verdict: str = ""
     dropped: list = field(default_factory=list)   # (f707) the audit's own unasked additions, dropped
     calls: int = 0
+    read: list | None = None                      # (f845) the last second reading as the reader gave it, before the world's repairs
 
 
 def _key(step) -> tuple:
@@ -76,6 +115,8 @@ def _key(step) -> tuple:
     without it, the audit's own corrected reading ("attempts to grow wings and fly away") compared equal to the joke it replaced and
     was thrown away, and two improvised acts in one line were merged into one."""
     d = step.model_dump(exclude={"summary", "mark", "checks"})
+    if getattr(step, "_speech_start", None) is not None:
+        d["utterance_start"] = step._speech_start  # (c125) Two identical lines may belong to different occurrences.
     if step.kind == "other":
         d["summary"] = " ".join(re.sub(r"[^a-z0-9' ]+", " ", (step.summary or "").lower()).split())
     return tuple(sorted((k, str(v)) for k, v in d.items()))
@@ -148,14 +189,14 @@ def unasked(text: str, plan: list, proposal: list, sit: Situation) -> list[tuple
     return out
 
 
-def fix(plan: list) -> list:
+def fix(plan: list, *, scoped_repeats=()) -> list:
     """Drop exact repeats, an 'other' that only restates another step, and a later step with nothing of its own (no target, item,
     ware, words...) whose summary is an earlier step's summary word for word ("I put 2 silver in the tithe box" as a give and again
     as a pray)."""
     seen, out = set(), []
     for s in plan:
         k = _key(s)
-        if k in seen:
+        if k in seen and s.kind not in scoped_repeats:
             continue
         seen.add(k)
         out.append(s)
@@ -165,7 +206,7 @@ def fix(plan: list) -> list:
     told, final = set(), []
     for s in kept:
         summary = re.sub(r"\W+", " ", s.summary.lower()).strip()
-        if summary and summary in told and bare(s):
+        if summary and summary in told and bare(s) and not getattr(s, "choice", None):
             continue
         told.add(summary)
         final.append(s)
@@ -226,35 +267,86 @@ def risk_flags(text: str, plan: list, sit: Situation) -> list[str]:
     return flags
 
 
-def describe(plan: list, sit: Situation) -> str:
+def sees_whole_plan() -> bool:
+    """(f843) The key (interpret.yaml audit_sees_whole_plan): on, the audit is shown a step's speech and summary uncut."""
+    from engine import candidates
+    return bool(candidates.I.get("audit_sees_whole_plan"))
+
+
+def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
     """The plan as plain English, so a model can compare it with what the player meant."""
+    whole = sees_whole_plan() if whole is None else whole
+    cut = (lambda v: v) if whole else (lambda v: v[:80])
     parts = []
+    summaries = {}
     for i, s in enumerate(plan, 1):
         who = sit.present.get(s.target, s.target)
         bits = [s.kind.replace("_", " ")]
+        option = sit.option_line(s, cut) if sit.option_line is not None else ""
+        if option:                                   # (c210) a selected option is shown as what it will do, its holder named in it
+            bits, who = [option], ""
+        if mode := getattr(s, "approach", ""):
+            from engine.actions import QUARRY_ACTIONS, QUARRY_STOPS
+            if mode == "attentive_watch":
+                choice = s.choice
+                bits.append("watch from the same position")
+                if choice.duration_source:
+                    bits.append(f"for the stated interval '{choice.duration_source}'")
+                if choice.until_rest:
+                    bits.append("until the quarry rests")
+                if choice.concealment_source:
+                    bits.append(f"using concealment '{choice.concealment_source}'")
+            elif mode == "await_rest":
+                bits.append("stay hidden watching until " + QUARRY_STOPS["when_the_group_rests"])
+            else:
+                bits.extend(description.split(";")[0] for _, operation, description in QUARRY_ACTIONS.values() if operation == mode)
         if who:
             bits.append(f"aimed at {who}")
         for label, v in (("item", s.item), ("ware", s.ware), ("ability", s.ability), ("destination", s.destination)):
             if v:
                 bits.append(f"{label} '{v}'")
+        if s.kind == "buy" and sit.purchase_listing and (listing := sit.purchase_listing(s)):
+            bits.append(f"({listing})")
         if getattr(s, "force", False):
             bits.append("using physical force")
         if s.speech:
-            bits.append(f'saying "{s.speech[:80]}"')
-        if s.summary:
-            bits.append(f"({s.summary[:80]})")
+            bits.append(f'saying "{cut(s.speech)}"')
+        # (c210) An option's line already quotes its method; a summary that only repeats it is not shown twice.
+        if s.summary and not (option and " ".join(s.summary.split()) == " ".join(getattr(s, "method_source", "").split())):
+            summary = cut(s.summary)
+            first = summaries.setdefault(summary, i)
+            reference = f"same summary as step {first}"
+            # (c159) A repair can copy the entire input into every step; one full copy suffices for an exact rereading.
+            bits.append(f"({reference if whole and first != i and len(reference) < len(summary) else summary})")
+        if getattr(s, "_viewer", "") and getattr(s, "questions", None):
+            bits.extend(f'answer "{q.source}"' for q in s.questions)
         parts.append(f"{i}. " + " ".join(bits))
     return "\n".join(parts)
 
 
-def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
-    plan = fix(plan)
+LONE_LOOK = "a repair ended at a lone look"         # (f843) the reason a count searches for
+
+
+def fell_to_look(first: list, shown: list, final: list, read: list | None = None) -> bool:
+    """(f843) The plan that would run is one look, and neither the reader's first reading nor the plan the audit was shown held a look:
+    the audit's repair lost the deed the line asked for. Steps or their dicts. (f845) `read`, the second reading as the reader gave it:
+    a look only the world's repairs made of it (a move within the place) is the world's own road, as it would be for a first reading."""
+    kind = lambda s: s.get("kind", "") if isinstance(s, dict) else getattr(s, "kind", "")
+    if read is not None and not any(kind(s) == "look" for s in read):
+        return False
+    return len(final) == 1 and kind(final[0]) == "look" and not any(kind(s) == "look" for s in [*first, *shown])
+
+
+def audit(text: str, plan: list, sit: Situation, ask: AuditAsk, *, scoped_repeats=()) -> Result:
+    plan = fix(plan, scoped_repeats=scoped_repeats)
     risk = risk_flags(text, plan, sit)
     if not risk:
         return Result("skipped", plan)
     res = Result("unchanged", plan, risk=risk)
     bad = problems(plan, sit)
     described = describe(plan, sit)
+    if sit.withheld:
+        described += "\nAlso requested, beyond the per-line limit. These were read but will be left undone: " + "; ".join(sit.withheld)
     res.described = described
     hint, why = "", ""
     try:
@@ -270,8 +362,9 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
         else:
             hint = "The first plan cannot happen: " + "; ".join(bad) + "."
         for attempt in range(2):
-            proposal = fix(ask.propose(text, hint))
+            proposal = fix(ask.propose(text, hint), scoped_repeats=scoped_repeats)
             res.calls += 1
+            res.read = getattr(ask, "read", None)
             still, res.dropped = problems(proposal, sit), []
             if not still and len(proposal) > len(plan):
                 added = unasked(text, plan, proposal, sit)       # (f699) what the player's own words ask for may be added, nothing else
@@ -281,7 +374,23 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
                     proposal = [p for p in proposal if not any(p is s for s, _, _ in added)]
                     still = problems(proposal, sit)
             if not still:
+                if not bad and taking(plan, sit):                # (f845) a no on a plan that takes: the first plan never runs
+                    kinds = ", ".join(sorted({t[0] for t in taking(plan, sit)}))
+                    if keeps_taking(plan, proposal, sit) and adds_only(plan, proposal):    # (f845) what the no was about is seen: run
+                        res.status, res.plan, res.reason = "changed", proposal, f"{ADDS} ({kinds})"
+                        return res
+                    if keeps_taking(plan, proposal, sit) or not why.strip():
+                        kept = keeps_taking(plan, proposal, sit)
+                        res.status, res.reason = "failed", (
+                            f"{NO_STANDS}: the compare said no and the second reading kept what the plan takes ({kinds})"
+                            + (f"; {REPEATED}" if [_key(s) for s in proposal] == [_key(s) for s in plan] else "") if kept
+                            else f"{NO_STANDS}: the compare said no, with no reason, on a plan that takes ({kinds})")
+                        return res
+                    res.status, res.plan = "changed", proposal
+                    return res
                 if [_key(s) for s in proposal] == [_key(s) for s in plan]:
+                    if not bad:                                  # (f845) the compare said no: never recorded as agreeing
+                        res.status, res.reason = "repeated", f"the compare said no and {REPEATED}; it runs"
                     return res
                 if not why.strip() and not bad:
                     res.verdict = "audit change with no reason ignored"
@@ -291,7 +400,7 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
             hint += " Your last try also failed: " + "; ".join(still) + "."
         res.reason = "; ".join(still)
     except Exception as e:                      # the model is down or rambling
-        if getattr(e, "budget", False):         # (f468) the turn's budget refused a call of the understanding: the line is not taken, not asked back
+        if getattr(e, "budget", False) or isinstance(e, RepairFault):   # (f468) the turn's budget refused a call; (f845) a repair's own fault
             raise
         res.reason = f"{type(e).__name__}: {e}"
         if not bad:                             # (f332) a flagged plan nobody could check does not run on a shrug: the world asks instead

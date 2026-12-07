@@ -465,7 +465,7 @@ check("a kill outright with no carrier named: Deathless holds it, told in the pa
 
 # ---- 4. the path, declared once: a column of the floors table, every floor holding it, and the check both ways
 PATHS, TABLE = ST["damage"], ST.get("floors") or {}
-OWNER = ["duel_floor", "lifeline", "tether", "boss_last_stand", "breath", "mentor_floor", "deathless", "deathward", "yields_floor"]
+OWNER = ["duel_floor", "lifeline", "tether", "boss_last_stand", "breath", "mentor_floor", "deathless", "deathward", "yields_floor", "hunters_mercy"]
 check("stages.yaml declares the kill outright as a damage path of its own", "outright" in PATHS, sorted(PATHS))
 out = PATHS.get("outright") or []
 check("...all the health the fighter has, then every floor in the table's order, then the health, the fall and a yielding foe's break",

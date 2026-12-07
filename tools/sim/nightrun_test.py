@@ -37,8 +37,14 @@ r = subprocess.run([sys.executable, "tools/nightrun.py", "--stub", "--turns", "1
 check("the run finishes on its own", r.returncode == 0, (r.stdout[-1500:], r.stderr[-1500:]))
 rows = [json.loads(l) for l in (out / "turns.jsonl").read_text(encoding="utf-8").splitlines()] if (out / "turns.jsonl").exists() else []
 check("one row per turn, twelve turns", len(rows) == 12, len(rows))
-need = {"n", "kind", "text", "where", "seconds", "first_word", "chat_calls", "chat_seconds", "retries", "embed_calls", "hesitated", "level"}
+need = {"n", "kind", "text", "where", "seconds", "first_word", "first_result", "first_result_by", "chat_calls", "chat_seconds", "retries",
+        "embed_calls", "hesitated", "level"}                    # (f821) the first result beside the first word
 check("a row carries the line, where it was typed, its time, its first word and its calls", rows and all(need <= set(x) for x in rows), rows[:1])
+stamped = [x for x in rows if x.get("first_result") is not None]
+check("(f821) a row where the run showed a result before its prose carries it (seed 3: the fight's pane, handed to the harness), never "
+      "later than its first word", stamped and all(x["first_result_by"] in ("note", "ledger", "combat_numbers", "combat_panel", "legendary_reveal",
+      "pane_drawn", "pane_handed") for x in stamped) and all(x["first_result"] <= x["first_word"] for x in stamped if x.get("first_word") is not None),
+      [(x["n"], x["kind"], x.get("first_result"), x.get("first_result_by"), x.get("first_word")) for x in rows])
 check("the lines are what a player types, in several kinds", len({x["kind"] for x in rows}) >= 3 and all(x["text"].strip() for x in rows), [x["kind"] for x in rows])
 check("the model's calls were counted against the turns", sum(x["chat_calls"] for x in rows) >= 12, [x["chat_calls"] for x in rows])
 calls = (out / "llm_calls.jsonl").exists() and [json.loads(l) for l in (out / "llm_calls.jsonl").read_text(encoding="utf-8").splitlines()]

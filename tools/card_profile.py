@@ -1,11 +1,12 @@
-"""(f443) What a turn costs on the machine the game is built for, measured, never guessed.
+"""(f443) What a turn costs on the card the turn budget is priced on, measured, never guessed.
 
 The owner set the budget: "a minimum of a gtx 3060 to play this game with a maximum of a 1 minute for the longest turn" (GOALS.md).
-Stage 3's turn budget needs the true speeds of that card. A recording (engine/recording.py) keeps every model call with the server's own
+(f811) Until the game is shown to be fun it is priced on the owner's own card (data/tools/cards.yaml priced_on, the owner 2026-11-23),
+and the turn budget needs that card's true speeds. A recording (engine/recording.py) keeps every model call with the server's own
 counts (tokens read and written, and the time each took; f527: usage, in the interface's form), so a session recorded on the card
 measures it directly:
 
-    python3 tools/card_profile.py <recording> [--card "RTX 3060 12GB"] [--measured-on "RTX A4000"] [--vram-gb 11.2] [--write]
+    python3 tools/card_profile.py <recording> [--card "RTX 4070 Ti Super 16GB"] [--measured-on "RTX A4000"] [--vram-gb 11.2] [--write]
 
 prints what each turn cost, every turn over the minute, and the card's speeds (tokens a second read and written, a model load), and
 with --write keeps those speeds in data/measured/card_profile.yaml for the budget to read (f459: a measurement, outside the data hash;
@@ -53,6 +54,12 @@ def calls_of(folder: Path) -> list[dict]:
 def cards() -> dict:
     import yaml
     return yaml.safe_load((ROOT / "data" / "tools" / "cards.yaml").read_text(encoding="utf-8"))["cards"]
+
+
+def priced_on() -> str:
+    """(f811) The card the turn budget is priced on, as data/tools/cards.yaml declares it: --card's default."""
+    import yaml
+    return str(yaml.safe_load((ROOT / "data" / "tools" / "cards.yaml").read_text(encoding="utf-8")).get("priced_on") or "")
 
 
 def usage_of(c: dict) -> dict:
@@ -166,7 +173,7 @@ REQUIRED_TITLES = {"ActionPlan": "interpret_action", "Narration": "narrate", "Co
                    "NPCProfile": "npc_profile", "ResidentSet": "populate_place", "Ruling": "ruling", "CanonCheck": "canon_check",
                    "Extracted": "canon_extract", "MentorReply": "mentor_chat", "MentorSpeech": "mentor_speech", "MentorLines": "mentor_voice",
                    "RoadEvent": "road_event", "LessonWant": "lesson_want", "LessonNames": "generate_lessons", "DiscoveryProposal": "discovery",
-                   "PartyIntent": "party_intent", "CampIntent": "camp_intent", "StrangerRead": "stranger_read", "GoddessLine": "goddess_line"}
+                   "PartyIntent": "party_intent", "CampIntent": "camp_intent", "GoddessLine": "goddess_line"}
 # (f468) A recording made before its call rows carried the task (f468's recorder): the required tasks by their schema's title, nearly enough.
 
 
@@ -202,8 +209,8 @@ def _embed_price() -> float:
 
 def write(m: dict, card: str, model: str, source: str, scaled_from: str = "", fits: str = "", path: Path | None = None) -> None:
     (path or PROFILE).write_text(
-        "# (f443, tools/card_profile.py) Measured on the card the game is built for (GOALS.md: an RTX 3060, no turn over a minute).\n"
-        "# Written by the tool from a recording made or re-timed on that card; Stage 3's turn budget reads it. Do not hand-edit numbers.\n"
+        "# (f443, tools/card_profile.py) The speeds of the card the turn budget is priced on (data/tools/cards.yaml priced_on, f811).\n"
+        "# Written by the tool from a recording made or re-timed on that card; the turn budget reads it. Do not hand-edit numbers.\n"
         "# (f459) A measurement, kept under data/measured, outside the data hash: re-timing it never re-blesses a recording. The budget's\n"
         "# hand-kept tunables are data/rules/budget.yaml.\n"
         f"card: \"{card}\"\nmodel: \"{model}\"\nmeasured: \"{date.today().isoformat()}\"\nsource: \"{source}\"\n"
@@ -213,7 +220,7 @@ def write(m: dict, card: str, model: str, source: str, scaled_from: str = "", fi
         f"prompt_tokens_per_second: {m['read_tps']}\nanswer_tokens_per_second: {m['write_tps']}\n"
         f"embed_seconds_per_text: {m.get('embed_s') or _embed_price()}        # (f527) one text through the embedding model, on the card"
         f"{'' if m.get('embed_s') else ' (no embed call in the recording: the price before it, kept)'}\n"
-        f"load_seconds: {m['load_s']}\n"
+        f"load_seconds: {'null' if m['load_s'] is None else m['load_s']}\n"           # (f811) a recording with no load says so in YAML
         f"median_turn_seconds: {m['median_turn_s']}\np95_turn_seconds: {m['p95_turn_s']}\nlongest_turn_seconds: {m['longest_turn_s']}\n"
         f"turns_over_budget: {len(m['over'])}\n", encoding="utf-8", newline="\n")
 
@@ -221,7 +228,7 @@ def write(m: dict, card: str, model: str, source: str, scaled_from: str = "", fi
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("recording")
-    ap.add_argument("--card", default="RTX 3060 12GB")
+    ap.add_argument("--card", default=priced_on() or "RTX 3060 12GB", help="(f811) the card to price on: cards.yaml priced_on by default")
     ap.add_argument("--write", action="store_true", help="keep the speeds in data/measured/card_profile.yaml")
     ap.add_argument("--measured-on", default="", help="(f444) the card the recording was made on, when it is not --card: scale to --card")
     ap.add_argument("--vram-gb", type=float, default=0, help="(f444) what the model and its context took on the measuring card")

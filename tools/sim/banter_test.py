@@ -1,5 +1,5 @@
-"""People talking to each other: Maren and the clerk at the register (the clerk's manner changes how it goes), the party on the road, the
-'go to the hall' phrasing, hired-Maren talk routing, and the info pane's button order."""
+"""People talking to each other: how a clerk comes across, the party on the road, hired-Maren talk routing, and the info pane's button
+order."""
 import sys, random, shutil, re
 sys.path.insert(0, ".")
 import simlib
@@ -32,8 +32,6 @@ def clerk(personality, voice="", mood=""):
 check("a cold clerk reads cold", banter.manner(clerk("Curt and dismissive, bored by newcomers.")) == "cold")
 check("a warm clerk reads warm", banter.manner(clerk("Kind and cheerful.", "Welcoming.")) == "warm")
 check("an unremarkable clerk is neutral", banter.manner(clerk("Plain.", "Plain.")) == "neutral")
-check("both fallbacks exist for every manner", all(len(banter.clerk_fallback(m, "three gold")) == 4 for m in ("warm", "cold", "neutral")))
-check("the cold and warm fallbacks differ", banter.clerk_fallback("cold", "x") != banter.clerk_fallback("warm", "x"))
 
 ctx = {"speakers": ["Maren Holt", "Odo"], "lines": (2, 4), "material": ["three gold"]}
 def ex(*pairs, c=ctx):
@@ -68,38 +66,6 @@ w = WorldScene(st, load_world(), load_traits(), st.load_player())
 config.TURN_LOG_PATH = "saves/bt/turns.jsonl"
 st.save_npc(clerk("Plain."))
 
-# the clerk's manner reaches the model and the exchange is shown under both names
-seen = []
-def write(names, first):
-    seen.append(first)
-    return [{"speaker": names[0] if i % 2 == 0 else names[1], "text": ["Right, then.", "Pen ready?", "Name, please.", "Go on.", "Done."][i]} for i in range(5)]
-stub.exchange = write
-for pers, key in (("Curt and dismissive, bored.", "cold and rude"), ("Warm and kind.", "warm and kind")):
-    SAID.clear(); seen.clear()
-    c = clerk(pers); st.save_npc(c)
-    w.mentor_clerk_exchange(c)
-    check(f"the {key} clerk's manner is in the request", seen and key in seen[0], seen[:1])
-    check("both speak, five lines, and the clerk is named", len(SAID) == 5 and {s for s, _ in SAID} == {"Maren Holt", "Odo"}, SAID)
-check("the player now knows the clerk's name and the clerk thinks better of them", simlib.view(st.load_npc("clerk1")).name_known and simlib.view(st.load_npc("clerk1")).trust > 50, simlib.view(st.load_npc("clerk1")).trust)
-check("the clerk remembers it", any("brought a newcomer" in m.text for m in st.load_npc("clerk1").memories))
-check("what Maren said is remembered for later talk", any(who == "Maren" for who, _ in w.player.mentor.get("chat", [])))
-
-# a model that fails or breaks the rules means the written exchange is said
-stub.exchange = lambda names, first: [{"speaker": "Nobody", "text": "x"}, {"speaker": "Odo", "text": "y"}]
-SAID.clear(); w.mentor_clerk_exchange(clerk("Curt and dismissive.", "Cold."))
-check("a bad answer falls back to the written exchange for that manner", len(SAID) == 4 and "register is not a charity" in SAID[0][1], SAID)
-SAID.clear(); w.mentor_clerk_exchange(clerk("Kind and cheerful."))
-check("...and the warm one is different", "stool" in SAID[0][1], SAID)
-config.VOICED_MENTOR = False
-fresh_clerk = clerk("", "")
-fresh_clerk.tier = "background"
-SAID.clear(); w.mentor_clerk_exchange(fresh_clerk)
-check("a clerk Maren meets for the first time is made a person first (f299)", fresh_clerk.tier == "known" and fresh_clerk.personality, (fresh_clerk.tier, fresh_clerk.personality))
-SAID.clear(); w.mentor_clerk_exchange(clerk("Plain."))
-check("with the model off the written exchange is said", len(SAID) == 4)
-config.VOICED_MENTOR = True
-stub.exchange = None
-
 # the party on the road
 mem = {"id": "h1", "name": "Bram", "role": "fighter", "level": 3, "permanent": True, "temper": ["blunt"], "blurb": "a scarred sellsword"}
 mem2 = {"id": "h2", "name": "Isel", "role": "healer", "level": 3, "permanent": True, "temper": ["gentle"], "blurb": "a quiet healer"}
@@ -133,24 +99,25 @@ w._banter_loc = "greywood"; w._banter_last = -10**9; w.banter_tick()
 check("nobody to talk, nothing said", not SAID)
 stub.exchange = None
 
-# 'let's go to the hall' means go on
-check("a bare 'go on' or 'let's go' is plainly moving on; anything longer is for the model to read", mentor.wants_to_go_on("let's go") and mentor.wants_to_go_on("go on") and not mentor.wants_to_go_on("alright let's go to the hall"))
-check("a question is not go on", not mentor.wants_to_go_on("why are you helping me?") and not mentor.wants_to_go_on("what is a rank?"))
 check("in Parth her facts say nothing threatens right now (a state, not a ban)", "nothing threatens here right now" in mentor.facts(w.player, "Parth") and "nothing threatens" not in (mentor.facts(type("P", (), {"mentor": {"stage": "hunt"}, "character": w.player.character})(), "Greywood")))
 
 # hired Maren: after she has spoken, a bare question goes to her even though the clerk was the last person spoken to
 from llm.contracts import ActionIntent
 w.player.party = []
-mentor.set_stage(w.player, "board")
+mentor.set_stage(w.player, "hunt")                    # (f862) the old flow carries her from the taking
 w.partner = clerk("Plain.")
-w.player.mentor["last_voice"] = False
+mentor.talked_elsewhere(w.player)
 it = ActionIntent(kind="talk", target="clerk1", speech="Why are you helping me?")
 w.present = []
 orig = w.mentor_with_you
 w.mentor_with_you = lambda: True
 check("with the clerk last spoken to, a bare question is not hers", not w.mentor_wants_talk(it, "Why are you helping me?"))
 mentor.remember_said(w.player, "Hold on to that badge.")
-check("once Maren has spoken, a bare question is for her", w.mentor_wants_talk(it, "Why are you helping me?"))
+bare = ActionIntent(kind="talk", target="", speech="Why are you helping me?")
+check("once Maren has spoken of her own accord, a bare question with the clerk's talk open is the clerk's", not w.mentor_wants_talk(bare, "Why are you helping me?"))
+mentor.remember_chat(w.player, "Is the badge worth it?", "It is.")
+check("once the player has talked to her, a bare question is for her, the clerk's talk open or not", w.mentor_wants_talk(bare, "Why are you helping me?"))
+check("...while one the reader aims at the clerk stays the clerk's", not w.mentor_wants_talk(it, "Why are you helping me?"))
 w.mentor_with_you = orig
 check("asked why she helps, her facts carry her motivation, not a line to say", "MOTIVATION" in mentor.facts(w.player, "Parth", "Why are you helping me?") and "die in their first month" not in mentor.facts(w.player, "Parth", "Why are you helping me?"))
 check("...and asked something else, they do not", "MOTIVATION" not in mentor.facts(w.player, "Parth", "Do you have family?"))
@@ -308,30 +275,6 @@ check("moods fade after a day", (rules.set_mood(mm, "sore", 0), rules.mood_now(m
 check("a reused turn of phrase is caught", banter.repeats("Welcome back, Maren. It is a pleasure to see you.", ["Welcome back Maren, it is a pleasure to see you and your friend."]) != "")
 check("filler is not a phrase", banter.repeats("I do not know what you mean.", ["I do not know who that is."]) == "")
 check("the memory filter: their own life is not a memory of the player", True)
-
-# the first meeting (f273): whatever the first answer, she asks her pointed question; a hostile answer to that earns one more
-def meet(w2, answers):
-    """(f461) Each of her questions ends the line; the answers are typed next ('go on' when they run out). How many she asked."""
-    it = iter(answers)
-    n = 0
-    w2.mentor_approach(interrupt=False)
-    while w2.store.load_question() and n < 20:
-        n += 1
-        w2.handle(next(it, "go on"))
-    return n
-counts = []
-for answers in (["I'm a new adventurer looking for guild work.", "I hunt for coin and bought this sword with it", "no", "go on"],
-                ["nothing", "I'm new here, looking for work", "no", "go on"],
-                ["I'm a bandit and I'll rob you", "yes, a bandit, and I'll rob you blind", "fine, I'm new", "no", "go on"],
-                ["looking for a tavern", "who are you anyway?", "I hunt for coin and bought this with it", "no", "go on"]):
-    shutil.rmtree("saves/bt2", ignore_errors=True)
-    st2 = CampaignStore.open_or_create("bt2"); st2.meta.seed = 5; st2.meta.turn = 1; st2.meta.minutes = 1800; st2.save_meta()
-    ch2, _ = simlib.make_character("warrior", random.Random(2)); st2.save_player(PlayerState(character=ch2, location="parth"))
-    w2 = WorldScene(st2, load_world(), load_traits(), st2.load_player())
-    w2.mentor_escort = lambda: None
-    counts.append(meet(w2, answers))
-check("a plain first answer and an evasive one both get her pointed question; a hostile answer to it, one more; a question back, one more (f279)",
-      counts[1] == counts[0] and counts[2] == counts[0] + 1 and counts[3] == counts[0] + 1, counts)
 
 # the info pane's order
 from ui.gui import server

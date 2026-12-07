@@ -60,25 +60,26 @@ def page(world) -> dict:
 
 def _terminal_menu(data: dict) -> None:
     """The home page as text (the window replaces this with its own page): Continue, then New game, Load (when there is a game) and Quit."""
-    console.out("\n" + "═" * 60)
-    console.out(f"  {data['title']}" + (f"  -  {data['subtitle']}" if data.get("subtitle") else ""))
-    console.out("═" * 60)
+    # (f848) a save's words (a character's name and class) are gated: through the console's print, never `out`
+    console.print("\n" + "═" * 60)
+    console.print(f"  {data['title']}" + (f"  -  {data['subtitle']}" if data.get("subtitle") else ""))
+    console.print("═" * 60)
     c = data.get("continue")
     if c:
-        console.out(f"  [Enter] Continue as {c['line']}" + (f", in {c['where']}" if c.get("where") else "") + (f" ({c['when']})" if c.get("when") else ""))
-    console.out("  [n] New game" if c else "  [Enter] New game")
+        console.print(f"  [Enter] Continue as {c['line']}" + (f", in {c['where']}" if c.get("where") else "") + (f" ({c['when']})" if c.get("when") else ""))
+    console.print("  [n] New game" if c else "  [Enter] New game")
     if data["saves"]:
-        console.out(f"  [l] Load a game ({len(data['saves'])} saved)")
-    console.out("  [q] Quit")
+        console.print(f"  [l] Load a game ({len(data['saves'])} saved)")
+    console.print("  [q] Quit")
 
 
 def _terminal_games(data: dict) -> None:
     """Load: every game, numbered."""
-    console.out("\n  Your games:")
+    console.print("\n  Your games:")
     for i, s in enumerate(data["saves"], 1):
         bits = [s["line"]] + [x for x in (s.get("where"), s.get("when")) if x] + ([f"played {s['played_label']}"] if s.get("played_label") else [])
-        console.out(f"   {i:>2}. " + " - ".join(bits))
-    console.out("\n  Type a number to load that game, d and a number to delete one (it is moved aside, not erased), or Enter to go back.")
+        console.print(f"   {i:>2}. " + " - ".join(bits))
+    console.print("\n  Type a number to load that game, d and a number to delete one (it is moved aside, not erased), or Enter to go back.")
 
 
 def parse(answer: str, data: dict, view: str = "menu") -> tuple[str, str]:

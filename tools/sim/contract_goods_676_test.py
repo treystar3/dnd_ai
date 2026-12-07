@@ -106,6 +106,9 @@ check("a guild contract given to the clerk is handed in, though another asked fo
 
 ws.player.quests = []
 ws.player.character.inventory[:] = [i for i in ws.player.character.inventory if i.good != leaves] + [inv.make_good(leaves, 3)]
+simlib.view(other).name_known = True
+store.save_npc(other)
+stub.gift_addressee = other.name
 give(other)
 check("goods no contract asks for are given at once, as before", held() == 0 and store.load_question() is None, held())
 shutil.rmtree("saves/contract_goods_676_test", ignore_errors=True)

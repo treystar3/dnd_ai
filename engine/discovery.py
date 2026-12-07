@@ -71,7 +71,7 @@ def make_place(world, anchor: str, prop, rng: random.Random, now: int) -> dict |
     if pid in world.places:
         return None
     minutes = rng.randint(*X["place_minutes"])
-    roles = [r for r in prop.residents if r in world.roles][: X["place_residents_max"]]
+    roles = [r for r in prop.residents if r in world.invented_roles()][: X["place_residents_max"]]     # (f856) never a role written only in data
     danger = a.danger if prop.place_type in X["wild_types"] else None
     place = Place(id=pid, name=name, type=prop.place_type, region=a.region, biome=a.biome, danger=danger,
                   visible=[prop.description.strip()], origin=(prop.news or "").strip() if roles else "", connects={anchor: minutes},

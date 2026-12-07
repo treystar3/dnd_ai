@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 from core import yamlio
+from engine import actor, party
 
 ROOT = Path(__file__).resolve().parent.parent
 _V: dict | None = None
@@ -27,12 +28,121 @@ def lines_cap() -> int:
     return int(_rules().get("lines", 60))
 
 
-def hires(ws) -> list[dict]:
-    """The hires here and awake: in the party, active, not fallen, and with the player (travelling along, or held where the player is)."""
-    p = ws.player
-    if getattr(p, "party_mode", "with") == "hold" and p.location != getattr(p, "party_hold_at", ""):
+def hire_here(state, member, *, assisting=False) -> bool:
+    """A hire must be awake and within reach. A hire ordered to hold can hear there, but retains that order."""
+    if not member.get("active", True) or member.get("fallen") or member.get("down"):
+        return False
+    if not party.stationed_here(state, member.get("station")):
+        return False
+    if member.get("held_at") or state.party_mode == "hold":
+        held_at = member.get("held_at") or state.party_hold_at
+        return not assisting and state.location == held_at
+    return True
+
+
+def hires(ws, actor_id=None, *, assisting=False) -> list[dict]:
+    state = ws.player_of(actor.actor_of(ws).character_id if actor_id is None else actor_id)
+    return [m for m in state.party if hire_here(state, m, assisting=assisting)]
+
+
+def companions_here(state) -> list:
+    """(c177) Only an active animal at the acting character's exact station lends its own abilities."""
+    return [c for c in state.character.companions if c.active and party.stationed_here(state, c.station)]
+
+
+def townsfolk(ws, actor_id, residents, visitors, cast, routine_ids, asleep):
+    """Build a character's physical roster without assigning doings, opening conversations, or changing the save."""
+    from engine import clock, court, entities, quarry, routines
+    state = ws.player_of(actor_id)
+    place, now, seed = state.location, ws.minutes, ws.store.meta.seed
+    on_stop = (state.road or {}).get("id") == place
+    contact = ws.open_contact(actor_id)
+    present = {n.id: n for n in residents if not n.gone and
+               (on_stop or (n.id == contact or clock.in_hours(now, ws.world.roles[n.role].hours)
+                            and not routines.away(ws.world, seed, n, now, cast))
+                and n.away_until <= now and court.visible(ws, n, actor_id))}
+    bound = ws.escorted(actor_id)
+    for npc in residents:
+        if npc.id in bound and not npc.gone:
+            present.setdefault(npc.id, npc)
+    for nid in bound:
+        if nid not in present and ws.store.npc_exists(nid):
+            npc = ws.store.load_npc(nid)
+            if not npc.gone:
+                present[nid] = npc
+    for row in entities.walking(ws.store):
+        nid = row.links.get("npc")
+        if nid and nid not in present and nid not in bound and ws.store.npc_exists(nid):
+            npc = ws.store.load_npc(nid)
+            if not npc.gone and npc.location == place:
+                present[nid] = npc
+    for nid, until, at in visitors:
+        if nid not in present and until > now and at == place and ws.store.npc_exists(nid):
+            npc = ws.store.load_npc(nid)
+            if not npc.gone:
+                present[nid] = npc
+    routine_here = set()
+    for nid in routine_ids:
+        if nid not in present and ws.store.npc_exists(nid):
+            npc = ws.store.load_npc(nid)
+            if not npc.gone and npc.away_until <= now and court.visible(ws, npc, actor_id):
+                present[nid] = npc
+                routine_here.add(nid)
+    room = [place, quarry.position_detail(state)]
+    for nid, prisoner in state.prisoners.items():
+        if "held_at" in prisoner:
+            if prisoner["held_at"] != room:
+                present.pop(nid, None)
+            elif nid not in present:
+                present[nid] = ws.store.load_npc(nid)
+    for nid in asleep:
+        present.pop(nid, None)
+    return list(present.values()), routine_here
+
+
+def sleeping_people(ws) -> set[str]:
+    from engine import mercy
+    asleep = mercy.sleepers(ws.store, ws.minutes)
+    return {ref[4:] for ref in asleep if ref.startswith("npc:")} | {row["bound_npc"] for row in asleep.values() if row.get("bound_npc")}
+
+
+def _roster_at(ws, actor_id, visits):
+    from engine import routines, threads
+    location = ws.player_of(actor_id).location
+    residents = ws.store.load_npcs(ws.store.load_place(location).residents)
+    _, cast = threads.street_now(ws.store.load_world_state() or {}, ws.world, location, ws.minutes)
+    routine_ids = routines.visitor_ids(ws.store, ws.world, ws.store.meta.seed, location, ws.minutes, cast)
+    people, _ = townsfolk(ws, actor_id, residents, visits, cast, routine_ids, sleeping_people(ws))
+    return people
+
+
+def people_at_station(ws, actor_id):
+    """(c208) Verify an action's listener or opponent from the saved positions of both parties."""
+    from engine import quarry
+    if actor.actor_of(ws).character_id != actor_id or ws.combat:
         return []
-    return [m for m in p.party if m.get("active", True) and not m.get("fallen") and not m.get("down")]
+    state = ws.player_of(actor_id)
+    station = (state.location, quarry.position_detail(state))
+    stored = ws.store.load_player(actor_id)
+    if (stored.location, quarry.position_detail(stored)) != station:
+        return []
+    visits = ws.store.load_visitors()
+    unavailable = {m["npc"] for m in state.party if m.get("npc") and not hire_here(state, m)}
+    return [n for n in _roster_at(ws, actor_id, visits) if n.id not in unavailable
+            and quarry.npc_position(ws, actor_id, n.id, visitors=visits) == station]
+
+
+def people_for(ws, actor_id):
+    """(c177) An act sees the named character's neighbours, including when this scene's foreground is somewhere else."""
+    state = ws.player_of(actor_id)
+    foreground = actor.actor_of(ws).character_id
+    if actor_id == foreground:
+        people = ws.present
+    else:
+        visits = ws.visitors if state.location == ws.player_of(foreground).location else ws.store.load_visitors()
+        people = _roster_at(ws, actor_id, visits)
+    unavailable = {m["npc"] for m in state.party if m.get("npc") and not hire_here(state, m, assisting=True)}
+    return [npc for npc in people if not npc.gone and npc.id not in unavailable]
 
 
 def hearers(ws) -> list[str]:

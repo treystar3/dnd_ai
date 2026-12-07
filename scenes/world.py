@@ -13,7 +13,7 @@ import re
 import config
 import json
 import random
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 from character.kit import give_starting_kit
 from core.models import Companion
@@ -38,10 +38,14 @@ from scenes.combat_scene import CombatScene
 from scenes.voice import fresh
 from scenes.inventory_actions import InventoryActions
 from scenes.shop_actions import ShopActions
+from scenes import trade_narration
+from engine import deed_history, passage_facts
 from scenes.gear_actions import GearActions
 from scenes.check_actions import CheckActions
-from scenes.work_actions import WorkActions, offer_open, settled as fair_offer
+from scenes.work_actions import WorkActions, settled as fair_offer
 from scenes.guild_actions import GuildActions
+from scenes.hunt_actions import HuntActions
+from scenes.encounter_watch import EncounterWatch
 from scenes.training_actions import TrainingActions
 from scenes.dungeon_actions import DungeonActions
 from scenes.road_actions import RoadActions
@@ -70,18 +74,19 @@ from engine import inventory as inv
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 from engine import crafting
 from engine import clock, equipment, items, leveling, money, pools, voice_rules, weather
-from llm.contracts import ActionIntent, ActionPlan, DialogueFrame, Narration
+from llm.contracts import ActionIntent, ActionPlan, DialogueFrame, EncounterPlan, Narration
 from llm.gateway import LLMError, generate
-from npc import backfill, life
+from npc import authored, backfill, life
 from npc.life import converse, has_parting, manner, populate_place, promote
 from npc.models import Memory, NPC
 from npc.traits import TraitCatalog
 from scenes import world_prompts as wp
-from storage.campaign import CampaignStore, PlayerState
+from storage.campaign import CampaignStore, PlayerState, StalePlayer
+from storage.playerstable import FIRST
 from ui import console
 from world.loader import World
 
-QUIT_WORDS = {"quit", "exit", "/quit", "/exit"}
+from core.typed import QUIT_WORDS, gameplay, help_question
 NEGATED = re.compile(r"\b(don'?t|do not|won'?t|will not|can'?t|cannot|not|never|refuse|decline|later)\b")     # "I don't want to join" is not joining
 UNPAID = re.compile(r"\b(without pay(ing)?|for free|no fee|steal|snatch|forge|by force|force my|swipe)\b")      # (f384) taking it, not joining
 PAST = re.compile(r"\b(paid|gave|yesterday|last (week|night|time)|already|before)\b")                        # "the 2 silver I paid you" is no offer
@@ -93,14 +98,17 @@ SEARCH = encounters.E
 
 class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckActions, WorkActions, GuildActions, TrainingActions, DungeonActions,
                  RoadActions, ExploreActions, PropertyActions, MountActions, ArcActions, CampActions, PartyActions, TrialActions, PassiveHooks, FieldActions, AuditActions, LawActions, StandingActions, OrennaActions, MentorActions, StatsActions, BanterActions, QuirkActions,
-                 PastimeActions, PlanRepairs, PartActions, Listening, SpellActions):
-    def __init__(self, store: CampaignStore, world, catalog: TraitCatalog, player: PlayerState, session=None):
+                 PastimeActions, PlanRepairs, PartActions, Listening, SpellActions, HuntActions, EncounterWatch):
+    def __init__(self, store: CampaignStore, world, catalog: TraitCatalog, player: PlayerState, session=None, *, context=None):
         from engine.session import CampaignSession
         self.session = session or CampaignSession.adopt(store, world)   # (f453) built the old way (a test, a harness): a session of its own over
         self.store = self.session.store                                  # what it was given; (f451) a bare World is wrapped there: one writer
         self.world = self.session.world
         self.catalog = catalog
+        if context is not None:
+            self.actor = context
         self.player = player
+        self.session.attach_scene(self)
         self.residents: list[NPC] = []
         self.present: list[NPC] = []
         self.partner: NPC | None = None
@@ -118,7 +126,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.recent_narration: list[str] = []
         self.last_text = ""
         self.buffering = False        # several actions in one message: narrate them together
-        self.pending: list[str] = []
+        self.pending = []
         self.halted = False           # an action failed or the situation changed: stop the chain
         self.line_ops: list = []      # (f463) the operations of the line being played that committed, in order
         self.line_failed: list = []   # (f463) ...and the one that did not, if any
@@ -129,18 +137,26 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.waiting: list = []       # (f722) what waits behind the line's one passage, in the order said: entries shaped as a passage's
         self.collecting = False       # (f464) the line's actions are running: a narration is a passage operation of its own, after them
         self.line_plan: list = []     # (f715) every step the line was read as, begun or not
+        self.accepted_deeds = []
         self.own_steps = False        # (f715) a passage asked for now is the line's own, not the world's
         self.silent = False           # (f721) the line showed the player nothing: its close says so
         self.stood = None             # (f721) how the input stood, once settled: True, "part" or False
         self.input_count = None       # (f753) the count new_input gave the input open now: a failed operation does not take it back
+        self.remarks: list = []       # (f850) what someone here is to say at the input's end (remark_due)
         self.crash_after_commit = ""  # (f467) the suite's injection (simlib.Game.crash_after_commit): the game stops right after this kind's commit
         self.last_budget: dict = {}   # (f468) the last input's budget, closed: what it estimated, deferred, dropped, stood in for (the turn log's)
         self.recovered_at_load = 0    # (f471) outcomes told at this load (recover_unshown): the first row after it says so, the night tool too
         self.combat: CombatScene | None = None
         self.wildlife = None
         self.wildlife_at = None                # (f700) the minute it was seen
+        from engine import quarry_evidence
+        quarry_evidence.restore_view(self, self.acting)
         from engine import phantoms
-        phantoms.use(self.creatures_here)      # (f701) what a passage may show of the place's creatures
+        active_scene = self.session.acting_scene
+        phantoms.use(lambda: active_scene().creatures_here())
+        from engine import purse
+        purse.use(lambda: active_scene().purse_moved())
+        self._purse_at = None
         self.sneaking, self.queued_buffs, self.fight_text = False, [], ""     # a fight the player starts this turn (f248)
         self.recently_fled = False
         self.rng = streams.get("scene")  # (f439) reseeded at every input
@@ -166,8 +182,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def lying_here(self) -> list[str]:
         """(f592) The things lying where the player stands that the place's marks do not tell (one set down here), for the narrator."""
-        from engine import objects
-        return objects.lying_unmarked(self.store, self.player.location, self.minutes)
+        from engine import mercy, objects
+        fallen = [f"{mercy.label(self, self.acting, ref, row)} lies unconscious"
+                  for ref, row in mercy.here(self, self.acting).items()]
+        return objects.lying_unmarked(self.store, self.player_of(self.acting).location, self.minutes, viewer=self) + fallen
 
     def carried_things(self) -> list:
         """(f592) The things in the world the acting character carries in hand (engine/objects.py), for the inventory."""
@@ -191,6 +209,24 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def player(self, record) -> None:
         actor.actor_of(self).player = record
 
+    def opening_trust(self, npc) -> int:
+        """(f480) What a first meeting adds to a person's trust in the acting character: their name here, their deeds, their heat and
+        their standing. (f797) One sum for talk and for a gift decided before the talk."""
+        from engine import pulse
+        rep = self.player_of(self.acting).reputation.get(self.standing_account(pulse.town_of(self.world, npc.location)), 0)
+        return (round(rep * pulse.P["reputation"]["trust_per_point"]) + self.first_meeting_trust(npc) + self.heat_trust()
+                + self.standing_trust(npc))
+
+    def purse_moved(self) -> tuple[int, int] | None:
+        """(f806) What came to the acting character's purse and what left it in the input under way, from the rows it wrote (copper);
+        None outside one. The input's rows are those after the count it found (a number, so a rollback's copy of it is the same)."""
+        if self._purse_at is None:
+            return None
+        from engine import purse
+        of, rows = self.player_of(self.acting).character.id, ledger.this_turn()
+        start = self._purse_at if self._purse_at <= len(rows) else 0        # a whole rollback cleared the rows the count was of
+        return purse.flows([r for r in rows[start:] if r.get("of") == of])
+
     def player_of(self, actor_id: str):
         """(f630) The record of a character in this scene, by id: where they stand, their sheet, their party. Code handed an id asks
         here, never the scene's player; an id the scene holds no character for is refused."""
@@ -198,14 +234,19 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             raise ValueError(f"this scene holds no character {actor_id!r}")
         return self.player
 
+    @actor.bound
     def notice(self, event, *people) -> None:
         """The world notices a deed of the player's (engine/reactions.py). `people` are the records this code holds for anyone in it, so
         that the reactions change the very objects it will save, whether or not they stand in `present` right now."""
         self._live = {n.id: n for n in people if n is not None}
         from engine import domain_events as _de
-        if isinstance(event, _de.Deed) and not event.by:
+        if isinstance(event, _de.Deed):
             import dataclasses
-            event = dataclasses.replace(event, by=self.acting)   # (f480) the deed is the acting character's: whom the world remembers it of
+            from engine import public_identity
+            who = event.by or self.acting
+            face = public_identity.visible_ref(self.player_of(who), who) if who == self.acting else who
+            if not event.by or face != who:
+                event = dataclasses.replace(event, by=who, public_subject=face if face != who else "")
         try:
             self.session.bus.publish(event)                 # (f454) this campaign's bus, whichever is current
         finally:
@@ -294,7 +335,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         fallen.delve = None              # waking at the Threshold, never inside a dungeon
         ws.party_disband(None, "you fell")
         ws.enter(self.waking_place(actor_id))
-        ws.narrate(f"{days} days have passed in the world. The player wakes here, alive again, a lighter purse and nothing else lost. "
+        ws.narrate(f"{days} days have passed in the world. The player wakes here, alive again, "
+                   + ("a lighter purse and nothing else lost. " if summary["coins_raw"] else "nothing lost. ") +   # (f805) only what was lost
                    "They are thrown back by the goddess's failing light and wake with a sharp breath. Describe waking, stark: the first "
                    "breath, said only once in the whole passage, then what they see.")
         ws.show_exits()
@@ -347,6 +389,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.store.save_story(self.recent_narration, shown or {"type": "narration", "text": text})
         self.note_worn(text, shown)
 
+    def remember_receipt(self, shown: dict) -> None:
+        self.store.save_story(self.recent_narration, shown)
+        from engine import operation
+        op = operation.current()
+        mark = self.line_mark(op) if op else None
+        if mark is not None:
+            # (c154) This note will be displayed after the earlier passage now waiting to be written.
+            op.held[mark][1][0][5] = shown
+
     # ---- (f349) the worn-word watch: which words the writing has leaned on lately (engine/worn.py)
 
     def note_worn(self, text: str, shown: dict | None = None) -> None:
@@ -390,11 +441,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return True
         return False
 
-    def speech_pool(self, npc, stance: str, news: list[str]) -> str:
+    def speech_pool(self, npc, stance: str, news: list[str], who: str | None = None) -> str:
         """(f583) Which pool a person's exemplars are drawn from: refusal when they are wary or busy or trust the one speaking little,
-        gossip when their brief carries news, else small talk. Never by what the model will say."""
+        gossip when their brief carries news, else small talk. Never by what the model will say. (f850) who: the character spoken to."""
         from engine import regard, voice_rules as vr
-        if vr.stance_kind(stance) in ("wary", "busy") or regard.of(npc, self.acting).trust < int(vr.V["exemplars"]["refusal_trust"]):
+        if vr.stance_kind(stance) in ("wary", "busy") or regard.of(npc, who or self.acting).trust < int(vr.V["exemplars"]["refusal_trust"]):
             return "refusal"
         return "gossip" if news else "small_talk"
 
@@ -406,6 +457,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         name = name or ("general" if kind == "fight" else self.narration_pool() if kind == "narration" else "small_talk")
         held = self.__dict__.setdefault("_exemplars", {})
         key = f"{kind}:{name}"
+        if hearer := streams.current_hearer():
+            key = f"{hearer}:{key}"
         n = held.get(f"n:{key}", 0)
         picked = vr.draw(vr.pool(kind, name), streams.keyed("exemplars", kind, name, n), held.get(f"last:{key}", ()))
         held[f"n:{key}"], held[f"last:{key}"] = n + 1, picked
@@ -415,51 +468,84 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def worn_words(self, kind: str = "prose") -> list[str]:
         """The words to hand over as WORDS YOU HAVE WORN OUT, less the nouns of this scene (names, labels, the place)."""
         w = self.__dict__.get("_worn")
+        if hearer := streams.current_hearer():
+            from engine import worn
+            hire = self.hire_by_id(hearer)
+            npc = next((n for n in self.present if n.id == hearer), None)
+            watch = worn.Watch()
+            for line in hire.get("said", []) if hire else (npc.said if npc else []):
+                watch.add(line)
+            return watch.worn([self.place.name])
         if not w:
             return []
         keep = [self.place.name] + [l for l, _, _ in self.people_view()] + [m.get("name", "") for m in self.player.party]
         return w[kind].worn(keep)
 
     def narrate_with(self, system: str, event: str) -> None:
+        from engine import observation_answers, outcome_prose
         event = hygiene.undash(event)                                    # (f413) no dashes to copy (f403)
         self.flush(self.last_text)
+        beat = observation_answers.for_step(self, "special")
+        if beat:
+            observation_answers.publish(self, beat)
+            return
+        site = self.store.load_place(self.player_of(self.acting).location)
+        facts = outcome_prose.read(self, self.acting, site)
+        if facts.encounter:
+            event += " " + facts.encounter.for_narrator()
         result = fresh("narrate", system,
                        wp.narration_request(self.time_label(), self.place, self.people_view(), event, self.last_text,
                                             self.recent_narration, self.gear_line(),
-                                            self.store.load_place(self.player.location).marks, ground=self.lying_here(),
+                                            site.marks, ground=self.lying_here(),
                                             told=ledger.told(),   # (f416) what the turn did: a fight's opening, a sighting
                                             exemplars=self.exemplars("narration"), in_view=self.in_view()),
-                       Narration, self.recent_narration)
-        console.narrate(result.text)
-        self.remember_narration(result.text)
+                       Narration, self.recent_narration, outcome_feedback=facts.feedback)
+        if self.show_conflict(facts, result.text):
+            return
+        shown = self.complete_observation(facts, result.text)
+        console.narrate(shown)
+        facts.mark_encounter_told()
+        self.remember_narration(shown)
         self._wrote_turn = True                                                                  # (f351) the narrator wrote this turn
 
-    def opening_telling(self, event: str, scene):
+    def opening_telling(self, event: str, scene, observed=None, wait_row=None):
         """(f498) The fight's opening as a telling of its own (scenes/combat_scene.py begin marks it a passage): the request is built now,
         as narrate_with built it where the fight began (the hour, the place, who is here, the recent passages, the turn's rows as the
         narrator is given them, ledger.told), so the operation that tells it, run once the fight's commit stands and again when it stands
         down to ask (combat_opening is asked outside, data/rules/budget.yaml), asks in the same words. What is read of the opening is noted
         on the fight as it stands when it is told (note_fight_shown finds the live scene). Returns what mark_passage runs."""
         event = hygiene.undash(event)                                    # (f413) no dashes to copy (f403)
+        system = cp.HUNT_START_SYSTEM if observed and "BOSS ENTRANCE" not in event else cp.START_SYSTEM
+        if observed:
+            event += " " + observed.directions()
         self.flush(self.last_text)
-        request = wp.narration_request(self.time_label(), self.place, self.people_view(), event, self.last_text,
-                                       self.recent_narration, self.gear_line(),
-                                       self.store.load_place(self.player.location).marks, ground=self.lying_here(),
-                                       told=ledger.told(),   # (f416) what the turn did: a fight's opening, a sighting
-                                       exemplars=self.exemplars("fight"))
-        recent = list(self.recent_narration)
+        if wait_row is None:
+            request = wp.narration_request(self.time_label(), self.place, self.people_view(), event, self.last_text,
+                                           self.recent_narration, self.gear_line(),
+                                           self.store.load_place(self.player.location).marks, ground=self.lying_here(),
+                                           told=ledger.told(),   # (f416) what the turn did: a fight's opening, a sighting
+                                           exemplars=self.exemplars("fight"))
+            recent = list(self.recent_narration)
 
         def tell():
-            result = fresh("combat_opening", cp.START_SYSTEM, request, Narration, recent)
-            console.narrate(result.text)
-            self.remember_narration(result.text)
+            if wait_row is None:
+                result = fresh("combat_opening", system, request, Narration, recent, outcome_feedback=observed.feedback if observed else None)
+                shown = observed.fallback() if observed and observed.feedback(result.text) else result.text
+            else:
+                shown = wait_row["wait_opening"]
+            console.narrate(shown)
+            self.remember_narration(shown)
+            if wait_row is not None:
+                ledger.mark_wait_shown(wait_row)
             self._wrote_turn = True                                                              # (f351) the narrator wrote this turn
-            scene.note_fight_shown(result.text)                                                  # (f349) the opening passage is read
+            scene.note_fight_shown(shown)                                                        # (f349) the opening passage is read
             scene.note_ground_told(opening=True)                                                         # (f571) and the ground it was given is told
         return tell
 
     def has(self, mechanic: str) -> float | None:
-        return pools.mechanic(self.player.character, mechanic)
+        from engine import presence
+        actor = self.player_of(self.acting)
+        return pools.mechanic(actor.character, mechanic, companions=presence.companions_here(actor))
 
     def deterred(self, creature, high: int | None = None) -> bool:
         """Outlaws leave anyone who far outlevels the land alone: they weigh the odds and let you pass."""
@@ -482,7 +568,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return "passive"
         return creature.temperament
 
-    def maybe_encounter(self, chance: float, how: str, seek: str = "") -> bool:
+    def maybe_encounter(self, chance: float, how: str, seek: str = "", on_sight=None) -> bool:
         if self.combat or self.recently_fled:
             self.recently_fled = False
             return False
@@ -494,16 +580,44 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return False
         chance = min(0.95, chance * pulse.danger_factor(self.store, self.player.location, self.minutes)
                      * self.danger_multiplier(self.player.location, not getattr(self, "first_arrival", True)))
-        hit = encounters.roll(self.store, self.world, self.player.location, chance, self.rng, seek, contracts=self.player.quests)
+        me = self.player_of(self.acting)
+        from engine import quarry_evidence
+        forced = quarry_evidence.sought_kind(self, self.acting, seek)
+        if forced:
+            seek = self.world.bestiary[forced].name
+        scope = encounters.hunt_scope(self.world, seek)
+        sight = on_sight or self.sight_quarry
+        trail = self.fresh_trail() if seek else None
+        if trail and trail.get("foes") and encounters.quarry_kinds(self.world, [trail["creature"]], seek, scope):
+            if self.rng.random() < chance:
+                dest = trail.get("destination")
+                if dest and dest != me.spot and (part := self.store.load_entity(dest)) and part.state != "gone" and part.place == me.location:
+                    arrival = self.walk_to_part(part)
+                    if not arrival:
+                        return False
+                    how = f"{arrival.rstrip()} {how}"
+                from engine import observation_answers
+                creature, foes = self.quarry_group(trail)
+                if on_sight is None and observation_answers.mode() in ("engine", "composed") and all(f.story_id for f in foes):
+                    self.sight_quarry(self.acting, creature, foes, how, followed=True)
+                else:
+                    sight(self.acting, creature, foes, how)
+            return False
+        hit = encounters.roll(self.store, self.world, me.location, chance, self.rng, seek, contracts=me.quests, **({"force": forced} if forced else {}))
         if not hit:
             return False
         creature, enemies = hit
+        quarry_evidence.encountered(self, self.acting, enemies, sought=seek)
         console.debug(f"encounter: {len(enemies)} x {creature.id} (levels {[e.level for e in enemies]})")
         if self.beasts_calm(creature):
+            quarry_evidence.dispersed(self, enemies)
             console.note(f"A {creature.name.lower()} comes close, takes you for a friend, and wanders off.")
             return False
+        if encounters.quarry_kinds(self.world, [creature.id], seek, scope) and not any(e.spawn for e in enemies):
+            sight(self.acting, creature, enemies, how)
+            return False
         if self.temperament(creature) == "passive":
-            self.wildlife, self.wildlife_at = (creature, enemies), self.minutes
+            self.keep_quarry(self.acting, "sight", creature, enemies)
             from engine.combat import plain_name
             names = ", ".join(plain_name(e.name) for e in enemies)          # (f696) never the game's tag
             self.narrate_with(cp.START_SYSTEM, f"{how} the player spots {names}, keeping its distance. It is not hostile.")
@@ -511,21 +625,30 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if creature.temperament == "territorial" or self.sees_far():
             for e in enemies:
                 e.starts_far = True
-        self.wildlife = None
+        self.forget_quarry(self.acting)
         self.combat = CombatScene.begin(self, creature, enemies, how)
         return True
 
     def safe_to_rest(self) -> bool:
         return bool(self.camp_active() or not self.place.danger)
 
-    def advance(self, minutes: int, exert: bool = False, wait: str = "") -> None:
+    def advance(self, minutes: int, exert: bool = False, wait: str = "", observing: bool = False) -> None:
         """Time passes. exert: travelling, working or fighting. wait: 'rest' or 'sleep' - health comes back, and a sleep clears fatigue."""
         before = clock.period(self.minutes)
+        from engine import court, invitations
+        in_audience = self.partner and court.is_gated(self.world, self.partner) and court.admitted(self, self.partner.location)
         if self.wildlife and getattr(self, "wildlife_at", None) is None:
             self.wildlife_at = self.minutes
         self.actor.clock.advance(minutes)                  # (f632) the minute and the day: the clock is their one writer
-        if self.wildlife and self.minutes - self.wildlife_at > encounters.E["in_view_minutes"]:
-            self.wildlife, self.wildlife_at = None, None   # (f700) a creature keeping its distance moves on
+        invitations.expire(self)
+        if observing and self.wildlife:
+            self.wildlife_at = self.minutes
+            if lead := self.player_of(self.acting).hunt:
+                lead["minutes"] = self.minutes
+        elif self.wildlife and self.observation_expired(self.acting):
+            from engine import quarry_evidence
+            quarry_evidence.dispersed(self, self.wildlife[1])
+            self.forget_quarry(self.acting)
         c = self.player.character
         was = needs.marks(c)
         needs.tick(c, minutes, exertion=exert, sleeping=wait == "sleep", resting=wait == "rest")
@@ -535,7 +658,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         pools.recover(c, minutes, conditions=self.conditions(), rest=rest)
         self.refresh_present()
         if self.partner and self.partner not in self.present:
-            self.time_note(f"{self.partner.label(self.acting)} heads off for the day.")
+            if in_audience and not court.admitted(self, self.partner.location):
+                self.time_note(f"Your audience with {self.partner.label(self.acting)} has ended.")
+            else:
+                self.time_note(f"{self.partner.label(self.acting)} heads off for the day.")
             self.end_conversation()
         if clock.period(self.minutes) != before:
             console.debug(f"time of day is now {clock.period(self.minutes)}")
@@ -573,46 +699,20 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """Who is here now, from the rows. (f497) assign=False reads and never writes: a give-back (give_back) reloads the present as the
         operation found them and leaves their doings to the next operation, since assigning them saves the row (engine/doings.py), a write
         outside any operation with the fence armed, and a doing changed between the attempt that stood down and its re-run is a drift."""
-        from engine import court, routines
-        seed = self.store.meta.seed
-        street, cast = self.streets_now()                                                               # (f357)
-        on_stop = (self.player.road or {}).get("id") == self.player.location         # (f427) whoever the road stopped the player beside is
-        contact = self.open_contact()                                                 # (f679) an arc's contact, while their step is open
-        self.present = [n for n in self.residents                                     # there, whatever the hour: no shift or routine on a road
-                        if not n.gone                                                                     # (f422) the dead and departed are not here
-                        and (on_stop or (n.id == contact or clock.in_hours(self.minutes, self.world.roles[n.role].hours)
-                                         and not routines.away(self.world, seed, n, self.minutes, cast))       # (f352) (f680) a contact: not hours
-                             and n.away_until <= self.minutes and court.visible(self, n))]                      # or routine, but away and court hold
-        bound = self.escorted()                                             # (f392) the registry says who walks bound at the player's side
-        for n in self.residents:                                            # a prisoner bound at the player's side is here whatever the hour or the door
-            if n.id in bound and not n.gone and all(p.id != n.id for p in self.present):
-                self.present.append(n)
-        for pid in bound:                                                   # (f386) ...and wherever the player has walked them to: one taken
-            if all(p.id != pid for p in self.present) and self.store.npc_exists(pid):     # elsewhere was 'not here'
-                n = self.store.load_npc(pid)
-                if not n.gone:
-                    self.present.append(n)
-        here = {n.id for n in self.present}
-        self.visitors = [v for v in getattr(self, "visitors", []) if v[1] > self.minutes and v[2] == self.player.location and self.store.npc_exists(v[0])]
-        for vid, _, _ in self.visitors:
-            if vid not in here:
-                v = self.store.load_npc(vid)
-                if not v.gone:
-                    self.present.append(v)
-        here = {n.id for n in self.present}
-        self._routine_here = set()                                                                     # (f352) the town's people here on their routine
-        key = (self.player.location, clock.day(self.minutes), clock.period(self.minutes))
+        from engine import arrival_people, presence, routines
+        state = self.player_of(self.acting)
+        street, cast = self.streets_now()
+        key = (state.location, clock.day(self.minutes), clock.period(self.minutes))
         cache = self.__dict__.setdefault("_routine_cache", {})
         if key not in cache or cache.get("_cast") != cast:
             cache.clear()
             cache["_cast"] = cast
-            cache[key] = routines.visitor_ids(self.store, self.world, seed, self.player.location, self.minutes, cast)
-        for vid in cache[key]:
-            if vid not in here and self.store.npc_exists(vid):
-                v = self.store.load_npc(vid)
-                if not v.gone and v.away_until <= self.minutes and court.visible(self, v):
-                    self.present.append(v)
-                    self._routine_here.add(v.id)
+            cache[key] = routines.visitor_ids(self.store, self.world, self.store.meta.seed, state.location, self.minutes, cast)
+        self.visitors = arrival_people.current_visitors(self, assign)
+        asleep = presence.sleeping_people(self)
+        self.present, self._routine_here = presence.townsfolk(self, self.acting, self.residents, self.visitors, cast, cache[key], asleep)
+        if self.partner and self.partner.id in asleep:
+            self.end_conversation()
         if self.__dict__.get("_talk_saved"):
             self.restore_talk()                       # (f759) once everyone here is: the routine's, a captive, who came looking
         if self._routine_here and self.__dict__.get("_routine_marked") != key:
@@ -624,9 +724,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.partner = fresh_copy
         if not assign:
             return
-        from engine import doings, moments                                                    # (f348) what each of them is doing now: the engine's
+        from engine import doings, moments, road_rescue                                       # (f348) what each of them is doing now: the engine's
         self._doing_changes = doings.assign(self.store, self.present, self.minutes, moments.active(self.store, self.player.location, self.minutes) or street,
-                                            visiting=self._routine_here, place_type=self.place.type if self.player.location in self.world.places else "")
+                                            visiting=self._routine_here, place_type=self.place.type if self.player.location in self.world.places else "",
+                                            held=road_rescue.held_doings(self, self.acting, state.location))
 
     def take_up_acts(self, text: str) -> None:
         """(f596) The oldest act this character left waiting for its ruling, ruled on before the new line is read, in an operation of its
@@ -774,10 +875,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         if amount > 0 and self.has("town_defender"):
             amount = round(amount * (1 + self.has("town_defender") / 100))
-        self.player.reputation[town] = max(-100, min(100, self.player.reputation.get(town, 0) + amount))
+        state = self.player_of(self.acting)
+        key = self.standing_account(town)
+        state.reputation[key] = max(-100, min(100, state.reputation.get(key, 0) + amount))
 
     def reputation_words(self, town: str) -> str:
-        r = self.player.reputation.get(town, 0)
+        r = self.player_of(self.acting).reputation.get(self.standing_account(town), 0)
         return ("unknown - just a stranger" if -5 < r < 5 else "well liked" if r >= 30 else "liked" if r >= 10
                 else "known, and thought decent" if r > 0 else "distrusted" if r <= -30 else "viewed warily")
 
@@ -793,7 +896,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.party_falls_in(place_id)
 
     def enter(self, place_id: str) -> None:
-        self.wildlife = None
+        if self.player_of(self.acting).location != place_id:
+            self.forget_quarry(self.acting)
         new_town, old_town = pulse.town_of(self.world, place_id), pulse.town_of(self.world, self.player.location)
         if new_town != old_town:
             self.__dict__.setdefault("_happenings_seen", set()).clear()           # (f323) a new town: its happenings are new to the eye
@@ -809,6 +913,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.end_contexts(place_id)
         same_place = place_id == self.player.location
         if not same_place:
+            if inv.RULES["bind_typed_trades"]:
+                from scenes import typed_market
+                typed_market.close_quotes(self, self.acting, "left_place")
+            getattr(self, "_shop_offers", {}).pop(self.acting, None)    # (c131) a pane left behind cannot authorize a later purchase
+            self.player_of(self.acting).field.pop("approach", None)
             from engine import act as _act
             _act.left(self, self.acting)                                 # (f623) a warning of a deadly drop is of the place left
         self.revisit = self.store.load_place(place_id).populated
@@ -833,7 +942,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.home_arrival()
         self.arc_enter(place_id)
         self.arrive_parts(place_id, same_place)                             # (f394) its parts, and where in it the player stands
-        self.bring_prisoners(place_id)
+        self.bring_prisoners(self.acting, place_id)
         self.party_notice()
         self.trial_notice(on_arrival=True)
         from engine import stay
@@ -928,13 +1037,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     # ---- (f347) what the player has read about this place this visit, so the narrator and the frames say what is new
 
-    def note_shown(self, text: str) -> None:
+    def note_shown(self, text: str, *, described_place: bool = True) -> None:
         """Record what a passage printed here gave the player: the place itself, the weather, each present person it described."""
         if not (text or "").strip():
             return
+        if described_place:
+            from engine import markers
+            markers.observed(self, self.acting, text)
         s = self.__dict__.setdefault("_shown_here", {})
         s.setdefault("people", set())
-        s["place"] = True
+        if described_place:
+            s["place"] = True
         low = text.lower()
         if any(re.search(rf"\b{w}\w*", low) for w in voice_rules.V.get("weather_words", [])):
             s["weather"] = True
@@ -972,6 +1085,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.ensure_homes(record)
         for record in records:
             self.ensure_road_place(record)
+        from scenes import shared_road
+        shared_road.restore(self)                    # (c198) Turning off enrollment must not erase a saved place.
         self.ensure_discoveries()
         self.place_dungeons(self.store.load_dungeons())
         for record in records:
@@ -1029,7 +1144,16 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.store.find_operation(op_id) is not None:
             console.debug("the world's opening stands from the last open: not run again")
         else:
-            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True, op_id=op_id):
+            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True, op_id=op_id) as opening:
+                if config.SHARED_CONSEQUENCES and opening.steps == 0:
+                    from scenes import shared_road
+                    shared_road.enroll(self)
+                if config.DECLARATION_READING in {"graph", "direct"} and opening.steps == 0:
+                    from scenes import declaration_play
+                    declaration_play.enroll(self)
+                if config.PHYSICAL_PLACEMENT and opening.steps == 0:
+                    from scenes import placement_pilot
+                    placement_pilot.enroll(self)
                 self.stand_on_map()                                          # (f736) first: the pulse may read the record again
                 self.ensure_dungeons()
                 self.ensure_field_uses()
@@ -1037,6 +1161,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.off_map():
             with self.input("#start", "opening"), self.operation("world:open", "#start", world=True):
                 self.stand_on_map()                                          # (f736) the moves alone, the opening's work not run twice
+        if mentor.record_owed(self.store):                                   # (f857) her record, once per campaign; a save from before gets it here
+            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True):
+                self.store.save_npc(authored.make(mentor.M["npc"], self.world))
         self.stand_read()                                                    # (f736) a failed operation gave the record back from the save
         lines = []
         for cid, lost, at, line in self.__dict__.pop("_stood", ()):
@@ -1054,33 +1181,85 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         its rows record, filled from their facts (failures.stood_lines). Then its entry goes (mark_shown): nothing waits past one load.
         No model call is made. True when something was recovered."""
         from engine import names, operation as _op
+        witnessed = False
+        if self.store.contract_pilot:
+            from scenes import contract_turn
+            witnessed = contract_turn.deliver_witness_pages(self)
         pending = self.store.unshown()
+        if pending:
+            # (c154) Legacy entries without a recipient belong to the original character.
+            legacy = self.store.load_player(FIRST).character.id if any(not e.get("actor") for e in pending.values()) else None
+            pending = {key: entry for key, entry in pending.items() if (entry.get("actor") or legacy) == self.acting}
         if not pending:
-            return False
-        order = {o["id"]: i for i, o in enumerate(self.store.load_operations()["ops"])}
+            return witnessed
+        records = self.store.load_operations()["ops"]
+        order = {o["id"]: i for i, o in enumerate(records)}
+        delivered_waits = {r["wait_shown"] for o in records for r in o.get("rows", ()) if "wait_shown" in r}
         ids = sorted(pending, key=lambda i: (pending[i].get("steps", 0), order.get(i, -1)))
+
+        def shared(op_id):
+            entry = pending[op_id]
+            if not entry.get("actor"):
+                return False
+            if "local_only" in entry:
+                return not entry["local_only"]
+            record = records[order[op_id]] if op_id in order else {}
+            return bool(record.get("actor") == self.acting and gameplay(record.get("text", "")))
 
         def mended(x):
             return names.mend_pronouns(x) if isinstance(x, str) else x
 
         told = {i for e in pending.values() for c in (e.get("calls") or []) if c[0] == "waited" for i in c[1]}   # (f722) told by a telling that stood
-        console.narrate(failures.shown_later(self.rng))
+        with actor.input_origin(actor.actor_of(self), None if any(shared(i) for i in ids) else ""):
+            console.narrate(failures.shown_later(self.rng))
         for op_id in ids:
-            entry = pending[op_id]
-            calls = entry.get("calls")
-            if calls is None:                                          # an entry from before the calls were kept: its lines, as narration
-                calls = [["narrate", [line], {}] for line in entry.get("lines", [])]
-            untold = not calls or any(c[0] == "marker" and not (c[1] and op_id in told) for c in calls)
-            for name, a, k in calls:
-                fn = getattr(console, name, None) if name not in ("marker", "waited") else None
-                if fn is not None:
-                    fn(*[mended(x) for x in a], **{kk: mended(v) for kk, v in k.items()})
-            if untold:
-                rec = self.store.find_operation(op_id) or {}
-                rows = [r for r in rec.get("rows", []) if r.get("facts")]
-                for line in failures.stood_lines(rows, self.rng) if rows else []:
-                    console.narrate(mended(line))
-            self.store.mark_shown(op_id)
+            with actor.input_origin(actor.actor_of(self), None if shared(op_id) else ""):
+                entry = pending[op_id]
+                excerpts = []
+
+                def publish(name, *args, **kwargs):
+                    fn = getattr(console, name)
+                    if name in {"narrate", "say", "npc_says", "dialogue", "ledger"}:
+                        from engine import interpreter_context
+                        with interpreter_context.published_output(name) as delivered:
+                            fn(*args, **kwargs)
+                        excerpts.extend(delivered)
+                    else:
+                        fn(*args, **kwargs)
+                        if name == "note" and op_id in order:
+                            from engine import interpreter_context
+                            record = records[order[op_id]]
+                            proof = record.get("purchase_authority") or {}
+                            support_note = record.get("support_note") if record.get("actor") == self.acting else ""
+                            declaration_note = record.get("declaration_note") if record.get("actor") == self.acting else ""
+                            excerpts.extend(interpreter_context.page([(name, args, kwargs)], price_note=proof.get("price_note"),
+                                                                      support_note=mended(support_note),
+                                                                      declaration_note=mended(declaration_note)))
+
+                calls = entry.get("calls")
+                if calls is None:                                          # an entry from before the calls were kept: its lines, as narration
+                    calls = [["narrate", [line], {}] for line in entry.get("lines", [])]
+                untold = not calls or any(c[0] == "marker" and not c[2].get("receipts")
+                                          and not (c[1] and op_id in told) for c in calls)
+                for name, a, k in calls:
+                    if name == "marker" and k.get("receipts") and not k.get("told_by") and not (a and op_id in told):
+                        for receipt in k["receipts"]:
+                            line = mended(trade_narration.recovered(receipt, self.minutes))
+                            publish("narrate", line)
+                    fn = getattr(console, name, None) if name not in ("marker", "waited") else None
+                    if fn is not None and entry.get("gated"):
+                        args = tuple(mended(x) for x in a)
+                        kwargs = {kk: mended(v) for kk, v in k.items()}
+                        with console.passed():                     # (f848) shown as it was held: gated once, a gesture kept
+                            publish(name, *args, **kwargs)
+                    elif fn is not None:
+                        publish(name, *[mended(x) for x in a], **{kk: mended(v) for kk, v in k.items()})
+                if untold:
+                    rec = self.store.find_operation(op_id) or {}
+                    rows = [r for r in rec.get("rows", []) if r.get("facts") and not (r.get("wait_line") and op_id in delivered_waits)]
+                    for line in failures.stood_lines(rows, self.rng) if rows else []:
+                        publish("narrate", mended(line))
+                self.store.mark_shown(op_id, recovered_excerpts=excerpts)
             _op.present(op_id, "recovered")
         self.recovered_at_load = len(ids)
         self.__dict__["_recovered_unreported"] = len(ids)
@@ -1088,26 +1267,40 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     @actor.bound
     def run(self) -> None:
-        self.opening()
-        while True:
-            telling.save(self)                                              # (f761) what was noted outside any operation, before a close can come
-            self.start_backfill()
-            text = console.ask(main=True)
-            self.apply_backfill()
-            self.repopulate()                                               # (f525's review) people an entry could not write, asked again
-            if not text:
-                continue
-            if text.lower() in QUIT_WORDS:
-                self.store.save_player(self.player)
-                console.note("Saved. Run main.py again to continue.")
+        # (c132) Opening, work between prompts and closing all belong to the active customer's row.
+        with self.customer_rows(self.acting, "sitting") as present:
+            if not present:
                 return
-            if not self.play(text):                                         # (f721) one path for a typed line and a pane's command
-                telling.save(self)                                          # (f761) the menu closes the sitting too: nothing noted is lost
-                return
+            self.opening()
+            while True:
+                telling.save(self)                                              # (f761) what was noted outside any operation, before a close can come
+                self.start_backfill()
+                text = console.ask(main=True)
+                while self.show_private_help(text):
+                    text = console.ask(main=True)
+                self.apply_backfill()
+                self.repopulate()                                               # (f525's review) people an entry could not write, asked again
+                if not text or isinstance(text, str) and text.lower() in QUIT_WORDS:
+                    with self.received_input(text, loop_control=True) as admitted:
+                        if not admitted or not text:
+                            continue
+                        with self.customer_rows(self.acting, "quit") as present:
+                            if present:
+                                self.store.save_player(self.player_of(self.acting))
+                                console.note("Saved. Run main.py again to continue.")
+                        return
+                if not self.play(text):                                         # (f721) one path for a typed line and a pane's command
+                    telling.save(self)                                          # (f761) the menu closes the sitting too: nothing noted is lost
+                    return
 
     @actor.bound
     def opening(self) -> None:
         """(f751) All an open does before its first prompt, one path for the game, simlib's reopen and the acceptance tool."""
+        with self.customer_rows(self.acting, "sitting") as present:
+            if present:
+                self._open_character()
+
+    def _open_character(self) -> None:
         moved = self.open_world()                                           # (f736) and the lines that tell who it stood elsewhere
         recovered = self.recover_unshown()                                  # (f467) first: what stood before the game last closed, never shown
         first_time = self.store.meta.turn == 0
@@ -1116,6 +1309,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.restore(me.location)                                       # (f764) stood here before: put back, never arrived at again
         else:
             self.enter(me.location)                                         # a new game's first waking, or a save set down where never entered
+        self.restore_quarry(self.acting)
         self.store.save_player(self.player_of(self.acting))                 # (f720) where the opening stands them is the save's, for a first operation that fails
         self.weight_hint = "major" if first_time else None                 # a reload narrates nothing on entering; the next passage is weighed on its own
         kit_text = ""
@@ -1136,6 +1330,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             )
         else:
             saved, shown = self.store.load_story()
+            if config.LODGING_AGREEMENTS:
+                self.recent_narration = saved[-6:]
             if shown:
                 self.recent_narration = saved[-6:]
                 if recovered:
@@ -1144,6 +1340,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     console.dialogue(shown.get("before", ""), shown.get("speaker", ""), shown.get("speech", ""), shown.get("after", ""))
                 elif shown.get("type") == "says":
                     console.npc_says(shown.get("speaker", ""), shown.get("speech", ""), shown.get("gesture", ""))
+                elif shown.get("type") == "note":
+                    console.note(shown["text"])
+                elif shown.get("type") == "ledger":
+                    console.ledger(shown["text"])
+                elif shown.get("type") == "receipt":
+                    console.narrate(trade_narration.recovered(shown["receipt"], self.minutes))
                 else:
                     console.narrate(shown.get("text", ""))
             elif not recovered:
@@ -1151,7 +1353,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                      "of the people present.")            # (f413) no length (f375)
             if kit_text:
                 c = self.player.character
-                held = [i.name for i in c.equipment.values()] + [f"{m.name} ({m.description})" for m in c.companions]
+                held = [i.name for i in [*c.equipment.values(), *c.inventory]] + [f"{m.name} ({m.description})" for m in c.companions]
                 console.note(f"Checking your belongings, you find: {', '.join(held + [money.fmt(c.coins)])}.")
         for line in moved:
             console.note(line)                                              # (f736) after what was read last, which was of before
@@ -1173,12 +1375,58 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if let_go:
             console.narrate(failures.fight_let_go(self.rng))
         self.show_header()
-        asked = self.store.load_question()
-        if asked and asked.get("question"):                                 # (f460) the world was waiting on an answer when the save closed: ask again, once
+        self.ask_again(self.store.load_question(self.acting))                # (f460) the world was waiting on an answer when the save closed: ask again, once
+
+    def ask_again(self, asked: dict | None) -> None:
+        """(f460) A question kept in the save asked again, as it was asked: when a save opens on it, and (f846) when a line ran beside it
+        and left it standing."""
+        if asked and asked.get("question"):
             if asked.get("speaker"):
                 console.say(asked["question"], asked["speaker"])             # (f461) in the voice it was asked in
             else:
                 console.note(asked["question"])
+
+    def let_go_row(self) -> dict:
+        """(f846) What the line's row says of the question it met: let_go when the question went (the line let it go and it no longer
+        stands), kept when it stands still (a command ran beside it, or the line was not taken)."""
+        if not self.let_go:
+            return {}
+        stands = (self.store.load_question(self.acting) or {}).get("kind") == self.let_go
+        return {"kept": self.let_go} if stands else {"let_go": self.let_go}
+
+    def line_here(self, what: str, words: str) -> bool:
+        """(f846) What a typed line's words name here, by the engine's own readings, for the question rule (engine/questions.py anchored),
+        of the acting character: `exit` a way out of here (engine/exits.py match); `place` a place the engine knows other than
+        here (goes_to_place, or a building of this town by its kind, truth.yaml building_words); `present` someone here (mentor.addresses)
+        or a thing lying here; `carried` a thing carried or worn (named as listening.said names one). Reads only."""
+        from engine import exits, mapview, mentor as _mentor, truth
+        from engine import inventory as _inv
+        from scenes.listening import said
+        low = " ".join((words or "").lower().split())
+        me = self.player_of(self.acting)
+        if what == "exit":                               # (f846) compared whole: every word one of the way out's own
+            top = self.here_top()
+            if not top or me.delve or exits.match(self.world, top, f"go {low}")[0] is None:
+                return False
+            own = {"the", "out", "of", "by", "through", "along", *exits.ROAD_WORDS, *(w for ws in exits.SECTOR_WORDS.values() for w in ws)}
+            own |= {w for gp in exits.groups(self.world, top) for m in gp["members"] for w in re.findall(r"[a-z']+", (m["name"] or "").lower())}
+            return all(w in own for w in re.findall(r"[a-z']+", low))
+        if what == "place":                              # (f846) compared whole: a place's name, or a building of this town by its kind
+            name = re.sub(r"^(?:(?:to|toward|towards|into|for|at|in)\s+)?(?:the\s+)?", "", low).strip(" .!,")
+            top = mapview.top_of(self.world, me.location)
+            for pid, p in self.world.places.items():
+                if p.type == "road" or pid == me.location or mapview.top_of(self.world, pid) not in (pid, top):
+                    continue
+                if name and name == re.sub(r"^the\s+", "", p.name.lower()):
+                    return True
+            kinds = {k for k, ws in truth.T["building_words"].items() if name in {w.lower() for w in ws}}
+            return any(p.type in kinds and pid != me.location and mapview.top_of(self.world, pid) == top for pid, p in self.world.places.items())
+        if what == "present":
+            return any(_mentor.addresses(low, n) for n in self.present) or any(said(_inv.label(i), low) for i in self.ground_here())
+        if what == "carried":
+            c = me.character
+            return any(said(_inv.label(i), low) for i in [*c.inventory, *[x for x in (c.equipment or {}).values() if x]])
+        return False
 
     def let_go_purpose(self, purpose) -> None:
         """(f765) A saved fight let go of at load hands what it was for to its kind's let-go entry (scenes/combat_scene.py PURPOSES: the
@@ -1201,11 +1449,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         Closed whatever happens: nothing collecting, the fence down, a typed input's count given back when nothing of it stood, and
         its budget closed with the stand-ins it showed.
         Then, for a typed input that ran to its end, its one closing line (closing_line), so whoever played it reads it."""
-        from contextlib import nullcontext
         typed, ended = kind != "opening", False
         self.begin_line()
+        self._purse_at = len(ledger.this_turn()) if typed else None   # (f806) how many rows the input found: the rest are its own
         try:
-            with (console.scope(text) if kind == "command" else nullcontext()), questions.fence():
+            scope = kind == "command" and not (text[1:].strip().lower() in self.SHOP_VIEWS and self.shop_window_trial())
+            with (console.scope(text) if scope else nullcontext()), questions.fence():
                 if typed:
                     self.new_input(text, story=(kind == "line"))
                     self.collecting = True
@@ -1213,6 +1462,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 ended = True
         finally:
             self.collecting = False
+            self._purse_at = None
             self.store.arm(False)
             if typed:
                 if not self.line_ops:
@@ -1227,28 +1477,143 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.note(line)
         self.watch_fight(text)                                  # (f760) the suite's check: the fight is its row as an input ends
 
+    MENU_COMMANDS = ("menu", "mainmenu", "saves")
+
+    def customer_rows(self, actor_id: str, command: str):
+        if self.store.versioned_actor_rows or config.LODGING_AGREEMENTS or config.INVESTIGATION_EVIDENCE or (actor_id != FIRST and self.store.player_text(actor_id) is not None):
+            return self.store.character_rows(actor_id)
+        if inv.RULES["verify_purchase_authority"] or inv.RULES["bind_typed_trades"] or (inv.RULES["bind_shop_clicks"] and
+                command in (*self.SHOP_VIEWS, "shopbuy", "shopsell", *self.MENU_COMMANDS, "quit")):
+            return self.store.character_rows(actor_id)
+        return nullcontext(True)
+
+    @contextmanager
+    def received_input(self, text: str | dict, *, loop_control: bool = False):
+        """(c138) Only an input that reaches its normal close has a terminal receipt."""
+        request_id = getattr(text, "request_id", None)
+        owner = actor.actor_of(self)
+        who = self.acting
+        if request_id is None and self.store.contract_pilot and not loop_control:
+            from uuid import uuid4
+            request_id = uuid4().hex
+            if self.store.input_outcomes.reserve(who, request_id, text) != "accepted":
+                yield False
+                return
+        if request_id is not None and not self.store.input_outcomes.start(who, request_id, getattr(text, "payload", text)):
+            yield False
+            return
+        previous, owner.input_request = owner.input_request, request_id
+        try:
+            with actor.input_origin(owner, text):
+                yield True
+            if request_id is not None:
+                state = "complete" if loop_control else {True: "complete", False: "failed", "part": "partial"}[self.stood]
+                self.store.input_outcomes.finish(who, request_id, state)
+        finally:
+            owner.input_request = previous
+
+    def show_private_help(self, text: str | dict) -> bool:
+        question = help_question(text)
+        if question is None:
+            return False
+        from ui import help_reference
+        with console.scope("#help"):
+            console.show_help(help_reference.answer(question, debug=actor.prefs().debug, disguise=self.can_choose_disguise()))
+        return True
+
     @actor.bound
-    def play(self, text: str) -> bool:
+    def play(self, text: str | dict) -> bool:
         """(f721) One input of the game's loop by one path: the log's row is opened (f385: a button that does something is a row
         too), the input is played (a typed line: turn; a pane's command: command_input), and its row and the header are written
         once (close_input). False when the loop ends (the menu was asked for)."""
-        command = text.startswith("#")
-        before = self.player_of(self.acting).location if command else ""
-        bar = self.header_key() if command else None                      # (f372) what the top bar shows, to redraw it when a button changed it
-        turnlog.begin(taps=True)
-        (self.command_input if command else self.turn)(text)
-        return self.close_input(text, command, before, bar)
+        if self.show_private_help(text):
+            return True
+        from core.typed import is_pane_action
+        if self.store.contract_pilot:
+            from scenes import contract_turn
+            contract_turn.deliver_witness_pages(self)
+        from engine import observation_answers
+        from scenes import character_controls
+        pane = isinstance(text, dict)
+        if pane and not is_pane_action(text):
+            raise ValueError("Invalid pane action")
+        name = text["action"] if pane else (text[1:].lower().split(maxsplit=1) or [""])[0] if text.startswith("#") else ""
+        with self.received_input(text) as admitted:
+            if not admitted:
+                return True
+            with self.customer_rows(self.acting, name) as present:
+                if not present:
+                    self.stood = False
+                    console.note(self.STALE_OFFER)
+                    return name not in self.MENU_COMMANDS
+                if self.store.versioned_actor_rows:
+                    self.store.refresh_player(self.player_of(self.acting))
+                if config.LODGING_AGREEMENTS:
+                    self.recent_narration = self.store.load_story()[0][-6:]
+                selected = None
+                if pane:
+                    if name == "use_ability":
+                        selected = character_controls.choices(self, self.acting).get(text["choice"])
+                    line = selected[0] if selected else ("Use ability" if name == "use_ability" else "Mark quarry")
+                else:
+                    line = str(text)
+                command = selected is None and (pane or line.startswith("#"))
+                before = self.player_of(self.acting).location if command else ""
+                bar = self.header_key() if command else None
+                turnlog.begin(taps=True)
+                observation_answers.position(self, "before")
+                if selected:
+                    self.turn(line, selected=selected[1])
+                    with console.scope("#character"):
+                        self.command("#character")
+                elif pane:
+                    self.command_input(line, pane_action=text)
+                elif command:
+                    self.command_input(line)
+                else:
+                    self.turn(line)
+                observation_answers.position(self, "after")
+                return self.close_input(line, command, before, bar)
 
-    def command_input(self, text: str) -> bool:
+    def command_input(self, text: str, *, pane_action: dict | None = None) -> bool:
         """(f463) A pane's command is a whole operation too: all of it, or none of it. (f498) A telling it asks for (a fight begun
         from the pack's button, a draught's passage) is a passage operation after it, told once it stands. True when it stood."""
-        name = (text[1:].strip().lower().split() or ["command"])[0]
+        from core.typed import command_name
+        name = pane_action["action"] if pane_action else command_name(text)
         op = None
+        submitted = text
+        if name == "shopbuy":
+            text = self.shop_input(submitted)
         with self.input(text, "command"):
-            op, _ = self.asked_operation(f"command:{name}", text, lambda op: self.command(text), where="command")
+            def _command(op):
+                if name == "shopbuy" and inv.RULES["verify_purchase_authority"]:
+                    self.authorize_shop_selection(op, submitted)
+                if pane_action:
+                    if pane_action["action"] == "mark_quarry":
+                        got = self.mark_quarry(self.acting, pane_action["choice"])
+                    else:
+                        got = console.action_result("That choice is no longer available.", facts={"available": False, "refused": True})
+                    with console.scope("#character"):
+                        self.command("#character")
+                else:
+                    got = self.command(submitted)
+                self.turn_notes()
+                return got
+            op, refresh = self.asked_operation(f"command:{name}", text, _command, where="command")
+            if refresh is not None and op is not None and op.state == "committed":
+                with console.scope(submitted if name in self.SHOP_VIEWS else "#shop"):
+                    self.show(refresh)
             self.run_passages()
+            self.say_remarks(text)                         # (f850) a remark a pane's command made due is said at its end, as a line's is
             self.stood = op is not None and op.state == "committed"
         return self.stood
+
+    def turn_notes(self) -> None:
+        """(f854) The first-time notes hung on the turn's end (engine/notes.py), for the acting character, outside a fight: inside the
+        operation that ends the input, after what it told and before a remark is asked."""
+        if not self.combat:
+            from engine import notes
+            notes.at_turn_end(self, self.acting)
 
     SILENT = "Nothing comes of that here. Try it another way, or say plainly what you want to happen."   # (f391) in the world's words
 
@@ -1268,9 +1633,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         stood = self.stood
         rolled = stood is False
         if not command:
-            row = {"failure": "" if stood is True or self.last_crash else self.last_failure,
+            row = {"deeds": self.deed_outcomes(), "failure": "" if stood is True or self.last_crash else self.last_failure,
                    "crash": self.last_failure if stood is not True and self.last_crash else "",
-                   "stood": {True: "all", False: "none"}.get(stood, "part"), "stand_in": bool(self.line_untold)}
+                   "stood": {True: "all", False: "none"}.get(stood, "part"), "stand_in": bool(self.line_untold),
+                   **self.let_go_row()}                                # (f833) every row of the line says which question it let go
             leaving = False
         else:
             leaving = self.to_menu
@@ -1307,8 +1673,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f385) A # command's row: what it changed (the place, the clock, the coin: the top bar), and whether it is only a view."""
         from ui.gui.bridge import VIEWS
         changed = (["place"] if self.player.location != before else []) + (["clock or coin"] if self.header_key() != bar else [])
-        name = (text[1:].strip().lower().split() or [""])[0]
-        return {"text": text, "turn": self.store.meta.turn, "changed": changed, "view": name in VIEWS}
+        from core.typed import command_name
+        name = command_name(text)
+        return {"text": text, "turn": self.store.meta.turn, "changed": changed, "view": text.startswith("#") and name in VIEWS}
 
     def name_ids(self) -> None:
         """Who is who, for anything kept under a stable id instead of a name (engine/canon.py opinions): the hires, Maren, the player."""
@@ -1336,7 +1703,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         budget.open()                                               # (f468) the input's minute of model time begins; closed when the line is done
 
     HELD = ("narrate", "say", "npc_says", "dialogue", "note", "wait", "ledger", "combat_numbers", "legendary_reveal",   # (f463) the story bindings an operation holds
-            "combat_state", "combat_panel")     # (f497) the fight's pane and its text panel: pushed at the commit, not for an attempt that stood down
+            "combat_state", "combat_panel", "inventory_observation")     # (c190) Publish the actor's inventory view only after its operation stands.
     PANE = ("combat_state", "combat_panel")     # (f497) held, but no lines of the page: load re-shows the pane from the row (enter), so they are
     #                                             kept off the record's presentation entry and the turn log's lines
     FIRST = ("combat_state",)   # (f790) the engine's outcome first: the window's pane shows a committed state before the passage is told
@@ -1349,8 +1716,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         actor.turn_of(self).begin_line(line_from=self.player.location, line_log=tail[-1]["seq"] if tail else 0)
         self.store.arm(True)
 
+    def flush_prepared_records(self):
+        # (c182) Restocking during interpretation has a separate world cause and revision before terms are bound.
+        if self.store._later:
+            with self.operation("world:prepared_records", world=True):
+                pass
+
     @contextmanager
-    def operation(self, kind: str, text: str = "", where: str = "turn", world: bool = False, op_id: str = ""):
+    def operation(self, kind: str, text: str = "", where: str = "turn", world: bool = False, op_id: str = "", *, contract=None):
         """(f463) One operation of the line: all of it stands or none of it does, with its record in the save (engine/operation.py,
         storage/campaign.py commit_operation). Inside: the store counts an operation open (the write fence lets its writes through), one
         transaction, the session's snapshot of what the database does not hold (f455), and the hold over the story bindings: what the body
@@ -1364,46 +1737,120 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         player's: its failure is rolled back alone and written to logs/crash.log, it halts nothing, and the player is told nothing of it
         (Bundle C, owner question 4); the line's outcome is of the player's operations alone (line_failed), the world's failures kept
         beside it (line_world_failed) for the turn log. `op_id`: an id drawn beforehand, when the caller looked for its record first."""
-        from engine import asked as _asked, operation as _op
+        from engine import asked as _asked, operation as _op, road_aid_writes
+        from storage import material_writes
+        watching = inv.RULES.get("verify_purchase_authority") and (
+            kind.startswith("action:") or kind == "command:shopbuy")
+        if watching:
+            self.flush_prepared_records()
         index = len(self.line_ops) + len(self.line_failed) + len(self.line_world_failed)
         pending0 = list(self.pending)                # (f493) the line's held narration as this operation found it, to put back whole
         fight0 = self.fight_memory()                 # (f496) what the player has read of the fight, and who was tamed, as it found them
         mover = self.acting
+        watch_aid = road_aid_writes.watches(self, mover, kind)
+        watch_ferry = config.DECLARATION_READING in {"graph", "direct"}
         place0 = self.player_of(mover).location
+        spot0 = self.player_of(mover).spot
+        minutes0 = self.minutes
         if world and where == "turn":
             where = "world"
         op = None
         real: dict = {}
         writes0 = self.store._writes
         try:
-            with self.store.in_operation(), self.store.transaction():
+            with self.store.in_operation(), material_writes.observe(self.store, watching or watch_aid or contract is not None) as writes, self.store.transaction():
                 self.session.begin_turn(self)                  # (f455) the map's additions and the scene's caches, to give back on a rollback
                 if _op.current() is not None:
                     _op.end("rolled_back")                      # one left open by an Interrupt that passed through: closed, never joined
                 op = _op.begin(kind, self.store.meta.steps, index, self.store.revision(), text, op_id=op_id)
+                if watch_aid:
+                    op.road_permissions = road_aid_writes.Permissions()
+                if watching or contract is not None:
+                    op.material_baseline = dict(events=list(self.session.bus.recent), later=list(self.store._later),
+                                                campaign=self.store.meta.model_dump(mode="json"), talk=self.talk_record(),
+                                                visitors=[list(v) for v in self.visitors])
+                if not world and self.active_deed and op.actor == mover:
+                    submission, occurrence, role = self.active_deed
+                    if contract is not None and contract.ordinal is not None:
+                        occurrence = contract.ordinal + 1
+                    op.deed = dict(actor=mover, submission=submission, occurrence=occurrence, role=role)
+                    if not any(prior.deed_plan for prior in self.line_ops):
+                        op.deed_plan = self.accepted_deeds
                 self.store.flush_later()                       # (f470) what a read filled in outside any operation is saved first
                 real = self.hold(op)
                 try:
                     yield op
                 finally:
                     self.unhold(real)                          # symmetric: the real bindings are back before anything is shown or dropped
-                if op.void and self.store._writes == writes0:
+                if op.void and (op.given_back or self.store._writes == writes0):
                     raise _Void()                              # (f470) nothing took the line and nothing was written: no record, nothing kept
                 here = self.player_of(mover).location
+                spot = self.player_of(mover).spot
+                if watch_ferry and (here != place0 or spot != spot0):
+                    from engine import ferry_order
+                    ferry_order.depart(self.store, mover, place0, here, spot=spot)
                 if not op.did and not world and here != place0:           # (f644) it moved its character and said nothing else: the walk
                     op.did.append(failures.walked(self.world.places[here].name if here in self.world.places else here.replace("_", " ")))
                 self.save_talk()                               # (f485) the conversation, with the operation that moved it
                 self.save_visitors()                           # (f759) who came looking, with the operation that changed them
                 self.save_fight()                              # (f760) and the fight: memory and row never part at a commit
-                telling.save(self)                             # (f761) what the checks and prompts remember of the telling, likewise
                 self.store.save_player(self.player)            # (f464) what the operation changed of the player is its to keep: a later
-                self.store.commit_operation(op)                # operation's rollback reloads the player from the save
+                if kind == "clarify":
+                    op.submitted = self.last_text
+                if op.decision and (kind == "action:wait" or op.decision.get("approach") == "shadow") and _op.stood(op) and self.minutes > minutes0:
+                    op.decision["elapsed"] = self.minutes - minutes0
+                elif op.decision and op.decision.get("approach") == "attentive_watch":
+                    row = next((r for r in op.rows if r.get("activity") == "attentive_watch"), None)
+                    if row is not None:
+                        op.decision["elapsed"] = row["elapsed_minutes"]
+                expected = getattr(op, "purchase_expected", None)
+                rule = getattr(op, "purchase_rule", None)
+                if expected:
+                    from engine import purchase_writes
+                    self.store.flush_later()
+                    if rule is None:
+                        purchase_writes.verify_without_transfer(self, op, expected, writes)
+                        writes.rows.clear()
+                if rule:
+                    op.purchase = rule.verify(self, writes)
+                    del op.purchase_rule
+                    writes.rows.clear()
+                if expected:
+                    purchase_writes.save_telling(self, writes)
+                else:
+                    telling.save(self)
+                if rule and rule.page:
+                    # (c182) Reopening should show the same verified till receipt the buyer received.
+                    with self.store.character_rows(mover):
+                        recent, _ = self.store.load_story()
+                        self.store.save_story(recent, rule.page)
+                self.store.commit_operation(op)
+                request_id = actor.actor_of(self).input_request
+                if request_id is not None:
+                    self.store.input_outcomes.progress(mover, request_id, op, world=world)
+                if contract is not None:
+                    from engine import action_contracts
+                    action_contracts.verify_player_writes(self, op, contract, writes, minutes0)
+                if watch_aid:
+                    road_aid_writes.verify(self, op, writes)
+                if expected:
+                    from engine.purchase_writes import require
+                    receipts = {("kv", "operations"), ("kv", "presentation"), ("input_outcomes", mover, request_id)}
+                    if rule and rule.page:
+                        with self.store.character_rows(mover):
+                            receipts.add(("kv", self.store.character_key("story")))
+                            require(self.store.load_story() == (recent, rule.page), "purchase page differs from its receipt")
+                    require(not self.store._later and not writes.overflow and writes.rows.keys() <= receipts,
+                            "purchase changed material state while saving its receipt")
+            op.__dict__.pop("material_baseline", None)
             _op.end("committed")
+            if request_id is not None:
+                self.store.input_outcomes.published(mover, request_id)
             if self.crash_after_commit == kind:                   # (f467) the game dies between the commit and its telling: the next load tells it
                 self.crash_after_commit = ""
                 raise Interrupt(f"stopped after the commit of {kind}, before it was shown")
             self.line_ops.append(op)
-            waiting = self.release(op)
+            waiting = self.release(op, own=not world)
             _op.present(op.id, "shown")                           # (f467) what it held reached the page (its later lines after their passages)
             if waiting:
                 self.unshown_ops[op.id] = waiting              # (f464) marked shown once the passages its later lines wait on have run
@@ -1413,11 +1860,19 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.give_back(op, pending0, fight0)                  # (f485) stood down to ask the model outside: nothing kept, nothing
             op.need = e                                           # counted as failed, nothing halted; asked_operation asks and runs it again
         except _Void:
-            _op.end("void")                                       # (f470) ended without a record and not counted; what the scene changed in
-            self.passages = [p for p in self.passages if p[4] != op.id]    # memory (a yielded foe let go) stands, nothing was written, and
-            self.release(op)                                      # what it said reaches the page
+            if op.given_back:
+                self.give_back(op, pending0, fight0)              # (f850) what it wrote goes, as a stand-down's: no record, nothing counted
+            else:
+                _op.end("void")                                   # (f470) ended without a record and not counted; what the scene changed in
+                self.passages = [p for p in self.passages if p[4] != op.id]    # memory (a yielded foe let go) stands, nothing was written, and
+                self.release(op, own=not world)                   # what it said reaches the page
         except Interrupt:
             raise                                                 # (f449) stopped on purpose (a replay parted): never a rolled-back fault
+        except StalePlayer as e:
+            self.abandon(op, pending0, world=world, fight0=fight0)
+            self.last_failure = str(e)
+            if op is not None:
+                op.failure = self.last_failure
         except LLMError as e:
             self.abandon(op, pending0, world=world, fight0=fight0)
             console.debug(f"operation {kind} rolled back: {e}")
@@ -1449,6 +1904,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
             def held(*a, _name=name, **k):
                 op.held.append((_name, a, k))
+                op.repairs.update(console.take_tally())            # (f848) counted when it reaches the page, never if rolled back
                 if _name in self.PANE:                             # (f497) the pane's data is no line of the page; and show() takes the
                     return ch.windowed if _name == "combat_state" else None             # same branch held as live (a window's page
                 op.lines.append(turnlog._shown_text(_name, a, k) if _name in turnlog.SHOWN_KINDS else " ".join(str(x) for x in a))   # says True)
@@ -1467,7 +1923,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         in what `op` holds, the first time an event is held back for it (narrate) or, for a later operation, before anything it says
         (hold). What the operation says after this place waits behind the passage (release, flush)."""
         if op is not None and self.line_mark(op) is None:
-            op.held.append(("marker", (["line", None, None, [], op.id],), {}))
+            op.held.append(("marker", (["line", None, None, [], op.id, None],), {}))
 
     @staticmethod
     def unhold(held: tuple) -> None:
@@ -1475,13 +1931,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         for name, fn in real.items():
             ch.set(name, fn)
 
-    def release(self, op) -> int:
+    def release(self, op, own: bool = False) -> int:
         """(f463) The operation committed: what it held reaches the page, in the order it was said, through the real bindings. (f464) Up to
         its first marker: what follows a marker waits behind that passage and is shown after it (run_passages), so the page reads as it did
         when the passage was written in the middle of the action. (f790) A new state of the window's pane is shown at once even behind a
         marker, but not behind a fight's opening (REVEAL), and never its close: those keep their place, and so does any pane after them,
         across the line, so the pane neither shows a fight before its first sight is told nor ends before the last blow is. How many
-        segments wait."""
+        segments wait. (f821) `own`: one of the player's operations, whose first result shown stamps the input (engine/turnlog.py)."""
         segments, current, kind = 0, None, ""
         behind = [c for e in self.waiting for c in e[3]] + [c for e in self.passages for c in e[3]]
         closed = any(n in self.FIRST for n, aa, kk in behind)          # (f790) a pane still to show waits, and those after it with it
@@ -1492,16 +1948,20 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if a[0][0] == "line":
                     self.waiting.append(a[0])              # (f722) behind the line's one passage, shown once it is told (flush, show_waiting)
             elif current is not None and name in self.FIRST and not closed and kind not in self.REVEAL and a and a[0] is not None:
-                self.show([(name, a, k)])
+                turnlog.result_shown(name, a, own)         # (f821) stamped as it is handed
+                self.show([(name, a, k)], op.id)
             elif current is not None:
                 closed = closed or name in self.FIRST
                 current.append((name, a, k))
             else:
-                self.show([(name, a, k)])
+                turnlog.result_shown(name, a, own)         # (f821) stamped as it is handed
+                self.show([(name, a, k)], op.id)
         op.held = []
+        hygiene.book(op.repairs)                            # (f848) what the gate mended in its lines, counted once they are shown
+        op.repairs.clear()
         return segments
 
-    def show(self, calls) -> None:
+    def show(self, calls, owner=None) -> None:
         """(f722) Held calls reach the page through the real bindings, in the order they were said; what waited behind the line's
         passage and was taken up by the operation that told it (flush) among them."""
         for name, a, k in calls:
@@ -1509,13 +1969,27 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 for entry in a[0]:
                     self.show_after(entry)
             else:
-                getattr(console, name)(*a, **k)
+                with console.passed():                     # (f848) gated as it was said and held: not gated twice
+                    getattr(console, name)(*a, **k)
+                if owner and self.input_count:
+                    from engine import interpreter_context
+                    price_note = support_note = declaration_note = ""
+                    if name == "note":
+                        op = next((entry for entry in reversed(self.line_ops) if entry.id == owner), None)
+                        if op:
+                            price_note = (op.purchase_authority or {}).get("price_note", "")
+                            support_note = op.support_note if op.actor == self.acting else ""
+                            declaration_note = op.declaration_note if op.actor == self.acting else ""
+                    excerpts = interpreter_context.page([(name, a, k)], price_note=price_note, support_note=support_note,
+                                                        declaration_note=declaration_note)
+                    if excerpts:
+                        self.store.remember_publication(self.acting, self.input_count[0], owner, excerpts)
 
     def show_after(self, entry) -> None:
         """(f464) The lines that waited behind a passage, now that it is told or stood in for; (f467) the operation whose lines they
         were is marked shown once the last of them has reached the page."""
-        self.show(entry[3])
         owner = entry[4]
+        self.show(entry[3], owner)
         if owner in self.unshown_ops:
             self.unshown_ops[owner] -= 1
             if self.unshown_ops[owner] <= 0:
@@ -1527,12 +2001,16 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         that operation's to show when it commits and goes with it when it does not stand (the wait is put back by the rollback)."""
         entries, self.waiting = self.waiting, []
         if entries and op is not None:
+            for entry in reversed(entries):
+                if entry[5]:
+                    self.store.save_story(self.recent_narration, entry[5])
+                    break
             op.held.append(("waited", (entries,), {}))
         else:
             for entry in entries:
                 self.show_after(entry)
 
-    def mark_passage(self, kind: str, fn, standin=None) -> None:
+    def mark_passage(self, kind: str, fn, standin=None, *, observation="") -> None:
         """(f464) Here goes a passage: a narration, a fight round's telling, the aftermath of a win, the goddess's words. Inside an
         operation of a line it is queued to run as an operation of its own once this one has committed (run_passages), at this place in
         what the player reads: what this operation says after this point waits to be shown after it. Its failure shows `standin` (a line or
@@ -1544,6 +2022,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             fn()
             return
         entry = [kind, fn, standin, [], op.id]
+        if observation:
+            entry.append((sum(name == "marker" for name, _, _ in op.held), observation))
         op.held.append(("marker", (entry,), {}))
         self.passages.append(entry)
 
@@ -1554,20 +2034,34 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import operation as _op
         while self.passages and not (self.buffering and self.pending):     # (f722) behind the line's one passage while it is still to tell
             entry = self.passages.pop(0)
-            kind, fn, standin, after, owner = entry
+            kind, fn, standin, after, owner = entry[:5]
+            observation = entry[5] if len(entry) > 5 else None
             halted = self.halted
-            op, _ = self.asked_operation(kind, self.last_text, lambda op: fn())    # (f498) restartable: the telling's own call is asked
+            def tell(op):
+                op.passage_source = owner
+                op.observation_marker = observation
+                return fn()
+            op, _ = self.asked_operation(kind, self.last_text, tell)
             self.halted = halted                                   # outside it; a telling that did not stand halts nothing: the facts stand
             if op.state != "committed":
                 if op in self.line_failed:
                     self.line_failed.remove(op)
                 self.line_untold.append(op)                        # (f720) the rows it took to tell are untold again: the rollback's
                 lines = standin(self.rng) if standin else []
-                for line in ([lines] if isinstance(lines, str) else lines):
-                    if line:
-                        console.narrate(line)
+                lines = [lines] if isinstance(lines, str) else lines
+                self.show_standin(op, lines, observation=observation if observation and lines == [observation[1]] else None)
                 _op.present(op.id, "stand_in")                     # (f467) told by a stand-in
             self.show_after(entry)
+
+    def show_standin(self, op, lines, *, observation=None):
+        from engine import interpreter_context
+        with interpreter_context.published_output("narrate") as shown:
+            for line in lines:
+                if line:
+                    console.narrate(line)
+        if shown:
+            self.store.remember_publication(self.acting, op.steps, op.id, shown,
+                                            observation=(op.passage_source, observation) if observation else None)
 
     def stood_standin(self, rng) -> list[str]:
         """(f464) What the player reads when the line's passage could not be written: one plain line for each row of the line not yet
@@ -1613,11 +2107,26 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             result = None
             try:
                 with self.operation(kind, text, where=where, world=world) as op:
+                    if self.store.versioned_actor_rows:
+                        self.store.require_current_player(self.player_of(self.acting), self.store.active_player_slot)
                     result = body(op)
             finally:
                 asked.end()
             need = op.__dict__.pop("need", None)
             if need is None:
+                if held := getattr(op, "custody_instead", None):
+                    from scenes import custody_return
+                    with self.operation(kind, text) as settled:
+                        self.pending_clarify = None
+                        settled.aim, settled.decision = op.aim, op.decision
+                        custody_return.execute(self, held)
+                    return settled, None
+                if entry := getattr(op, "keeper_journal", None):
+                    with self.operation("line", text) as shown:
+                        self.pending_clarify = None
+                        console.ledger(entry)
+                        self.remember_receipt({"type": "ledger", "text": entry})
+                    return shown, None
                 return op, result
             streams.restore(snap)                        # the attempt that stood down drew nothing that counts
             for k, x in held.items():
@@ -1638,9 +2147,96 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 serve.answers.append((need.key, None, e))
         raise RuntimeError(f"{kind}: more than {cap} model calls asked for one operation")
 
+    def deed_outcomes(self):
+        ops = sorted([*self.line_ops, *self.line_failed], key=lambda op: op.index)
+        receipts = [(op.id, deed_history.receipt(op)) for op in ops if op.deed]
+        return deed_history.outcomes(getattr(self, "accepted_deeds", []), receipts, finished=True)
+
+    def execute_deed(self, i, plan, text):
+        key = plan[i]._deed_key
+        if decision := getattr(plan[i], "_contract_turn", None):
+            from scenes import contract_dialogue, contract_turn
+            try:
+                self.active_deed = (*key, "resolve") if key else None
+                if decision.mode == "program_run":
+                    from scenes import contract_program
+                    stood, plan[i]._contract_played = contract_program.execute(self, decision, text)
+                    return stood
+                if decision.reply and decision.reply.state(self) == "reads_stale":
+                    goal = decision.goal
+                    decision.reply = contract_dialogue.prepare(self, goal.actor, goal.target, goal.words, method=goal.method)
+                with self.operation(f"action:{plan[i].kind}", text, contract=decision) as op:
+                    plan[i]._contract_played = contract_turn.resolve(self, decision, op)
+                return op.state == "committed"
+            finally:
+                self.active_deed = None
+        def resolve(op):
+            if inv.RULES.get("verify_purchase_authority"):
+                from scenes import purchase_declaration
+                purchase_declaration.bind_prepared(self, plan[i], plan)
+            previous = getattr(plan[i], "_replaces_question", None)
+            if previous:
+                if self.store.load_question(self.acting) != previous:
+                    self.refuse("The circumstances of that action have changed.")
+                    return
+                self.store.clear_question(self.acting)
+            if i == 0:
+                self._wrote_turn = False
+                self.pending_clarify = None
+            self.run_step(i, plan, text)
+
+        try:
+            self.active_deed = (*key, "prepare") if key else None
+            if not self.prepare_step(i, plan, text):
+                return False
+            self.active_deed = (*key, "resolve") if key else None
+            op, _ = self.asked_operation(f"action:{plan[i].kind}", text, resolve, keep=plan)
+            return op.state == "committed"
+        finally:
+            self.active_deed = None
+
     def prepare_step(self, i: int, plan: list, text: str) -> bool:
         """(f485) Before a step's operation, its prepare if its kind has one (prepare_<kind>): what the step would do first that is its own
         thing (a walk, a hand-in), each an operation of its own. False when one of those did not stand: the step is not done."""
+        from scenes import material_declaration
+        if getattr(plan[i], "road_option", ""):
+            return True  # (c210) A misread choice must not run another rule's preparation.
+        if getattr(plan[i], "_deed_first", None):
+            return True
+        if config.LOCAL_JOURNEY_AUTHORITY and plan[i].kind == "move":
+            from scenes import local_journey
+            local_journey.bind_dispatch(self, i, plan, text)
+            if getattr(plan[i], "_local_route_blocked", False):
+                return True
+        if getattr(plan[i], "_compound", None):
+            from scenes import compound_turn
+            if compound_turn.condition(self, plan[i]) != "ready":
+                return True
+            if plan[i].kind == "buy":
+                from scenes import typed_market
+                if inv.RULES.get("verify_purchase_authority"):
+                    self.flush_prepared_records()
+                plan[i]._compound_purchase = typed_market.prepare_purchase(self, plan[i])
+                if inv.RULES.get("verify_purchase_authority"):
+                    from scenes import purchase_declaration
+                    plan[i]._purchase_declaration = purchase_declaration.compound(self, plan[i], plan, text)
+                return True
+        if getattr(plan[i], "_declaration_choice", None) or getattr(plan[i], "_placement_choice", None):
+            return True
+        if getattr(plan[i], "_support_choice", None) or getattr(plan[i], "_physical_request", None) or material_declaration.blocked(self, plan[i]):
+            return True
+        if getattr(plan[i], "_named", "") is None:
+            plan[i]._named = plan[i].target or ""          # (f824) before a prepare fills one in (a hand-in's payer), as run_step does
+        if getattr(plan[i], "_work_bargain", None) or getattr(plan[i], "_agreement", None):
+            return True
+        if inv.RULES.get("verify_purchase_authority") and not getattr(plan[i], "_private_delivery", None):
+            from scenes import counter_occurrence
+            plan[i]._purchase_declaration = counter_occurrence.prepare(self, plan[i], plan, text)
+            if plan[i]._purchase_declaration and plan[i]._purchase_declaration.mode != "reference":
+                return True
+        if getattr(self, "dropped_steps", []):
+            text = self.line_text or text
+        text = getattr(plan[i], "_source_clause", "") or text
         fn = getattr(self, f"prepare_{plan[i].kind}", None)
         if fn is None:
             return True
@@ -1660,18 +2256,36 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f485) Before the talk's own operation: the walk to someone of this town who is elsewhere (action:go) and the work handed in by
         speaking to who pays it (action:handin), each its own operation, so a reply that fails leaves them standing. The talk itself then
         finds them here, with what was handed in (on_talk)."""
-        if (self.hire_by_id(intent.target) and not self.mentor_with_you()) or self.mentor_wants_talk(intent, text):
+        if part := getattr(intent, "_compound", None):
+            if part.mode == "return":
+                from scenes import custody_return
+                intent._custody_return = custody_return.prepare(self, intent, text)
+            return
+        if getattr(intent, "_private_delivery", None):
+            return                                      # (c162) An addressed message cannot walk to a payer or hand in their work.
+        from llm.observation_reading import unaddressed
+        if unaddressed(intent, self.acting):
+            return
+        arrived = self.bind_arrival_listener(self.acting, intent, text)
+        if arrived and not intent.target:
+            return
+        if self.hire_by_id(intent.target) or self.mentor_wants_talk(intent, text):     # (f840) a hire the reader names stands beside her too
+            return
+        from scenes import custody_return
+        intent._custody_partner = self.partner.id if self.partner else ""
+        if held := custody_return.prepare(self, intent, text):
+            intent._custody_return = held
             return
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
             target_id = ""
-        payer = self.payer_for_handin(intent, text)
+        payer = "" if config.deed_rules_enabled() else self.payer_for_handin(intent, text)
         if payer:
             intent.target = target_id = payer                            # (f691) work handed in goes to the one here who pays for it
         target_id = target_id or (self.partner.id if self.partner else "") or (self.last_spoken or "")
         if not target_id:
             return
-        if not any(n.id == target_id for n in self.present) and not any(n.id == target_id for n in self.residents) and self.store.npc_exists(target_id):
+        if not arrived and not any(n.id == target_id for n in self.present) and not any(n.id == target_id for n in self.residents) and self.store.npc_exists(target_id):
             away = self.store.load_npc(target_id)
             from engine import mapview
             if (away.location in self.world.places and away.location != self.player.location
@@ -1681,13 +2295,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if self.halted:
                     return
         npc = next((n for n in self.present if n.id == target_id), None)
-        if npc is None or not self.player.quests:
+        if npc is None or config.deed_rules_enabled() or not self.player_of(self.acting).quests:
             return
 
         def _handin(op):
             was, self.buffering = self.buffering, True                  # (f384) two jobs handed in are told in one passage
-            handed = self.turn_in(npc.id)
-            self.buffering = was
+            try:
+                handed = self.turn_in(npc.id)
+            finally:
+                self.buffering = was
             self._handed_in = (npc.id, handed)
             op.void = not handed
         self.asked_operation("action:handin", text, _handin)
@@ -1704,6 +2320,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         lines = [list(x) for x in (self.convo or [])][-presence.lines_cap():]
         rec = {"speaker": self.partner.id if self.partner else "", "stance": getattr(self, "stance", "") or "", "lines": lines,
                "last_spoken": self.last_spoken or "", **({"moves": list(self.moves)} if self.moves else {})}     # (f724)
+        origin = getattr(self, "_conversation_origin", None)
+        if origin and origin[2] == rec["speaker"]:
+            rec["conversation_origin"] = list(origin)
         last = self.__dict__.get("_hire_last")
         if last and last[1] >= self.store.meta.turn - 1:
             m = next((m for m in self.player_of(self.acting).party if m.get("permanent") and m.get("name") == last[0] and m.get("id")), None)
@@ -1742,6 +2361,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         copy kept from the last write, which a rollback would make untrue. A fight that ended in the operation dropped its row there."""
         if self.combat is None:
             return
+        self.combat.service.know(self.combat.fight)     # (f853) the row holds who each ally is to each as it stands: a resume changes nothing
         row = self.combat.to_json()
         if self.store.load_combat() != row:
             self.store.save_combat(row)
@@ -1790,6 +2410,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if who is not None and not begun:
             self.partner, self.stance = who, rec.get("stance", "")
             self.convo = [tuple(x) for x in rec.get("lines") or []]
+            self._conversation_origin = tuple(rec.get("conversation_origin") or ())
             from engine import reply as reply_rules
             self.moves = [str(m) for m in rec.get("moves") or []][-int(reply_rules.R["moves"]["running"]):]
         elif (who is None and not begun and speaker and rec.get("at", here) == here and self.store.npc_exists(speaker)
@@ -1812,6 +2433,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import operation as _op
         _op.end("rolled_back")
         if op is not None:
+            if baseline := op.__dict__.pop("material_baseline", None):
+                # (c182) The event cache and deferred storage writes must agree with the rolled-back database.
+                self.store._later = baseline["later"]
+                self.session.bus.recent.clear()
+                self.session.bus.recent.extend(baseline["events"])
+                op.__dict__.pop("purchase_rule", None)
+                op.purchase = None
             op.held = []
             self.passages = [p for p in self.passages if p[4] != op.id]      # (f464) the passages it queued go with it
         self.session.rollback(self, op.id if op is not None else "")
@@ -1937,9 +2565,16 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         dest = getattr(intent, "destination", "") or ""
         where = self.world.places[dest].name if dest in self.world.places else (self.place.name if intent.kind == "search" else "")
         ability = getattr(intent, "ability", "") or ""
-        if ability:
+        if intent.kind == "ability":
+            # (c171) A selected ability can carry a private target or place token in its item field.
+            char = self.player_of(self.acting).character
+            what = next((a.name for a in char.actives if a.id == ability), "") or next(
+                (p.name for p in char.passives if ability in (p.id, p.mechanic)), "")
+        elif ability:
             ability = next((a.name for a in getattr(self.player_of(self.acting).character, "actives", []) or [] if a.id == ability), ability.replace("_", " "))
-        what = self.thing_named(intent) or ability or getattr(intent, "seek", "") or ""
+            what = self.thing_named(intent) or ability
+        else:
+            what = self.thing_named(intent) or getattr(intent, "seek", "") or ""
         return {"who": who, "where": where, "what": what, "act": self.act_words(intent)}
 
     def thing_named(self, intent) -> str:
@@ -2007,7 +2642,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return [{"kind": o.kind, "error": o.failure, "crash": o.crashed} for o in self.line_world_failed]
 
     @actor.bound
-    def turn(self, text: str):
+    def turn(self, text: str, *, selected=None):
         """(f463) One typed line, as operations: the understanding and the first action (or the whole of an intercepted line, an answer, a
         fight's round) first, then each later step of the plan, then its passage (f464), then (f466) the world's own operations, apart:
         the world (the pulse), the arrival (a moment walked into, someone come looking), the law, and the tail, each all-or-nothing with
@@ -2020,32 +2655,95 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         shown = turnlog.shown_count()
         with self.input(text, "line"):                 # (f721) the line's fields, the fence, its dice and its budget
             ledger.begin()                             # (f394) the turn's record
+            self._purse_at = 0                         # (f806) ...which begins empty: every row of it is the line's
             self.ran = []
             plan = None
             self.own_steps = True                      # (f715) a passage asked for now is the line's own
-            self.take_up_acts(text)                    # (f596) an act left waiting for its ruling, before this line is read
+            candidate = None
+            if self.store.contract_pilot and selected is None:
+                from scenes import contract_turn
+                from llm import audit
+                self.flush_prepared_records()
+                self.last_text = text
+                audit.note_turn(self.store.meta.turn, text)
+                decision = contract_turn.prepare(self, text)
+                if decision and decision.legacy:
+                    selected, = decision.legacy
+                elif decision:
+                    candidate = decision.step()
+            if candidate is None:
+                self.take_up_acts(text)
+            if not self.store.contract_pilot and config.deed_rules_enabled() and selected is None:
+                from scenes import deed_first
+                from llm import audit
+                audit.note_turn(self.store.meta.turn, text)
+                previous = self.store.load_question(self.acting)
+                candidate = deed_first.prepare(self, text)
+                if candidate is not None and deed_first.displaced_question(previous, text):
+                    candidate._replaces_question = previous
             def _line(op):                             # (f470) the line taken whole (an answer, a fight's round, an intercept), or void
                 self._wrote_turn = False               # (f351) the narrator's mark is a flag, not a turn number; set inside the operation, so a rollback takes it back
-                got = self.take_line(text)
+                if not self.store.contract_pilot and config.deed_rules_enabled() and selected is None and candidate is None:
+                    pending_question = self.store.load_question(self.acting)
+                    if deed_first.displaced_question(pending_question, text):
+                        self.store.clear_question(self.acting)
+                        return bool(self.take_line(text))
+                if candidate is not None:
+                    self.last_text = text
+                    got = None
+                elif selected is None:
+                    got = self.take_line(text)
+                elif self.combat:
+                    got = self.take_fight_line(text, selected)
+                else:
+                    got = None
+                if inv.RULES["bind_typed_trades"] and got is not None:
+                    from scenes import typed_market
+                    typed_market.close_quotes(self, self.acting, "interrupted")
                 if got is None:
                     op.void = True
                 return got
-            op, taken = self.asked_operation("line", text, _line)
-            if op.state == "rolled_back":
-                return self.line_outcome(False)
+            taken = False
+            if candidate is None or not getattr(candidate, "_contract_turn", None):
+                op, taken = self.asked_operation("line", text, _line)
+                if op.state == "rolled_back":
+                    return self.line_outcome(False)
+                if not taken and self.store.contract_pilot and selected is None and candidate is None and not self.combat:
+                    decision = contract_turn.prepare(self, text)
+                    if decision and decision.legacy:
+                        selected, = decision.legacy
+                    else:
+                        candidate = (decision or contract_turn.Decision("hold", text, self.store.load_question(self.acting))).step()
+            else:
+                self._wrote_turn = False
             if not taken:                              # (f470) the understanding outside any transaction: the interpreter and the audit read
-                plan = self.understood(text)           # committed state; a question asked, or a board refresh due, is an operation of its own
+                if selected is None and candidate is None:
+                    plan = self.understood(text)
+                else:
+                    # (c122) A pane selection starts a new action even when the previous one was refused.
+                    self.pending, self.halted = [], False
+                    self.sneaking, self.queued_buffs, self.fight_text = False, [], text
+                    self.line_text = text
+                    plan = [candidate if candidate is not None else selected]
+                    if candidate is not None and getattr(candidate, "_contract_turn", None):
+                        self.accepted_deeds = deed_history.accept(plan, self.acting, self.input_count[0])
+                        self.handled(text, "action_contract", disposition=candidate._contract_turn.mode,
+                                     final=[entry["intent"] for entry in self.accepted_deeds])
+                    elif candidate is not None:
+                        decision = candidate._deed_first
+                        self.handled(text, "deed_first", disposition=decision.status, final=[candidate.model_dump(exclude_defaults=True)])
                 if plan is False:
                     return self.line_outcome(False)
                 if plan is not None:
+                    if not self.accepted_deeds:
+                        self.accepted_deeds = deed_history.accept(plan, self.acting, self.input_count[0])
                     self.line_plan = list(plan)        # (f715) every step it was read as, begun or not
-                    def _first(op):
-                        self._wrote_turn = False
-                        self.pending_clarify = None    # (f470) a question this line answered is spent inside the first action's commit
-                        self.run_step(0, plan, text)
                     before = len(self.line_ops)
-                    stood = self.prepare_step(0, plan, text) and self.asked_operation(f"action:{plan[0].kind}", text, _first,
-                                                                                        keep=plan)[0].state == "committed"
+                    stood = self.execute_deed(0, plan, text)
+                    if candidate is not None and getattr(candidate, "_contract_turn", None) and not getattr(candidate, "_contract_played", False):
+                        # (c208) Asking for authority or rejecting an expired control spends no game turn.
+                        ledger.end()
+                        return self.line_outcome(stood)
                     prepared = any(o.kind in ("action:go", "action:handin") for o in self.line_ops[before:])
                     if not stood and not prepared:
                         return self.line_outcome(False)     # the first action did not stand: the line is not taken (a board refresh aside)
@@ -2057,21 +2755,24 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     if self.combat or self.halted:
                         console.debug(f"stopping after {i} of {len(plan)} actions")
                         break
-                    if not self.prepare_step(i, plan, text):     # (f485) the step's own prepare (a walk, a hand-in) did not stand
-                        self.run_passages()
-                        break
-                    op, _ = self.asked_operation(f"action:{plan[i].kind}", text, lambda op, i=i: self.run_step(i, plan, text), keep=plan)
+                    stood = self.execute_deed(i, plan, text)
                     self.run_passages()
-                    if op.state != "committed":
+                    if not stood:
                         break                              # what stood stands; the rest of the line is not done
                 if self.pending:                           # (f464) several actions: their one passage, an operation after them all and before the pulse
-                    with self.operation("passage", text) as op:
-                        self.passage(text)
+                    from engine import observation_answers
+                    if observation_answers.mode() == "composed" and any(
+                        isinstance(beat, observation_answers.Beat) and beat.writer_clauses for beat in self.pending
+                    ):
+                        # (c126) A buffered trail passage prepares its writer just as a single deed does.
+                        op, _ = self.asked_operation("passage", text, lambda _: self.passage(text))
+                    else:
+                        with self.operation("passage", text) as op:
+                            self.passage(text)
                     if op.state != "committed":
                         self.line_failed.remove(op)
                         self.line_untold.append(op)
-                        for line in self.line_standin(self.rng):
-                            console.narrate(line)
+                        self.show_standin(op, self.line_standin(self.rng))
                         self.pending = []
                         from engine import operation as _op
                         _op.present(op.id, "stand_in")         # (f467)
@@ -2093,14 +2794,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from engine import budget
             budget.passage_shown()                         # (f468) a fight's round or an answer: told; the tail's calls keep no reserve
             def _tail(op):                             # (f489) restartable: the party's talk it asks for is asked outside it
+                op.deed_outcomes = self.deed_outcomes()
                 if plan is not None:
                     self.store.meta.turn += 1              # (f466) the line counted, with its tail
                 self.turn_ticks(text, shown)
+                self.turn_notes()
             self.asked_operation("tail", text, _tail, world=True)
             self.run_passages()                            # (f498) the tail collects too: a road fight walked into as it resumes the
             if not self.combat:
                 self.take_up_rulings(text)                 # (f597) a deed left waiting on a situation, after the line, as births are
                 self.situation_births(text)                # (f546) a situation born given its parts, each in operations of its own
+            self.say_remarks(text)                         # (f850) last, a fight's round too: what someone here says of what just happened
             self.collecting = False                        # road (resume_road) begins committed, its opening a passage told after it
             ledger.end()                                   # (f633) its rows are the last turn's now
             return self.line_outcome()                     # (f644) by what its operations committed
@@ -2149,23 +2853,50 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         the rest of the line never shows it done (a whetstone the player did not have rasped along their blade, a dungeon they were not
         at was walked into); the refusal log keeps it, so the night's count of refusals is every one the page shows; and the steps after
         it are not done only when they rest on this one (engine/actions.py needed_by_rest), unless the handler says otherwise."""
+        self.refuse_for(self.acting, say, needed_by_rest)
+
+    def refuse_for(self, actor_id: str, say: str, needed_by_rest: bool | None = None, shown: bool = True, *, private: bool = False) -> None:
+        """(f839) refuse() for this character's step: its row keeps what the step was after and whose it was (engine/act.py reads them);
+        `shown` False when the page has already been told why, so the reason is not read twice: a ledger row alone, never the refusal log
+        (which keeps the refusals the page shows)."""
         from engine import actions, refusals
-        console.note(say)
         st = self.step
-        kind = st.kind if st is not None else ""
+        kind = getattr(st, "kind", "") if st is not None else ""
         what = (getattr(st, "summary", "") or "").strip() if st is not None else ""
         reason = hygiene.undash(" ".join(say.split())).rstrip(".")
-        ledger.add("refused", step=kind, what=what, why=reason,
+        ledger.add("refused", step=kind, what=what, why=reason, after=self.after_of(st), of=actor_id,
+                   **({"visible_to": [f"character:{actor_id}"]} if private or getattr(st, "_compound", None) else {}),
                    say=(f"NOT DONE, never show it done: {what} ({reason})." if what else f"NOT DONE, never show it done: {reason}."))
-        refusals.note("refused", self.last_text or "", f"{kind or 'outside a plan'}: {reason}", self.player.location, self.store.meta.turn)
+        if shown:
+            console.note(say)
+            refusals.note("refused", self.last_text or "", f"{kind or 'outside a plan'}: {reason}", self.player_of(actor_id).location,
+                          self.store.meta.turn)
         if needed_by_rest is None:
-            needed_by_rest = actions.BY_KIND[kind].needed_by_rest if kind in actions.BY_KIND else True
+            needed_by_rest = False if getattr(st, "_compound", None) else (actions.BY_KIND[kind].needed_by_rest if kind in actions.BY_KIND else True)
         plan = list(self.plan_now or ())
         after = plan[plan.index(st) + 1:] if st is not None and any(p is st for p in plan) else []
         if needed_by_rest and kind == "pick_up" and after and all(a.kind in self.WALKS for a in after):
             needed_by_rest = False                      # (f662) a walk on never needs a thing not picked up
         if needed_by_rest:
             self.halted = True
+
+    @staticmethod
+    def after_of(step) -> dict:
+        """(f839) What a step was after, as the step holds it: its item or ware; its target only when it was after no item and no ware
+        (a theft's, a sale's or a gift's target holds the thing, and is not what was sought). Kept on its row when it is refused or
+        fails, so nothing later in the line makes it (engine/act.py)."""
+        held = {k: v.strip() for k in ("item", "ware", "target") if (v := getattr(step, k, "") or "") and isinstance(v, str) and v.strip()} \
+            if step is not None else {}
+        return {k: v for k, v in held.items() if k != "target"} if ("item" in held or "ware" in held) else held
+
+    def failed(self, actor_id: str, step=None, after: dict | None = None, why: str = "") -> None:
+        """(f839) This character's step tried for a thing and did not get it, with no refusal: its mark on the turn's record beside
+        refuse_for's, with what it was after. No telling of its own: the handler that ran it has told it. `step`: the live one when
+        not given."""
+        st = step if step is not None else self.step
+        ledger.add("failed", step=getattr(st, "kind", "") if st is not None else "",
+                   what=(getattr(st, "summary", "") or "").strip() if st is not None else "", why=why,
+                   after=after if after is not None else self.after_of(st), of=actor_id)
 
     def reload_after_rollback(self) -> None:
         """The database was rolled back to before the turn; what the scene holds in memory must match it again. (f455) First the session
@@ -2193,7 +2924,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             with questions.fence(), self.operation("tail", f"arrival at {self.player.location}", world=True):   # (f463) rolled back on its own when a call fails
                 self.sync_heard()
                 self.orenna_tick()
-                self.mentor_tick()
+                self.mentor_tick(approach=False)        # (f859) a remark noted here would wait for the next input: she comes then
                 self.quirk_tick()
                 self.banter_tick()
                 self.heard_flush()
@@ -2207,13 +2938,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if not needs.collapsing(c) or self.combat:
             return
         console.note("You can't stay on your feet. Your legs give out and you sleep where you fall.")
-        self.on_wait(ActionIntent(kind="wait", wait_minutes=needs.N["collapse_hours"] * 60), "I collapse from exhaustion")
+        self.on_wait(ActionIntent(kind="wait"), "I collapse from exhaustion", length=needs.N["collapse_hours"] * 60, how="sleep")   # (f844) the engine's own
         if needs.collapsing(c):                       # nowhere safe to fall: you wake at once, barely upright
             c.fatigue = needs.N["collapse_unslept"]
 
-    def enchant_command(self, args: str, confirmed: bool = False) -> None:
+    def enchant_command(self, args: str, quote: dict | None = None) -> None:
         from engine import enchanting
-        c = self.player.character
+        player = self.player_of(self.acting)
+        c = player.character
         enchanting.set_discount(self.has("arcane_appraiser") or 0)
         enchanter = next((n for n in self.present if n.role == "enchanter"), None)
         own_hands = self.owns("enchanter") and bool(self.place.stations)
@@ -2242,12 +2974,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.note(f"{items.display_name(item)}: {len(item.enchantments)}/{enchanting.slots(item)} enchantments, "
                          f"{enchanting.success_chance(item)}% chance of success.")
             for n, o in enumerate(options, 1):
-                from engine import accessories
-                fx = [items._describe_effect(e) for e in items.to_flat(
+                fx = [items._describe_effect(e, item) for e in items.to_flat(
                     [items.Effect(modifies=e.modifies, trigger=e.trigger, magnitude=e.magnitude)
                                        for e in enchanting.usable_effects(c, item, o)], item.item_level)]
-                if not accessories.is_accessory(item):
-                    fx += [items.FLAG_TEXT[k].format(v=v) for k, v in o.flags.items()]
+                fx += [items.FLAG_TEXT[k].format(v=v) for k, v in enchanting.usable_flags(item, o).items()]
                 fx = "; ".join(fx)
                 need = f" + raw {items.MATERIALS[o.reagent].name}" if o.reagent else ""
                 console.note(f"  {n:>2}. {o.name} ({o.suffix}) - {fx} · {money.fmt(enchanting.fee(item, o))}{need}")
@@ -2257,22 +2987,27 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 console.note(f"Enchant with: #enchant {parts[0]} <option number>")
             return
         if not parts[1].isdigit() or not 1 <= int(parts[1]) <= len(options):
-            console.note("Choose an enchantment by number.")
+            console.action_result("Choose an enchantment by number.")
             return
         option = options[int(parts[1]) - 1]
         problem = enchanting.check(c, item, option)
         if problem:
-            console.note(problem)
+            console.action_result(problem)
             return
         target = items.display_name(item) if item.title else f"the {items.display_name(item)}"
-        if not confirmed:                                               # (f460) the question ends the turn; the next line answers it (on_answer_enchant)
-            self.ask_next("enchant", f"Bind {option.name} into {target} for {money.fmt(enchanting.fee(item, option))}"
+        terms = {"buyer": c.id, "item": item.uid, "option": option.id, "fee": enchanting.fee(item, option),
+                 "chance": enchanting.success_chance(item)}
+        if quote is None:
+            self.ask_next("enchant", f"Bind {option.name} into {target} for {money.fmt(terms['fee'])}"
                           f"{' and a raw ' + items.MATERIALS[option.reagent].name if option.reagent else ''}? "
-                          f"{enchanting.success_chance(item)}% chance of success. (y/n)", args=args)
+                          f"{terms['chance']}% chance of success. (y/n)", args=args, quote=terms)
+            return
+        if quote != terms:                                 # (c133) menu positions may move between the offer and its answer.
+            console.note("Cancelled.")
             return
         ok, message = enchanting.enchant(c, item, option, self.rng)
-        console.note(message)
-        self.store.save_player(self.player)
+        console.action_result(message)
+        self.store.save_player(player)
 
     def on_answer_enchant(self, asked: dict, text: str):
         """(f460) The answer to #enchant's question: yes binds it (the command runs again, confirmed, so what it checked is checked
@@ -2281,15 +3016,19 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if yes is None:
             return None
         if not yes:
-            console.note("Cancelled.")
+            console.action_result("Cancelled.")
             return True
-        self.enchant_command(asked["data"]["args"], confirmed=True)
+        data = asked["data"]
+        if data.get("quote"):
+            self.enchant_command(data["args"], quote=data["quote"])
+        else:
+            self.enchant_command("")
         return True
 
     def equip_command(self, query: str) -> None:
-        c = self.player.character
+        c = self.player_of(self.acting).character
         if not query:
-            console.note("Equip what? Use #inventory to see your items, then e.g. #equip 1 or #equip spear")
+            console.action_result("Equip what? Use #inventory to see your items, then e.g. #equip 1 or #equip spear")
             return
         item = equipment.find(c, query, "inventory")
         if not item:
@@ -2298,21 +3037,21 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if worn is None and re.search(r"\b(blade|weapon|steel|arms|sword)\b", query.lower()):
                 worn = c.equipment.get("main_hand")                   # (f429) "I draw my blade" with a mace in hand: the mace
             if worn:                                                  # (f420) already in hand: that is a yes, quietly, never "not carrying"
-                console.note(f"{cap_first(items.display_name(worn))} is already {'in hand' if items.base_of(worn).slot in ('main_hand', 'off_hand') else 'on'}.")
+                console.action_result(f"{cap_first(items.display_name(worn))} is already {'in hand' if items.base_of(worn).slot in ('main_hand', 'off_hand') else 'on'}.")
                 return
-            console.note(f"You aren't carrying anything matching '{query}'.")
+            console.action_result(f"You aren't carrying anything matching '{query}'.")
             return
-        console.note(equipment.equip(c, item))
-        self.store.save_player(self.player)
+        with self.outfit_change(self.acting):
+            console.action_result(equipment.equip(c, item))
 
     def unequip_command(self, query: str) -> None:
-        c = self.player.character
+        c = self.player_of(self.acting).character
         slot = query.strip().lower().replace(" ", "_")
         if slot not in c.equipment:
             item = equipment.find(c, query, "equipped")
             slot = equipment.slot_of(c, item) if item else slot
-        console.note(equipment.unequip(c, slot))
-        self.store.save_player(self.player)
+        with self.outfit_change(self.acting):
+            console.action_result(equipment.unequip(c, slot))
 
     def attribute_click(self, attr: str) -> None:
         """The Character pane's + button: one point into one attribute, then the pane is drawn again."""
@@ -2321,9 +3060,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         error = None if attr in leveling.ATTRIBUTES else "That is not an attribute."
         error = error or leveling.check_allocation(c, spend)
         if error:
-            console.note(error)
+            console.action_result(error)
         else:
             leveling.allocate(c, spend)
+            console.action_result(facts={"attributes": {attr: getattr(c.attributes, attr)}, "unspent_points": c.unspent_points})
             if self.combat:
                 self.combat.refresh_player()
             self.store.save_player(self.player)
@@ -2348,8 +3088,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         note = regard.of(n, self.acting).journal_note        # (f480)
         if note and not ("[" in note or _re.search(r"\b(I|I'm|I've|my|me)\b", note)):
             return note                                      # (f299) a note written in their own voice, from an older save, is passed over
-        if n.id == "maren":
-            return mentor.M["journal_after"]
+        if n.id == mentor.M["npc"]["id"]:
+            return mentor.journal_text(self.player_of(self.acting))      # (f859) the viewer's own lesson chooses the line
         role = n.role.replace("_", " ")
         first = (n.description or "").split(". ")[0].strip().rstrip(".")
         return f"{role.capitalize()} of {town or 'the road'}" + (f" - {first[0].lower() + first[1:]}." if len(first) > 12 else ".")
@@ -2359,7 +3099,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         here = pulse.town_of(self.world, self.player.location)
         last = self.town_behind(self.acting)
         groups: dict[str, list] = {}
-        for n in self.store.load_npcs([r.id for r in self.store.npc_rows(met_player=True) if r.name_known_to_player]):
+        for n in self.store.load_npcs([r.id for r in self.store.npc_rows(met_player=True) if r.name_known_to_player
+                                       and not authored.in_no_place(r)]):     # (f859) one in no place stands in no town's list
             if not (regard.of(n, self.acting).met and regard.of(n, self.acting).name_known):
                 continue                                     # (f480) known by name to another character, not to this one
             town = pulse.town_of(self.world, n.location) if n.location in self.world.places else ""
@@ -2392,10 +3133,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                  for seen in [regard.of(n, self.acting)] if seen.heard_of and not (seen.met and seen.name_known)]
         known = self.player.character.knowledge
         from engine import matters
-        found = [f"{cap_first(e.name)}, {self.where_name(e.place)}: {e.data['clue'].replace('{low_tide}', features.low_tide_text(self.minutes))}"
-                 for e in self.store.find_entities(kind="feature") if e.data.get("read") and e.data.get("clue")]          # (f394)
+        found = [self.journal_clue(e.name, e.place, text)
+                 for e, text in features.journal_clues(self.store, self.acting, self.minutes)]
         return {"groups": out, "heard": heard, "facts": [self.world.lore[f].text for f in known if f in self.world.lore] + found,
                 "history": list(self.player.character.item_history), "matters": matters.journal(self)}
+
+    def journal_clue(self, name, place, account):
+        return f"{cap_first(name)}, {self.where_name(place)}: {account}"
 
     def prebuff_command(self, rest: str) -> None:
         """#prebuff <names>: the combat buffs you cast as the opening of a fight you start yourself (f247). #prebuff alone shows them;
@@ -2406,19 +3150,19 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if rest.strip().lower() in ("none", "clear", "off"):
             c.prebuffs = []
             self.store.save_player(self.player)
-            console.note("You will start your fights without casting first.")
+            console.action_result("You will start your fights without casting first.")
             return
         if rest.strip():
             want = [w.strip().lower() for w in rest.replace(";", ",").split(",") if w.strip()]
             picked = [a for a in buffs if any(w in a.name.lower() or w == a.id.lower() for w in want)]
             if not picked:
-                console.note("None of those is a combat buff you bring. " + (f"You can choose from: {', '.join(a.name for a in buffs)}." if buffs
+                console.action_result("None of those is a combat buff you bring. " + (f"You can choose from: {', '.join(a.name for a in buffs)}." if buffs
                                                                                else "You bring no combat buffs."))
                 return
             c.prebuffs = [a.id for a in picked]
             self.store.save_player(self.player)
         chosen = [a.name for a in buffs if a.id in c.prebuffs]
-        console.note(("When you start a fight yourself, you first cast: " + ", ".join(chosen) + ". Each costs its mana and starts a round shorter."
+        console.action_result(("When you start a fight yourself, you first cast: " + ", ".join(chosen) + ". Each costs its mana and starts a round shorter."
                       if chosen else "You start your fights without casting first.")
                      + (f" Your combat buffs: {', '.join(a.name for a in buffs)}. Choose with #prebuff <names, separated by commas>." if buffs else ""))
 
@@ -2443,7 +3187,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         spend, error = leveling.parse_allocation(args)
         error = error or leveling.check_allocation(c, spend)
         if error:
-            console.note(error)
+            console.action_result(error)
             return
         changes = ", ".join(f"{a[:3].upper()} {getattr(c.attributes, a)} -> {getattr(c.attributes, a) + n}"
                             for a, n in spend.items())
@@ -2454,7 +3198,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.combat:
             self.combat.refresh_player()
         self.store.save_player(self.player)
-        console.note(f"Done. {c.unspent_points} points left.")
+        console.action_result(f"Done. {c.unspent_points} points left.",
+                              facts={"attributes": {a: getattr(c.attributes, a) for a in spend}, "unspent_points": c.unspent_points})
         self.show_header()
 
     def on_answer_allocate(self, asked: dict, text: str):
@@ -2464,7 +3209,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if yes is None:
             return None
         if not yes:
-            console.note("Cancelled.")
+            console.action_result("Cancelled.")
             return True
         self.allocate(asked["data"]["args"], confirmed=True)
         return True
@@ -2472,8 +3217,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def header_key(self) -> tuple:
         """(f372) Everything the top bar shows, so a pane button that changed any of it redraws the bar."""
         c = self.player.character
-        return (self.player.location, self.minutes, c.coins, c.xp, c.level, c.unspent_points,
+        base = (self.player.location, self.minutes, c.coins, c.xp, c.level, c.unspent_points,
                 tuple(round(pools.current(c, p)) for p in pools.POOLS), tuple(pools.maximum(c, p) for p in pools.POOLS))
+        if self.player_of(self.acting).quarry_ref:
+            from engine import quarry
+            return (*base, quarry.bearing(self, self.acting))
+        return base
 
     def show_header(self) -> None:
         c = self.player.character
@@ -2481,6 +3230,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         when = f"{clock.ordinal(clock.day(m))} Day {clock.clock_time(m)} ({clock.period(m).capitalize()})"
         emoji, sky = weather.describe(self.store.meta.seed, m)
         place_line, spot_line = self.place_lines()
+        if self.player_of(self.acting).quarry_ref:
+            from engine import quarry
+            direction = quarry.bearing(self, self.acting)
+            if direction:
+                spot_line += f" · Quarry · {direction}"
         vitals = {p: (pools.current(c, p), pools.maximum(c, p)) for p in pools.POOLS}
         console.status_block(when, f"{emoji} {sky}", place_line, spot_line, vitals,
                              c.level, c.unspent_points, c.coins, (c.xp, leveling.xp_to_next(c.level)))
@@ -2509,14 +3263,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if show:
             console.note(question)
         self.store.save_question({"kind": kind, "question": question, "speaker": speaker, "turn": self.store.meta.turn,     # (f461) speaker: whose voice it is re-asked in
-                                  "data": {**(data or {}), **more}})
+                                  "data": {**(data or {}), **more}}, self.acting)
         self.halted = True
 
     @property
     def pending_clarify(self) -> dict | None:
         """(f321) The question the world asked about a line it could not read, with that line (and (f428) the far place it named).
         (f460) Kept in the save with the other questions, under the kind "clarify"; handle() reads it as before, after the intercepts."""
-        asked = self.store.load_question()
+        asked = self.store.load_question(self.acting)
         return asked["data"] if asked and asked.get("kind") == "clarify" else None
 
     @pending_clarify.setter
@@ -2524,7 +3278,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if value:
             self.ask_next("clarify", value.get("question", ""), show=False, data=dict(value))
         elif self.pending_clarify is not None:
-            self.store.clear_question()
+            self.store.clear_question(self.acting)
 
     @actor.bound
     def handle(self, text: str) -> None:
@@ -2554,6 +3308,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.pending_clarify = None                 # (f321) read, whether first time or as the answer to a question
         return plan
 
+    def take_fight_line(self, text, selected=None):
+        if selected is None:
+            self.combat.turn(text)
+        else:
+            self.combat.turn(text, forced=selected, who=self.acting)
+        self.seal_ask()
+        self.took(text, "combat")
+        if self.walk_due():
+            self.resume_road()
+        return True
+
     def take_line(self, text: str):
         """(f470) The line taken whole, inside the line's operation: an answer to the world's question, a fight's round, or an intercept.
         True when it was; None when nothing here touched it (the operation is void) and False when something was said or written of it
@@ -2563,26 +3328,62 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.interpret_calls = []                           # every interpreter call made for this line, kept for the turn log
         from llm import audit
         audit.note_turn(self.store.meta.turn, text)         # the model calls that follow are filed under this turn (f314)
-        asked = self.store.load_question()
+        self.let_go = ""                                    # (f833) begin_line resets it too; handle() reaches here without one
+        asked = self.store.load_question(self.acting)
+        from scenes import compound_turn
+        if asked and asked.get("data", {}).get("quest_handover"):
+            from scenes import quest_handover
+            self.store.clear_question(self.acting)
+            if quest_handover.answer(self, asked, text):
+                if self.store.load_question(self.acting):
+                    self.handled(text, "answer:clarify")
+                else:
+                    self.took(text, "answer:clarify")
+                return True
+            self.let_go, touched, asked = "clarify", True, None
+        if asked and (choice := asked.get("data", {}).get("purchase_choice")):
+            from scenes import purchase_declaration
+            answer = purchase_declaration.answer_to_choice(text, asked["data"])
+            if inv.RULES.get("verify_purchase_authority") and answer == "repeat" and choice["actor"] == self.acting:
+                self.handled(text, "answer:clarify")
+                self.ask_again(asked)
+                return True
+            if inv.RULES.get("verify_purchase_authority") and answer in (True, "service") and choice["actor"] == self.acting:
+                return None
+            self.store.clear_question(self.acting)
+            touched, asked = True, None
+            if answer is False:
+                self.took(text, "answer:clarify")
+                return True
+        if asked and (selection := (asked.get("data") or {}).get("place_effect")):
+            from engine import world_improv
+            self.store.clear_question(self.acting)
+            if world_improv.answer_effect(self, self.acting, selection, text):
+                self.took(text, "answer:clarify")
+                return True
+            self.let_go, touched, asked = "clarify", True, None
+        scoped_line = bool(compound_turn.pending(asked) or compound_turn.enrolled(self, asked))
         if asked and asked.get("kind") != "clarify":                   # (f460) the world asked something last turn: this line answers it, before anything else reads it
-            self.store.clear_question()
-            handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
-            taken = handler(asked, text) if handler else None
+            self.store.clear_question(self.acting)
+            claims = getattr(self, f"claims_{asked['kind']}", None)    # (f833) the kind's own claim on a line comes before the rule
+            if questions.lets_go(asked, text, self.acting, claims, self.line_here):   # (f833) where the row lets the line go: read as new
+                taken = None
+            else:
+                handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
+                taken = handler(asked, text) if handler else None
             if taken is None:
-                console.note(questions.dropped(self.rng))              # not an answer: the question is let go, said so, and the line read as new
+                console.note(questions.dropped(self.rng, open_=questions.is_open(asked.get("kind", ""))))   # (f845) let go: a line of its kind
             if taken:
                 self.took(text, f"answer:{asked['kind']}")
                 return True
+            self.let_go = asked.get("kind", "")                        # (f833) the question this line left unanswered, by the rule or its handler
             touched = True                                             # (f470) the question cleared, or let go: the operation commits that
         if self.combat:
-            self.combat.turn(text)
-            self.seal_ask()                                 # (f460) the High Keeper bloodied this round: the seal's question ends the turn
-            self.took(text, "combat")
-            if self.walk_due():
-                self.resume_road()
-            return True
+            return self.take_fight_line(text)
         for ic in self.INTERCEPT_TABLE:                     # the intercepts, in their declared order (scenes/intercepts.py)
-            if getattr(self, ic.method)(text):
+            if scoped_line and (ic.name in {"party", "hire", "hire_late"} or compound_turn.pending(asked)):
+                continue
+            if getattr(self, ic.method)(text, **dict(ic.kw)):
                 if ic.after:
                     getattr(self, ic.after)()
                 console.debug(f"intercept: {ic.name} took the line")
@@ -2595,46 +3396,451 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         outside any transaction when turn() runs them. The plan to run, or None when the world asked a question instead (a `clarify`
         operation of its own, ask_back); a board refresh the interpreter's read brings due is a `board` operation of its own
         (scenes/guild_actions.py ensure_board)."""
+        self.dropped_steps = []
+        self.line_text = ""
+        from scenes import compound_turn
+        question = self.store.load_question(self.acting)
+        if (inv.RULES.get("verify_purchase_authority") and question and
+                (choice := question.get("data", {}).get("purchase_choice"))):
+            from scenes import purchase_declaration
+            if choice["actor"] == self.acting:
+                answer = purchase_declaration.answer_to_choice(text, question["data"])
+                if answer in (True, "service"):
+                    fee = question["data"]["payment_focus"]["words"] if answer == "service" else ""
+                    ref = question["data"].get("payment_focus", {}).get("offer_ref", "")
+                    return purchase_declaration.selected_choice(self, choice, fee, ref)
+        if not self.let_go and (compound_turn.pending(question) or compound_turn.enrolled(self, question)):
+            return compound_turn.understand(self, text)
         asked = getattr(self, "pending_clarify", None)
-        from engine import actions as _actions, candidates as _cand
-        self._question_let_go = bool(asked and _actions.first_person_action(text) and not _cand.points_back(text))
+        if asked and "declaration_actor" in asked:
+            from scenes import declaration_question
+            claimed, selected = declaration_question.resolve(self, text, asked)
+            if claimed:
+                return selected
+            asked = None
+        inputs = None
+        object_choice = None
+        new_choice_action = False
+        support_answer = None
+        if asked and "support_actor" in asked:
+            from scenes import support_inference
+            if asked["support_actor"] == self.acting:
+                support_answer = support_inference.answer(self, text, asked)
+            if support_answer is False:
+                self.clarify_commit(text, lambda: setattr(self, "pending_clarify", None))
+                self.handled(text, "answer:clarify", audit="support_cancelled")
+                return None
+            asked = None
+        if asked and "inspection_choice_actor" in asked:
+            from scenes import object_inspection
+            new_choice_action = questions.own_deed(text) or questions.command(text) or object_inspection.fresh_speech(text)
+            if asked["inspection_choice_actor"] == self.acting and not new_choice_action:
+                object_choice = asked
+                asked = None
+            elif asked["inspection_choice_actor"] != self.acting:
+                asked = None
+        if asked and "material_actor" in asked:
+            from scenes import material_declaration
+            if (asked["material_actor"] == self.acting and not questions.own_deed(text)
+                    and not questions.command(text) and not markup.has_markup(text) and not material_declaration.conditional(text)):
+                self.ask_back("material_scope", text, "Ask for the player's complete intended action.")
+                return None
+            asked = None
+        if asked and "inspection_actor" in asked:
+            # (c161) A new declaration supplies its own subject and scope after an unresolved inspection.
+            from scenes.part_actions import _inspection_request
+            if (asked["inspection_actor"] == self.acting and not _inspection_request(text).subject
+                    and not (questions.own_deed(text) or questions.command(text) or markup.has_markup(text))):
+                self.ask_inspection(text)
+                return None
+            asked = None
+        if asked and "witness_words" in asked:
+            from scenes import investigation
+            resolved = investigation.answered_recipient(self, self.acting, text, asked)
+            if resolved == "" or (resolved is None and not questions.own_deed(text) and not markup.has_markup(text)):
+                self._question_let_go = False
+                self.ask_back("talk_whom", text, "The player must restate what they wish to say and to whom.", witness_words="")
+                return None
+            text, asked = resolved or text, None
+        self._question_let_go = bool(asked and (questions.own_deed(text) or new_choice_action))
         if self._question_let_go:                                     # (f713) a deed of the player's own, pointing at nothing asked: a new line
             console.debug("clarify: the line is a deed of its own; read alone, the question let go")
+            self.let_go = "clarify"                                   # (f833) ...and the turn log's row says so
             asked = None
-        if asked:                                                     # (f321) they were asked a question: this line answers it
+        semantic_support = support_answer
+        legacy_support_plan = None
+        if not (asked or semantic_support):
+            from scenes import placement_play
+            placement = placement_play.prepare(self, text)
+            if placement is not None:
+                step, trace = placement
+                self.pending, self.halted = [], False
+                self._asked_place = ""
+                self.buffering = False
+                self.sneaking, self.queued_buffs, self.fight_text = False, [], text
+                self.handled(text, "interpret", audit="physical_placement", placement=trace,
+                             final=[step.model_dump(exclude_defaults=True)])
+                return [step]
+        if config.DECLARATION_READING in {"graph", "direct"} and not (asked or semantic_support):
+            from scenes import declaration_play
+            decision = declaration_play.prepare(self, text, config.DECLARATION_READING)
+            if decision is not None:
+                if decision.choices:
+                    from scenes import declaration_question
+                    self.handled(text, "interpret", audit="declaration", declaration=decision.trace, final=[])
+                    declaration_question.ask(self, text, decision.choices)
+                    return None
+                self.pending, self.halted = [], False
+                self._asked_place = ""
+                self.buffering = False
+                self.sneaking, self.queued_buffs, self.fight_text = False, [], text
+                self.handled(text, "interpret", audit="declaration", declaration=decision.trace,
+                             final=[step.model_dump(exclude_defaults=True) for step in decision.plan])
+                return decision.plan
+        if semantic_support is None and config.SUPPORT_READING in {"direct", "compare", "grounded"} and not asked:
+            from scenes import support_inference
+            semantic_support = support_inference.prepare(self, text, config.SUPPORT_READING)
+            if semantic_support is not None and semantic_support.check_legacy_target:
+                legacy_support_plan = self.interpret(text)
+                if support_inference.clearly_elsewhere(self, text, legacy_support_plan, semantic_support.trace):
+                    semantic_support = None
+            if semantic_support is not None and semantic_support.choices:
+                self.handled(text, "interpret", audit="support_inference", support_read=semantic_support.trace, final=[])
+                support_inference.ask(self, text, semantic_support)
+                return None
+        if semantic_support is not None:
+            plan = semantic_support.plan
+            self._asked_place = ""
+        elif asked:                                                     # (f321) they were asked a question: this line answers it
             hint = (f"The game asked the player a question about their earlier line \"{asked['text']}\": \"{asked['question']}\". "
                     f"What they have typed now answers it. Read the earlier line and this answer together as one intention, and plan that.")
-            plan = self.interpret(text, hint)
-            text = f"{asked['text']} - {text}"
+            if config.LODGING_AGREEMENTS and asked.get("lodging"):
+                hint = f"The prior question was: {asked['question']}. Read only the current input as the player's authority."
+            from engine import observation_answers
+            if not asked.get("lodging") and observation_answers.mode() in ("engine", "composed"):
+                inputs = (asked["text"], text)
+                plan = self.interpret(text, hint, inputs=inputs)
+            else:
+                plan = self.interpret(text, hint)
+            if not (config.LODGING_AGREEMENTS and asked.get("lodging")):
+                if config.LODGING_AGREEMENTS:
+                    from dataclasses import replace
+                    for step in plan:
+                        choice = getattr(step, "_agreement", None)
+                        if choice and choice.purpose in {"accept", "perform", "accept_perform", "decline"}:
+                            step._agreement = replace(choice, purpose="unclear")
+                text = f"{asked['text']} - {text}"
             self._asked_place = asked.get("place", "")         # (f428) a far place the question named: the answer may go there
         else:
-            plan = self.interpret(text)
+            pack = None
+            if config.PACK_OBSERVATION:
+                from scenes import pack_observation
+                pack = pack_observation.whole(self, text)
+            plan = pack or (legacy_support_plan if legacy_support_plan is not None else self.interpret(text))
             self._asked_place = ""
+        if not plan:
+            from engine import observation_answers
+            if (self.interpret_calls and self.interpret_calls[-1].get("unresolved_repeat")
+                    or observation_answers.mode() in ("engine", "composed")):
+                self.ask_back("audit_unsure", text, "The reading found no action the player chose to carry out now.")
+                return None
+        from llm.observation_reading import AttentiveStep
+        watches = [s.choice.effects() for s in plan if isinstance(s, AttentiveStep)]
         raw_plan = [a.model_dump(exclude_defaults=True) for a in plan]
+        from engine import markers
         self.pending, self.halted = [], False
-        plan = self.repair(text, plan)              # (f333) every repair the scene declares, in its declared order (scenes/plan_repairs.py)
-        self.buffering = len(plan) > 1
-        plan = self.audit_plan(text, plan, raw_plan)
-        if plan is None:                            # the audit could not make sense of it: nothing happens, no time passes; the world has asked (f321)
+        if semantic_support is None and self.conditional_inspection(text):
+            self.handled(text, "interpret", raw=raw_plan, final=[], audit="inspection_condition", interpreter=list(self.interpret_calls))
+            self.ask_inspection(text, conditional=True)
+            return None
+        from scenes import inference_trial, material_declaration
+        protected = any(getattr(step, "_agreement", None) for step in plan)
+        counter = None
+        posted = None
+        if semantic_support is None and inv.RULES.get("verify_purchase_authority") and not (protected or asked or self.dropped_steps or self.let_go):
+            from scenes import counter_occurrence
+            trial = inference_trial.current(self, text)
+            if trial and trial.posted_checkout:
+                posted = trial.posted_checkout(self, text, plan)
+            counter = posted or counter_occurrence.coalesce(self, text, plan)
+        pack_read = len(plan) == 1 and getattr(plan[0], "_pack_viewer", None) == self.acting
+        material = plan if pack_read else counter
+        support = semantic_support.plan if semantic_support is not None else None
+        if semantic_support is not None:
+            material = support
+        from scenes import shared_road
+        if legacy_support_plan is None and shared_road.active(self) and material is None and not (asked or protected or self.dropped_steps or self.let_go):
+            from scenes import support_actions
+            support = support_actions.prepare(self, text, plan)
+            material = support
+        if material is None and config.INVESTIGATION_EVIDENCE and (object_choice or not protected):
+            from scenes import object_inspection, physical_request
+            if object_choice:
+                material = self.prepare_object_inspection(text, plan, object_choice) or []
+            else:
+                material = physical_request.prepare(self, text, plan)
+                if material is None:
+                    material = material_declaration.prepare(self, text, plan)
+                if material is None:
+                    material = self.prepare_object_inspection(text, plan)
+            if isinstance(material, object_inspection.InspectionChoice):
+                self.handled(text, "interpret", raw=raw_plan, final=[], audit="inspection_choice", interpreter=list(self.interpret_calls))
+                self.ask_back("inspection_objects", text, "The choice of object changes what happens.", inspection_choice=material)
+                return None
+        journey = None
+        if (config.LOCAL_JOURNEY_AUTHORITY or config.SCOPED_JOURNEYS) and material is None and not protected and not asked:
+            from scenes import local_journey
+            trial = inference_trial.current(self, text)
+            if config.SCOPED_JOURNEYS and not config.LOCAL_JOURNEY_AUTHORITY:
+                from scenes import scoped_journey
+                journey = scoped_journey.prepare(self, text, plan, trial)
+            elif trial and trial.journey:
+                journey = trial.journey(self, text, plan)
+            if journey is None and config.LOCAL_JOURNEY_AUTHORITY:
+                journey = local_journey.prepare(self, text, plan)
+            if journey == []:
+                self.handled(text, "interpret", raw=raw_plan, final=[], audit="local_journey_unresolved",
+                             interpreter=list(self.interpret_calls))
+                self.ask_back("audit_unsure", text, "Ask which local journey or conversation the player wants now.")
+                return None
+            if journey is not None:
+                material = journey
+        spoken = None
+        if config.SPOKEN_COMMITMENTS and material is None and not (asked or protected or self.dropped_steps or self.let_go):
+            from scenes import spoken_commitment
+            spoken = spoken_commitment.prepare(self, text, plan)
+            if spoken is not None:
+                material = spoken
+        if material == []:
+            self.handled(text, "interpret", raw=raw_plan, final=[], audit="material_unresolved", interpreter=list(self.interpret_calls))
+            self.ask_back("material_scope", text, "Ask about the unresolved condition, action or listener. Do not perform any proposed step.")
+            return None
+        if material is None and len(plan) == 1 and getattr(plan[0], "_witness_question", None) is not None:
+            # (c158) Clarify before a proposed listener can move the actor, take work or hear the account.
+            self.ask_back("talk_whom", text, "Ask which visible person the player wants to speak to.", witness_words=plan[0]._witness_question)
+            return None
+        if material is None and len(plan) == 1 and getattr(plan[0], "_witness_listening", False):
+            text = plan[0]._source_clause
+        if material is not None:
+            plan = material
+            self.handled(text, "interpret", raw=raw_plan, final=[s.model_dump(exclude_defaults=True) for s in plan],
+                         **({"support_read": semantic_support.trace} if semantic_support is not None else {}),
+                         audit=("support_inference" if semantic_support is not None else "support" if support is not None else "spoken_commitment" if spoken is not None else "pack_observation" if pack_read else "posted_checkout" if posted else "counter_occurrence"
+                                if counter else "local_journey" if journey is not None else "material_clauses"),
+                         clauses=[getattr(s, "_source_clause", "") for s in plan],
+                         interpreter=list(self.interpret_calls))
+        elif protected:
+            # (c156) A whole-line repair would reassign the other clauses to the agreement.
+            from dataclasses import asdict
+            from scenes import agreement_reader
+            plan, checks = agreement_reader.check_transfers(self, text, plan)
+            reads = list(self.interpret_calls)
+            selected = next((row for row in reversed(reads) if row.get("selected", True)), {})
+            self.handled(text, "interpret", raw=selected.get("plan", raw_plan),
+                         final=[step.model_dump(exclude_defaults=True) for step in plan],
+                         audit="agreement", transfer_checks=checks, agreements=[asdict(step._agreement) for step in plan
+                                                       if getattr(step, "_agreement", None)], interpreter=reads)
+        else:
+            plan = self.repair(self.line_text or text, plan)     # (f333) every repair the scene declares, in its declared order
+            bound_parts = len(plan) > 1 and any(getattr(s, "_focused_inspection", None) for s in plan)
+            focused = None if bound_parts else self.focused_inspection(text, plan)
+            if focused is False:
+                self.ask_inspection(text)
+                return None
+            if focused:
+                inspected_slots = (plan[0].seek, plan[0].target, plan[0].item, plan[0].destination, plan[0].speech)
+            self.buffering = len(plan) > 1
+            plan = self.audit_plan(text, plan, raw_plan, inputs=inputs) if inputs else self.audit_plan(text, plan, raw_plan)
+            if plan is None:                            # the audit could not make sense of it: nothing happens, no time passes; the world has asked (f321)
+                self.buffering = False
+                return None
+            if focused:
+                if (len(plan) != 1 or plan[0].kind not in {"look", "search", "other"} or plan[0].force or plan[0].mark
+                        or (plan[0].seek, plan[0].target, plan[0].item, plan[0].destination, plan[0].speech) != inspected_slots):
+                    self.ask_inspection(text)
+                    return None
+                plan[0]._focused_inspection = focused
+        trial = inference_trial.current(self, text)
+        if trial and trial.final_scope and (reason := trial.final_scope(plan)):
             self.buffering = False
+            self.ask_back("material_scope", text, reason)
+            return None
+        self.buffering = len(plan) > 1
+        text = self.line_text or text
+        if material is None:
+            markers.bind_step(text, plan)
+        if watches and [s.choice.effects() for s in plan if isinstance(s, AttentiveStep) and s.kind == "look" and not s.mark] != watches:
+            self.buffering = False
+            self.ask_back("audit_unsure", text, "The final plan changed an attentive observation the player chose.")
             return None
         self.sneaking, self.queued_buffs, self.fight_text = False, [], text      # what a fight the player starts this turn opens with (f248)
+        if inv.RULES["bind_typed_trades"] and not self.let_go and not protected and material is None:
+            from scenes import typed_market, work_barter
+            if self.input_count:
+                self.accepted_deeds = deed_history.accept(plan, self.acting, self.input_count[0])
+            plan = typed_market.conditional_plan(text, plan) or typed_market.bound_steps(
+                self, text, work_barter.prepare(self, self.acting, text, plan))
+            sources = {step._deed_key: step._source_clause for step in plan if step._deed_key and getattr(step, "_source_clause", "")}
+            for entry in self.accepted_deeds:
+                if source := sources.get((entry["submission"], entry["occurrence"])):
+                    entry["source"] = source
+            self.buffering = len(plan) > 1
+        elif (inv.RULES.get("verify_purchase_authority") and len(plan) > 1 and material is None and not protected
+              and any(s.kind in {"buy", "haggle"} for s in plan)):
+            from scenes import typed_market
+            typed_market.scope_independent_deeds(self, text, plan)
         self.line_text = text                       # (f463) the line as the steps read it (an answer joined to its question)
+        if config.PACK_OBSERVATION and not asked:
+            from scenes import pack_observation
+            pack_observation.mixed(self, text, plan)
+        if self.dropped_steps:
+            # (c159) Every passage can see which requested deeds were withheld before any step speaks.
+            ledger.add("not_done", steps=self.dropped_steps,
+                       say="NOT DONE this turn, never show them done: " + "; ".join(self.dropped_steps))
+        for step in plan[1:]:
+            if step.kind == "talk":
+                step._read_at = self.player_of(self.acting).location
         return plan
 
     def run_step(self, i: int, plan: list, text: str) -> None:
         """(f463) One step of the plan: its checks, its action, what follows it (a stop on the road, a forced hand, its beats, its mark, the
         commissions and quests it touched, its time)."""
         intent = plan[i]
-        text = getattr(self, "line_text", text) or text
+        text = getattr(intent, "_source_clause", "") or getattr(self, "line_text", text) or text
         console.debug(f"intent {i + 1}/{len(plan)}: {intent.model_dump(exclude_defaults=True)}")
         from engine import operation as _op0
         if _op0.current() is not None:
+            from engine import interpreter_context
             _op0.current().aim = self.aim_of(intent)                 # (f715) named if this step does not stand
+            _op0.current().decision = interpreter_context.decision_of(intent, self.player_of(self.acting).location)
         self.pending_check, self.pending_beats = "", []
         self.step = intent                                 # (f416) what a refusal says did not happen
         self.plan_now = plan
-        if not self.run_checks(intent, text):
+        if getattr(intent, "road_option", ""):
+            from engine import act, act_outcome, road_aid_writes
+            from scenes import road_reading
+            road_aid_writes.authorize_attempt(self, self.acting)
+            if not road_reading.fits(self, self.acting, intent, text):
+                act_outcome.unsupported(self, self.acting, None, [])
+                return
+        if getattr(intent, "_deed_first", None):
+            from scenes import deed_first
+            deed_first.execute(self, intent, text)
+            return
+        if getattr(intent, "_placement_choice", None):
+            from scenes import placement_play
+            placement_play.execute(self, intent)
+            return
+        if getattr(intent, "_declaration_choice", None):
+            from scenes import declaration_play
+            declaration_play.execute(self, intent)
+            return
+        if getattr(intent, "_support_choice", None):
+            from scenes import support_actions
+            support_actions.execute(self, intent)
+            return
+        if getattr(intent, "_pack_viewer", None) == self.acting:
+            from scenes import pack_observation
+            pack_observation.show(self, self.acting)
+            actor.turn_of(self).add("ran", intent.kind)
+            return
+        if getattr(intent, "_local_route_blocked", False):
+            from scenes import compound_turn
+            intent._source_clause = getattr(intent, "_source_clause", "") or text
+            compound_turn.withhold(self, intent, "The declaration did not establish that this character chose this journey.")
+            return
+        if getattr(intent, "_compound", None):
+            from scenes import compound_turn
+            if compound_turn.execute(self, i, plan, text):
+                return
+        if held := getattr(intent, "_custody_return", None):
+            from scenes import custody_return
+            custody_return.execute(self, held)
+            return
+        from scenes import material_declaration
+        if reason := material_declaration.blocked(self, intent):
+            material_declaration.withhold(self, intent, reason)
+            return
+        if getattr(intent, "_physical_request", None):
+            from scenes import physical_request
+            if physical_request.execute(self, intent):
+                return
+        if getattr(intent, "_unconfirmed_placement", False):
+            from engine import markers
+            self.refuse_for(self.acting, markers.words("unconfirmed"), needed_by_rest=False)
+            return
+        if getattr(intent, "_named", "") is None:
+            intent._named = intent.target or ""            # (f824) a step the repairs never saw (the audit's): its target before any handler fills one in
+        agreement = getattr(intent, "_agreement", None)
+        if agreement and self.handle_lodging(intent, agreement):
+            actor.turn_of(self).add("ran", intent.kind)
+            return
+        focused = getattr(intent, "_focused_inspection", None)
+        if getattr(intent, "_purchase_declaration", None):
+            from scenes import purchase_declaration
+            if purchase_declaration.resolve(self, intent):
+                actor.turn_of(self).add("ran", intent.kind)
+                # (c182) The market rule owns elapsed time even when the reader called the selection talk.
+                return
+        if (not focused or focused.action == "other") and not agreement and not getattr(intent, "_private_delivery", None) and inv.RULES["bind_typed_trades"]:
+            market_handled = False
+            from scenes import typed_market
+            if bargain := getattr(intent, "_work_bargain", None):
+                from scenes import work_barter
+                typed_market.close_quotes(self, self.acting, "interrupted")
+                work_barter.handle(self, self.acting, bargain, text)
+                return
+            if intent.kind in ("buy", "haggle", "talk", "give", "look", "other"):
+                market_handled = typed_market.handle(self, self.acting, intent, text,
+                                                     inferred_purchase=intent.kind in ("buy", "haggle"))
+            if market_handled:
+                actor.turn_of(self).add("ran", intent.kind)
+                if intent.kind in TIME_COST:
+                    self.advance(TIME_COST[intent.kind])
+                return
+            typed_market.close_quotes(self, self.acting, "interrupted")
+            if intent.kind in ("give", "sell") and self.market_transfer_blocked(intent, text):
+                return
+        # (c158) The record decides what can be read before a perception roll or place mark can make it public.
+        if focused and focused.action == "other":
+            record_inspection = False
+        elif focused:
+            record_inspection = self.inspect_focused(focused, intent, text)
+            if not record_inspection:
+                return
+        else:
+            record_inspection = intent.kind in ("search", "look", "other") and self.inspect_private_record(intent, text)
+            if record_inspection is None:
+                return
+        step_minutes = TIME_COST.get(intent.kind)
+        watching = getattr(intent, "approach", "") and intent.kind in ("look", "wait", "other", "search", "move")
+        if record_inspection:
+            actor.turn_of(self).add("ran", intent.kind)
+        elif watching:
+            if intent.approach == "attentive_watch":
+                choice = intent.choice
+                me = self.player_of(self.acting)
+                hunt = me.hunt or {}
+                if (intent._viewer != self.acting or me.location != intent._place or
+                        choice.quarry and intent._subjects != self.watch_subjects(hunt)):
+                    self.refuse(encounters.CREATURE_RULES["observation"]["lost_tracks" if intent._trail else "lost"], needed_by_rest=True)
+                    return
+                duration = getattr(intent, "_repeat_minutes", None)
+                if duration is None:
+                    duration = clock.sourced_wait(choice.duration_source, choice.duration_source, self.minutes)
+                self.attentive_watch(self.acting, text, duration, quarry=choice.quarry,
+                                     concealed=bool(choice.concealment_source), until_rest=choice.until_rest)
+            elif intent.approach == "inspect_quarry":
+                self.inspect_quarry(self.acting, text)
+            else:
+                duration = getattr(intent, "_repeat_minutes", None)
+                if duration is None and intent.approach == "shadow" and clock.backs(text) == "length":
+                    duration = self.wait_length(intent, text)
+                self.watch_quarry(self.acting, intent.approach, text, intent.destination, duration)
+            actor.turn_of(self).add("ran", intent.kind)
+        elif intent.kind == "search" and self.search_quest_site(intent, text):
+            actor.turn_of(self).add("ran", intent.kind)
+        elif not self.run_checks(intent, text):
             from engine import actions
             if intent.kind not in actions.BY_KIND:
                 console.debug(f"no such action kind: {intent.kind}")
@@ -2642,39 +3848,57 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return
             actor.turn_of(self).add("ran", intent.kind)
             refused_before = sum(1 for r in ledger.this_turn() if r.get("kind") == "refused")
-            getattr(self, f"on_{intent.kind}")(intent, text)
-            if self.player.road:                       # (f427) a hand for someone in need at a stop, or a way past what blocks it
-                self.stop_step(intent, sum(1 for r in ledger.this_turn() if r.get("kind") == "refused") > refused_before)
-            if intent.force and intent.kind != "attack":
-                self.after_force(intent, text)
+            if intent.kind == "other" and (aid_minutes := self.perform_road_aid(self.acting, intent, text)) is not None:
+                intent._improv_outcome_checked = True
+                step_minutes = aid_minutes
+            else:
+                if getattr(intent, "road_option", ""):
+                    # (c210) The ruling judges the player's whole line; the reader's copy only shows the option was read from it.
+                    # (f885) act numbers and marks this step like any ruled step of the line: harmless, its words are the line's.
+                    degree = act.act(self, self.acting, text, text)
+                    if not degree:
+                        return  # (c210) A held or refused selection spends nothing through the generic action tail.
+                else:
+                    getattr(self, f"on_{intent.kind}")(intent, text)
+                if getattr(intent, "_improv_unsettled", False):
+                    return  # (c201) An ungrounded ruling grants no time charge, mark or secondary consequence.
+                if self.player.road:
+                    self.stop_step(intent, sum(1 for r in ledger.this_turn() if r.get("kind") == "refused") > refused_before)
+                if intent.force and intent.kind != "attack":
+                    self.after_force(intent, text)
             if self.pending_beats:
                 self.narrate(" ".join(self.pending_beats), text)
-        if intent.mark.strip():
+        if not record_inspection and not getattr(intent, "_improv_outcome_checked", False) and intent.mark.strip():
             self.add_mark(intent.mark.strip())
         if self.player.commissions:
             self.collect_commissions()
-        if self.player.quests:                                           # (f491) nothing expires: a contract is never forfeit by the clock
+        if self.player.quests and not config.deed_rules_enabled():           # (c204) Showing an item cannot settle a second, unrelated contract.
             if intent.kind in ("give", "show") and intent.target:        # (f378) handing the work over is handing it in; talk does it in on_talk
                 self.turn_in(intent.target)
-        if intent.kind in TIME_COST:
-            self.advance(TIME_COST[intent.kind])
+        if not watching and step_minutes is not None and not getattr(focused, "settles_time", False):
+            self.advance(step_minutes)
         from engine import operation as _op
         op = _op.current()
-        if op is not None and not any(r.get("kind") == "refused" for r in op.rows):     # (f644) a step the game said no to did not do it
+        if op is not None and _op.stood(op):
             _op.did(self.done_of(intent))                                          # (f715) a finished clause, never the summary
 
     def after_steps(self, text: str) -> None:
         """(f463) After the plan's steps, (f466) outside any operation: the step is over and the line's buffering with it, the notes time
         raised in the middle of the line are shown (f418: after the passage), and what was not done is said. These are the line's own,
         not any one operation's to hold or roll back, and nothing is written."""
-        text = getattr(self, "line_text", text) or text
         self.step = None
         undone = self.__dict__.pop("dropped_steps", [])
-        if undone:                                             # (f332) the game does at most three things a line: say what it did not do
-            from engine import refusals
-            console.note("Three things at a time. Left undone: " + "; ".join(undone) + ". Say them again when you're ready.")
-            refusals.note("undone", text, "more than three actions in one line: " + "; ".join(undone), self.player.location, self.store.meta.turn)
-            ledger.add("not_done", steps=undone, say="NOT DONE this turn, never show them done: " + "; ".join(undone) + ".")   # (f416)
+        if undone:
+            from engine import candidates, interpreter_context, refusals
+            limit = candidates.I["actions_per_line"]
+            rest = "; ".join(undone)
+            ending = "" if rest.endswith((".", "?", "!")) else "."
+            with interpreter_context.published_output("note") as shown:
+                console.note(f"{limit} things at a time. Left undone: {rest}{ending} Say them again when you're ready.")
+            if self.input_count and shown:
+                self.store.remember_publication(self.acting, self.input_count[0], "", shown)
+            refusals.note("undone", text, f"more than {limit} actions in one line: " + "; ".join(undone),
+                          self.player_of(self.acting).location, self.store.meta.turn)
         self.release_time_notes()                               # (f418) after the passage
         if self.buffering and self.exits_due and not self.combat:
             self.show_exits(force=True)
@@ -2792,7 +4016,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         asking = text.strip().lower().startswith(("how", "what", "where", "can ", "could ", "do ", "does ", "is ", "are ")) or "?" in text
         for a in plan:
             low = f"{text} {a.summary}".lower()
-            at_desk = mentor.stage(self.player) == "sign"   # at the clerk's desk with Maren, 'I pay' can only mean one thing (f271)
+            # (f859) at the desk at `met`, as at `sign` before it: paying the clerk can only mean one thing (f271, f282)
+            at_desk = (mentor.stage(self.player_of(self.acting)) == "met"
+                       and a.target in ("", self.clerk_here().id))   # (f859) aimed at the clerk or at nobody: `met` lasts to the badge
             about_guild = at_desk or any(w in low for w in ("guild", "registry", "register", "registration", "membership"))
             if about_guild and (at_desk or a.kind in ("talk", "buy", "give", "other")) and not asking \
                     and (any(w in low for w in ("join", "fee", "pay", "sign", "enrol", "enroll", "register"))
@@ -2834,8 +4060,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f386) The plan repair that puts a step on the one it means. A night's runs had 'wildlife:hippogriff (elite)', 'wildlife: raven',
         'bixdie_wigglewick' and a prisoner at the player's side all ruled 'not here', and the questions asked back made it worse."""
         from engine.actions import TARGETED
+        from engine import arrival_people
+        activity_target = arrival_people.addressed(self, text) if len(plan) == 1 and plan[0].kind == "talk" else ""
         for a in plan:
-            if a.kind in TARGETED and a.target:
+            if activity_target:
+                a.target = activity_target
+            elif a.kind in TARGETED and a.target:
                 a.target = self.settle_target(a.target)
         return plan
 
@@ -2912,14 +4142,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         plan = self.plan_now or ()
         return [p for p in plan if p is not self.step] if any(p is self.step for p in plan) else []
 
+    def name_forms(self, n) -> set[str]:
+        """(f822) The words a line names this person by: their trade, "the" and its last word, and their first name once the player knows it."""
+        role = n.role.replace("_", " ")
+        return {role, f"the {role.split()[-1]}"} | ({n.name.split()[0].lower()} if regard.of(n, self.acting).name_known and n.name else set())
+
     def those_named(self, text: str) -> list[str]:
         """(f645) The ids of everyone here the line names, by name or by trade, the party's hires among them."""
         low = text.lower()
         hits = []
         for n in self.present:
-            role = n.role.replace("_", " ")
-            words = {role, f"the {role.split()[-1]}"} | ({n.name.split()[0].lower()} if regard.of(n, self.acting).name_known and n.name else set())
-            if any(re.search(rf"\b{re.escape(w.lower())}\b", low) for w in words if w):          # (f658) "the clerk" is the guild clerk
+            if any(re.search(rf"\b{re.escape(w.lower())}\b", low) for w in self.name_forms(n) if w):          # (f658) "the clerk" is the guild clerk
                 hits.append(n.id)
         for m in self.player.party:
             if m.get("permanent") and m.get("name") and re.search(rf"\b{re.escape(m['name'].split()[0].lower())}\b", low):
@@ -2957,19 +4190,34 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         op = _op.current()
         place = self.line_mark(op) if op is not None else None
         after = []
+        last_receipt = None
         if place is not None:                                    # (f722) told at its place: what this operation said after it follows it
+            last_receipt = op.held[place][1][0][5]
             after = op.held[place + 1:]
             del op.held[place:]
         events, self.pending = self.pending, []
-        if len(events) == 1:
-            event = events[0]
-        else:
-            event = ("The player does several things in order. Narrate them as one flowing passage, in that order, "
-                     "giving each its due but no more: " + " THEN: ".join(f"({n}) {e}" for n, e in enumerate(events, 1)))
-        self._narrate_now(event, player_text)
+        from engine import observation_answers
+        from itertools import groupby
+        # (c152) A passage with its own evidence must reach the writer with that evidence.
+        for protected, group in groupby(events, key=lambda e: object() if isinstance(e, (passage_facts.Passage, observation_answers.Beat))
+                                      else isinstance(e, trade_narration.ActionOutcome)):
+            group = list(group)
+            if len(group) == 1:
+                event = group[0]
+            elif protected:
+                event = trade_narration.ActionOutcome.together(group)
+            else:
+                event = ("The player does several things in order. Narrate them as one flowing passage, in that order, "
+                         "giving each its due but no more: " + " THEN: ".join(f"({n}) {e}" for n, e in enumerate(group, 1)))
+            if isinstance(event, observation_answers.Beat):
+                observation_answers.publish(self, event)
+            else:
+                self._narrate_now(event, player_text)
         self.show_waiting(op)                                    # (f722) then what earlier operations said after it, then this one's
         if op is not None:
             op.held.extend(after)
+        if last_receipt:
+            self.store.save_story(self.recent_narration, last_receipt)
 
     def add_mark(self, mark: str) -> None:
         state = self.store.load_place(self.player.location)
@@ -2981,7 +4229,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     FIGHT_LOCKED = ("goto", "goroad", "maproad", "mapgo", "shopbuy", "shopsell", "boardaccept", "boardabandon", "boardrequest", "boardjoin", "boardhire")
 
     @actor.bound
-    def command(self, text: str) -> None:
+    def command(self, text: str) -> list | None:
         name = text[1:].strip().lower()
         if self.combat and name.split()[0] in self.FIGHT_LOCKED:      # a pane button cannot walk, shop or sign up in the middle of a fight
             console.note("Not in the middle of a fight.")
@@ -3004,15 +4252,19 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if want in truth.SEEN_AS:
                 self.player.character.pronoun = want
                 self.store.save_player(self.player)
-            console.note(f"People see you as {'someone they cannot place' if truth.player_pronoun(self.player.character) == 'they' else truth.SEEN_AS[truth.player_pronoun(self.player.character)][3:]}"
+            console.action_result(f"People see you as {'someone they cannot place' if truth.player_pronoun(self.player.character) == 'they' else truth.SEEN_AS[truth.player_pronoun(self.player.character)][3:]}"
                          " (#pronoun she, #pronoun he or #pronoun they to change it).")
         elif name == "resetlayout":
             console.note("#resetlayout puts the info pane's buttons back in their original order. It works in the game window, where you can drag the buttons.")
         elif name in ("system", "sys", "character"):
             c = self.player.character
             vitals = [(p, round(pools.current(c, p)), pools.maximum(c, p)) for p in pools.POOLS]
+            extras = {"quarry": self.quarry_data(self.acting)} if self.quarry_perks() else {}
+            from scenes import character_controls
+            if buttons := character_controls.buttons(self, self.acting):
+                extras["actions"] = buttons
             console.show_player_block(c, self.place.name,
-                                      clock.header(self.minutes, self.place.name).rsplit(" · ", 1)[0], vitals)
+                                      clock.header(self.minutes, self.place.name).rsplit(" · ", 1)[0], vitals, **extras)
         elif name in ("exits", "where", "places"):
             self.show_exits(asked=True)
         elif name == "map":
@@ -3044,10 +4296,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             rest = text.strip().split(maxsplit=1)[1] if " " in text.strip() else ""
             tokens = [t for t in rest.replace(";", ",").split(",")] if "," in rest or ";" in rest else rest.split() if all(x.isdigit() for x in rest.split()) else [rest]
             c = self.player.character
-            console.note(loadout.change(c, loadout.by_number(c, tokens), clock.day(self.minutes), bool(self.combat)))
+            console.action_result(loadout.change(c, loadout.by_number(c, tokens), clock.day(self.minutes), bool(self.combat)))
             self.store.save_player(self.player)
             console.note("\n".join(loadout.lines(c, clock.day(self.minutes), bool(self.combat))))
-        elif name in ("menu", "mainmenu", "saves"):
+        elif name in self.MENU_COMMANDS:
             if self.combat:                                         # (f345) a fight is saved every round, but it is not left mid-blow
                 console.note("Not in the middle of a fight. Finish it, or flee, first.")
             else:
@@ -3064,6 +4316,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.equip_command(name.split(maxsplit=1)[1] if " " in name else "")
         elif name.split()[0] in ("unequip", "remove"):
             self.unequip_command(name.split(maxsplit=1)[1] if " " in name else "")
+        elif name.split()[0] == "disguise" and self.can_choose_disguise():
+            self.disguise_command(text)
         elif name.split()[0] == "enchant":
             self.enchant_command(name.split(maxsplit=1)[1] if " " in name else "")
         elif name in ("board", "contracts"):
@@ -3093,12 +4347,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.show_quests()
         elif name in ("arc", "story", "trail", "clues"):
             self.show_arc()
+        elif name in ("arc search", "arc legwork"):
+            self.site_command(legwork=name == "arc legwork")
         elif name in ("home", "house", "property", "homes"):
             self.show_home()
         elif name.split()[0] in ("mount", "mounts", "ride", "stable", "stables"):
             self.mount_command(name.split(maxsplit=1)[1] if " " in name else "")
         elif name.split()[0] in ("shopbuy", "shopsell"):
-            self.shop_click(text)
+            return self.shop_click(text)
         elif name.split()[0] == "goroad":
             self.goroad_click(text)
         elif name.split()[0] == "maproad":
@@ -3113,8 +4369,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.gear_click(text)
         elif name in ("gear", "equipment", "worn"):
             self.show_gear()
-        elif name in ("shop", "store", "wares", "buy"):
-            self.show_shop()
+        elif name in self.SHOP_VIEWS:
+            return self.refresh_shop()
         elif name in ("stash", "box", "itembox"):
             here = "here" if self.can_store() else "not reachable here - find an inn with storage"
             if console.panel("stash", {"reachable": self.can_store(), "where": self.place.name, "count": len(self.player.stash), "cap": self.stash_cap(),
@@ -3145,9 +4401,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.report_content(text.split(" ", 1)[1].strip() if " " in text else "")      # (f364) what the player just saw, kept with the calls behind it
         elif name == "credits":
             from core import credits
-            console.out(credits.text())
+            console.credits(credits.text())                    # (f848) authored, shown as written
         elif name in ("help", "h", "?"):
             console.show_help()
+            if self.can_choose_disguise():
+                console.note(console.DISGUISE_COMMAND)
         else:
             console.note(f"Unknown command '{text}'. Type #help for the list.")
 
@@ -3164,7 +4422,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f700) The creature the game holds in view here, as the scene's one list of who is present names it, for every passage while
         it stays: told once, it was lost."""
         from engine import truth
-        return [p.label for p in truth.scene_of(self).present_people() if p.kind == "wildlife"]
+        return [f"{p.label} ({p.doing})" if p.doing else p.label for p in truth.scene_of(self).present_people() if p.kind == "wildlife"]
 
     def people_view(self) -> list[tuple[str, str, str]]:
         """Who is here, as the player knows them, for the narrator (engine/truth.py, f313). The hires travelling with the player are not
@@ -3233,26 +4491,43 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         operation). (f464) Inside an operation of a line: a passage operation of its own, run once this one has committed, shown at this
         place in what the player reads (mark_passage); its failure shows what stood in the narrator's plain words and undoes nothing.
         Outside a line (the game opening, a test's handle()): now."""
-        from engine import operation as _op
+        from engine import observation_answers, operation as _op
+        beat = observation_answers.for_step(self, "world")
+        if sight := getattr(getattr(self, "step", None), "_placement_sight", ""):
+            event = passage_facts.bind(event)
+            event.sight_words = sight                            # (c151) a buffered look keeps its own clause apart from a proposed deed
+        observation = getattr(event, "observation", None)
+        receipt = None
+        if observation:
+            receipt = observation["observed"]
+        elif isinstance(event, trade_narration.ActionOutcome):
+            receipt = trade_narration.recovery_receipt(event)
         if self.buffering:
-            self.pending.append(event)
+            self.pending.append(beat or event)
             if self.collecting:
-                self.owe_place(_op.current())                    # (f722) the passage's place on the page: what is said from here waits behind it
+                op = _op.current()
+                self.owe_place(op)
+                if op is not None and receipt:
+                    op.held[self.line_mark(op)][2].setdefault("receipts", []).append(receipt)
             return
+        tell = (lambda: observation_answers.publish(self, beat)) if beat else (lambda: self._narrate_now(event, player_text))
         if self.collecting and _op.current() is not None:
-            self.mark_passage("passage", lambda: self._narrate_now(event, player_text),
-                              self.line_standin if self.own_steps else self.stood_standin)
+            standin = self.line_standin if self.own_steps else self.stood_standin
+            if observation:
+                def standin(rng):
+                    return [receipt]
+            self.mark_passage("passage", tell, standin,
+                              observation=receipt if observation else "")
+            if receipt:
+                _op.current().held[-1][2]["receipts"] = [receipt]
             return
-        self._narrate_now(event, player_text)
+        tell()
 
     weight_hint = None
     last_social = None
 
-    def _narrate_now(self, event: str, player_text: str = "") -> None:
-        event = hygiene.undash(event)                                    # (f413) what the narrator is told happened has no dashes to copy (f403)
+    def place_passage_request(self, event: str, player_text: str, exemplars: str, when: str = "", *, roster=False) -> str:
         marks = self.store.load_place(self.player.location).marks
-        self.weight_hint = None                                          # (f375) a moment's weight no longer sets a length
-        strict = voice_rules.NOTHING in event
         from engine import truth
         here = truth.scene_of(self).view(truth.NARRATOR, "narrator")
         prof = self.world.town(self.player.location)
@@ -3262,6 +4537,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         unseen = self.__dict__.pop("_arrival_lines", []) + unseen                                  # (f331) what changed here while the player was away, once
         self.__dict__.setdefault("_news_seen", set()).update(here.lines("news")[:3])              # (f349) news the narrator has been handed once
         streets = here.streets()
+        if roster:
+            ambient = {f.text for f in here.scene.facts("here") if f.id in ("crowd", "guard")}
+            streets = [s for s in streets if s not in ambient]
         crowd = [f.text for f in here.scene.facts("here") if f.id == "crowd" and f.text in streets]
         told = self.__dict__.setdefault("_crowd_told", {})                                         # (f385) the crowd once a visit to the town,
         town = pulse.town_of(self.world, self.player.location)                                      # and again only when it changes: "cart drivers
@@ -3271,7 +4549,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         people, unlooked = self.people_view(), 0
         if not self.__dict__.pop("_looking", False) and not (self.__dict__.get("_shown_here") or {}).get("place"):
             people, unlooked = self.first_seen(people)                                       # (f380) walking in: who the eye falls on first
-        request = wp.narration_request(self.time_label(), self.place, people, event, player_text,
+        from scenes import road_reading
+        place, event = road_reading.narrator_scene(self, self.acting, self.place, event)
+        return wp.narration_request(when or self.time_label(), place, people, event, player_text,
                                        self.recent_narration, self.gear_line(), marks,
                                        [inv.label(i) for i in self.ground_here()] + self.lying_here(),
                                        unseen, streets=streets,
@@ -3287,23 +4567,124 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                        told=ledger.told(),                                          # ...and what the engine did this turn
                                        in_view=self.in_view(),                                      # (f700) ...and the creature still in view
                                        habits=self.arrival_habits() + self.habits_due("rest"),      # (f412) ...and the companions' habits, to fold in
-                                       exemplars=self.exemplars("narration"))                        # (f583) how this kind of moment sounds
-        result = fresh("narrate", wp.NARRATOR_SYSTEM, request, Narration, self.recent_narration, max_tokens=config.PROSE_MAX_TOKENS,
-                       temperature=0.4 if strict else 0.9, worn=self.worn_words("prose"), said=player_text or "")         # (f384) no invented speech
-        shown = self.unnamed(result.text)
-        if strict and voice_rules.contradicts_nothing(shown):
-            console.debug("narration claimed a gain the engine did not give - rewriting once")
-            retry = generate("narrate", wp.NARRATOR_SYSTEM,
-                             request + "\n\nYOUR DRAFT CLAIMED SOMETHING WAS GAINED, MADE OR FINISHED. Nothing was. Rewrite it so the player only "
-                                       "tries: no coins, no objects appearing, no work completed, no change to their purse or pack.",
-                             Narration, temperature=0.2, max_tokens=config.PROSE_MAX_TOKENS)
-            shown = self.unnamed(retry.text)
+                                       exemplars=exemplars)                                         # (f583) how this kind of moment sounds
+
+    def observation_lines(self, facts, observation: str, passage: str = "") -> str:
+        if facts.arrived and facts.arrived.casefold().removeprefix("the ") not in passage.casefold():
+            draw = streams.fixed(self.store.meta.seed, "observed_arrival", self.acting, self.minutes, facts.arrived)
+            arrival, = failures.stood_lines([{"kind": "moved", "facts": {"what": facts.arrived}}], draw)
+            return f"{arrival} {observation}"
+        return observation
+
+    def complete_observation(self, facts, passage: str) -> str:
+        if not facts.encounter or not facts.encounter.changed:
+            return passage
+        passage = facts.visible_passage(passage)
+        observation = facts.encounter.completion(passage)
+        if observation:
+            return facts.visible_passage(" ".join((passage, self.observation_lines(facts, observation, passage))))
+        return passage
+
+    def show_conflict(self, facts, passage: str) -> bool:
+        """(c102) Show the known result and any gain whose only telling was the rejected passage."""
+        conflict = facts.conflict(passage)
+        if not conflict:
+            return False
+        kind, what = conflict
+        console.debug("narration contradicts the engine result")
+        if kind == "encounter":
+            line = self.observation_lines(facts, facts.encounter.summary())
+            console.narrate(line)
+            facts.mark_encounter_told()
+            self.remember_narration(line)
+            self._wrote_turn = True
+        elif kind == "lock" and what not in facts.failed_locks:
+            console.note(f"{cap_first(what)} is locked.")
+        elif kind != "lock" and not facts.untold:
+            console.narrate(voice_rules.ATTEMPT_ONLY)
+        for line in failures.stood_lines(facts.untold, self.rng):
+            console.narrate(line)
+        return True
+
+    def _narrate_now(self, event: str, player_text: str = "") -> None:
+        observation = getattr(event, "observation", None)
+        focused_page = config.INVESTIGATION_EVIDENCE and observation and (
+            observation.get("inspected_in_place") or observation.get("unestablished") or observation.get("followup_question"))
+        if observation and (focused_page or config.OBSERVATION_PAGE_TRIAL or observation.get("deed_evidence")):
+            from scenes import witness_publication
+            shown = witness_publication.observed_page(self, observation, player_text)
+            console.narrate(shown)
+            self.note_shown(shown)
+            self.remember_narration(shown)
+            self._wrote_turn = True
+            return
+        outcome = isinstance(event, trade_narration.ActionOutcome)
+        self.weight_hint = None
+        strict = voice_rules.NOTHING in event
+        if outcome:
+            rows = [r for r in ledger.this_turn() if r.get("say") and not r.get("told")]
+            facts = [row["say"] for row in rows]
+            request = trade_narration.outcome_request(hygiene.undash(event), facts)
+            try:
+                result = generate("narrate", trade_narration.OUTCOME_SYSTEM, request, trade_narration.writer_contract(),
+                                  max_tokens=config.PROSE_MAX_TOKENS, temperature=0.9)
+                draft = self.unnamed(result.text)
+                accepted, gesture = trade_narration.read_candidates(event, draft, result.gesture, facts,
+                                                                    self.recent_narration)
+            except LLMError:
+                accepted, gesture = False, ""
+            if accepted:
+                shown = draft
+                ledger.told()
+            else:
+                receipt = self.unnamed(trade_narration.receipt_with_rows(event, rows, self.rng))
+                shown = " ".join(part for part in (gesture, receipt) if part)
+        else:
+            checks = getattr(event, "checks", ())
+            when = getattr(event, "when", "")
+            player_text = getattr(event, "sight_words", player_text)
+            event = hygiene.undash(event)
+            from engine import outcome_prose
+            site = self.store.load_place(self.player_of(self.acting).location)
+            observed = outcome_prose.read(self, self.acting, site)
+            if observed.encounter:
+                event += " " + observed.encounter.for_narrator()
+            scoped_strict = strict and (observed.failed_locks or observed.transfers)
+
+            def outcome_feedback(draft):
+                return observed.feedback(draft) or (voice_rules.NOTHING if scoped_strict and voice_rules.contradicts_nothing(draft) else "")
+
+            system = wp.NARRATOR_SYSTEM
+            from engine import arrival_people
+            roster = any(isinstance(getattr(check, "__self__", None), arrival_people.Arrival) for check in checks)
+            request = self.place_passage_request(event, player_text, self.exemplars("narration"), when, **({"roster": True} if roster else {}))
+            result = fresh("narrate", system, request, Narration, self.recent_narration, max_tokens=config.PROSE_MAX_TOKENS,
+                           temperature=0.9, worn=self.worn_words("prose"), said=player_text or "",
+                           outcome_feedback=outcome_feedback,
+                           **({"context": {"passage_check": checks}} if checks else {}))
+            shown = self.unnamed(result.text)
+            if self.show_conflict(observed, shown):
+                return
+        if not outcome and strict and voice_rules.contradicts_nothing(shown):
+            if not scoped_strict:
+                console.debug("narration claimed a gain the engine did not give - rewriting once")
+                retry = generate("narrate", system,
+                                 request + "\n\nYOUR DRAFT CLAIMED SOMETHING WAS GAINED, MADE OR FINISHED. Nothing was. Rewrite it so the player only "
+                                           "tries: no coins, no objects appearing, no work completed, no change to their purse or pack.",
+                                 Narration, temperature=0.2, max_tokens=config.PROSE_MAX_TOKENS,
+                                 **({"validation_context": {"passage_check": checks}} if checks else {}))
+                shown = self.unnamed(retry.text)
+                if self.show_conflict(observed, shown):
+                    return
             if voice_rules.contradicts_nothing(shown):
                 shown = voice_rules.ATTEMPT_ONLY
         if "gasp" in event or "breath" in event:
             shown = voice_rules.mention_once(shown, ("gasp", "gasped", "gasping"))
+        if not outcome:
+            shown = self.complete_observation(observed, shown)
+            observed.mark_encounter_told()
         console.narrate(shown)
-        self.note_shown(shown)
+        self.note_shown(shown, described_place=not outcome)
         self.remember_narration(shown)
         self.adopt_from_passage(shown)                                                           # (f394) what it named is real now
         self._wrote_turn = True                                                                  # (f351) the narrator wrote this turn: its passage is the room's update
@@ -3361,8 +4742,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def show_places(self) -> None:
         data = self.places_data()
+        if config.PREPARED_OFFER_TRIAL:
+            from scenes import offer_controls
+            offer_controls.add_to_panel(self, data)
         if console.panel("places", data):                  # the window draws this one with Go buttons
             return
+        if config.PREPARED_OFFER_TRIAL:
+            offer_controls.terminal_hint(data)
         if not data["here"]:
             console.note("You don't know your way anywhere from here.")
             return
@@ -3379,12 +4765,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         (f734) Walked by walk_to, as a walk taken up after a road fight is: a sight kept on a road (f702) as one, a place as any walk."""
         parts = text.split()
         dest = parts[1] if len(parts) > 1 else ""
+        start = self.player_of(self.acting).location
         if dest in self.world.places and not any(r["id"] == dest for r in self.places_data()["local"] + self.places_data()["far"]):
-            console.note("You don't know a way there from here.")
+            console.action_result("You don't know a way there from here.")
         elif self.walk_to(dest, "", f"I go to {self.world.places[dest].name}." if dest in self.world.places else ""):
             self.halted = False
+            self.travel_action_result(start, destination=dest)
         else:
-            console.note("You don't know a way there.")
+            console.action_result("You don't know a way there.")
         if not self.combat:
             if back_to == "map":
                 with console.scope("#map"):
@@ -3414,12 +4802,22 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import retrieval
         return retrieval.met_elsewhere(self.store, [n.id for n in self.present])
 
-    def interpret(self, text: str, hint: str = "") -> list[ActionIntent]:
+    @staticmethod
+    def watch_subjects(hunt):
+        return tuple(sorted(f.get("identity", {}).get("story_id", "") for f in hunt.get("foes", ())))
+
+    def interpret(self, text: str, hint: str = "", *, inputs=None) -> list[ActionIntent]:
         """What the player typed, read into actions. The interpreter is shown only what the words could be about (engine/candidates.py):
         this town and its ways out plus any place named or close in meaning, the people met who are named, and a catalogue (wares, the
         pack, abilities...) only when the words are about that kind of thing."""
         from engine import candidates as cand
-        places = features.candidates(self) + cand.places(self.world, self.player.location, text)   # (f394) the parts of this place first
+        me = self.player_of(self.acting)
+        here = me.location
+        parts = features.offered(self, here)
+        ways = (cand.I["ways_out_shown"] and features.walked_to(self.world.places.get(here)) and not me.delve
+                and not self.combat)                      # (f881) a road's stop, a dungeon and a fight keep their own ways (f812)
+        places = features.candidates(self, parts) + cand.places(self.world, here, text, ways=bool(ways))
+        spot, permissions = features.reader_position(self, self.acting, parts)
         from engine import truth
         _sc = truth.scene_of(self)
         people = [(p.id, p.label, f"{p.role}. {p.plain} {p.doing}" + (f" {p.note}" if p.note else "")) for p in _sc.present_people() if p.kind == "npc"]
@@ -3438,7 +4836,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if last is None and hl and hl[1] == self.store.meta.turn - 1:     # (f708) a reply that falls through still finds the hire who spoke
             last = next((p.id for p in _sc.present_people() if p.kind == "hire" and p.name == hl[0]), None)
         people = people + [(p.id, f"{p.label} ({p.note})", f"{p.desc} {p.doing}.") for p in _sc.present_people() if p.kind in ("maren", "hire", "companion")]
-        people = people + [(p.id, p.label, p.desc) for p in _sc.present_people() if p.kind == "wildlife"]
+        people = people + [(p.id, p.label, p.desc) for p in _sc.present_people() if p.kind in ("wildlife", "fallen")]
         short = cand.I["always_if_short"]
         wares_all = [f"{w.id}: {w.name} - {money.words(self.quote_ware(n, w).price)} (sold by {n.label(self.acting)}, id {n.id})"   # (f333) the id alone first: the model copies
                      for n in self.present for w in self.wares_of(n)] \
@@ -3456,6 +4854,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                  "stash": cand.catalogue(text, "stash", stash_all, short) if stash_all is not None else None}
         left_out = [k for k, full in (("wares", wares_all), ("abilities", abilities_all), ("pack", pack_all), ("recipes", recipes_all),
                                       ("buyers", buyers_all), ("stash", stash_all or [])) if full and not shown[k]]
+        quarry_labels = self.offer_quarry(text, shown["abilities"], cand.I["most_people"])
+        self.offer_invitations(shown["abilities"])
+        door_hint, door_ids = self.offer_crossings(places, shown["abilities"])
         from engine import mapview as _mv
         here_top = _mv.top_of(self.world, self.player.location)
         shown_places = []
@@ -3469,34 +4870,200 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if top_ != here_top and top_ != pid and top_ in self.world.places:
                 tag = (tag + ", " if tag else "") + f"in {self.world.places[top_].name}"
             shown_places.append((pid, f"{name} ({tag})" if tag else name))
-        req = wp.interpret_request(self.time_label(), self.place.name, shown_places, people, elsewhere,
-                                   self.partner.id if self.partner else None, last, text,
-                                   shown["wares"], shown["abilities"], shown["pack"], [inv.label(i) for i in self.ground_here()] + self.lying_here(),
-                                   shown["stash"] if stash_all is not None else None, shown["buyers"], shown["recipes"],
-                                   [k.name for k in self.player.character.key_items],
-                                   markup.describe(text) if markup.has_markup(text) else "", hint,
-                                   [f"{b['n']}. [{b['letter']}] {b['title']}" for b in self.board_data()["postings"]]
-                                   if self.clerk_here() else (),
-                                   [f"[{q['letter']}] {q['title']}" for q in self.player.quests], left_out=left_out)
-        self.last_interpret = {"chars": len(wp.INTERPRET_SYSTEM) + len(req), "places": len(places), "people_away": len(elsewhere),
-                               "of_places": len(self.world.places) - 1, "of_people_away": len(away_rows), "left_out": left_out}
-        read = generate("interpret_action", wp.INTERPRET_SYSTEM, req, ActionPlan, temperature=0.2, max_tokens=700)
-        actions = read.actions
-        self.dropped_steps = [(a.summary or a.kind).strip() for a in read.dropped]        # (f332) a fourth thing and beyond: told to the player, not lost
-        actor.turn_of(self).add("interpret_calls", {         # the call in full, for the turn log and a lossless replay case
-            "hint": hint, "place": self.player.location, "place_name": self.place.name,
-            "roles": {p.id: p.role for p in _sc.present_people() if p.kind == "npc"},
-            "partner": self.partner.id if self.partner else "", "last_spoken": last or "",
-            "places": [pid for pid, _ in places], "people": [p[0] for p in people], "elsewhere": [e[0] for e in elsewhere],
-            "shown": {k: v for k, v in shown.items() if v}, "left_out": left_out, "chars": self.last_interpret["chars"],
-            "request": req, "plan": [a.model_dump(exclude_defaults=True) for a in actions]})
+        history = self.store.recent_inputs(self.acting, self.input_count[0] if self.input_count else None, decisions=True)
+        arguments = (self.time_label(), self.place.name, shown_places, people, elsewhere,
+                     self.partner.id if self.partner else None, last, text, shown["wares"], shown["abilities"], shown["pack"],
+                     [inv.label(i) for i in self.ground_here()] + self.lying_here(), shown["stash"] if stash_all is not None else None,
+                     shown["buyers"], shown["recipes"], [k.name for k in self.player.character.key_items],
+                     markup.describe(text) if markup.has_markup(text) else "")
+        offers = self.board_data() if self.clerk_here() else {}
+        board = [f"{b['n']}. [{b['letter']}] {b['title']}" for key in ("postings", "requests") for b in offers.get(key, ())]
+        trail = self.fresh_trail()
+        visible = self.wildlife[0].name if self.wildlife else ""
+        lost = next((row["species"] for row in reversed(ledger.last()) if row.get("quarry_stage") in ("lost", "lost_tracks")
+                     and row.get("of") == self.acting and row.get("place") == here), "")
+        sign = self.world.bestiary[trail["creature"]].name if trail and not visible else ""
+        species = visible or sign or lost
+        contracts = [f"[{q['letter']}] {q['title']}" for q in self.player_of(self.acting).quests]
+        extra = self.site_reading(self.acting)
+        from scenes import shared_road
+        if shared_road.active(self):
+            from engine import shared_support
+            from scenes import support_actions
+            if support_site := shared_support.site_at(self.store, here):
+                extra += support_actions.instructions(support_site)
+        if any(self.acting in n.known_givers or self.acting in n.possession_givers.values()
+               for n in self.present if not n.gone):
+            extra += "\nFor talk about returning a possession, including a reported or conditional return, copy the item as named."
+        reading_scene = None
+        schema = EncounterPlan if species else ActionPlan
+        interpreter_system = wp.ENCOUNTER_SYSTEM if species else wp.INTERPRET_SYSTEM
+        if config.LODGING_AGREEMENTS and not species:
+            from scenes import agreement_reader
+            reading_scene = agreement_reader.scene(self, self.acting)
+            if reading_scene:
+                extra += "\n" + agreement_reader.instructions(reading_scene, text)
+                schema = agreement_reader.schema_for(reading_scene)
+                interpreter_system = agreement_reader.system(interpreter_system)
+        from engine import observation_answers
+        answer_questions = not reading_scene and observation_answers.mode() in ("engine", "composed")
+        if answer_questions:
+            from llm import observation_reading
+            schema = observation_reading.ObservedEncounterPlan if species else observation_reading.ObservedActionPlan
+            interpreter_system += observation_reading.DIRECTIONS
+        if door_hint:
+            extra += "\n" + door_hint
+        from scenes import investigation
+        observations = investigation.sources(self, self.acting, shown_away)
+        if observations:
+            extra += investigation.instructions(observations)
+            schema = investigation.contract(schema, observations)
+        from engine import road_rescue
+        from scenes import road_reading
+        road_option = road_rescue.option(self, self.acting)
+        if road_option and not road_option["helped"]:
+            extra += road_reading.instructions(road_option, road_rescue.holder_label(self, self.acting, road_option))
+            schema = road_reading.contract(schema)
+        from engine import interpreter_context
+        from scenes import inference_trial
+
+        def parse(recent, note, contract, instruction=""):
+            req = wp.interpret_request(*arguments, hint=note, board=board, contracts=contracts, left_out=left_out,
+                                       encounter=visible, trail=sign, lost=lost, recent=recent, spot=spot, permissions=permissions) + extra + instruction
+            self.last_interpret = {"chars": len(interpreter_system) + len(req), "places": len(places), "people_away": len(elsewhere),
+                                   "of_places": len(self.world.places) - 1, "of_people_away": len(away_rows), "left_out": left_out}
+            log = {"hint": note, "place": here, "place_name": self.place.name, "roles": {p.id: p.role for p in _sc.present_people() if p.kind == "npc"},
+                   "partner": self.partner.id if self.partner else "", "last_spoken": last or "", "places": [pid for pid, _ in places],
+                   "people": [p[0] for p in people], "elsewhere": [e[0] for e in elsewhere],
+                   "shown": {k: v for k, v in shown.items() if v}, "left_out": left_out, "chars": self.last_interpret["chars"],
+                   "request": req, "plan": []}
+            actor.turn_of(self).add("interpret_calls", log)
+            try:
+                trial = inference_trial.current(self, text)
+                read_plan = trial.primary if trial else generate
+                result = read_plan("interpret_action", interpreter_system, req, contract, temperature=0.2,
+                                  max_tokens=cand.I["plan_answer_tokens"], validation_context={"player_line": text})
+            except LLMError as error:
+                log["failed"] = str(error)
+                raise
+            log["plan"] = [a.model_dump(exclude_defaults=True) for a in result.actions]
+            if result.dropped:
+                log["dropped"] = [a.model_dump(exclude_defaults=True) for a in result.dropped]
+            if observations:
+                log["evidence"] = [r.model_dump() for r in result.evidence]
+            return result, log
+
+        def mechanical_plan(reading):
+            # (c172) Corroborate and execute the same actions so a verified duration or count stays on its step.
+            source = reading.kept_input or (" - ".join(inputs) if inputs else text)
+            if answer_questions:
+                authorized = observation_reading.authorized_steps(reading, source, inputs=None if reading.kept_input else inputs, quarry=visible)
+                reading = reading.model_copy(update={"actions": authorized})
+            if isinstance(reading, EncounterPlan):
+                actions = self.quarry_plan(reading, species, bool(visible), source)
+                reading = reading.model_copy(update={"actions": actions})
+            return reading
+
+        read, initial = parse([{k: v for k, v in turn.items() if k != "decisions"} for turn in history], hint, schema)
+        mechanical_read = mechanical_plan(read)
+        repeated = interpreter_context.repeats_choice(mechanical_read, history, here, text, self.minutes)
+        watch = interpreter_context.last_watch(history) if answer_questions else None
+        unresolved_repeat = False
+        if repeated or watch or interpreter_context.copied(read, history, text):
+            initial["corroboration"] = "repeated mechanical choice" if repeated or watch else "copied wording"
+            initial["selected"] = False
+            check, independent = parse(None, "", interpreter_context.independent_contract(schema),
+                                       "\nRead only this submission. Fill repeat_clause with the entire current input verbatim ONLY if "
+                                       "its sole request unconditionally instructs the character to repeat or continue their immediately "
+                                       "preceding action. Leave it empty for questions, qualifications, reports, object references or "
+                                       "any additional action. Interpret the current words into actions normally. In references, identify "
+                                       "a slot only if a deed is requested now and the player points back to something without naming it. "
+                                       "Copy those current words into words and the unresolved slot. Give the one-based step number. "
+                                       "Use [] for named things or a deed the player merely mentions.")
+            candidate = mechanical_read
+            delegated = check.repeat_clause.strip() == text.strip()
+            if watch and delegated and len(read.actions) == 1 and not read.dropped:
+                subjects = self.watch_subjects(self.player_of(self.acting).hunt or {})
+                step = observation_reading.repeated_watch(watch, text, subjects)
+                candidate = read.model_copy(update={"actions": [step]})
+            repeat = interpreter_context.repeat_of_last(candidate, history, text, check, here)
+            if repeat:
+                mechanical_read = candidate
+            initial["selected"], independent["selected"] = repeat, not repeat
+            independent["repeat_clause"] = getattr(check, "repeat_clause", "")
+            if repeat and getattr(mechanical_read.actions[0], "_repeat_minutes", None):
+                independent["repeat_minutes"] = mechanical_read.actions[0]._repeat_minutes
+            if not repeat:
+                independent["references"] = [ref.model_dump() for ref in getattr(check, "references", ())]
+                bound = interpreter_context.bind_references(read, check, text, history, independent["request"])
+                if bound:
+                    independent["bound_references"] = bound
+                read = check
+                mechanical_read = mechanical_plan(read)
+                # (c172) A repeat with no usable antecedent cannot spend a turn as an improvised action.
+                unresolved_repeat = delegated and len(check.actions) == 1 and check.actions[0].kind == "other"
+                if unresolved_repeat:
+                    independent["unresolved_repeat"] = True
+        self.line_text = read.kept_input
+        source_line = read.kept_input or (" - ".join(inputs) if inputs else text)
+        if unresolved_repeat:
+            actions = []
+        elif reading_scene:
+            actions = agreement_reader.prepare(reading_scene, text, read, confirm=agreement_reader.confirm)
+        else:
+            actions = mechanical_read.actions
+            if answer_questions:
+                actions = observation_reading.bind_actions(actions, self.acting, source_line, quarry=species, bestiary=self.world.bestiary)
+                for step in actions:
+                    if isinstance(step, observation_reading.AttentiveStep):
+                        me = self.player_of(self.acting)
+                        step._place = me.location
+                        step._subjects = self.watch_subjects(me.hunt or {})
+                        step._trail = bool(sign)
+                        duration = step.choice.duration_source
+                        if duration and clock.sourced_wait(duration, duration, self.minutes) is None:
+                            actions = []
+                            break
+        if isinstance(read, EncounterPlan):
+            selected = initial if initial.get("selected", True) else independent
+            selected["steps_read"] = [a.model_dump(exclude_defaults=True) for a in read.actions]
+            selected["plan"] = [a.model_dump(exclude_defaults=True) for a in actions]
+        if observations:
+            investigation.bind(actions, read.evidence, observations, read.kept_input or text, self.acting, self.partner.id if self.partner else "")
+            cited = tuple(dict.fromkeys(r.source for r in read.evidence if r.source in observations and observations[r.source].terms))
+            for step in actions:
+                if step.kind == "talk" and cited:
+                    step._witness_cited_sources = cited
+        self.dropped_steps = read.dropped_words
+        if road_option and not road_option["helped"]:
+            road_reading.bind(actions, self.acting, road_option, text)
+        from engine import quarry
+        for step in actions:
+            if step.kind == "ability" and step.ability in quarry.PERKS:
+                step.item = self.quarry_read_item(step, quarry_labels)
+            if step.kind == "move" and step.destination in door_ids:
+                step.item, step.destination = step.destination, "chalk door"
         return actions
 
     def end_conversation(self) -> None:
         self.partner = None
+        self.__dict__.pop("_conversation_origin", None)
         self.convo = []
         self.stance = ""
         self.moves = []                 # (f724) the talk's; the decision is the line's
+
+    def address_person(self, npc):
+        from engine import public_identity
+        face = public_identity.visible_ref(self.player_of(self.acting), self.acting)
+        if not self.partner or self.partner.id != npc.id:
+            self.end_conversation()
+            self.partner = npc
+            self.stance = voice_rules.roll_stance(npc, self.minutes, streams.keyed("stance", npc.id, f"{npc.id}:{self.minutes}"),
+                                                  who=face)
+            if self.stance:
+                console.debug(f"{npc.name} is, this talk: {self.stance}")
+        self.last_spoken = npc.id
+        mentor.talked_elsewhere(self.player_of(self.acting))
 
     @staticmethod
     def looks_like_exploring(dest: str, text: str) -> bool:
@@ -3642,19 +5209,27 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def on_move(self, intent: ActionIntent, text: str) -> None:
         dest = intent.destination.strip()
+        if dest.casefold() in ("chalk door", "the chalk door"):
+            self.cross_chalk_door(self.acting, intent.item,
+                                  (intent.target or "").removeprefix("hire:").removeprefix("companion:"), intent.seek)
+            return
         here_names = {self.player.location, self.place.name.lower(), self.place.name.lower().replace("the ", "")}
         if dest in self.world.places and dest == self.player.location or dest.lower() in here_names:
             console.debug("move within the current place - nothing to travel")
             return
         if dest not in self.world.places:
             on_trail = self.fresh_trail() and self.toward_trail(dest, text)
-            if self.part_move(dest, text):                                             # (f394) a part of this place, or further in
-                if on_trail and not self.halted:                                       # ...where the signs led: follow them on there
-                    self._following = True
-                    intent.seek = ""
-                    self.on_search(intent, text)
-                return
-        if dest.startswith("feature:"):
+            if on_trail:
+                self._following = True
+            try:
+                if self.part_move(dest, text, before_others=True):                     # (f394) a part of this place, or further in
+                    if on_trail and not self.halted:
+                        intent.seek = ""
+                        self.on_search(intent, text)
+                    return
+            finally:
+                self.__dict__.pop("_following", None)
+        if dest.startswith("feature:"):                                   # (f812) a road's or a dungeon's only: elsewhere part_move answered it
             dest = dest.split(":")[-1].replace("_", " ")
         if dest not in self.world.places:
             person = self.local_person(dest)
@@ -3665,7 +5240,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if row:
                 self.go_to_person(row, text)
                 return
+            if self.leave_named_way(dest, text):                        # (f880) a way out of here: left by it, never a walk in town
+                return
             if not any(dest.lower() in pl.name.lower() or dest == pl.id for pl in self.world.places.values()):
+                if not features.grows_here(self.place) and self.part_move(dest, text):  # (f812) where nothing grows, a known part's name before any search
+                    return
                 if self.fresh_trail() and self.toward_trail(dest, text):                 # (f381) going where the signs led
                     self._following = True
                     intent.seek = ""
@@ -3788,6 +5367,23 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     return
                 console.note(B["around"].format(**say))
                 (route, walk), barrier, already = around, None, 0       # the walk out to a fork is not part of the way round
+        passage = None
+        from scenes import shared_road
+        enrolled = shared_road.active(self)
+        if enrolled:
+            passage = shared_road.encounter(self, route)
+            if passage and barrier:
+                segment = roads.edges(self.world, route, walk)
+                before = sum(m for _, _, m in segment[:passage.index]) + segment[passage.index][2] * passage.fraction
+                if self.barrier_minutes(segment, barrier) <= before:
+                    passage = None
+            if passage and not passage.assessment.admitted:
+                route, walk = shared_road.approach(self, route, passage)
+                barrier = None
+                if len(route) == 1:
+                    shared_road.acknowledge(self, passage)
+                    return
+                goal = goal or dest
         free = pulse.way_out(self.world, self.player.location)                 # (f390) a closure never shuts in whoever is already there
         near = self.near_end(self.here_stop()) if self.here_stop() else ""
         if near:
@@ -3827,41 +5423,206 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             walk, fatigue_factor = self.take_haste(walk)
         fatigue_factor *= self.take_swift(walk)
-        self.travel_fatigue(self.barrier_minutes(roads.edges(self.world, route, walk), barrier) if barrier else walk, fatigue_factor)
+        if not enrolled:
+            self.travel_fatigue(self.barrier_minutes(roads.edges(self.world, route, walk), barrier) if barrier else walk, fatigue_factor)
         self.leaving_stop(route, text)                      # (f427) the hazard ahead got past, and anyone in need walked past, seen
         self.end_conversation()
         self.last_spoken = None
         console.debug(f"walking {walk} minutes: {' -> '.join(route)}" + (f" (to the barrier on {barrier[1]})" if barrier else ""))
-        self.run_journey(route, walk, text, events, barrier=barrier, goal=goal)
+        self.run_journey(route, walk, text, events, barrier=barrier, goal=goal,
+                         fatigue_factor=fatigue_factor if enrolled else None, passage=passage)
 
     def on_look(self, intent: ActionIntent, text: str) -> None:
         from engine import matters
+        from engine import arrival_people, markers
+        text = getattr(intent, "_placement_sight", "") or text
+        if markers.show_inspection(self, self.acting, text, intent):
+            return
         if intent.seek and matters.try_find(self, text):          # (f317) looking for something, where a matter's find path points
             return
         self._looking = True                                                     # (f380) a look sees the whole room, an arrival or not
+        mark = ""
+        if config.deed_rules_enabled():
+            from scenes import deed_first
+            mark = deed_first.visible_mark(self)
         room = (" The player has rented a small room upstairs here; if their words take them to it, describe the "
                 "room - simple, private, theirs for the night. " if self.has_room() else "")
-        self.narrate(
-            room + "The player looks closely, focusing on what their words ask about. Answer that directly first, from what "
+        self.narrate(arrival_people.for_look(self, self.acting,
+            room + (mark + " " if mark else "") + "The player looks closely, focusing on what their words ask about. Answer that directly first, from what "
             "can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only "
-            "the people relevant to what they are looking at.", text)
+                "the people relevant to what they are looking at."), text)
+        if config.DECLARATION_READING in {"graph", "direct"}:
+            from scenes import declaration_play
+            if visible := declaration_play.visible(self):
+                console.note(visible)
         self.show_exits()
 
-    def on_talk(self, intent: ActionIntent, text: str) -> None:
-        hire = self.hire_by_id(intent.target)
-        if hire and not self.mentor_with_you():
-            self.hire_talk(hire, intent.speech or text)
+    def said_aloud(self, intent, text: str) -> str:
+        """(f825) The words said aloud in this step (markup.spoken, decided once), "" when none, kept on the step's operation for what
+        the talk writes after it (engine/operation.py wordless)."""
+        from engine import operation
+        return operation.spoke(markup.spoken(intent, text))
+
+    def forced_talk(self, intent, text: str) -> None:
+        """(f824) A talk that lays hands on someone is a deed: the act rules it and the law judges it from what the ruling did, before
+        anyone answers; the words said, if any, are answered after, only when the deed was done (a partial is done, roughly: its telling
+        lets them speak, a failure's does not) and did not halt the line, and the person is still here."""
+        from engine import act, operation
+        said = markup.spoken(intent, text)
+        here = any(n.id == intent.target for n in self.present)
+        degree = act.act(self, self.acting, intent.summary or text, text)
+        fought = self.after_force(intent, text)
+        if not said or degree not in ("strong success", "success", "partial") or fought or self.halted or not operation.stood():
             return
-        if self.mentor_wants_talk(intent, text):
-            self.mentor_talk(intent.speech or text)
+        if here and not any(n.id == intent.target for n in self.present):
+            return
+        self.on_talk(intent.model_copy(update={"force": False, "speech": said}), text, did=said)   # (f824) the frame told the words, not the deed again
+
+    def bind_arrival_listener(self, actor_id: str, intent, text: str) -> bool:
+        """(c103) Bind speech after a move before it can start another walk or hand anything in."""
+        origin = getattr(intent, "_read_at", "")
+        if origin is None:
+            return True
+        location = self.player_of(actor_id).location
+        if not origin or origin == location:
+            return False
+        from engine import addressing
+        here = self.addressees_here(actor_id)
+        if self.mentor_with(actor_id):
+            here["maren"] = self.FORMS
+        forms = dict(here)
+        people = {n.id: n for n in self.residents + self.present}
+        if intent.target not in people and self.store.npc_exists(intent.target):
+            people[intent.target] = self.store.load_npc(intent.target)
+        for npc in people.values():
+            role = npc.role.replace("_", " ")
+            forms[npc.id] = [*here.get(npc.id, ()), f"the {role}", f"the {role.split()[-1]}", npc.label(actor_id)]
+            if regard.of(npc, actor_id).name_known:
+                forms[npc.id].append(npc.name.partition(" ")[0])
+        # (c103) A request for an absent trade still names a listener, even when someone else is at the desk.
+        registered = {word for names in forms.values() for word in names}
+        role_names = {f"the {role.replace('_', ' ')}" for role in self.world.roles}
+        role_names.update(f"the {role.split('_')[-1]}" for role in self.world.roles)
+        forms[""] = sorted(role_names - registered)
+        called = {pid for a in addressing.addressed(text, forms) for pid in a.who if pid in forms}
+        if called:
+            choices = called.intersection(here) or called
+            target = next(iter(choices)) if len(choices) == 1 else ""
+        elif intent.target in here:
+            target = intent.target
+        elif len(self.present) == 1:
+            target = self.present[0].id
+        else:
+            roles = self.ROLES_OF.get(self.world.places[location].type, ())
+            hosts = [n.id for n in self.present if roles and n.role == roles[0]]
+            target = hosts[0] if len(hosts) == 1 else ""
+        intent._named = target if called or target == intent.target else ""
+        intent.target = target
+        intent._read_at = None
+        return True
+
+    def establish_talk(self, npc, face, opening):
+        """Apply the native first meeting or continuing company for the face this resident sees."""
+        if opening:                                          # (f480) seeded from this character's standing: their name, their deeds
+            regard.step(npc, face, self.opening_trust(npc), cause="first meeting", minute=self.minutes)
+            if regard.of(npc, face).met_by_remark:
+                regard.own(npc, face).met_by_remark = False
+        else:
+            self.easy_company(npc)
+        if opening and self.has("oathbound") and set(self.world.roles[npc.role].knowledge_groups) & {"guards", "temple"}:
+            regard.step(npc, face, round(self.has("oathbound")), cause="oathbound", minute=self.minutes)
+        if opening and self.has("trusted_face"):
+            regard.step(npc, face, round(self.has("trusted_face")), cause="trusted face", minute=self.minutes)
+            console.debug(f"trusted face: {npc.name} starts at trust {regard.of(npc, face).trust}")
+
+    def on_talk(self, intent: ActionIntent, text: str, did: str | None = None, answer_only: bool = False, *, shared=False) -> None:
+        """(f847) answer_only (a person standing by in a fight): they answer, and nothing changes hands: no work handed in, no key
+        item given, no secret given up (whose telling pays and moves the arc)."""
+        from llm.observation_reading import unaddressed
+        if voice := unaddressed(intent, self.acting):
+            from engine import operation
+            operation.spoke(voice.words)
+            ledger.add("happened", of=self.acting, utterance=voice.words, recipient=voice.audience,
+                       delivery=voice.delivery, speech_form=voice.form, occurrence=intent._speech_start)
+            if voice.form == "direct":
+                shown = voice_rules.V["observation_speech"][voice.audience][voice.delivery].format(words=voice.words)
+                console.narrate(shown)
+                self.remember_narration(shown)
+            else:
+                console.note(voice.source)
+            self._wrote_turn = True
+            return
+        from engine import law
+        private = getattr(intent, "_private_delivery", None)
+        part = getattr(intent, "_compound", None)
+        from scenes import custody_address, custody_return
+        restricted = bool(private or part and set(part.audience) != set(custody_address.visible_people(self, self.acting)))
+        if private:
+            from scenes import investigation
+            if not investigation.private_here(self, self.acting, private):
+                from engine import operation
+                operation.not_done("the addressed listener is no longer available")
+                return
+            if private.audience:
+                from dataclasses import replace
+                for listener, recipient in ((private.listener, private.recipient), *private.audience):
+                    addressed = intent.model_copy(update={"target": listener})
+                    addressed._private_delivery = replace(private, listener=listener, recipient=recipient, audience=())
+                    self.on_talk(addressed, private.source, did=did, shared=True)
+                self.__dict__.pop("_conversation_origin", None)  # (c162) The shared audience is no single person's antecedent.
+                return
+            intent.target, intent.speech, text = private.listener, private.speech, private.source
+        answer_only = answer_only or bool(private or part) or getattr(intent, "_market_question", False)
+        if intent.target.startswith("fallen:"):
+            from engine import mercy
+            if intent.target[7:] in mercy.here(self, self.acting):
+                self.refuse("They are unconscious and cannot answer.")
+            else:
+                self.refuse("There is no unconscious creature here by that name.")
+            return
+        arrived = False if part or private else self.bind_arrival_listener(self.acting, intent, text)
+        if intent.kind == "talk" and getattr(intent, "force", False) and law.assault_needs_effect() and (
+                not arrived or any(n.id == intent._named for n in self.present)):
+            self.forced_talk(intent, text)                 # (f824) the deed ruled first; no conversation for a line that said nothing
+            return
+        if part:
+            from engine import operation
+            said = operation.spoke(intent.speech)
+        else:
+            said = self.said_aloud(intent, text)
+        words = said or text                               # (f824) what they are asked to answer: the line when nothing was said
+        custody_page = custody_return.CustodyPage.for_intent(intent, words, scene=self) if part else None
+        if not part and not private and (not arrived or intent.target == "maren") and self.mentor_wants_talk(intent, text):
+            self.mentor_talk(words)
+            return
+        hire = self.hire_by_id(intent.target)
+        if hire:                                           # (f840) the hire the reader names, with her beside the player too
+            if part and part.command == "tend":
+                custody_page = self.tend_for_reply(hire, words)
+            if part or private:
+                self.hire_talk(hire, words, audience=part.audience if part else (private.listener,),
+                               recipients=part.recipients if part else (private.listener,), page_review=custody_page)
+            else:
+                self.hire_talk(hire, words)
+            if part and len(part.audience) > 1 and not getattr(intent, "_compound_heard_without_reply", False):
+                from scenes import compound_turn
+                compound_turn.heard(self, part, intent.target, words)
             return
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
+        if part and not any(n.id == target_id and not n.gone for n in self.present):
+            from engine import operation
+            operation.not_done("the addressed listener is no longer present")
+            return
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
             console.debug(f"'{target_id}' isn't a person - choosing someone present")
             target_id = ""
-        target_id = target_id or (self.partner.id if self.partner else "") or (self.last_spoken or "")
-        if not target_id and self.present and not any(n.id == self.last_spoken for n in self.present):
-            target_id = self.present[0].id
+        elif target_id and not any(n.id == target_id for n in self.present) and authored.in_no_place(self.store.load_npc(target_id)):
+            console.debug(f"'{target_id}' is in no place - choosing someone present")
+            target_id = ""                                 # (f857) a person in no place: as an unknown id
+        if not arrived:
+            target_id = target_id or (self.partner.id if self.partner else "") or (self.last_spoken or "")
+            if not target_id and self.present and not any(n.id == self.last_spoken for n in self.present):
+                target_id = self.present[0].id
         npc = next((n for n in self.present if n.id == target_id), None)
         resident = next((n for n in self.residents if n.id == target_id), None)
         if not npc and resident:
@@ -3875,12 +5636,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         if not npc and self.store.npc_exists(target_id):
             away = self.store.load_npc(target_id)
-            from engine import mapview
-            same_town = (away.location in self.world.places and away.location != self.player.location
-                         and mapview.top_of(self.world, away.location) == mapview.top_of(self.world, self.player.location)
-                         and not self.world.places[away.location].danger and away.away_until <= self.minutes)
-            if not same_town:
+            if arrived or not self.in_this_town(away):
                 console.note(f"{away.label(self.acting)} isn't here. You last saw them at {self.where_name(away.location)}.")
+                from engine import operation
+                operation.not_done("the one spoken to is not here")      # (f824) the talk did not happen
+                self.failed(self.acting, intent, after={"target": away.id}, why="not here")   # (f839) never made to appear later
                 return
             self.travel_route(away.location, text)                 # (f342) someone of this town: walk to where they work
             if self.halted:
@@ -3898,46 +5658,35 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.ask_back("talk_whom", text, f"said to no one in particular; here: {here}")          # (f321) the world asks who they mean
             self.halted = True
             return
-        if not self.partner or self.partner.id != npc.id:
-            self.end_conversation()
-            self.partner = npc
-            self.stance = voice_rules.roll_stance(npc, self.minutes, streams.keyed("stance", npc.id, f"{npc.id}:{self.minutes}"),
-                                                  who=self.acting)        # (f347) how they are for this conversation; (f486) its own die
-            if self.stance:
-                console.debug(f"{npc.name} is, this talk: {self.stance}")
-        self.last_spoken = npc.id
-        self.player.mentor["last_voice"] = False
+        from engine import obligations, public_identity
+        acting_state = self.player_of(self.acting)
+        face = public_identity.visible_ref(acting_state, self.acting)
+        self.address_person(npc)
         promote(npc, self.store, self.world, self.catalog)
 
-        speech = intent.speech or text
+        speech = words
         label_before = npc.label(self.acting)
-        first_time = not regard.of(npc, self.acting).met         # (f480) the first meeting is this character's
-        if not self.convo:                                       # (f481) a new conversation: a request left without a yes in the last is let go
-            from engine import obligations
-            asked = obligations.current(self.store, "request", npc.id, self.acting)
+        first_time = not regard.of(npc, face).met
+        opening = first_time or regard.of(npc, face).met_by_remark
+        continuing = self.convo or getattr(self, "_conversation_origin", ()) == (self.acting, self.player_of(self.acting).location, npc.id)
+        if not continuing:                                       # (f481) a new conversation: a request left without a yes in the last is let go
+            asked = obligations.presented(self.store, "request", npc, self.acting, face)
             if asked is not None and asked.since < self.minutes:       # (the owner, 2026-11-03) a situation's request as any other:
                 obligations.close(self.store, asked, "released", "no_answer", self.minutes, npc=npc)   # and not asked again (ask)
                 if (asked.data.get("terms") or {}).get("part"):
                     from engine import situation_parts
                     situation_parts.decline(self.store, asked.data["terms"]["part"], self.acting)
         from engine import recognition
-        back = "" if first_time or self.convo else recognition.line(npc, self.minutes, self.acting)       # (f382) they know the player again
+        back = "" if first_time or continuing else recognition.line(public_identity.conversation_view(npc, acting_state, self.acting),
+                                                                     self.minutes, self.acting)
         self._back = npc.id if back else None
-        if first_time:                                       # (f480) seeded from this character's standing: their name, their deeds
-            rep = self.player.reputation.get(pulse.town_of(self.world, npc.location), 0)
-            regard.step(npc, self.acting, round(rep * pulse.P["reputation"]["trust_per_point"]) + self.first_meeting_trust(npc)
-                        + self.heat_trust() + self.standing_trust(npc), cause="first meeting", minute=self.minutes)
-        else:
-            self.easy_company(npc)
-        if first_time and self.has("oathbound") and set(self.world.roles[npc.role].knowledge_groups) & {"guards", "temple"}:
-            regard.step(npc, self.acting, round(self.has("oathbound")), cause="oathbound", minute=self.minutes)
-        if first_time and self.has("trusted_face"):
-            regard.step(npc, self.acting, round(self.has("trusted_face")), cause="trusted face", minute=self.minutes)
-            console.debug(f"trusted face: {npc.name} starts at trust {regard.of(npc, self.acting).trust}")
+        self.establish_talk(npc, face, opening)
         check_note = getattr(self, "pending_check", "")
         self.pending_check = ""
-        pre = self.__dict__.pop("_handed_in", None)                           # (f485) handed in by the prepare, its own operation
-        if pre is not None and pre[0] == npc.id:
+        pre = self.__dict__.pop("_handed_in", None)
+        if answer_only or config.deed_rules_enabled():
+            handed = []
+        elif pre is not None and pre[0] == npc.id:
             handed = pre[1]
         else:
             was, self.buffering = self.buffering, True                          # (f384) two jobs handed in are told in one passage
@@ -3946,7 +5695,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if handed:
             check_note = (check_note + " [THE GAME HAS DECIDED: the stranger has handed in " + "; ".join(handed)
                           + ". It is done, recorded and paid; you may say so in your own way, without the figures.]").strip()
-        untaken = self.handin_untaken(intent, npc.id)                       # (f694) work handed in that this listener does not take
+        untaken = [] if answer_only or config.deed_rules_enabled() else self.handin_untaken(intent, npc.id)
         from engine import told
         for who, here in dict.fromkeys((w, h) for _, w, h in untaken):
             titles = " and ".join(f'"{t}"' for t, w, h in untaken if (w, h) == (who, here))
@@ -3957,100 +5706,173 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         matters.bind_for(self.store, self.world, npc)                    # (f317) a clue written for their role settles on them
         from engine import situation_parts
         situation_parts.ask(self, npc)                                   # (f545) what they need of their situation, asked of this character
-        core, bears = self.npc_context_parts(npc)
-        places = self.local_knowledge(npc)
-        asks = (matters.talk_lines(self, npc)
-                + court.keeper_lines(self, npc, speech) + court.gated_lines(self, npc)   # (f320) the door, and what is behind it
-                + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
-        ctx = core + places + asks
+        asks = self.talk_asks(npc, said)                                 # (f850) here, not in the request: asked in words, the door may open
+        if destination := getattr(intent, "_route_question", ""):
+            from scenes import local_journey
+            if route := local_journey.answer_brief(self, self.acting, npc, destination):
+                asks.append(route)
+        if custody_page:
+            asks.append(custody_page.brief)
+        if getattr(intent, "_return_mentioned", False):
+            asks.append("The speaker merely mentioned returning something. Nothing changes hands. Respond to the rest "
+                        "of their words in character.")
+        rulings = []
+        turn_account = None
+        keeper_reply = None
+        journal_only = False
+        conversation = self.convo
+        from scenes import witness_confidence
+        if (private or not answer_only) and getattr(intent, "_presented_observation", None):
+            from scenes import investigation
+            if account := investigation.address(self, self.acting, npc, intent, said, outcomes=rulings):
+                asks.append(account)
+        if private or not answer_only:
+            witness_confidence.unchanged(self, self.acting, npc, rulings)
+            standing = [row for row in rulings if row["outcome"] == "unchanged"]
+            if standing:
+                asks.append(witness_confidence.standing_brief(standing))
+                claimed = (getattr(intent, "_agreement", None) or getattr(intent, "_work_bargain", None)
+                           or getattr(intent, "_market_question", False) or len(standing) != len(rulings))
+                source = None if claimed else witness_confidence.keeper_account(
+                    self, self.acting, npc, said, standing, private=private, shared=shared)
+                if source:
+                    turn_account, keeper_reply, last_lines, journal_only = source
+                    conversation = [*conversation, *last_lines]
+                    asks.append("Source for your answer to this character: " + json.dumps(turn_account, ensure_ascii=False))
+        other_records = witness_confidence.other_records(self, self.acting, npc, getattr(intent, "_witness_cited_sources", ()))
+        if other_records:
+            asks.append("Speak from what you personally know or heard. Refer questions about another person's permission "
+                        "to that person. You can offer your own suggestions or opinions.")
+        from engine import arrival_people
+        if focus := arrival_people.question_focus(self, npc, text, said):
+            asks.append(focus)                                           # (c150) what the question points at, apart from the words said
         note_due = self.note_due(npc)
         note = []
         if note_due:
-            old_note = regard.of(npc, self.acting).journal_note
+            # (c122) The player's notebook can mention private dealings the other face had with this speaker.
+            old_note = regard.of(npc, self.acting).journal_note if not acting_state.public_persona or public_identity.linked(npc, self.acting) else ""
             note = [("JOURNAL NOTE DUE: write journal_note now: one plain sentence, under 28 words, that the STRANGER writes in THEIR journal "
                           "about YOU: your role, where you are found, and what they have learned of you, with you in the third person by name "
                           '("Fenella Reeve, the guild clerk in Parth; fussy about her ledgers and anxious about mistakes"). Never your own '
                           'thought about the stranger, never in your voice, never "I" or "my".'      # (f486) the rule where it is used
                           + (f" The old note was: {old_note} - bring it up to date with what has happened since." if old_note else ""))]
-            ctx = ctx + note
-        secret_lines, pending_secret = self.secret_lines(npc, speech)
-        ctx = ([back] if back else []) + ctx + secret_lines
-        bearing = ([back] if back else []) + bears + asks + secret_lines   # (f725) the lines that bear on what they do: the reading's
-        knows = ([back] if back else []) + core + places + asks + secret_lines   # (f726) the speaker's, the decision made: the note is the reading's
-        if decided := ledger.decided():                                  # (f416) what the turn has settled so far: never answered against
-            ctx = ctx + ["WHAT THE GAME HAS DECIDED THIS TURN (true; say nothing against it): " + " ".join(decided)]
-            bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
+        secret_lines, pending_secret = ([], None) if answer_only else self.secret_lines(npc, said)      # (f825) a deal is struck in words
         if npc.id in self.player.prisoners:
             self.player.prisoners[npc.id]["asked"] = self.player.prisoners[npc.id].get("asked", 0) + 1
-        from engine import voices
-        town = pulse.town_of(self.world, self.player.location)
-        from engine import truth
-        view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked
-        from engine import brief                                        # (f486) the town's list and the board in full only when the line is
-        town_lines = view.lines("town")                                 # about them, or the role's work is them; the checks read the list always
-        view.drop |= {f for f in ("town", "board") if not brief.asked(f, speech, npc.role)}
+        talk = self.talk_request(npc, self.acting, speech, convo=conversation, stance=getattr(self, "stance", ""), asks=asks, back=back,
+                                 note=note, secret=secret_lines, pending_secret=pending_secret, check_note=check_note, said=said,
+                                 noted=note_due)                  # (f850) the request, drawn out: a remark is asked from the same
+        view, decision = talk.view, talk.decision
         console.debug(f"truth view for {npc.name}: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
         from engine import reply as reply_rules
-        decision = None
-        if reply_rules.on():                                            # (f724) what the engine settles before they are asked to speak
-            opened = bool((pending_secret or {}).get("open"))
-            decision = reply_rules.Decision(npc.id, self.acting, stance=voice_rules.stance_kind(getattr(self, "stance", "") or ""),
-                                            last=tuple(self.moves), forced=reply_rules.must_say([check_note, *ctx]), around=reply_rules.pieces(view, speech),
-                                            candidates=reply_rules.secret(pending_secret, self.secret_text(pending_secret["secret"]) if opened else ""),
-                                            given=tuple(bearing), note=note[0] if note else "")
-            view.hide |= {str(f.id) for part in decision.around for f in part       # (f726) a piece of the town's is told only as decided;
-                          if reply_rules.kind_of(f) != "board"}                     # a posting hangs where anyone reads it
         drawn = lambda d: self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",      # (f726) drawn once decided:
                                                                     [c.text for c in d.candidates if c.kind == "news" and c.id in d.shares]))   # the sound of news only when it is told
-        reply, revealed = converse(npc, self.store, self.world, self.catalog, self.convo,
-                                   f"{speech} {check_note}".strip(), ctx if decision is None else knows, truth_text=view.text(), known=view.scene.known_words(),
-                                   stance=getattr(self, "stance", ""), rng=streams.keyed("voice", npc.id, f"{npc.id}", len(self.convo)),   # (f486)
-                                   worn=self.worn_words("speech"), pronoun=brief.pronoun(self, self.acting), given_also=town_lines,
-                                   house=voices.house_phrases(self, town, npc.id),          # (f350) what everyone else here has been saying
-                                   wares=self.wares_said(npc), who=self.acting,             # (f418) at the prices the game charges; (f480) to whom
-                                   exemplars=drawn if decision is not None else
-                                   self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",
-                                                                             view.lines("news") if "news" in view.facets() else [])),
-                                   decision=decision, story=self.story_object, fair=fair_offer)
+        a = dict(talk.args)
+        page_review = custody_page
+        if custody_page:
+            a["page_review"] = custody_page
+        if rulings or other_records:
+            from scenes.witness_publication import WitnessPage
+            character = self.player_of(self.acting).character
+            before_items = {key.name.lower() for key in character.key_items}
+
+            def delivery(gift, intent):
+                item = reply_rules.gift(gift, intent, self.story_object)
+                return self.offered_key_item(self.acting, item, npc) if item and not answer_only and not keeper_reply else None
+
+            page_review = WitnessPage(rulings, delivery, lambda proposed: self.speech_gesture(proposed, npc),
+                                      heard=said, other_records=other_records, turn_account=turn_account)
+            a["page_review"] = page_review
+        seller_publication = None
+        if inv.RULES.get("verify_purchase_authority") and not (restricted or keeper_reply or page_review):
+            from scenes import typed_market
+            seller_publication = typed_market.SellerPublication(self, npc, said)
+            a["seller_publication"] = seller_publication
+        from scenes.witness_publication import KeeperDraftsRejected
+        try:
+            if journal_only:
+                raise KeeperDraftsRejected("The question refers to the named entry, but its source selection is uncertain.")
+            reply, revealed = converse(npc, self.store, self.world, self.catalog, a.pop("convo"), a.pop("player_text"), a.pop("extra"), **a,
+                                       exemplars=drawn if decision is not None else self.exemplars("speech", talk.pool))
+        except custody_return.ScopedReplyRejected:
+            custody_return.unvoiced(self, intent, custody_page)
+            return
+        except KeeperDraftsRejected:
+            from engine import operation
+            op = operation.current()
+            entry = self.store.load_entity(keeper_reply["record"]).data["readings"][self.acting]
+            op.keeper_journal = self.journal_clue(entry["name"], entry["place"], features.account_line(entry))
+            # (c164) Roll back the unsaid reply before showing the reader's own existing journal line.
+            op.given_back = True
+            raise _Void()
+        if intent.kind == "talk" and reply.gives and not private and not answer_only:
+            from engine import operation
+            from scenes import custody_return
+            op = operation.current()
+            if op and (held := custody_return.prepare(self, intent, text, proposed=True)):
+                # (c169) Retract the draft and its remembered claims before settling a request about a real possession.
+                op.custody_instead, op.given_back = held, True
+                raise _Void()
         if decision is not None:
             self.decision = decision
             self.moves = (self.moves + [decision.move])[-int(reply_rules.R["moves"]["running"]):]
             console.debug(f"{npc.name} decided: {decision.line()}")
-        voices.heard(self, town, npc.id, reply.speech)
-        from engine import presence                                            # (f485) what was said aloud reaches those standing by
-        claimed = (getattr(reply, "learned_player_name", "") or "").strip()
-        if claimed and claimed.lower() in speech.lower():
-            presence.overheard_name(self, npc, self.acting, claimed)
-        told = [f for f in (self.world.lore.get(r) for r in revealed if not str(r).startswith("clue:")) if f is not None]
-        if told:
-            presence.overheard_facts(self, npc, told)
+        from engine import voices
+        if not restricted and not keeper_reply:
+            voices.heard(self, talk.town, npc.id, reply.speech)
+            from engine import presence                                            # (f485) what was said aloud reaches those standing by
+            claimed = (getattr(reply, "learned_player_name", "") or "").strip()
+            if claimed and claimed.lower() in said.lower():                       # (f825) a name given in the words said, never in a deed
+                presence.overheard_name(self, npc, face, claimed)
+            told = [f for f in (self.world.lore.get(r) for r in revealed if not str(r).startswith("clue:")) if f is not None]
+            if told:
+                presence.overheard_facts(self, npc, told)
         if reply.intent == "leave" and not has_parting(reply.speech):
             reply.intent = "small_talk"            # nobody walks off without a word: no goodbye or dismissal in the speech, no leaving
-        self.convo += [("Stranger", speech), (npc.name, reply.speech)]
+        if not keeper_reply:
+            self.convo += [("Stranger", speech), (npc.name, reply.speech)]
+        if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE or config.SPOKEN_DESTINATIONS or config.SCOPED_JOURNEYS:
+            self._conversation_origin = (self.acting, self.player_of(self.acting).location, npc.id)
         if note_due and reply.journal_note.strip():
             seen = regard.own(npc, self.acting)
             seen.journal_note = " ".join(reply.journal_note.split())[:240]
             seen.note_trust, seen.note_mem = seen.trust, npc.memory_total + sum(1 for m in npc.memories if m.id is None)
-        self.orenna_named(speech)
+        self.orenna_named(said)                                              # (f825) her name said aloud
         self.hear_names(reply.speech)
-        if reply.offers_work and reply.offers_work.task.strip():
-            self.record_work_offer(reply.offers_work, npc)
-        elif reply.offers_quest and reply.offers_quest.what.strip() and not self.request_of(npc):
-            self.record_quest_offer(reply.offers_quest, npc)
-        elif not offer_open(self.store, npc, self.acting) and not (reply.offers_quest and reply.offers_quest.what.strip()) and self.promises_pay(reply.speech):
-            if (offer := self.inferred_offer(npc, reply.speech)) is not None:       # pay was promised in words: make it a real, payable offer
-                self.record_work_offer(offer, npc)
-        if reply_rules.gift(reply.gives, reply.intent, self.story_object) is not None:           # (f725) the one rule of what may be given
+        if not part and not keeper_reply and not getattr(intent, "_agreement", None):
+            if reply.offers_work and (offer := self.spoken_offer(reply.offers_work, reply.speech, said)):
+                self.record_work_offer(offer, npc, reply.speech)
+            elif reply.offers_quest and reply.offers_quest.what.strip() and not self.request_of(npc):
+                self.record_quest_offer(reply.offers_quest, npc)
+            elif not obligations.presented(self.store, "work", npc, self.acting, face) and not (
+                    reply.offers_quest and reply.offers_quest.what.strip()) and self.promises_pay(reply.speech):
+                offer = self.inferred_offer(npc, reply.speech)
+                if offer and (agreed := self.spoken_offer(offer, reply.speech, said)):
+                    self.record_work_offer(agreed, npc, reply.speech)
+        if not answer_only and reply_rules.gift(reply.gives, reply.intent, self.story_object) is not None:   # (f725) the one rule of what may be given
             self.receive_key_item(reply.gives, npc)
         elif reply.gives:
             console.debug(f"ignored gift '{reply.gives.name}' - not a story object, or offered for sale")
         speaker = npc.label(self.acting) if reply.told_own_name else label_before
         self.flush(text)
-        if actor.prefs().dialogue:
-            self.narrate_dialogue(npc, label_before, speaker, text, reply, first_time,
-                                  reasons=self.frame_reasons(npc, reply, revealed, check_note))     # (f347) the engine decides if there is a frame
+        if actor.prefs().dialogue and not restricted and not (seller_publication and seller_publication.decision):
+            checked = {}
+            if page_review:
+                delivered = (next((key.name for key in character.key_items if key.name.lower() not in before_items), None)
+                             if page_review is not custody_page else None)
+                checked = {"page_review": page_review, "new_item": delivered, "keeper_reply": keeper_reply}
+            self.narrate_dialogue(npc, label_before, speaker, text if did is None else did, reply, first_time,   # (f824) a deed's words alone
+                                  reasons=self.frame_reasons(npc, reply, revealed, check_note), **checked)     # (f347) the engine decides if there is a frame
         else:
-            self.show_speech(speaker, reply, npc)
+            self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
+
+        if not seller_publication and reply.speech and ((part and part.mode == "speech") or
+                             (inv.RULES.get("verify_purchase_authority") and not restricted and not keeper_reply)):
+            from scenes import typed_market
+            typed_market.remember_spoken_price(self, npc, said, reply.speech)
+        if part and len(part.audience) > 1:
+            from scenes import compound_turn
+            compound_turn.heard(self, part, npc.id, said, reply.speech)
 
         if reply.intent == "lie" and self.has("lie_sense") is not None:
             gift = next((i for i in self.player.character.equipment.values() if "lie_sense" in (i.trait or {}).get("world", {})), None)
@@ -4064,7 +5886,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.ledger(f"Noted: {clue}")
         matters.spoke(self, npc)
         from engine import situation_parts
-        situation_parts.heard(self, npc, speech)                         # (f545) a clue told them, or their trust earned, may meet their terms
+        situation_parts.heard(self, npc, said)                           # (f545) a clue told them, or their trust earned, may meet their terms; (f825) told in words
         self.secret_after(npc, pending_secret)
         if reply.intent == "leave" and reply.speech.rstrip().rstrip('"\'').endswith("?"):
             reply.intent = "small_talk"            # someone who has just asked a question has not walked away
@@ -4076,6 +5898,171 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.store.save_npc(npc)
             self.end_conversation()
             self.refresh_present()
+
+    def talk_asks(self, npc, said: str) -> list[str]:
+        """(f850) What they want of the character and have asked, for their request: a summons they sent, the door they keep (asked
+        in words, the game's answer is given here and the door opens), the audience, the job they put on the board."""
+        from engine import court, matters, stakes
+        return (matters.talk_lines(self, npc)
+                + court.keeper_lines(self, npc, said) + court.gated_lines(self, npc)    # (f320) the door, and what is behind it; (f825) asked in words
+                + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
+
+    def talk_request(self, npc, who: str, speech: str, *, convo, stance, asks=(), back: str = "", note=(), secret=(), pending_secret=None,
+                     check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True, remark: bool = False):
+        """(f850) What a townsperson is asked to speak from, for the character `who`, drawn out of on_talk so a reply and a remark are
+        asked from one: what they know and how they stand (with `asks`, `back`, the `note` due and the `secret` lines the caller
+        made), what the turn has decided, the truth's view as `speech` asks it, how they talk. It only reads: it writes, shows and
+        draws nothing. Returns args (npc/life.py converse and remark take them, with this call's exemplars), the view, the engine's
+        decision when it decides first (`decide`), and the pool the exemplars are drawn from. (f861) remark: `speech` is what has just
+        happened, no line to answer."""
+        import types
+        from engine import brief, public_identity, truth, voices
+        from engine import reply as reply_rules
+        core, bears = self.npc_context_parts(npc, who, answering=None if remark else speech)
+        if config.SELLER_PRODUCT_FACTS and not remark and npc.location == self.player_of(who).location:
+            from scenes import seller_product
+            core = [*core, *seller_product.catalog_descriptions(self.wares_of(npc))]
+        if config.LODGING_AGREEMENTS and not remark:
+            booking = self.booking_evidence(npc, who)
+            if booking:
+                core, bears = [*core, booking], [*bears, booking]
+        standing = self.combat.standing_by(npc.id, who).lines if self.combat else []   # (f863) the fight they stand by, as it is for `who`
+        core, bears = core + standing, bears + standing
+        state = public_identity.state_for(self, who)
+        observed = public_identity.conversation_view(npc, state, who)
+        if state is not None and state.public_persona and public_identity.linked(npc, who):
+            names = public_identity.known_names(self, npc, who, public_identity.alias_ref(who))
+            core.append("You saw this person change disguise. You recognize them with or without it."
+                        + (f" You know them in disguise as {names[0]}." if names else ""))
+        places = self.local_knowledge(npc)
+        front = [back] if back else []
+        ctx = front + core + places + list(asks) + list(note) + list(secret)
+        bearing = front + bears + list(asks) + list(secret)               # (f725) the lines that bear on what they do: the reading's
+        knows = front + core + places + list(asks) + list(secret)         # (f726) the speaker's, the decision made: the note is the reading's
+        if decided := ledger.decided(f"npc:{npc.id}"):                   # (c157) A private inspection supplies no facts to a bystander.
+            ctx = ctx + ["WHAT THE GAME HAS DECIDED THIS TURN (true; say nothing against it): " + " ".join(decided)]
+            bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
+        town = pulse.town_of(self.world, self.player.location)
+        view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked
+        town_lines = view.lines("town")                                 # (f486) the town's list and the board in full only when the line is
+        view.drop |= {f for f in ("town", "board") if not brief.asked(f, speech, npc.role)}     # about them; the checks read the list always
+        decision = None
+        if decide and reply_rules.on():                                 # (f724) what the engine settles before they are asked to speak
+            opened = bool((pending_secret or {}).get("open"))
+            decision = reply_rules.Decision(npc.id, who, stance=voice_rules.stance_kind(stance or ""),
+                                            last=tuple(self.moves), forced=reply_rules.must_say([check_note, *ctx]), around=reply_rules.pieces(view, speech),
+                                            candidates=reply_rules.secret(pending_secret, self.secret_text(pending_secret["secret"]) if opened else ""),
+                                            given=tuple(bearing), note=note[0] if note else "")
+            view.hide |= {str(f.id) for part in decision.around for f in part       # (f726) a piece of the town's is told only as decided;
+                          if reply_rules.kind_of(f) != "board"}                     # a posting hangs where anyone reads it
+        args = dict(convo=convo, player_text=f"{speech} {check_note}".strip(), extra=ctx if decision is None else knows, truth_text=view.text(),
+                    known=view.scene.known_words(npc, who), stance=stance, rng=streams.keyed("voice", npc.id, f"{npc.id}", len(convo)),
+                    worn=self.worn_words("speech"), pronoun=brief.pronoun(self, who), given_also=town_lines,
+                    house=voices.house_phrases(self, town, npc.id),          # (f350) what everyone else here has been saying
+                    wares=self.wares_said(npc), who=who,                     # (f418) at the prices the game charges; (f480) to whom
+                    decision=decision, story=self.story_object, fair=fair_offer, noted=noted,   # (f808)
+                    said=said)                                               # (f825) what a claim is read from
+        if state is not None and state.public_persona:
+            args.update(perceived=observed, face=public_identity.visible_ref(state, who))
+        pool = (self.speech_pool(npc, stance or "", view.lines("news") if "news" in view.facets() else [], who)
+                if decision is None else None)                       # (f726) decided first, the pool waits for what is told
+        return types.SimpleNamespace(args=args, view=view, decision=decision, pool=pool, town=town)
+
+    def remark_due(self, speaker: str, fact: str, *, of: str, gives_name: bool = False, fallback: str = "", also=()) -> None:
+        """(f850) A person present is to say something about what has just happened, last in the turn (say_remarks): `speaker` their
+        id, `fact` one or two plain sentences to them of what happened, `of` the id of the character it is said to, `gives_name` the
+        engine's decision that they give their name, `fallback` the caller's written words for a call dropped or failed, `also`
+        (f859) the ids of the others present it is said to as well: asked once, for `of`, and marked for each. The turn's own
+        (engine/actor.py `remarks`): an operation that notes one and does not stand takes it back."""
+        if not of:
+            raise ValueError("a remark is said to a character: name them by id")
+        mine = {c.id for c in self.characters()}
+        if any(a not in mine for a in also):
+            raise ValueError(f"a remark is said to the scene's characters: {[a for a in also if a not in mine]} are none of them")   # (f859)
+        self.remarks = list(self.remarks) + [{"speaker": speaker, "fact": str(fact), "of": of, "gives_name": bool(gives_name),
+                                              "fallback": str(fallback or ""), **({"also": [a for a in also if a and a != of]} if also else {})}]
+
+    def bring_over(self, npc_id: str, who: str, *, brief: str, fact: str, say: str, gives_name: bool = False, fallback: str = "",
+                   also=()) -> None:
+        """(f859) A person comes over to the character `who` at the end of a turn, inside its operation: their record placed where that
+        character stands and the people here read again, a row of the turn's record (`say`, its {label} as that character knows them,
+        told plainly if the passage is lost), one passage from `brief`, and one remark from `fact` (remark_due, with `gives_name`,
+        `fallback` and the `also` it is said to as well). Who may be approached, and when, is the caller's."""
+        npc = self.store.load_npc(npc_id)
+        at = self.player_of(who).location
+        if npc.location != at:
+            pulse.move_npc(self.store, npc, at)
+        self.reread_here()
+        label = npc.label(who)
+        ledger.add("arrived", facts={"who": label}, say=say.format(label=cap_first(label)), of=who)
+        self.narrate(brief)
+        self.remark_due(npc_id, fact, of=who, gives_name=gives_name, fallback=fallback, also=also)
+
+    def say_remarks(self, text: str) -> None:
+        """(f850) The remarks due, last in the input, in the order noted and no more than reply.yaml remark.per_turn (the rest are not
+        said, nor kept for a later turn): each an operation of its own, its call asked outside the transaction."""
+        from engine import reply as reply_rules
+        due, self.remarks = list(self.remarks), []
+        for r in due[:int(reply_rules.R["remark"]["per_turn"])]:
+            self.asked_operation("remark", text, lambda op, r=r: self.remark(r, op), world=True)
+            self.run_passages()
+
+    def remark(self, r: dict, op) -> None:
+        """(f850) One remark, inside its operation: the speaker, if still here, asked from the request their reply would be asked from,
+        with what happened where the line would stand (npc/life.py remark). The words shown, the model's or the fallback's, are kept as
+        a reply's are: who spoke last and the conversation they begin, their said and heard, their meeting of `of` (and the name, when
+        given and said), their memory of saying it. No trust moves. Dropped or failed with no fallback: `op` is void and gives back what it wrote (the
+        profile among it), counted as no failure: the budget's row names a call it dropped."""
+        import types
+        from engine import memory, partings, public_identity, recognition
+        from engine import reply as reply_rules
+        from llm.contracts import says_name
+        npc = next((n for n in self.present if n.id == r["speaker"]), None)
+        if npc is None:
+            return
+        of = r["of"]
+        promote(npc, self.store, self.world, self.catalog)
+        begun = not self.partner or self.partner.id != npc.id         # (f850) the request is built before anything is written (asked.py Drift)
+        stance = (voice_rules.roll_stance(npc, self.minutes, streams.keyed("stance", npc.id, f"{npc.id}:{self.minutes}"), who=of)
+                  if begun else getattr(self, "stance", ""))
+        convo = [] if begun else list(self.convo)
+        state = public_identity.state_for(self, of)
+        face = public_identity.visible_ref(state, of)
+        seen = regard.of(npc, face)
+        back = "" if not seen.met or convo else recognition.line(public_identity.conversation_view(npc, state, of), self.minutes, of)
+        talk = self.talk_request(npc, of, r["fact"], convo=convo, stance=stance, asks=self.talk_asks(npc, ""), back=back, said="", decide=False, remark=True)
+        try:
+            got = life.remark(npc, self.store, self.world, self.catalog, gives_name=r["gives_name"],
+                              **dict(talk.args, exemplars=self.exemplars("speech", talk.pool)))
+            words, gesture = got.speech, got.gesture
+        except LLMError:
+            if not r["fallback"]:
+                op.void = op.given_back = True                         # (f850) nothing said: nothing kept, and no failure (an optional call)
+                return
+            words, gesture = r["fallback"], ""
+        shown = console.as_shown("npc_says", words)
+        if begun:
+            self.end_conversation()
+            self.partner, self.stance = npc, stance
+        self.last_spoken = npc.id
+        self.convo = list(self.convo) + [(npc.name, shown)]
+        partings.remember(npc, r["fact"], shown)
+        from engine import voices
+        voices.heard(self, talk.town, npc.id, shown)                  # (f850) said aloud here: the town's way of talking hears it, as a reply's
+        for to in [of, *r.get("also", ())]:                           # (f859) one remark for the scene, marked for each it was said to
+            presented = public_identity.visible_ref(public_identity.state_for(self, to), to)
+            first = not regard.of(npc, presented).met
+            mine = regard.meet(npc, presented, self.minutes)
+            if first:
+                mine.met_by_remark = True                              # (f850) until their first reply to this character opens their trust
+            if r["gives_name"] and says_name(shown, npc.name):
+                regard.own(npc, to).name_known = True
+        most = int(reply_rules.R["remark"]["memory_chars"])
+        kept = shown if len(shown) <= most else shown[:most].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+        memory.keep(npc, f'I said to {{them}}: "{kept}"', day=clock.day(self.minutes), turn=self.store.meta.turn, subject=face, minute=self.minutes)
+        self.store.save_npc(npc)
+        self.__dict__.setdefault("_framed_here", set()).add(npc.id)   # (f850) their first words here this visit are said
+        self.show_speech(npc.label(self.acting), types.SimpleNamespace(speech=words, gesture=gesture), npc)
 
     def unnamed(self, text: str, *extra) -> str:
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""
@@ -4139,12 +6126,19 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             out.append(mentor.NAME)
         return out
 
-    def show_speech(self, speaker: str, reply, npc, stood_in: bool = False) -> None:
+    def speech_gesture(self, reply, npc):
+        from engine import quirks
+        from llm.contracts import NO_WORDS
+        gesture = self.unnamed(getattr(reply, "gesture", "") or "", npc)
+        if NO_WORDS.fullmatch(reply.speech or ""):
+            return gesture.strip()
+        return voice_rules.short_gesture(quirks.bare_gesture(gesture, npc.name))
+
+    def show_speech(self, speaker: str, reply, npc, stood_in: bool = False, *, keeper_reply=None) -> None:
         """(f347) The words alone, with the person's own gesture when it is short enough to read as one (voice_rules.short_gesture).
         (f485) `stood_in`: the narrator's frame was dropped or failed: with no gesture of their own, one from data (voice.yaml
         frame_stand_in), drawn for this speaker; never the same machinery line twice running."""
-        from engine import quirks
-        gesture = voice_rules.short_gesture(quirks.bare_gesture(self.unnamed(getattr(reply, "gesture", "") or "", npc), npc.name))   # no 'Rossy gives...': the label is printed
+        gesture = self.speech_gesture(reply, npc)   # no 'Rossy gives...': the label is printed
         if stood_in and not gesture:
             gesture = streams.keyed("frame_stand_in", npc.id, "", self.store.meta.story_steps).choice(voice_rules.V["frame_stand_in"])
         from llm.contracts import NO_WORDS
@@ -4152,13 +6146,22 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             done = self.unnamed(getattr(reply, "gesture", "") or "", npc).strip()
             silent = streams.keyed("no_words", npc.id, "", self.store.meta.story_steps).choice(voice_rules.V["no_words"]).format(speaker=speaker)
             line = f"{speaker} {done}" if done and not done.lower().startswith(speaker.lower()) else (done or silent)
-            console.narrate(cap_first(line.rstrip(".") + "."))
-            self.remember_narration(line)
+            text = cap_first(line.rstrip(".") + ".")
+            console.narrate(text)
+            if keeper_reply:
+                self.remember_receipt({"type": "narration", "text": text, "keeper_reply": keeper_reply})
+            else:
+                self.remember_narration(line)
             return
         console.npc_says(speaker, reply.speech, gesture)
-        self.remember_narration(f'{speaker}: "{reply.speech}"', {"type": "says", "speaker": speaker, "speech": reply.speech, "gesture": gesture})
+        shown = {"type": "says", "speaker": speaker, "speech": reply.speech, "gesture": gesture}
+        if keeper_reply:
+            self.remember_receipt({**shown, "keeper_reply": keeper_reply})
+        else:
+            self.remember_narration(f'{speaker}: "{reply.speech}"', shown)
 
-    def narrate_dialogue(self, npc, known_as: str, speaker: str, player_did: str, reply, first: bool, reasons: list[str] | None = None) -> None:
+    def narrate_dialogue(self, npc, known_as: str, speaker: str, player_did: str, reply, first: bool, reasons: list[str] | None = None,
+                         *, page_review=None, new_item=None, keeper_reply=None) -> None:
         """(f347) The words on the page. The narrator frames them only when the engine has a reason to (frame_reasons); every other line
         is the words alone with the person's own short gesture. A frame is told why it is there and what the player has already read here,
         so it writes to the moment rather than re-placing the whetstone."""
@@ -4166,7 +6169,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             reasons = self.frame_reasons(npc, reply)
         self.__dict__.setdefault("_framed_here", set()).add(npc.id)
         if not reasons:
-            self.show_speech(speaker, reply, npc)
+            self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
             return
         others = [self.unnamed(f"{self.seen_as(n)}: {n.activity}", npc) for n in self.present if n.id != npc.id][:5]
         manner = self.unnamed(f"{npc.personality} {npc.voice}".strip(), npc) or "unknown yet"
@@ -4178,21 +6181,28 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                     manner, first, player_did, reply.speech, self.unnamed(reply.gesture, npc),
                                     getattr(reply, "intent", "") == "leave", self.recent_narration,
                                     reach=within, moment=moment,
-                                    why=reasons, already=self.shown_lines(), worn=self.worn_words("prose"),
+                                    why=[*reasons, json.dumps(page_review.turn_account, ensure_ascii=False)] if keeper_reply else reasons,
+                                    already=self.shown_lines(), worn=self.worn_words("prose"),
                                     who_is=entities.who_is_who(self, also=[npc.id]),                  # (f392)
                                     in_view=self.in_view(),                                            # (f700)
                                     exemplars=self.exemplars("narration")),
                 DialogueFrame, self.recent_narration, fields=("before", "after"), max_tokens=config.PROSE_MAX_TOKENS,
                 context={"speaker": [npc.name, known_as, speaker], "others": self.other_names(npc), "speech": reply.speech}, worn=self.worn_words("prose"),
             )
+            before, after = self.unnamed(frame.before, npc), self.unnamed(frame.after, npc)
+            if page_review and not page_review.accepts(reply.speech, before=before, after=after, new_item=new_item):
+                self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
+                return
         except LLMError:
-            self.show_speech(speaker, reply, npc, stood_in=True)     # (f485) dropped or failed: the words, with a gesture from data if none
+            self.show_speech(speaker, reply, npc, stood_in=page_review is None, keeper_reply=keeper_reply)
             return
-        before, after = self.unnamed(frame.before, npc), self.unnamed(frame.after, npc)
         console.dialogue(before, speaker, reply.speech, after)
+        shown = {"type": "dialogue", "before": before, "speaker": speaker, "speech": reply.speech, "after": after}
+        if keeper_reply:
+            self.remember_receipt({**shown, "keeper_reply": keeper_reply})
+            return
         self.note_shown(f"{before} {after}")
-        self.remember_narration(" ".join(t for t in (before, after) if t.strip()),
-                                {"type": "dialogue", "before": before, "speaker": speaker, "speech": reply.speech, "after": after})
+        self.remember_narration(" ".join(t for t in (before, after) if t.strip()), shown)
 
     from scenes.intercepts import Intercept as _I
     INTERCEPTS = (_I("farewell", 85, "farewell_intercept", "a plain goodbye to the person they are talking with: one short parting line, no frame"),)
@@ -4247,37 +6257,45 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             (self.place.type == "home" and not self.home_ruined())
 
     def on_buy(self, intent: ActionIntent, text: str) -> None:
-        if self.mount_buy(intent, text):
+        if inv.RULES["bind_typed_trades"]:
+            from scenes import typed_market
+            typed_market.handle(self, self.acting, intent, text, inferred_purchase=True)
             return
-        if self.property_buy(intent, text):
+        chosen = self.seller_of(self.acting, intent.ware, intent.target, intent.item, text, self.target_hint(intent))   # (f845) one choice
+        if inv.RULES.get("verify_purchase_authority") and (chosen.stock or chosen.ware and chosen.ware.kind in {"item", "material"}):
+            # (c182) A legacy redirection cannot authorize a different payment after the declaration was prepared.
+            self.refuse_for(self.acting, trade_narration.unsettled().public, needed_by_rest=False)
             return
-        sellers = [n for n in self.present if self.wares_of(n)]
-        wanted = intent.ware.lower().strip()
-        listed = any(self.ware_asked(self.wares_of(n), wanted) for n in sellers)     # (f655) as the ware is found below
-        if not listed and self.buy_from_stock(intent, text):
+        if not chosen.settled:                           # (f845) the person named, or the step's own ware, before a mount or a house
+            if self.mount_buy(intent, text):
+                return
+            if self.property_buy(intent, text):
+                return
+        if self.buy_from_stock(intent, text, chosen):
             return
-        seller = next((n for n in sellers if n.id == intent.target), None) or \
-            next((n for n in sellers if self.ware_asked(self.wares_of(n), wanted)), None) or (sellers[0] if sellers else None)   # (f545's review)
-        if not seller:
-            self.refuse("No one here is selling anything.")
+        if chosen.npc is None:
+            self.refuse(chosen.why)
             return
-        wares = self.wares_of(seller)
-        ware = self.ware_asked(wares, wanted)
-        if not ware:
-            self.refuse(f"{seller.label(self.acting)} sells: " + ", ".join(f"{w.name} ({money.words(self.quote_ware(seller, w).price)})" for w in wares))
-            return
+        seller, ware = chosen.npc, chosen.ware
         bought = self.buy_ware(seller, ware, text, count=self.count_asked(intent))
         from engine import world_improv
         if bought and ware.kind == "room" and world_improv.is_rest(text) and not any(a.kind == "wait" for a in (self.plan_now or ())):
-            self.on_wait(self.rest_asked(text), text)       # (f656) the buy claims the sleep: the room bought to sleep in is slept in
+            self.rest(text)                                 # (f656) the buy claims the sleep: the room bought to sleep in is slept in
+
+    def named_ability(self, abilities, text, ability_id=""):
+        return next((ability for ability in abilities if ability.id == ability_id or ability.name.lower() in text.lower()), None)
 
     def on_ability(self, intent: ActionIntent, text: str) -> None:
-        c = self.player.character
-        from engine import loadout
+        from engine import quarry
+        if intent.ability in quarry.PERKS:
+            self.on_quarry_read(intent)
+            return
+        me = self.player_of(self.acting)
+        c = me.character
+        from engine import field, loadout
         brought = loadout.prepared(c)
-        ability = next((a for a in brought if a.id == intent.ability), None) or \
-            next((a for a in brought if a.name.lower() in text.lower()), None)
-        left = next((a for a in loadout.book(c) if a.id == intent.ability or a.name.lower() in text.lower()), None)
+        ability = next((a for a in brought if a.id == intent.ability), None) or self.named_ability(brought, text)
+        left = self.named_ability(loadout.book(c), text, intent.ability)
         if not ability and left is not None:
             self.refuse(f"{left.name} is in your book, but you did not bring it. (#book to see what you bring; #prepare to change it, out of a fight, once a day.)")
             return
@@ -4294,24 +6312,36 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.debug(f"{ability.name} is a crafting ability and they aren't crafting - looking instead")
             self.on_look(intent, text)
             return
-        if ability.context.value == "combat":
+        lure = getattr(intent, "approach", "") == "draw_closer"
+        if lure:
+            if ability.context.value != "combat":
+                self.ensure_field_uses()
+            if not self.wildlife or not field.can_lure(ability, self.wildlife[0]):
+                self.narrate(f"{ability.name} cannot draw the requested quarry closer here. The ability was not used, "
+                             "nothing was spent, and nobody changed position.", text)
+                self.halted = True
+                return
+        if ability.context.value == "combat" and not lure:
             if self.wildlife and ability.effect.value == "buff":       # it goes up as the fight they start this turn begins (f248)
                 if ability.id not in self.queued_buffs:
                     self.queued_buffs.append(ability.id)
+                lead = self.player_of(self.acting).hunt
+                if lead and lead["stage"] == "sight" and ability.id not in lead.setdefault("buffs", []):
+                    lead["buffs"].append(ability.id)
                 console.note(f"You ready {ability.name}. It takes effect the moment you strike.")
                 return
             if self.wildlife:                                        # a fighting ability turned on something hostile starts the fight with it
                 self.on_attack(intent, text, opener=ability.id)
                 return
-            if ability.effect.value in ("damage", "control") and self.hunt_named(intent, text):   # (f685) at a creature here: go looking,
-                self.open_with(ability.id, text)                                     # and the found fight begins with it
+            if ability.effect.value in ("damage", "control") and self.hunt_named(intent, text, opener=ability.id):
                 return
             self.refuse(f"{ability.name} is a fighting technique, so save it for a fight"
                          + (" (name it as you start one, or set it with #prebuff)." if ability.effect.value == "buff" else "."))
             return
-        self.ensure_field_uses()
-        if ability.field_use:
-            refusal = self.field_precheck(ability, intent, text)
+        if not lure:
+            self.ensure_field_uses()
+        if ability.field_use or lure:
+            refusal = self.field_precheck(ability, intent, text, lure=lure)
             if refusal:
                 self.refuse(refusal)
                 return
@@ -4326,7 +6356,22 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                          "Describe the attempt faltering.", text)
             self.halted = True
             return
+        healed_quarry = ""
+        if (ability.effect.value == "healing" or ability.field_use == "treat") and intent.target.startswith("fallen:"):
+            from engine import healing, mercy
+            from engine import field
+            percent = (field.tier_value(field.F["treat"]["heal_percent"], ability.tier) if ability.field_use == "treat"
+                       else healing.pct_of(ability, outside=True))
+            healed_quarry = mercy.heal(self, self.acting, intent.target, percent)
+            if not healed_quarry:
+                self.refuse("There is no unconscious creature here by that name.")
+                return
         setattr(c, pool, pools.current(c, pool) - cost)
+        if lure:
+            self.watch_quarry(self.acting, "draw_closer", text, "")
+            self.field_cooldown_start(ability)
+            self.store.save_player(me)
+            return
         self.advance(clock.OTHER_MINUTES)
         effect = ability.effect.value
         if effect == "summon" and ability.summon_form == "bound":
@@ -4338,6 +6383,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif effect == "crafting":
             self.craft_boost = {"light": 8, "moderate": 15, "heavy": 25}[ability.tier.value]
             result = "Their next piece of work will be better for it."
+        elif healed_quarry:
+            if ability.field_use == "treat":
+                self.advance(field.F["treat"]["minutes"])
+                self.field_cooldown_start(ability)
+            result = f"{cap_first(healed_quarry)} wakes as the wound closes."
+            console.note(result)
         elif effect == "healing":
             top = pools.maximum(c, "health")
             from engine import healing as _heal
@@ -4362,10 +6413,20 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """What a person should know right now beyond their own life - the guild, offers they've made."""
         return self.npc_context_parts(npc)[0]
 
-    def npc_context_parts(self, npc) -> tuple[list[str], list[str]]:
+    def npc_context_parts(self, npc, who: str | None = None, *, answering: str | None = None) -> tuple[list[str], list[str]]:
         """(f725) (every line, those of them that bear on what they do with a reply): how they stand with this character, what
-        they want and have asked, how they have been. The rest is what they know, for the speech alone."""
+        they want and have asked, how they have been. The rest is what they know, for the speech alone. (f861) A person written in
+        data is handed their own rows (npc/authored.py known_lines, those about the line `answering` among them) and, answering a
+        line, where they stand with the character `who` (the acting one when none); a remark (`answering` None) their rows without
+        `about` alone. What else is read here is still the scene's character's."""
         lines, bears = [], []
+        block, stands = authored.written_as(npc.id)
+        if block is not None:
+            lines += authored.known_lines(block, answering)
+            who = who or self.acting
+            where = stands(self.player_of(who), regard.of(npc, who)) if stands is not None and answering is not None else ""
+            if where:
+                lines.append(where)
 
         def bear(line: str) -> None:
             lines.append(line)
@@ -4381,7 +6442,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             letter = getattr(npc, "rank", "") or "FFFEED"[zlib.crc32(npc.id.encode()) % 6]        # (f374) Maren is A rank, not a drawn F
             lines.append(f"You are a rank-{letter} member of the adventurers' guild, between contracts. You know the "
                          "Greywood and its dangers from your own jobs, and you size up newcomers.")
-        if (asked := self.request_of(npc)):                                     # (f481) from the registry
+        if (asked := self.request_of(npc, who)):
             bear(f"You have asked them to: {asked['title']}, and are waiting for their answer.")
         if npc.mood and (npc.mood_until <= 0 or npc.mood_until > self.minutes):     # (f486) a mood past its time is no longer theirs
             bear(f"How you've been lately: {npc.mood}")
@@ -4411,6 +6472,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         lines.append(f"The season is {clock.season(self.minutes)}.")
         return lines, bears
 
+    def in_this_town(self, away) -> bool:
+        """A person of the acting character's town, elsewhere in it and about (not in danger, not stepped away): talking to them is a
+        walk to where they are."""
+        from engine import mapview
+        at = self.player_of(self.acting).location
+        return (away.location in self.world.places and away.location != at
+                and mapview.top_of(self.world, away.location) == mapview.top_of(self.world, at)
+                and not self.world.places[away.location].danger and away.away_until <= self.minutes)
+
     def seek_person(self, seek: str, text: str) -> bool:
         """(f404) 'I look for Brokur Durdal': someone the player names is found, or said to be elsewhere. A night's play had the player
         look for the smith they had been told of, standing ten paces off as 'the soot-stained smith', and get a search for wild game
@@ -4439,10 +6509,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             console.note(f"{o.name} isn't here. " + (f"You can find {o.name.split()[0]} at {self.where_name(o.location)}." if o.location
                                                       else "Nobody here knows where to find them."))
+        self.failed(self.acting, after={"target": o.id}, why="not here")   # (f839) the one sought, not found
         self.halted = True
         return True
 
-    def on_search(self, intent: ActionIntent, text: str) -> None:
+    def on_search(self, intent: ActionIntent, text: str, on_sight=None) -> None:
+        from engine import markers
+        text = getattr(intent, "_placement_sight", "") or text
+        if markers.show_inspection(self, self.acting, text, intent) or self.search_spared_camp(intent.seek):
+            return
         if self.mentor_search():
             return
         if self.place.type == "dungeon" and self.player.delve:
@@ -4459,66 +6534,102 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if intent.seek and self.seek_person(intent.seek, text):  # (f404) looking for someone by name
             return
         if not self.place.danger:
+            if intent.seek and self.forage_knows(intent.seek):
+                self.on_forage(intent, text)                      # (f882) herbs or plants in a safe place: foraged for
+                return
+            if intent.seek:
+                self.rule_on_sought(intent, text)                 # (f882) a safe place has no hunt to swap in: the subject is ruled on
+                return
             self.narrate("The player searches the area. There is no wild game or danger here. Describe the search "
                          "and what ordinary things they notice instead.", text)
             return
+        seek = encounters.search_subject(intent.seek, text)
+        scope = encounters.hunt_scope(self.world, seek)
         if self.wildlife:
             seen = self.wildlife[0]
-            if intent.seek and encounters.matching(self.world, [seen.id], intent.seek):
+            if encounters.quarry_kinds(self.world, [seen.id], seek, scope):
                 self.narrate(f"The {seen.name.lower()} they are looking for is right here, keeping its distance. "
                              "Remind them.", text)
                 return
-            self.wildlife = None
+            self.forget_quarry(self.acting)
             console.debug(f"moving on from the {seen.name.lower()} in view")
-        self.advance(SEARCH["search_minutes"])
-        if self.bounty_encounter():
-            return
         chance = SEARCH["chance_on_search"] + (SEARCH["tracker_bonus"] if self.has("tracker") is not None else 0)
         chance += (self.mech("patient_watch") + (self.mech("sniffer") if self.companion_here() else 0)) / 100
         trail = self.fresh_trail()
+        me = self.player_of(self.acting)
+        roster = encounters.ensure_roster(self.store, self.world, me.location)
+        wanted = encounters.quarry_kinds(self.world, roster, seek, scope)
         following = self.__dict__.pop("_following", False)
-        if trail and (following or not intent.seek or self.TRAIL_WORDS.search(intent.seek)
-                      or encounters.matching(self.world, [trail["creature"]], intent.seek)):           # (f381) on the trail just found
+        following = trail and (following or seek.lower() in ("", "it", "them", trail.get("sought"))
+                               or encounters.quarry_kinds(self.world, [trail["creature"]], seek, scope))
+        started = self.minutes
+        self.advance(SEARCH["search_minutes"])
+        if following:
+            if not self.fresh_trail():
+                from engine import observation_answers
+                lost = self.forget_quarry(self.acting)
+                if lost and observation_answers.mode() in ("engine", "composed"):
+                    lost.update(activity="follow_trail", elapsed_minutes=self.minutes - started)
+                self.narrate(f"The old signs of {self.world.bestiary[trail['creature']].name} have faded. The search loses the trail.", text)
+                return
             intent.seek = self.world.bestiary[trail["creature"]].name
             chance += SEARCH.get("trail", {}).get("bonus", 0)
-        quarry = next((q for q in self.player.quests if q["kind"] in ("hunt", "bounty") and q.get("place") ==
-                       self.player.location and q["progress"] < q["count"]), None) if self.owns("game_warden") else None
+        elif self.bounty_encounter(seek):
+            return
+        quarry = next((q for q in me.quests if q["kind"] in ("hunt", "bounty") and q.get("place") ==
+                       me.location and q["progress"] < q["count"]), None) if not following and self.owns("game_warden") else None
         if quarry:
             name = self.world.bestiary[quarry["creature"]].name
             for _ in range(6):
-                hit = encounters.roll(self.store, self.world, self.player.location, 1.0, self.rng, name, contracts=self.player.quests)
+                hit = encounters.roll(self.store, self.world, me.location, 1.0, self.rng, name, contracts=me.quests)
                 if hit and hit[0].id == quarry["creature"]:
                     break
             else:
                 hit = None
             if hit:
                 creature, enemies = hit
-                from scenes.combat_scene import CombatScene
-                self.combat = CombatScene.begin(self, creature, enemies, "You find the trail of your quarry:", initiated=True)
+                (on_sight or self.sight_quarry)(self.acting, creature, enemies, "You find the trail of your quarry:")
                 return
         if self.maybe_encounter(min(0.95, chance), "You follow the signs:" if trail and intent.seek else "Your search pays off:",
-                                intent.seek or text):
+                                intent.seek if following else seek, on_sight):
             self._trail = None
             return
-        if self.wildlife:
+        if self.wildlife or self.halted:
             return
-        roster = encounters.ensure_roster(self.store, self.world, self.player.location)
-        wanted = encounters.matching(self.world, roster, intent.seek) if intent.seek else []
-        pick = self.rng.choice(wanted or roster) if roster else ""
+        if following and trail.get("foes"):
+            pick = trail["creature"]
+            from engine import observation_answers
+            if observation_answers.mode() in ("engine", "composed"):
+                # (c125) Following without a sighting confirms the original trail without renewing its age.
+                ledger.add("found", of=self.acting, place=me.location, quarry_stage="tracks",
+                           species=self.world.bestiary[pick].name, count=len(trail["foes"]),
+                           activity="follow_trail", elapsed_minutes=self.minutes - started)
+        else:
+            candidates = wanted if scope else wanted or roster
+            pick = self.rng.choice(candidates) if candidates else ""
+            if pick:
+                creature = self.world.bestiary[pick]
+                lead = self.keep_quarry(self.acting, "tracks", creature, encounters.group(self.place, creature, self.rng, me.quests))
+                lead["sought"] = seek.lower()
+        if scope and not pick:
+            self.narrate("The hunter searches the area and finds no signs of the quarry they sought.", text)
+            return
         clue = self.world.bestiary[pick].name.lower() if pick else ""
-        if pick:
-            self._trail = {"place": self.player.location, "creature": pick, "minutes": self.minutes}     # (f381) signs to follow
         self.narrate(f"The player spends {clue and 'a while '}searching but finds no creature this time. They do find "
                      f"fresh signs of {clue or 'nothing'}: tracks, droppings, or marks"
                      f"{f'; the {clue} itself is not here and is not seen' if clue else ''}. Describe the search and the sign."   # (f700)
-                     f"{' The creature they were looking for is not known to live here.' if intent.seek and not wanted else ''}",
+                     f"{' The creature they were looking for is not known to live here.' if intent.seek and not wanted and not following else ''}",
                      text)
 
     TRAIL_WORDS = re.compile(r"\b(tracks?|trail|signs?|prints?|spoor|droppings|marks|it|them|the beast|the creature)\b", re.I)
 
     def fresh_trail(self) -> dict | None:
         """(f381) The signs the last search here turned up, while they are fresh: {place, creature, minutes} or None."""
+        from engine import quarry_evidence
+        signed = quarry_evidence.fresh_trail(self, self.acting)
         t = self.__dict__.get("_trail")
+        if signed and (not t or t.get("ref") != signed["ref"]):
+            return signed
         if t and t["place"] == self.player.location and self.minutes - t["minutes"] <= SEARCH.get("trail", {}).get("fresh_minutes", 120):
             return t
         return None
@@ -4540,11 +6651,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 ids.append(a.id)
         return ids
 
-    def on_attack(self, intent: ActionIntent, text: str, opener: str = "") -> None:
+    def on_attack(self, intent: ActionIntent, text: str, opener: str = "", how: str = "You attack") -> None:
         if self.wildlife:
             creature, enemies = self.wildlife
-            self.wildlife = None
-            self.combat = CombatScene.begin(self, creature, enemies, "You attack", initiated=True)
+            lead = self.player_of(self.acting).hunt or {}
+            self.queued_buffs = list(dict.fromkeys(self.queued_buffs + lead.get("buffs", [])))
+            self.combat = CombatScene.begin(self, creature, enemies, how, initiated=True,
+                                            from_cover=getattr(intent, "approach", "") == "from_cover")
             if opener and self.combat is not None and not self.combat.fight.over:      # the ability they named is the first blow
                 from llm.contracts import CombatIntent
                 self.combat.turn(text, forced=CombatIntent(kind="ability", ability=opener))
@@ -4553,14 +6666,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if prisoner:
             self.execute_prisoner(prisoner, text)
             return
-        if self.hunt_named(intent, text):                         # (f449) a creature of this place, named but not in view: go looking for it
+        if self.hunt_named(intent, text, opener=opener):
             return
         if self.present:
             console.note("You can't pick a fight with the people here.")
         else:
             console.note("There's nothing here to fight.")
 
-    def hunt_named(self, intent: ActionIntent, text: str) -> bool:
+    def hunt_named(self, intent: ActionIntent, text: str, opener: str = "") -> bool:
         """(f449) "attack swarm of ravens" with none in view, where ravens live: the owner's log read "There's nothing here to fight" a turn
         after Beast-Breaker's Eye had listed them among the things that live here (pillar 1: what is shown can be acted on). A creature of
         this place's roster that the player names is sought the way a search seeks it, the same roll and the same minutes, and the fight
@@ -4576,7 +6689,23 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return False
         name = self.world.bestiary[found[0]].name
         console.note(f"No {name.lower()} is within reach just now, though they are about these parts. You go looking.")
-        self.on_search(ActionIntent(kind="search", seek=name, summary=f"hunting {name}"), text)
+        approach = ""
+
+        def sight_before_attack(who, creature, foes, how):
+            nonlocal approach
+            if creature.id in found:
+                self.keep_quarry(who, "sight", creature, foes)
+                approach = how  # (c112) The fight opening also tells how the target was found.
+            else:
+                self.sight_quarry(who, creature, foes, how)
+
+        search = ActionIntent(kind="search", seek=name, summary=f"hunting {name}")
+        self.on_search(search, search.summary, on_sight=sight_before_attack)  # (c112) An unfound target has not been attacked.
+        if self.wildlife and self.wildlife[0].id in found:
+            self.on_attack(intent, text, opener=opener, how=f"{approach} You attack".strip())
+        elif opener and self.combat and not self.combat.fight.over and any(e.creature in found for e in self.combat.fight.enemies()):
+            from llm.contracts import CombatIntent
+            self.combat.turn(text, forced=CombatIntent(kind="ability", ability=opener))
         return True
 
     def creature_named(self, roster: list, text: str) -> list:
@@ -4598,7 +6727,28 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from llm.contracts import CombatIntent
             self.combat.turn(text, forced=CombatIntent(kind="ability", ability=ability_id))
 
-    def on_wait(self, intent: ActionIntent, text: str) -> None:
+    def may_use_room(self, actor_id: str, place: str) -> bool:
+        guest = self.player_of(actor_id)
+        if guest.location != place:
+            self.refuse_for(actor_id, self.STALE_OFFER, needed_by_rest=False)
+            return False
+        if guest.room == place and guest.room_until > self.minutes:
+            return True
+        from scenes import lodging_agreement
+        self.refuse_for(actor_id, lodging_agreement.booking_line(self, actor_id), needed_by_rest=False)
+        return False
+
+    def on_wait(self, intent: ActionIntent, text: str, length: int | None = None, how: str = "", *, room_at: str = "",
+                other_site: str = "") -> None:
+        """A wait, a rest or a sleep of the acting character. (f844) `length`: minutes the engine has decided (a rest the line asks
+        for, a collapse, an answer to the wait's own question), never read again; else the line's (wait_length). Over the longest it
+        is refused; a length the game could not read asks "How many hours?"; a long one by a line that does not say sleep asks "Sleep
+        or wait?" (`how`, once answered: "sleep" or "wait", awake for the whole span). Each question is the acting character's."""
+        if room_at and not self.may_use_room(self.acting, room_at):
+            return
+        room = {"room_at": room_at} if room_at else {}
+        if other_site:
+            room["other_site"] = other_site
         barrow = (self.dungeon_here() or {}).get("theme") == "barrow"
         camped = self.camp_active()
         if self.place.type == "dungeon" and self.player.delve and not self.player.delve.get("rest") and not camped \
@@ -4606,45 +6756,72 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.refuse("It's too dangerous to rest here. Find a quiet chamber, or climb back out.")
             return
         from engine import world_improv
+        if length is None:
+            length = getattr(intent, "_repeat_minutes", None)
+        minutes = self.wait_length(intent, text) if length is None else length
+        turn = self.store.meta.turn
+        if minutes is None:                                # (f844) a length the game could not read: asked, nothing happens yet
+            self.ask_next("wait_hours", questions.wait_line("how_long", turn), actor=self.acting, text=text, **room)
+            return
+        if minutes > clock.wait_rule("longest_minutes"):   # (f844) never cut to fit: refused, and no time passes
+            self.refuse(questions.wait_line("too_long", turn, max=clock.wait_rule("longest_minutes") // 60))
+            return
+        minutes = max(1, minutes)
+        checkout = self.player_of(self.acting).room_until if room_at else 0
+        cut_at_checkout = bool(checkout and self.minutes + minutes > checkout)
+        if cut_at_checkout:
+            minutes = checkout - self.minutes
+        asks = int(needs.N["sleep_after_minutes"])
+        if not how and minutes >= asks and not world_improv.is_rest(text):   # (f844) a long wait is a sleep only when the player says so
+            self.ask_next("wait_long", questions.wait_line("asks", turn, hours=round(minutes / 60)), actor=self.acting, minutes=minutes,
+                          text=text, **room)
+            return
         if self.camp_asked(text):
             self.make_plain_camp()                                 # (f716) the camp the line asks for, anyone's to make; the wait is measured after it
             camped = True
-        named = clock.hour_named(text)
-        if named:                                          # (f687) "until eight in the morning": the hour named, not the period's start
-            minutes = clock.minutes_until_hour(self.minutes, *named)
-        elif intent.wait_until:
-            minutes = clock.minutes_until(self.minutes, intent.wait_until)
-        else:
-            minutes = intent.wait_minutes or clock.DEFAULT_WAIT_MINUTES
-        minutes = max(1, min(minutes, clock.MAX_WAIT_MINUTES))
-        sleeping = minutes >= 360
-        if sleeping and not self.has_room() and not camped and world_improv.asks_room(text):     # (f695) the room the sleep asks for
+        sleeping = how == "sleep" or (not how and minutes >= asks)
+        if cut_at_checkout and minutes < asks:
+            sleeping = False
+        if sleeping and not other_site and not self.has_room() and not camped and world_improv.asks_room(text):     # (f695) the room the sleep asks for
             seller = next((n for n in self.present if any(w.kind == "room" for w in self.wares_of(n))), None)
             if seller is not None:
                 self.__dict__.setdefault("repairs", []).append({"rule": "room_for_sleep", "before": "wait", "after": "buy room, wait"})
                 console.debug("room_for_sleep: the sleep asks for a room; one is taken first")
+                if inv.RULES["bind_typed_trades"]:
+                    self.refuse(self.STALE_OFFER)
+                    return
                 self.buy_ware(seller, next(w for w in self.wares_of(seller) if w.kind == "room"), text, quiet=True)   # no coin: told
         plain = bool(camped and (self.fld.get("camp") or {}).get("plain"))
         if sleeping and self.owns("restless"):
             minutes = max(180, minutes // 2)
         self.end_conversation()
-        before = {n.id for n in self.present}
+        before = {n.id: n.label(self.acting) for n in self.present}
         c0 = self.player.character
         hp0, hp_top0, fat0 = pools.current(c0, "health"), pools.maximum(c0, "health"), c0.fatigue
+        started = self.minutes
         waited, hit = 0, None
         while waited < minutes:
             step = min(60, minutes - waited)
             self.advance(step, wait="sleep" if sleeping else "rest")
             waited += step
-            if self.place.danger and not self.owns("night_watch") and (not camped or plain):
-                share = float(self.plain_camp().get("share", 1.0)) if plain else 1.0       # (f716) a plain camp is found less often
-                hit = encounters.roll(self.store, self.world, self.player.location,
-                                      encounters.E["chance_per_hour"] * step / 60 * share, self.rng)
-                if hit and self.temperament(hit[0]) != "passive":
-                    break
-                hit = None
+            hit = self.waiting_hazard(self.acting, step, camped, plain)
+            if hit:
+                break
         minutes = waited
-        bed = ""                                                    # (f695) where they slept, for the passage
+        if getattr(intent, "_sequence_interval", False):
+            from engine import operation
+            if op := operation.current():
+                op.result_facts["waited_minutes"] = waited
+        # (c154) The wait's chosen site and its checkout remain facts after the clock advances.
+        bed = ""
+        if room_at:
+            bed = " They spend the wait in their private guest room."
+        elif other_site:
+            bed = f" The chosen resting place is {other_site!r}. They do not use a private guest bed."
+        if cut_at_checkout and self.minutes == checkout:
+            from scenes import trade_narration
+            console.note(trade_narration.room_receipt(checkout, self.minutes))
+            bed += " Their stay ends at checkout."
         if not hit and sleeping:
             c = self.player.character
             if not roads.is_stop(self.world, self.place.id):          # (f736) a stop leaves the map when the walk goes on: no last rest
@@ -4659,7 +6836,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     setattr(c, pool, pools.maximum(c, pool))
                 console.note(f"You slept safely in your camp and woke fully rested. If you die, you will wake at {wake}.")
                 bed = " They sleep in their camp."
-            elif self.has_room():                              # (f695) a room held is slept in, wherever else they could sleep
+            elif room_at or not other_site and self.has_room():
                 for pool in ("health", "stamina", "mana"):
                     setattr(c, pool, pools.maximum(c, pool))
                 console.note(f"You slept in your room and woke fully rested. If you die, you will wake at {wake}.")
@@ -4672,8 +6849,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 bed = " They sleep in the temple's quiet." if temple else " They sleep on hard ground, as a soldier does."
             else:
                 console.note(f"You rested here. If you die, you will wake at {wake}.")
-                self.told("rest_no_bed")                       # (f661) why it was not a full night
-                bed = " They have no room and no bed here, and do not sleep in one."
+                if not other_site:
+                    self.told("rest_no_bed")
+                    bed = " They have no room and no bed here, and do not sleep in one."
         arrived = [n.label(self.acting) for n in self.present if n.id not in before]
         left = [n.label(self.acting) for n in self.residents if n.id in before and n not in self.present]
         changes = ""
@@ -4682,41 +6860,169 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if left:
             changes += f" Gone home meanwhile: {', '.join(left)}."
         console.debug(f"waited {minutes} minutes")
-        interrupted = " Their rest is cut short by danger." if hit else ""
-        c1 = self.player.character
-        healed = (pools.current(c1, "health") - hp0) / max(1.0, hp_top0)
-        eased = fat0 - c1.fatigue
         how = "sleeps" if sleeping else "rests"
-        body = []
-        if healed >= 0.6:
-            body.append("their wounds close and their strength returns almost completely")
-        elif healed >= 0.15:
-            body.append("their hurts ease and some of their strength returns")
-        elif healed >= 0.03:
-            body.append("they recover a little")
-        if sleeping and (eased >= 20 or not needs.on()):
-            body.append("they wake rested, their head clear")
-        elif eased >= 5:
-            body.append("their tiredness lifts a little")
-        feel = f" While they rest, {' and '.join(body)} (say so in the story; no numbers)." if body and not hit else ""
-        if not hit:
-            self.habits("rest")                                # (f412) told in the rest's passage, not after it
-            self.mentor_rest_habit()                           # (f413) and Maren's with them
-        self.narrate(f"The player {how} at {self.place.name} for {clock.describe_duration(minutes)}.{bed} It is now {clock.period(self.minutes)}."
-                     f"{changes}{interrupted}{feel} Describe the player resting and the passing of time, then the scene now, "
-                     "mentioning at most two of the people present.", text)
-        if not hit and sleeping:
-            self.after_sleep()
-        if not hit:
-            self.rest_quirks(sleeping)
-        if not hit and self.player.party:
-            self._banter_due = "rest"
+        elapsed = (f"The player {how} at {self.place.name} for {clock.describe_duration(minutes)}.{bed} "
+                   f"It is now {clock.period(self.minutes)}.{changes}")
+        from engine import observation_answers
+        wait_row = None
+        if observation_answers.mode() in ("engine", "composed"):
+            actual = self.minutes - started
+            wait_row = ledger.add("happened", of=self.acting, place=self.player_of(self.acting).location,
+                                  elapsed_minutes=actual, sleeping=sleeping, interrupted=bool(hit),
+                                  wait_line=clock.wait_receipt(actual, sleeping, bool(hit)), facts={"amount": actual})
         if hit:
+            # (c112) The fight opening tells the interrupted wait and its cause together.
             creature, enemies = hit
             if creature.temperament == "territorial" or self.sees_far():
                 for e in enemies:
                     e.starts_far = True
-            self.combat = CombatScene.begin(self, creature, enemies, "While you wait,")
+            self.combat = CombatScene.begin(self, creature, enemies, elapsed + " The rest is interrupted by", wait_row=wait_row)
+            return
+        c1 = self.player_of(self.acting).character
+        healed = (pools.current(c1, "health") - hp0) / max(1.0, hp_top0)
+        eased = fat0 - c1.fatigue
+        body = []
+        health_result = ""
+        if healed >= 0.6:
+            body.append("their wounds close and their strength returns almost completely")
+            health_result = "health_most"
+        elif healed >= 0.15:
+            body.append("their hurts ease and some of their strength returns")
+            health_result = "health_some"
+        elif healed >= 0.03:
+            body.append("they recover a little")
+            health_result = "health_little"
+        if sleeping and (eased >= 20 or not needs.on()):
+            body.append("they wake rested, their head clear")
+        elif eased >= 5:
+            body.append("their tiredness lifts a little")
+        if wait_row is not None:
+            # (c125) On waking, the character knows who is visible and how they feel, even if they missed a person's arrival.
+            words = clock.time_words()["wait_receipt"]
+            details = [words[health_result]] if health_result else []
+            if eased >= 5:
+                details.append(words["fatigue"])
+            if clock.period(started) != clock.period(self.minutes):
+                details.append(words["period"].format(period=clock.period(self.minutes)))
+            visible = {n.label(self.acting) for n in self.present}
+            noticed = [words["present"].format(person=name) for name in dict.fromkeys(arrived) if name not in before.values()]
+            noticed.extend(words["absent"].format(person=name) for name in dict.fromkeys(left) if name not in visible)
+            wait_row["wait_line"] = " ".join([wait_row["wait_line"], *details, *noticed[:2]])
+        feel = f" While they rest, {' and '.join(body)} (say so in the story; no numbers)." if body else ""
+        self.habits("rest")                                    # (f412) told in the rest's passage, not after it
+        self.mentor_rest_habit()                               # (f413) and Maren's with them
+        self.narrate(f"{elapsed}{feel} Describe the player resting and the passing of time, then the scene now, "
+                     "mentioning at most two of the people present.", text)
+        if sleeping:
+            self.after_sleep()
+        self.rest_quirks(sleeping)
+        if self.player_of(self.acting).party:
+            self._banter_due = "rest"
+
+    def wait_length(self, intent: ActionIntent, text: str) -> int | None:
+        """(f844) A wait's length in minutes from the reader's step, used only as far as the line's own words back it (clock.backs):
+        a clock hour named is waited to (f687); a length stated, the reader's (a note when the engine values the words otherwise, never
+        in their place), or the engine's own value of them when the reader gave none; a wait until something that is no length, None
+        (asked). No length stated: a line that only sleeps sleeps until morning at evening or night, and by day is asked how long; any
+        other wait is the default, whatever the reader said."""
+        from engine import observation_answers, world_improv
+        if observation_answers.mode() in ("engine", "composed") and hasattr(intent, "wait_source"):
+            source = intent.wait_source.strip()
+            result = clock.sourced_wait(text, source, self.minutes)
+            if result is not None:
+                return result
+            if source or intent.wait_minutes or intent.wait_until or clock.backs(text):
+                return None
+        named = clock.hour_named(text)
+        if named:                                          # (f687) "until eight in the morning": the hour named, not the period's start
+            return clock.minutes_until_hour(self.minutes, *named)
+        kind = clock.backs(text)
+        if kind == "until":
+            return None
+        if kind == "length":
+            given = clock.minutes_until(self.minutes, intent.wait_until) if intent.wait_until else int(intent.wait_minutes or 0)
+            own = clock.exact(text, self.minutes)
+            if given > 0 and own is not None and own != given:   # (f844) counted later, never put in the reader's place
+                note = {"rule": "length_read_otherwise", "before": f"reader {given}", "after": f"words {own}"}
+                self.__dict__.setdefault("repairs", []).append(note)
+                turnlog.repair_noted(note)
+            return given if given > 0 else clock.stated(text, self.minutes)
+        if world_improv.is_rest(text):
+            late = clock.period(self.minutes) in ("evening", "night", "deep night")
+            return clock.minutes_until(self.minutes, "morning") if late else None       # (f844) a sleep by day: asked how long
+        return clock.wait_rule("default_minutes")
+
+    def rest_length(self, text: str) -> int:
+        """(f844) The engine's own length of a rest a line asks for, as f656 had it (rest_asked): until the hour or the time of day it
+        names, else at night until morning, else time_words.yaml wait rest_minutes; at most the longest wait, as before."""
+        named = clock.hour_named(text)
+        if named:
+            got = clock.minutes_until_hour(self.minutes, *named)
+        else:
+            asked = self.rest_asked(text)
+            got = clock.minutes_until(self.minutes, asked.wait_until) if asked.wait_until else asked.wait_minutes
+        return max(1, min(got, clock.wait_rule("longest_minutes")))
+
+    def rest(self, text: str) -> None:
+        """(f844) The rest a line asks for, read as an act of its own or claimed by a room bought (f656): the engine's length, as before."""
+        self.on_wait(ActionIntent(kind="wait"), text, length=self.rest_length(text))
+
+    def answered_wait(self, asked: dict, length: int, how: str = "") -> bool:
+        """(f844) The wait the question was about, run once answered, as a step of its own (what a refusal names)."""
+        step = ActionIntent(kind="wait", summary="wait")
+        self.step, self.plan_now = step, [step]
+        try:
+            room = {key: asked["data"][key] for key in ("room_at", "other_site") if asked["data"].get(key)}
+            self.on_wait(step, asked["data"].get("text") or "", length=length, how=how, **room)
+        finally:
+            self.step = None
+        return True
+
+    def hours_answered(self, text: str) -> int | None:
+        """(f844) The length a line gives "How many hours?": a bare answer ("three hours, I guess", "until dawn", "1.5"), or a line
+        that opens on a wait or a sleep and states one ("I wait three hours", "I'll sleep until dawn"). None for anything else."""
+        got = clock.said_hours(text, self.minutes)
+        return got if got is not None or not questions.opens_on_wait(text) else clock.stated(text, self.minutes)
+
+    def no_length_wait(self, text: str) -> bool:
+        """(f844) A line that only waits or sleeps and gives no length ("I sleep", "I go upstairs to sleep"): at "How many hours?" it
+        keeps the question as it is, asked once, rather than letting it go and asking it again."""
+        from engine import actions, world_improv
+        before, to, purpose = text.lower().rpartition(" to ")
+        deed = questions.told_now(before) if to else None
+        going_to_bed = deed and deed[0] in actions.BY_KIND["move"].words and questions.opens_on_wait(purpose) and world_improv.is_rest(purpose)
+        return self.hours_answered(text) is None and (questions.opens_on_wait(text) or going_to_bed) \
+            and clock.backs(text) != "length"
+
+    def claims_wait_hours(self, asked: dict, text: str) -> bool:
+        """(f844) The question's own claim before f833's rule: a line that answers it (hours_answered), or a wait or a sleep with no
+        length (no_length_wait). Every other line, a deed that names a length among them ("I walk for three hours"), is the rule's."""
+        return self.hours_answered(text) is not None or self.no_length_wait(text)
+
+    def claims_wait_long(self, asked: dict, text: str) -> bool:
+        """(f844) A line that only sleeps or waits ("I'll sleep", "I'll stay up") answers "Sleep or wait?" before f833's rule reads it
+        as a deed of its own."""
+        return bool(questions.wait_answer(text))
+
+    def on_answer_wait_hours(self, asked: dict, text: str):
+        """(f844) The answer to "How many hours?": a figure or a counting word, alone or with a unit, or a length the line states
+        (clock.said_hours); the wait then meets its bounds and its own question. Anything else is no answer: let go, read as new."""
+        if asked["data"].get("actor") != self.acting:
+            return None
+        minutes = self.hours_answered(text)
+        if minutes is None and self.no_length_wait(text):    # (f844) the same question, asked once: no let-go line before it
+            self.ask_next("wait_hours", asked.get("question") or questions.wait_line("how_long", self.store.meta.turn), data=asked["data"])
+            return True
+        return None if minutes is None else self.answered_wait(asked, minutes)
+
+    def on_answer_wait_long(self, asked: dict, text: str):
+        """(f844) The answer to "Sleep or wait?": a word of sleep sleeps the span, a word of waiting waits it awake (questions.py
+        wait_answer); anything else is no answer: let go, read as new."""
+        d = asked["data"]
+        if d.get("actor") != self.acting:
+            return None
+        how = questions.wait_answer(text)
+        return self.answered_wait(asked, int(d["minutes"]), how) if how else None
 
     def told(self, kind: str, **facts) -> None:
         """(f661) A line for the player of what the engine decided beside what they asked (engine/told.py), drawn by the turn."""
@@ -4724,13 +7030,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         console.note(told.say(kind, self.store.meta.turn, **facts))
 
     def rest_asked(self, text: str) -> ActionIntent:
-        """(f656) The rest a line asks for: until the time of day it names, else at night until morning, else an hour."""
+        """(f656) The rest a line asks for: until the time of day it names, else at night until morning, else (f844) an hour's rest by day (time_words.yaml wait rest_minutes)."""
         labels = sorted({label for _, label in clock.PERIODS}, key=len, reverse=True)
         m = re.search(r"\b(?:until|till|til)\s+(?:the\s+)?(" + "|".join(map(re.escape, labels)) + r")\b", (text or "").lower())
         if m:
             return ActionIntent(kind="wait", wait_until=m.group(1))
         late = clock.period(self.minutes) in ("evening", "night", "deep night")
-        return ActionIntent(kind="wait", wait_until="morning" if late else "", wait_minutes=0 if late else 60)
+        return ActionIntent(kind="wait", wait_until="morning" if late else "", wait_minutes=0 if late else clock.wait_rule("rest_minutes"))
 
     def on_other(self, intent: ActionIntent, text: str) -> None:
         """(f321) What the interpreter could not name is an improvisation: read for what it is after, rolled, and made true either way."""
@@ -4739,17 +7045,26 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.make_plain_camp()                         # (f716) "We make camp.": anyone's to make in the wilds, never a gamble
             return
         if self.camp_asked(text):
-            self.on_wait(self.rest_asked(text), text)      # (f716) "...and sleep": the sleep makes the camp first
+            self.rest(text)                                # (f716) "...and sleep": the sleep makes the camp first
             return
         if world_improv.is_rest(text) and len(re.findall(r"[a-z']+", text.lower())) <= 12:
-            self.on_wait(self.rest_asked(text), text)
+            self.rest(text)
             return                                          # (f386) a line that only goes to sleep is a rest, not a gamble rolled as hiding
         spot = features.spot_of(self)
-        if spot is not None and spot.data.get("clue") and not spot.data.get("read") and \
-                any(w in f"{intent.summary} {text}".lower().split() for w in self.CLUE_WORDS) and self.search_part(intent, text):
+        if spot is not None and features.can_read(spot, self.acting) and \
+                any(w in f"{intent.summary} {text}".lower().split() for w in self.CLUE_WORDS) and self.search_part(intent, text, reading=True):
             return                                          # (f395) reading the marks where the player stands: what the part holds
         from engine import act
         act.act(self, self.acting, intent.summary or text, text)   # (f603) the one ruling outside combat: rule, check, change, or say no
+
+    def rule_on_sought(self, intent: ActionIntent, text: str) -> str:
+        """(f882) A search or a forage whose subject no rule of theirs covers goes to the act's one ruling, as on_other's line does.
+        Returns the act's degree, "" when it was not made (refused, warned or waiting)."""
+        from engine import act
+        degree = act.act(self, self.acting, intent.summary or text, text)
+        if not getattr(intent, "_improv_unsettled", False) and getattr(intent, "kind", "") not in TIME_COST:
+            self.advance(TIME_COST["other"])               # (f882) what the turn's dispatch charges the same act as "other"
+        return degree
 
 
 from scenes import intercepts as _intercepts                                     # noqa: E402

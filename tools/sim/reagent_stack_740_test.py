@@ -125,13 +125,12 @@ shutil.rmtree("saves/reagent_stack_740", ignore_errors=True)
 ROOT = Path(__file__).resolve().parent.parent.parent
 PACKS = {"pack", "inventory", "bag", "stash"}
 NAMED = {
-    ("engine/inventory.py", "take", "bag.remove(first)"): "the counted writer: a thing that does not stack is the whole of itself",
-    ("engine/inventory.py", "take", "bag.remove(have)"): "the counted writer: a stack leaves once it is down to nothing",
+    ("engine/inventory.py", "take_item", "bag.remove(first)"): "the counted writer: a thing that does not stack is the whole of itself",
+    ("engine/inventory.py", "take_item", "bag.remove(have)"): "the counted writer: a stack leaves once it is down to nothing",
     ("engine/inventory.py", "remove_goods", "bag.remove(have)"): "the counted writer: a stack leaves once it is down to nothing",
     ("engine/crafting.py", "use_material", "bag.remove(i)"): "the counted writer: a stack leaves once it is down to nothing",
     ("scenes/field_actions.py", "field_salvage", "self.pack.remove(item)"): "gear picked for salvage: one piece, and gear never stacks",
-    ("scenes/shop_actions.py", "take_stack", "self.pack.remove(first)"): "a whole stack sold on purpose (the pane's sell): a thing that does not stack",
-    ("scenes/shop_actions.py", "take_stack", "self.pack.remove(have)"): "a whole stack sold on purpose (the pane's sell): every stack of it",
+    ("scenes/shop_actions.py", "settle_sale", "pack.remove(one)"): "gear sold on purpose: the whole count was checked first, one piece to a sale, each paid for",
     ("scenes/spell_actions.py", "read_codex", "self.pack.remove(item)"): "a codex: its Item holds its own spell and is one to a slot (goods_problems)",
     ("engine/equipment.py", "equip", "c.inventory rebuilt"): "gear being worn: the piece moves from the pack to its slot",
 }

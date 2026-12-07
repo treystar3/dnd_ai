@@ -118,8 +118,8 @@ held()
 check("...by the gateway, on every answer it passes", out.text == "Odly grins at you." and asked == 1, (out.text, asked))
 
 # ---- 3. pronouns: a gesture's 'their', and 'his blade' for a she
-check("a companion's gesture is said with her own pronoun", quirks.shown("Ready.", "grips their sword hilt", "Odly Garth", "she")
-      == "(Odly grips her sword hilt.)\nReady.", quirks.shown("Ready.", "grips their sword hilt", "Odly Garth", "she"))
+check("a companion's gesture is said with her own pronoun", quirks.shown("Ready.", "grips their sword hilt", "Odly Garth", "she", named=True)
+      == "(Odly grips her sword hilt.)\nReady.", quirks.shown("Ready.", "grips their sword hilt", "Odly Garth", "she", named=True))
 ws.player.party = [odly, dict(thav, id="h3")]
 ws.name_ids()
 check("'Odly lowers his blade' on the way to the screen is her blade", hygiene.clean("Odly lowers his blade and steps back.") == "Odly lowers her blade and steps back.")

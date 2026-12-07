@@ -24,6 +24,8 @@ Fields:
             by on_<kind>
   unread    (f646) those of them (the target among them) that on_<kind> does not read: a count where one is made, taken, shown
             or worn at a time, a person where the handler finds its own. The player is not yet told; the list only shrinks
+  takes     (f845) what a step of this kind takes: "coin", the player's coin (a price, a fee, a stake); "goods", another's goods; "" nothing.
+            The audit's "no" stands on a second reading that keeps such a step (engine/intent_audit.py TAKES)
   note      what it is, for anyone reading this table"""
 from __future__ import annotations
 
@@ -46,6 +48,30 @@ class Action:
     fills: tuple[str, ...] = ()
     unread: tuple[str, ...] = ()
     audit_adds: bool = False       # (f699) the audit may add it where the first reading had none, when the line's own words ask for it
+    takes: str = ""                # (f845) "coin" or "goods": what a step of this kind takes, declared (TAKING)
+
+
+TAKING = ("", "coin", "goods")
+
+# (c108) The encounter reader offers the physical action in the same slot as every other deed.
+QUARRY_ACTIONS = {
+    "follow_the_groups_tracks": ("search", "", "follow the signs to see what made them; stop at the first sighting"),
+    "observe_the_group_from_here": ("look", "inspect_quarry", "check what can be seen from here, including simply considering a future action"),
+    "shadow_the_group": ("look", "shadow", "remain concealed and keep watching or following over time; fill stop with what ends the watch"),
+    "approach_the_group": ("other", "close_in", "the hunter tries to get within reach of the group"),
+    "draw_the_group_toward_me": ("other", "draw_closer", "the hunter tries now to attract the quarry to them, by an imitation, a signal or a named power; include a named power's id in ability"),
+    "withdraw_from_the_group": ("other", "withdraw", "the hunter leaves the group without engaging"),
+    "attack_the_group_from_cover": ("attack", "from_cover", "strike or shoot from hiding, trying to catch the group unaware"),
+    "attack_the_group": ("attack", "", "attack openly"),
+    "use_another_ability_on_the_group": ("ability", "", "use a named ability for a purpose OTHER than attracting the group; fill ability"),
+}
+QUARRY_STOPS = {
+    "check_now": "one immediate look from here",
+    "on_first_sight": "the maker of the tracks is seen",
+    "when_the_group_rests": "the quarry beds down or falls asleep; the hunter stays awake",
+    "after_the_stated_time": "a duration or time of day given by the player; fill wait_minutes or wait_until",
+    "after_a_short_watch": "the player sets no end condition or duration",
+}
 
 
 ACTIONS: tuple[Action, ...] = (
@@ -69,7 +95,7 @@ ACTIONS: tuple[Action, ...] = (
                turning in finished work (a contract, a request) is talk to the clerk or to whoever asked for it."""),
     Action("leave_conversation", "end the conversation", 0,
            needed_by_rest=False, prompt="""they end the current conversation without going anywhere (a goodbye can include spoken words)"""),
-    Action("buy", "buy a ware from someone here", fills=("ware", "item", "count"), targeted=True, verbs=("buy", "purchase", "sleep", "rest"), words=("order", "rent"),
+    Action("buy", "buy a ware from someone here", takes="coin", fills=("ware", "item", "count"), targeted=True, verbs=("buy", "purchase", "sleep", "rest"), words=("order", "rent"),
            prompt="""they pay for, buy, rent, order or accept the price of something listed under FOR SALE.
                Handing someone money for something they offered ("I hand him the silver") is buy, not give."""),       # sleep, rest: a room
     Action("sell", "sell something to someone here", fills=("item", "count"), targeted=True, verbs=("sell", "give", "hand"),
@@ -106,7 +132,7 @@ ACTIONS: tuple[Action, ...] = (
     Action("harvest", "skin or butcher a carcass", verbs=("harvest", "skin", "butcher"),
            prompt="""they skin, butcher, gut or harvest the bodies of creatures they killed. "Skin it and harvest what I can"
                is ONE harvest, never a harvest plus an other"""),
-    Action("join_guild", "pay the fee and sign the register", verbs=("buy", "purchase", "join", "register"),
+    Action("join_guild", "pay the fee and sign the register", takes="coin", verbs=("buy", "purchase", "join", "register"),
            prompt="""they join, sign up for or pay to enter the adventurers' guild, or say they want or hope to join it
                or its register (not a question about how)"""),
     Action("board", "read or ask about the contract board", unread=("target",), targeted=True, verbs=("buy", "join", "board"),
@@ -117,7 +143,7 @@ ACTIONS: tuple[Action, ...] = (
                a person here just asked of them"""),
     Action("abandon_quest", "give a contract or request up", fills=("item",), verbs=("abandon",),
            needed_by_rest=False, prompt="""they give up a contract or request they hold (item = which)"""),
-    Action("train", "train with a teacher", fills=("item",), unread=("target",), targeted=True, verbs=("train", "learn"),
+    Action("train", "train with a teacher", takes="coin", fills=("item",), unread=("target",), targeted=True, verbs=("train", "learn"),
            prompt="""they ask for or pay for training: drills, lessons in a skill, or to be taught a new ability
                (item = what they want to train or learn, in their words)"""),
     Action("learn_ability", "learn a taught ability", fills=("item",), verbs=("train", "learn"),
@@ -126,7 +152,7 @@ ACTIONS: tuple[Action, ...] = (
            prompt="""at a dungeon: they go down, enter, press on, go deeper or continue to the next chamber"""),
     Action("leave_dungeon", "leave the dungeon",
            prompt="""in a dungeon: they turn back, climb out or leave"""),
-    Action("commission", "order gear from a crafter", fills=("item", "count"), unread=("count", "target"), targeted=True, verbs=("buy", "purchase", "craft", "forge"),
+    Action("commission", "order gear from a crafter", takes="coin", fills=("item", "count"), unread=("count", "target"), targeted=True, verbs=("buy", "purchase", "craft", "forge"),
            prompt="""they ask or pay a person here to make gear for them ("forge me a spear", "make me boots
                from these hides")"""),
     Action("wait", "wait, rest or sleep", fills=("wait_minutes", "wait_until"), verbs=("sleep", "rest", "wait"),
@@ -139,7 +165,7 @@ ACTIONS: tuple[Action, ...] = (
                release a tamed companion back into the wild"""),
     Action("hand_over", "hand a captive over", fills=("target",), verbs=("arrest", "surrender"),
            prompt="""they hand a captive prisoner over to the watch / a guard / the authorities (target = the prisoner)"""),
-    Action("steal", "steal from someone here", 5, fills=("item",), targeted=True, words=("steal", "rob"),
+    Action("steal", "steal from someone here", 5, takes="goods", fills=("item",), targeted=True, words=("steal", "rob"),
            prompt="""they secretly take something that is not theirs: pick a pocket, lift or swipe an item from a stall, shelf,
                desk or person, slip something away unseen, or look through someone's things to take what they find.
                Item = what they take, in their words. Target = the person they take it from or whose it is, if any.
@@ -151,10 +177,10 @@ ACTIONS: tuple[Action, ...] = (
     Action("pray", "pray, or keep a small rite, at a temple or anywhere", words=("pray", "kneel", "worship"),
            prompt="""they pray, kneel, light a candle, give thanks or keep a small rite - at a temple or shrine, or anywhere.
                Coins into a tithe box are give, not pray.""", needed_by_rest=False),
-    Action("gamble", "stake coin on dice or cards with someone here", fills=("item",), targeted=True, verbs=("gamble", "wager", "bet"), words=("dice", "cards"),
+    Action("gamble", "stake coin on dice or cards with someone here", takes="coin", fills=("item",), targeted=True, verbs=("gamble", "wager", "bet"), words=("dice", "cards"),
            prompt="""they gamble: dice, cards or a wager with someone here. target: who they play with, if named. item: the stake
                as they named it ("2 silver"), else empty.""", needed_by_rest=False),
-    Action("haggle", "bargain a price down before buying", fills=("ware",), targeted=True, verbs=("haggle", "bargain"),
+    Action("haggle", "bargain a price down before buying", takes="coin", fills=("ware",), targeted=True, verbs=("haggle", "bargain"),
            prompt="""they haggle, bargain or try to beat down the price of something listed under FOR SALE before buying it:
                ware and target as for buy. A plain purchase is buy."""),
     Action("other", "anything else: narrated as an attempt", clock.OTHER_MINUTES, verbs=("bribe",),
@@ -214,16 +240,23 @@ def action_re(extra: tuple[str, ...] = ()) -> re.Pattern:
 
 ACTION_RE: re.Pattern = action_re()
 
+# (f373) set phrases of assent that carry an action word ('go ahead', 'go for it'): an answer, not a step. (f846) Here, read by the party
+# and by the question rule's bare command (engine/questions.py)
+ASSENT = re.compile(r"\b(go ahead|go for it|go on then|go on(?=\s*[,.!]|\s*$)|do it|do so|do that|sounds good|good to go)\b")
+# (f386) the words of going in a proposal to the party. (f846) Here, the one list: read by the party and by the question rule's deed
+# of going (engine/questions.py moving)
+GO_WORDS = re.compile(r"\b(go|going|head|heading|move|moving|move out|push on|push ahead|pushing|press on|set out|set off|make (?:our|my) way|"
+                      r"travel|travell?ing|walk|walking|return|returning|get back|get going|keep going|carry on|continue|march|ride|riding|"
+                      r"leave|leaving|cross|onward|onwards|forward)\b", re.I)
 
-def prompt_block() -> str:
-    """The kinds block of the interpreter's instructions, one entry per action in this table, in the exact layout actions.problems
-    reads back: two spaces, the kind in a 19-wide column, a dash, then the text; continuation lines under the text."""
-    out = []
-    for a in ACTIONS:
-        lines = [l.strip() for l in a.prompt.strip().splitlines() if l.strip()] or [a.note]
-        out.append(f"  {a.kind:<19}- {lines[0]}")
-        out.extend(" " * 23 + l for l in lines[1:])
-    return "\n".join(out)
+
+def prompt_block(compact: tuple[str, ...] = ()) -> str:
+    """(c108, c160) A quarry reading shortens overlapping examples. Each offered kind still has its own instruction."""
+    lines = []
+    for action in ACTIONS:
+        instructions = action.note if action.kind in compact else action.prompt or action.note
+        lines.append(f"  {action.kind} - {' '.join(instructions.split())}")
+    return "\n".join(lines)
 
 
 def problems(scene_class, interpreter_text: str) -> list[str]:
@@ -237,6 +270,8 @@ def problems(scene_class, interpreter_text: str) -> list[str]:
         seen.add(a.kind)
         if not hasattr(scene_class, f"on_{a.kind}"):
             out.append(f"action '{a.kind}' has no on_{a.kind} handler on the scene")
+        if a.takes not in TAKING:
+            out.append(f"action '{a.kind}' takes '{a.takes}', which is none of {list(TAKING)}")      # (f845)
     import re
     block = interpreter_text.split("\nkind:\n", 1)[-1].split("\nchecks:", 1)[0]          # the kinds, not the checks listed after them
     described = set(re.findall(r"^  ([a-z_]+) +- ", block, re.M))

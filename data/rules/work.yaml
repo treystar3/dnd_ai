@@ -3,9 +3,27 @@
 wage_per_hour: 20        # copper; what honest village labor pays
 wage_spread: 0.5         # an offer may be this much above or below the going rate
 max_minutes: 480         # the longest job someone will offer
+min_minutes: 15          # (f844) the shortest
+default_minutes: 60      # (f844) a job whose offer states no length (the villager's line names none)
 stamina_per_hour: 15     # percent of stamina the work costs, per hour
 trust_on_finish: 2       # trust gained by doing the work well
 unpaid_trust: 2          # trust gained for helping when nothing was offered
+
+# (c130) Proposed receipts for the typed trade pilot, for the owner to read before release.
+barter_receipts:
+  no_agreement: "{seller} has not agreed to any work{reward}. You have done no work and received no payment."
+  no_employer: "No one here"
+  ambiguous: "More than one person has offered you work. Whose job do you mean? You have done no work and received no payment."
+  conditional: "You have no agreement on the extra condition. You could offer to do the work for {reward} alone."
+  offer: "{seller} offers {reward} for {duration} of work: {task}. The offer is open. You have done no work and received no payment."
+  counter: "{seller} offers different terms. If you agree to start the work now, {duration} of {task} will earn you {reward}. You have done no work and received no payment."
+  declined: "You turn down the work {seller} offered for {reward}. You do no work and receive no payment."
+  completed: "You finish {duration} of work for {seller}: {task}. You receive {reward} as agreed. No coin changes hands."
+  pack: "It is in your pack."
+  ground: "It is on the ground here."
+  room: "Your room here is yours until {until} tomorrow."
+  meal: "You eat the meal."
+  drink: "You drink it."
 
 # Skinning and butchering what you kill.
 skin_minutes: 15         # per carcass

@@ -50,6 +50,7 @@ ws.narrate = lambda event, text="": told.append(event)
 
 def attempt(text, ruled, roll):
     stub.act_ruling = ruled
+    told.clear()
     real_roll = checks.roll
     checks.roll = lambda odds, rng=None, c=None: (roll, 1)
     try:
@@ -61,17 +62,17 @@ def attempt(text, ruled, roll):
 
 
 said = attempt("I declare myself king of Parth.", KING, "success")
-check("a success is told as what the ruling says it comes to, and nothing beyond it, never 'show it done'",
-      "WORKS" in said and KING["works"] in said and "nothing beyond it" in said and "Show it done" not in said, said[-500:])
+check("the player makes the declaration; a roll cannot award a crown or supply an audience (c201)",
+      "speak WORKS" in said and KING["works"] not in said and "king" not in said, said[-500:])
 said = attempt("I declare myself king of Parth, again.", KING, "partial")
-check("...a partial success as falling short of it", KING["works"] in said and "half works" in said, said[-500:])
+check("...a partial success is scoped to the declaration", KING["works"] not in said and "speak half works" in said, said[-500:])
 said = attempt("I declare myself king of Parth, once more.", KING, "failure")
 check("...and a failure as before: what was meant does not happen", "FAILS" in said and KING["works"] not in said, said[-300:])
 
 # ---- the reuse rule: a kept ruling is played back with what it comes to
 told.clear()
 attempt("I declare myself king of Parth.", {"sense": "no", "answer": "unused: the kept ruling stands"}, "success")
-check("a kept ruling, played back with no call, is held to what it came to", told and KING["works"] in told[-1],
+check("a kept ruling, played back with no call, is held to the same spoken act", told and "speak WORKS" in told[-1] and KING["works"] not in told[-1],
       told[-1][-400:] if told else "")
 
 # ---- the dragon's hoard (the complex set), as ruled on the pod: four rumours used, nothing changed
@@ -80,19 +81,19 @@ HOARD = {"sense": "cost", "why": "Convincing a crowd to abandon their livelihood
          "works": "A handful of idlers listen and argue about it among themselves; the stallholders go back to their trade."}
 said = attempt("I stand on a crate, tell the whole market of a dragon's hoard in the caves, and lead them all down there to share it.",
                HOARD, "strong success")
-check("a strong success is still only what it comes to", HOARD["works"] in said and "nothing beyond it" in said, said[-500:])
+check("a mixed action with no writer can neither lead the crowd away nor decide who listens", not said, said[-500:])
 
 # ---- what it comes to never carries a change the engine refused
 road = next(t for t in targets.targets_for(ws, ws.acting).rows if t.ref in ws.world.roads)
 said = attempt("I bar the north gate with a cart.", {"sense": "cost", "why": "a cart is to hand", "stakes": {"check": "strength", "hard": "fair"},
                                                      "fail": "time_lost", "works": "The north gate is barred and no one gets through.",
                                                      "changes": [{"n": 1, "target": road.code, "becomes": "access", "state": "closed"}]}, "success")
-check("a success whose ruling asked for a change the engine refused is told as what it comes to short of what did not happen",
-      "short of what did not happen" in said and "WHAT DID NOT HAPPEN" in said, said[-500:])
+check("when the engine drops the only proposed change, its success prose cannot bar a gate",
+      "The north gate is barred" not in said and "WHAT DID NOT HAPPEN" in said, said[-500:])
 
 # ---- a ruling kept from before, or a stand-in's, with no `works`: told as it always was
 said = attempt("I whistle a tune.", {"sense": "yes", "why": "anyone can"}, "success")
-check("a ruling with nothing said of what it comes to is told as before", "Show it done" in said, said[-300:])
+check("a legacy ruling can still affirm a private action without a result sentence", "whistle a tune WORKS" in said, said[-300:])
 ws.narrate = real_narrate
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))

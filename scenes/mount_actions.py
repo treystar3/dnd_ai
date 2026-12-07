@@ -1,15 +1,16 @@
 """Mounts: buying one at a city stable, and choosing which one to ride."""
 
-from engine import money, mounts
+from engine import inventory, money, mounts
+from scenes import trade_narration
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 
 class MountActions:
 
-    def stable_stock(self) -> list[tuple[dict, int]]:
-        """(mount, price) for every mount the stable here has, or [] outside a city."""
-        town = mounts.stable_town(self.world, self.player.location)
+    def stable_stock(self, location: str = "") -> list[tuple[dict, int]]:
+        """(mount, price) for every mount the stable here has (or at `location`, f845), or [] outside a city."""
+        town = mounts.stable_town(self.world, location or self.player.location)
         if not town:
             return []
         return [(m, self.price_of(m["price"])) for m in mounts.stock(self.world, self.store.meta.seed, town)]      # (f418) as everything else
@@ -48,28 +49,40 @@ class MountActions:
         if arg in ("none", "walk", "foot", "off", "dismount"):
             mounts.ride(self.player, "")
             self.store.save_player(self.player)
-            console.note("You go on foot.")
+            console.action_result("You go on foot.")
             return
         pick = mounts.find(self.player.mounts, arg)
         if not pick:
-            console.note("You don't own a mount like that." if self.player.mounts else "You own no mount.")
+            console.action_result("You don't own a mount like that." if self.player.mounts else "You own no mount.")
             return
         mounts.ride(self.player, pick["id"])
         self.store.save_player(self.player)
-        console.note(f"You will ride {pick['name']}.")
+        console.action_result(f"You will ride {pick['name']}.")
 
-    def mount_buy(self, intent, text: str) -> bool:
-        """Buying a mount at a city stable. True if the purchase was about a mount."""
-        words = f"{intent.ware} {intent.item} {text}".lower()
-        offers = self.stable_stock()
-        town = mounts.stable_town(self.world, self.player.location)
-        everything = list(mounts.CATALOG.values())
+    MOUNTS_AWAY = "Mounts are sold at the stables of the great cities."
+
+    def mount_asked(self, actor_id: str, ware: str, item: str, text: str):
+        """(f845) A mount these words buy, read as mount_buy reads them, for the purchase and the haggle alike, where the character
+        `actor_id` stands: None when they buy none; else (the mount of the stable there they name, or None; the stable's offers; the
+        stable's city, or ''; the words). The line is read only when the step names no ware or item (step_words)."""
+        where = self.player_of(actor_id).location
+        words = self.step_words(ware, item, text).lower()
+        offers = self.stable_stock(where)
         named = mounts.find([m for m, _ in offers], words)
-        if not named and not mounts.WORDS.search(f"{intent.ware} {intent.item}"):
+        if not named and not mounts.WORDS.search(f"{ware} {item}"):
+            return None
+        return named, offers, mounts.stable_town(self.world, where), words
+
+    def mount_buy(self, intent, text: str, *, promised=None) -> bool:
+        """Buying a mount at a city stable. True if the purchase was about a mount."""
+        asked = self.mount_asked(self.acting, intent.ware, intent.item, text)
+        if asked is None:
             return False
+        named, offers, town, words = asked
+        everything = list(mounts.CATALOG.values())
         if not town:
             if mounts.find(everything, words) or mounts.WORDS.search(f"{intent.ware} {intent.item}"):
-                self.refuse("Mounts are sold at the stables of the great cities.")
+                self.refuse(self.MOUNTS_AWAY)
                 return True
             return False
         self.halted = True
@@ -82,8 +95,15 @@ class MountActions:
         mount, price = next((m, p) for m, p in offers if m["id"] == named["id"])
         if self.one_only(intent):                                     # (f646)
             return True
-        c = self.player.character
-        result = mounts.buy(self.player, c, mount, price)
+        customer = self.player_of(self.acting)
+        c = customer.character
+        if promised is not None:
+            if (promised.actor, promised.place, promised.seller, promised.kind, promised.key, promised.count) != (
+                    self.acting, customer.location, "stable:" + customer.location, "mount", mount["id"], 1):
+                return False
+            price = promised.total
+        before = c.coins
+        result = mounts.buy(customer, c, mount, price)
         if result == "short":
             console.note(f"{cap_first(mount['name'])} costs {money.words(price)}; you have {money.words(c.coins)}.")
         elif result:
@@ -94,7 +114,13 @@ class MountActions:
             console.note(f"You pay {money.fmt(price)} and lead away {mount['name']}. "
                          f"{'You ride it now. ' if self.player.mount == mount['id'] else 'Say #mount to choose which you ride. '}"
                          f"Purse: {money.fmt(c.coins)}")
-            self.narrate(f"The player pays a stablemaster for {mount['name']} and takes the reins. "
-                         "Describe the animal and the first moments in the saddle.", text)
+            if inventory.RULES["bind_typed_trades"]:
+                fulfillment = f"You lead away {mount['name']}."
+                if customer.mount == mount["id"]:
+                    fulfillment += " You ride it now."
+                self.narrate(trade_narration.purchase("the stablemaster", mount["name"], before - c.coins, fulfillment), text)
+            else:
+                self.narrate(f"The player pays a stablemaster for {mount['name']} and takes the reins. "
+                             "Describe the animal and the first moments in the saddle.", text)
             self.halted = False
         return True

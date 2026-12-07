@@ -2,7 +2,9 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
+
+from core.models import Item
 
 
 class TraitChange(BaseModel):
@@ -57,6 +59,17 @@ class Regard(BaseModel):
     easy_bonus: int = 0           # Easy Company: trust gained so far
     easy_day: int = -1
     moves: list[dict] = []        # the last trust moves, each {minute, n, cause, about}: why they feel as they do
+    met_by_remark: bool = False   # (f850) met by their remark alone (scenes/world.py remark): their first reply to the character opens their trust
+    declined_work: str = ""      # (c130) The last in-kind proposal declined under these terms.
+
+    @model_serializer(mode="wrap")
+    def _rows_as_before(self, handler):
+        out = handler(self)
+        if isinstance(out, dict) and not self.met_by_remark:
+            out.pop("met_by_remark", None)          # (f850) the saved row of someone no remark met is as it always was
+        if not self.declined_work:
+            out.pop("declined_work", None)
+        return out
 
 
 class _Unmet(Regard):
@@ -130,6 +143,10 @@ class NPC(BaseModel):
     away_until: int = -1
     looks_away_until: int = -1    # a bribed person sees nothing until this game minute
     hidden: list[dict] = []       # story objects the player went looking for on this person: {"name", "description", "worth", "taken"}
+    # (c169) Private property survives restock; a lot's giver identifies which character can ask for its return.
+    possessions: list[Item] = Field(default_factory=list, exclude_if=lambda bag: not bag)
+    possession_givers: dict[str, str] = Field(default_factory=dict, exclude_if=lambda givers: not givers)
+    known_givers: list[str] = Field(default_factory=list, exclude_if=lambda people: not people)
     stock: list = []              # gear for sale (Item data), replaced on restock
     stock_day: int = -1           # day the current stock was laid out
     # (f481) work offered and requests made are offers in the registry (engine/obligations.py), each ending for a reason          # game minute until which they've stepped away (after ending a conversation)
@@ -139,11 +156,18 @@ class NPC(BaseModel):
     memories: list[Memory] = []   # the window of what they remember (see Memory); the table npc_memory holds all of it
     memory_total: int = 0         # how many they hold in all (read from the table on load; not saved in the record)
     regard: dict[str, Regard] = {}  # (f480) what they make of each character, by the character's id (engine/regard.py)
+    recognized_personas: dict[str, Literal[True]] = Field(default_factory=dict, exclude_if=lambda known: not known)  # (c122) One lasting link per character this witness identified.
 
     @model_validator(mode="before")
     @classmethod
-    def _before_v12(cls, data):
-        return legacy_regard(data)
+    def _older_records(cls, data):
+        data = legacy_regard(data)
+        if isinstance(data, dict) and isinstance(data.get("regard"), dict):
+            prior = {who: True for who, view in data["regard"].items()
+                     if isinstance(view, dict) and view.get("public_identity_link") is True}
+            if prior:
+                return {**data, "recognized_personas": {**(data.get("recognized_personas") or {}), **prior}}
+        return data
 
     def label(self, who: str) -> str:
         """(f480) How the character `who` (an id) knows them: by name once that character knows it, else by look or trade."""

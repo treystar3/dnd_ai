@@ -48,7 +48,7 @@ class Read(BaseModel):
 
 def chat(text="u"):
     return backend.chat([{"role": "system", "content": "s"}, {"role": "user", "content": text}], Read,
-                        sampling.resolve("stranger_read", 0.1).at(0), 40)
+                        sampling.resolve("canon_check", 0.1).at(0), 40)
 
 
 def in_lane(lane, fn, session=None, out=None, key="r"):
@@ -216,16 +216,16 @@ try:
     # ---- close() mid-call: Cancelled, nothing counted
     src6, w6 = source(resume_idle=0.0)
     undo6 = backend.use(src6)
-    tally0 = dict(gateway.TALLY.get("stranger_read", {"calls": 0}))
+    tally0 = dict(gateway.TALLY.get("canon_check", {"calls": 0}))
     out = {}
-    bg = in_lane("background", lambda: gateway.generate("stranger_read", "s", "slow-close", Read, temperature=0.1), session="A", out=out)
+    bg = in_lane("background", lambda: gateway.generate("canon_check", "s", "slow-close", Read, temperature=0.1), session="A", out=out)
     wait_for(lambda: tries.get("slow-close"))
     time.sleep(0.2)
     t0 = time.monotonic()
     src6.close()
     bg.join(3)
     check("close() mid-call ends it Cancelled", isinstance(out.get("r"), Cancelled) and time.monotonic() - t0 < 1.5, out.get("r"))
-    check("with nothing counted", gateway.TALLY.get("stranger_read", {"calls": 0}).get("calls") == tally0.get("calls"))
+    check("with nothing counted", gateway.TALLY.get("canon_check", {"calls": 0}).get("calls") == tally0.get("calls"))
     undo6()
 
     # ---- the busy light

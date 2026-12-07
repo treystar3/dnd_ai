@@ -111,7 +111,14 @@ def maren_along(ws) -> tuple:
     store.save_place(hp)
     ws.enter(hall)
     ws.refresh_present()
-    joined = ws.party_turn("Maren, come with me") and any(m.get("npc") == "maren" for m in ws.player.party)
+    closed = ws.companion_join("Maren, come with me") is False and not any(m.get("npc") == "maren" for m in ws.player.party) and "maren" in store.load_place(hall).residents
+    hp = store.load_place(hall)                                   # (f857) the command is closed: what it did, by hand
+    hp.residents = [r for r in hp.residents if r != "maren"]
+    store.save_place(hp)
+    ws.party_service.join({"id": "npc_maren", "name": mn.name, "role": "fighter", "level": mentor.M["troll_sheet"]["level_mentor"], "rank": "A",
+                           "blurb": "Maren Holt, an A-rank adventurer", "npc": mn.id, "sheet": "maren", "stay": True})
+    store.save_player(ws.player)
+    joined = closed and any(m.get("npc") == "maren" for m in ws.player.party)
     return hall, joined and "maren" not in store.load_place(hall).residents
 
 

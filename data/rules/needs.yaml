@@ -14,7 +14,8 @@ exertion: {hunger: 1.25, fatigue: 1.5}     # times the rate while travelling, wo
 fight: {hunger: 1.0, fatigue: 2.0}         # flat amount a fight adds
 
 sleep_fatigue_per_hour: 12.5      # 8 hours of sleep clears it
-sleep_after_minutes: 360          # a wait this long is real sleep (it clears fatigue and the rest of the game's sleep rules apply)
+sleep_after_minutes: 360          # a wait this long is real sleep (it clears fatigue and the rest of the game's sleep rules apply); (f844) by a line
+                                  # that does not say sleep, it asks sleep or wait first (scenes/world.py on_wait)
 rest_fatigue_per_hour: 2.0        # a shorter rest eases fatigue a little (it still builds nothing)
 
 # Health returned by resting or sleeping, as a share of maximum per hour.

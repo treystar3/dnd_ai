@@ -14,6 +14,7 @@ from core import yamlio
 
 from engine import combat as C
 from engine import effects as _E
+from engine import facts
 
 ROOT = Path(__file__).resolve().parent.parent
 H = yamlio.safe_load((ROOT / "data" / "rules" / "healing.yaml").read_text(encoding="utf-8"))
@@ -85,8 +86,9 @@ def fallen_ally(combat: C.Combat, target: C.Fighter | None) -> bool:
             and not target.counters.get("dead") and not target.counters.get("rescued"))
 
 
-def cast(combat: C.Combat, att: C.Fighter, move, target: C.Fighter | None, rng: random.Random) -> float:
-    """Resolve a healing ability on its target (the caster when none is named). Returns the heal's size before its form."""
+def cast(combat: C.Combat, att: C.Fighter, move, target: C.Fighter | None, rng: random.Random, act=None) -> float:
+    """Resolve a healing ability on its target (the caster when none is named). Returns the heal's size before its form. (f810) act:
+    the ability's own fact (engine/facts.py), which its words ride on; None for an echo, which has none."""
     from engine import combat_perks as perks
     form = form_of(move)
     spec = FORMS.get(form, FORMS["mend"])
@@ -102,40 +104,44 @@ def cast(combat: C.Combat, att: C.Fighter, move, target: C.Fighter | None, rng: 
                 _E.end_buff(t, k)
         _E.put_buff(t, f"renew_{move.id}", {"rounds": spec["rounds"], "mech": {}, "drain": 0, "collapse": "",
                                             "name": move.name, "kind": "renew", "per": per, "from": att.id})
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: renewing {round(per)} a round for {spec['rounds']} rounds")
+        facts.say(combat, act, f"{att.name} uses {move.name} on {t.name}: renewing {round(per)} a round for {spec['rounds']} rounds")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'lay', 'lays')} {move.name} on {who_t}: a healing that will keep working")
     elif form == "ward":
         cap = t.max_hp * spec["cap"]
         add = min(amount * spec["share"] * wither_factor(t), max(0.0, cap - t.shield))
         t.shield += add
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: a ward of {round(add)}")
+        facts.say(combat, act, f"{att.name} uses {move.name} on {t.name}: a ward of {round(add)}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'raise', 'raises')} {move.name} around {who_t} - a ward that will take the next blows ({round(add)})")
     elif form == "cleanse":
         lifted = [s for s in perks.AFFLICTIONS if s in t.statuses][:spec["lifts"]]
         for s in lifted:
-            _E.end_status(t, s)
+            _E.lose(combat, t, s, "cleansed", att)
         healed, _ = perks.mend(combat, att, t, amount * spec["share"])
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: lifts {', '.join(lifted) or 'nothing'}, heals {healed}")
+        facts.say(combat, act, f"{att.name} uses {move.name} on {t.name}: lifts {', '.join(lifted) or 'nothing'}, heals {healed}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'cleanse', 'cleanses')} {who_t} with {move.name}"
                + (f", and the {' and '.join(lifted)} {'is' if len(lifted) == 1 else 'are'} gone" if lifted else ""))
     elif form == "transfer" and t is not att:
         price = min(att.hp - 1, amount * spec["price"])
+        hp0 = att.hp
         att.hp -= max(0.0, price)
+        C.paid(combat, att, hp0, att.mana, "transfer", att)                         # (f810) the life given is its own fact
         healed, _ = perks.mend(combat, att, t, amount * spec["share"])
-        combat.log.append(f"{att.name} uses {move.name}: gives {round(price)} of their own life, {t.name} heals {healed}")
+        facts.say(combat, act, f"{att.name} uses {move.name}: gives {round(price)} of their own life, {t.name} heals {healed}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'pour', 'pours')} {C.whose(att)} own life into {who_t} through {move.name} ({healed})")
     elif form == "rescue" and fallen_ally(combat, t):
         from engine import battlefield as bf
+        hp0 = t.hp
         t.hp = max(1.0, t.max_hp * spec["revive"] * wither_factor(t))
+        facts.write(combat, "heal", att, t, "restored", why="revive", figures={"hp": t.hp - hp0})     # (f810) raised, its fact
         t.counters["rescued"] = 1
-        _E.clear(t)                                      # (f507) every status, its source and its strength with it
+        _E.lose_all(combat, t, "rescued")                # (f507) every status, its source and its strength with it
         if t.zone_id and combat.battlefield is not None and t.zone_id in combat.battlefield.zones:
             bf.to_row(combat, t, "back" if t.reach == "ranged" else "front")
-        combat.log.append(f"{att.name} uses {move.name}: {t.name} rises ({round(t.hp)})")
+        facts.say(combat, act, f"{att.name} uses {move.name}: {t.name} rises ({round(t.hp)})")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'call', 'calls')} {t.name} back with {move.name} - and {t.name} gets up, still in the fight")
     else:
         healed, _ = perks.mend(combat, att, t, amount * spec["share"] if form in ("mend", "rescue") else amount)
-        combat.log.append(f"{att.name} uses {move.name} on {t.name}: heals {healed}")
+        facts.say(combat, act, f"{att.name} uses {move.name} on {t.name}: heals {healed}")
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'call', 'calls')} on {move.name}, and {'your' if t is att and att.side == 'player' else C.whose(t)} wounds begin to close")
     att.counters["healed_round"] = combat.round
     _E.put(combat, _E.ActiveEffect(id="last_heal", kind="last_heal", family="heal", source=att.id, target=t.id, value=float(amount)))   # (f499) on the row
@@ -148,9 +154,12 @@ def on_turn_start(combat: C.Combat, f: C.Fighter) -> None:
     for b in list(f.buffs.values()):
         if b.get("kind") == "renew" and f.alive and b.get("per"):
             healer = combat.get(b.get("from", "")) or f
+            n0 = combat.fact_seq
             healed, _ = perks.mend(combat, healer, f, b["per"])
             if healed:
-                combat.log.append(f"{b['name']} renews {f.name}: +{healed}")
+                from engine import facts
+                facts.words(combat, n0, "heal", f"{b['name']} renews {f.name}: +{healed}",                      # (f817) on the mend's fact
+                            {"kind": "heal", "by": healer, "on": f, "result": "restored"}, on=f, first=True)
 
 
 def attention_target(combat: C.Combat, e: C.Fighter, rng: random.Random) -> C.Fighter | None:

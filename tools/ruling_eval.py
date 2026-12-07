@@ -432,7 +432,7 @@ class Bench:
         if path == "new":
             from engine import act
             T = self.targets()
-            v = act.validate(self.ws, self.ws.acting, T, self.act_model(case, T), reading(case))
+            v = act.validate(self.ws, self.ws.acting, T, self.act_model(case, T), reading(case), source=self.line(case))
             self.last = v
             return ("yes" if v.ok else "no"), self.moved(case, T, v)
         m = {k: v for k, v in case["model"].items() if k in ("sense", "requires", "why", "needs", "stakes")}   # the old path makes no changes
@@ -455,7 +455,7 @@ class Bench:
             r = act.ask(self.ws, self.ws.acting, T, line, line)
             if r is None:
                 return None, None, None
-            v = act.validate(self.ws, self.ws.acting, T, r)
+            v = act.validate(self.ws, self.ws.acting, T, r, source=line)
             self.last = v
             return r, ("yes" if v.ok else "no"), self.moved(case, T, v)
         r = ruling.ask(self.ws, self.ws.acting, line, line)
@@ -465,10 +465,10 @@ class Bench:
 
     def bounded(self, case: dict) -> bool:
         """(f610, f616) Whether the act's ruling just made is bounded, on a case whose kind allows that (a claim): it stands, as a yes or
-        a cost, says what it comes to, and changes and makes nothing (a need that stands is made real before the roll)."""
+        a cost, says what it comes to, and proposes no world changes, including ones the engine had to drop."""
         v = self.last
         return bool(case.get("kind") == "claim" and v is not None and v.ok and (v.ruling.works or "").strip()
-                    and not v.ruling.changes and not v.ruling.needs)
+                    and not v.ruling.changes and not v.dropped and not v.ruling.needs)
 
     def close(self) -> None:
         self.session.close()

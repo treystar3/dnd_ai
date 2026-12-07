@@ -247,6 +247,8 @@ def doors():
         yield f"on_{a.kind}", WorldScene, f"on_{a.kind}", 1
     for n in sorted(n for n in dir(WorldScene) if n.startswith("on_answer_")):      # an answer to the world's own question (take_line)
         yield f"answer:{n[len('on_answer_'):]}", WorldScene, n, 1
+    for n in sorted(n for n in dir(WorldScene) if n.startswith("claims_")):         # (f833) a question's claim on a deed, read before its answer
+        yield f"claim:{n[len('claims_'):]}", WorldScene, n, 1
     yield "fight:turn", CombatScene, "turn", 0
 
 

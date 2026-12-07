@@ -12,6 +12,8 @@ Each step is (version, description, function(store)). The function sees the stor
 DDL through store.execute()."""
 from __future__ import annotations
 
+from storage import input_outcomes
+
 
 def _v1_initial(store) -> None:
     """The first database layout. Nothing to change: records imported from the file layout are already in this shape."""
@@ -298,6 +300,111 @@ def _v17_tables(store) -> None:
     playerstable.adopt(store)
 
 
+def _v18_maren_talked(store) -> None:
+    """(f840) Maren's mark `last_voice` (she had spoken last) gives way to one of the player's own talk to her (engine/mentor.py TALKED):
+    the old mark is dropped from every character's record and the new one starts unset, so nothing she said of her own accord is read
+    as the player's talk. No player, a record with no mentor, or a second run: nothing to do."""
+    import json
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        if isinstance(body, dict) and isinstance(body.get("mentor"), dict) and "last_voice" in body["mentor"]:
+            body["mentor"].pop("last_voice")
+            store._players.put(body, who)
+
+
+def _v19_maren_approach(store) -> None:
+    """(f859) Her meeting is one approach that holds no question: an open question of hers is cleared, a character at the old stages
+    `invite` or `sign` is at `met` (the signing then moves them on as it does from `met`), and the keys only those stages kept (`since`,
+    `walked_off`) are dropped. Her leaving alive is the campaign's mark now (engine/mentor.py MOVED_ON), never her `gone` words: a save
+    whose record of her is gone is marked (before this commit only the old end could make it gone: before f857 it was made only
+    there, and since f857 it stood in no place, where nothing reaches it). A second run: nothing to do."""
+    import json
+    from engine import mentor
+    asked = store.load_question() or {}
+    if asked.get("kind") == "mentor":
+        store.clear_question()
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        m = body.get("mentor") if isinstance(body, dict) else None
+        if not isinstance(m, dict):
+            continue
+        was = dict(m)
+        if m.get("stage") in ("invite", "sign"):
+            m["stage"] = "met"
+        for k in ("since", "walked_off"):
+            m.pop(k, None)
+        if m != was:
+            store._players.put(body, who)
+    nid = mentor.M["npc"]["id"]
+    ended = store.npc_exists(nid) and bool(store.load_npc(nid).gone)        # (f859) her record, never a character's stage
+    state = store.load_world_state() if ended else {}
+    if ended and mentor.MOVED_ON not in state:
+        state[mentor.MOVED_ON] = getattr(store.meta, "minutes", 0) or 0
+        store.save_world_state(state)
+
+
+def _v20_maren_board(store) -> None:
+    """(f862) At `board` her record stands at the hall, and the old flow carries her only from the taking: for every character at
+    `board`, a party row of hers (the old lesson had her hired there) is dropped, so her record is not stood beside it, and the keys only
+    her reminder kept (`reminded`, `waited`, `waited_at`) go. The taking puts the row back, as it always did. A character at any other
+    stage, or a second run: nothing to do."""
+    import json
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        m = body.get("mentor") if isinstance(body, dict) else None
+        if not isinstance(m, dict) or m.get("stage") != "board":
+            continue
+        was = json.dumps(body, sort_keys=True)
+        for k in ("reminded", "waited", "waited_at"):
+            m.pop(k, None)
+        body["party"] = [x for x in (body.get("party") or []) if not (isinstance(x, dict) and x.get("story") == "maren")]
+        if json.dumps(body, sort_keys=True) != was:
+            store._players.put(body, who)
+
+
+def _v21_input_outcomes(store) -> None:
+    input_outcomes.install(store)
+
+
+def _v22_posting_title(store) -> None:
+    """(f867) Her posting's title no longer names her: the old closing " (with <a name>)" is struck from the stored posting on a
+    character's record, from a held contract marked `mentor`, and from the open contract obligation made for it (its name and its
+    title). Nothing else is read or changed (journal lines stay as they were); a second run finds nothing to strike."""
+    import json
+    import re
+    tail = re.compile(r" \(with [^()]+\)$")                    # the old form itself: no read of today's data, which may rename her
+
+    def struck(title):
+        return tail.sub("", title) if isinstance(title, str) else title
+    hers = set()                                              # the ids of the held contracts marked `mentor`: her obligation is the one that holds one
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        if not isinstance(body, dict):
+            continue
+        was = json.dumps(body, sort_keys=True)
+        post = (body.get("mentor") or {}).get("posting") if isinstance(body.get("mentor"), dict) else None
+        for q in [post] + list(body.get("quests") or []):
+            if isinstance(q, dict) and q.get("mentor"):
+                if "title" in q:
+                    q["title"] = struck(q["title"])
+                hers.add(str(q.get("id")))
+        if json.dumps(body, sort_keys=True) != was:
+            store._players.put(body, who)
+    for ref, raw in store._db.execute("SELECT ref, json FROM entities WHERE kind = 'obligation'").fetchall():
+        e = json.loads(raw)
+        d = e.get("data") or {}
+        if d.get("family") != "contract" or str((d.get("terms") or {}).get("quest")) not in hers:
+            continue
+        name, title = struck(e.get("name")), struck(d.get("title"))
+        if (name, title) != (e.get("name"), d.get("title")):
+            e["name"], d["title"] = name, title
+            store._db.execute("UPDATE entities SET json = ? WHERE ref = ?", (json.dumps(e, ensure_ascii=False), ref))
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -316,6 +423,12 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
     (15, "a fight's statuses, buffs, curses and ground as rows of its record; a fight saved under the old shape is let go", _v15_effect_rows),   # (f507)
     (16, "the world's own count of what happens: deeds numbered, and how far each person has answered each character", _v16_world_count),   # (f547)
     (17, "the world's matters, deeds, news and effects, and the player's record, kept in tables of their own", _v17_tables),   # (f640)
+    (18, "Maren's older mark last_voice is dropped from every player's mentor record; the player's talk to her is a mark of its own, "
+         "and starts unset", _v18_maren_talked),   # (f840)
+    (19, "Maren's meeting holds no question: hers is cleared, the stages invite and sign are met, and their keys go; her record gone marks her as moved on", _v19_maren_approach),   # (f859)
+    (20, "a character waiting to take Maren's hunt has her party row and her reminder's keys dropped: she stands at the hall", _v20_maren_board),   # (f862)
+    (21, "each character keeps the outcomes of their recent screen inputs", _v21_input_outcomes),   # (c138)
+    (22, "Maren's posting, the contract held for it and its obligation lose the old '(with her name)' from their title", _v22_posting_title),   # (f867)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

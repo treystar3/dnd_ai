@@ -6,7 +6,7 @@ the story ends. The model voices people and describes scenes. It can never add a
 import random
 import re
 
-from engine import arcs, checks, clock, field, leveling, money, pulse, quests, worldstate
+from engine import actor, arcs, checks, clock, leveling, money, pulse, purse, quests, worldstate
 from engine import regard                                   # (f480)
 from engine.arcs import A
 from engine.arc_prompts import SYSTEM, user
@@ -16,6 +16,7 @@ from npc.life import _unique_id
 from npc.models import NPC
 from npc.traits import assign_traits, npc_rng
 from ui import console
+from scenes.quest_site import QuestSiteActions
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 
@@ -26,7 +27,7 @@ def combat_who(f) -> str:
 PR = A["prisoner"]
 
 
-class ArcActions:
+class ArcActions(QuestSiteActions):
     # ---------- (f385) a foe that yielded waits on the player ----------
 
     YIELD_KILL = re.compile(r"\b(kill|finish|execute|slay|slaughter|end (it|them|him|her)|dispatch|behead|murder|stab|slit|crush|stomp|"
@@ -80,6 +81,8 @@ class ArcActions:
         if kill and not (spare and spare.start() < kill.start()):
             self.finish_yielded(foes, names, one, text)
             return True
+        from engine import quarry_evidence
+        quarry_evidence.dispersed(self, foes)
         if spare:
             from engine.domain_events import Spared
             self.notice(Spared(minute=self.minutes, place=self.player.location))
@@ -94,6 +97,8 @@ class ArcActions:
         from engine import loot
         for e in foes:
             e.hp = 0
+        from engine import quarry_evidence
+        quarry_evidence.after_fight(self, self.acting, foes)
         self.record_kills(foes)
         state = self.store.load_place(self.player.location)
         skinnable = 0
@@ -102,7 +107,8 @@ class ArcActions:
                 state.carcasses.append({"creature": e.creature, "level": e.level, "minute": self.minutes})
                 skinnable += 1
         state.bodies = self.keep_bodies(state.bodies + [{"creature": e.creature, "name": e.name, "level": e.level, "category": e.category,
-                                                          "rank": e.rank, "minute": self.minutes, "asked": False} for e in foes])
+                                                          "rank": e.rank, "minute": self.minutes, "asked": False,
+                                                          **({"quarry_ref": e.quarry_ref} if e.quarry_ref else {})} for e in foes])
         self.store.save_place(state)
         self.narrate(f"The player kills {names}, who had yielded and lay beaten. [THE GAME HAS DECIDED: {'it is' if one else 'they are'} "
                      "dead.] Tell it plainly, as it happens.", text)
@@ -116,7 +122,11 @@ class ArcActions:
 
     def my_arc(self, data: dict | None = None):
         data = data or self.arc_data()
-        return data, arcs.active(data)
+        return data, self.owned_arc(self.acting, data)
+
+    def owned_arc(self, actor_id, data):
+        owned = {q["arc"] for q in self.player_of(actor_id).quests if q.get("arc")}
+        return next((a for a in data["arcs"] if a["state"] == "active" and a["id"] in owned), None)
 
     def story_node(self, arc: dict, nid: str) -> dict:
         return next((n for n in (arc["story"] or {}).get("nodes", []) if n["id"] == nid), {})
@@ -230,11 +240,22 @@ class ArcActions:
     # ---------- arriving: contacts are there, camps fight ----------
 
     def arc_enter(self, place_id: str) -> None:
-        data, arc = self.my_arc()
+        data = self.arc_data()
+        arc = self.owned_arc(self.acting, data)
         if not arc:
             return
         n = arcs.current(arc)
-        if not n or n["place"] != place_id or n["kind"] != "contact":
+        if not n or n["place"] != place_id:
+            return
+        if n["kind"] == "site":
+            if n["status"] == "known":
+                n["status"] = "active"
+                self.store.save_arcs(data)
+            if arc["log"]:
+                console.note(f"Lead: {arc['log'][-1]}")
+            self.show_site(arc, n)
+            return
+        if n["kind"] != "contact":
             return
         if not n.get("npc") or not self.store.npc_exists(n["npc"]):
             self.spawn_cast(arc, n)
@@ -256,12 +277,14 @@ class ArcActions:
         who = f"{self.store.load_npc(n['npc']).name}, {role}" if n.get("npc") and self.store.npc_exists(n["npc"]) else role
         return told.say("arc_contact", self.store.meta.turn, who=who, place=self.pname(n["place"]))
 
-    def open_contact(self) -> str:
+    def open_contact(self, actor_id=None) -> str:
         """(f679) The contact whose step is open where the acting character stands: there at any hour until they have told what
         they know. "" when there is none."""
-        data, arc = self.my_arc()
+        who = actor.actor_of(self).character_id if actor_id is None else actor_id
+        arc = self.owned_arc(who, self.arc_data())
         n = arcs.current(arc) if arc else None
-        if not n or n["kind"] != "contact" or n["clue_given"] or n["place"] != self.player_of(self.acting).location:
+        state = self.player_of(who)
+        if not n or n["kind"] != "contact" or n["clue_given"] or n["place"] != state.location:
             return ""
         return n.get("npc") or ""
 
@@ -283,26 +306,20 @@ class ArcActions:
         return npc
 
     def arc_arrival(self) -> bool:
-        """Called after arriving somewhere. A hideout fights, a site is searched, a finale is faced."""
+        """A hideout or finale may confront a traveler. Searching a site is the traveler's decision."""
         if self.combat:
             return False
         data, arc = self.my_arc()
         n = arcs.current(arc) if arc else None
-        if not n or n["kind"] not in ("lair", "boss", "site") or n["place"] != self.player.location:
+        if not n or n["kind"] not in ("lair", "boss") or n["place"] != self.player_of(self.acting).location:
+            return False
+        if n.get("spared_leader"):
             return False
         tpl = arcs.TEMPLATES[arc["template"]]
         n["status"] = "active"
         self.store.save_arcs(data)
-        if n["kind"] == "site":
-            if arcs.site_body(self.store.meta.seed, arc, n):
-                if self.question_site_body(data, arc, n, tpl):
-                    return False
-                if not n.get("body_seen"):
-                    n["body_seen"] = True
-                    self.store.save_arcs(data)
-                    console.note("A body lies here. It could tell you something, if you had a way to make the dead speak.")
-            self.work_site(data, arc, n, tpl)
-            return False
+        if (n.get("camp") or {}).get("returning"):
+            return self.camp_battle(data, arc, n, tpl)
         if n["kind"] == "boss" and tpl["finale"] == "confront":
             if self.confront(data, arc, n, tpl):
                 return False
@@ -311,51 +328,9 @@ class ArcActions:
         return self.camp_enter(data, arc, n, tpl)
 
     def best_of(self, names: list[str], extra=()) -> tuple[str, float]:
-        c = self.player.character
+        c = self.player_of(self.acting).character
         scored = [(k, checks.chance(c, k, self.conditions(), extra=list(extra))[0]) for k in names]
         return max(scored, key=lambda x: x[1])
-
-    def question_site_body(self, data: dict, arc: dict, n: dict, tpl: dict) -> bool:
-        """A body at a site, and a character who can Speak with a Corpse: the dead give up the clue, no search needed."""
-        ab = self.pay_field_ability("speak_corpse")
-        if not ab:
-            return False
-        sn = self.story_node(arc, n["id"])
-        place = self.pname(n["place"])
-        self.field_cooldown_start(ab)
-        self.advance(field.F["speak_corpse"]["minutes"])
-        n["clue_given"] = True
-        self.narrate(f"The player finds a body at {place} ({tpl['site_desc']}) and uses {ab.name} to question it. Describe the dead giving "
-                     f"up what they knew, adding nothing beyond this: {sn.get('clue', '')}", "")
-        console.note(f"{ab.name}: the dead tell you what the place was hiding.")
-        self.advance_arc(data, arc, n, False, self.secret_text({"kind": "arc", "node": n["id"], "arc": arc["id"], "victim": ""}))
-        return True
-
-    def work_site(self, data: dict, arc: dict, n: dict, tpl: dict) -> None:
-        """Search a place with the best fitting skill. Failures cost hours; three and the thread turns up another way, at a cost of days."""
-        c = self.player.character
-        sn = self.story_node(arc, n["id"])
-        rng = random.Random(f"{self.store.meta.seed}:site:{arc['id']}:{n['id']}")
-        skill, odds = self.best_of(n.get("check") or tpl["site_checks"])
-        place = self.pname(n["place"])
-        while True:
-            degree, _ = checks.roll(odds, rng, c=c)
-            n["attempts"] += 1
-            console.debug(f"arc site {n['id']}: {skill} {odds:.0f}% -> {degree} (try {n['attempts']})")
-            if degree in ("success", "strong success"):
-                n["clue_given"] = True
-                self.narrate(f"The player searches at {place} ({tpl['site_desc']}), relying on {skill}, and finds something. "
-                             f"Describe the search and what turns up: {sn.get('clue', '')}", "")
-                console.note(f"{skill.capitalize()}: {degree}. You find what the place was hiding.")
-                self.advance_arc(data, arc, n, False, self.secret_text({"kind": "arc", "node": n["id"], "arc": arc["id"], "victim": ""}))
-                return
-            self.advance(A["site"]["hours_per_try"] * 60)
-            if n["attempts"] >= A["max_attempts"]:
-                console.note(f"You search {place} for hours and find nothing. In the end you pick up the trail another way, but it takes longer.")
-                n["clue_given"] = True
-                self.advance_arc(data, arc, n, True, self.secret_text({"kind": "arc", "node": n["id"], "arc": arc["id"], "victim": ""}))
-                return
-            console.note(f"{skill.capitalize()}: {degree}. Nothing yet. You keep looking.")
 
     def confront(self, data: dict, arc: dict, n: dict, tpl: dict) -> bool:
         """The finale as a reckoning: evidence and a skill. True if it is settled without a fight."""
@@ -379,23 +354,57 @@ class ArcActions:
 
     # ---------- after a fight with outlaws ----------
 
-    def camp_fight_over(self, outcome: str, info: dict, dead: list, yielded: list = ()) -> None:
+    def search_spared_camp(self, seek: str) -> bool:
+        state = self.player_of(self.acting)
+        if seek and not re.search(r"\b(camp|hideout|clues?|evidence|lair)\b", seek, re.I):
+            return False
+        if not any(q.get("arc") for q in state.quests):
+            return False
+        data, arc = self.my_arc()
+        node = arcs.current(arc) if arc else None
+        if not node or not node.get("spared_leader") or node["clue_given"] or node["place"] != state.location:
+            return False
+        node["clue_given"] = True
+        clue = self.secret_text({"kind": "arc", "node": node["id"], "arc": arc["id"], "victim": ""})
+        self.advance_arc(data, arc, node, False, clue)
+        return True
+
+    def camp_fight_over(self, outcome: str, info: dict, dead: list, yielded: list = (), fighters: list = ()) -> None:
         """(f392) A prisoner is only ever someone who lived and yielded: a night's run had an outlaw narrated among the dead and then
         throwing down his weapon. A won fight's chance of a survivor who yields is rolled before anyone is told who fell
         (combat_scene.survivor_yields); an arc's camp leader is taken only if he yielded, and found on the body if he fell. (f765)
         `info` is the fight's purpose: the arc, its step, the leader and whether they are people."""
-        if outcome != "victory":
-            return
         if info:
             data, arc = self.my_arc()
             if arc and arc["id"] == info["arc"]:
                 n = arcs.node(arc, info["node"])
-                leader = next((e for e in dead if e.name == info["leader"]), None)
+                camp = n.get("camp") or {}
+                recorded = camp.get("returning", {})
+                if outcome != "victory":
+                    if camp and (info.get("unconscious") or recorded):
+                        self.remember_camp_fighters(camp, fighters)
+                        self.store.save_arcs(data)
+                    return
+                spared = info.get("unconscious", {}).get(info["leader"])
+                if not spared and not any(f.side == "enemy" and f.name == info["leader"] for f in fighters):
+                    spared = recorded.get("e0", {}).get("ref")
+                self.release_camp_fighters(n)
+                lived = next((e for e in yielded if e.name == info["leader"] and e.alive and e.surrendered), None)
                 sn = self.story_node(arc, n["id"])
                 if n["kind"] == "boss":
-                    self.finish_arc(data, arc, leader if info.get("people", True) else None)
+                    self.finish_arc(data, arc, lived if info.get("people", True) else None)
                     return
-                lived = next((e for e in yielded if e.name == info["leader"]), None)
+                if spared and info.get("people", True):
+                    n["spared_leader"] = spared
+                    n.pop("camp", None)
+                    self.standing_report("camp_cleared", None, self.pname(n["place"]))
+                    self.store.save_arcs(data)
+                    from engine import mercy
+                    if "fallen:" + spared in mercy.custody_choices(self, self.acting):
+                        console.note("You can bind the leader or search the camp for a clue.")
+                    else:
+                        console.note("You can search the camp for a clue.")
+                    return
                 if info.get("people", True) and lived is not None:
                     self.standing_report("camp_cleared", None, self.pname(n["place"]))
                     self.make_prisoner(sn.get("npc_name") or info["leader"], sn.get("npc_looks", ""), arc=arc["id"], node=n["id"], named=True,
@@ -415,43 +424,54 @@ class ArcActions:
             return
 
     def make_prisoner(self, name: str, looks: str, arc: str = "", node: str = "", tip: bool = False, named: bool = False,
-                      kind: str = "outlaw", fighter=None) -> NPC:
+                      kind: str = "outlaw", fighter=None, *, held: bool = False, npc=None) -> NPC:
         """(f392) A captive: a person who yielded, with a gender and a people of their own (a fight's captive brings both in its record,
         f746; otherwise the people their kind names, an orc war chief an orc, else the place's, and a gender rolled here), in the
         registry, escorted: they walk bound at the player's side until handed over, released, put to death, or they slip their bonds
         (data/rules/lifecycles.yaml captive)."""
-        from engine import entities, look
+        from engine import entities, look, quarry, quarry_evidence
+        state = self.player_of(self.acting)
         folk = getattr(fighter, "people", "") or look.people_named(f"{getattr(fighter, 'creature', '')} {kind}",
-                                                                   self.world.peoples_at(self.player.location))
+                                                                   self.world.peoples_at(state.location))
         rng = random.Random(f"{self.store.meta.seed}:captive:{name}:{self.minutes}")
         gender = getattr(fighter, "gender", "") or rng.choice(["male", "female"])     # (f746) the one their name was built for
         epithet = "the captured leader" if named else "the captured " + re.sub(r" ?\d+$", "", kind)
-        npc = NPC(id=_unique_id(self.store, f"prisoner {name}"), name=name, gender=gender, people=folk, role="prisoner",
-                  location=self.player.location, epithet=epithet,
-                  description=looks or "Bound, bloodied and watching you.", activity="sitting bound where you left them",
-                  protected=True)
         from engine import regard                           # (f480) the captive's view of the one who took them
-        regard.own(npc, self.acting).name_known = named
-        regard.set_trust(npc, self.acting, max(0, min(100, PR["trust_start"] + self.player.outlaw_rep // 5)), cause="taken captive",
-                         minute=self.minutes)
-        assign_traits(npc, self.catalog, npc_rng(self.store.meta.seed, npc.id))
-        self.store.save_npc(npc)
-        ps = self.store.load_place(self.player.location)
-        ps.residents.append(npc.id)
+        if npc is None:
+            npc = NPC(id=_unique_id(self.store, f"prisoner {name}"), name=name, gender=gender, people=folk, role="prisoner",
+                      location=state.location, epithet=epithet,
+                      description=looks or ("Bound and bloodied." if held else "Bound, bloodied and watching you."), protected=True)
+            regard.own(npc, self.acting).name_known = named
+            regard.set_trust(npc, self.acting, max(0, min(100, PR["trust_start"] + state.outlaw_rep // 5)), cause="taken captive",
+                             minute=self.minutes)
+            assign_traits(npc, self.catalog, npc_rng(self.store.meta.seed, npc.id))
+        elif npc.location != state.location:
+            pulse.move_npc(self.store, npc, state.location)
+        quarry_evidence.became_prisoner(self.store, fighter, npc.id, held=held)
+        ps = self.store.load_place(state.location)
+        if npc.id not in ps.residents:
+            ps.residents.append(npc.id)
         self.store.save_place(ps)
-        self.player.prisoners[npc.id] = {"deal": False, "arc": arc, "node": node, "tip": tip, "asked": 0, "day": clock.day(self.minutes), "escort": True}
+        record = {"deal": False, "arc": arc, "node": node, "tip": tip, "asked": 0, "day": clock.day(self.minutes), "escort": not held}
+        state.prisoners[npc.id] = record
+        if held:
+            record["held_at"] = [state.location, quarry.position_detail(state)]
         if fighter is not None:
-            self.player.prisoners[npc.id].update(level=fighter.level, creature=fighter.creature)
-        entities.begin(self.store, "captive", f"captive:{npc.id}", npc.name, self.minutes, pronoun=entities.GENDER[gender], people=folk,
-                       place=self.player.location, owner="player", links={"npc": npc.id, "fighter": getattr(fighter, "id", ""),
-                                                                           "creature": getattr(fighter, "creature", "")},
-                       data={"note": "the player's captive, walking bound at their side"})
-        npc.activity = "walking bound at your side"
+            record.update(level=fighter.level, creature=fighter.creature)
+        pronoun = entities.GENDER.get(npc.gender, "they")
+        entities.begin(self.store, "captive", f"captive:{npc.id}", npc.name, self.minutes, initial="held" if held else "",
+                       pronoun=pronoun, people=npc.people, place=state.location, owner=self.acting,
+                       links={"npc": npc.id, "fighter": getattr(fighter, "id", ""), "creature": getattr(fighter, "creature", "")},
+                       data={"note": "held here, bound" if held else "the player's captive, walking bound at their side"})
+        npc.activity = "bound where you left them" if held else "walking bound at your side"
         self.store.save_npc(npc)
-        self.store.save_player(self.player)
-        self.residents = self.residents + [npc]
+        self.store.save_player(state, self.acting)
+        self.residents = [n for n in self.residents if n.id != npc.id] + [npc]
         self.refresh_present()
-        w = entities.WORDS[entities.GENDER[gender]]
+        if held:
+            console.note(f"You bind {npc.label(self.acting)}. They are still unconscious.")
+            return npc
+        w = entities.WORDS[pronoun]
         console.note(f"{cap_first(npc.label(self.acting))} is your captive now, bound at your side. Question {w['them']}, let {w['them']} go, "
                      f"hand {w['them']} to the watch, or put an end to it.")   # (f681) the yielding itself was told in the round (f663)
         return npc
@@ -465,13 +485,14 @@ class ArcActions:
                 n += 1
         return n
 
-    def escorted(self) -> list[str]:
+    def escorted(self, actor_id=None) -> list[str]:
         """(f392) The captives walking bound at the player's side: wherever the player is, they are. (f493) In the order they were taken
         (the registry's), never a set's: walked to the next place in the hash seed's order, they reached its residents in an order a
         replay of the night could not repeat."""
         from engine import entities
+        owner = actor.actor_of(self).character_id if actor_id is None else actor_id
         return list(dict.fromkeys(e.links.get("npc", "") for e in self.store.find_entities(
-            kind="captive", state=tuple(entities.L["captive"]["present_with_player"]), owner="player")))
+            kind="captive", state=tuple(entities.L["captive"]["present_with_player"]), owner=owner)))
 
     def prisoner_here(self, intent=None) -> NPC | None:
         mine = [n for n in self.present if n.id in self.player.prisoners]
@@ -487,7 +508,7 @@ class ArcActions:
 
     def secret_for(self, npc) -> dict | None:
         """What this person knows that the player wants, if anything: {"clue", "arc", "node", "kind"}."""
-        data, arc = self.my_arc()
+        arc = self.owned_arc(self.acting, self.arc_data())
         if arc:
             n = arcs.current(arc)
             if n and not n["clue_given"]:
@@ -540,8 +561,10 @@ class ArcActions:
     def secret_text(self, secret: dict) -> str:
         if secret["kind"] == "tip":
             return "a way through the hills the locals do not know, or a place outlaws gather - one short, true sentence."
-        data, arc = self.my_arc()
-        n = arcs.node(arc, secret["node"])
+        arc = next(a for a in self.arc_data()["arcs"] if a["id"] == secret["arc"])
+        return self.node_clue(arc, arcs.node(arc, secret["node"]))
+
+    def node_clue(self, arc, n):
         sn = self.story_node(arc, n["id"])
         nxt = arcs.node(arc, n["reveals"]) if n["reveals"] else None
         return sn.get("clue", "") + (f" (The next place is {self.pname(nxt['place'])}.)" if nxt else "")
@@ -591,13 +614,16 @@ class ArcActions:
     # ---------- moving the story along ----------
 
     def advance_arc(self, data: dict, arc: dict, n: dict, partial: bool, clue: str) -> None:
+        self.release_camp_fighters(n)
         was_revealed = arc["revealed"]
         nxt = arcs.complete_node(arc, n["id"], partial)
         if partial:
             self.advance_quiet(A["partial_cost_days"] * 1440)      # a half-answer costs days of legwork, not a deadline
         coins, xp = arcs.node_pay(self.rank or "F")
-        c = self.player.character
-        c.coins += coins
+        c = self.player_of(self.acting).character
+        if coins:                                                  # (f803) one purse: told, nothing else tells it
+            purse.move(c, coins, "reward", say=f"The player has earned {money.words(coins)} on the contract for this step of the trail; "
+                                                "it is settled.")
         levels = leveling.gain_xp(c, xp)
         line = clue + (f" Lead: {self.pname(nxt['place'])}." if nxt else "")
         self.log_arc(arc, line)
@@ -660,11 +686,14 @@ class ArcActions:
         last = arcs.node(arc, arc["nodes"][-1]["id"])
         last["status"] = "done"
         for n in arc["nodes"]:
+            self.release_camp_fighters(n)
             if n["status"] != "done":
                 n["status"] = "done"
         coins, xp = arcs.reward(arc, next((q["letter"] for q in self.player.quests if q.get("arc") == arc["id"]), "F"))
         c = self.player.character
-        c.coins += coins
+        if coins:                                                  # (f803) one purse: told, the ending's passage names no coin
+            purse.move(c, coins, "reward", say=f"The player has earned {money.words(coins)} for ending "
+                                                f"'{s['title'] if arc['revealed'] else s['hook_title']}'; it is settled.")
         levels = leveling.gain_xp(c, xp)
         for q in self.player.quests:
             if q.get("arc") == arc["id"]:
@@ -695,12 +724,13 @@ class ArcActions:
             self.narrate(f"As the story ends, an animal attaches itself to the player for good: {gift.description} "
                          "Describe the moment it chooses them.", "")
         sn = self.story_node(arc, last["id"])
-        who = sn.get("npc_name") or "the leader"
-        people = leader is not None or (yielded and tpl["leaders"] and
+        who = leader.name if leader else sn.get("npc_name") or "the leader"
+        surrendered = leader is not None and leader.alive and leader.surrendered and leader.category in A["people_categories"]
+        people = surrendered or (yielded and tpl["leaders"] and
                                          self.world.bestiary[arcs.pick_creature(self.world, tpl["leaders"], c.level)].category in A["people_categories"])
         if people:
-            self.make_prisoner(who, sn.get("npc_looks", ""), arc=arc["id"], node="", named=True)
-        key = "yield_win" if yielded else "win"
+            self.make_prisoner(who, sn.get("npc_looks", ""), arc=arc["id"], node="", named=True, fighter=leader)
+        key = "yield_win" if yielded or surrendered else "win"
         self.narrate(W[key].format(leader=who, name=s["victim_name"], looks=s["victim_looks"], premise=s["premise"]), "")
         self.party_disband(arc["id"], "the job is done")
 
@@ -709,6 +739,8 @@ class ArcActions:
         a = next((x for x in data["arcs"] if x["id"] == arc["id"]), None)
         if not a or a["state"] != "active":
             return
+        for n in a["nodes"]:
+            self.release_camp_fighters(n)
         arcs.finish(data, a, "failed", self.minutes)
         state = self.store.load_world_state() or pulse.empty_state(self.minutes)
         for e in state["effects"]:
@@ -738,7 +770,7 @@ class ArcActions:
         night's run walked a berserker bound for a thousand turns; nothing could become of him but what the player chose."""
         from engine import entities
         X = entities.L["captive"]["escape"]
-        for e in self.store.find_entities(kind="captive", state=("escorted", "held"), owner="player"):
+        for e in self.store.find_entities(kind="captive", state=("escorted", "held"), owner=self.acting):
             nid = e.links.get("npc", "")
             if not self.store.npc_exists(nid):
                 self.player.prisoners.pop(nid, None)
@@ -761,11 +793,26 @@ class ArcActions:
                 console.note(f"{cap_first(npc.label(self.acting))} has worked {w['their']} bonds loose and slipped away while you were not watching.")
                 self.drop_prisoner(npc, "slipped their bonds and got away", partial_node=True, state="escaped")
 
-    def bring_prisoners(self, place_id: str) -> None:
-        """Bound prisoners you are escorting come with you to the next place, and so does anyone else walking with the character."""
-        from engine import entities
-        bound = self.escorted()
-        walking = [e.links.get("npc", "") for e in entities.walking(self.store) if e.owner == self.acting]   # (f755) any kind, as leave_road spares them
+    def bring_prisoners(self, who: str, place_id: str) -> None:
+        """Bound prisoners you are escorting come with the character `who` to the next place, and so does anyone else walking with them.
+        (f852) One going along within a range is set down outside it; (f864) one waiting anywhere in this place's town, this place
+        within their range, is taken up again and carried here with the rest."""
+        from engine import along, entities
+        bound = self.escorted() if who == self.acting else []            # (f852) escorted() is the scene's own character's
+        along.take_up(self.store, self.world, who, place_id, self.minutes)
+        here = self.player_of(self.acting).location
+        walking = []
+        for e in entities.walking(self.store):                            # (f755) any kind, as leave_road spares them
+            if e.owner != who or (e.kind == along.KIND and along.lost(self.store, e, self.minutes)):
+                continue
+            if e.kind == along.KIND and not along.in_range(self.world, e.data.get("range") or [], place_id):
+                nid = e.links.get("npc", "")
+                if not nid or not self.store.npc_exists(nid):
+                    continue
+                at = along.set_down(self.store, e, self.minutes)
+                self.residents = [r for r in self.residents if r.id != nid] + ([self.store.load_npc(nid)] if at == here else [])
+                continue
+            walking.append(e.links.get("npc", ""))
         for nid in dict.fromkeys(bound + walking):
             if not nid or not self.store.npc_exists(nid):
                 continue
@@ -776,6 +823,8 @@ class ArcActions:
             if nid in old.residents:
                 old.residents.remove(nid)
                 self.store.save_place(old)
+            from engine import quarry_evidence
+            quarry_evidence.left_tracks(self.store, npc, place_id)
             npc.location = place_id
             if nid in bound:
                 npc.activity = "walking bound at your side"
@@ -784,8 +833,32 @@ class ArcActions:
             if nid not in new.residents:
                 new.residents.append(nid)
                 self.store.save_place(new)
-            if all(r.id != nid for r in self.residents):
+            if place_id == here and all(r.id != nid for r in self.residents):
                 self.residents = self.residents + [npc]
+            elif place_id != here:
+                self.residents = [r for r in self.residents if r.id != nid]    # (f852) walked away from where the scene stands
+        self.refresh_present()
+
+    def begin_going_along(self, who: str, npc_id: str, places: list[str], set_down: str):
+        """(f852) A person goes along with the character `who` by their own choice, within `places`, set down at `set_down` when the
+        character goes outside them (engine/along.py). Never the party: no hire, no companion, no party row."""
+        from engine import along
+        self.player_of(who)                                                # an id the scene holds no character for is refused
+        if not self.store.npc_exists(npc_id) or self.store.load_npc(npc_id).gone:
+            raise ValueError(f"no person {npc_id!r} to go along")
+        e = along.begin(self.store, self.world, self.store.load_npc(npc_id), who, places, set_down, self.minutes)
+        self.refresh_present()
+        return e
+
+    def end_going_along(self, who: str, npc_id: str, place: str = "") -> None:
+        """(f852) The going-along of `npc_id` with the character `who` ends: parted, where they stand, or left at `place`."""
+        from engine import along, entities
+        e = self.store.load_entity(along.ref_of(npc_id))
+        if e is None or entities.final(e) or e.owner != who:
+            raise ValueError(f"{npc_id!r} does not go along with {who!r}")
+        along.end(self.store, self.world, e, self.minutes, place)
+        npc, here = self.store.load_npc(npc_id), self.player_of(self.acting).location
+        self.residents = [n for n in self.residents if n.id != npc_id] + ([npc] if npc.location == here and not npc.gone else [])
         self.refresh_present()
 
     def on_hand_over(self, intent, text: str) -> None:
@@ -805,7 +878,8 @@ class ArcActions:
                        and q["progress"] < q["count"]), None) if pr.get("creature") else None
         if bounty:
             bounty["progress"] += 1
-        self.player.character.coins += coins
+        purse.move(self.player_of(self.acting).character, coins, "reward", by=guard.id,      # (f803) one purse: the handover's passage names no coin
+                   say=f"{cap_first(guard.label(self.acting))} has paid the player {money.words(coins)} for the captive; it is settled.")
         node_pending = pr.get("node")
         self.end_conversation()
         self.drop_prisoner(npc, "handed over to the watch", partial_node=bool(node_pending), state="handed_over")
@@ -844,6 +918,8 @@ class ArcActions:
             from engine import taming
             freed = taming.release(self.player.character, f"{intent.target} {intent.item} {text}")
             if freed:
+                from engine import quarry_evidence
+                quarry_evidence.released_companion(self, self.acting, freed)
                 self.store.save_player(self.player)
                 console.note(f"You release {freed.name} back to the wild.")
                 self.narrate(f"The player lets their tamed companion {freed.name} go back to the wild. Describe the parting.", text)
@@ -892,7 +968,7 @@ class ArcActions:
         return f"[{q['letter']}] {q['title']} - {arcs.step_text(arc)}"
 
     def show_arc(self) -> None:
-        data, arc = self.my_arc()
+        arc = self.owned_arc(self.acting, self.arc_data())
         if not arc:
             console.note("You aren't following any trail right now.")
             return
@@ -903,6 +979,8 @@ class ArcActions:
         n = arcs.current(arc)
         if n:
             console.note(f"Next: {self.pname(n['place'])}." + (f" {self.contact_words(n)}" if n["kind"] == "contact" and not n["clue_given"] else ""))
+            if n["kind"] == "site" and n["place"] == self.player_of(self.acting).location:
+                self.show_site(arc, n)
         camp = n.get("camp") if n else None
         if camp:
             mood = ("on its guard" if camp["alert"] >= 2 else "wary" if camp["alert"] else "unaware of you")

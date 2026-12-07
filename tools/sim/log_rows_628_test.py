@@ -134,10 +134,27 @@ check("...with why the call was made and whether its answer was taken", audited.
 op = operation.Operation(id="o1", kind="line", steps=3, index=0, revision_seen=7, text="a line")
 check("an operation's record holds its id, kind, input, place in the line, text, rows and who acted, and nothing else",
       set(op.record()) == {"id", "kind", "steps", "index", "text", "rows", "actor"}, sorted(op.record()))
-check("...the save keeps it with the revision it made", ops and all(set(o) == {"id", "kind", "steps", "index", "text", "rows", "actor", "revision"} for o in ops),
-      ops and sorted(ops[-1]))
-check("an operation's presentation entry holds its lines, its input, its kind, the calls that told it and whose page they are for",
-      entries and all(set(e) == {"lines", "steps", "kind", "calls", "actor"} for e in entries), entries and sorted(entries[-1]))
+base_fields = set(op.record()) | {"revision"}
+extras = {"action:look": {"deed", "deed_plan"}, "tail": {"deed_outcomes"}}
+check("...each saved operation adds its revision and only the deed fields appropriate to this line's action or tail",
+      ops and all(set(o) == base_fields | extras.get(o["kind"], set()) for o in ops),
+      [(o["kind"], sorted(set(o) - base_fields)) for o in ops])
+look = next((o for o in ops if o["kind"] == "action:look"), {})
+tail = next((o for o in ops if o["kind"] == "tail"), {})
+entry = {"actor": "player", "submission": look.get("steps"), "occurrence": 1, "kind": "look", "intent": {"kind": "look"}}
+result = {**entry, "resolved_kind": "look", "fate": "committed", "operations": [look.get("id")]}
+check("the saved look identifies the accepted intent and the acting character's own resolving operation",
+      look.get("deed_plan") == [entry] and look.get("deed") == dict(actor="player", submission=look["steps"], occurrence=1,
+                                                                   role="resolve", operation_kind="action:look", fate="committed"), look)
+check("the tail and the turn log agree on the exact deed and operation, and an unread line records no accepted deed",
+      tail.get("deed_outcomes") == [result] and stood and stood.get("deeds") == [result] and failed and "deeds" not in failed,
+      (tail.get("deed_outcomes"), (stood or {}).get("deeds"), (failed or {}).get("deeds")))
+presentation_fields = {"lines", "steps", "kind", "calls", "actor", "gated"}
+check("a presentation entry preserves its original fields, owning actor, optional reader input and gameplay audience",
+      any(e.get("local_only") is False for e in entries)
+      and all(presentation_fields <= set(e) <= presentation_fields | {"reader_input", "local_only"}
+              and ("reader_input" not in e or e["reader_input"] is True and e["actor"])
+              and e.get("local_only", False) is False for e in entries), entries and sorted(entries[-1]))
 
 # ---- a refusal and a fault, filed as the game files them
 refusals.note("unclear", "I flurble the wicket", why="no reading of it", place="parth", turn=4, asked="What do you mean to do?")

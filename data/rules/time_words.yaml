@@ -14,4 +14,59 @@ bands:
   - {from: 14,  say: ["some weeks ago", "a few weeks back"]}
   - {from: 30,  say: ["last {season}", "back in the {season}"]}
   - {from: 120, say: ["a year or more back", "more than a year ago"]}
-numbers: {2: two, 3: three, 4: four, 5: five, 6: six}
+numbers: {1: one, 2: two, 3: three, 4: four, 5: five, 6: six, 7: seven, 8: eight, 9: nine, 10: ten, 11: eleven, 12: twelve,
+          13: thirteen, 14: fourteen, 15: fifteen, 16: sixteen, 20: twenty, 30: thirty, 40: forty, 50: fifty, 60: sixty}
+
+# (f844) A length of time a line states (engine/clock.py backs): a quantity and a unit ("an hour", "ten minutes", "2 hours"), a clock
+# hour (clock.hour_named), or a part of the day inside a time phrase ("until dusk", "for the morning", "all night"). The reader's
+# number for a wait or a job stands only when the line states one. A unit after a sum of coin is a rate ("twenty coppers an hour"),
+# never a length; a part of the day in a greeting, a name or a compound ("good morning", "the night watch") is none either.
+#   quantities  words that count, beside `numbers` above and figures, with what they count (a bare answer to "How many hours?")
+#   some        words that count without a figure: they state a length, but answer no "How many hours?"
+#   half        what adds a half to the count before a unit ("two and a half hours")
+#   units       a unit of time, in minutes
+#   day_parts   another word for a part of the day, and the part it is (beside clock.PERIODS' own names)
+#   leads       what a part of the day follows in a time phrase ("until", "for the", "all"); "the" or "this" may stand between
+#   after       what may follow a part of the day in a time phrase, beside the end of the line or a stop ("until night falls")
+#   spans       a span that is a length by itself, wherever it stands ("overnight")
+#   unread      a span named with no length the game can read ("all day"): asked, as an until is
+#   until       the words that wait for something: followed by no length, the game could not read how long
+#   rate        what joins a sum of coin to a unit, making it a rate (a "/" does too: "20 copper/hour")
+#   answer_lead what may come before the figure in the answer to "How many hours?" ("about three", "for two hours")
+#   answer_tail what may follow it ("three hours, I guess")
+reading:
+  quantities: {"a": 1, "an": 1, "half a": 0.5, "half an": 0.5, "a couple of": 2, "a couple": 2, "a dozen": 12}
+  some: ["a few", "several", "some", "a good few"]
+  half: ["and a half"]
+  units: {minute: 1, minutes: 1, min: 1, mins: 1, hour: 60, hours: 60, h: 60, hr: 60, hrs: 60, day: 1440, days: 1440}
+  day_parts: {nightfall: night, dusk: evening, sundown: evening, sunset: evening, twilight: evening, sunrise: dawn, daybreak: dawn,
+              "first light": dawn, "break of day": dawn, noon: midday}
+  leads: [until, till, til, for, through, all, by, at, come, toward, towards, out, into]
+  after: [and, then, or, so, but, when, before, with, while, to, comes, falls, arrives, sets, rises, breaks]
+  spans: [overnight]
+  unread: ["all day", "the whole day", "a whole day", "the day away", "the day long", "all the day"]
+  until: [until, till, til]
+  rate: ["a", "an", "per", "each", "every", "the", "by the", "for the", "for each", "for every"]
+  answer_lead: [about, for, maybe, perhaps, around, "just", "only"]
+  answer_tail: ["i guess", "i think", "or so", "maybe", "please", "then", "more or less"]
+
+# (f844) A wait (scenes/world.py on_wait): its numbers, in minutes. The six hours from which a wait asks sleep or wait is needs.yaml's
+# sleep_after_minutes, its one home.
+wait:
+  longest_minutes: 960     # the longest one wait may be: longer is refused (questions.yaml wait_lines too_long)
+  default_minutes: 30      # a wait whose line states no length
+  rest_minutes: 60         # f656's rest by day of a line that only sleeps or rests, read as an act of its own (scenes/world.py rest_asked)
+
+# (c125) Factual receipts are used only by the protected observation experiment.
+wait_receipt:
+  wait: "You wait for {duration}."
+  sleep: "You sleep for {duration}."
+  wait_interrupted: "Your wait is interrupted after {duration}."
+  sleep_interrupted: "Your sleep is interrupted after {duration}."
+  health_most: "Your wounds have mostly healed."
+  health_some: "Your hurts ease."
+  health_little: "You feel a little stronger."
+  fatigue: "You feel less tired."
+  period: "It is now {period}."
+  present: "You can see {person} here now."
+  absent: "You can no longer see {person} here."

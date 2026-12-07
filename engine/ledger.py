@@ -21,6 +21,7 @@ from engine import actor
 KINDS = {                                     # what each row means; add() refuses any other kind
     "made": "an addition to the world, real from now on",
     "refused": "a step the game said no to: what did not happen, and why",
+    "failed": "(f839) a step that tried for a thing and did not get it: what it was after; told by its handler, so no telling of its own",
     "not_done": "steps the game did not get to this turn",
     "changed": "a part of the place made different by an attempt",
     "moved": "the player went to a part of the place",
@@ -36,7 +37,7 @@ KINDS = {                                     # what each row means; add() refus
     "carried": "a thing in the world the player carries in hand, no item of the pack",
     "left": "a thing left lying here, not taken",
     "paid": "coin the player paid out",
-    "given": "coin or a thing the player handed to a companion",
+    "given": "coin or a thing the player handed to someone (a companion; (f797) a gift taken)",
     "received": "coin paid to the player",
     "departed": "someone gone from the place",
     "worked": "work done for someone",
@@ -115,6 +116,15 @@ def this_turn() -> list[dict]:
     return list(actor.registers().rows)
 
 
+def mark_wait_shown(row: dict) -> None:
+    # (c125) Recovery can join a committed telling to the exact wait it has already presented.
+    if row.get("told"):
+        return
+    row["told"] = True
+    if row.get("op"):
+        add("happened", of=row["of"], wait_shown=row["op"])
+
+
 def count(kind: str) -> int:
     return actor.registers().totals[kind]
 
@@ -156,9 +166,10 @@ def untold_deeds() -> list[str]:
     return [r["say"] for r in actor.registers().rows if r.get("passage_only") and r.get("say") and not r.get("told")]
 
 
-def decided() -> list[str]:
-    """(f416) Everything the engine has settled this turn so far, told or not: what a person answering the player must not contradict."""
-    return [r["say"] for r in actor.registers().rows if r.get("say")]
+def decided(viewer: str | None = None) -> list[str]:
+    """Facts settled this turn, limited to what the named viewer can know."""
+    return [r["say"] for r in actor.registers().rows if r.get("say")
+            and (viewer is None or "visible_to" not in r or viewer in r["visible_to"])]
 
 
 actor.moved(__name__, {"ROWS": "ledger.this_turn()", "LAST": "ledger.last() (ledger.end() keeps it)", "TOTALS": "ledger.totals() or ledger.count(kind)"})

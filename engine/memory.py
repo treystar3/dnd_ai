@@ -129,22 +129,101 @@ def render(text: str) -> str:
     return text.replace(". {them}", ". " + THEM[0].upper() + THEM[1:]).replace("{them}", THEM)
 
 
-def problems() -> list[str]:
-    """The startup check: every cap a whole number above zero, every kind one KINDS knows."""
+WAYS = ("first_hand", "them", "named", "someone", "heard_them", "heard_named", "heard_someone", "heard", "unsourced")   # (f827) memory.yaml recall.leads
+NAMED = ("named", "heard_named")                                       # (f827) the ways whose lead carries the source's {name}
+OVERHEARD = ("heard",)                # (f827) a source the engine writes for words overheard from someone kept by no id (engine/matters.py hold)
+UNSAFE = ":()\n"                      # (f827) what a name may not hold in a lead: the line reads "  - <when> (<lead>): <words>"
+SETTABLE = ("recall.attributed",)
+_SET: dict = {}                       # (f827) a tool's arm sets a key for its own recall alone (tools/approaches.py); empty, the data's
+
+
+def attributed() -> bool:
+    """(f827) The key (memory.yaml recall.attributed), read at the call: on, each remembered line in a reply's request says how the
+    person holds it (lead)."""
+    if "recall.attributed" in _SET:
+        return bool(_SET["recall.attributed"])
+    return bool((caps().get("recall") or {}).get("attributed"))
+
+
+def overrides() -> dict:
+    """(f827) The keys a tool has set over the data's, as they stand."""
+    return dict(_SET)
+
+
+def override(keys: dict) -> dict:
+    """(f827) Set these keys over the data's (all of them: an empty dict gives the data back); returns what was set before, to put back."""
+    odd = [k for k in keys if k not in SETTABLE]
+    if odd:
+        raise ValueError(f"no such key to set: {', '.join(odd)} (the keys: {', '.join(SETTABLE)})")
+    was = dict(_SET)
+    _SET.clear()
+    _SET.update(keys)
+    return was
+
+
+def held(m, facing: str, name=None) -> tuple[str, str]:
+    """(f827) How the holder holds this row, with the character `facing` in front of them: one of WAYS, and the name for NAMED. First
+    hand by kind, or a kind as sure as those (certainty) kept from themselves; else a claim, by whom it came from, and a heard row from
+    a person was heard said, never told to them. name(source): the name the holder knows that source by, "" for a person they cannot
+    name, None for no person (the town, the guild, nothing kept)."""
+    kind, source = getattr(m, "kind", ""), str(getattr(m, "source", "") or "")
+    if kind in FIRST_HAND or (kind not in CLAIMS and source in ("", "self") and certainty(kind) in {certainty(k) for k in FIRST_HAND}):
+        return "first_hand", ""
+    said = "heard_" if kind == "heard" else ""
+    if source in OVERHEARD:                             # (f827) words overheard from someone kept by no id: heard said, never told
+        return "heard_someone", ""
+    if facing and source == facing:
+        return said + "them", ""
+    who = name(source) if name is not None and source not in ("", "self") else None
+    if who and any(c in str(who) for c in UNSAFE):    # (f827) a name the model wrote that would break the line is not given
+        who = ""
+    if who:
+        return said + "named", str(who)
+    if who is not None:
+        return said + "someone", ""
+    return ("heard" if kind == "heard" else "unsourced"), ""
+
+
+def lead(m, facing: str, name=None) -> str:
+    """(f827) The words saying how the holder holds this row (memory.yaml recall.leads), for the line that tells it."""
+    way, who = held(m, facing, name)
+    return str(caps()["recall"]["leads"][way]).format(name=who)
+
+
+def problems(D: dict | None = None) -> list[str]:
+    """The startup check: every cap a whole number above zero, every kind one KINDS knows. D: a copy of memory.yaml to check instead."""
+    C = caps() if D is None else D
     bad = []
-    for kind, word in ((caps() or {}).get("certainty") or {}).items():       # (f482)
+    for kind, word in ((C or {}).get("certainty") or {}).items():       # (f482)
         if kind not in KINDS or not isinstance(word, str) or not word.strip():
             bad.append(f"memory.yaml certainty.{kind}: needs a kind KINDS knows and a word")
-    if not all(isinstance(w, str) and w.strip() for w in (caps() or {}).get("relative_time") or []):
+    if not all(isinstance(w, str) and w.strip() for w in (C or {}).get("relative_time") or []):
         bad.append("memory.yaml relative_time: needs words")
-    for holder, table in (caps() or {}).items():
-        if holder in ("certainty", "relative_time", "identity"):
+    for holder, table in (C or {}).items():
+        if holder in ("certainty", "relative_time", "identity", "recall"):
             continue
         for kind, n in (table or {}).items():
             if kind not in KINDS and holder != "maren":
                 bad.append(f"memory.yaml {holder}.{kind}: no such kind of memory")
             if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
                 bad.append(f"memory.yaml {holder}.{kind}: needs a whole number above 0")
-    if "townsfolk" not in (caps() or {}) or "hire" not in (caps() or {}):
+    if "townsfolk" not in (C or {}) or "hire" not in (C or {}):
         bad.append("memory.yaml: needs the townsfolk's and the hires' caps")
+    rec = (C or {}).get("recall")                                         # (f827)
+    if not isinstance(rec, dict) or not isinstance(rec.get("attributed"), bool):
+        bad.append("memory.yaml recall.attributed: true or false (the key)")
+    leads = rec.get("leads") if isinstance(rec, dict) else None
+    if not isinstance(leads, dict):
+        bad.append(f"memory.yaml recall.leads: a lead for each way a row is held ({', '.join(WAYS)})")
+        leads = {}
+    for way in WAYS:
+        w = leads.get(way)
+        if not isinstance(w, str) or not w.strip():
+            bad.append(f"memory.yaml recall.leads.{way}: needs words")
+        elif ("{name}" in w) != (way in NAMED) or any(c in w.replace("{name}", "") for c in "{}():"):
+            bad.append(f"memory.yaml recall.leads.{way}: " + ("needs {name}, the name they know the teller by" if way in NAMED else "no {name}")
+                       + ", and no colon, bracket or brace")
+    for way in leads:
+        if way not in WAYS:
+            bad.append(f"memory.yaml recall.leads.{way}: no such way of holding a row ({', '.join(WAYS)})")
     return bad

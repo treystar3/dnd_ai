@@ -93,6 +93,25 @@ def weapon_named(text: str, options: list) -> list:
     return [b for b in options if any(w == v + end for w in said for v in weapon_words(b) - GENERIC for end in AGENT_ENDINGS)]
 
 
+def required_weapon_options(c: Character) -> list[list[items.BaseItem]]:
+    """Each group is one requirement that a weapon in the starting kit must cover."""
+    from engine import martial
+    options = weapon_options()
+    tags = dict.fromkeys(tag for a in c.actives if (tag := martial.required_weapon(a)))
+    groups = [[b for b in options if tag in b.tags] for tag in tags]
+    if any(a.channel for a in c.actives):
+        groups.append([b for b in options if b.reach in ("melee", "extended") and b.damage == "physical"])
+    return groups
+
+
+def for_concept(c: Character, options: list[items.BaseItem]) -> list[items.BaseItem]:
+    return named_weapons(f"{c.concept} {c.combat_identity} {c.custom_class}", options) or options
+
+
+def for_attributes(c: Character, options: list[items.BaseItem]) -> items.BaseItem:
+    return max(options, key=lambda b: max(getattr(c.attributes, a, 0) for a in b.attributes))
+
+
 def give_starting_kit(c: Character, class_text: str, uses_companions: bool, world: World, die: random.Random) -> str:
     """Equip the character. Returns a plain description of what they received, for the narrator. `die` is the caller's, for the
     engine's pick of a companion when the model cannot choose one."""
@@ -107,6 +126,16 @@ def give_starting_kit(c: Character, class_text: str, uses_companions: bool, worl
     creatures = companion_options(world) if uses_companions else []
     weapon = starting_weapon(c.start_weapon if _is_weapon(c.start_weapon) else choose_weapon(c, class_text))
     c.equipment[items.base_of(weapon).slot] = weapon
+    from engine import equipment
+    spares = []
+    for options in required_weapon_options(c):
+        usable = {b.id for b in options}
+        if any(item.base in usable and equipment.check(c, item) is None for item in [weapon, *c.inventory]):
+            continue
+        spare = starting_weapon(for_attributes(c, for_concept(c, options)).id)
+        c.inventory.append(spare)
+        spares.append(spare.name)
+    packed = f" Their pack holds {' and '.join('a ' + name for name in spares)}." if spares else ""
     if creatures:
         try:
             kit = _ask_kit(c, class_text, uses_companions, [], creatures)
@@ -119,8 +148,8 @@ def give_starting_kit(c: Character, class_text: str, uses_companions: bool, worl
                                       source="bonded before the player woke"))
         named = f" named {given}" if given else ""
         return (f"A {creature.name.lower()}{named} is with them, bonded to them - their companion - and a {weapon.name} lies "
-                f"beside them; they carry a small purse of {purse}.{bound}")
-    return f"A {weapon.name} lies beside them, and they carry a small purse of {purse}.{bound}"
+                f"beside them; they carry a small purse of {purse}.{bound}{packed}")
+    return f"A {weapon.name} lies beside them, and they carry a small purse of {purse}.{bound}{packed}"
 
 
 def _is_weapon(base_id: str) -> bool:
@@ -137,17 +166,15 @@ def choose_weapon(c: Character, class_text: str) -> str:
     strike needs a melee weapon (f260), and the model chooses among what is left by how they fight and their strongest attributes. If the
     model cannot answer, the one their strongest attribute drives best."""
     options = weapon_options()
-    if any(getattr(a, "channel", False) for a in c.actives):      # its channeled strikes need a melee weapon in hand (f260)
-        options = [b for b in options if b.reach in ("melee", "extended") and b.damage == "physical"] or options
-    named = named_weapons(f"{c.concept} {c.combat_identity} {c.custom_class}", options)        # (f342) a spearman carries a spear: the words decide
-    if named:
-        options = named
+    for group in required_weapon_options(c):
+        options = [b for b in options if b in group] or options
+    options = for_concept(c, options)
     if len(options) == 1:
         return options[0].id
     try:
         return _ask_kit(c, class_text, c.uses_companions, options, []).weapon
     except LLMError:
-        return max(options, key=lambda b: max(getattr(c.attributes, a, 0) for a in b.attributes)).id
+        return for_attributes(c, options).id
 
 
 def _ask_kit(c: Character, class_text: str, uses_companions: bool, weapons: list, creatures: list):

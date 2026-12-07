@@ -69,12 +69,11 @@ def _break(combat, f, surrender: bool) -> bool:
                            can_cleave=False, can_riposte=False)                           # (f501) its own die, never seeded by what was logged
             if not C.in_fight(combat, f):
                 return False                            # (f766) cut down as it turned to run: its fall is told, never a flight
-    C.leave(combat, f, "yielded" if surrender else "fled")
+    C.leave(combat, f, "yielded" if surrender else "fled", line=f"{f.name} yields" if surrender else f"{f.name} flees",
+            why="morale")                               # (f809) the leaving's fact carries the line
     if surrender:
-        combat.log.append(f"{f.name} yields")
         C.tell(combat, f"{C.who(f)} throws down {C.whose(f)} weapon and yields")
     else:
-        combat.log.append(f"{f.name} flees")
         C.tell(combat, f"{C.who(f)} breaks and runs")
     if bf.is_foe(f):                                    # (f663) the player is told, not only the narrator: it leaves the foes' list
         from engine import told
@@ -158,7 +157,8 @@ def pre_turn(combat, e, target, rng: random.Random) -> bool:
         e.counters["drank"] = 1
         heal = round(e.max_hp * DRAUGHT)
         C.restore(combat, e, heal)
-        combat.log.append(f"{e.name} drinks a draught: +{heal}")
+        from engine import facts
+        facts.write(combat, "item", e, e, "used", what="draught", line=f"{e.name} drinks a draught: +{heal}")    # (f817) the heal's own fact keeps its figures
         C.tell(combat, f"{C.who(e)} pulls a flask from {C.whose(e)} belt and drinks, the worst of the hurt easing")
         return True
     s = beh(e, "defend_low")
@@ -199,13 +199,21 @@ def _area(combat, e, rng, mult: float, label: str, intro: str) -> None:
         C.apply_damage(combat, e, t, mult, f"{label}s over", rng, can_cleave=False, can_riposte=False, can_flurry=False)
 
 
+def pack_bonus(combat, e) -> float:
+    """(f815) The percent its family's flank adds to its blow now: the figure while another enemy is also fighting, else 0 (a boss and a
+    fighter with no family have none). What attack_mult applies and the pane's pack mark shows."""
+    if not e.family or e.boss:
+        return 0.0
+    return beh(e, "flank") if beh(e, "flank") and len(combat.enemies()) >= 2 else 0.0
+
+
 def attack_mult(combat, e, target) -> tuple[float, list[str]]:
     """The multiplier on its ordinary blow this turn, and what made it."""
     if not e.family or e.boss:
         return 1.0, []
     m, why = 1.0, []
-    if beh(e, "flank") and len(combat.enemies()) >= 2:
-        m *= 1 + beh(e, "flank") / 100
+    if pack_bonus(combat, e):
+        m *= 1 + pack_bonus(combat, e) / 100
         why.append("presses in with the rest")
     if beh(e, "pounce") and not e.counters.get("struck"):
         m *= 1 + beh(e, "pounce") / 100
@@ -260,8 +268,8 @@ def after_hit(combat, e, target, landed: bool, rng: random.Random) -> None:
         return
     for key, status, rounds in (("venom", "poisoned", 3), ("grapple", "grappled", 2), ("befuddle", "befuddled", 1)):
         chance = beh(e, key)                            # (f768) laid by e, for the record: the dose is sized as before, with no source
-        if chance and status not in target.statuses and rng.uniform(0, 100) < chance and C.add_status(combat, target, status, rounds, by=e):
-            combat.log.append(f"{target.name} is {status}")
+        if chance and status not in target.statuses and rng.uniform(0, 100) < chance and C.add_status(combat, target, status, rounds, by=e,
+                                                                                                                  line=f"{target.name} is {status}"):
             C.tell(combat, f"{C.who(target)} {C.STATUS_WORDS[status][0 if target.side == 'player' else 1]}")
     c = beh(e, "corrode")
     if c and target.armor > 0 and target.counters.get("corroded", 0) < CAP_CORRODE:
@@ -271,7 +279,9 @@ def after_hit(combat, e, target, landed: bool, rng: random.Random) -> None:
         C.tell(combat, f"{C.whose(e)} touch eats at {C.whose(target)} armor")
     d = beh(e, "drain")
     if d and target.max_stamina:
+        stamina0 = target.stamina
         target.stamina = max(0, target.stamina - target.max_stamina * d / 100)
+        C.paid(combat, target, target.hp, target.mana, "drain", e, stamina0=stamina0)           # (f810) what the touch took
         C.tell(combat, f"{C.whose(target)} strength drains away under {C.whose(e)} touch")
 
 

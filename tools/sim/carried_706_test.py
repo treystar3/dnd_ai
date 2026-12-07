@@ -52,7 +52,8 @@ check("a catalogued good the character does not carry is refused, never conjured
 c.inventory.append(inv.make_good("rope", 1))
 said, told = attempt("I lash the barrels together and haul them up the steps.", ROPE)
 here = [o.name for o in objects.here(store, ws.player.location, ws.minutes)]
-check("...carried, the act goes on and no second rope is made", "no rope" not in said.lower() and not any("rope" in n for n in here) and told, (said, here))
+check("...carried, a second rope is never made, and having rope alone cannot move barrels (c201)",
+      "no rope" not in said.lower() and not any("rope" in n for n in here) and act.A["unsettled"] in said, (said, here))
 COAL = [{"kind": "thing", "name": "charcoal", "what": "a charred stick", "where": "from the cold brazier by the well"}]
 said, told = attempt("I rub charcoal over the carving to copy the markings.", COAL)
 here = [o.name for o in objects.here(store, ws.player.location, ws.minutes)]

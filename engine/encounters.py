@@ -2,15 +2,37 @@
 encounters are rolled from it when the player arrives or lingers."""
 
 import random
+import re
 from pathlib import Path
 
 import yaml
 from core import yamlio
 
-from engine import combat, events
+from engine import clock, combat, events
 
 CREATURE_RULES = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "creatures.yaml").read_text(encoding="utf-8"))
 E = combat.RULES["encounters"]
+
+
+def rest_periods(creature):
+    rules = CREATURE_RULES["rest"]
+    if creature.category in rules["sleepless"]:
+        return ()
+    return rules["families"].get(creature.family, rules["ordinary"])
+
+
+def resting(creature, minutes, disturbed=False):
+    return not disturbed and clock.period(minutes) in rest_periods(creature)
+
+
+def watch_minutes(mode, creature, minutes, disturbed=False):
+    interval = E["search_minutes"]
+    periods = rest_periods(creature)
+    if mode == "await_rest" and periods and not disturbed:
+        if clock.period(minutes) in periods:
+            return 1
+        return min(clock.minutes_until(minutes, period) for period in periods)
+    return interval
 
 
 def roster_of(store, world, place_id: str) -> list[str]:
@@ -42,7 +64,7 @@ def ensure_roster(store, world, place_id: str) -> list[str]:
     return roster
 
 
-def matching(world, roster: list[str], seek: str) -> list[str]:
+def matching(world, roster: list[str], seek: str, *, whole_words: bool = False) -> list[str]:
     """Roster creatures whose name matches what the player is looking for ('wolves' finds wolf, dire wolf...)."""
     def singular(w: str) -> str:
         if w.endswith("ves"):
@@ -50,8 +72,50 @@ def matching(world, roster: list[str], seek: str) -> list[str]:
         if w.endswith("ies"):
             return w[:-3] + "y"
         return w[:-1] if w.endswith("s") and not w.endswith("ss") else w
-    words = [singular(w) for w in seek.lower().split() if len(w) > 2]
+    tokens = seek.lower().split()
+    if whole_words:
+        from string import punctuation
+        tokens = [token.strip(punctuation) for token in tokens]
+    words = {singular(w) for w in tokens if len(w) > 2}
+    if whole_words:
+        return [r for r in roster if words.intersection(re.findall(r"[a-z]+", world.bestiary[r].name.lower()))]
     return [r for r in roster if any(w in world.bestiary[r].name.lower() for w in words)]
+
+
+_GAME = re.compile(r"\b(?:animals?|beasts?|wildlife|game)\b", re.I)
+_QUARRY = re.compile(r"\b(?:quarry|prey|creatures?|enemies|foes?|footprints?|hoofprints?|pawprints?|spoor|droppings)\b", re.I)
+_HUNT = re.compile(r"(?:i |we )?(?:(?:go |start )?hunting|hunt)[.!? ]*$", re.I)
+_PRINTS = re.compile(r"(?:^|\b(?:follow|following|read|find|for)\s+)(?:(?:the|any|their|its|these|those|fresh|recent|old|muddy)\s+)*"
+                     r"(?:tracks?|prints?|signs|trail)\b(?:\s+(?:in|on|across|through|here|nearby)\b.*)?[.!? ]*$", re.I)
+
+
+def search_subject(seek: str, text: str) -> str:
+    """Read the object of an unfilled search before testing any of its words as creature names."""
+    if not seek or re.match(r"^\s*(?:i|we)\b", seek, re.I):
+        line = seek or text
+        parts = re.split(r"\bfor\s+", line, maxsplit=1, flags=re.I)
+        seek = parts[-1] if len(parts) > 1 else re.sub(r"^(?:(?:i|we)\s+)?(?:scout|search|track|follow|inspect|examine)\s+", "", line, flags=re.I)
+    return " ".join(re.findall(r"[\w'-]+", seek))
+
+
+def hunt_scope(world, seek: str) -> str:
+    """An unnamed animal hunt, or a search for whoever left prints. A named species narrows either."""
+    if _GAME.search(seek) or _HUNT.fullmatch(seek.strip()):
+        scope = "game"
+    elif _QUARRY.search(seek) or _PRINTS.search(seek):
+        scope = "any"
+    else:
+        return ""
+    from engine import phantoms
+    return "" if phantoms.named(seek, world.bestiary, strict=False) else scope
+
+
+def quarry_kinds(world, roster, seek, scope):
+    if scope == "game":
+        return [r for r in roster if world.bestiary[r].category in ("beast", "swarm")]
+    if scope == "any":
+        return list(roster)
+    return matching(world, roster, seek) if seek else []
 
 
 CREATURE_RULES_COMBAT = combat.RULES["creatures"]
@@ -70,22 +134,30 @@ def roll(store, world, place_id: str, chance: float, rng: random.Random, seek: s
     roster = ensure_roster(store, world, place_id)
     if not roster and not force:
         return None
-    wanted = matching(world, roster, seek) if seek else []
+    scope = hunt_scope(world, seek)
+    wanted = quarry_kinds(world, roster, seek, scope)
     if force and force in world.bestiary:
         creature = world.bestiary[force]
     else:
-        creature = world.bestiary[rng.choice(wanted) if wanted and rng.random() < 0.75 else rng.choice(roster)]
+        if scope and not wanted:
+            return None
+        creature = world.bestiary[rng.choice(wanted) if wanted and (scope or rng.random() < 0.75) else rng.choice(roster)]
         fits = lambda c: c.levels[0] <= place.danger[1] and c.levels[1] >= place.danger[0]
         if not fits(creature):                           # (f705) never a foe past anything the place holds: one of the roster that fits
-            fitting = [r for r in roster if fits(world.bestiary[r])]
+            fitting = [r for r in (wanted if scope else roster) if fits(world.bestiary[r])]
             if fitting:
                 sought = [r for r in wanted if r in set(fitting)]
                 creature = world.bestiary[rng.choice(sought or fitting)]
+    return creature, group(place, creature, rng, contracts)
+
+
+def group(place, creature, rng: random.Random, contracts=None) -> list[combat.Fighter]:
+    """Build the individuals of one encounter, including one first known by its tracks."""
     low = max(place.danger[0], creature.levels[0])
     high = min(place.danger[1], creature.levels[1])
     if low > high:                                       # (f705) none fits: met at the place's top, never at its own
         low = high = place.danger[1]
-    posted = next((q["scale"] for q in contracts or [] if q.get("scale") and q["kind"] == "hunt" and q.get("place") == place_id
+    posted = next((q["scale"] for q in contracts or [] if q.get("scale") and q["kind"] == "hunt" and q.get("place") == place.id
                    and q.get("creature") == creature.id and q["progress"] < q["count"]), None)
     if posted:
         low = high = posted             # a contract posted for this rank is fought at the rank's level
@@ -112,7 +184,7 @@ def roll(store, world, place_id: str, chance: float, rng: random.Random, seek: s
         if rank == "elite" and i == 0:
             name = f"{creature.name.lower()} (elite)"
         fighters.append(combat.fighter_from_creature(creature, level, rank if i == 0 else "normal", f"e{i + 1}", name, start))
-    return creature, fighters
+    return fighters
 
 
 def add_member(world, place_id: str, creature_id: str, rng: random.Random, rank: str, fid: str, name: str, start: str = "near"):

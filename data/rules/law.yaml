@@ -48,6 +48,7 @@ heat:
 # LOCKS - opening a lock is rolled on the same bar as a theft. The lock adds its quality to the bar (percent of W, set by what it guards),
 # a jam adds more after each failed try, and a picklock ability adds to your score by its tier. A key opens its own lock with no roll.
 lock:
+  ward: {keepers: [enchanter], protects: [valuable, priceless], difficulty: 10}
   quality_by_worth: {trinket: 5, ordinary: 15, valuable: 35, priceless: 60}   # percent of W
   jam_step: 10                     # added to the bar (percent of W) after each failure
   jam_cap: 30
@@ -59,9 +60,14 @@ lock:
 # When someone you rough up fights back instead of backing down.
 fight_back:
   base: 15
-  armed_roles: [guard, watch_captain, royal_guard, hunter, guild_contractor, elven_warden, scout, trapper, guild_instructor]
+  armed_roles: [guard, watch_captain, royal_guard, hunter, guild_contractor, elven_warden, scout, trapper, guild_instructor, visiting_adventurer]
   armed_bonus: 35
   traits: {brave: 15, hot_tempered: 25, proud: 10, cowardly: -20, anxious: -15}
+
+# (f824) Hands laid on someone are an assault only when a ruling that stood applied one of these effects to them (doc 42, R3).
+assault:
+  needs_effect: true      # (f824) the key, doc 42 R3. false: the reader's mark alone, the control
+  effects: [afraid, angry, hostile, terrified, flees, surrenders]
 
 # Words that make the audit gate look twice: a theft or an act of force that the plan does not show.
 words:

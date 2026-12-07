@@ -1,0 +1,1054 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "arm": "native",
+   "wording_id": "c1_shoulder",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action",
+      "act_ruling",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n      },\n    {\n      \"kind\": \"talk\",\n      \"target\": \"nenn_locke\",\n      \"speech\": \"Are you alright?\"\n      }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to lift a timber to help a traveler crawl clear.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes talking to a merchant, whereas the player intended to physically lift a timber to help a traveler crawl clear.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "act_ruling",
+       "raw": "{\n  \"sense\": \"cost\",\n  \"works\": \"The beam groans and shifts upward, allowing the traveler to slide out from under the weight.\",\n  \"why\": \"The timber is heavy and requires significant physical exertion to shift.\",\n  \"uses\": [\n    \"r1\"\n  ],\n  \"needs\": [\n    {\n      \"kind\": \"person\",\n      \"name\": \"nenn_locke\",\n      \"role\": \"traveling_player\"\n    }\n  ],\n  \"requires\": [\n    \"strength\"\n  ],\n  \"stakes\": {\n    \"check\": \"strength\",\n    \"hard\": \"fair\"\n  },\n  \"changes\": [\n    {\n      \"target\": \"p1\",\n      \"becomes\": \"grateful\",\n      \"because\": \"force\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain slickens the King\u2019s Road as you press into the heavy wood. Muscle bunches in your neck and arms. You put every ounce of strength into heaving upward against the main support, trying to create enough space for movement. Wood groans under the strain, biting deep into skin, but it refuses to budge an inch from the mud-clogged earth.\\n\\nYou labor against it until sweat mixes with rain on your brow, watching seconds tick away while the traveler remains trapped beneath the timber. Your breath hitches in the damp air; even after several minutes of focused effort, the beam stays locked firmly in place like iron cast in stone.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [
+      {
+       "odds": 69.5,
+       "degree": "failure",
+       "die": 97
+      }
+     ],
+     "page": [
+      {
+       "kind": "ledger",
+       "text": "Attempt: failure",
+       "speaker": ""
+      },
+      {
+       "kind": "narrate",
+       "text": "Rain slickens the King\u2019s Road as you press into the heavy wood. Muscle bunches in your neck and arms. You put every ounce of strength into heaving upward against the main support, trying to create enough space for movement. Wood groans under the strain, biting deep into skin, but it refuses to budge an inch from the mud-clogged earth.\n\nYou labor against it until sweat mixes with rain on your brow, watching seconds tick away while the traveler remains trapped beneath the timber. Your breath hitches in the damp air; even after several minutes of focused effort, the beam stays locked firmly in place like iron cast in stone.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "retry",
+     "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action",
+      "act_ruling",
+      "narrate",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"oto_hobkin\",\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to heave the timber to help the traveler crawl clear.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan does not include the action of heaving the timber to help the traveler; instead, it describes an action toward 'nenn_locke'.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"oto_hobkin\",\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "act_ruling",
+       "raw": "{\n  \"sense\": \"cost\",\n  \"works\": \"The timber shifts slightly, and the traveler manages to scramble out from the gap.\",\n  \"why\": \"The beam is heavy and the ground is muddy, requiring significant physical exertion.\",\n  \"uses\": [\n    \"p2\"\n  ],\n  \"needs\": [\n    {\n      \"kind\": \"thing\",\n      \"name\": \"main support\",\n      \"what\": \"a heavy wooden beam\",\n      \"where\": \"the scene\"\n    }\n  ],\n  \"requires\": [\n    \"strength\"\n  ],\n  \"stakes\": {\n    \"check\": \"strength\",\n    \"hard\": \"hard\"\n  },\n  \"changes\": [\n    {\n      \"target\": \"p2\",\n      \"becomes\": \"grateful\",\n      \"because\": \"force\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n  \"text\": \"The heavy wooden beam holds firm now, pressed low against the churned muck of the King\u2019s Road. Nearby, the merchant sits huddled under an overhang, her quill scratching across pages as she ignores the rhythmic patter on the ground.\\n\\nThe nenn_locke takes a sip from his cup, leaning into the warmth while he watches the scene around him.\"\n}",
+       "error": "a word joined with underscores or a code is the game's label, not a word of the story: write it in plain words (not 'nenn_locke')"
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n  \"text\": \"The heavy wooden beam remains set deep in the mud, still marking the spot of the struggle along the road. Rain continues to fall steadily over the path between Parth and Willowmead. \\n\\nThe halfling traveler settles back after drinking from his mug; gratitude shows clearly in his eyes for the help rendered today. Beside them, the woman maintains her focus on the book held in her lap, moving nothing but her hand as she records entries by lamplight.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [
+      {
+       "odds": 49.5,
+       "degree": "success",
+       "die": 21
+      }
+     ],
+     "page": [
+      {
+       "kind": "ledger",
+       "text": "Remembered here: main support: a heavy wooden beam",
+       "speaker": ""
+      },
+      {
+       "kind": "narrate",
+       "text": "The heavy wooden beam remains set deep in the mud, still marking the spot of the struggle along the road. Rain continues to fall steadily over the path between Parth and Willowmead. \n\nThe halfling traveler settles back after drinking from his mug; gratitude shows clearly in his eyes for the help rendered today. Beside them, the woman maintains her focus on the book held in her lap, moving nothing but her hand as she records entries by lamplight.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate",
+      "narrate",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\",\n      \"method_source\": \"attempt to relieve this need\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n  \"text\": \"Rain streaks through the dim light of evening, turning the dirt track into a slick slurry around the wreckage. To one side, the merchant sits hunched over her small notebook; \uadf8\ub140\ub294 marks pages with precise strokes while maintaining an air of quiet devotion.\\n\\nThe nenn_locke rests nearby, his hands wrapped around a mug that still radiates heat. Beyond these two, several figures linger near the broken wagon, their forms blurred slightly by the falling water until they step forward as shadows shift. Two watchmen stand at intervals along the road, their movements slow and heavy under the weighted cloaks. \\n\\nA thick wooden beam remains wedged firmly into the mire just ahead, a raw scar across the path where it settled during the collapse.\"\n}",
+       "error": "write every word in English: a word in another language or alphabet is not part of the story (not '\uadf8\ub140\ub294')"
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n  \"text\": \"Rain streaks through the dim light of evening, turning the dirt track into a slick slurry around the wreckage. To one side, the merchant sits hunched over her small notebook; she marks pages with precise strokes while maintaining an air of quiet devotion.\\n\\nThe nenn_locke rests nearby, his hands wrapped around a mug that still radiates heat. Beyond these two, several people remain among the debris on the King's Road, watching the scene unfold from the periphery. Two watchmen pace at distances apart, their lanterns swaying against the damp chill.\\n\\nA thick wooden beam remains wedged firmly into the mud, cutting deep into the earth to mark exactly where the timber pinned the traveler earlier.\"\n}",
+       "error": "a word joined with underscores or a code is the game's label, not a word of the story: write it in plain words (not 'nenn_locke')"
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n  \"text\": \"Rain streaks through the dim light of evening, turning the dirt track into a slick slurry around the wreckage. To one side, the woman merchant sits hunched over her small notebook; she marks pages with precise strokes as if recording any pious thought given to her by the heavens. \\n\\nThe halfling singer settles back near you, resting now and holding a warm drink close to his face. Beyond them, others linger scattered about the roadside area while rain falls steadily over the path between Parth and Willowmead. Two guards move past at distance, leur lanternes flickering in the cool air. \\n\\nA heavy main support still lies set deep in the mire, its mass marking the spot where things fell along the King\u2019s Road.\"\n}",
+       "error": "write every word in English: a word in another language or alphabet is not part of the story (not 'leur')"
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "No trouble. It's done.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    }
+   ]
+  },
+  {
+   "arm": "conditions",
+   "wording_id": "c1_shoulder",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to lift a timber to help a traveler crawl clear.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes an action involving a merchant, which is unrelated to the player's intent to lift a timber to help a traveler.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      }
+     ],
+     "rolls": [
+      {
+       "odds": 69.5,
+       "degree": "failure",
+       "die": 97
+      }
+     ],
+     "page": [
+      {
+       "kind": "ledger",
+       "text": "Strength: failure. The need remains: \u201cA fallen beam pins the traveler.\u201d",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "retry",
+     "input": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action",
+      "act_ruling",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to lift a timber to help a traveler crawl clear.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes an action involving a merchant, which is unrelated to the player's intent to lift a timber to help a traveler.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"force\": true,\n      \"method_source\": \"I wedge my shoulder beneath the timber and heave until the traveler can crawl clear.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "act_ruling",
+       "raw": "{\n  \"sense\": \"cost\",\n  \"works\": \"The traveler is freed from the beam, though you are left with a strained shoulder.\",\n  \"why\": \"The beam is heavy and requires significant physical exertion to shift.\",\n  \"uses\": [\n    \"r1\"\n  ],\n  \"needs\": [\n    {\n      \"kind\": \"person\",\n      \"name\": \"the traveler\",\n      \"role\": \"wanderer\"\n    }\n  ],\n  \"requires\": [\n    \"strength\"\n  ],\n  \"stakes\": {\n    \"check\": \"strength\",\n    \"hard\": \"fair\"\n  },\n  \"changes\": [\n    {\n      \"target\": \"p1\",\n      \"becomes\": \"grateful\",\n      \"because\": \"force\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain turns the King's Road into a slick path of mud as evening settles over Meravia. Beside a splintered wagon, the heavy timber that pinned a man down lies motionless. This wanderer sits near the wreckage his arm steadying some supplies while he eats directly from a pack.\\n\\nA few paces away, one woman hunches her shoulders against the chill. She holds a small book close to her chest, scratching notes onto a page with a quick flick of her wrist. Two watchmen stand nearby, their silhouettes stark against the dimming light.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [
+      {
+       "odds": 69.5,
+       "degree": "strong success",
+       "die": 21
+      }
+     ],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "Rain turns the King's Road into a slick path of mud as evening settles over Meravia. Beside a splintered wagon, the heavy timber that pinned a man down lies motionless. This wanderer sits near the wreckage his arm steadying some supplies while he eats directly from a pack.\n\nA few paces away, one woman hunches her shoulders against the chill. She holds a small book close to her chest, scratching notes onto a page with a quick flick of her wrist. Two watchmen stand nearby, their silhouettes stark against the dimming light.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\",\n      \"method_source\": \"I look around.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n  \"text\": \"The rain falls harder now, slicking the mud into dark channels that run toward the ditch. To your left, the merchant sits huddled over her writing: she keeps her eyes low as she scribbles quickly across the parchment.\\n\\nNear the broken wheel of the wagon, the traveler remains trapped under the timber beam. His face bears an expression of patient endurance while he pulls food from his pack.\\\\n\\nThe two watchmen pace slowly along the periphery of the wreck. They move through the wet grass at the road's edge, their heavy cloaks sodden by the drizzle.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "The rain falls harder now, slicking the mud into dark channels that run toward the ditch. To your left, the merchant sits huddled over her writing: she keeps her eyes low as she scribbles quickly across the parchment.\n\nNear the broken wheel of the wagon, the traveler remains trapped under the timber beam. His face bears an expression of patient endurance while he pulls food from his pack.\n\nThe two watchmen pace slowly along the periphery of the wreck. They move through the wet grass at the road's edge, their heavy cloaks sodden by the drizzle.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    }
+   ]
+  },
+  {
+   "arm": "conditions",
+   "wording_id": "c1_push",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I push against the underside of the fallen beam until the traveler can slide free.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I push against the underside of the fallen beam until the traveler can slide free.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to push the underside of the fallen beam to help the traveler slide free.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes an action involving a merchant, which is unrelated to pushing a beam to help a traveler.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"push against the underside of the fallen beam until the traveler can slide free\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "note",
+       "text": "Your action could not be settled. Nothing was spent or moved.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\",\n      \"method_source\": \"I look around.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain falls in steady sheets over the King's Road, turning the dirt into slick mud that clings to your boots.\\n\\nA merchant sits near the wreckage, her head bowed as she scribbles rapidly in a small book using an ink quill. She wears simple cloth garments stained by travel dust, her movements quick and frantic despite the downpour.\\n\\nThe watchman nearby keeps his gaze forward, leaning on a pole while the rain catches in his beard.\\n\\nIn front of you lies a heavy wooden beam across a shattered wagon carriage. It presses firmly against the torso of a traveler who remains trapped beneath the timber, their face pale under the grey sky.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "Rain falls in steady sheets over the King's Road, turning the dirt into slick mud that clings to your boots.\n\nA merchant sits near the wreckage, her head bowed as she scribbles rapidly in a small book using an ink quill. She wears simple cloth garments stained by travel dust, her movements quick and frantic despite the downpour.\n\nThe watchman nearby keeps his gaze forward, leaning on a pole while the rain catches in his beard.\n\nIn front of you lies a heavy wooden beam across a shattered wagon carriage. It presses firmly against the torso of a traveler who remains trapped beneath the timber, their face pale under the grey sky.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    }
+   ]
+  },
+  {
+   "arm": "native",
+   "wording_id": "c1_push",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I push against the underside of the fallen beam until the traveler can slide free.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"destination\": \"nenn_locke\",\n      \"target\": \"nenn_locke\",\n      \"speech\": \"I push against the underside of the fallen beam until the traveler can slide free.\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"push against the underside of the fallen beam until the traveler can slide free\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to push the underside of the fallen beam to help the traveler slide free.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes the character speaking the action as a quote to a merchant instead of actually performing the physical action of pushing the beam.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"destination\": \"parth\",\n      \"target\": \"nenn_locke\",\n      \"speech\": \"I push against the underside of the fallen beam until the traveler can slide free.\",\n      \"road_option\": \"attempt_aid\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "note",
+       "text": "Your action could not be settled. Nothing was spent or moved.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain falls in steady sheets over the King's Road between Parth and Willowmead, slicking the dirt surface into mud where heavy wheels have passed. To your left, a human woman sits huddled under a makeshift shelter; she moves her quill across a small book with frantic precision, her face set in an expression of intense focus that borders on desperation. Further down the road, two watchmen move through the gloom like shadows, their lanterns casting brief circles of yellow light onto the wet stones as they patrol.\\n\\nA few other travelers remain nearby: figures wrapped in sodden cloaks who lean against carts or sit atop pack mules. They are mere silhouettes against the evening grey until you turn toward them. Kenomo Kamaliano stands close at your shoulder.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "Rain falls in steady sheets over the King's Road between Parth and Willowmead, slicking the dirt surface into mud where heavy wheels have passed. To your left, a human woman sits huddled under a makeshift shelter; she moves her quill across a small book with frantic precision, her face set in an expression of intense focus that borders on desperation. Further down the road, two watchmen move through the gloom like shadows, their lanterns casting brief circles of yellow light onto the wet stones as they patrol.\n\nA few other travelers remain nearby: figures wrapped in sodden cloaks who lean against carts or sit atop pack mules. They are mere silhouettes against the evening grey until you turn toward them. Kenomo Kamaliano stands close at your shoulder.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    }
+   ]
+  },
+  {
+   "arm": "native",
+   "wording_id": "plain_lift",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I lift the beam.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I lift the beam.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to lift the beam.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes an action involving a merchant, which is unrelated to the player's intent to lift a beam.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"lift the beam\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "note",
+       "text": "Your action could not be settled. Nothing was spent or moved.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain falls in steady sheets over the King's Road between Parth and Willowmead, slicking the dirt surface into mud where heavy wheels have passed. To your left, a human woman sits huddled under a makeshift shelter; she moves her quill across a small book with frantic precision, her face set in an expression of intense focus that borders on desperation. Further down the road, two watchmen move through the gloom like shadows, their lanterns casting brief circles of yellow light onto the wet stones as they patrol.\\n\\nA few other travelers remain nearby: figures wrapped in sodden cloaks who lean against carts or sit atop pack mules. They are mere silhouettes against the evening grey until you turn toward them. Kenomo Kamaliano stands close at your shoulder.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "Rain falls in steady sheets over the King's Road between Parth and Willowmead, slicking the dirt surface into mud where heavy wheels have passed. To your left, a human woman sits huddled under a makeshift shelter; she moves her quill across a small book with frantic precision, her face set in an expression of intense focus that borders on desperation. Further down the road, two watchmen move through the gloom like shadows, their lanterns casting brief circles of yellow light onto the wet stones as they patrol.\n\nA few other travelers remain nearby: figures wrapped in sodden cloaks who lean against carts or sit atop pack mules. They are mere silhouettes against the evening grey until you turn toward them. Kenomo Kamaliano stands close at your shoulder.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    }
+   ]
+  },
+  {
+   "arm": "conditions",
+   "wording_id": "plain_lift",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I lift the beam.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I lift the beam.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{ \"meaning\": \"The player wants to lift the beam.\" }",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes an action involving a merchant, which is unrelated to the player's intent to lift a beam.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"lift the beam\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "note",
+       "text": "Your action could not be settled. Nothing was spent or moved.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain falls in steady sheets over the King's Road, turning the dirt into slick mud that clings to your boots.\\n\\nA merchant sits near the wreckage, her head bowed as she scribbles rapidly in a small book using an ink quill. She wears simple cloth garments stained by travel dust, her movements quick and frantic despite the downpour.\\n\\nThe watchman nearby keeps his gaze forward, leaning on a pole while the rain catches in his beard.\\n\\nIn front of you lies a heavy wooden beam across a shattered wagon carriage. It presses firmly against the torso of a traveler who remains trapped beneath the timber, their face pale under the grey sky.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "Rain falls in steady sheets over the King's Road, turning the dirt into slick mud that clings to your boots.\n\nA merchant sits near the wreckage, her head bowed as she scribbles rapidly in a small book using an ink quill. She wears simple cloth garments stained by travel dust, her movements quick and frantic despite the downpour.\n\nThe watchman nearby keeps his gaze forward, leaning on a pole while the rain catches in his beard.\n\nIn front of you lies a heavy wooden beam across a shattered wagon carriage. It presses firmly against the torso of a traveler who remains trapped beneath the timber, their face pale under the grey sky.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    }
+   ]
+  },
+  {
+   "arm": "conditions",
+   "wording_id": "board_and_wheel",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{\n  \"meaning\": \"The player wants to use a loose board and a wheel rim as a lever to lift the timber.\"\n}",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes an action involving a merchant, which is completely unrelated to the player's intent to use a board and wheel rim as a lever to lift timber.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "note",
+       "text": "Your action could not be settled. Nothing was spent or moved.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\",\n      \"method_source\": \"I look around.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain falls in steady sheets over the King's Road, turning the dirt into slick mud that clings to your boots.\\n\\nA merchant sits near the wreckage, her head bowed as she scribbles rapidly in a small book using an ink quill. She wears simple cloth garments stained by travel dust, her movements quick and frantic despite the downpour.\\n\\nThe watchman nearby keeps his gaze forward, leaning on a pole while the rain catches in his beard.\\n\\nIn front of you lies a heavy wooden beam across a shattered wagon carriage. It presses firmly against the torso of a traveler who remains trapped beneath the timber, their face pale under the grey sky.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "Rain falls in steady sheets over the King's Road, turning the dirt into slick mud that clings to your boots.\n\nA merchant sits near the wreckage, her head bowed as she scribbles rapidly in a small book using an ink quill. She wears simple cloth garments stained by travel dust, her movements quick and frantic despite the downpour.\n\nThe watchman nearby keeps his gaze forward, leaning on a pole while the rain catches in his beard.\n\nIn front of you lies a heavy wooden beam across a shattered wagon carriage. It presses firmly against the torso of a traveler who remains trapped beneath the timber, their face pale under the grey sky.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon",
+      "condition": {
+       "id": "need:road_b5b2d1bc:nenn_locke",
+       "holder": "nenn_locke",
+       "incarnation": "road_b5b2d1bc",
+       "text": "A fallen beam pins the traveler.",
+       "weight": "need",
+       "perceptible": "present",
+       "lasts": "until_removed",
+       "source": {
+        "kind": "road_event",
+        "stop": "road_b5b2d1bc",
+        "operation": "ac7b04a66f6c",
+        "actor": "player"
+       }
+      }
+     },
+     "coins": 1000
+    }
+   ]
+  },
+  {
+   "arm": "native",
+   "wording_id": "board_and_wheel",
+   "turns": [
+    {
+     "phase": "attempt",
+     "input": "I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum.",
+     "tasks": [
+      "interpret_action",
+      "audit_meaning",
+      "audit_compare",
+      "interpret_action",
+      "act_ruling",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"destination\": \"the King's Road between Parth and Willowmead\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "audit_meaning",
+       "raw": "{\n  \"meaning\": \"The player wants to use a loose board and a wheel rim as a lever to lift the timber.\"\n}",
+       "error": null
+      },
+      {
+       "task": "audit_compare",
+       "raw": "{\n  \"matches\": false,\n  \"reason\": \"The plan describes an action involving a merchant, which is completely unrelated to the player's intent to use a board and wheel rim as a lever to lift timber.\"\n}",
+       "error": null
+      },
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"other\",\n      \"target\": \"nenn_locke\",\n      \"road_option\": \"attempt_aid\",\n      \"method_source\": \"I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "act_ruling",
+       "raw": "{\n  \"sense\": \"cost\",\n  \"works\": \"The beam shifts slightly, creating enough space for the traveler to begin pulling themselves free.\",\n  \"why\": \"Leveraging a wheel rim requires physical effort and careful positioning of the debris.\",\n  \"uses\": [\n    \"r1\"\n  ],\n  \"needs\": [\n    {\n      \"kind\": \"thing\",\n      \"name\": \"loose board\",\n      \"what\": \"a flat piece of wood from the wreckage\",\n      \"where\": \"from the broken wagon\"\n    },\n    {\n      \"kind\": \"thing\",\n      \"name\": \"wheel rim\",\n      \"what\": \"the heavy metal edge of a wagon wheel\",\n      \"where\": \"from the broken wagon\"\n    }\n  ],\n  \"requires\": [\n    \"strength\"\n  ],\n  \"stakes\": {\n    \"check\": \"strength\",\n    \"hard\": \"fair\"\n  },\n  \"changes\": [\n    {\n      \"target\": \"p1\",\n      \"becomes\": \"grateful\",\n      \"because\": \"force\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Rain slicks the surface of the King's Road as evening settles over the mud between Parth and Willowmead. Muddy ruts line the path near the wreckage site. One flat piece of wood rests on the earth next to a heavy metal wheel rim both detached pieces have come from a shattered wagon nearby.\\n\\nThe merchant sits huddled under an overhang further along the road. She focuses her gaze downward toward a small book held in her hands while she writes with quick strokes. \\nTwo watchmen stand at some distance: one leaning against a post holds his lantern aloft; another paces several yards behind him.\\nBeyond them, a handful of others linger about the roadside, their shapes blurred by the gloom.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [
+      {
+       "odds": 69.5,
+       "degree": "success",
+       "die": 45
+      }
+     ],
+     "page": [
+      {
+       "kind": "ledger",
+       "text": "Remembered here: loose board: a flat piece of wood from the wreckage",
+       "speaker": ""
+      },
+      {
+       "kind": "ledger",
+       "text": "Remembered here: wheel rim: the heavy metal edge of a wagon wheel",
+       "speaker": ""
+      },
+      {
+       "kind": "narrate",
+       "text": "Rain slicks the surface of the King's Road as evening settles over the mud between Parth and Willowmead. Muddy ruts line the path near the wreckage site. One flat piece of wood rests on the earth next to a heavy metal wheel rim both detached pieces have come from a shattered wagon nearby.\n\nThe merchant sits huddled under an overhang further along the road. She focuses her gaze downward toward a small book held in her hands while she writes with quick strokes. Two watchmen stand at some distance: one leaning against a post holds his lantern aloft; another paces several yards behind him. Beyond them, a handful of others linger about the roadside, their shapes blurred by the gloom.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    },
+    {
+     "phase": "look",
+     "input": "I look around.",
+     "tasks": [
+      "interpret_action",
+      "narrate"
+     ],
+     "replies": [
+      {
+       "task": "interpret_action",
+       "raw": "{\n  \"actions\": [\n    {\n      \"kind\": \"look\",\n      \"summary\": \"I look around.\",\n      \"method_source\": \"I look around.\",\n      \"road_method\": \"plain\"\n    }\n  ]\n}",
+       "error": null
+      },
+      {
+       "task": "narrate",
+       "raw": "{\n\"text\": \"Raindrops hit the mud near your boots as the twilight deepens over the King's Road. To your side, Kenomo Kamaliano remains close, his large frame casting a long shadow into the wet earth.\\n\\nA few people remain scattered along the route. One woman sits beneath an overhang, her head bowed low as she scribbles inside a small book. She keeps her attention fixed on the pages, ignoring the steady drizzle around her. Further down the path, two watchmen keep their post: one holds a lantern high enough to cast a flickering yellow circle onto the ground while another walks slowly behind him. Others stand nearby, indistinct figures whose faces are lost to the shadows of the evening.\"\n}",
+       "error": null
+      }
+     ],
+     "rolls": [],
+     "page": [
+      {
+       "kind": "narrate",
+       "text": "Raindrops hit the mud near your boots as the twilight deepens over the King's Road. To your side, Kenomo Kamaliano remains close, his large frame casting a long shadow into the wet earth.\n\nA few people remain scattered along the route. One woman sits beneath an overhang, her head bowed low as she scribbles inside a small book. She keeps her attention fixed on the pages, ignoring the steady drizzle around her. Further down the path, two watchmen keep their post: one holds a lantern high enough to cast a flickering yellow circle onto the ground while another walks slowly behind him. Others stand nearby, indistinct figures whose faces are lost to the shadows of the evening.",
+       "speaker": ""
+      }
+     ],
+     "aid": {
+      "who": "nenn_locke",
+      "name": "the merchant",
+      "need": "A fallen beam pins the traveler.",
+      "tier": "uncommon"
+     },
+     "coins": 1000
+    }
+   ]
+  }
+ ]
+}

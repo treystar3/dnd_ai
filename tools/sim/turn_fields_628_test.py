@@ -24,7 +24,7 @@ def check(n, ok, x=""):
 MISSING = object()
 LINE = {"last_crash", "line_ops", "line_failed", "line_world_failed", "passages", "line_untold", "unshown_ops", "collecting",
         "line_from", "line_log", "line_losses", "line_plan", "own_steps", "silent", "stood", "waiting", "buffering", "decision",
-        "input_count"}
+        "input_count", "let_go", "remarks", "accepted_deeds", "active_deed"}
 KEPT = ("last_budget", "broken", "last_text", "crash_after_commit", "recovered_at_load")      # a failure leaves these as they stand
 
 
@@ -61,11 +61,11 @@ check("a new line begins clean: no operations, passages or failures of the last 
       all(fresh[k] == [] for k in ("line_ops", "line_failed", "line_world_failed", "passages", "line_untold", "line_plan", "waiting"))
       and fresh["unshown_ops"] == {} and fresh["collecting"] is False and fresh["last_crash"] is False and fresh["line_losses"] == 0
       and fresh["own_steps"] is False and fresh["silent"] is False and fresh["stood"] is None and fresh["buffering"] is False and fresh["decision"] is None
-      and fresh["input_count"] is None, fresh)
+      and fresh["input_count"] is None and fresh["let_go"] == "" and fresh["accepted_deeds"] == [] and fresh["active_deed"] is None, fresh)
 check("...it knows where the line began and where the journal stood", fresh["line_from"] == ws.player.location
       and isinstance(fresh["line_log"], int) and not isinstance(fresh["line_log"], bool), (fresh["line_from"], fresh["line_log"]))
 check("...each list its own (none shared with another field)",
-      len({id(getattr(ws, k)) for k in LINE if isinstance(getattr(ws, k), list)}) == 7)
+      len({id(getattr(ws, k)) for k in LINE if isinstance(getattr(ws, k), list)}) == 9)
 
 # ---- what a failed operation keeps, and what it writes itself
 ws.pending = ["a step still to do"]
@@ -101,6 +101,15 @@ check("the party's service and the fight's stand on the scene's current player, 
 g2 = simlib.campaign("turn_fields_628b", cls="warrior", seed=4, location="parth")
 ws2 = g2.scene
 ws2.enter("parth")
+ws.accepted_deeds.append({"kind": "look"})
+ws.active_deed = (12, 1, "prepare")
+ws2.begin_line()
+g2.store.arm(False)
+check("starting a line in another scene keeps this actor's accepted and active deeds separate",
+      ws2.accepted_deeds == [] and ws2.active_deed is None and ws.accepted_deeds == [{"kind": "look"}]
+      and ws.active_deed == (12, 1, "prepare"))
+ws.accepted_deeds.clear()
+ws.active_deed = None
 ws.recent_narration, ws.last_spoken = ["told in the first"], "the first's"
 ws2.recent_narration, ws2.last_spoken = ["told in the second"], "the second's"
 one, two = reach(ws, ws.ROLLED), reach(ws2, ws2.ROLLED)

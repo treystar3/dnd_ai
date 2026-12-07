@@ -8,6 +8,7 @@ which tells and shows through its own branch); a line of two actions (the line's
 written (its stand-in, the pane still first); and the terminal, whose text panel is a line of the page and keeps its place after
 the telling.
 Run: python tools/sim/pane_first_790_test.py"""
+import collections
 import io
 import sys
 sys.path.insert(0, ".")
@@ -18,11 +19,13 @@ SHOWN = simlib.quiet_console()
 import config
 import ui.console as uc
 ORDER = []                                                # what reached the page, in order: ("pane", open?) and ("told", text)
+DATA = []                                                 # (f816) the payloads of the panes that reached it, in order
 uc.channel().windowed = True                              # the window: the pane is drawn from its data, and the text panel is not printed
 
 
 def pane(data):
     ORDER.append(("pane", data is not None))
+    DATA.append(data)
     return uc.channel().windowed
 
 
@@ -100,9 +103,26 @@ check("...before the narrator is even asked for it: the wait is for the words on
 state = ws.combat.fight.get("e1").hp if ws.combat else None
 check("...the round's state, not the one before it (the wolf's health in the pane is the fight's now)",
       state is not None and state < 400, state)
+# (f816) Ground and the recap travel in that one payload, so the order holds by construction: the round's lines, the player's own action's
+# among them, and the ground of the state the round committed
+sent = next((d for d in DATA if d is not None and d.get("recap")), None)
+fight = ws.combat.fight
+me = fight.player.id
+check("...the pane sent before the telling carries the round's recap, with the player's own action's line first, and no line of a round not yet played",
+      sent is not None and sent["recap"] and sent["recap"][0]["by"] == me and {r["n"] for r in sent["recap"]}
+      <= {x.n for x in fight.facts if x.round == max(y.round for y in fight.facts if y.round < fight.round)}
+      and sent["titles"]["round"] == "THIS ROUND", sent and sent["recap"][:2])
+check("...and the ground of the state the round committed, for the acting fighter: where its turn will begin, in the payload's words",
+      sent is not None and sent["ground"].get("fighter") == me and sent["ground"]["here"]["zone"] == fight.get(me).zone_id
+      and sent["ground"]["here"]["head"].startswith("Here: ") and sent["ground"]["titles"]["ground"] == "GROUND", sent and sent["ground"].get("here"))
+check("...and that pane was drawn once, before the telling, not again with its words after it", ORDER.index(("pane", True)) < told
+      and sum(1 for i, (k, v) in enumerate(seq) if k == "pane" and v and i > told) == 0, seq)
 
 # ---- second case: the round that wins the fight
+DATA.clear()
 wolves(ws, [1])
+check("(f816) a fight's opening shows its foes with no recap yet: the round begun is not told as the round decided",
+      any(d for d in DATA) and all(d is None or d["recap"] == [] for d in DATA), [d and d["recap"] for d in DATA])
 seq = played(ws, "I strike at the wolf.")
 told = first(seq, "told")
 check("the winning round: its last state first", 0 <= first(seq, "pane", True) < told, seq)
@@ -133,12 +153,12 @@ import types
 def line_scene():
     out = []
     sc = types.SimpleNamespace(waiting=[], passages=[], FIRST=WorldScene.FIRST, REVEAL=WorldScene.REVEAL,
-                               show=lambda calls: out.extend(n for n, a, k in calls))
+                               show=lambda calls, owner=None: out.extend(n for n, a, k in calls))
     return sc, out
 
 
 def op_of(*held):
-    return types.SimpleNamespace(held=[("marker", (["line", None, None, [], 1],), {})] + list(held))
+    return types.SimpleNamespace(id="line-op", held=[("marker", (["line", None, None, [], 1],), {})] + list(held), repairs=collections.Counter())
 
 
 sc, out = line_scene()
@@ -171,11 +191,11 @@ check("the terminal: the text panel follows the telling, as before", 0 <= told <
 
 # ---- the owner's reveal (2026-11-21, "Yes, keep the reveal"): a fight's opening is told before its pane shows the foes
 def marked(kind, *held):
-    return types.SimpleNamespace(held=[("marker", ([kind, None, None, [], 1],), {})] + list(held))
+    return types.SimpleNamespace(id="marked-op", held=[("marker", ([kind, None, None, [], 1],), {})] + list(held), repairs=collections.Counter())
 
 
 sc, out = line_scene()
-WorldScene.release(sc, types.SimpleNamespace(held=[("marker", (["opening", None, None, [], 1],), {}), ("combat_state", ({"round": 0},), {}),
+WorldScene.release(sc, types.SimpleNamespace(id="opening-op", repairs=collections.Counter(), held=[("marker", (["opening", None, None, [], 1],), {}), ("combat_state", ({"round": 0},), {}),
                                                     ("marker", (["round", None, None, [], 1],), {}), ("combat_state", ({"round": 1},), {})]))
 check("a fight's opening: its first pane waits behind the opening's telling, and a round's pane after it waits with it", out == [], out)
 sc, out = line_scene()

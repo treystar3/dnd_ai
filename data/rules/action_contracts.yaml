@@ -1,0 +1,5 @@
+# (c209) Search is bounded per submitted declaration, including its alternative readings.
+occurrences: 15
+search_depth: 3
+bindings: 48
+choices: 4

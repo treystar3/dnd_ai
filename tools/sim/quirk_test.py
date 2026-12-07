@@ -145,9 +145,9 @@ check("after a gesture, the next few lines carry none", not quirks.gesture_state
 for _ in range(quirks.GESTURE_GAP):
     quirks.note_line(h, "")
 check("...and then one may come again", quirks.gesture_state(h)["gesture_now"] and "rubs his jaw" in quirks.leaned_on(h))
-check("a gesture is shown before the speech, under their name", quirks.shown("Fine.", "rolls his shoulder", "Bram Voss") == "(Bram rolls his shoulder.)\nFine.")
-check("a capitalised verb is not taken for a name", quirks.shown("North.", "Looks toward the sun", "Isel Quill") == "(Isel looks toward the sun.)\nNorth.")
-check("a pronoun is", quirks.shown("Fine.", "He leans on the wall.", "Bram Voss") == "(Bram leans on the wall.)\nFine.")
+check("a gesture is shown before the speech, under their name", quirks.shown("Fine.", "rolls his shoulder", "Bram Voss", named=True) == "(Bram rolls his shoulder.)\nFine.")
+check("a capitalised verb is not taken for a name", quirks.shown("North.", "Looks toward the sun", "Isel Quill", named=True) == "(Isel looks toward the sun.)\nNorth.")
+check("a pronoun is", quirks.shown("Fine.", "He leans on the wall.", "Bram Voss", named=True) == "(Bram leans on the wall.)\nFine.")
 check("the gesture rule is the one given", "Never invent furniture, walls, weather, scenery, or held objects" in quirks.GESTURE_RULE)
 
 # one speaker's words in another's mouth

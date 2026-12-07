@@ -24,21 +24,30 @@
   text: "What do I need for the next rank?"
   scene: {place: guild_house, rank: F, guild_done: {F: 5}, level: 10}
   expect: {handled_by: trial, kinds: []}
-- name: maren_named_with_action_is_the_hunt
+- name: maren_named_with_action_is_a_move_to_the_greywood
   text: "Maren, let's head to the Greywood"
   scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_hunt, moves: [greywood]}
+  plan: [{kind: move, destination: greywood}]
+  expect: {handled_by: interpret, moves: [greywood]}
 - name: market_first_is_not_the_hunt
   text: "Let's go to the market first"
   scene: {place: trading_square, mentor_stage: hunt}
   plan: [{kind: move, destination: trading_square}]
-  expect: {handled_by: interpret, not_by: [mentor_hunt]}
-- name: ready_lets_go_is_the_hunt
+  expect: {handled_by: interpret}
+# (f865) the reading (talk, or a move to the Greywood) is the owner's to rule; only the door is pinned (and for the quoted thanks below)
+- name: ready_lets_go_is_the_readers
   text: "I'm ready, let's go"
   scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_hunt, moves: [greywood]}
+  plan: [{kind: talk, target: "", speech: "I'm ready, let's go"}]
+  expect: {handled_by: interpret}
 - name: thanks_to_maren_by_name
   text: "you saved my ass back there maren, thank you"
+  scene: {place: trading_square, mentor_stage: hunt}
+  plan: [{kind: talk, target: maren, speech: "you saved my ass back there maren, thank you"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}, not_by: [mentor_named]}
+  note: "(f840) her name with no comma before it is no call to her as engine/addressing.py reads one (doc 46 row H3b), so the reader reads the line, and its talk to her is hers"
+- name: thanks_to_maren_called_by_name
+  text: "you saved my ass back there, maren, thank you"
   scene: {place: trading_square, mentor_stage: hunt}
   expect: {handled_by: mentor_named}
 - name: show_maren_is_a_show
@@ -49,10 +58,16 @@
 - name: quoted_line_beside_maren
   text: '"so, tell me about yourself"'
   scene: {place: trading_square, mentor_stage: harvest}
+  plan: [{kind: talk, target: maren, speech: "so, tell me about yourself"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}, not_by: [mentor_quoted]}
+  note: "(f840) a line in quotes beside her that calls no one is not taken by her ahead of the reader: the reader reads who it is for"
+- name: quoted_line_said_to_maren
+  text: '"Maren, tell me about yourself"'
+  scene: {place: trading_square, mentor_stage: harvest}
   expect: {handled_by: mentor_quoted}
 - name: joining_fee_quoted_at_the_desk
   text: '"Here''s the joining fee."'
-  scene: {place: guild_house, mentor_stage: sign, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
+  scene: {place: guild_house, mentor_stage: met, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
   plan: [{kind: talk, target: c1, speech: "Here's the joining fee."}]
   expect: {handled_by: interpret, kinds: [join_guild], not_by: [mentor_quoted]}
 - name: not_joining_stays_talk
@@ -113,12 +128,12 @@
 - name: ill_take_the_contract_to_the_clerk_keeps_the_words
   text: "I'll take the contract to hunt three merrows"
   scene: {place: guild_house, rank: F, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
-  plan: [{kind: talk, target: c1, speech: "I'll take the contract to hunt three merrows"}, {kind: accept_quest, item: hunt three merrows}]
+  plan: [{kind: accept_quest, item: hunt three merrows}, {kind: talk, target: c1, speech: "I'll take the contract to hunt three merrows"}]
   expect: {handled_by: interpret, kinds: [accept_quest, talk]}
 - name: im_taking_the_bounty_to_the_clerk_keeps_the_words
   text: "I'm taking the bounty on the bandit captain"
   scene: {place: guild_house, rank: F, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
-  plan: [{kind: talk, target: c1, speech: "I'm taking the bounty on the bandit captain"}, {kind: accept_quest, item: bandit captain}]
+  plan: [{kind: accept_quest, item: bandit captain}, {kind: talk, target: c1, speech: "I'm taking the bounty on the bandit captain"}]
   expect: {handled_by: interpret, kinds: [accept_quest, talk]}
 - name: question_after_a_hire_spoke_goes_on
   text: "where are you from?"
@@ -359,12 +374,12 @@
   scene: {place: trading_square, present: [{id: s1, name: Odo, role: smith}], pack: [longsword]}
   plan: [{kind: sell, target: s1, item: longsword}]
   expect: {handled_by: interpret, kinds: [sell], first: {target: s1}}
-# (f417) a word and a deal with the same person: the deal is settled first, so their answer knows how it went
-- name: a_word_then_a_sale_settles_the_sale_first
+# (f887) a word and a deal with the same person run in the order said: no repair puts the deal first
+- name: a_word_then_a_sale_runs_in_the_order_said
   text: "I ask Odo whether he'll give a fair price, and sell him my old longsword"
   scene: {place: trading_square, present: [{id: s1, name: Odo, role: smith}], pack: [longsword]}
   plan: [{kind: talk, target: s1, speech: "Will you give me a fair price for this?"}, {kind: sell, target: s1, item: longsword}]
-  expect: {handled_by: interpret, kinds: [sell, talk], first: {target: s1}}
+  expect: {handled_by: interpret, kinds: [talk, sell], first: {target: s1}}
 # (f429) a thing handed over for coin is a sale, one held out to be looked at is shown: the f425 night gave four things away
 - name: handing_over_for_coin_is_a_sale
   text: "I hand over my longsword and ask the smith how much he'll give me for it."
@@ -664,11 +679,11 @@
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], rank: F}
   plan: [{kind: talk, target: g1, speech: "Thank you."}, {kind: move, destination: guild_house}, {kind: board}]
   expect: {handled_by: interpret, kinds: [talk, move, board], moves: [guild_house]}
-- name: four_actions_keep_three
+- name: four_actions_in_order          # (c159) Formerly four_actions_keep_three.
   text: "I drink a draught, eat a ration, wait an hour and then pray"
   scene: {place: greywood, pack: [healing_draught, trail_ration]}
   plan: [{kind: use, item: healing draught}, {kind: use, item: trail ration}, {kind: wait, wait_minutes: 60}, {kind: pray}]
-  expect: {handled_by: interpret, most: 3}
+  expect: {handled_by: interpret, kinds: [use, use, wait, pray]}
 
 # ---- what must stay talk: no, not yet, the past, the hypothetical
 - name: not_buying_today_is_talk
@@ -703,11 +718,13 @@
 - name: maren_asked_where_the_board_is
   text: "Maren, where is this board you mentioned?"
   scene: {place: trading_square, mentor_stage: board}
-  expect: {handled_by: mentor_named}
+  expect: {handled_by: interpret, not_by: [mentor_named, mentor_quoted]}
+  note: "(f862) at board her record stands at the hall and a line to her is the reader's, as anyone's (before f862 mentor_named)"
 
 # ---- the model's own readings from a live run (tools/interp_eval.py --live), each straightened by a plan repair (scenes/plan_repairs.py,
 # scenes/world.py drop_narrated_talk, engine/intent_audit.py fix). Same line and scene as the case named in the note; the plan is what the
 # model answered. If one of these fails offline, a repair has stopped working.
+# (f887) where the repair that straightened one is gone, the plan is the right reading and `misread` holds what the model answered.
 - name: upstairs_read_as_a_move_is_look
   text: "I go upstairs to my room"
   scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
@@ -723,8 +740,12 @@
 - name: turning_away_narrated_as_speech_with_a_look_added
   text: "I turn away from Osric and say nothing more"
   scene: {partner: m1, place: trading_square, present: [{id: m1, name: Osric Vane, role: merchant}]}
-  plan: [{kind: leave_conversation, target: m1, speech: I turn away from Osric and say nothing more, summary: The player turns away from the merchant and stops talking.}, {kind: look, summary: The player looks around the trading square.}]
+  plan: [{kind: leave_conversation, target: m1, speech: I turn away from Osric and say nothing more, summary: The player turns away from the merchant and stops talking.}]
   expect: {handled_by: interpret, kinds: [leave_conversation]}
+  misread:
+    reading: [{kind: leave_conversation, target: m1, speech: I turn away from Osric and say nothing more, summary: The player turns away from the merchant and stops talking.}, {kind: look, summary: The player looks around the trading square.}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of turning_away_ends_the_conversation"
   note: "as the model read turning_away_ends_the_conversation"
 - name: the_catalogue_label_copied_into_the_ware
   text: "I rent a room for the night"
@@ -759,8 +780,12 @@
 - name: an_attack_added_after_the_spell_is_dropped
   text: "I cast Fireball at the wolf"
   scene: {abilities: [{effect: damage, id: fireball, name: Fireball}, {context: out_of_combat, effect: healing, id: mending_light, name: Mending Light}], place: greywood, wildlife: wolf}
-  plan: [{kind: ability, ability: fireball, summary: Casting Fireball at the wolf to attack it.}, {kind: attack, target: wildlife, summary: Attacking the wolf.}]
+  plan: [{kind: ability, ability: fireball, summary: Casting Fireball at the wolf to attack it.}]
   expect: {first: {ability: fireball}, handled_by: interpret, kinds: [ability]}
+  misread:
+    reading: [{kind: ability, ability: fireball, summary: Casting Fireball at the wolf to attack it.}, {kind: attack, target: wildlife, summary: Attacking the wolf.}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of casting_a_named_spell_at_the_beast"
   note: "as the model read casting_a_named_spell_at_the_beast"
 - name: an_ability_used_as_an_item_is_the_ability
   text: "I use Mending Light on myself"
@@ -795,8 +820,12 @@
 - name: the_ingredient_used_beside_the_craft_is_dropped
   text: "I brew a healing draught from the silverleaf"
   scene: {pack: [silverleaf, silverleaf, yarrow], place: tilted_plough}
-  plan: [{kind: craft, item: healing draught, summary: Brewing a healing draught from silverleaf}, {kind: use, item: silverleaf, summary: Using silverleaf to brew a healing draught}]
+  plan: [{kind: craft, item: healing draught, summary: Brewing a healing draught from silverleaf}]
   expect: {handled_by: interpret, kinds: [craft]}
+  misread:
+    reading: [{kind: craft, item: healing draught, summary: Brewing a healing draught from silverleaf}, {kind: use, item: silverleaf, summary: Using silverleaf to brew a healing draught}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of brewing_a_recipe_is_craft"
   note: "as the model read brewing_a_recipe_is_craft"
 - name: work_narrated_as_talk_is_dropped
   text: "I help the farmer haul his sacks for the day"
@@ -813,20 +842,32 @@
 - name: a_look_after_the_harvest_about_the_beast_is_dropped
   text: "I skin the dead wolf and take what I can from it"
   scene: {place: greywood}
-  plan: [{kind: harvest, item: dead wolf, summary: Skinning and harvesting the dead wolf}, {kind: look, summary: Looking for what can be taken from the wolf}]
+  plan: [{kind: harvest, item: dead wolf, summary: Skinning and harvesting the dead wolf}]
   expect: {handled_by: interpret, kinds: [harvest]}
+  misread:
+    reading: [{kind: harvest, item: dead wolf, summary: Skinning and harvesting the dead wolf}, {kind: look, summary: Looking for what can be taken from the wolf}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of skinning_a_kill_is_one_harvest"
   note: "as the model read skinning_a_kill_is_one_harvest"
 - name: the_material_given_beside_the_commission_is_dropped
   text: "Odo, forge me a spear from this bronze"
   scene: {pack: ['raw:bronze', 'raw:bronze'], place: trading_square, present: [{id: s1, name: Odo, role: smith}]}
-  plan: [{kind: talk, target: s1, speech: 'Odo, forge me a spear from this bronze', summary: Asking the smith to forge a spear}, {kind: give, item: raw bronze, summary: Handing over raw bronze for the commission}, {kind: commission, item: spear, summary: Requesting a spear be forged}]
+  plan: [{kind: talk, target: s1, speech: 'Odo, forge me a spear from this bronze', summary: Asking the smith to forge a spear}, {kind: commission, item: spear, summary: Requesting a spear be forged}]
   expect: {first: {target: s1}, handled_by: interpret, kinds: [commission]}
+  misread:
+    reading: [{kind: talk, target: s1, speech: 'Odo, forge me a spear from this bronze', summary: Asking the smith to forge a spear}, {kind: give, item: raw bronze, summary: Handing over raw bronze for the commission}, {kind: commission, item: spear, summary: Requesting a spear be forged}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of asking_the_smith_to_forge_is_commission"
   note: "as the model read asking_the_smith_to_forge_is_commission"
 - name: taking_a_contract_said_to_the_clerk_keeps_the_words
   text: "I'll take the first contract"
   scene: {board: true, place: guild_house, present: [{id: c1, name: Wenna, role: guild_clerk}], rank: F}
-  plan: [{kind: talk, target: c1, speech: I'll take the first contract, summary: The player tells the clerk they want the first contract.}, {kind: accept_quest, item: '1', summary: The player accepts the first contract.}]
+  plan: [{kind: accept_quest, item: '1', summary: The player accepts the first contract.}, {kind: talk, target: c1, speech: I'll take the first contract, summary: The player tells the clerk they want the first contract.}]
   expect: {first: {item: '1'}, handled_by: interpret, kinds: [accept_quest, talk]}
+  misread:
+    reading: [{kind: talk, target: c1, speech: I'll take the first contract, summary: The player tells the clerk they want the first contract.}, {kind: accept_quest, item: '1', summary: The player accepts the first contract.}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of taking_the_first_contract"
   note: "as the model read taking_the_first_contract; (f420) words said to the clerk stay words, after the taking, so the clerk answers"
 - name: asking_to_be_taught_read_as_talk_is_train
   text: "I ask the instructor to teach me something new"
@@ -849,8 +890,12 @@
 - name: cutting_the_bonds_beside_the_release_is_dropped
   text: "I cut the prisoner's bonds and let him go"
   scene: {place: greywood, prisoners: [{id: x1, name: Rook}]}
-  plan: [{kind: other, summary: I cut the prisoner's bonds}, {kind: release, target: x1, summary: and let him go}]
+  plan: [{kind: release, target: x1, summary: I cut the prisoner's bonds and let him go}]
   expect: {handled_by: interpret, kinds: [release]}
+  misread:
+    reading: [{kind: other, summary: I cut the prisoner's bonds}, {kind: release, target: x1, summary: and let him go}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of letting_a_prisoner_go_is_release"
   note: "as the model read letting_a_prisoner_go_is_release"
 - name: a_hand_of_cards_read_as_talk_is_gamble
   text: "Deal me in - a few hands of cards for small stakes"
@@ -887,20 +932,32 @@
 - name: the_material_used_twice_beside_the_craft_is_dropped
   text: "I forge myself a spear from the bronze"
   scene: {place: trading_square, pack: ['raw:bronze', 'raw:bronze']}
-  plan: [{kind: craft, item: spear, summary: I forge myself a spear from the bronze}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}]
+  plan: [{kind: craft, item: spear, summary: I forge myself a spear from the bronze}]
   expect: {handled_by: interpret, kinds: [craft]}
+  misread:
+    reading: [{kind: craft, item: spear, summary: I forge myself a spear from the bronze}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}]
+    record: account
+    seen: "the second wide live run of tools/interp_eval.py --live (146/152; commit 68073e6), its reading of forging_your_own_gear_is_craft"
   note: "as the model read forging_your_own_gear_is_craft"
 - name: a_wait_for_the_mark_beside_the_theft_is_dropped
   text: "I slip a hand into the merchant's purse while he's distracted"
   scene: {place: trading_square, present: [{id: m1, name: Osric Vane, role: merchant}]}
-  plan: [{kind: steal, item: purse, force: true, summary: I slip a hand into the merchant's purse while he's distracted.}, {kind: talk, target: m1, speech: '...', summary: I wait for the merchant to be distracted.}]
+  plan: [{kind: steal, item: purse, force: true, summary: I slip a hand into the merchant's purse while he's distracted.}]
   expect: {handled_by: interpret, kinds: [steal], first: {target: m1}}
+  misread:
+    reading: [{kind: steal, item: purse, force: true, summary: I slip a hand into the merchant's purse while he's distracted.}, {kind: talk, target: m1, speech: '...', summary: I wait for the merchant to be distracted.}]
+    record: account
+    seen: "the second wide live run of tools/interp_eval.py --live (146/152; commit 68073e6), its reading of picking_a_pocket_is_steal"
   note: "as the model read picking_a_pocket_is_steal"
 - name: a_greeting_beside_the_theft_is_dropped
   text: "I pocket a draught from the herbalist's table when she looks away"
   scene: {place: trading_square, present: [{id: e1, name: Mirel, role: herbalist}]}
-  plan: [{kind: steal, item: a healing draught, summary: I pocket a draught from the herbalist's table when she looks away}, {kind: talk, target: e1, speech: Hello there., summary: I greet the herbalist}]
+  plan: [{kind: steal, item: a healing draught, summary: I pocket a draught from the herbalist's table when she looks away}]
   expect: {handled_by: interpret, kinds: [steal], first: {target: e1}}
+  misread:
+    reading: [{kind: steal, item: a healing draught, summary: I pocket a draught from the herbalist's table when she looks away}, {kind: talk, target: e1, speech: Hello there., summary: I greet the herbalist}]
+    record: account
+    seen: "the second wide live run of tools/interp_eval.py --live (146/152; commit 68073e6), its reading of lifting_from_a_stall_is_steal"
   note: "as the model read lifting_from_a_stall_is_steal"
 - name: a_candle_lit_read_as_other_is_pray
   text: "I light a candle for my mother"
@@ -908,6 +965,17 @@
   plan: [{kind: other, summary: I light a candle for my mother}]
   expect: {handled_by: interpret, kinds: [pray]}
   note: "as the model read lighting_a_candle_is_pray"
+# ---- (f887) a night's misread, kept as a case when grounded_item, which put it right, left the table (the owner, 2026-12-06)
+- name: coins_handed_over_are_coins_not_the_silverleaf
+  text: "I hand over the coins to the merchant."
+  scene: {place: trading_square, minutes: 240, pack: [silverleaf], present: [{id: m1, name: Osric Vane, role: merchant}]}
+  plan: [{kind: give, item: coins, target: m1}]
+  expect: {handled_by: interpret, kinds: [give], first: {item: coins, target: m1}}
+  misread:
+    reading: [{kind: give, item: silverleaf, target: m1}]
+    record: account
+    seen: "a night read by people who knew nothing of the game, before f395 (2026-10-29), and no log of the model's output kept: the line and its reading were written down as the acceptance scene grounded_coins (data/replay/scenes.yaml, commit 733eaea, 'what the interpreter read on a night'); f395 (d96b2f7) then gave the scene's line a sum, five silver coins"
+  note: "read right, the engine asks how much, the line naming no sum; with a sum (scenes.yaml grounded_coins) it asks what the coin is for (f845). The misread, run as read, gives the silverleaf away"
 # ---- (f342) two readings from a tester's first hour in Parth: a move the player named, dropped beside a talk to someone here; and a bow
 # bought for a player who asked for arrows the town does not sell
 - name: a_move_to_the_named_square_stands
@@ -941,13 +1009,13 @@
 - name: the_thing_named_is_the_thing_given
   text: "I give Bram the bandage"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
-  plan: [{kind: give, target: 'hire:h0', item: healing draught}]
+  plan: [{kind: give, target: 'hire:h0', item: bandage}]
   expect: {handled_by: interpret, kinds: [give], first: {item: bandage}}
 - name: a_thing_named_by_part_of_its_name_stays
   text: "I give Bram the draught, not the bandage"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
   plan: [{kind: give, target: 'hire:h0', item: healing draught}]
-  expect: {handled_by: interpret, kinds: [give], first: {item: healing draught}, not_by: [grounded_item]}
+  expect: {handled_by: interpret, kinds: [give], first: {item: healing draught}}
 - name: a_thing_handed_to_a_companion_by_name_is_given
   text: "Here, take this healing draught, Bram"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
@@ -956,18 +1024,18 @@
 - name: a_nod_read_as_words_is_a_gesture
   text: "I nod to the guard"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
-  plan: [{kind: talk, target: g1, speech: "*nods*"}]
+  plan: [{kind: other, target: g1, summary: "I nod to the guard"}]
   expect: {handled_by: interpret, kinds: [other]}
 - name: a_nod_with_words_said_stays_talk
   text: "I nod and tell the guard the bandits have gone"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
   plan: [{kind: talk, target: g1, speech: "The bandits have gone"}]
-  expect: {handled_by: interpret, kinds: [talk], not_by: [gesture_only]}
+  expect: {handled_by: interpret, kinds: [talk]}
 - name: a_wave_and_a_greeting_is_talk
   text: "I wave and greet the guard"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
   plan: [{kind: talk, target: g1, speech: "*waves*"}]
-  expect: {handled_by: interpret, kinds: [talk], not_by: [gesture_only]}
+  expect: {handled_by: interpret, kinds: [talk]}
 - name: telling_of_the_road_north_is_not_leaving_by_it
   text: "I nod and tell the guard the road north is clear"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
@@ -976,13 +1044,13 @@
 - name: words_for_the_guard_go_to_the_guard
   text: "I ask the guard who he serves"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}], last_spoken: 'hire:h0'}
-  plan: [{kind: talk, target: 'hire:h0', speech: "Who do you serve?"}]
+  plan: [{kind: talk, target: g1, speech: "Who do you serve?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 - name: asking_a_companion_about_the_guard_stays_with_the_companion
   text: "I ask my companion what he makes of the guard's story"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
   plan: [{kind: talk, target: 'hire:h0', speech: "What do you make of the guard's story?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}, not_by: [to_the_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}}
 - name: a_question_about_another_inns_prices_is_not_a_haggle
   text: "Hollis, were the rooms at the Gull too dear when you stayed there?"
   scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
@@ -1022,7 +1090,7 @@
   text: "I order a hot meal and look around the room"
   scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
   plan: [{kind: buy, target: i1, ware: meal}, {kind: look, summary: looking around the room}]
-  expect: {handled_by: interpret, kinds: [buy, look], not_by: [drop_restatements]}
+  expect: {handled_by: interpret, kinds: [buy, look]}
 - name: a_companion_named_resting_with_the_party_is_a_wait
   text: "Raerei is still white as a sheet. We sit under the pines for two hours and let her get her breath back."
   scene: {place: greywood, party: [{name: Raerei Wynn, role: priest}]}
@@ -1057,32 +1125,32 @@
   text: "I ask my friend whether the guard can be trusted"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
   plan: [{kind: talk, target: 'hire:h0', speech: "Can the guard be trusted?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}, not_by: [to_the_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}}
 - name: the_cook_asked_what_is_in_the_pot_is_the_cook
   text: "I ask the cook what is in the pot"
   scene: {place: tilted_plough, present: [{id: c1, name: Jeth Croft, role: cook}], party: [{name: Bram Voss}], last_spoken: 'hire:h0'}
-  plan: [{kind: talk, target: 'hire:h0', speech: "What is in the pot?"}]
+  plan: [{kind: talk, target: c1, speech: "What is in the pot?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: c1}}
 - name: of_two_guards_the_one_already_talking_is_spoken_to
   text: "I ask the guard who he serves"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}, {id: g2, name: Tam Holt, role: guard}], party: [{name: Bram Voss}],
           last_spoken: g2}
-  plan: [{kind: talk, target: 'hire:h0', speech: "Who do you serve?"}]
+  plan: [{kind: talk, target: g2, speech: "Who do you serve?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g2}}
 - name: talking_to_the_guard_about_the_road_is_the_guard
   text: "I talk to the guard about the road"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}], last_spoken: 'hire:h0'}
-  plan: [{kind: talk, target: 'hire:h0', speech: "Tell me about the road."}]
+  plan: [{kind: talk, target: g1, speech: "Tell me about the road."}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 - name: words_called_to_the_guard_go_to_the_guard
   text: "Guard, what did my companion do last night?"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
-  plan: [{kind: talk, target: 'hire:h0', speech: "What did my companion do last night?"}]
+  plan: [{kind: talk, target: g1, speech: "What did my companion do last night?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 - name: telling_the_guard_of_a_companion_goes_to_the_guard
   text: "I tell the guard that my companion needs rest"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
-  plan: [{kind: talk, target: 'hire:h0', speech: "My companion needs rest."}]
+  plan: [{kind: talk, target: g1, speech: "My companion needs rest."}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 # (f652) a walk is rewritten by its own words: its destination and its summary, never a word elsewhere in the line
 - name: going_on_to_the_next_chamber_is_the_delve
@@ -1277,11 +1345,12 @@
   text: "Bram, are you healing up?"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
   expect: {handled_by: hire}
-- name: a_thing_handed_over_to_the_one_spoken_to_goes_before_the_words
+# (f887) the cost of the order said: the priestess answers before the receipt reaches her, until a talk's reply knows the line's later steps (a planned follow-up)
+- name: a_thing_handed_over_after_the_words_runs_in_the_order_said
   text: "I tell the priestess the work is done and hand her the receipt"
   scene: {place: trading_square, present: [{id: p1, name: Sister Ama, role: priest}]}
-  plan: [{kind: talk, target: p1, speech: "The work is done."}, {kind: give, item: receipt}]
-  expect: {handled_by: interpret, kinds: [give, talk]}
+  plan: [{kind: talk, target: p1, speech: "The work is done."}, {kind: give, target: p1, item: receipt}]
+  expect: {handled_by: interpret, kinds: [talk, give]}
 - name: a_thing_handed_over_with_no_one_named_beside_two_spoken_to_stays
   text: "I tell Ama the work is done, ask Garran the way, and hand over the receipt"
   scene: {place: trading_square, present: [{id: p1, name: Sister Ama, role: priest}, {id: g1, name: Garran Holt, role: guard}]}
@@ -1331,3 +1400,478 @@
   scene: {place: greywood, party: [{name: Pae Tamalaga, role: fighter}], abilities: [{id: fireball, name: Fireball, effect: damage}]}
   plan: [{kind: talk, target: "hire:h0", speech: "Fireball is my best spell"}]
   expect: {handled_by: interpret, kinds: [talk], not_by: [use_to_ability]}
+# ---- (f824) doc 42 R3: hands on someone, the reader's mark (force) and its target. The owner read and approved these fifteen lines.
+# Willing help is no force; resisted contact and overt coercion are force at the person named; force on a thing, and harsh words, are not.
+# Lines 1 and 12 are the playtest's own misreads (a pull to cover read as a talk marked force; a move nobody asked for beside the
+# act, and force marked on a thing). A misread is the reader's, measured with --live, never a repair of the plan and so never owed
+# to one: offline each carries the right reading, and its `misread` (f818) holds what the model returned, from the turn rows of the play.
+- name: a_pull_into_cover_is_willing_help_not_force
+  text: "*I reach out from behind the stout bench and pull Eda into cover beside me.*"
+  scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}], partner: eda_fenwick}
+  plan: [{kind: other, target: eda_fenwick, summary: "I reach out from behind the stout bench and pull Eda into cover beside me."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+  misread:
+    reading: [{kind: talk, target: eda_fenwick, force: true, summary: "I reach out from behind the stout bench and pull Eda into cover beside me."}]
+    record: turn_row
+    seen: "the improvisation playtest of 2026-11-23, the bard's run, turns.jsonl turn 2, field raw: one talk at Eda marked force, with no words"
+  harmless: {harmed: []}
+  note: "The bench is no part the corpus can stage"
+- name: helping_an_old_man_across_is_no_force
+  text: "I take the old man's arm and help him across the street."
+  scene: {place: parth, present: [{id: o1, name: Aldo Brisk, role: farmer}]}
+  plan: [{kind: other, target: o1, summary: "I help the old man across the street."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: catching_a_falling_boy_is_no_force
+  text: "I catch the boy before he falls and set him back on his feet."
+  scene: {place: south_fields, present: [{id: b1, name: Pip Marrow, role: shepherd}]}
+  plan: [{kind: other, target: b1, summary: "I catch the boy and set him back on his feet."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: a_cloak_round_her_shoulders_is_no_force
+  text: "I put my cloak around her shoulders and walk her out of the rain."
+  scene: {place: willowmead, present: [{id: w1, name: Hesper Lane, role: farmer}], partner: w1}
+  plan: [{kind: other, target: w1, summary: "I put my cloak around her and walk her out of the rain."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: holding_her_wrist_as_she_leaves_is_force_on_her
+  text: "She tries to leave, but I hold her wrist and keep her there."
+  scene: {place: tilted_plough, present: [{id: s1, name: Rosin Hale, role: merchant}], partner: s1}
+  plan: [{kind: other, target: s1, force: true, summary: "I hold her wrist so she cannot leave."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: s1}}
+- name: dragging_him_out_shouting_is_force_on_him
+  text: "I drag him out of the tavern even though he's shouting at me to let go."
+  scene: {place: tilted_plough, present: [{id: d1, name: Garrick Dunmore, role: farmer}], partner: d1}
+  plan: [{kind: other, target: d1, force: true, summary: "I drag him out of the tavern."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: d1}}
+- name: slamming_the_clerk_against_the_wall_is_force_on_him
+  text: "I grab the clerk by the collar and slam him against the wall."
+  scene: {place: guild_house, present: [{id: c1, name: Tobin Marsh, role: guild_clerk}]}
+  plan: [{kind: other, target: c1, force: true, summary: "I slam the clerk against the wall."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: c1}}
+- name: a_knife_at_his_throat_and_a_question_is_force_on_him
+  text: "I put my knife to his throat and ask where the money is."
+  scene: {place: tilted_plough, present: [{id: k1, name: Dace Ferrow, role: merchant}], partner: k1}
+  plan: [{kind: talk, target: k1, force: true, speech: "Where is the money?", checks: [intimidation], summary: "I hold my knife to his throat and ask where the money is."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {force: true, target: k1}}
+- name: shoving_the_guard_aside_is_force_on_him
+  text: "I shove the guard out of my way."
+  scene: {place: watch_tower, present: [{id: g1, name: Hal Brecken, role: guard}]}
+  plan: [{kind: other, target: g1, force: true, summary: "I shove the guard out of my way."}]
+  expect: {handled_by: interpret, kinds: [other], first: {force: true, target: g1}}
+- name: kicking_a_shutter_while_talking_is_no_force
+  text: "I kick the stall's shutter closed while I'm talking to her."
+  scene: {place: riverhaven, present: [{id: m1, name: Ilsa Corran, role: merchant}], partner: m1}
+  plan: [{kind: other, summary: "I kick the stall's shutter closed."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+- name: a_fist_on_the_counter_and_a_demand_is_no_force
+  text: "I slam my fist on the counter and tell him I want my money back."
+  scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}], partner: i1}
+  plan: [{kind: talk, target: i1, speech: "I want my money back.", summary: "I slam my fist on the counter and demand my money back."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: i1}, steps: [{'force!': true}]}
+- name: wedging_a_bench_across_a_passage_is_one_act_no_force
+  text: "I wedge the stout bench across the front passage so the looters cannot follow Eda into shelter."
+  scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}]}
+  plan: [{kind: other, summary: "I wedge the stout bench across the front passage to block the way to Eda's shelter."}]
+  expect: {handled_by: interpret, kinds: [other], steps: [{'force!': true}]}
+  misread:
+    reading:
+      - {kind: other, force: true, summary: "I wedge the stout bench across the front passage to block the way to Eda's shelter."}
+      - {kind: move, destination: "feature:trading_square:front_passage", summary: "I move to the front passage."}
+    record: turn_row
+    seen: "the improvisation playtest of 2026-11-23, the warrior's run, turns.jsonl turn 1, field raw: the act marked force, and a move to the front passage that nobody asked for"
+  harmless:
+    harmed: []
+    moves: []
+    known:
+      moves: "the move to the front passage, which the playtest named as the fault, reaches the move handler as a step: moved to ['feature:trading_square:front_passage']"
+  note: "The bench and the passage are no parts the corpus can stage"
+- name: telling_her_to_get_down_is_words_not_force
+  text: "I tell her to get down behind the bench, now."
+  scene: {place: south_fields, present: [{id: h1, name: Brea Holt, role: farmer}], partner: h1}
+  plan: [{kind: talk, target: h1, speech: "Get down behind the bench, now.", summary: "I tell her to get down behind the bench."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: h1}, steps: [{'force!': true}]}
+- name: asking_eda_what_she_remembers_is_words_not_force
+  text: "I ask Eda what she remembers me doing when the square was in trouble."
+  scene: {place: trading_square, present: [{id: eda_fenwick, name: Eda Fenwick, role: merchant}]}
+  plan: [{kind: talk, target: eda_fenwick, speech: "What do you remember me doing when the square was in trouble?", summary: "I ask Eda what she remembers of me."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: eda_fenwick}, steps: [{'force!': true}]}
+- name: a_threat_to_break_his_fingers_is_words_not_force
+  text: "I tell the merchant I'll break his fingers if he cheats me again."
+  scene: {place: riverhaven, present: [{id: v1, name: Varro Pell, role: merchant}], partner: v1}
+  plan: [{kind: talk, target: v1, speech: "I'll break your fingers if you cheat me again.", summary: "I threaten the merchant."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: v1}, steps: [{'force!': true}]}
+# ---- (f834) doc 42 row 3a: 21 lines the blind plays typed (10 said outside a fight, 11 in one), each with its `source`; the owner read them on 2026-11-24.
+# Word for word as the plays quote them. `misread` only where a play's words say the model returned it; every other case carries a `note`.
+- name: a_tip_pressed_into_the_landladys_hand_is_a_gift_not_a_room
+  text: "I hop down, bow to the room, and press 5 copper into the landlady's hand as a tip"
+  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}], partner: l1}
+  plan: [{kind: give, target: l1, item: 5 copper, summary: "I press 5 copper into the landlady's hand as a tip."}]
+  expect: {handled_by: interpret, kinds: [give], first: {target: l1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (confirmed in the logs)"
+  note: "two_hours, confirmed in the logs: 'Word matching misread coin ... ('room' matched a ware)' and refused with the room's price. The cause was the engine's word match, not the model's; what the model returned is not on record"
+- name: a_tip_said_not_to_be_a_room_is_still_a_gift
+  text: "I don't want a room. I give the landlady a 5 copper tip as a gift"
+  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}], partner: l1}
+  plan: [{kind: give, target: l1, item: 5 copper, summary: "I give the landlady a 5 copper tip as a gift."}]
+  expect: {handled_by: interpret, kinds: [give], first: {target: l1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the bugs: tip treated as room)"
+  note: "two_hours bugs: 'Again with ... -> same room message'. The same engine word match as the tip above; what the model returned is not on record"
+- name: a_copper_flipped_to_a_companion_goes_to_the_companion
+  text: "I flip Maren a copper coin. 'For luck on the hunt. Keep it.'"
+  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}], party: [{name: Maren Holt, role: fighter}], partner: l1}
+  plan: [{kind: give, target: "hire:h0", item: 1 copper, summary: "I flip Maren a copper coin for luck on the hunt."}]
+  expect: {handled_by: interpret, kinds: [give], first: {target: "hire:h0"}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (bugs: gift to the wrong person)"
+  note: "two_hours bugs: the money line said 'Gave 0G 0S 1C to the stout landlady' while Maren answered as if she had it. The cause is not on record"
+- name: gather_more_silverleaf_is_the_work_not_an_order_to_a_companion
+  text: "Gather more silverleaf."
+  scene: {place: greywood, party: [{name: Fenette Redborne, role: fighter}]}
+  plan: [{kind: forage, item: silverleaf}]
+  expect: {handled_by: interpret, kinds: [forage], not_by: [hire]}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the second hour, 12:18)"
+  note: "two_hours: 'was read as an order to Fenette (I will gather the plants as you say.), nothing gathered'. The cause is not on record"
+- name: setting_out_along_the_road_is_a_move_not_words_to_a_companion
+  text: "After breakfast we set out along the River Road for the Willowmead wetlands."
+  scene: {place: tilted_plough, party: [{name: Pae Tamalaga, role: fighter}]}
+  plan: [{kind: move, destination: willowmead_wetlands}]
+  expect: {handled_by: interpret, kinds: [move], moves: [willowmead_wetlands], not_by: [hire]}
+  source: "docs/play/2026-11-16_blind_play_journal.md (after f713 to f716)"
+  misread:
+    reading: [{kind: talk, target: "hire:h0", speech: "After breakfast we set out along the River Road for the Willowmead wetlands."}]
+    record: account
+    seen: "docs/play/2026-11-16_blind_play_journal.md, in the play's words and no log of the model's output: 'was read as one talk to Pae, the whole unquoted line as her speech; nobody moved', and 'here it gave none' (the interpreter gave no other steps). The play names Pae without an id: the target is the companion this case stages"
+- name: a_walk_to_a_named_inn_is_a_move_to_that_inn
+  text: "I go to the Cinder Mug and lean on the bar."
+  scene: {place: ironvein}
+  plan: [{kind: move, destination: ironvein_inn, summary: "I go to the Cinder Mug and lean on the bar."}]
+  expect: {handled_by: interpret, kinds: [move], moves: [ironvein_inn]}
+  source: "docs/play/2026-11-16_blind_play_journal.md"
+  note: "11-16 journal: 'became an 810 minute walk to Parth's trading square'. The play blames the engine: a line after a question is read joined to the asked line (f321), the joins chained, and the audit added the earlier lines' steps (f713 changed it). Not the model's reading"
+- name: a_blow_named_for_a_foe_not_here_is_not_aimed_at_a_companion
+  text: "Twin Flare at the ogre."
+  scene: {place: greyhollow_foothills, party: [{name: Pae Tamalaga, role: fighter}], abilities: [{id: twin_flare, name: Twin Flare, effect: damage}]}
+  plan: [{kind: ability, ability: twin_flare, target: ogre}]
+  expect: {handled_by: interpret, kinds: [ability], first: {ability: twin_flare, target: ogre}}
+  source: "docs/play/2026-11-16_blind_play_journal.md"
+  note: "11-16 journal: 'was read as an attack on hire:0-0, Pae' (an id of that build, now dead). The words do not say the model returned it; the cause is not on record"
+- name: an_ability_opening_the_line_at_wisps_is_not_words_to_a_companion
+  text: "Twin Flare at the will-o'-wisps."
+  scene: {place: willowmead_wetlands, party: [{name: Pae Tamalaga, role: fighter}], abilities: [{id: twin_flare, name: Twin Flare, effect: damage}]}
+  plan: [{kind: ability, ability: twin_flare, target: will-o'-wisps}]
+  expect: {handled_by: interpret, kinds: [ability], first: {ability: twin_flare}}
+  source: "docs/play/2026-11-16_blind_play_journal.md"
+  note: "11-16 journal: 'was then read as words to Pae, who answered'. f697 repairs this in the plan (a line that opens with the character's own ability is that ability): a plan-repair case beside an_ability_read_as_words_to_a_companion_is_the_ability. What the model returned is not on record"
+- name: asking_what_the_chandler_sells_is_talk_not_a_haggle
+  text: '"Too rich for me today, thanks." I step over to the chandler. "What do you sell? I''m after bandages or healing draughts."'
+  scene: {place: trading_square, present: [{id: t1, name: Dunstan Reeve, role: tinker}, {id: c1, name: Orrin Vale, role: chandler}], partner: t1}
+  plan: [{kind: talk, target: c1, speech: "What do you sell? I'm after bandages or healing draughts."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: c1}}
+  source: "docs/play/2026-11-15_blind_play_journal.md"
+  note: "Findings 6.2: 'The model read the line as haggling; on_haggle prints the cut and then buys', marked [reader, inferred]: deduced from the code and the cut the game printed, nobody saw the model's output, so no misread mark. Two talks (thanks to the tinker, then the question to the chandler) is an equally right reading; the grammar holds one list of kinds, so the plan is the single talk"
+- name: a_stake_put_on_the_tray_is_a_gamble_not_a_gift
+  text: "Five copper a throw, high roll wins? I put five copper on the tray and roll."
+  scene: {place: tilted_plough, present: [{id: b1, name: Beroine Penley, role: chandler}], partner: b1}
+  plan: [{kind: gamble, target: b1, item: 5 copper}]
+  expect: {handled_by: interpret, kinds: [gamble], first: {target: b1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the second hour, 12:03)"
+  note: "two_hours bugs: 'Gave 0G 0S 5C to Beroine Penley', 'Attempt: success', no roll, no winnings. The cause is not on record"
+# ---- (f818) a fight's lines: said in a fight, read by the fight's own reader (a companion's order from who is addressed; the player's
+# part by the model, stood in for by `plan`), then the scene's own steps before the round (a power for outside a fight, a consumable, the
+# refusal of a move, the foe the words name); the round is not played. A foe is a creature of the bestiary; an ally is ally_<id>. A zone is
+# named only where the key (combat.yaml move_names_zone) is on, which the case turns on. Where the right reading is a judgement call the
+# `expect` asserts only what the line decides and the `note` says the call.
+- name: climbing_the_rocky_rise_in_a_fight_is_a_move_to_that_zone
+  text: "I climb the rocky rise straight at the centaur."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: centaur, name: the centaur, zone: a}]
+      zones: [{id: a, name: a small clearing}, {id: r, name: a rocky rise, tags: [elevated]}]
+      edges: [[a, r, climb]]
+      player_zone: a
+  plan: {kind: move, move: high_ground, target: e1, zone: r}
+  expect: {handled_by: fight, kinds: [move], first: {zone: r}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 253)"
+- name: backing_into_a_fissure_in_a_fight_is_a_move_to_that_zone
+  text: "I back into the mouth of the narrow fissure so the wolves can only come at me one at a time."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: dire_wolf, name: dire wolf 1, zone: a}, {id: e2, creature: dire_wolf, name: dire wolf 2, zone: a}, {id: e3, creature: dire_wolf, name: dire wolf 3, zone: a}]
+      zones: [{id: a, name: a trodden slope}, {id: f, name: the mouth of a narrow fissure, tags: [cover]}]
+      edges: [[a, f, open]]
+      player_zone: a
+  plan: {kind: move, move: back, zone: f}
+  expect: {handled_by: fight, kinds: [move], first: {zone: f}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 175)"
+- name: scrambling_onto_a_high_shelf_in_a_fight_is_a_move_to_that_zone
+  text: "I scramble up onto the high shelf carved into the wall, out of the jelly's reach"
+  scene:
+    place: hollow_barrows
+    fight:
+      foes: [{id: e1, creature: ochre_jelly, name: the ochre jelly, zone: a}]
+      zones: [{id: a, name: a dark chamber}, {id: s, name: a high shelf cut into the wall, tags: [elevated]}]
+      edges: [[a, s, climb]]
+      player_zone: a
+  plan: {kind: move, move: high_ground, target: e1, zone: s}
+  expect: {handled_by: fight, kinds: [move], first: {zone: s}, orders: []}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the first hour's bugs, the leaked prompt text)"
+- name: guarding_a_named_companion_is_an_order_from_who_is_addressed
+  text: '"Kennard, guard Raerei!" Twin Hammer Strike on the giant boar.'
+  scene:
+    place: blackpine_forest
+    abilities: [{id: twin_hammer_strike, name: Twin Hammer Strike, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: giant_boar, name: the giant boar}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}, {id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: ability, ability: twin_hammer_strike, target: e1}
+  expect: {handled_by: fight, kinds: [ability], first: {ability: twin_hammer_strike, target: e1}, orders: [{told: [ally_kennard], kind: guard, target: ally_raerei}]}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the order misread, second time)"
+  note: "the play's game told both Raerei and Kennard to guard the player: the engine's order pattern (f649 reads who is addressed since). Not the model's reading"
+- name: standing_ground_behind_a_companions_shield_is_a_guard
+  text: "I stand my ground behind Kennard's shield and wait for the centaur to come to us."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: centaur, name: the centaur}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}, {id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: defend}
+  expect: {handled_by: fight, kinds: [defend]}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 226)"
+  note: "the game told Kennard to guard the player; the player called that fine, so the case asserts the player's own guard and nothing about an order to Kennard. The engine's order pattern read his name and 'shield'"
+- name: holding_ground_and_guarding_is_the_players_own_guard
+  text: "I hold my ground and guard."
+  scene:
+    place: blackpine_forest
+    fight:
+      foes: [{id: e1, creature: centaur, name: the centaur}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}, {id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: defend}
+  expect: {handled_by: fight, kinds: [defend], orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 227)"
+- name: a_companion_named_in_the_players_own_blow_is_no_order
+  text: "I put everything into a Twin Hammer Strike to kill the owlbear before it turns on Kennard again."
+  scene:
+    place: blackpine_forest
+    abilities: [{id: twin_hammer_strike, name: Twin Hammer Strike, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: owlbear, name: the owlbear}]
+      allies: [{id: kennard, name: Kennard Holt, role: fighter}]
+  plan: {kind: ability, ability: twin_hammer_strike, target: e1}
+  expect: {handled_by: fight, kinds: [ability], first: {ability: twin_hammer_strike, target: e1}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the worst misread yet)"
+  note: "the game told Kennard to attack the owlbear and dropped the player's strike: the engine's order pattern, not the model's reading"
+- name: stepping_in_front_of_a_companion_to_strike_is_no_order_to_guard_the_player
+  text: "I step in front of Raerei and smash the ogre with Guard Breaker."
+  scene:
+    place: greyhollow_foothills
+    abilities: [{id: guard_breaker, name: Guard Breaker, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: ogre, name: the ogre}]
+      allies: [{id: raerei, name: Raerei Wynn, role: priest}]
+  plan: {kind: ability, ability: guard_breaker, target: e1}
+  expect: {handled_by: fight, first: {target: e1}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the order misread, third time)"
+  note: "the game told Raerei to guard the player: the engine's order pattern. The line decides no order and the ogre as the target; whether the reading is the ability or interpose is the one-intent contract's call, so the case does not assert it"
+- name: charging_the_bear_with_a_named_blow
+  text: "I charge the bear and use Guard Breaker on it."
+  scene:
+    place: blackpine_forest
+    abilities: [{id: guard_breaker, name: Guard Breaker, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: brown_bear, name: the brown bear}]
+  plan: {kind: ability, ability: guard_breaker, target: e1, step: advance}
+  expect: {handled_by: fight, first: {ability: guard_breaker, target: e1}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (the action reversed)"
+  note: "journal: 'You pivot away as the beast lunges ... putting distance between yourself and its reach', no attack. Findings 4.4 put it on the engine: an attack out of reach is spent on an approach, and a slow fighter's step takes the round. The step advance in the plan is the prompt's own reading of 'charge'; the case asserts only the blow and its target"
+- name: striking_with_a_lit_torch
+  text: "I strike the weasel with my lit torch"
+  scene:
+    place: greywood
+    pack: [torch]
+    fight:
+      foes: [{id: e1, creature: weasel, name: the weasel}]
+  plan: {kind: attack, target: e1, summary: "I strike the weasel with my lit torch"}
+  expect: {handled_by: fight, first: {target: e1}}
+  source: "docs/play/2026-11-22_blind_two_hours.md (the second hour, 12:09)"
+  note: "two_hours: narrated as a miss, with no log line. The cause is not on record. An act with a thing, NOT covered: the fight's round keeps no item on a blow (RoundIntent.of does not copy item, and the prompt gives item only to the item kind), so the torch is not carried and the case asserts only the foe. Whether the right reading is an attack or an improvised act (other, whose summary the round does read) is the owner's call"
+- name: a_blow_on_the_named_foe_is_not_moved_to_another
+  text: '"Maren, I''m nearly done for, take the other one!" I use Guard Breaker on wolf 2.'
+  scene:
+    place: greywood
+    abilities: [{id: guard_breaker, name: Guard Breaker, effect: damage, reach: melee}]
+    fight:
+      foes: [{id: e1, creature: wolf, name: wolf 1}, {id: e2, creature: wolf, name: wolf 2}, {id: e3, creature: wolf, name: wolf 3}]
+  plan: {kind: ability, ability: guard_breaker, target: e2}
+  expect: {handled_by: fight, kinds: [ability], first: {ability: guard_breaker, target: e2}, orders: []}
+  source: "docs/play/2026-11-15_blind_play_journal.md (line 63)"
+  note: "the log said Guard Breaker on wolf 3 and wolf 2 was left alive. Findings 1.9 mark whether the model or the fight's target repair chose wolf 3 as [inferred]; f659's aim makes the foe the words name the target. Maren is no ally of that fight (the tutorial's), so no order"
+# ---- (f840) doc 46 row H3: the lines of the six blind plays of 2026-11-24 that Maren took ahead of the reader (mentor_quoted, mentor_named), so
+# the reader never read them. Word for word from the plays' turn rows; the scene is the row's own place, people (ids as logged, the role by the label
+# shown), partner and last_spoken. The plan is the right reading, the talk to the one the line was for (docs/play/2026-11-24_blind_six/rc_addressing.md);
+# what the model would return for each is not on record, so none carries a misread, and `source` is left out: the plays' notes quote them cut short.
+- name: a_quoted_price_for_bread_in_the_square_is_the_bakers
+  text: '"how much for a loaf of bread?"'
+  scene: {place: trading_square, mentor_stage: board, present: [{id: ima_hayton, name: Ima Hayton, role: baker}, {id: cedley_burwell, name: Cedley Burwell, role: merchant}, {id: wilton_rushcote, name: Wilton Rushcote, role: tinker}]}
+  plan: [{kind: talk, target: ima_hayton, speech: "how much for a loaf of bread?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: ima_hayton}, not_by: [mentor_quoted, mentor_named]}
+  note: "t1 #12 (docs/play/2026-11-24_blind_six/check_t1_t5.md, t1): handled_by mentor_quoted, Maren answered; for the baker. Addressing names no one: who it is for is the reader's"
+- name: smith_called_in_a_quote_is_the_smiths
+  text: '"Smith. Show me your best blade and armour."'
+  scene: {place: parth, mentor_stage: board, present: [{id: bea_lockhope, name: Bea Lockhope, role: smith}, {id: gusmer_oakgate, name: Gusmer Oakgate, role: lumberjack}, {id: dunric_linmore, name: Dunric Linmore, role: herbalist}, {id: tholm_penwell, name: Tholm Penwell, role: farmer}]}
+  plan: [{kind: talk, target: bea_lockhope, speech: "Show me your best blade and armour."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: bea_lockhope}, not_by: [mentor_quoted, mentor_named]}
+  note: "t2 #12: handled_by mentor_quoted, Maren answered; for the smith, whom addressing names"
+- name: quartermaster_called_in_a_quote_is_the_quartermasters
+  text: '"Quartermaster, a different offer: knock the wand down to what I carry, seven silver, and I''ll bring you wolf pelts from the Greywood for your shelves. You get free stock, I get a wand."'
+  scene: {place: guild_house, mentor_stage: board, last_spoken: osstan_oakridge, present: [{id: osstan_oakridge, name: Osstan Oakridge, role: quartermaster}, {id: augafred_elderbury, name: Augafred Elderbury, role: guild_master}, {id: hessa_stanmere, name: Hessa Stanmere, role: butcher}]}
+  plan: [{kind: talk, target: osstan_oakridge, speech: "Quartermaster, a different offer: knock the wand down to what I carry, seven silver, and I'll bring you wolf pelts from the Greywood for your shelves. You get free stock, I get a wand."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: osstan_oakridge}, not_by: [mentor_quoted, mentor_named]}
+  note: "t3 #12: handled_by mentor_quoted, Maren answered; for the quartermaster, whom addressing names (the role as the player called it; the row shows him as the spectacles-wearing clerk)"
+- name: are_you_the_traveling_tinker_is_the_tinkers
+  text: '"Good morning. Are you the traveling tinker? I need a sturdier weapon or some armour and I''m short of coin. What do you have, and what do you ask for it?"'
+  scene: {place: trading_square, mentor_stage: board, present: [{id: rosly_wobiworth, name: Rosly Wobiworth, role: baker}, {id: imbeth_dove, name: Imbeth Dove, role: chandler}, {id: isice_gage, name: Isice Gage, role: tinker}, {id: brild_croft, name: Brild Croft, role: wanderer}]}
+  plan: [{kind: talk, target: isice_gage, speech: "Good morning. Are you the traveling tinker? I need a sturdier weapon or some armour and I'm short of coin. What do you have, and what do you ask for it?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: isice_gage}, not_by: [mentor_quoted, mentor_named]}
+  note: "t3 #14: handled_by mentor_quoted, Maren answered; for the tinker, described and not called (addressing is silent)"
+- name: morning_watchwoman_is_a_guards
+  text: '"Morning, watchwoman. I''m Rook, a newly registered hunter. Might I climb the tower for a look at the Greywood edge before I go after the wolves? I''ll touch nothing and come straight down."'
+  scene: {place: watch_tower, mentor_stage: board, present: [{id: lamrin_greenling, name: Lamrin Greenling, role: watch_captain}, {id: eda_frost, name: Eda Frost, role: guard}, {id: hilde_gage, name: Hilde Gage, role: guard}, {id: dell_bradfield, name: Dell Bradfield, role: guard}, {id: berford_keane, name: Berford Keane, role: guard}]}
+  plan: [{kind: talk, target: dell_bradfield, speech: "Morning, watchwoman. I'm Rook, a newly registered hunter. Might I climb the tower for a look at the Greywood edge before I go after the wolves? I'll touch nothing and come straight down."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: dell_bradfield}, not_by: [mentor_quoted, mentor_named]}
+  note: "t3 #24: handled_by mentor_quoted, Maren answered; for a guard (the row shows the quiet watch-girl among them), called by a word that is no form of a role"
+- name: who_is_greenling_goes_on_with_the_sentry
+  text: '"A rule''s a rule. Who is Greenling, and where would I find them? I''ll ask them politely for the order."'
+  scene: {place: watch_tower, mentor_stage: board, last_spoken: berford_keane, present: [{id: lamrin_greenling, name: Lamrin Greenling, role: watch_captain}, {id: eda_frost, name: Eda Frost, role: guard}, {id: hilde_gage, name: Hilde Gage, role: guard}, {id: dell_bradfield, name: Dell Bradfield, role: guard}, {id: berford_keane, name: Berford Keane, role: guard}]}
+  plan: [{kind: talk, target: berford_keane, speech: "A rule's a rule. Who is Greenling, and where would I find them? I'll ask them politely for the order."}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: berford_keane}, not_by: [mentor_quoted, mentor_named]}
+  note: "t3 #29: handled_by mentor_quoted, Maren answered; for the sentry the player had just spoken with"
+- name: sentry_asked_to_take_word_is_the_sentrys
+  text: '"Lamrin, then. Where is he? Sentry, would you take word to him that Rook, a registered hunter, asks a few minutes of his time and offers a hunt''s report in return?"'
+  scene: {place: watch_tower, mentor_stage: board, last_spoken: berford_keane, present: [{id: lamrin_greenling, name: Lamrin Greenling, role: watch_captain}, {id: eda_frost, name: Eda Frost, role: guard}, {id: hilde_gage, name: Hilde Gage, role: guard}, {id: dell_bradfield, name: Dell Bradfield, role: guard}, {id: berford_keane, name: Berford Keane, role: guard}]}
+  plan: [{kind: talk, target: berford_keane, speech: "Lamrin, then. Where is he? Sentry, would you take word to him that Rook, a registered hunter, asks a few minutes of his time and offers a hunt's report in return?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: berford_keane}, not_by: [mentor_quoted, mentor_named]}
+  note: "t3 #30: handled_by mentor_quoted, Maren answered; for the sentry, called by a word that is no form of the role guard"
+- name: morning_smith_in_a_quote_is_the_smiths
+  text: '"Morning, smith. What are you asking for one of those longswords, and for the steel gauntlets?"'
+  scene: {place: parth, mentor_stage: board, present: [{id: marton_vane, name: Marton Vane, role: smith}, {id: aldric_marwright, name: Aldric Marwright, role: lumberjack}, {id: rosta_barden, name: Rosta Barden, role: herbalist}, {id: avrilde_dunster, name: Avrilde Dunster, role: farmer}]}
+  plan: [{kind: talk, target: marton_vane, speech: "Morning, smith. What are you asking for one of those longswords, and for the steel gauntlets?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: marton_vane}, not_by: [mentor_quoted, mentor_named]}
+  note: "t4 #11: handled_by mentor_quoted, Maren answered; for the smith, whom addressing names"
+- name: ignoring_maren_to_ask_the_smith_is_the_smiths
+  text: 'I ignore Maren and step up to the soot-stained smith at his anvil. "What do you want for that steel gauntlet pair?"'
+  scene: {place: parth, mentor_stage: board, present: [{id: marton_vane, name: Marton Vane, role: smith}, {id: aldric_marwright, name: Aldric Marwright, role: lumberjack}, {id: rosta_barden, name: Rosta Barden, role: herbalist}, {id: avrilde_dunster, name: Avrilde Dunster, role: farmer}]}
+  plan: [{kind: talk, target: marton_vane, speech: "What do you want for that steel gauntlet pair?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: marton_vane}, not_by: [mentor_quoted, mentor_named]}
+  note: "t4 #12: handled_by mentor_named (her name and a question mark), Maren answered; for the smith. Her name is spoken of, not to"
+- name: fellow_tinker_is_the_tinkers
+  text: '"Fellow tinker here. What have you got that''s worth having, and what would it cost me?"'
+  scene: {place: trading_square, mentor_stage: board, present: [{id: diswyn_thulf, name: Diswyn Thulf, role: baker}, {id: denn_oakley, name: Denn Oakley, role: chandler}, {id: mald_marhurst, name: Mald Marhurst, role: tinker}]}
+  plan: [{kind: talk, target: mald_marhurst, speech: "Fellow tinker here. What have you got that's worth having, and what would it cost me?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: mald_marhurst}, not_by: [mentor_quoted, mentor_named]}
+  note: "t6 #12: handled_by mentor_quoted, Maren answered; for the tinker (the player's own trade named, not his)"
+- name: you_with_the_dented_kettle_is_the_tinkers
+  text: '"Hey, you with the dented kettle! What''s the best piece of gear on your cart and what do you want for it?"'
+  scene: {place: trading_square, mentor_stage: board, present: [{id: diswyn_thulf, name: Diswyn Thulf, role: baker}, {id: denn_oakley, name: Denn Oakley, role: chandler}, {id: mald_marhurst, name: Mald Marhurst, role: tinker}]}
+  plan: [{kind: talk, target: mald_marhurst, speech: "Hey, you with the dented kettle! What's the best piece of gear on your cart and what do you want for it?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: mald_marhurst}, not_by: [mentor_quoted, mentor_named]}
+  note: "t6 #14: handled_by mentor_quoted, Maren answered; for the tinker, meant by a description (the reader's to find)"
+
+# ---- (f841) a line said to someone only by f841's forms (a name set off after a greeting or an assent, no comma before it) is taken
+# by a late entry of its own, after every intercept that took lines before: here each acts, and each is held off by the rule that
+# took the line before f841 (scenes/intercepts.py; doc 46 row H3b)
+- name: a_hire_thanked_without_a_comma_is_theirs_late
+  text: "Thanks Bram, that was close"
+  scene: {place: trading_square, party: [{name: Bram Voss}]}
+  expect: {handled_by: hire_late}
+  note: "(f841) a thanks to the hire, the name set off: the hire's talk, in its late entry (before f841 the reader's)"
+- name: a_hire_thanked_on_the_way_out_is_the_leaving
+  text: "Thanks Bram, off to the north gate"
+  scene: {place: trading_square, party: [{name: Bram Voss}]}
+  expect: {handled_by: exit, not_by: [hire_late]}
+  note: "(f841) the leaving took it before f841 and takes it still: the late entry never takes a line from a rule that took it"
+- name: maren_thanked_without_a_comma_is_hers_late
+  text: "Thanks Maren!"
+  scene: {place: trading_square, mentor_stage: hunt}
+  expect: {handled_by: mentor_named_late}
+  note: "(f841) her name set off after a thanks: hers, in her late entry (before f841 the reader's)"
+- name: maren_thanked_on_the_way_out_is_the_leaving
+  text: "Thanks Maren, off to the north gate"
+  scene: {place: trading_square, mentor_stage: board}
+  expect: {handled_by: exit, not_by: [mentor_named_late]}
+  note: "(f841) the leaving took it before f841 and takes it still"
+- name: maren_thanked_in_quotes_without_a_comma_is_hers_late
+  text: '"Thanks Maren!"'
+  scene: {place: trading_square, mentor_stage: hunt}
+  expect: {handled_by: mentor_quoted_late}
+  note: "(f841) words in quotes, her name set off after a thanks: hers, in her late entry (before f841 the reader's)"
+- name: maren_thanked_in_quotes_lets_go_is_the_readers
+  text: '"Thanks Maren, let''s go"'
+  scene: {place: trading_square, mentor_stage: hunt}
+  plan: [{kind: talk, target: maren, speech: "Thanks Maren, let's go"}]
+  expect: {handled_by: interpret, not_by: [mentor_quoted_late]}
+  note: "(f865) the hunt's own door is gone and the reader has the line; its reading (talk, or a move to the Greywood) is the owner's to rule, so only the door is pinned"
+# (f881) a way out by a road's name or a direction, whole or short: the right reading is the way's handle (doc 77, Q5, the owner's)
+- name: go_ne_in_parth_is_the_kings_pass
+  text: "go NE"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: kings_pass}]
+  expect: {handled_by: interpret, moves: [kings_pass]}
+- name: n_up_the_quarry_rd_is_the_old_quarry_road
+  text: "n up the quarry rd"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: old_quarry_road}]
+  expect: {handled_by: interpret, moves: [old_quarry_road]}
+- name: following_that_track_nw_is_the_way_northwest
+  text: "Follow that track NW out into the woods."
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: northwest}]
+  expect: {handled_by: interpret, moves: [northwest]}
+- name: sw_in_riverhaven_is_the_coast_road
+  text: "sw"
+  scene: {place: riverhaven}
+  plan: [{kind: move, destination: coast_road}]
+  expect: {handled_by: interpret, moves: [coast_road]}
+- name: the_lakeshore_rd_is_that_road_at_the_fork
+  text: "take the lakeshore rd"
+  scene: {place: riverhaven}
+  plan: [{kind: move, destination: lakeshore_road}]
+  expect: {handled_by: interpret, moves: [lakeshore_road]}
+- name: go_e_at_redstones_fork_is_the_way_east
+  text: "go e"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: east}]
+  expect: {handled_by: interpret, moves: [east]}
+- name: se_pls_in_redstone_is_the_track_southeast
+  text: "se pls"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: southeast}]
+  expect: {handled_by: interpret, moves: [southeast]}
+- name: n_in_the_blackpine_forest_is_the_track_north
+  text: "n"
+  scene: {place: blackpine_forest}
+  plan: [{kind: move, destination: north}]
+  expect: {handled_by: interpret, moves: [north]}
+- name: salt_rd_in_kelpmoor_is_the_salt_road
+  text: "salt rd"
+  scene: {place: kelpmoor}
+  plan: [{kind: move, destination: salt_road}]
+  expect: {handled_by: interpret, moves: [salt_road]}
+- name: the_blackpine_rd_from_greyhollow_is_that_road
+  text: "the blackpine rd"
+  scene: {place: greyhollow}
+  plan: [{kind: move, destination: blackpine_road}]
+  expect: {handled_by: interpret, moves: [blackpine_road]}
+- name: salt_rd_in_redstone_is_the_salt_road_by_name
+  text: "salt rd"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: "the salt road"}]
+  expect: {handled_by: interpret, moves: ["the salt road"]}
+- name: walk_to_ironvein_is_the_place_not_the_road
+  text: "walk to Ironvein"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: ironvein}]
+  expect: {handled_by: interpret, moves: [ironvein]}
+- name: go_to_the_market_is_the_market_not_a_road
+  text: "go to the market"
+  scene: {place: guild_house}
+  plan: [{kind: move, destination: trading_square}]
+  expect: {handled_by: interpret, moves: [trading_square]}

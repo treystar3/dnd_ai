@@ -9,7 +9,7 @@ engine the game ships with; (f532) nothing else is measured against):
      template's enable_thinking, the schema as its grammar). Each answer is scored by the game's own contract (it parses, it
      validates), against the decision the night recorded (the plan's kinds, the ruling's sense, the audit's match, the move, the canon
      verdict), for leaked thinking (an answer that is not the JSON alone), for being cut off, and timed: wall seconds, the server's own
-     counts, and what the call would take on the minimum card (data/measured/card_profile.yaml). Thinking off and on go in turn for
+     counts, and what the call would take on the priced card (data/measured/card_profile.yaml, f811). Thinking off and on go in turn for
      each request, the order alternating, so neither always finds the prompt already cached.
   2. The game's own evaluations (--evals, on the llama-server named: the children run with DND_BACKEND=llama at that URL, and an
      embedder when --embed-url names one): tools/interp_eval.py on the night corpus and tools/ruling_eval.py, both --live, once with
@@ -287,7 +287,7 @@ def codes_of(request: dict | None) -> list[str]:
 
 
 def card_seconds(prompt_tokens, answer_tokens, profile: dict) -> float | None:
-    """What the call would take on the minimum card, from its measured speeds (the thinking is written at the answer's speed)."""
+    """What the call would take on the priced card (f811), from its measured speeds (the thinking is written at the answer's speed)."""
     if prompt_tokens is None or answer_tokens is None:
         return None
     try:
@@ -525,7 +525,7 @@ def evals(llama_url: str, tasks, thinks=(False, True), timeout: float = 7200.0, 
 def write_summary(folder: Path, rows: list[dict], eval_rows: list[dict], meta: dict) -> None:
     (folder / "summary.json").write_text(json.dumps({"meta": meta, "calls": rows, "evals": eval_rows}, indent=1), encoding="utf-8", newline="\n")
     lines = [f"# Thinking on and off ({meta['made']})", "", f"Recordings: {meta['recordings']}. Tasks: {', '.join(meta['tasks'])}. "
-             f"Up to {meta['per_task']} first tries a task; {meta['room']} more tokens to think in. Minimum card from "
+             f"Up to {meta['per_task']} first tries a task; {meta['room']} more tokens to think in. Priced card from "
              f"data/measured/card_profile.yaml ({meta.get('card') or 'none'}).", "",
              "Rates are over every call (one with no usable answer is not valid and does not agree); 'agrees among valid' is over the "
              "valid answers only. Times are over the answered calls; 'failed' counts the rest.", ""]

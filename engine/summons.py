@@ -109,7 +109,7 @@ def refuse(combat: C.Combat, att: C.Fighter, move) -> str | None:
     return None
 
 
-def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random) -> None:
+def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random, act=None) -> None:
     """A summon ability, cast in a fight (refuse() has already been asked)."""
     from engine import combat_perks
     form = form_of(move)
@@ -117,13 +117,15 @@ def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random) -> None:
         standing = bound_of(combat, att)
         if standing is not None:
             healed, _ = combat_perks.mend(combat, att, standing, standing.max_hp * S["bound_restore"])
-            combat.log.append(f"{att.name} uses {move.name}: {standing.name} restored ({healed})")
+            from engine import facts
+            facts.say(combat, act, f"{att.name} uses {move.name}: {standing.name} restored ({healed})")     # (f816) the ability's words
             C.tell(combat, f"{C.who(att)} {C.vb(att, 'pour', 'pours')} power into {move.name}, and {standing.name} knits back together ({healed})")
             return
         for f in make(combat, att, move):
             C.enters(combat, f)
         combat.bound_id = move.id
-        combat.log.append(f"{att.name} uses {move.name}: the Bound summon takes shape")
+        from engine import facts
+        facts.say(combat, act, f"{att.name} uses {move.name}: the Bound summon takes shape")      # (f817) the ability's words
         C.tell(combat, f"{C.who(att)} {C.vb(att, 'call', 'calls')} on {move.name}, and {C.whose(att)} Bound summon takes shape beside {C.who(att)}")
         return
     if combat_perks.unmaking(combat, att, move, rng):
@@ -144,7 +146,8 @@ def cast(combat: C.Combat, att: C.Fighter, move, rng: random.Random) -> None:
     for f in bodies:
         C.enters(combat, f)
     spec = FORMS.get(form, {})
-    combat.log.append(f"{att.name} uses {move.name}: {len(bodies)} {form} summon(s) for {S['rounds'].get(move.tier, 3)} rounds")
+    from engine import facts
+    facts.say(combat, act, f"{att.name} uses {move.name}: {len(bodies)} {form} summon(s) for {S['rounds'].get(move.tier, 3)} rounds")   # (f817)
     C.tell(combat, f"{C.who(att)} {C.vb(att, 'call', 'calls')} up {move.name} - {spec.get('depict', 'a summoned thing')}")
 
 
@@ -153,11 +156,14 @@ def disperse(combat: C.Combat, f: C.Fighter, rng: random.Random, why: str = "fad
     if not f.alive:
         return
     burst(combat, f, rng)
+    gone = -f.hp
     f.hp = 0
     f.counters["dead"] = 1
     from engine import battlefield as bf
     bf.release(combat, f)
-    combat.log.append(f"{f.name} {why}")
+    from engine import facts
+    facts.write(combat, "leave", None, f, "gone", what=f.name, why="unmade", figures={"hp": gone},    # (f809) unmade, not fallen
+                line=f"{f.name} {why}")
     C.tell(combat, f"{f.name} {why}")
 
 
@@ -211,7 +217,8 @@ def turn(combat: C.Combat, a: C.Fighter, rng: random.Random) -> bool:
             near = [f for f in combat.player_side() if f.alive and f is not a and (not combat.battlefield or f.zone_id == a.zone_id)]
             for f in near:
                 E.put_buff(f, "totem_urge", {"rounds": 2, "mech": {"empowered": pct}, "drain": 0, "collapse": "", "name": a.name, "kind": "bolster"})
-            combat.log.append(f"{a.name} urges its allies on: +{pct}%")
+            from engine import facts
+            facts.write(combat, "effect", a, None, "laid", what="totem_urge", line=f"{a.name} urges its allies on: +{pct}%")   # (f817) its turn
             C.tell(combat, f"{a.name} pulses, and the fighters around it strike harder (+{pct}%)")
         return True
     if spec.get("still"):
@@ -227,7 +234,8 @@ def redirect(combat: C.Combat, e: C.Fighter, target: C.Fighter, rng: random.Rand
               and (not combat.battlefield or bf.attack_access(combat, e, f).ok or bf.attack_access(combat, e, f).can_approach)]
     if decoys and rng.random() < FORMS[decoys[0].summon_form]["draw"]:
         d = rng.choice(decoys)
-        combat.log.append(f"{e.name} is drawn to {d.name}")
+        from engine import facts
+        facts.write(combat, "guard", d, target, "steps_in", why="decoy", line=f"{e.name} is drawn to {d.name}")    # (f817) as a cover's
         C.tell(combat, f"{C.who(e)} turns on {d.name} instead")
         return d
     if target.side == "player":
@@ -235,7 +243,8 @@ def redirect(combat: C.Combat, e: C.Fighter, target: C.Fighter, rng: random.Rand
                   and (not combat.battlefield or f.zone_id == target.zone_id)]
         if guards:
             g = guards[0]
-            combat.log.append(f"{g.name} intercepts the blow meant for {target.name}")
+            from engine import facts
+            facts.write(combat, "guard", g, target, "steps_in", why="intercept", line=f"{g.name} intercepts the blow meant for {target.name}")   # (f817)
             C.tell(combat, f"{g.name} steps into the blow meant for {C.who(target)}")
             return g
     return target

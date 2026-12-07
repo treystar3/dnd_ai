@@ -94,11 +94,15 @@ FIELDS: dict[str, Field] = {
     "line_log": _f(LINE),                                  # where the journal stood when it began
     "line_losses": _f(LINE, ROLLED, fresh=int),            # deaths this line
     "line_plan": _f(LINE, fresh=list),                     # the steps it was read as, all of them (f715)
+    "accepted_deeds": _f(LINE, fresh=list),                # (c175) Preserve this character's pre-routing plan.
+    "active_deed": _f(LINE, fresh=type(None), default=None),
     "own_steps": _f(LINE, fresh=bool),                     # a passage asked for now is its own, not the world's (f715)
     "silent": _f(LINE, ROLLED, fresh=bool),                # the tail found it showed the player nothing (f721): the close says so
     "stood": _f(LINE, fresh=type(None)),                   # how the input stood, once settled (f721): True, "part" or False
     "decision": _f(LINE, ROLLED, fresh=type(None)),        # what the engine decided for the line's reply (f724)
     "input_count": _f(LINE, fresh=type(None)),             # the count its input was given, kept across a failed operation (f753)
+    "let_go": _f(LINE, ROLLED, fresh=str, default=""),     # (f833) the question the line left unanswered, for its rows and Maren's tick
+    "remarks": _f(LINE, ROLLED, fresh=list),               # (f850) what someone here is to say at its end (WorldScene.remark_due); none kept past it
     # ---- the step being done
     "step": _f(ROLLED, default=None),                      # the plan's step, while one is
     "plan_now": _f(ROLLED, default=()),                    # ...and the plan it is a step of (f645)
@@ -181,6 +185,7 @@ OPENING: dict[str, Opening] = {
     **_opens(IN_SAVE, "convo partner stance moves last_spoken",
              "talk: put back once everyone here is present and the one spoken with among them (restore_talk)"),
     **_opens(IN_SAVE, "_hire_last", "talk: the hire who spoke last, by id, while a line could still go on with them (restore_talk)"),
+    **_opens(IN_SAVE, "_conversation_origin", "talk: actor, location and last actual speaker for a continued private address (c162)"),
     **_opens(IN_SAVE, "visitors", "visitors: who came looking, until when and where, read as the scene is made"),
     **_opens(IN_SAVE, "combat", "the fight's row, resumed by the opening, with what the fight is for"),
     **_opens(IN_SAVE, "_worn _said_in_town _after_starts _after_opened _exemplars _framed_hires _partings_heard",
@@ -207,6 +212,7 @@ OPENING: dict[str, Opening] = {
     **_opens(FORGOTTEN, "queued_buffs", "the line's own: every line sets it afresh", list),
     **_opens(FORGOTTEN, "fight_text", "the line's own: every line sets it afresh", str),
     **_opens(FORGOTTEN, "last_text", "the line last typed: every line sets it", str),
+    **_opens(FORGOTTEN, "_shop_offers _shop_generation", "the open shop pane: a fresh pane issues its own offers"),
     **_opens(FORGOTTEN, "pending_check pending_beats", "the step's own: every step sets it afresh"),
     **_opens(FORGOTTEN, "line_text dropped_steps last_interpret _asked_place _question_let_go repairs",
              "the reading of the line: written as each line is read"),
@@ -214,6 +220,8 @@ OPENING: dict[str, Opening] = {
                         "_handed_in _back _live _deferred_from _deferred_exchange _arrival_lines",
              "the line's own: set and spent inside the line that sets it"),
     **_opens(FORGOTTEN, "last_plan surrender_took last_hits camp_events", "nothing in the game reads it after the line that wrote it"),
+    **_opens(FORGOTTEN, "_coin_ceiling", "(f796) the coin handed over for one purchase: set and cleared around it"),
+    **_opens(FORGOTTEN, "_purse_at", "(f806) how many rows of the record a line found: every line sets it afresh", lambda: None),
     # ---- forgotten: what only spaces out chatter inside one sitting, or what this visit has been shown
     **_opens(FORGOTTEN, "_banter_due _banter_last _banter_loc _chimed _party_said _quirk_loc _habits_at _habits_due _remembered "
                         "_last_claims _last_topic", "the party's chatter, spaced out inside one sitting"),
@@ -232,9 +240,7 @@ OPENING: dict[str, Opening] = {
     **_opens(OWED, "_errand", "STALE_COPIES-3: a companion's errand asked for is forgotten at a close"),
     **_opens(OWED, "rank_options learn_options learn_request",
              "reported: what a teacher offered; after a close 'the first one' is a line about nothing"),
-    **_opens(OWED, "wildlife wildlife_at", "reported: the creature in view is gone after a close, and an attack on it finds nothing",
-             type(None)),
-    **_opens(OWED, "_trail", "reported: the fresh signs a search found; after a close they cannot be followed"),
+    **_opens(IN_SAVE, "wildlife wildlife_at _trail", "the character's current hunt: its place, minute and individual creatures"),
     **_opens(OWED, "recently_fled", "reported: a fight just fled may be met again by the next search after a close", bool),
     **_opens(OWED, "last_social", "reported: a persuasion won over someone; after a close their secret is shut again"),
 }
@@ -316,6 +322,7 @@ class Registers(Held):
         "budget_last": dict,                   # the last closed budget's summary, with the stand-ins the line showed
         "open_turn": lambda: None,             # the turn log's rows of the turn being played, waiting for what it showed
         "shown": int,                          # things shown since the start: a turn that moved it not at all said nothing
+        "first_result": lambda: None,          # (f821) when the input's first result was handed to the page, and what it was
         "serving": lambda: None,               # the answers of the operation that runs again
     }
 
@@ -376,6 +383,15 @@ class ActorContext:
     registers: Registers = SHARED              # (f633) the turn's registers: the process's one, until a second actor has its own
     caches: Caches = SHARED_CACHES             # (f634) what is kept for the character between lines: the process's, likewise
     prefs: Prefs = SHARED_PREFS                # (f636) what the player chose for their screen: the process's, likewise
+    input_request: str | None = None           # (c138) only this character's current input owns its committed operations
+    input_line: str | None = None              # (c139) Keep a host-only input's output local through its presentation and close.
+    scene_ref: Callable[[], object] | None = None  # (c180) A reaction uses the live scene that issued this action.
+
+    @classmethod
+    def for_guest(cls, player, clock, out, previous=None):
+        """(c178) A recreated scene binds fresh turn state and callbacks to its new character record."""
+        return cls(player=player, clock=clock, out=out, dice=streams.Streams(), registers=Registers(), caches=Caches(),
+                   prefs=previous.prefs if previous is not None else Prefs())
 
     @property
     def character_id(self) -> str:
@@ -389,6 +405,15 @@ _bound: contextvars.ContextVar = contextvars.ContextVar("actor", default=PROCESS
 def current() -> ActorContext:
     """The actor whose entry is running on this thread; PROCESS outside every entry and on a thread no entry runs on."""
     return _bound.get()
+
+
+@contextlib.contextmanager
+def input_origin(mine: ActorContext, text: str | None):
+    previous, mine.input_line = mine.input_line, text
+    try:
+        yield
+    finally:
+        mine.input_line = previous
 
 
 def registers() -> Registers:
@@ -439,9 +464,14 @@ def bind(mine: ActorContext):
     are this thread's. (f635) So is a channel of its own: everything the game shows or asks on this thread goes to it
     (ui/console.py use), and another thread keeps its own, or the process's."""
     from ui import console
+    previous = current()
+    out = mine.out
+    if isinstance(out, console.Unattached) and previous is PROCESS:
+        out = console.scoped_channel() or out  # (c178) An explicit caller can supply the guest's screen for one entry.
+    switch_actor = previous is not PROCESS and previous is not mine
     token = _bound.set(mine)
     try:
-        with streams.use(mine.dice), (console.use(mine.out) if mine.out is not None else contextlib.nullcontext()):
+        with streams.use(mine.dice), (console.use(out) if out is not None or switch_actor else contextlib.nullcontext()):
             yield mine
     finally:
         _bound.reset(token)
@@ -468,6 +498,14 @@ def bound(entry):
             return entry(scene, *args, **kwargs)
     run.binds_actor = True
     return run
+
+
+def participant(scene, character_id):
+    """Return the requested seat's local player record when this scene is entitled to use it (c200)."""
+    try:
+        return scene.player_of(character_id)
+    except ValueError:
+        return None
 
 
 def turn_of(scene) -> TurnContext:

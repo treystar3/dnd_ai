@@ -20,6 +20,7 @@ building_words:
   temple:   [temple, shrine, chapel, church]
   guild:    [guild hall, guild house, guildhall, guild office]
   workshop: [workshop, tinker's, engineer's]
+  square:   [market, marketplace, market square, square]      # (f846) "go to the market": the town's square, a place the engine knows
 
 headers:                                   # header text per facet; the order they are rendered in is the order here
   here:        "WHERE"

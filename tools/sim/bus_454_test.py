@@ -26,8 +26,8 @@ check("between campaigns the current bus is idle: nothing published so far was d
 a = simlib.campaign("bus_454_a", cls="warrior", seed=54)
 ws = a.scene
 bus_a = a.session.bus
-check("the session owns a bus, current while it plays, with the journal and the scene's eight reactions on it", isinstance(bus_a, de.Bus)
-      and de.current() is bus_a and de.RECENT is bus_a.recent and bus_a.journal_on and bus_a.subscribers() == 9, bus_a.subscribers())
+check("the session owns a bus, current while it plays, with the journal and the scene's nine reactions on it", isinstance(bus_a, de.Bus)
+      and de.current() is bus_a and de.RECENT is bus_a.recent and bus_a.journal_on and bus_a.subscribers() == 10, bus_a.subscribers())
 heard_a = []
 de.subscribe(de.Event, lambda e: heard_a.append(e.kind))
 ws.name_ids()
@@ -59,7 +59,7 @@ b = simlib.campaign("bus_454_b", cls="warrior", seed=55)
 wb = b.scene
 bus_b = b.session.bus
 check("B's bus is its own, empty, current, with only its journal and its reactions", bus_b is not bus_a and de.current() is bus_b and len(bus_b.recent) == 0
-      and bus_b.journal_on and bus_b.subscribers() == 9, bus_b.subscribers())
+      and bus_b.journal_on and bus_b.subscribers() == 10, bus_b.subscribers())
 wb.name_ids()
 wb.player.party = []
 cb = wb.player.character

@@ -1,0 +1,69 @@
+# (f816) The words of the fight pane's Ground and its recap (engine/ground_words.py), the owner's to read first. The window and the
+# terminal draw these lines as they are: neither makes a sentence of its own. A template names slots in braces and the code fills each
+# one with a name, a count or the game's own label, and no more than the slots a template here names (checked at startup). No
+# template puts a verb after a name that can be the acting fighter's `you`, and none uses a dash. Where a name is the acting fighter's, `you` stands for it.
+titles:
+  ground: "GROUND"
+  here: "Here"
+  near: "Near"
+  coming: "Coming"
+  round: "THIS ROUND"
+list_sep: ", "                      # between the names of a list
+note_sep: "; "                     # between what is said of one way of going
+you: "you"
+unsure: "Unsure: a roll at the start of your turn may change this."
+here_head: "{title}: {place}"
+near_head: "{title}:"
+coming_head: "{title}:"
+here_with: "With you: {names}."
+here_on: "On you: {names}."
+here_tied: "{ally} and {foe} are tied up."
+here_moved:
+  shadow: "Your shadow pulls you back from {place} as your turn starts."
+  other: "Your turn starts here, not at {place}."
+leave_parting: "Leaving: a blow from {names} as you go."
+leave_held: "Leaving: no blow as you go. {name} has your back."
+leave_free: "Leaving: no blow as you go."
+reach_head: "Staying here:"
+cannot_move:                       # the first is the game's own refusal when frozen ("You cannot move: frozen to the ground.")
+  frozen: "You cannot move: frozen to the ground."
+  charged: "You cannot move: the spell you gathered is your turn."
+  stunned: "You cannot move: stunned, you lose your turn."
+  petrified: "You cannot move: turned to stone, you lose your turn."
+  prone: "You cannot move: prone, you lose your turn."
+  down: "You cannot move: you are down."
+  over: "You cannot move: the fight is over."
+  not_in_fight: "You cannot move: you are not in the fight."
+  other: "You cannot move."
+near_how: "{way}, {cost}"
+near_how_plain: "{way}"
+ask_toward: "{ask} ({foe})"
+ask_line: "{head}: {notes}"
+note_parting: "a blow from {names} as you go"
+note_held: "no blow as you go, {name} holds the line"
+note_followers: "followed by {names}"
+note_escapes: "escapes the great blow of {names}"
+note_cost: "{cost}"
+note_free: "free"
+coming_wind: "{by} winds up a great blow at {meant}. It lands {when}."
+when:
+  next: "on its next turn"
+  later: "in round {round}"
+coming_now: "As things stand: {outcome}."
+now:
+  landed: "it lands on {taker}"
+  taken: "it lands on {taker} instead of {meant}"
+  moved: "it misses, {taker} moved away"
+  out_of_reach: "it can't reach {taker} and misses"
+  gone: "it finds nothing, its target gone"
+coming_cover: "The cover from {cover} won't last until the blow. Renew it and {outcome}."
+coming_escapable: "Take a move that escapes it and it misses."
+coming_trapped: "No move listed here makes it miss."
+mark_flanked: "Flanked, so these hit harder: {moves}."
+mark_pack: "Pack: its blows are {percent} percent stronger with company."
+# (f842) The recap's words for a blow the mentor's floor held (engine/damage.py held_line), the owner's of 2026-11-25: after the
+# blow's own line when some of it landed; in its place when none did and the blow is its weapon's.
+floor_rest: "{mentor} blocks the rest."
+floor_aside: "{mentor} knocks the {attacker}'s {bite} aside."
+# (f847) A fight that cannot be fled, from its first showing and on a flight typed in it (the owner's, 2026-11-25).
+no_flight: "You can't run from this one."

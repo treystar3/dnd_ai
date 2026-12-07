@@ -1,13 +1,13 @@
-"""The mentor: she comes over in Parth after a short wait and asks whether you know the guild (two yeses skip it all), explains the ranks
-and the board, can be talked to throughout, hands over a first contract, teaches tracking in the Greywood (the first search finds the
-wolves), teaches the fight in words that suit the build, cannot let you die, and then a troll that should not be there is killed by her
-in one flashy blow with figures from the engine."""
+"""The mentor: she comes over in Parth at a turn's end, can be talked to throughout, hands over a first contract, teaches tracking in the
+Greywood (the first search finds the wolves), teaches the fight in words that suit the build, cannot let you die, and then a troll that
+should not be there is killed by her in one flashy blow with figures from the engine."""
 import sys, random, shutil, re
 sys.path.insert(0, ".")
 import simlib
 from types import SimpleNamespace as NS
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
+stub.a_AuditVerdict = lambda u, k: {"matches": True, "reason": "it matches"}   # (f845) the stand-in agrees: its default no to every plan now stands on a repeated purchase
 CHOICE = [{"kind": "attack", "target": "e0"}]
 stub.bot = NS(combat_choice=lambda: dict(CHOICE[0]))
 stub.a_Narration = lambda u, k: {"text": "The fight rages on."}
@@ -15,7 +15,7 @@ ASKED = []
 stub.a_MentorReply = lambda u, k: (ASKED.append(u) or {"speech": "The board is in the guild hall. Mind your feet."})
 import config
 import ui.console as uc
-SAID, NOTES, ANSWERS = [], [], []
+SAID, NOTES = [], []
 uc.put("say", lambda t, s="": SAID.append((s, t)))
 uc.put("dialogue", lambda b, s, t, a: SAID.append((s, t)))        # her words framed by the narrator (f274) count as said by her
 uc.put("npc_says", lambda s, t, g="": SAID.append((s, t)))        # ...and so do her words alone, once the moment has had its frame (f374)
@@ -24,13 +24,8 @@ uc.put("note", lambda m, *a, **k: NOTES.append(str(m)))
 def no_ask(*a, **k):
     raise AssertionError("the world asked in the middle of a turn (f460/f461: a question ends the turn; the next line answers it)")
 uc.put("ask", no_ask)
-def answer_all(w, default="go on", cap=30):
-    """(f461) Each of Maren's questions ends the line; the lines in ANSWERS are typed next, then 'go on' until she lets them go."""
-    n = 0
-    while w.store.load_question() and n < cap:
-        n += 1
-        w.handle(ANSWERS.pop(0) if ANSWERS else default)
-from engine import combat, mentor, pools, inventory, money
+from engine import combat, mentor, pools, inventory, money, regard
+from npc import authored
 from engine import effects as fx
 from core.models import Archetype
 from scenes.world import WorldScene
@@ -46,8 +41,8 @@ def check(n, ok, x=""):
 M = mentor.M
 world = load_world()
 
-def fresh(name, level=1, location="parth", seed=5):
-    shutil.rmtree(f"saves/{name}", ignore_errors=True)
+def fresh(name, level=1, location="parth", seed=5, live=False):
+    shutil.rmtree(simlib.saves_path(name), ignore_errors=True)        # (f741) the test's own saves
     st = CampaignStore.open_or_create(name)
     st.meta.seed = seed; st.meta.turn = 1; st.meta.minutes = 600; st.save_meta()
     ch, _ = simlib.make_character("warrior", random.Random(2))
@@ -58,93 +53,65 @@ def fresh(name, level=1, location="parth", seed=5):
     w.narrate = lambda e, t="": None
     w.narrate_with = lambda *a, **k: None
     w.show_exits = lambda *a, **k: None
+    if live:                                                          # (f859) her record as a campaign's opening makes it, the place entered
+        st.save_npc(authored.make(M["npc"], world))
+        w.enter(location)
     return st, w
+
+
+def her_record(st, who="player", named=True):
+    """(f859) Her record as her approach leaves it, in no place while the old flow carries her: met, and her name given (or not)."""
+    n = authored.make(M["npc"], world)
+    seen = regard.own(n, who)
+    seen.met, seen.name_known = True, named
+    st.save_npc(n)
+    return n
+
 
 store, ws = fresh("mentor_test")
 player = ws.player; c = player.character
 
-# ---- she comes over at once, and the scene fits where you stand
-check("her wait is over before it starts", M["gate"]["wait_minutes"] == 0)
-ANSWERS[:] = ["I came looking for work", "I hunt for coin and found this lance in the fields", "no, not really", "ok", "ok", "ok", "go on"]
-ws.mentor_intercept("I look around"); answer_all(ws)
-spoken = " ".join(t for _, t in SAID)
-check("she approaches at the first action and the stage is invite", mentor.stage(player) == "invite", mentor.stage(player))
-check("she is seen first, and asks what brings you to Parth", "enamelled A" in spoken and "What brings you to Parth?" in spoken and "table" not in spoken, spoken[:300])
-paras = [t for k, t in SAID if k == "narrate" and t in M["approach"]["narrate"]]
-check("the meeting is narrated a paragraph at a time", len(paras) >= 5 and all("\n" not in t for t in paras), len(paras))
-check("whatever you answer is remembered", ["Player", "I came looking for work"] in player.mentor["chat"], player.mentor.get("chat"))
-unnamed = [t for sp, t in SAID if sp == M["unnamed"]]
-said = [t for sp, t in SAID if sp == mentor.NAME]
-check("what brings you here is spoken by her, not narrated, and not yet under her name (f273)", unnamed and unnamed[0] == M["approach"]["ask_first"] and not any(t == M["approach"]["ask_first"] for k, t in SAID if k == "narrate"), unnamed[:1])
-check("whatever they answer, she is cold and asks her pointed question first", len(unnamed) >= 2 and "bandit" in unnamed[1] and "cold" in unnamed[1], unnamed[1:2])
-check("the answer to that settles her: her next words carry her name, introduce her and ask how new they are, in one block", said and not said[0].startswith("Maren.") and "guild badge" in said[0] and "how new they are to the guild" in said[0], said[:2])
-check("the weapon is named by its kind, not its quality", "crude" not in said[1] and "ash" not in said[1] or not c.equipment.get("main_hand"), said[1][:150])
-check("she is given what to say as facts, not as her scripted lines", "Adventurer, then." not in spoken and "carries longsword" in spoken or not c.equipment.get("main_hand"))
-check("she asks whether you know the guild", "how new they are to the guild" in spoken)
-check("a doubtful answer gets the walkthrough", "nobody is born knowing" in spoken.lower() and not player.mentor.get("skipped"))
-from engine import items as _it
-check("she notices the weapon", (_it.base_of(c.equipment["main_hand"]).name.lower() in spoken) if c.equipment.get("main_hand") else True)
-check("her A rank is shown in the meeting, not repeated in the lesson", "enamelled A" in spoken and "I carry the A rank" not in spoken)
+# ---- (f859) she comes over once, at the end of a turn in Parth, wherever in it they stand: nothing asked, her remark after it
+stub.remark_extra = {"speech": "I'm Maren Holt. You look new to Parth."}
+for pid in ("parth", "tilted_plough", "guild_house", "parth_temple"):
+    s9, w9 = fresh(f"mentor_where_{pid}", location=pid, live=True)
+    SAID.clear()
+    w9.mentor_tick()
+    n9 = s9.load_npc("maren")
+    check(f"in {pid} she comes over at the turn's end: stage met, her record beside them, nothing asked, nothing said yet",
+          mentor.stage(w9.player) == "met" and n9.location == pid and any(n.id == "maren" for n in w9.present) and not s9.load_question()
+          and not SAID, (mentor.stage(w9.player), n9.location, SAID))
+    w9.say_remarks("I look around")
+    check(f"...in {pid} her remark is said last, under her name once it gives it", any(sp == mentor.NAME and "Maren Holt" in t for sp, t in SAID), SAID)
+stub.remark_extra = None
+her_record(store, c.id)
+mentor.set_stage(player, "met")                                       # (f859) where the approach leaves them (above)
 rl = mentor.rank_lines()
-check("she tells the ranks briefly, F to S, with no thresholds (f293)", "F at the bottom" in spoken and not any(line in spoken for line in rl) and "Nobody is promoted" not in spoken, rl)
-check("...the thresholds are still hers to give when asked", all(line in mentor.facts(player, "Parth", "what do I need to reach rank D?") for line in rl[:2]))
-check("...and no board lecture in the street (f302)", "hold 2 at a time" not in spoken, spoken[-300:])
-check("...and joining, with the fee", money.words(300) in spoken)
-check("...in that order", spoken.index("F at the bottom") < spoken.index(money.words(300)))
-check("then she says she will take them to the hall and help them register, and invites questions (f294)", ("help you get registered" in spoken or "help them get registered" in spoken)
-      and ("Ask me anything" in spoken or "ask it" in spoken) and "'go on'" not in spoken and "That is all. You start at rank F" not in spoken, spoken[-400:])
+check("the thresholds are hers to give when asked", all(line in mentor.facts(player, "Parth", "what do I need to reach rank D?") for line in rl[:2]))
 SAID.clear()
 ws.mentor_tick()
-check("she waits for the guild", mentor.stage(player) == "invite" and not SAID and not player.quests)
+check("without a badge she waits for them to join, and says nothing", mentor.stage(player) == "met" and not SAID and not player.quests)
 
-# the same meeting wherever you stand: nothing in it depends on a table
-for pid in ("tilted_plough", "guild_house", "parth_temple"):
-    s9, w9 = fresh("mentor_where")
-    w9.enter(pid)
-    ANSWERS[:] = ["work", "proof", "yes", "yes"]
-    SAID.clear()
-    w9.mentor_intercept("I look around"); answer_all(w9)
-    sp = " ".join(t for _, t in SAID)
-    check(f"in {pid} she comes over and the lesson is skipped on two yeses", "enamelled A" in sp and "Good hunting" in sp and "table" not in sp, sp[:200])
-
-# ---- you can talk to her while she waits in Parth
-check("she is within reach in Parth", ws.mentor_with_you())
-ASKED.clear(); SAID.clear()
-ws.on_talk(ActionIntent(kind="talk", target="", speech="Is the guild hard on newcomers?"), "Is the guild hard on newcomers?")
-check("she answers in her own voice", any(s == mentor.NAME and "guild hall" in t for s, t in SAID), SAID)
-check("the reply was built from the fact sheet, with only the index for a question that names no subject", ASKED and "YOU KNOW EXACTLY" in ASKED[0] and "GUILD RANKS" not in ASKED[0] and "Is the guild hard" in ASKED[0], ASKED[:1])
-check("what was said is remembered", player.mentor["chat"][-2][0] == "Player" and "guild hall" in player.mentor["chat"][-1][1])
-SAID.clear()
-ws.on_talk(ActionIntent(kind="talk", target="willa_x", speech="hello"), "hello Maren")
-check("naming her sends it to her whoever else is addressed", any(s == mentor.NAME for s, _ in SAID))
-
-# ---- once the player has joined she points to the board and waits for them to take the hunt
+# ---- once the player has a badge (here gained other than by signing: the tick's poll, f862) the hunt is posted, and nothing is said
 player.guild_rank = "F"
 store.meta.minutes = 1800
 ws.mentor_tick()
 check("she does not hand over the contract", mentor.stage(player) == "board" and not player.quests, (mentor.stage(player), player.quests))
-check("she points them at the board pane and the wolf hunt, and at hiring from the board (f285)", any("wolf hunt" in t and "#board" in t and "Board pane" in t and "Say '" not in t and "listed on the board" in t for _, t in SAID), [t for _, t in SAID][-2:])
+check("(f862) the poll says nothing: no board speech, no remark", not SAID and not ws.remarks, SAID)
+check("(f862) at board her record stands at the hall, and the old flow's her is not with them", store.load_npc("maren").location == "guild_house"
+      and not ws.mentor_with_you(), store.load_npc("maren").location)
 ws.enter("guild_house"); ws.refresh_present()
 board = ws.ensure_board()
 check("the board shows only her hunt", len(board) == 1 and board[0].get("mentor") and board[0]["creature"] == "wolf", board)
 data = ws.board_data()
 check("...and the pane shows it too", len(data["postings"]) == 1 and "wolves" in data["postings"][0]["title"], data["postings"])
 check("the clerk is here to record it", ws.clerk_here() is not None)
-SAID.clear()
-for _ in range(4):
-    ws.mentor_tick()
-check("she waits, and reminds them now and then", mentor.stage(player) == "board" and any(t in M["board_step"]["waiting"] for _, t in SAID), SAID)
 ws.on_accept_quest(ActionIntent(kind="accept_quest", item="the other contract"), "take the other contract")
 check("nothing else can be taken", not player.quests or all(x.get("mentor") for x in player.quests))
-check("she is not in the party before she is hired", not any(m.get("story") == "maren" for m in player.party))
+check("she is not in the party at board", not any(m.get("story") == "maren" for m in player.party))
 check("typing 'hire Maren' hires no one: hiring is the Board pane's (f309)", not ws.party_turn("hire Maren") and not any(m.get("story") == "maren" for m in player.party))
 ws.board_click("#boardhire maren")
-check("the pane's Hire takes her on, free", any(m.get("story") == "maren" for m in player.party), player.party)
-coins_h = c.coins
-ws.board_click("#boardhire maren")
-check("...once", sum(1 for m in player.party if m.get("story") == "maren") == 1)
-ws.party_turn("dismiss Maren")
-check("she cannot be dismissed mid-job", any(m.get("story") == "maren" for m in player.party))
+check("(f862) nor does the pane's Hire: her row and the hire of her are gone", not any(m.get("story") == "maren" for m in player.party), player.party)
 ws.on_accept_quest(ActionIntent(kind="accept_quest", item="wolf hunt"), "I take the wolf hunt")
 q = next((x for x in player.quests if x.get("mentor")), None)
 check("taking it from the board holds it", q is not None, player.quests)
@@ -152,6 +119,9 @@ SAID.clear()
 ws.mentor_tick()
 check("then she moves on", mentor.stage(player) == "hunt" and any(M["board_step"]["go"] in t for _, t in SAID) and not player.mentor.get("posting"))
 check("she is in the party for the hunt", any(m.get("story") == "maren" and m.get("tutorial") for m in player.party) and len(player.party) == 1, player.party)
+check("(f862) her record out of its place at the taking", store.load_npc("maren").location == "", store.load_npc("maren").location)
+ws.party_turn("dismiss Maren")
+check("she cannot be dismissed mid-job", any(m.get("story") == "maren" for m in player.party))
 check("the party pane lists her, with her guild rank and her real level", any(a["name"] == mentor.NAME and a["rank"] == "A" and a["level"] >= 100 for a in ws.party_data()["adventurers"]), ws.party_data()["adventurers"])
 check("three wolves in the Greywood, no clock", q and q["creature"] == "wolf" and q["count"] == 3 and q["place"] == "greywood" and q.get("deadline") is None, q)
 check("it is a guild contract", q and q["guild"] and q["letter"] == "F")
@@ -161,6 +131,20 @@ ws.on_abandon_quest(ActionIntent(kind="abandon_quest", item="wolves"), "abandon 
 check("it cannot be abandoned", any(x.get("mentor") for x in player.quests) and any(s == mentor.NAME for s, _ in SAID) and not any("Abandoned" in n for n in NOTES))
 ws.board_click("#boardabandon " + q["id"])
 check("...not from the pane either", any(x.get("mentor") for x in player.quests))
+
+# ---- you can talk to her once she walks with you, in Parth (f862: from the taking; at `board` she is answered as anyone is)
+ws.enter("parth")
+check("she is within reach in Parth", ws.mentor_with_you())
+ASKED.clear(); SAID.clear()
+ws.on_talk(ActionIntent(kind="talk", target="maren", speech="Is the guild hard on newcomers?"), "Is the guild hard on newcomers?")   # (f862) Parth's street has people now: the reader names her
+check("she answers in her own voice", any(s == mentor.NAME and "guild hall" in t for s, t in SAID), SAID)
+check("the reply was built from the fact sheet, with only the index for a question that names no subject", ASKED and "YOU KNOW EXACTLY" in ASKED[0] and "GUILD RANKS" not in ASKED[0] and "Is the guild hard" in ASKED[0], ASKED[:1])
+check("what was said is remembered", player.mentor["chat"][-2][0] == "Player" and "guild hall" in player.mentor["chat"][-1][1])
+SAID.clear()
+mentor.talked_elsewhere(player)                                       # (f862) so naming her is what sends the next line to her
+ws.on_talk(ActionIntent(kind="talk", target="willa_x", speech="hello"), "hello Maren")
+check("naming her sends it to her whoever else is addressed", any(s == mentor.NAME for s, _ in SAID))
+ws.enter("guild_house"); ws.refresh_present()
 
 # ---- nothing happens until the player reaches the Greywood
 SAID.clear()
@@ -272,12 +256,16 @@ check("she answers in the middle of a fight, free of a turn", ft.round == rnd an
 fx.put_status(ft.enemies()[0], "burning", 2)
 ASKED.clear(); SAID.clear(); rnd = ft.round
 CHOICE[0] = {"kind": "talk", "target": "e0", "speech": "what does that mean"}
-ws.combat.turn("it says the wolves are burning what does that mean?")
-check("a question about what is on the wolves goes to her, not the wolf", ASKED and ft.round == rnd and not any("Talking will not help" in t for _, t in SAID), (ASKED, SAID))
+ws.combat.turn("Maren, it says the wolves are burning, what does that mean?")
+check("a question about what is on the wolves, said to her, goes to her, not the wolf", ASKED and ft.round == rnd and not any("Talking will not help" in t for _, t in SAID), (ASKED, SAID))
 check("she is told what is burning and what burning does", ASKED and "burning (2 more rounds)" in ASKED[0] and "half the blow that set it" in ASKED[0], ASKED[:1])
+ASKED.clear(); SAID.clear(); rnd = ft.round
+ws.combat.turn("it says the wolves are burning what does that mean?")
+check("(f847) the same question said to no one, read as talk aimed at the wolf: refused free in her line, not her talk",
+      not ASKED and ft.round == rnd and any(s == mentor.NAME and t in M["lessons"]["no_talk"] for s, t in SAID), (ASKED, SAID))
 SAID.clear()
 ws.combat.turn("please stop, wolf")
-check("a plea to the wolf is still refused", any("Talking will not help" in t or "cannot be" in t or "wolves" in t for _, t in SAID), SAID)
+check("a plea to the wolf is still refused", any("Talking will not help" in t or "cannot be" in t or "wolves" in t or t in M["lessons"]["no_talk"] for _, t in SAID), SAID)   # (f847) either of her no_talk lines
 fx.end_status(ft.enemies()[0], "burning")
 check("nothing she says claims a draught costs a turn", "costs you a turn" not in open("data/world/mentor.yaml", encoding="utf-8").read())
 CHOICE[0] = {"kind": "attack", "target": "e1"}
@@ -305,11 +293,16 @@ tf = ws.combat.fight
 check("it is a real fight with the troll's level and health", tf.mentor_troll and [e.level for e in tf.enemies()] == [55] and tf.enemies()[0].max_hp == 800)
 check("she is in it from the start, a party member who can be given orders", any(a.ally_role == "mentor" for a in tf.allies()) and tf.mentor_in
       and ws.combat.order_of("Maren, attack the troll") and ws.combat.order_of("Maren, attack the troll")[1] == "focus")
-SAID.clear(); rnd = tf.round
+SAID.clear(); NOTES.clear(); rnd = tf.round
 CHOICE[0] = {"kind": "flee", "target": "e1"}
 ws.combat.turn("I run")
-told = " ".join(tf.story)
-check("running from the troll is tried and fails, and costs the round", tf.round == rnd + 1 and any(t.lower() in told.lower() for t in M["troll_combat"]["run_fail"]), (tf.round, rnd, told[:200]))
+from engine import ground_words
+check("(f847) running from the troll is refused before it is tried, in the pane's line, and costs no round", tf.round == rnd
+      and NOTES == [ground_words.say("no_flight")] and not tf.story, (tf.round, rnd, NOTES))
+SAID.clear(); rnd = tf.round
+CHOICE[0] = {"kind": "defend"}
+ws.combat.turn("I set my guard")
+check("the round after it is played", tf.round == rnd + 1, (tf.round, rnd))
 check("the troll's blows went wide on you", tf.hits and all(h["outcome"] == "miss" for h in tf.hits if h["att"] == "troll" and h["dfn"] != mentor.NAME), tf.hits)
 mar = tf.mentor_ally
 check("its blow landed on her, and she asks for a draught", mar.hp < mar.max_hp * 0.7 and any(t == M["troll_combat"]["hurt"][0] for sp, t in SAID if sp == mentor.NAME), (mar.hp, mar.max_hp, SAID[-3:]))
@@ -347,8 +340,11 @@ check("she says the world is getting more dangerous", "getting worse" in spoken 
 check("she does not send you to skin them again", "skin the wolves" not in spoken, spoken[:300])
 check("she waits in the Greywood for the walk back", player.location == "greywood" and mentor.stage(player) == "harvest" and player.mentor.get("troll_done") and ws.combat is None and ws.mentor_with_you())
 SAID.clear()
+stub.plan = [{"kind": "talk", "target": "", "speech": "you saved my ass back there maren, thank you"}]
 ws.handle("you saved my ass back there maren, thank you")
-check("thanking her by name in the harvest is said to her, not misread", any(sp == mentor.NAME for sp, _ in SAID), SAID[-2:])
+stub.plan = None
+check("thanking her by name in the harvest (no call to her, so the reader's), read as talk, is said to her, not misread",
+      any(sp == mentor.NAME for sp, _ in SAID), SAID[-2:])
 SAID.clear()
 ws.mentor_tick()
 check("she does not walk you home herself", player.location == "greywood" and not SAID)
@@ -386,7 +382,23 @@ mn.gone = ""; store.save_npc(mn)                                    # were a lat
 _hp = store.load_place(hall_id); _hp.residents.append("maren"); store.save_place(_hp)
 ws.enter(hall_id); ws.refresh_present()
 check("back at the hall, she is there to talk to", any(n.id == "maren" for n in ws.present), [n.id for n in ws.present])
-check("'Maren, come with me' puts her in the party, unpaid", ws.party_turn("Maren, come with me") and any(m.get("npc") == "maren" for m in player.party), player.party)
+check("(f857) 'Maren, come with me' is not taken by her join command, which is closed, and she stays where she is",
+      ws.companion_join("Maren, come with me") is False and not player.party and "maren" in store.load_place(hall_id).residents, player.party)
+MEMBER = {"id": "npc_maren", "name": mn.name, "role": "fighter", "level": M["troll_sheet"]["level_mentor"], "rank": "A",
+          "blurb": "Maren Holt, an A-rank adventurer", "npc": mn.id, "sheet": "maren", "stay": True}
+
+
+def maren_joins() -> None:
+    """(f857) What the closed command did, by hand: out of the hall's residents, into the party with the same member."""
+    hp = store.load_place(hall_id)
+    hp.residents = [r for r in hp.residents if r != "maren"]
+    store.save_place(hp)
+    ws.party_service.join(dict(MEMBER))
+    store.save_player(player)
+
+
+maren_joins()
+check("'Maren, come with me' puts her in the party, unpaid", any(m.get("npc") == "maren" for m in player.party), player.party)
 check("...and she is no longer waiting at the hall", "maren" not in store.load_place(hall_id).residents)
 near, later = CombatScene.allies(ws)
 check("in a fight she is on your side with her own sheet", any(a.name == mentor.NAME and a.ally_role == "mentor" for a in near), [a.name for a in near])
@@ -394,13 +406,14 @@ ev.release_allies(ws)
 check("event allies going home does not send her home", any(m.get("npc") == "maren" for m in player.party))
 ws.party_turn("dismiss Maren")
 check("dismissed, she is a resident again", not player.party and "maren" in store.load_place(hall_id).residents)
-ws.party_turn("Maren, come with me")
+check("(f857) ...asked along again, the closed command takes no line", ws.companion_join("Maren, come with me") is False and not player.party)
+maren_joins()
 ev.E["allies"]["death_when_down"] = 1.0
 ev.fallen_allies(ws, {"ally_npc_maren"})
 check("if she goes down she can die", store.load_npc("maren").gone, store.load_npc("maren").gone)
 
 # ---- her manner: dry and amused, sceptical of an armed stranger, warm once they have shown themselves to be a new traveller
-for stg, word in (("invite", "sceptical"), ("board", "warmed"), ("hunt", "warmed"), ("harvest", "warmed")):
+for stg, word in (("met", "warm to them"), ("board", "warmed"), ("hunt", "warmed"), ("harvest", "warmed")):
     mentor.set_stage(player, stg)
     fs = mentor.facts(player, "Parth")
     check(f"her attitude at stage {stg}", "ATTITUDE:" in fs and word in fs, fs[:300])
@@ -449,7 +462,7 @@ else:
 # ---- the hunt taken before she finds them, talk that is meant for her, the walk to the Greywood, and no stray wolves before the lesson
 s6, w6 = fresh("mentor_early")
 p6 = w6.player; p6.guild_rank = "F"; s6.meta.minutes = 1800
-mentor.set_stage(p6, "invite")
+mentor.set_stage(p6, "met")
 w6.enter("guild_house"); w6.refresh_present()
 w6.on_accept_quest(ActionIntent(kind="accept_quest", item="wolf hunt"), "take the wolf hunt")
 check("the hunt can be taken from the board before she comes to find them", mentor.has_contract(p6))
@@ -457,34 +470,46 @@ w6.enter("parth")
 SAID.clear()
 w6.mentor_tick()
 sp = " ".join(t for _, t in SAID)
-check("she sees they have it, and does not send them to the board", mentor.stage(p6) == "hunt" and M["board_step"]["already"] in sp and "Take it from the board" not in sp, sp[:200])
+check("(f859) she sees they have it: the hunt is on, she is in the party, and she does not send them to the board", mentor.stage(p6) == "hunt"
+      and w6.mentor_in_party() and M["board_step"]["go"] in sp and "Take it from the board" not in sp, sp[:200])
 npc = next((n for n in w6.present if n.id), None)
 if npc:
     check("naming the person says it to them", not w6.mentor_wants_talk(ActionIntent(kind="talk", target=npc.id, speech="hi"), f"hello {npc.role.replace('_', ' ')}"))
-    check("...and anything else goes to her", w6.mentor_wants_talk(ActionIntent(kind="talk", target=npc.id, speech="I have it"), "I have it"))
+    check("...and the one the reader names stands though the words name no one", not w6.mentor_wants_talk(ActionIntent(kind="talk", target=npc.id, speech="I have it"), "I have it"))
+    check("...while a talk the reader aims at no one, with others here and the player not yet talking to her, is not hers", not w6.mentor_wants_talk(ActionIntent(kind="talk", target="", speech="I have it"), "I have it"))
+    mentor.remember_chat(p6, "We took it already.", "")
+    check("...and once the player has talked to her, it is hers", w6.mentor_wants_talk(ActionIntent(kind="talk", target="", speech="I have it"), "I have it"))
 SAID.clear()
-w6.mentor_go_hunt("Okay, let's go maren")
-check("'let's go' sets out for the Greywood", w6.player.location == "greywood", w6.player.location)
+w6.on_move(ActionIntent(kind="move", destination="greywood", summary="Okay, let's go maren"), "Okay, let's go maren")      # (f865) an ordinary move
+check("a move to the Greywood walks there", w6.player.location == "greywood", w6.player.location)
 check("no wandering wolves before her lesson", w6.maybe_encounter(1.0, "As you arrive,") is False and w6.combat is None)
 w6.mentor_tick()
 check("then she teaches tracking", p6.mentor.get("briefed") and any("search for wolves" in t for _, t in SAID))
-s7, w7 = fresh("mentor_go")
-p7 = w7.player; p7.guild_rank = "F"; s7.meta.minutes = 1800
-mentor.set_stage(p7, "hunt"); p7.quests.append(mentor.make_contract(s7.meta.minutes)); p7.mentor.update({"briefed": False, "found": False})
 s8, w8 = fresh("mentor_nogo")
 p8 = w8.player; p8.guild_rank = "F"; s8.meta.minutes = 1800
 mentor.set_stage(p8, "hunt"); p8.quests.append(mentor.make_contract(s8.meta.minutes)); p8.mentor.update({"briefed": False, "found": False})
+her_record(s8)
 jd = w8.journal_data()
 names = [x["name"] for g in jd["groups"] for x in g["people"]]
-check("while the lesson runs, Maren is in the journal", names == [mentor.NAME] and jd["groups"][0]["people"][0]["line"] == M["journal_line"], jd["groups"])
-mentor.set_stage(w8.player, "invite"); mentor.set_stage(w8.player, "hunt")
-check("asking someone 'when will it be ready?' does not set out", not w8.mentor_go_hunt("when will it be ready?") and w8.player.location != "greywood")
-check("...nor does 'is it ready yet'", not w8.mentor_go_hunt("is it ready yet") and w8.player.location != "greywood")
-check("'I'm ready' still sets out", w8.mentor_go_hunt("I'm ready") and w8.player.location == "greywood")
-check("'I head to the greywood with Maren' goes", w7.mentor_go_hunt("I head to the greywood with Maren") and w7.player.location == "greywood")
+check("while the lesson runs, Maren is in the journal, once, with the lesson's line (J1)", names == [mentor.NAME]
+      and jd["groups"][0]["people"][0]["line"] == M["journal"]["lesson"], jd["groups"])
+mentor.set_stage(w8.player, "met"); mentor.set_stage(w8.player, "hunt")
+READ = []
+real_interpret = w8.interpret
+w8.interpret = lambda text, hint="": (READ.append(text), real_interpret(text, hint))[1]
+for line in ("when will it be ready?", "is it ready yet", "I'm ready"):
+    SAID.clear(); READ.clear()
+    stub.plan = [{"kind": "look"}]
+    t0 = w8.minutes
+    w8.handle(line)
+    check(f"(f865) {line!r} reaches the reader and moves no one", READ == [line] and w8.player.location != "greywood" and w8.minutes - t0 < 30,
+          (READ, w8.player.location, w8.minutes - t0))
+del w8.interpret
+stub.plan = None
 
 # ---- while she travels with you she is one of the people here: the narrator and the interpreter both know it, and what you say to her reaches her
 s10, w10 = fresh("mentor_here", location="greywood")
+her_record(s10)                                                       # (f859) the narrator calls her as the viewer knows her
 mentor.set_stage(w10.player, "harvest")
 check("the narrator is told she is here", any(v[0] == mentor.NAME and "travelling with the player" in v[2] for v in w10.people_view()), w10.people_view())
 mentor.set_stage(w10.player, "done")
@@ -493,50 +518,18 @@ mentor.set_stage(w10.player, "harvest")
 TALKED = []
 w10.mentor_talk = lambda t: TALKED.append(t)
 w10.advance = lambda *a, **k: None
+w10.handle('"Maren, tell me about yourself while we gather our strength"')
+check("a line wholly in quotes said to her is hers", TALKED == ["Maren, tell me about yourself while we gather our strength"], TALKED)
+TALKED.clear()
+stub.plan = [{"kind": "talk", "target": "", "speech": "so, tell me about yourself while we gather our strength"}]
 w10.handle('"so, tell me about yourself while we gather our strength"')
-check("a line wholly in quotes, with her beside you, is said to her", TALKED == ["so, tell me about yourself while we gather our strength"], TALKED)
-
-# ---- her first appearance is narrated by the model from the facts about her, with the written passage as the fallback
-s9, w9 = fresh("mentor_look")
-good = "She has looked your way twice before she moves: a broad woman in dark plate, a guild crest with an enamelled A on one shoulder, a greatsword across her back. She steps into your path."
-keep = stub.a_Narration
-ASKED_N = []
-stub.a_Narration = lambda u, k: (ASKED_N.append(u) or {"text": good})
-SAID.clear()
-w9.mentor_look(True, "I try the door of the shop and look over the counter")
-check("the narrator is given what the player just said", ASKED_N and "I try the door of the shop" in ASKED_N[0] and "not about to cause trouble" in ASKED_N[0], ASKED_N[:1])
-check("a good narration of her is used", any(good in t for _, t in SAID) and not any(M["approach"]["interrupt"] in t for _, t in SAID), SAID)
-stub.a_Narration = lambda u, k: {"text": "A figure approaches."}
-SAID.clear()
-w9.mentor_look(True)
-check("a narration that leaves out her sword and crest falls back to the written passage", any(M["approach"]["interrupt"] in t for _, t in SAID), SAID)
-stub.a_Narration = lambda u, k: {"text": "Maren Holt, a woman with a greatsword and a crest, walks over."}
-SAID.clear()
-w9.mentor_look(False)
-check("a narration that names her before she has introduced herself is not used", not any("Maren Holt, a woman" in t for _, t in SAID), SAID)
-stub.a_Narration = keep
-
-# ---- the skip: two yeses and she lets you go
-s2, w2 = fresh("mentor_skip")
-SAID.clear()
-ANSWERS[:] = ["work", "proof", "yes I do", "yes, I'm sure"]
-w2.mentor_intercept("I look around"); answer_all(w2)
-check("two yeses skip the tutorial", mentor.stage(w2.player) == "done" and w2.player.mentor.get("skipped") and not w2.player.quests)
-check("she says goodbye and no troll", M["approach"]["skip_leave"][0] in " ".join(t for _, t in SAID) and w2.combat is None)
-s3, w3 = fresh("mentor_skip2")
-ANSWERS[:] = ["work", "proof", "yes", "hmm, not really", "ok", "ok", "ok", "go on"]
-SAID.clear()
-w3.mentor_intercept("I look around"); answer_all(w3)
-check("a yes then a doubt gets the walkthrough", mentor.stage(w3.player) == "invite" and "nobody is born knowing" in " ".join(t for _, t in SAID).lower())
-for yes in ("yes", "Yeah, I do", "yep sure", "I understand it"):
-    check(f"'{yes}' is a yes", mentor.says_yes(yes))
-for no in ("no", "I don't", "not really", "sort of", "I don't understand", "maybe", "can you explain", ""):
-    check(f"'{no}' is not a yes", not mentor.says_yes(no))
+stub.plan = None
+check("...one said to no one is the reader's, and read as talk with nobody else here, it is hers", TALKED == ["so, tell me about yourself while we gather our strength"], TALKED)
 
 # ---- wording by build
 seen = {}
 for arch, expect in ((Archetype.WARRIOR, "melee"), (Archetype.MAGE, "caster"), (Archetype.SUPPORT, "support")):
-    ch, _ = simlib.make_character("warrior", random.Random(2)); ch.archetype = arch
+    ch, _ = simlib.make_character("mage" if arch == Archetype.MAGE else "warrior", random.Random(2)); ch.archetype = arch      # (f836) a caster brings a spell, or her lines are the fallback build's
     check(f"{arch.value} reads as {expect}", mentor.build_of(ch) == expect, mentor.build_of(ch))
     seen[expect] = mentor.line(NS(character=ch, mentor={}), "start", 5)
 ch, _ = simlib.make_character("ranger", random.Random(2))
@@ -550,55 +543,23 @@ check("the first-hurt lesson says how to use any item, not only the draught", al
 check("every lesson has every build (and 'found' one for empty hands, f385)", all(set(M["lessons"][k]) - {"unarmed"} == set(mentor.BUILDS) for k in ("track", "found", "start", "first_blood", "steady"))
       and "unarmed" in M["lessons"]["found"])
 
-# ---- she walks them to the guild hall, signs them in and explains the board there
-s6, w6 = fresh("mentor_escort")
-s6.meta.minutes = 1800
-w6.player.character.coins = max(w6.player.character.coins, 5000)
-c0 = w6.player.character.coins
-ANSWERS[:] = ["work", "proof", "no", "ok", "ok", "ok", "go on"]
+# ---- (f859) the first thing they do in Parth is theirs; at the turn's end she comes over
+s8, w8 = fresh("mentor_intercept", live=True)
 SAID.clear()
-w6.mentor_intercept("I look around"); answer_all(w6)
-sp6 = " ".join(t for _, t in SAID)
-check("she goes with them and they end up in the guild hall", w6.player.location == "guild_house" or w6.place.type == "guild", w6.player.location)
-check("at the desk it is the player's turn: nothing is paid until they say so (f271)", mentor.stage(w6.player) == "sign" and not w6.rank and w6.player.character.coins == c0
-      and M["escort"]["your_turn"].split("{")[0] in sp6, (mentor.stage(w6.player), w6.rank, sp6[-200:]))
-SAID.clear()
-w6.handle("what happens if I lose the badge?")
-check("...a question there is answered, and still nothing is paid", mentor.stage(w6.player) == "sign" and not w6.rank, (mentor.stage(w6.player), w6.rank))
-w6.handle("i hand over the three silver")
-w6.mentor_tick()                                          # the turn's tick (scenes/world.py turn) is what carries her on
-sp6 = " ".join(t for _, t in SAID)
-check("they are signed in at rank F and the fee is paid", w6.rank == "F" and w6.player.character.coins < c0, (w6.rank, c0, w6.player.character.coins))
-check("the stage is board and the hunt is posted for the player to take", mentor.stage(w6.player) == "board" and w6.player.mentor.get("posting") and not w6.player.quests)
-check("she explains the board there, with no send-off", M["board_step"]["explain"][0] in sp6 or "Board pane" in sp6, sp6[-300:])
-check("she does not send them off alone", "Then find me" not in sp6 and "walks off" not in sp6)
-s7, w7 = fresh("mentor_escort2")
-s7.meta.minutes = 1800
-w7.player.character.coins = 0
-ANSWERS[:] = ["work", "proof", "no", "ok", "ok", "ok", "go on"]
-SAID.clear()
-w7.mentor_intercept("I look around"); answer_all(w7)
-check("short of coin she waits in town and the stage stays invite", mentor.stage(w7.player) == "invite" and not w7.rank, (mentor.stage(w7.player), w7.rank))
-
-# ---- she stops the first thing they do in Parth; arriving alone does not bring her
-s8, w8 = fresh("mentor_intercept")
-SAID.clear()
+w8.handle("I buy a sword from the smith")
+check("their first action in Parth is not stopped: nothing asked, no meeting yet", mentor.stage(w8.player) == "" and not s8.load_question()
+      and "will have to wait" not in " ".join(t for _, t in SAID), mentor.stage(w8.player))
 w8.mentor_tick()
-check("arriving in Parth does not bring her over", mentor.stage(w8.player) == "" and not SAID)
-ANSWERS[:] = ["work", "proof", "no", "ok", "ok", "ok", "go on"]
-w8.handle("I buy a sword from the smith"); answer_all(w8)
-spoken8 = " ".join(t for _, t in SAID)
-check("their first action in Parth is stopped by her", mentor.stage(w8.player) in ("invite", "board") and M["approach"]["interrupt"] in spoken8, mentor.stage(w8.player))
-check("...and what they meant to do did not happen", "smith" not in " ".join(t for k, t in SAID if k == "narrate" and "buy" in t.lower()))
+check("...the turn's end brings her over", mentor.stage(w8.player) == "met" and any(n.id == "maren" for n in w8.present), mentor.stage(w8.player))
 
 # ---- gates
-s4, w4 = fresh("mentor_test2", level=20)
+s4, w4 = fresh("mentor_test2", level=20, live=True)
 SAID.clear()
-w4.mentor_intercept("I look around"); answer_all(w4); s4.meta.minutes += 100; w4.mentor_intercept("I look around"); answer_all(w4)
-check("an experienced player is left alone", mentor.stage(w4.player) == "" and not SAID)
-s5, w5 = fresh("mentor_test3", location="willowmead")
-w5.mentor_intercept("I look around"); s5.meta.minutes += 100; w5.mentor_intercept("I look around")
-check("she is only in Parth", mentor.stage(w5.player) == "")
+w4.mentor_tick(); s4.meta.minutes += 100; w4.mentor_tick()
+check("an experienced player is left alone", mentor.stage(w4.player) == "" and not SAID and not w4.remarks)
+s5, w5 = fresh("mentor_test3", location="willowmead", live=True)
+w5.mentor_tick(); s5.meta.minutes += 100; w5.mentor_tick()
+check("she is only in Parth", mentor.stage(w5.player) == "" and not w5.remarks)
 
 print("\nFAILED: " + ", ".join(bad) if bad else "\nALL PASS")
 sys.exit(1 if bad else 0)

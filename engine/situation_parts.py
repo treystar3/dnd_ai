@@ -877,7 +877,7 @@ def concerns(parts: list[dict], i: int, who: str) -> bool:
     return False
 
 
-def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[list[dict], list[tuple[dict, str]]]:
+def ruled(store, th: dict, act: dict, changes: list[dict], world=None, held=None) -> tuple[list[dict], list[tuple[dict, str]]]:
     """(f547) The changes a ruling proposed for the act, checked in their order as one chain (the owner, 2026-11-08: "The engine
     validates prerequisites, presence, knowledge, authority, resources, and established world facts before committing them"): a change
     that does not hold is dropped with its reason, and so is every change that needs it; the rest stand, up to rulings.most. Reads the
@@ -886,7 +886,9 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
     act): something beyond words must reach them - force, coin, goods or a deed done for them, evidence shown to them, or a change in
     the world that concerns them, made in this act or since they took that stance (moved). One committed is moved only by evidence
     or force. A warning carries fear to the one warned, never the player's words (rulings.warned_may). `world` places a rescue by
-    force where the trouble is; without it, only the situation's own place."""
+    force where the trouble is; without it, only the situation's own place. `held`: the act's changes outside this situation that
+    held, by number ({n: {"because", "needs"}}), which a change here may need; a change resting on "earlier" counts for no more than
+    what its needs rest on, followed through."""
     RU, why = S["rulings"], S["reasons"]
     CH = RU["changes"]
     parts = th.get("parts") or []
@@ -899,7 +901,8 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
     wont, cooperative, goods, violence = set(RU["wont"]), set(RU["cooperative"]), set(RU["goods_acts"]), set(RU["force_acts"])
     kept: list[dict] = []
     dropped: list[tuple[dict, str]] = []
-    ok: set[int] = set()
+    held = dict(held or {})
+    ok: set[int] = set(held)                                  # (f823) a need across the situation's edge that held is met
     seen: set[int] = set()
     will: dict[int, str] = {}                                  # a person part's willingness toward `by`, as this chain leaves it
 
@@ -914,6 +917,18 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
 
     def earlier(k: int, word: str) -> bool:
         return any(x["becomes"] == word and x["part"] == k for x in kept)
+
+    def basis(c: dict, path: tuple = ()) -> set[str]:          # (f823) an "earlier" change rests on what its needs rest on, to the bottom
+        b = c.get("because") or "words"
+        b = b if b in RU["because"] or b in RU["engine_because"] else "words"
+        if b != "earlier":
+            return {b}
+        out: set[str] = set()
+        for m in c.get("needs") or ():
+            x = next((y for y in kept if y.get("n") == m), None) or held.get(m)
+            if x is not None and m not in path:
+                out |= basis(x, path + (m,))
+        return out
 
     def found(k: int) -> bool:
         a = part(k)
@@ -1079,6 +1094,8 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None) -> tuple[
         if not who and layer in ("world", "action"):
             if words or because in ("words", "coin"):            # (f547's review) the player's own hand changes the world, never
                 return why["words_only"]                          # a word or a coin by itself
+            if because == "earlier" and basis(c) <= {"words", "coin"}:
+                return why["words_only"]                          # (f823) nor by an earlier change that rested on those alone
             if a["kind"] == "person" and a["who"] not in heard and not (freeing(c, because) and where_trouble(c)):
                 return why["not_heard"]                          # one freed by the player's own hand: where the act was, or freed by
             hand = by_hand(a, k, w, c)                              # force where the trouble is (their captor beaten), (f604) or by a
@@ -1212,13 +1229,22 @@ def _npc(ws, nid: str):
     return held or ws.store.load_npc(nid)
 
 
+def keep_belief(npc, by: str, word: str, key: str, about: str, t: int):
+    """(f832) A ruled change of belief (believes, doubts) in the person's memory, the one writer for an act's (engine/act.py _person)
+    and a situation's (keep_changes): being moved by the character `by` (an id), as they lived it, never as told, since nothing records
+    that words were said; the slot for that character ({them}), never a name they may not know; nothing of what they now believe."""
+    from engine import clock, memory
+    line = _pick(S["rulings"]["beliefs"][word], key).format(name="{them}")
+    return memory.keep(npc, line, day=clock.day(t), turn=-1, kind="experienced", subject=by, source="self", about=about, minute=t)
+
+
 def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None:
-    """(f547) The checked changes written through the game's own writers: what a person now believes (a told memory, what someone said,
-    never what is, and the part's record), how they feel (trust through regard.step, a mood with the parts' cause), what they will do
-    (the part's willingness toward the one who acted), what they did (fled, surrendered, joined, warned someone), and what changed in
-    the world (a condition lifted by its own effects, goods moved or lost, a tie broken or mended, evidence found, tested or destroyed).
+    """(f547) The checked changes written through the game's own writers: what a person now believes (the part's record; f832: in their
+    memory as their own experience of being moved, keep_belief, never a claim nor what is), how they feel (trust through regard.step, a
+    mood with the parts' cause), what they will do (the part's willingness toward the one who acted), what they did (fled,
+    surrendered, joined, warned someone), and what changed in the world (a condition lifted by its own effects, goods moved or lost, a tie broken or mended, evidence found, tested or destroyed).
     Each kept change goes on the situation's record (th["changes"], a window). The caller saves `state`."""
-    from engine import circumstance, clock, memory, pulse, regard
+    from engine import circumstance, clock, memory, operation, pulse, regard
     RU = S["rulings"]
     parts = th.get("parts") or []
     by = act.get("by") or ""
@@ -1237,8 +1263,7 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
         key = f"{th['id']}:{c['n']}:{t}"
         if w in ("believes", "doubts"):
             a.setdefault("beliefs", {}).setdefault(by, []).append({"becomes": w, "about": int(c.get("about") or 0), "minute": t})
-            memory.keep(person(a), _pick(RU["beliefs"][w], key).format(name=name), day=clock.day(t), turn=-1, kind="told", subject=by,
-                        source=by, about=f"belief:{th['id']}:{c['part']}", minute=t)
+            keep_belief(person(a), by, w, key, f"belief:{th['id']}:{c['part']}", t)
         elif w in ("warmer", "colder"):
             regard.step(person(a), by, int(RU["trust"]) * (1 if w == "warmer" else -1), "situation", about=th["id"], minute=t)
         elif w in ("afraid", "angry", "grateful"):
@@ -1265,8 +1290,10 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
             if (other.get("willing") or {}).get(by, "") not in RU["wont"]:
                 other.setdefault("willing", {})[by] = "wary"
                 other.setdefault("willing_at", {})[by] = t
-            memory.keep(person(other), _pick(RU["warned"], key).format(name=store_name(ws, a["who"]), who=name), day=clock.day(t), turn=-1,
-                        kind="told", subject=by, source=a["who"], about=f"warned:{th['id']}:{c['part']}", minute=t)
+                if other.get("kind") == "person":
+                    operation.touched(other.get("who", ""), "wary")        # (f824) the step's record of who a ruling changed
+            memory.keep(person(other), _pick(RU["warned"], key).format(name=store_name(ws, a["who"]), who="{them}"), day=clock.day(t),
+                        turn=-1, kind="told", subject=by, source=a["who"], about=f"warned:{th['id']}:{c['part']}", minute=t)   # (f832) the slot
         elif w in ("safe", "lifted", "moved", "given_up", "lost", "broken", "mended", "tested", "found", "destroyed"):
             if a.get("now") != "destroyed":                     # (f547's third review) what is destroyed stays so
                 a["now"] = w
@@ -1300,6 +1327,8 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
         th["changes"] = (list(th.get("changes") or []) + [{"n": c["n"], "part": c["part"], "who": int(c.get("who") or 0), "becomes": w,
                                                            "by": by, "act": act.get("kind", ""), "minute": t,
                                                            "seq": int(act.get("seq") or seq)}])[-int(RU["window"]):]   # the act's place
+        if a.get("kind") == "person":
+            operation.touched(a.get("who", ""), w)                         # (f824) the step's record of who a ruling changed, for the law
     for n in dirty.values():
         ws.store.save_npc(n)
 
@@ -1641,7 +1670,7 @@ def ask(ws, npc) -> None:
     2026-11-03), refused when a new conversation opens without it taken, released with its reason. Never asked again of a character who
     let it go or said no; never while they have one open with this character; never for a part that is done, or that a character has
     taken on (one load, one carrier)."""
-    from engine import inventory, obligations, quests
+    from engine import inventory, obligations, public_identity, quests
     if obligations.current(ws.store, "request", npc.id, ws.acting) is not None:
         return
     state = ws.store.load_world_state()
@@ -1665,7 +1694,8 @@ def ask(ws, npc) -> None:
                 item = f"a load of {inventory.GOODS[r['good']].name}"
                 q = quests._quest("deliver", "F", r["title"], ws.minutes, item=item, to_name=to.name, to_role="", to_id=to.id,
                                   item_description=f"{item}, from {npc.name}, for {to.name}.", **common)   # for the one named, no other
-            obligations.open_(ws.store, "request", npc.id, ws.acting, q["title"], ws.minutes, terms=q, key=f"part:{key}:{ws.acting}")
+            obligations.open_(ws.store, "request", npc.id, ws.acting, q["title"], ws.minutes, terms=q, key=f"part:{key}:{ws.acting}",
+                              face=public_identity.face_of(ws, ws.acting))
             return
 
 

@@ -1,0 +1,19 @@
+{
+  "case": {
+    "id": "t02",
+    "road": "kings_road",
+    "role": "farmer",
+    "gender": "female",
+    "need": "The farmer is pinching shut a split seam in a full grain sack and cannot let go.",
+    "title": "A split grain sack",
+    "scenery": "A farmer holds a split grain sack shut on a cart, an empty tray and a threaded needle beside it.",
+    "start_minute": 240,
+    "existing_rule": "partly"
+  },
+  "wordings": [
+    {"id": "t02_a", "text": "sew up the split while she holds it"},
+    {"id": "t02_b", "text": "pass me the needle, I'll do the seam"},
+    {"id": "t02_c", "text": "stitch the side of her grain sack back together"}
+  ],
+  "controls": []
+}

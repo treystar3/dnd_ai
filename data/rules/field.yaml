@@ -8,6 +8,28 @@ cooldown_minutes: {light: 30, moderate: 60, heavy: 120}     # game minutes befor
 # words (class text that favors it), and optionally needs: companions (only offered to classes that keep them).
 # A character is offered a handful (see offer below) and each of their outside-combat abilities takes a DIFFERENT one.
 functions:
+  expected_guest:
+    label: expected guest
+    shared_cooldown: true
+    blurb: Once a day, knock on a door. If the person who answers fails a Resolve check, they remember inviting you and the companions beside you. Ten minutes later, they realize they never invited you. They remember everything you did.
+    fits: [warlock, bard]
+    requires_family: true
+    resource: mana
+    words: [archfey, fey, illusion, invitation, court, glamour]
+  detect_magic:
+    label: detect magic
+    blurb: You sense active magic nearby and can tell where it’s coming from.
+    fits: [mage, warlock, healer, artisan, druid, paladin, bard, necromancer, summoner]
+    requires_family: true
+    resource: mana
+    words: [arcane, divination, investigator, magic, seer]
+  chalk_door:
+    label: chalk door
+    blurb: Draw the outline of a door on a wall with chalk. Your magic turns the drawing into a real door. For 15 minutes, anyone can open it from either side and step through.
+    fits: [mage, artisan, bard, warlock]
+    requires_family: true
+    resource: mana
+    words: [conjuration, illusion, infiltration, trickster, portals]
   scout:
     label: scout
     blurb: look ahead - reveals what waits in the next chamber or the wild around you, and shows you the way past traps and dark
@@ -227,7 +249,7 @@ showmanship:
 
 # ---- the newer functions: every number by tier ----
 # A function can also set a floor on its cooldown (min_cooldown, game minutes) so a light ability cannot repeat it too fast.
-min_cooldown: {pass_without_trace: 240, word_of_recall: 240, revivify: 240, phantom_steed: 120, summon_labor: 60, bind_beast: 1440, speak_corpse: 30, reforge: 1440, salvage: 1440, soul_tether: 1440}
+min_cooldown: {expected_guest: 1440, pass_without_trace: 240, word_of_recall: 240, revivify: 240, phantom_steed: 120, summon_labor: 60, bind_beast: 1440, speak_corpse: 30, reforge: 1440, salvage: 1440, soul_tether: 1440}
 
 trapfinder:
   minutes: 5

@@ -9,7 +9,7 @@ import yaml
 from core import yamlio
 from pydantic import BaseModel
 
-from core.models import Character, ModifierTarget, Trigger
+from core.models import Character, Companion, ModifierTarget, Trigger
 from core.rules import ATTRIBUTES
 
 RULES_PATH = Path(__file__).resolve().parent.parent / "data" / "rules" / "pools.yaml"
@@ -51,12 +51,11 @@ RULES = _load()
 
 def _bonus_parts(c: Character, target: str, triggers: set[str]) -> tuple[float, float]:
     """(percentage as a fraction, flat amount): passives and percentage gear give the first, flat gear stats the second."""
-    from engine import items, sets
+    from engine import sets
     pct = sum(p.magnitude for p in c.passives
               if not p.mechanic and p.modifies.value == target and p.trigger.value in triggers)
     flat = 0.0
-    gear = [e for item in c.equipment.values() for e in items.effects(item)] + sets.effects(c.equipment)
-    for e in gear:
+    for e in sets.worn_effects(c.equipment):
         if e.modifies == target and e.trigger in triggers:
             if e.flat:
                 flat += e.magnitude
@@ -163,6 +162,10 @@ def recover(c: Character, minutes: int, in_combat: bool = False, conditions: set
     for pool in POOLS:
         top = maximum(c, pool)
         pool_speed = speed * (1 + shared)
+        if pool == "stamina":
+            from engine import equipment, items
+            _, weight = equipment.armor_weights(c)
+            pool_speed *= items.RULES["weight_classes"][weight]["stamina_recovery"]
         if pool == "mana":
             pool_speed *= 1 + (mechanic(c, "mana_well") or 0) / 100
             if "at_night" in triggers and mechanic(c, "night_bound") is not None:
@@ -174,7 +177,7 @@ def recover(c: Character, minutes: int, in_combat: bool = False, conditions: set
         setattr(c, pool, min(float(top), current(c, pool) + gained))
 
 
-def mechanic(c: Character, mechanic_id: str) -> float | None:
+def mechanic(c: Character, mechanic_id: str, *, companions: list[Companion] | None = None) -> float | None:
     """Total value of a passive mechanic the character has, or None if they don't have it."""
     found = [p.value for p in c.passives if p.mechanic == mechanic_id]
     from engine import items
@@ -183,7 +186,8 @@ def mechanic(c: Character, mechanic_id: str) -> float | None:
         if le and le.world == mechanic_id:
             found.append(le.value)
         found += [v for k, v in ((item.trait or {}).get("world") or {}).items() if k == mechanic_id]
-    found += [comp.perks[mechanic_id] for comp in c.companions if mechanic_id in comp.perks]
+    animals = c.companions if companions is None else companions
+    found += [comp.perks[mechanic_id] for comp in animals if mechanic_id in comp.perks]
     from engine import sets
     if mechanic_id in sets.world(c.equipment):
         found.append(sets.world(c.equipment)[mechanic_id])

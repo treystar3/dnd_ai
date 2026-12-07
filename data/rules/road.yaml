@@ -6,6 +6,17 @@ min_edge_minutes: 120      # only stretches this long between two places count a
 leg_hours: 6               # the road is walked in legs this long; each leg may bring an event
 chance_per_leg: 0.5        # chance a leg brings something
 max_per_trip: 4            # the most events one journey can hold
+journey_clock: "off"       # (c152) off, count, or retry once against the traveled stretch
+condition_needs: false     # (c210) Trial campaigns can attach the need to its present holder.
+condition_default_check: true   # (c210) Trial 62's frozen gate: plain help rolls the need's default check. False is a measuring variant outside that gate.
+aid_weights:
+  need:
+    default_overcome:
+      check: strength
+      hard_by_tier: {normal: easy, uncommon: fair, rare: hard}
+      minutes: 5
+aid_doing: "the one in need here: {need}"   # (c210) the holder's doing while the need is pending
+relief_check: {list_items: 12, scenery_chars: 600, quote_chars: 300}   # (c210) the relief check's request and quote stay bounded (engine/road_relief.py)
 
 # Share of events that are hostile (a fight). Multiplied by the road's danger: pulse effects on the road,
 # on the places at each end, and the player's passives. A road the world has made dangerous is hostile more often.

@@ -4,6 +4,7 @@
 # Skipped when Claude is already continuing from this hook (stop_hook_active), when no tracked file changed, or while
 # another suite run holds saves/ (run_suite.py --busy): two runs there collide on databases and recordings; and (f792) when a
 # clean full run already passed on these very files (run_suite.py --passed), since a change to the turn's core picks nearly all.
+exit 0   # turned off by the owner on 2026-12-01 (its Stop entry is gone from settings.json); this line stops sessions already running it
 grep -q '"stop_hook_active" *: *true' <<<"$(cat)" && exit 0
 [ -z "$(git status --porcelain --untracked-files=no -- '*.py' '*.yaml' '*.js')" ] && exit 0
 python tools/run_suite.py --busy && { echo "a full suite run is in progress (saves/.suite_running): quick run skipped"; exit 0; }

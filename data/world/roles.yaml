@@ -11,6 +11,8 @@
 # knowledge_groups: what someone in this role knows, on top of "everyone" and their local group.
 # hours:            [start, end] when they are at their place. End can pass 24 (25 = 1am).
 #                   Outside these hours they are home and can't be found there.
+# invented:         false when the role is held only by people written in data: no place lists it, and neither the world nor
+#                   the model ever makes up one of it (f856). Absent means true.
 
 - {id: farmer, hours: [6, 18],        description: Works the fields around the village.,                 knowledge_groups: []}
 - {id: shepherd, hours: [6, 18],      description: Keeps sheep on the hills.,                           knowledge_groups: [shepherds]}
@@ -68,6 +70,7 @@
 - {id: guild_master, hours: [9, 19],  description: "Leads the adventurers' guild: its reputation, its bounties and its members' promotions.", knowledge_groups: [guild, merchants]}
 - {id: guild_instructor, hours: [7, 18], description: A retired adventurer who drills members and teaches skills and techniques for coin., knowledge_groups: [guild]}
 - {id: guild_contractor, hours: [8, 22], description: "An adventurer who takes the guild's contracts: between jobs, swapping rumors and sizing up newcomers.", knowledge_groups: [guild]}
+- {id: visiting_adventurer, hours: [8, 22], description: "An adventurer from another town, here for a time on business of their own.", knowledge_groups: [guild], invented: false}   # (f856) held only by people written in data
 - {id: butcher, hours: [6, 16],       description: Dresses the game and beasts adventurers bring in.,  knowledge_groups: [hunters],
    buys: [hide, bone, food],
    sells: [{id: trail_ration, name: a trail ration, price: 15, kind: item, item: trail_ration}]}

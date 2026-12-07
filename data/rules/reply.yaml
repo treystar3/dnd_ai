@@ -7,6 +7,18 @@
 # so (f728: no leaks in the gate's talk lines, talk time within a fifth of before, the owner's blind reading).
 decide_then_speak: false
 
+# (f850) A REMARK: a person present says something about what has just happened, last in the input (scenes/world.py
+# remark_due, say_remarks). per_turn: the most said in one input, the first noted first; the rest are not said, nor kept for a
+# later one. memory_chars: the most of the words said that the speaker's memory of saying them keeps.
+remark:
+  per_turn: 2
+  memory_chars: 240
+
+# (f808) The journal note asked only when one is due (docs/design/42_the_playable_hour.md 1b). false: every reply's answer has a
+# place for the note and the system prompt says when to fill it, as before. true: the place is there only when the scene says a
+# note is due (scenes/world.py note_due), and the request's JOURNAL NOTE DUE line is the whole ask. Off until its pair is measured.
+note_when_due: false
+
 # THE MOVE: what they do with what was asked, one a reply, on the reply's own die. weight: how often, all else being equal.
 # needs: what must be true of them for the move to be theirs at all (concern: something weighs on them). by_stance, by_trust and
 # by_kit multiply a move's weight (a move not named is times 1; 0 takes it away): the stance of this talk, their trust in this
@@ -94,6 +106,19 @@ tells:
   hunt: "You ask their help with a need of yours: to hunt {count} {what}."
   gather: "You ask their help with a need of yours: to bring you {count} {what}."
   deliver: "You ask their help with a need of yours: to carry {item} to {to}."
+
+# (f863) what someone answering a line in a fight they are not in is told of it and of what they do there (combat_scene standing_by)
+standing_by:
+  round: "A fight is going on around you. It is in round {round}."
+  them: "The one you are speaking with is {condition}."
+  beside: "Fighting beside them: {list}."
+  against: "Against them: {list}."
+  out: "Out of it: {list}."
+  yielded: "{name}, who has yielded"
+  fled: "{name}, who has fled"
+  unnamed: "another traveller, whose name you do not know"
+  only_speak: "You are not fighting in it. What the game has decided you do in the fight: you speak, and nothing else. You strike no one, shield no one, tend no one and lead no one away."
+  floor: "You are not fighting in it. What the game has decided you do in the fight: you speak, and you catch a blow that would kill the one you are speaking with. You strike no one and lead no one away."
 
 # WHAT THEY WOULD SHARE. Each thing they could say in this reply is of a kind; a kind under `trust` is told only to someone they
 # trust that far ("refusal": voice.yaml exemplars refusal_trust, the line under which their examples are refusals). What anyone

@@ -86,8 +86,7 @@ outlaw_rep:
   kill_after_talk: -6                   # kill one who answered your questions, no deal made
 
 # --- search sites: a step that is a place, not a person -------------------------------------------------------
-# On arrival the player works the place with their best fitting skill (the template names two). Each failed try costs
-# hours; three failures and the thread turns up another way, at a cost of days (the same rule as a stubborn contact).
+# (c202) One chosen search costs hours on failure. After the last try, the player can separately accept days of legwork.
 site:
   hours_per_try: 5
   bonus_per_clue: 0            # (reserved) extra odds for earlier clues found properly
@@ -128,6 +127,7 @@ template_defaults:
   lair_desc: a hideout held by the people behind it
   boss_desc: the stronghold of the one behind it all
   site_desc: a place that may hold a clue
+  site_landmark: a place that may hold a clue
   effect: {kind: danger, value: 25}
   rep_matters: false
 
@@ -160,6 +160,18 @@ kinds:
 camp_approach:
   alarm: 2
   decay_days: 1
+  observation:
+    withdraw: "You withdraw from the camp."
+    wary: "Someone in the camp caught a glimpse of movement. The camp is wary now."
+    alarm: "The alarm is raised."
+    voice: "A voice"
+    unclear_words: "You cannot make out any words."
+    distant_words: "You are too far away to make out their words."
+    close: "You are close to the camp."
+    distant: "You are watching the camp from a distance."
+    watching: "The lookouts are awake."
+    asleep: "Those off watch are asleep."
+    awake: "Those off watch are awake."
   scout:  {check: perception, hours: 1, edge: 15, edge_partial: 5}
   sneak:  {check: stealth, hours: 1, level_weight: 0.5, level_cap: [-15, 12], alert_penalty: 10, night_bonus: 10, xp_share: 1.0}
   ambush: {check: stealth, hours: 1, level_weight: 0.5, level_cap: [-15, 12], alert_penalty: 10, guard_penalty: 8, night_bonus: 10}

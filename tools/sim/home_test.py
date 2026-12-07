@@ -94,13 +94,13 @@ check("with nothing to continue, Enter begins a new game, and with nothing saved
 # choose(): a delete asked in the terminal, refused, then accepted, then a load
 answers = ["l", "d1", "n", "d1", "y", "1"]
 notes, menus = [], []
-real_ask, real_note, real_out = console.now("ask"), console.now("note"), console.now("out")
+real_ask, real_note, real_out = console.now("ask"), console.now("note"), console.now("print")   # (f848) the menu is printed, gated
 console.put("ask", lambda main=False: answers.pop(0))
 console.put("note", lambda m, *a, **k: notes.append(str(m)))
-console.put("out", lambda t="": menus.append(str(t)))
+console.put("print", lambda *a, **k: menus.append(" ".join(str(x) for x in a)))
 first = home.page(world)["saves"][0]["name"]
 kind, name_ = home.choose(world)
-console.put("ask", real_ask); console.put("note", real_note); console.put("out", real_out)
+console.put("ask", real_ask); console.put("note", real_note); console.put("print", real_out)
 check("in the terminal, a delete is asked first and 'n' keeps the game", any("Delete" in n for n in notes) and not answers, notes)
 check("...'y' moves it aside, and the page comes back", not (root / first).exists() and any("Deleted" in n for n in notes), notes)
 check("...and a number loads a game", kind == "load" and name_ != first, (kind, name_))
@@ -108,21 +108,21 @@ check("the terminal menu offers continue, load, new and quit, and Load lists the
       any("Continue as" in m for m in menus) and any("[l] Load" in m for m in menus) and any("[n] New game" in m for m in menus)
       and any("[q] Quit" in m for m in menus) and any("d and a number" in m for m in menus), menus[:8])
 shown = []
-console.put("out", lambda t="": shown.append(str(t)))
+console.put("print", lambda *a, **k: shown.append(" ".join(str(x) for x in a)))
 home._terminal_menu(data)
 lines = [m for m in shown if "[n]" in m or "[l]" in m]
 check("New game comes before Load", [("[n]" in m) for m in lines] == [True, False], lines)
 shown.clear()
 home._terminal_menu({"title": "t", "subtitle": "", "continue": None, "saves": []})
 check("with nothing saved there is no Load at all, and Enter is New game", not any("Load" in m for m in shown) and any("[Enter] New game" in m for m in shown), shown)
-console.put("out", real_out)
+console.put("print", real_out)
 answers = ["q", "n", "q", "y"]
 notes.clear()
 console.put("ask", lambda main=False: answers.pop(0))
 console.put("note", lambda m, *a, **k: notes.append(str(m)))
-console.put("out", lambda t="": None)
+console.put("print", lambda *a, **k: None)
 got = home.choose(world)
-console.put("ask", real_ask); console.put("note", real_note); console.put("out", real_out)
+console.put("ask", real_ask); console.put("note", real_note); console.put("print", real_out)
 check("Quit is asked first: 'n' stays, 'y' quits", got == ("quit", "") and not answers and sum("Quit the game?" in n for n in notes) == 2, (got, notes))
 
 # ---- 6. the window draws the page itself and never echoes the choice

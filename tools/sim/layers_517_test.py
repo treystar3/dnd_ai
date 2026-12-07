@@ -2,8 +2,9 @@
 whose calls overlapped is refused.
 
 - The three layers, put on in every order and taken off in every order, leave none behind, and nest by rank (the recorder outermost).
-- A recorded row is byte for byte the row the client patch wrote: the three kept recordings, made again in their own processes, give
-  the same rows (their time aside), turns and inputs; the old client's own answer fields (done_reason, the raw token counts, the cached
+- A recorded row is byte for byte the row the client patch wrote: the three kept recordings, made again in their own processes at
+  the prices each one's meta carries (f811, tools/rerun.py prices_of, as a re-bless makes them), give the same rows (their time
+  aside), turns and inputs, and stub_fight does so from a card profile set to other speeds first; the old client's own answer fields (done_reason, the raw token counts, the cached
   prompt tokens) and its errors are kept as they were; a cancelled call writes no row.
 - The player's side deciding its line, and a closed session's thread, pass unrecorded, and are never counted as an overlap.
 - Two recorded calls on their way at once: the second is marked, meta.json counts it, and tools/rerun.py refuses the recording; once
@@ -117,9 +118,12 @@ check("...and while all three are on they nest by rank: the recorder outermost, 
 CHILD = r'''
 import json, os, shutil, sys
 from pathlib import Path
-ROOT = Path(sys.argv[1]); name = sys.argv[2]; W = Path(sys.argv[3]).resolve()
+ROOT = Path(sys.argv[1]); name = sys.argv[2]; W = Path(sys.argv[3]).resolve(); ODD = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
 os.chdir(ROOT); sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 import nightrun, rerun, config
+from engine import budget
+budget.PROFILE.update(ODD)                     # (f811) whatever the card profile says before, the kept prices govern the re-make
+before = dict(budget.PROFILE)
 W.mkdir(parents=True, exist_ok=True)
 for attr, fn in (("LOG_PATH", "llm_calls.jsonl"), ("TURN_LOG_PATH", "turns_log.jsonl"), ("PULSE_LOG_PATH", "pulse.jsonl"),
                  ("SESSION_STATS_PATH", "sessions.jsonl"), ("REFUSALS_LOG_PATH", "refusals.jsonl"), ("CRASH_LOG_PATH", "crash.log")):
@@ -132,17 +136,19 @@ recording.FOLDER = W / "recordings"
 rerun.ROOT = W
 folder = W / "rec"
 shutil.rmtree(folder, ignore_errors=True)
-if name == "stub_short":
-    rerun.make_stub_recording(folder, 40)
-else:
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("script_" + name, ROOT / "data/replay/scripts" / (name + ".py"))
-    script = importlib.util.module_from_spec(spec); spec.loader.exec_module(script)
-    script.record(folder, W)
+kept = ROOT / "data/replay/sessions" / name
+kept_meta = json.loads((kept / "meta.json").read_text())
+with budget.priced(**rerun.prices_of(kept_meta)), rerun.ruling_protocol(kept_meta):
+    if name == "stub_short":
+        rerun.make_stub_recording(folder, 40)
+    else:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("script_" + name, ROOT / "data/replay/scripts" / (name + ".py"))
+        script = importlib.util.module_from_spec(spec); spec.loader.exec_module(script)
+        script.record(folder, W)
 def masked(r):
     r = dict(r); r.pop("seconds", None)
     return json.dumps(r, ensure_ascii=False, default=str)
-kept = ROOT / "data/replay/sessions" / name
 old, new = recording.read_calls(kept), recording.read_calls(folder)
 differ = [i for i, (a, b) in enumerate(zip(old, new)) if masked(a) != masked(b)]
 turns = lambda p: (p / "turns.jsonl").read_text(encoding="utf-8")
@@ -153,20 +159,23 @@ print(json.dumps({"rows": [len(old), len(new)], "differ": differ[:10], "turns": 
                   "meta_keys": [k for k in nm if k not in ("overlapped", "budget_cached")] == [k for k in om if k not in ("overlapped", "budget_cached")]
                                and list(nm)[-1:] == ["overlapped"] and nm.get("budget_cached") is True,      # (f538) a fresh recording says how it priced
                   "overlapped": nm.get("overlapped"),
-                  "meta_moved": [k for k in om if om[k] != nm.get(k) and k not in ("made", "commit", "save")]}))
+                  "meta_moved": [k for k in om if om[k] != nm.get(k) and k not in ("made", "commit", "save")],
+                  "put_back": dict(budget.PROFILE) == before}))
 '''
 env = dict(os.environ, MERAVIA_NO_SERVER="1", PYTHONHASHSEED="1")
-for name in ("stub_short", "stub_party", "stub_fight"):
-    r = subprocess.run([sys.executable, "-c", CHILD, str(ROOT), name, str(BASE / f"re_{name}")], cwd=ROOT, env=env, capture_output=True,
-                       text=True, timeout=900)
+ODD = {"read_tps": 333.3, "write_tps": 77.7, "embed_seconds_per_text": 0.042}     # (f811) neither a kept recording's speeds nor the card's
+for name, odd in (("stub_short", None), ("stub_party", None), ("stub_fight", None), ("stub_fight", ODD)):
+    r = subprocess.run([sys.executable, "-c", CHILD, str(ROOT), name, str(BASE / f"re_{name}{'_odd' if odd else ''}")]
+                       + ([json.dumps(odd)] if odd else []), cwd=ROOT, env=env, capture_output=True, text=True, timeout=900)
     try:
         got = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
         got = {"error": (r.stdout + r.stderr)[-800:]}
-    check(f"{name}, recorded again through the layer, is the kept recording row for row (time aside), turn for turn and input for input",
+    how = " from a card profile of other speeds" if odd else ""
+    check(f"{name}, recorded again through the layer{how}, is the kept recording row for row (time aside), turn for turn and input for input",
           got.get("rows", [0, 1])[0] == got.get("rows", [0, 1])[1] and got.get("differ") == [] and got.get("turns") and got.get("inputs"), got)
-    check(f"...its meta the same keys and values, with overlapped 0 at the end", got.get("meta_keys") and got.get("overlapped") == 0
-          and got.get("meta_moved") == [], got)
+    check(f"...its meta the same keys and values (the prices among them), with overlapped 0 at the end, and the card profile put back after",
+          got.get("meta_keys") and got.get("overlapped") == 0 and got.get("meta_moved") == [] and got.get("put_back"), got)
 
 # ---- 3. a stand-in's answer fields and errors, through the layer, as the client patch wrote them
 

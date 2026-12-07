@@ -206,6 +206,11 @@ class Item(BaseModel):
     spell: dict = {}        # (f397) a codex: the named spell sealed in it {name, description, element, form, rank, level}
 
 
+class PublicPersona(BaseModel):
+    name: str
+    disguise: str       # (c122) The worn item's base identifies the look, even when a transfer gives a garment a new uid.
+
+
 class KeyItem(BaseModel):
     """A story object: a pendant, a map, a ledger, a letter. Takes no pack slot, can't be sold or dropped, survives death."""
     id: str
@@ -220,6 +225,8 @@ class KeyItem(BaseModel):
 
 class Companion(BaseModel):
     id: str
+    station: tuple[str, str] | None = Field(default=None, exclude_if=lambda value: value is None)
+    quarry_ref: str = Field(default="", exclude_if=lambda value: not value)
     name: str
     creature: str = ""
     kind: str = ""

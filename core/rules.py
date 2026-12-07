@@ -120,6 +120,7 @@ class MechanicDef(BaseModel):
 
 
 ENGINE_COMBAT_MECHANICS = {
+    "hunters_mercy",
     "riposte", "aegis", "retribution", "vampiric", "executioner", "relentless", "regeneration", "last_stand",
     "hardening", "triumph", "windwalker", "phantom", "echoing", "unburdened", "cleave", "follow_through", "spellblade", "frostbite",
     "rending", "thunderous", "first_blood", "unyielding", "sanctified", "fearsome", "second_wind", "opportunist",
@@ -136,6 +137,7 @@ ENGINE_COMBAT_MECHANICS = {
        juggernaut headsman blood_for_blood judgement thick_of_it shadowstep dormant_venom quarry steady_aim high_ground_hunter curse_of_rust ley_tether attuned_edge withering blood_summons familiars_eyes feral_form arcane_precision frostborne frozen_ground triage coordinated_strike mending_rhythm sanctuary_circle twin_benediction selfless shared_strength dread_regent""".split(),       # creation perks (engine/combat_perks.py)
 }
 ENGINE_WORLD_MECHANICS = {*"""siege_breaker scout_ahead reverse_engineer all_or_nothing well_trodden famous troubadour nobody above_the_law borrowed_hands tavern_ear practiced_hands frugal_hands shaped_to_you enchanter symbiosis campfire_cook spirit_guide pale_company pious_path visions""".split(),       # creation perks (f211)
+                          "set-rogue-swashbuckler.02", "know_your_quarry",
                           "trusted_face", "beast_friend", "danger_sense", "scavenger", "trailblazer", "keen_judge",
                           "tracker", "lucky_find", "thrifty", "masterwork", "quick_hands", "quick_study", "haggler",
                           "drillmaster", "veterans_eye", "town_defender", "safe_camp", "blood_price", "butcher",

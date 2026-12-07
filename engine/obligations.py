@@ -29,17 +29,21 @@ def family(name: str) -> dict:
     return (rules().get("families") or {})[name]
 
 
-def open_(store, fam: str, holder: str, who: str, title: str, minute: int, terms: dict | None = None, key: str = ""):
+def open_(store, fam: str, holder: str, who: str, title: str, minute: int, terms: dict | None = None, key: str = "", *, ref: str = "", face: str = ""):
     """A new offer or obligation of a family, from the person `holder` to the character `who` (or theirs to the holder, for a contract),
     in its kind's first state. `terms` is what it is (a job's task, pay and minutes; a request's posting)."""
     from engine import entities, streams
     kind = family(fam)["kind"]
-    ref = f"obl:{streams.new_id(8, 'obl')}"
-    while store.load_entity(ref) is not None:               # the id stream repeats after a reload at the same turn: never write over a row
+    if ref and store.load_entity(ref) is not None:
+        raise ValueError(f"Obligation already exists: {ref}")
+    while not ref:
         ref = f"obl:{streams.new_id(8, 'obl')}"
+        if store.load_entity(ref) is not None:
+            ref = ""                                        # repeated dice after a reload must not overwrite another obligation
     links = {"hire": holder.split(":", 1)[1]} if holder.startswith("hire:") else {"npc": holder} if holder else {}   # (part 2) a hire's, by id
     return entities.begin(store, kind, ref, title[:120], minute, owner=who, links=links,
-                          data={"family": fam, "with": who, "title": title, "terms": dict(terms or {}), "key": key or f"{fam}:{holder}"})
+                          data={"family": fam, "with": who, "title": title, "terms": dict(terms or {}), "key": key or f"{fam}:{holder}",
+                                **({"face": face} if face and face != who else {})})
 
 
 def holder_of(e) -> str:
@@ -58,6 +62,21 @@ def current(store, fam: str, holder: str | None = None, who: str | None = None):
     start = "offered" if kind == "offer" else "active"
     rows = [e for e in store.find_entities(kind=kind, state=start) if _mine(e, fam, holder, who)]
     return rows[-1] if rows else None
+
+
+def presented(store, fam: str, npc, who: str, face: str = ""):
+    """(c122) The holder addresses the face they made the offer to. Older rows belong to the ordinary face."""
+    from engine import public_identity
+    rows = store.find_entities(kind=family(fam)["kind"], state="offered")
+    mine = [row for row in reversed(rows) if _mine(row, fam, npc.id, who)]
+    matching = next((row for row in mine if row.data.get("face", who) == (face or who)), None)
+    return matching or (mine[0] if mine and public_identity.linked(npc, who) else None)
+
+
+def addressed(scene, fam: str, npc, who: str = ""):
+    from engine import public_identity
+    actor = who or scene.acting
+    return presented(scene.store, fam, npc, actor, public_identity.face_of(scene, actor))
 
 
 def open_ones(store, fam: str | None = None, holder: str | None = None, who: str | None = None) -> list:
@@ -96,7 +115,7 @@ def close(store, e, to: str, cause: str, minute: int, npc=None, day: int = -1, t
         n = npc if npc is not None else (store.load_npc(holder) if store.npc_exists(holder) else None)
         if n is not None and not n.gone:
             memory.keep(n, line.replace("{title}", e.data.get("title", "")), day=day, turn=turn, kind="experienced",
-                        subject=e.data.get("with", ""), about=f"obl:{e.data.get('key', '')}", minute=minute, importance=2)
+                        subject=e.data.get("face", e.data.get("with", "")), about=f"obl:{e.data.get('key', '')}", minute=minute, importance=2)
             if npc is None:
                 store.save_npc(n)
     return e
@@ -130,6 +149,10 @@ def lapse(ws) -> list:
             continue
         out.append(e)
     trim(ws.store, ws.minutes)
+    import config
+    if config.LODGING_AGREEMENTS:
+        from scenes import lodging_agreement
+        out.extend(lodging_agreement.lapse(ws))
     return out
 
 
@@ -140,6 +163,10 @@ def trim(store, minute: int) -> int:
     from engine import entities
     for kind in ("offer", "obligation"):
         for e in store.find_entities(kind=kind):
+            expires = (e.data.get("terms") or {}).get("expires") if e.data.get("family") == "shop_quote" else None
+            if e.state == "offered" and expires is not None and minute - expires > keep:
+                # (c182) Keep expired terms for a returning buyer only within the existing history window.
+                close(store, e, "withdrawn", "day_over", expires, remember=False)
             if entities.final(e) and minute - e.since > keep:
                 store.delete_entity(e.ref)
                 gone += 1
@@ -175,6 +202,11 @@ def closed_since(store, minute: int) -> list[dict]:
 def problems() -> list[str]:
     from engine import entities
     bad = []
+    for name, kind in (("agreement_offer", "offer"), ("agreement", "obligation")):
+        spec = (rules().get("families") or {}).get(name) or {}
+        cap = spec.get("open_cap")
+        if spec.get("kind") != kind or type(cap) is not int or cap < 1:
+            bad.append(f"obligations.yaml {name}: requires a {kind} with a positive open_cap")
     for name, spec in (rules().get("families") or {}).items():
         kind = spec.get("kind")
         if kind not in entities.L:

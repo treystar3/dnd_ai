@@ -166,11 +166,13 @@
 
 - name: grounded_coins
   slice: 2
-  about: handing over the coins gives coins, never something else in the pack whose name holds 'silver'
-  start: {place: trading_square, minutes: 720, level: 10, coins: 500, pack: [silverleaf], present: [{id: m1, name: Osric Vane, role: merchant}]}
+  about: the coins handed over, read as coins, are asked what for and then paid; the silverleaf in the pack stays
+  start: {place: trading_square, minutes: 240, level: 10, coins: 500, pack: [silverleaf], present: [{id: m1, name: Osric Vane, role: merchant}]}   # (f845) noon: the merchant's hours, so they stay for the answer
   steps:
     - say: "I hand over five silver coins to the merchant."
-      reads: [{kind: give, item: "silverleaf", target: "m1"}]        # what the interpreter read on a night: the word 'silver' in the pack
+      reads: [{kind: give, item: "coins", target: "m1"}]        # (f887) the right reading: the night's silverleaf was the reader's misread, no longer repaired
+      then: {has: [silverleaf], coins_spent: false, note_has: ["5 silver for"]}   # (f845) coin for nothing named: asked, nothing moved
+    - say: "Nothing, keep it."
       then: {has: [silverleaf], coins_spent: true}
 
 # ---------- slice 3: the world hears ----------

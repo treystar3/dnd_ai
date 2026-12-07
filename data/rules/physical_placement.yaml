@@ -1,0 +1,50 @@
+# (c201) The pilot exposes only authored portable objects and named points of contact.
+max_subjects: 32
+position:
+  floor: "on {source}"
+  pinched: "in {source}"
+  fixed: "on {source}"
+  moving: "on {source}"
+  hand: "in your hand"
+source:
+  floor: "the floor beneath {support}"
+  plain_floor: "the floor here"
+  pinched: "the gap between {moving} and {frame}"
+  moving: "{moving} of {support}"
+  fixed: "{support}"
+  hand: "your hand"
+words:
+  closure: "{name} is {setting}. When it opens, {moving} {motion} away from {frame}."
+  surface: "{name} is a fixed support."
+  observed: "{name} is {position}."
+  taken: "You take {name} from {source}."
+  fell: "{name} falls onto {source}."
+  traveled: "{name} moves with {support}."
+  wrong_source: "You cannot find it in that spot."
+  apart: "The two surfaces are apart."
+motion_words: {lift: lifts, slide: slides, swing: swings}
+
+# (c209) Storage doors draw their own mechanics at ordinary interior birth.
+interior_closures:
+  inn:
+    - {name: the pantry door, motion: swing, moving: door leaf, frame: pantry door frame}
+    - {name: the cupboard door, motion: slide, moving: cupboard panel, frame: cupboard frame}
+  guild:
+    - {name: the records cupboard, motion: swing, moving: cupboard door, frame: cupboard frame}
+    - {name: the filing drawer, motion: slide, moving: drawer front, frame: cabinet frame}
+  guardpost:
+    - {name: the stores hatch, motion: lift, moving: hatch lid, frame: hatch frame}
+native_faces: {moving: moving panel, frame: fixed frame}
+
+# (c209) Ordinary workstations leave a loose offcut independently of nearby supports.
+station_offcuts:
+  forge:
+    - {name: a bent rivet, what: "One end is flattened."}
+    - {name: a copper clipping, what: "The cut edge curls inward."}
+  tanning_rack:
+    - {name: a leather offcut, what: "A crescent cut from the edge of a hide."}
+  workbench:
+    - {name: a cedar shaving, what: "A thin curl of pale wood."}
+    - {name: a brass sliver, what: "Shear marks cross one end."}
+  loom:
+    - {name: a linen offcut, what: "Loose threads fringe the selvage."}

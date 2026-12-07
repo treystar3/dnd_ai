@@ -20,6 +20,8 @@ TERRAIN_TAGS = ("open", "concealed", "cover", "elevated", "difficult", "narrow",
 EDGE_TAGS = ("open", "doorway", "stairs", "climb", "jump", "difficult", "blocked")
 ROWS = ("front", "back", "loose")
 POSITION_TAGS = ("elevated", "covered", "concealed", "exposed")   # personal, temporary; a zone's tags are the ground's own
+CROSSINGS = ("step", "climb", "jump", "difficult")      # (f815) the kinds of way Battlefield.crossing names: a step, or which hard way
+PANE_WORDS = ("tag_labels", "silent_tags", "way_labels", "ask_labels", "cost_labels")   # (f815) battlefields.yaml's tables for the pane
 
 
 class BattleZone(BaseModel):
@@ -65,11 +67,17 @@ class Battlefield(BaseModel):
     def hard(self, a: str, b: str) -> bool:
         """A way that cannot be taken in stride: a climb, a jump, hard going on the way or in the ground it leads to. Crossing one is
         the work of a whole action, never of a free step."""
+        return self.crossing(a, b) != "step"
+
+    def crossing(self, a: str, b: str) -> str:
+        """(f815) What kind of way leads from a to b, as hard() reads it: climb, jump or difficult by the way's tags, difficult for hard
+        ground it leads to, else step."""
         e = self.edge(a, b)
-        if e is not None and ({"climb", "jump", "difficult"} & set(e.tags)):
-            return True
+        kind = next((t for t in CROSSINGS[1:] if e is not None and t in e.tags), "")
+        if kind:
+            return kind
         dest = self.zones.get(b)
-        return dest is not None and dest.has("difficult")
+        return "difficult" if dest is not None and dest.has("difficult") else "step"
 
     def edge(self, a: str, b: str) -> BattleEdge | None:
         return next((e for e in self.edges if {e.a, e.b} == {a, b}), None)
@@ -96,7 +104,7 @@ class Battlefield(BaseModel):
         return "\n".join(out)
 
 
-def place_fighters(fight) -> None:
+def place_fighters(fight, posts: dict[str, str] | None = None) -> None:
     """Everyone begins on the field: ranged fighters at the back of their side, everyone else at the front; whoever was spotted at a
     distance (starts_far) begins loose in a side zone when there is one. The player's own formation preferences refine this later (B3);
     reserves are placed too, so they arrive already standing somewhere real."""
@@ -113,9 +121,13 @@ def place_fighters(fight) -> None:
         leader = next((f for f in enemies if getattr(f, "boss", None) or f.rank == "boss"), None) or \
             (enemies[0] if bf.kind == "camp" and len(enemies) > 1 else None)
     perch = vantage(bf, theirs, mine) if bf.kind else ""
+    approaches = list(dict.fromkeys([theirs, *(posts or {}).values()])) if posts and not bf.kind else [theirs]
+    coming = 0
     for f in list(fight.fighters):
         if not f.zone_id or f.zone_id not in bf.zones:
-            if hide and (f.side == "enemy" and getattr(f, "behaviors", None) and f.behaviors.get("stalk")
+            if posts and f.id in posts and posts[f.id] in bf.zones:
+                f.zone_id, f.row = posts[f.id], ("back" if f.reach == "ranged" else "front")
+            elif hide and (f.side == "enemy" and getattr(f, "behaviors", None) and f.behaviors.get("stalk")
                          or f.side == "player" and "night_stalker" in getattr(f, "legendary", {})):
                 f.zone_id, f.row = hide, "loose"
                 gain(f, "concealed")
@@ -126,7 +138,11 @@ def place_fighters(fight) -> None:
                 if bf.zones[perch].has("elevated"):
                     gain(f, "elevated")
             else:
-                f.zone_id = theirs if f.side == "enemy" else mine
+                if is_foe(f):
+                    f.zone_id = approaches[coming % len(approaches)]
+                    coming += 1
+                else:
+                    f.zone_id = mine
                 f.row = "back" if f.reach == "ranged" else "front"
             if bf.zones[f.zone_id].has("elevated"):
                 gain(f, "elevated")                              # whoever begins on high ground holds it
@@ -195,12 +211,16 @@ def kin(a, b) -> bool:
     return (a.side == "enemy") == (b.side == "enemy") and not turned(a) and not turned(b)
 
 
+def on_feet(f) -> bool:
+    return f.alive and not f.fled and not getattr(f, "unconscious_round", 0)
+
+
 def standing(fight, zone_id: str | None = None) -> list:
-    return [f for f in fight.fighters if f.alive and not f.fled and (zone_id is None or f.zone_id == zone_id)]
+    return [f for f in fight.fighters if on_feet(f) and (zone_id is None or f.zone_id == zone_id)]
 
 
 def engaged_pair(a, b) -> bool:
-    return b.id in a.engaged_with and a.alive and b.alive and not a.fled and not b.fled
+    return b.id in a.engaged_with and on_feet(a) and on_feet(b)
 
 
 def engaged(fight, f) -> list:
@@ -224,7 +244,7 @@ def hold_of(f) -> int:
 def can_hold(f) -> bool:
     """A frontliner holds the line only while on their feet and their wits: stunned or prone, their holds mean nothing - unless their
     grip is sworn deeper than their senses (stubborn_hold)."""
-    return f.alive and not f.fled and f.row == "front" and hold_of(f) > 0 and \
+    return on_feet(f) and f.row == "front" and hold_of(f) > 0 and \
         (not ({"stunned", "prone"} & set(f.statuses)) or "stubborn_hold" in getattr(f, "legendary", {}))
 
 
@@ -487,6 +507,9 @@ def enter_zone(fight, f, zone_id: str) -> None:
         return                                          # Frostweld (f268): its feet are frozen to the ground
     release(fight, f)
     old, f.zone_id = f.zone_id, zone_id
+    if old != zone_id:
+        from engine import facts
+        facts.write(fight, "move", f, None, "crossed", figures={"from": old, "to": zone_id})    # (f809) a crossing's fact
     from engine import spellcraft as _scm
     _scm.on_move(fight, f)                               # brambles bite as it moves (f268)
     from engine import spellcraft
@@ -503,6 +526,12 @@ def to_row(fight, f, row: str) -> None:
 
 
 BREACH = "slips past the line"
+FROZEN = "cannot move: frozen to the ground"            # Frostweld (f268); (f814) also the refusal's words before a round
+
+
+def next_toward(bf, a: str, b: str, hard_ok: bool = True) -> str:
+    """(f814) The joined zone one step nearer b from a ('' when none is): the way an approach takes, read by engine/ways.py too."""
+    return next((z for z in bf.adjacent(a) if bf.steps(z, b) < bf.steps(a, b) and (hard_ok or not bf.hard(a, z))), "")
 
 
 def approach(fight, att, dfn, hard_ok: bool = True) -> str:
@@ -512,13 +541,12 @@ def approach(fight, att, dfn, hard_ok: bool = True) -> str:
     bf = fight.battlefield
     att.move_round = fight.round
     if bf is not None and att.zone_id != dfn.zone_id:
-        path = [z for z in bf.adjacent(att.zone_id) if bf.steps(z, dfn.zone_id) < bf.steps(att.zone_id, dfn.zone_id)
-                and (hard_ok or not bf.hard(att.zone_id, z))]
-        if not path:
+        step = next_toward(bf, att.zone_id, dfn.zone_id, hard_ok)
+        if not step:
             return ""
-        hard_way = bf.hard(att.zone_id, path[0])
-        enter_zone(fight, att, path[0])
-        return f"{'struggles across to' if hard_way else 'crosses to'} {bf.zones[path[0]].name}"
+        hard_way = bf.hard(att.zone_id, step)
+        enter_zone(fight, att, step)
+        return f"{'struggles across to' if hard_way else 'crosses to'} {bf.zones[step].name}"
     if protected(fight, dfn) and not engaged_pair(att, dfn):
         if not hard_ok:
             return ""                                     # a line is never slipped in stride: breaching is the work of an action
@@ -552,20 +580,19 @@ def withdraw(fight, f) -> str:
     bf = fight.battlefield
     f.move_round = fight.round
     if "frostwelded" in getattr(f, "statuses", {}):
-        return "cannot move: frozen to the ground"      # Frostweld (f268)
+        return FROZEN
+    from engine import ways
+    if ways.one(fight, f.id) is None:
+        return ""                                       # (f814) not in this fight: nowhere to fall back to
     release(fight, f)
     from engine import spellcraft as _scm
     _scm.on_move(fight, f)
-    if bf is not None and any(hostile(f, o) for o in standing(fight, f.zone_id)):
-        calmer = [z for z in bf.adjacent(f.zone_id) if not any(hostile(f, o) for o in standing(fight, z))]
-        if f.row != "back" and any(not hostile(f, o) and can_hold(o) for o in standing(fight, f.zone_id)):
-            to_row(fight, f, "back")
-            return "falls back behind the line"
-        if calmer:
-            enter_zone(fight, f, calmer[0])
-            return f"falls back to {bf.zones[calmer[0]].name}"
+    to, how = ways.back_to(fight, f.id)                  # (f814) where falling back goes is the move's rule
+    if how == "calmer":
+        enter_zone(fight, f, to)
+        return f"falls back to {bf.zones[to].name}"
     to_row(fight, f, "back")
-    return "falls back, opening distance"
+    return "falls back behind the line" if how == "behind_line" else "falls back, opening distance"
 
 
 def validate(fight) -> list[str]:
@@ -600,7 +627,7 @@ def validate(fight) -> list[str]:
             out.append(f"zone '{z}' cannot be reached from the start")
     by_id = {f.id: f for f in fight.fighters}
     for f in fight.fighters:
-        if not f.alive or f.fled:
+        if not on_feet(f):
             continue
         if f.zone_id not in bf.zones:
             out.append(f"{f.id} stands in '{f.zone_id}', which is not a zone of this battlefield")
@@ -613,7 +640,7 @@ def validate(fight) -> list[str]:
                 out.append(f"{f.id} carries unknown position '{t}'")
         for oid in f.engaged_with:
             o = by_id.get(oid)
-            if o is None or not o.alive or o.fled:
+            if o is None or not on_feet(o):
                 out.append(f"{f.id} is engaged with '{oid}', who is not standing")
             elif f.id not in o.engaged_with:
                 out.append(f"{f.id} is engaged with {oid}, but not the other way around")

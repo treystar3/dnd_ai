@@ -12,6 +12,7 @@ new_id(stream="ops")), so drawing them moves no other die. (f633) The operation 
 made inside a transaction are the turn's registers (engine/actor.py Registers), read and written through the functions here."""
 from __future__ import annotations
 
+import collections
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,15 +41,58 @@ class Operation:
     failure: str = ""               # (f466) why it did not stand, for the turn log: the model's failure, or the game's own fault
     crashed: bool = False           # (f466) ...and which of the two
     void: bool = False              # (f470) nothing took the line inside it: ended without a record, nothing written, nothing shown
+    given_back: bool = False        # (f850) void though it wrote: what it wrote is given back as a stand-down's, and nothing is counted
     actor: str = ""                 # (f629) the character whose entry opened it (engine/actor.py who); "" when none was bound
     did: list = field(default_factory=list)        # (f644) what it did, in the player's terms, said as it ran; kept for the line, not saved
     speech: bool = False            # (f644) it did not stand because someone's spoken words could not be written
     aim: str = ""                   # (f715) what its step set out to do, as a clause ("speak with the clerk"), named if it did not stand
+    changed: list = field(default_factory=list)    # (f824) (a person's id, the change) an act's ruling wrote in it, for the law; not saved
+    transfers: list = field(default_factory=list)  # (c102) actual transfers in this operation, for its turn's narration only
+    repairs: collections.Counter = field(default_factory=collections.Counter, repr=False)   # (f848) its held lines' mends, booked when shown
+    undone: str = ""                # (f824) why its step was not done though nothing refused it (asked back, nobody there); not saved
+    unsaid: bool = False            # (f824) its talk said nothing aloud (the line was all deed); not saved
+    result_note: str = ""           # (c138) Only explicit game results can follow this actor to another screen.
+    result_facts: dict = field(default_factory=dict)
+    support_note: str = ""          # (c199) Match a physical assessment to the actual note released for this actor.
+    declaration_note: str = ""      # (c200) Only the offered terms or physical result actually shown can enter this seat's page history.
+    settled: bool = False           # (f824) its step's hands laid on someone were judged by the law, once a step; not saved
+
+    submitted: str = ""             # (c160) A clarification can resume earlier text. Keep the new answer for this character's history.
+    decision: dict | None = None    # (c160) The acting character's material choice is evidence only if this operation commits.
+    inspection_ref: str = ""        # (c161) The inspection's owner identifies the subject of its public result.
+    passage_source: str = ""        # (c161) A queued passage can be published by an operation of its own.
+    observation_marker: tuple[int, str] | None = None
+    compound_occurrence: int = 0
+    compound_effect: str = ""
+    compound_item: str = ""
+    compound_target: str = ""
+    compound_count: int = 0
+    compound_source: str = ""
+    heard_utterance: dict | None = None
+    deed: dict | None = None
+    deed_effect: str = ""
+    deed_plan: list = field(default_factory=list)
+    deed_outcomes: list = field(default_factory=list)
+    purchase: dict | None = None
+    purchase_authority: dict | None = None
+    relief: dict = field(default_factory=dict, repr=False)  # (c210) relief checks given to this attempt, (actor, condition, words) -> verdict; not saved
 
     def record(self) -> dict:
         """What the save keeps of it: no lines (they are the presentation entry's) and no state (a record is a commit)."""
+        from engine import deed_history
         return {"id": self.id, "kind": self.kind, "steps": self.steps, "index": self.index, "text": self.text, "rows": list(self.rows),
-                "actor": self.actor}
+                **({"deed": deed_history.receipt(self)} if self.deed else {}),
+                **({"purchase": self.purchase} if self.purchase else {}),
+                **({"purchase_authority": self.purchase_authority} if self.purchase_authority else {}),
+                **({"action_contract": self.result_facts["action_contract"]} if "action_contract" in self.result_facts else {}),
+                **({"shared_support": self.result_facts["shared_support"]} if self.result_facts.get("shared_support") else {}),
+                **({"support_note": self.support_note} if self.support_note else {}),
+                **({"declaration_note": self.declaration_note} if self.declaration_note else {}),
+                **({"deed_plan": self.deed_plan} if self.deed_plan else {}),
+                **({"deed_outcomes": self.deed_outcomes} if self.deed_outcomes else {}),
+                "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {}),
+                **({"source_occurrence": self.compound_occurrence, "requested_effect": self.compound_effect}
+                   if self.compound_occurrence else {}), **({"heard_utterance": self.heard_utterance} if self.heard_utterance else {})}
 
     def presentation(self) -> list:
         """(f467) What it holds, as the calls the next load can make again through the installed bindings (scenes/world.py
@@ -62,7 +106,7 @@ class Operation:
             if name == "waited":                                   # (f722) earlier operations' lines are their own entries': here, whose
                 out.append(["waited", [e[4] for e in a[0]], {}])
             elif name == "marker":
-                out.append(["marker", ["line"] if a[0][0] == "line" else [], {}])   # (f722) the line's one passage, or its own
+                out.append(["marker", ["line"] if a[0][0] == "line" else [], dict(k)])
             elif name == "legendary_reveal":
                 from engine import items
                 out.append(["note", [f"A legendary find: {items.display_name(a[0])}."], {}])
@@ -139,6 +183,47 @@ def did(what: str) -> None:
     op = current()
     if op is not None and what:
         op.did.append(what)
+
+
+def transfer(actor_id: str, flow: str, name: str, row: dict | None = None) -> None:
+    op = current()
+    if op is not None:
+        op.transfers.append((actor_id, flow, name, row))
+
+
+def touched(who: str, change: str) -> None:
+    """(f824) A ruling wrote this change on this person in the open operation: what the law asks of a step marked force."""
+    op = current()
+    if op is not None and who and change:
+        op.changed.append((who, change))
+
+
+def not_done(why: str) -> None:
+    """(f824) The open operation's step was not done, though nothing refused it: a question asked back, nobody there to hear it."""
+    op = current()
+    if op is not None and not op.undone:
+        op.undone = why
+
+
+def spoke(said: str) -> str:
+    """(f825) What the open operation's step said aloud, decided once (scenes/markup.py spoken), kept as its `unsaid` flag for what
+    the talk writes after; returned as given."""
+    op = current()
+    if op is not None:
+        op.unsaid = not (said or "").strip()
+    return said
+
+
+def wordless() -> bool:
+    """(f825) The open operation's talk said nothing aloud: what a person keeps of it holds no claim of the player's."""
+    op = current()
+    return op is not None and op.unsaid
+
+
+def stood(op: Operation | None = None) -> bool:
+    """(f824) Whether the step of this operation (the open one by default) happened: nothing refused it and nothing left it undone."""
+    op = op or current()
+    return op is None or (not op.undone and not any(r.get("kind") == "refused" for r in op.rows))
 
 
 def current() -> Operation | None:

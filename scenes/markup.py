@@ -47,6 +47,23 @@ def scrub_speech(speech: str, text: str) -> str:
     return re.sub(r"\s{2,}", " ", speech).strip(" .,;") or ""
 
 
+def spoken(intent, text: str) -> str:
+    """(f824) The words the character said aloud in this step, decided once for the turn; "" when nothing was said. The reader's
+    speech (as the plan's repair scrubbed it); else a marked line's quoted words, or, with none quoted, its plain words read as usual;
+    else the whole line (indirect speech is something said). A step that lays hands on someone says only what it quotes: the rest is
+    the deed."""
+    if (getattr(intent, "speech", "") or "").strip():
+        return intent.speech
+    forced = bool(getattr(intent, "force", False))
+    if has_markup(text or ""):
+        parts = segments(text)
+        quoted = [p for k, p in parts if k == "speech"]
+        if quoted or forced:
+            return " ".join(quoted)
+        return " ".join(p for k, p in parts if k == "plain")
+    return "" if forced else (text or "")
+
+
 _NAME_SKIP = {"the", "of", "von", "van", "de", "del", "la", "le", "and"}
 
 

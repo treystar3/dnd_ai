@@ -121,6 +121,7 @@ STATE: dict[str, Row] = {
     "llm.gateway._tag": Row(CALL, "the block that set it (gateway.tagged), per thread: fields added to the call log's rows"),
 
     # ---- this run's: tallies and logs kept in memory
+    "core.paths.TRIAL_LOGS": Row(PROCESS, "the launcher selects a separate logs folder for the whole phone trial, including exit"),
     "engine.turnlog.COUNTS": Row(PROCESS, TALLY + " (logs/sessions.jsonl): lines by who handled them"),
     "engine.turnlog._writes": Row(PROCESS, "nothing: rows written to the turn log, to trim it every so often"),
     "engine.pulselog._writes": Row(PROCESS, "nothing: rows written to the pulse log, to trim it every so often (f779)"),
@@ -141,6 +142,8 @@ STATE: dict[str, Row] = {
     "llm.audit._path": Row(PROCESS, "nothing: this run's audit file, named when the first call is audited"),
     "engine.phantoms._names": Row(PROCESS, "nothing: the bestiary's names, read once (f701)"),
     "engine.phantoms._source": rebound("engine.phantoms._source", CAMPAIGN, None),     # (f701) the scene's place's creatures
+    "engine.purse._moved": rebound("engine.purse._moved", CAMPAIGN, None),             # (f797) how far the scene's purse moved this line
+    "engine.purse._held": Row(CALL, "the same purse.held(): a call asked outside its operation, read as it was reached, and put back"),   # (f806)
     "llm.audit._count": Row(PROCESS, "nothing: the audit file's entry numbers"),
     "llm.audit._turn_written": Row(PROCESS, "nothing: the last heading the audit file was given"),
     "llm.audit._system_seen": Row(PROCESS, "nothing: where the audit file last wrote each task's system prompt in full"),
@@ -150,6 +153,8 @@ STATE: dict[str, Row] = {
     # ---- this run's: switches and seams
     "engine.budget.PROFILE": Row(PROCESS, "budget.priced puts back what it changed: the card's speeds every estimate is made at"),
     "engine.budget.SLOW": Row(PROCESS, "the model server: set as it starts below the minimum card, cleared as it stops (llm/launch.py, llm/runtime.py)"),
+    # (f827) a counting tool's arm sets a key over the data's for its own recall; no play sets one
+    "engine.memory._SET": Row(PROCESS, "what set it (memory.override returns what was, and the tool's arm puts that back): empty, the data's keys stand"),
     "llm.backend._sources": Row(PROCESS, "each handle takes out its own (backend.use): where a model call is answered from"),
     "llm.backend._layers": Row(PROCESS, "each handle takes out its own (backend.wrap): what wraps every model call"),
     "llm.backend._added": Row(PROCESS, "nothing: the order sources and layers were added in"),

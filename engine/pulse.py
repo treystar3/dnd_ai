@@ -825,6 +825,11 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
     npc = store.load_npc(e["npc"]) if e.get("npc") and store.npc_exists(e["npc"]) else None
     if npc and npc.gone:
         return "skipped: they are already gone"
+    from engine import along
+    if kind in ("move", "leave") and npc and npc.id in along.kept(store):            # (f852) they are wherever their character is
+        return "skipped: they go along with a character"
+    if kind == "move" and npc and npc.id in along.held(store):                       # (f864) one waiting is found where they wait
+        return "skipped: they wait for a character"
     if kind == "relation" and npc and e.get("other") and store.npc_exists(e["other"]):
         r = npc.relations.get(e["other"], {"score": 0, "feeling": ""})
         r["score"] = max(-100, min(100, r["score"] + max(lim["relation"]["min"], min(lim["relation"]["max"], e["value"]))))
@@ -847,7 +852,7 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
         from engine import towns
         how = e.get("text") or "gone away"
         remove_npc(store, world, npc, how, t, dead=towns.reads_as_death(how))       # (f664) read once, where it is written
-    elif kind == "arrive" and known(world, e.get("place")) and e.get("role") in world.roles:
+    elif kind == "arrive" and known(world, e.get("place")) and e.get("role") in world.invented_roles():     # (f856)
         if world.places[e["place"]].danger or not world.peoples_at(e["place"]):
             return "skipped: a dangerous or empty place"
         ps = store.load_place(e["place"])
@@ -906,14 +911,32 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
 
 
 def move_npc(store, npc, place_id: str) -> None:
-    old = store.load_place(npc.location)
-    old.residents = [r for r in old.residents if r != npc.id]
-    store.save_place(old)
+    from engine import quarry_evidence
+    quarry_evidence.left_tracks(store, npc, place_id)
+    _leave_place(store, npc)
     new = store.load_place(place_id)
     if npc.id not in new.residents:
         new.residents.append(npc.id)
         store.save_place(new)
     npc.location = place_id
+    store.save_npc(npc)
+
+
+def _leave_place(store, npc) -> None:
+    """(f859) Out of the residents of the place they stand in; from no place, or one that does not hold them, no place's row is written."""
+    if not npc.location:
+        return
+    old = store.load_place(npc.location)
+    if npc.id in old.residents:
+        old.residents = [r for r in old.residents if r != npc.id]
+        store.save_place(old)
+
+
+def take_out(store, npc) -> None:
+    """(f859) A person taken out of their place for a while, not gone: out of its residents, in no place (npc/authored.py in_no_place),
+    saved. The scene's own lists are the caller's to make right in the same operation."""
+    _leave_place(store, npc)
+    npc.location = ""
     store.save_npc(npc)
 
 
@@ -934,6 +957,8 @@ def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool
         obligations.close(store, e, "withdrawn" if fam == "work" else "released", "gone" if fam != "contract" else "issuer_gone", t, npc=npc)
     store.save_npc(npc)
     journal_gone(store, npc, how, t, dead, mourned)
+    from engine import along
+    along.person_gone(store, npc.id, t)                     # (f852) no going-along outlives its person
     ps = store.load_place(npc.location)
     ps.residents = [r for r in ps.residents if r != npc.id]
     store.save_place(ps)

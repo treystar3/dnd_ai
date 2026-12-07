@@ -62,6 +62,85 @@ def the_name(name: str) -> str:
     return "the " + re.sub(r"^(?:the|a|an)\s+", "", name.strip(), flags=re.I).strip()
 
 
+def _person_status(ws, actor_id: str, label: str) -> tuple[str, str]:
+    """(c100) A proper name outranks even a local double's epithet. A familiar description belongs to this character."""
+    from engine import presence, regard
+    present = {n.id: n for n in presence.people_for(ws, actor_id)}
+    rows = {r.id: r for r in ws.store.npc_rows(called=label)}
+    names = {nid: r.name for nid, r in rows.items()}
+    names.update((nid, n.name) for nid, n in present.items())
+    here = set(present)
+    actor = ws.player_of(actor_id)
+    for member in actor.party:
+        if not member.get("npc") and not member.get("id"):
+            continue
+        nid = member.get("npc") or "hire:" + member["id"]
+        names.setdefault(nid, member.get("name", ""))
+        if presence.hire_here(actor, member, assisting=True):
+            here.add(nid)
+    head = re.split(r",|\s+(?:of|from|for|by|with|to)\s+", label, maxsplit=1)[0].strip()
+    named = []
+    for nid, canonical in names.items():
+        full = canonical.casefold()
+        first = full.partition(" ")[0]
+        for rank, name in ((2, full), (1, first)):
+            if name and (label == name or head == name or head.endswith(" " + name)):
+                named.append(((rank, len(name)), nid))
+                break
+    if named:
+        best = max(rank for rank, _ in named)
+        matches = [nid for rank, nid in named if rank == best]
+        if len(matches) == 1:
+            nid = matches[0]
+            row = rows.get(nid)
+            if row and row.gone:
+                if row.name.casefold() == label or regard.of(ws.store.load_npc(nid), actor_id).name_known:
+                    return "gone", row.name
+            elif nid in here:
+                return "here", nid
+        return "unavailable", ""
+    # (c210) When no name decides, a model copying someone's id means that person: identity by id, as given or spaced.
+    by_id = next((nid for nid in here if label.casefold().replace(" ", "_") == nid.casefold()), None)
+    if by_id is not None:
+        return "here", by_id
+    local = {n.id for n in present.values() if _same(n.epithet, label)}
+    local.update(r.id for r in rows.values() if not r.gone and r.id in here and _same(r.epithet, label))
+    if not local:
+        local = {n.id for n in present.values() if _same(n.role.replace("_", " "), label)}
+    if len(local) == 1:
+        return "here", next(iter(local))
+    if local:
+        return "unavailable", ""
+    for row in rows.values():
+        if row.met_player and _same(row.epithet, label) and regard.of(ws.store.load_npc(row.id), actor_id).met:
+            return "unavailable", ""
+    return "new", ""
+
+
+def _person_needs(ws, actor_id: str, r):
+    """(c100) Settle every person before making anyone or spending the place's remaining appearance slots."""
+    pending = []
+    additions = set()
+    for need in r.needs:
+        if need.kind != "person":
+            pending.append(need)
+            continue
+        name = the_name(" ".join(need.name.split())).removeprefix("the ").casefold()
+        status, who = _person_status(ws, actor_id, name)
+        if status == "here":
+            continue
+        if status == "gone":
+            return [], {"answer": f"{who} is gone from the world.", "why": "they are gone", "instead": r.instead}
+        if status == "unavailable":
+            return [], {"answer": "Nobody comes.", "why": "no single person here answers to that name", "instead": []}
+        if name not in additions:
+            additions.add(name)
+            pending.append(need)
+    if additions and appeared_today(ws, actor_id) + len(additions) > APPEAR_PER_DAY:
+        return [], {"answer": "Nobody comes.", "why": "no more people appear here today", "instead": r.instead}
+    return pending, None
+
+
 def request(ws, actor_id: str, words: str, text: str) -> str:
     from engine import features, inventory
     mine = ws.player_of(actor_id)
@@ -83,7 +162,7 @@ def request(ws, actor_id: str, words: str, text: str) -> str:
             f"CAPABILITIES:\n{caps}\n"
             f"CHECKS: {', '.join(sorted(checks.CHECKS))}, or an attribute ({', '.join(ATTRS)})\n"
             f"BECOMES: {', '.join(features.F['becomes'])}\n"
-            f"ROLES: {', '.join(sorted(ws.world.roles))}\n"
+            f"ROLES: {', '.join(ws.world.invented_roles())}\n"
             f"THE LAST PASSAGE: {last}\n\n"
             f"THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
 
@@ -146,7 +225,7 @@ def ask(ws, actor_id: str, words: str, text: str):
     from llm.gateway import LLMError, generate
     try:
         return generate("ruling", SYSTEM, request(ws, actor_id, words, text), Ruling, temperature=0.3, max_tokens=500,
-                        validation_context={"capabilities": list(C), "checks": sorted(checks.CHECKS) + list(ATTRS), "roles": sorted(ws.world.roles),
+                        validation_context={"capabilities": list(C), "checks": sorted(checks.CHECKS) + list(ATTRS), "roles": ws.world.invented_roles(),
                                             "becomes": list(features.F["becomes"])})
     except LLMError as e:
         console.debug(f"ruling: none ({e})")
@@ -163,7 +242,10 @@ def verdict(ws, actor_id: str, r) -> dict:
     if how == "lacks":
         return {"ok": False, "answer": C[cap]["lacking"], "instead": r.instead, "why": f"needs {cap}, which they do not have"}
     from engine import features
-    for n in r.needs:
+    needs, refusal = _person_needs(ws, actor_id, r)
+    if refusal:
+        return {"ok": False, **refusal}
+    for n in needs:
         if n.kind in ("feature", "way"):
             e = features.find(ws, n.name)
             name = the_name(n.name).lower()
@@ -174,16 +256,10 @@ def verdict(ws, actor_id: str, r) -> dict:
             if e is None and not features.room(ws, here):
                 return {"ok": False, "answer": f"There is no {n.name.removeprefix('the ')} here, and nowhere it could be.", "instead": r.instead,
                         "why": "the place holds all it can"}
-        if n.kind == "person":
-            dead = [x for x in ws.store.npc_rows() if x.name and n.name and x.name.lower() in n.name.lower() and x.gone]
-            if dead:
-                return {"ok": False, "answer": f"{dead[0].name} is gone from the world.", "instead": r.instead, "why": "they are gone"}
-            if appeared_today(ws, actor_id) >= APPEAR_PER_DAY:
-                return {"ok": False, "answer": "Nobody comes.", "instead": r.instead, "why": "no more people appear here today"}
     for ch in r.changes:                               # a change to a part this place does not have, and that is not being made, is no change
         if ch.part and features.find(ws, ch.part) is None and not any(features.find(ws, n.name) is None and _same(n.name, ch.part) for n in r.needs):
             ch.part = "-"
-    return {"ok": True, "answer": "", "instead": [], "why": r.why}
+    return {"ok": True, "answer": "", "instead": [], "why": r.why, "needs": needs}
 
 
 def _same(a: str, b: str) -> bool:
@@ -204,7 +280,10 @@ def make_room(ws, actor_id: str, r) -> list[str]:
     from engine import features, ledger
     here = ws.player_of(actor_id).location
     out = []
-    for n in r.needs:
+    needs, refusal = _person_needs(ws, actor_id, r)
+    if refusal:
+        return []
+    for n in needs:
         if n.kind in ("feature", "way"):
             if features.find(ws, n.name) is not None:
                 continue
@@ -243,14 +322,15 @@ def appear(ws, actor_id: str, n):
     from npc.traits import assign_traits, npc_rng
     pid = ws.player_of(actor_id).location
     rng = random.Random(f"{ws.store.meta.seed}:appear:{pid}:{ws.minutes}:{n.name}")
-    roles = ws.world.roles
+    made = set(ws.world.invented_roles())
+    roles = [r for r in ws.world.roles if r in made]     # (f856) never a role written only in data; in the data's order, as before
     role = n.role if n.role in roles else next((r for r in roles if r in f"{n.name} {n.what}".lower().replace(" ", "_")), "wanderer")
     peoples = ws.world.peoples_at(pid) or {"human": 1}
     people = rng.choices(list(peoples), weights=list(peoples.values()))[0]
     name, gender = names.pick(people, ws.store.npc_names(), rng)
-    label = re.sub(r"^(the|a|an)\s+", "", n.name.strip().lower()) or role.replace("_", " ")
+    label = the_name(" ".join(n.name.split())).removeprefix("the ").lower() or role.replace("_", " ")
     npc = NPC(id=life._unique_id(ws.store, name), name=name, gender=gender, people=people, role=role, location=pid,
-              epithet=f"the {label}", description=(n.what or roles[role].description).strip(), activity="here, as you called for")
+              epithet=f"the {label}", description=(n.what or ws.world.roles[role].description).strip(), activity="here, as you called for")
     if ws.catalog:
         assign_traits(npc, ws.catalog, npc_rng(ws.store.meta.seed, npc.id))
     life.inner_life(npc, ws.store, ws.world)

@@ -3,6 +3,24 @@
 # weight of the moment and how much the talk called for, and checked replies against it.) config.PROSE_MAX_TOKENS only stops a
 # runaway generation.
 
+# (c125) The same playable observations can be compared with the current telling.
+observation_answers:
+  mode: "off"
+  wording:
+    unknown: 'Your observation leaves “{source}” unresolved.'
+    unseen: ["The animals themselves are out of sight.", "You cannot see the animals themselves."]
+    no_trail: ["You have no ground trail here that you can follow to them."]
+    sight_trail: ["You can follow them by sight."]
+    concealed: ["You remain out of their sight."]
+    lured: ["The call brings the quarry to you. You stay where you are."]
+    withdrew: ["You back away."]
+    previous_close: ["You saw the same quarry close by here earlier."]
+    previous_distant: ["You saw the same quarry at a distance here earlier."]
+    one_awake: ["It is awake.", "You can see that it is awake."]
+    many_awake: ["They are awake.", "You can see that they are awake."]
+    one_asleep: ["It is asleep.", "You can see that it is asleep."]
+    many_asleep: ["They are asleep.", "You can see that they are asleep."]
+
 # When a line of speech gets the narrator's frame at all (scenes/world.py frame_reasons, party_actions.py hire_frame_reasons). Every
 # other line is the words and the speaker's own gesture. The frame is told its reason and writes to it.
 frame_when:
@@ -145,4 +163,15 @@ no_words: ["{speaker} says nothing.", "{speaker} doesn't reply.", "No reply from
 # (f485) The conversation under way, as the save keeps it (kv talk, scenes/world.py talk_record): the most lines its record holds.
 conversation:
   lines: 60
+
+# (c125) A player can speak to themselves or call out without choosing a conversational partner.
+observation_speech:
+  self:
+    ordinary: 'You say to yourself, “{words}”'
+    quiet: 'You whisper to yourself, “{words}”'
+    loud: 'You shout to yourself, “{words}”'
+  public:
+    ordinary: 'You say aloud, “{words}”'
+    quiet: 'You say quietly, “{words}”'
+    loud: 'You call out, “{words}”'
 

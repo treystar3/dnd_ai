@@ -1,0 +1,8 @@
+{
+  "wordings": [
+    {"id": "c1_shoulder", "text": "I wedge my shoulder beneath the timber and heave until the traveler can crawl clear."},
+    {"id": "c1_push", "text": "I push against the underside of the fallen beam until the traveler can slide free."},
+    {"id": "plain_lift", "text": "I lift the beam."},
+    {"id": "board_and_wheel", "text": "I slide a loose board from the broken wagon under the timber and use the wheel rim as a fulcrum."}
+  ]
+}

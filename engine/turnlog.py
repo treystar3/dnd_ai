@@ -32,13 +32,17 @@ from pathlib import Path
 
 import config
 from core import paths
-from engine import actor
+from engine import actor, crashlog
 
 COUNTS: dict[str, int] = {}          # handled_by -> lines this session
 _writes = 0
 _lock = threading.Lock()
 SHOWN_KINDS = {"narrate": "narration", "say": "speech", "npc_says": "speech", "dialogue": "speech", "note": "note", "wait": "wait",
-               "ledger": "ledger", "combat_numbers": "numbers"}
+               "ledger": "ledger", "combat_numbers": "numbers", "inventory_observation": "inventory"}
+FIRST_RESULT, FIRST_RESULT_BY = "first_result", "first_result_by"   # (f821) a harness row's fields: seconds to the first result, what it was
+PANE_DRAWN, PANE_HANDED = "pane_drawn", "pane_handed"                # (f821) the fight pane's state as the channel answered: drawn, or only handed
+RESULTS = ("note", "ledger", "combat_numbers", "combat_panel", "legendary_reveal", "combat_state")   # (f821) what can show a result
+PROSE = ("narration", "speech")                                      # (f821) the shown kinds that are first_word's, not a result's
 
 
 def enabled() -> bool:
@@ -68,6 +72,15 @@ def record(turn: int, text: str, handled_by: str, **fields) -> None:
     _write(entry)
 
 
+def repair_noted(note: dict) -> None:
+    """(f844) A note a step makes of the line's reading while it runs, put with the repairs of the line's interpreted row (written
+    before its steps run), so a later count finds it there."""
+    playing = actor.registers().open_turn
+    rows = [r for r in (playing or {}).get("rows", []) if isinstance(r.get("repairs"), list)]
+    if rows:
+        rows[-1]["repairs"] = [*rows[-1]["repairs"], note]
+
+
 def _write(entry: dict) -> None:
     global _writes
     try:
@@ -87,12 +100,15 @@ def begin(taps: bool = False) -> None:
     """(f385) A turn starts: rows wait for its end, and (taps) what the console prints is kept for them."""
     if taps:
         tap()
-    actor.registers().open_turn = {"started": datetime.now(timezone.utc).isoformat(timespec="seconds"), "t0": time.perf_counter(), "rows": [],
-                                   "shown": [], "rewrites": []}
+    mine = actor.registers()
+    mine.first_result = None                                   # (f821) each input stamps its own
+    mine.open_turn = {"started": datetime.now(timezone.utc).isoformat(timespec="seconds"), "t0": time.perf_counter(), "rows": [],
+                      "shown": [], "rewrites": []}
 
 
 def end(rolled_back: bool = False, command: dict | None = None, failure: str = "", crash: str = "", stood: str = "", stand_in: bool = False,
-        world_failed: list | None = None, budget: dict | None = None, ops: list | None = None, recovered: int = 0) -> None:
+        world_failed: list | None = None, budget: dict | None = None, ops: list | None = None, recovered: int = 0, let_go: str = "", kept: str = "",
+        deeds: list | None = None) -> None:
     """(f385) The turn is over: its rows are written, the last carrying what was shown, when it began and how long it took. `command`
     is a # command's row (its text, and whether it changed anything), written only when it did something or told the player
     something in the story's column. (f437) `failure`: why a turn rolled back, when a model call it needed failed; the row says the model
@@ -120,9 +136,12 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         if not t["shown"]:
             return
         rows = [{**_head(), "handled_by": "unrecorded", "text": ""}]
-    rows[-1].update(started=t["started"], turn_seconds=round(time.perf_counter() - t["t0"], 2), shown=t["shown"])
+    rows[-1].update(started=t["started"], turn_seconds=round(time.perf_counter() - t["t0"], 2), shown=t["shown"],
+                    **({"deeds": deeds} if deeds else {}))
     if t["rewrites"]:
         rows[-1]["rewrites"] = t["rewrites"]
+    if t.get("observations"):
+        rows[-1]["observations"] = t["observations"]
     if stood:
         rows[-1]["stood"] = stood                              # (f463) all, part or none of what the line asked was done (f644: by its operations)
     if stand_in:
@@ -147,6 +166,10 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         if crash:
             rows[-1]["crashed"] = crash[:200]                  # (f449) the game's own fault, not the model's
     for r in rows:
+        if let_go:
+            r["let_go"] = let_go                               # (f833) the question the line left unanswered, on whatever row took it
+        if kept:
+            r["kept"] = kept                                   # (f846) the question the line met and left standing (a command ran beside it)
         _write(r)
 
 
@@ -158,6 +181,54 @@ def shown(kind: str, text: str) -> None:
     mine.shown += 1
     if mine.open_turn is not None:
         mine.open_turn["shown"].append({"kind": kind, "text": text.strip()})
+        if kind in PROSE:
+            mine.open_turn["prose"] = True                     # (f821) prose was shown: no result stamps after it
+
+
+def result_shown(name: str, a: tuple = (), own: bool = True) -> None:
+    """(f821) A committed operation hands this call to the page (scenes/world.py release). The first result of one of the player's
+    operations, before any prose of the input, stamps the input once, as it is handed: a result line, a refusal's note, a question, the
+    fight pane's state. A world operation's call, a pause line, the pane's close, or anything after prose stamps nothing. Prose is any
+    call of a story output, empty or not, as a harness counts its first word. A fault here is carried: it never undoes the operation."""
+    with crashlog.carried("turnlog.first_result"):             # (f821) an instrument never abandons a commit that stood
+        mine = actor.registers()
+        t = mine.open_turn
+        if not own or t is None or mine.first_result is not None or name not in RESULTS:
+            return
+        if name == "combat_state" and not (a and a[0] is not None):
+            return
+        if t.get("prose"):
+            return
+        mine.first_result = {"at": time.time(), "by": name, **({"drawn": None} if name == "combat_state" else {})}
+
+
+def _prose_called() -> None:
+    """(f821) A story output was called (narration or speech), whatever its words: what a harness counts as the first word."""
+    with crashlog.carried("turnlog.first_result"):
+        t = actor.registers().open_turn
+        if t is not None:
+            t["prose"] = True
+
+
+def _pane_answered(drawn: bool) -> None:
+    """(f821) The channel's answer to the pane just handed: whether it drew it (a window) or not (a terminal, a harness)."""
+    with crashlog.carried("turnlog.first_result"):
+        got = actor.registers().first_result
+        if got and got.get("by") == "combat_state" and got.get("drawn") is None:
+            got["drawn"] = bool(drawn)
+
+
+def result_fields(since: float, mine=None) -> dict:
+    """(f821) The first result's fields for a harness's turn row: seconds from `since` (the harness's own zero, the one first_word is
+    measured from) and what it was, the pane named drawn or only handed by the channel's answer; None for both when the input showed no
+    result before its prose, or when the stamp is older than `since` (an input before this one's, which an input that never reached
+    play() left standing). `mine`: an actor (engine/actor.py ActorContext) whose registers are read, the bound one's when none is given;
+    today every actor shares the process's one set, so it is the acting actor's own once actors have their own."""
+    got = (mine.registers if mine is not None else actor.registers()).first_result
+    if not got or got["at"] < since:
+        return {FIRST_RESULT: None, FIRST_RESULT_BY: None}
+    by = got["by"] if got["by"] != "combat_state" else (PANE_DRAWN if got.get("drawn") else PANE_HANDED)
+    return {FIRST_RESULT: round(got["at"] - since, 2), FIRST_RESULT_BY: by}
 
 
 def shown_count() -> int:
@@ -165,11 +236,11 @@ def shown_count() -> int:
     return actor.registers().shown
 
 
-def rewrite(task: str, why: list[str], kept: str) -> None:
-    """(f385) A passage was written twice: why, and which one the player read ('draft' or 'rewrite')."""
+def rewrite(task: str, why: list[str], kept: str, cause: str = "") -> None:
+    """Record why a rewrite was tried and whether the draft, rewrite or engine result was shown."""
     playing = actor.registers().open_turn
     if playing is not None:
-        playing["rewrites"].append({"task": task, "why": why, "shown": kept})
+        playing["rewrites"].append({"task": task, "why": why, "shown": kept, **({"cause": cause} if cause else {})})   # (f807) 'failed': the call failed
 
 
 def tap() -> None:
@@ -182,10 +253,25 @@ def tap() -> None:
         if getattr(fn, "_turnlog", False):
             continue
         def wrapped(*a, _fn=fn, _name=name, _kind=kind, **k):
+            if _name == "inventory_observation":
+                visible = _fn(*a, **k)                         # (c190) A disconnected display still owes this private receipt.
+                if visible:
+                    shown(_kind, visible)
+                return visible
+            if _kind in PROSE:
+                _prose_called()                                # (f821) empty words too, as the harness's first word counts them
             shown(_kind, _shown_text(_name, a, k))
             return _fn(*a, **k)
         wrapped._turnlog = True
         ch.set(name, wrapped)
+    fn = ch.get("combat_state")
+    if not getattr(fn, "_turnlog", False):
+        def pane(*a, _fn=fn, **k):
+            drawn = _fn(*a, **k)
+            _pane_answered(drawn)                              # (f821) the row tells a pane drawn from one only handed
+            return drawn
+        pane._turnlog = True
+        ch.set("combat_state", pane)
 
 
 def _shown_text(name: str, a: tuple, k: dict) -> str:
@@ -201,6 +287,8 @@ def _shown_text(name: str, a: tuple, k: dict) -> str:
         return "\n".join(x for x in (before, f'{speaker}: "{speech}"', after) if x and x.strip())
     if name == "combat_numbers":
         return "\n".join(str(l) for l in (a[0] if a else k.get("lines", [])))
+    if name == "inventory_observation":
+        return a[1] if len(a) > 1 else k["terminal"]
     return str(a[0] if a else next(iter(k.values()), ""))
 
 

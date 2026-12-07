@@ -67,8 +67,12 @@ check("a ruling that could not be made keeps the act waiting, grants nothing and
       and "barred" not in features.now_of(door, ws.minutes) and len(store.load_world_state().get("deeds", [])) == n_deeds)
 check("...the narrator is told only the attempt beginning, and its time passes", told and "NOT DECIDED YET" in told[-1]
       and "never how it turns out" in told[-1] and ws.minutes == minutes + act.A["pending"]["minutes"], told[-1:])
-g2 = simlib.campaign("act_waits_596", fresh=False)
-check("it waits in the save: still there when the save is opened again", [w["text"] for w in act.waiting(g2.scene, g2.scene.acting)]
+narrate = ws.narrate
+ws = g.reopen(opening=False)
+store = g.store
+ws.restore("trading_square")
+ws.narrate = narrate
+check("it waits in the save: still there when the save is opened again", [w["text"] for w in act.waiting(ws, ws.acting)]
       == ["I bar the cellar door with the bench."])
 
 # ---- the next input: ruled first, then the line

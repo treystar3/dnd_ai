@@ -6,14 +6,14 @@ from pathlib import Path
 import yaml
 from core import yamlio
 
-from engine import clock, items, pools
+from engine import clock, items, pools, presence
 from ui import console
 
 ROOT = Path(__file__).resolve().parent.parent
 TRAVEL = yamlio.safe_load((ROOT / "data" / "rules" / "travel.yaml").read_text(encoding="utf-8"))
 
 ARMED_ROLES = {"guard", "watch_captain", "royal_guard", "hunter", "guild_contractor", "elven_warden", "scout",
-               "trapper", "guild_instructor"}
+               "trapper", "guild_instructor", "visiting_adventurer"}
 WILD_FOLK = {"farmer", "shepherd", "hunter", "herbalist", "trapper", "fisher", "lumberjack", "orchard_keeper"}
 GIFTED_ROLES = {"noble", "courtier", "enchanter", "loremaster", "water_priest"}
 HISTORY_WORDS = ("history", "legend", "old", "ancient", "story", "song", "ballad", "ruin", "war", "king", "founded",
@@ -32,8 +32,8 @@ class PassiveHooks:
         return self.has(mid) is not None
 
     def companion_here(self) -> bool:
-        c = self.player.character
-        return any(m.active for m in c.companions) or bool(c.bound_summon and not c.bound_broken)   # a companion, or the Bound summon
+        actor = self.player_of(self.acting)
+        return bool(presence.companions_here(actor) or (actor.character.bound_summon and not actor.character.bound_broken))
 
     # ---------- checks ----------
 
@@ -45,7 +45,9 @@ class PassiveHooks:
             if when and self.owns(mid):
                 out.append((label or mid.replace("_", " "), sign * self.mech(mid)))
         from engine import world_perks
-        who, lent = world_perks.best_hands(self.player.character, check, self.player.party)
+        actor = self.player_of(self.acting)
+        who, lent = world_perks.best_hands(actor.character, check, presence.hires(self, self.acting, assisting=True),
+                                           companions=presence.companions_here(actor))
         if lent > 0:
             out.append((f"borrowed hands ({who})", lent))
         shadow = self.fld.get("shadow")
@@ -68,10 +70,9 @@ class PassiveHooks:
             add("soldiers_bearing", when=bool(npc and npc.role in ARMED_ROLES))
             add("unsettling_presence", when=night)
         elif check == "stealth":
-            from engine import world_perks
-            worn = [items.weight(i) for i in self.player.character.equipment.values()
-                    if not items.base_of(i).is_weapon and not world_perks.fitted(self.player.character, i)]
-            heavy = min((items.RULES["weight_classes"].get(w, {}).get("stealth", 0) for w in worn if w), default=0)
+            from engine import equipment
+            _, weight = equipment.armor_weights(self.player_of(self.acting).character)
+            heavy = items.RULES["weight_classes"][weight]["stealth"]
             if heavy:
                 out.append(("armor", heavy))
             add("night_prowler", when=night)
@@ -127,17 +128,21 @@ class PassiveHooks:
 
     def town_rep(self, place_id: str | None = None) -> int:
         from engine import pulse
-        return self.player.reputation.get(pulse.town_of(self.world, place_id or self.player.location), 0)
+        state = self.player_of(self.acting)
+        return state.reputation.get(self.standing_account(pulse.town_of(self.world, place_id or state.location)), 0)
 
-    def reputation_add(self, town: str, amount: int, spread: bool = True) -> None:
+    def reputation_add(self, town: str, amount: int, spread: bool = True, subject: str | None = None) -> None:
         if not town or self.world.places[town].danger:
             return
         if amount < 0 and self.owns("nobody"):
             return                                       # Nobody: infamy never sticks to a face no one can place
-        self.player.reputation[town] = max(-100, min(100, self.player.reputation.get(town, 0) + amount))
+        from engine import standing
+        state = self.player_of(self.acting)
+        key = standing.book_town(town, subject) if subject else self.standing_account(town)
+        state.reputation[key] = max(-100, min(100, state.reputation.get(key, 0) + amount))
         if spread and amount and self.owns("famous") and not self.owns("nobody"):
             for other in self.neighbor_towns(town):     # Famous: every town a road connects hears it at once, in full
-                self.reputation_add(other, amount, spread=False)
+                self.reputation_add(other, amount, spread=False, subject=subject)
 
     def sees_far(self) -> bool:
         """Hostiles are always spotted at a distance: Danger Sense, or a spirit walking ahead (Spirit Guide)."""
@@ -405,9 +410,8 @@ class PassiveHooks:
         if not any(inv.GOODS[g].kind == "food" for g in made):
             return
         R = world_perks.P["campfire_cook"]
-        c = self.player.character
-        needs.eat(c, R["feeds"])
-        fed = [m for m in self.player.party if m.get("active", True) and not m.get("fallen")]
+        needs.eat(self.player_of(self.acting).character, R["feeds"])
+        fed = presence.hires(self, self.acting)
         for m in fed:
             m["bond"] = m.get("bond", 0) + R["trust"]
             party_rules.set_mood(m, "warmed by a hot meal", self.minutes)
@@ -417,11 +421,9 @@ class PassiveHooks:
     def pious_hospitality(self) -> None:
         """Pious Path: the temple feeds you and yours, and asks nothing."""
         from engine import needs, party as party_rules, world_perks
-        c = self.player.character
-        needs.eat(c, world_perks.P["pious_path"]["feeds"])
-        for m in self.player.party:
-            if m.get("active", True) and not m.get("fallen"):
-                party_rules.set_mood(m, "fed and rested under a temple roof", self.minutes)
+        needs.eat(self.player_of(self.acting).character, world_perks.P["pious_path"]["feeds"])
+        for m in presence.hires(self, self.acting):
+            party_rules.set_mood(m, "fed and rested under a temple roof", self.minutes)
         console.note("The temple gives bread and a bed to you and yours, and asks nothing (Pious Path).")
 
     def study_overnight(self) -> None:

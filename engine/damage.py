@@ -63,6 +63,10 @@ class Blow:
     up: bool = False                    # (f768) standing just before the health stage wrote
     whole: bool = False                 # (f772) the figure has been rounded to what is dealt (the blow's `rounded`)
     harm: str = "blow"                  # (f772) what a floor's line calls this harm: a key of combat.yaml harms
+    out: dict | None = None             # (f809) a recorded blow's own: what its health stage took, for the blow's fact at its site
+    hp0: float = 0.0                    # (f809) health and mana as the path began, for what a floor or a health stage changed
+    mana0: float = 0.0
+    stage: str = ""                     # (f809) the stage running, so a floor that holds is named in its fact
 
     @property
     def landing(self) -> float:
@@ -188,8 +192,9 @@ def unbroken(b: Blow) -> bool:
 
 
 def guardian(b: Blow) -> bool:
-    if b.dfn.side == "ally":
-        guard = C.mechanics(b.combat.player, b.combat).get("guardian", 0)
+    keeper = C.keeper_of(b.combat, b.dfn)
+    if keeper is not None:
+        guard = C.mechanics(keeper, b.combat).get("guardian", 0)
         was = b.amount
         b.amount *= 1 - min(90, guard) / 100
         b.step(was, "guardian")
@@ -199,7 +204,7 @@ def guardian(b: Blow) -> bool:
 def companion_durability(b: Blow) -> bool:
     if b.dfn.side == "ally" and C.fights_for_you(b.dfn):
         was = b.amount
-        b.amount /= 1 + max(0, C.companion_boost(b.combat, "companion_durability")) / 100
+        b.amount /= 1 + max(0, C.companion_boost(b.combat, b.dfn, "companion_durability")) / 100
         b.step(was, "Companion durability", False)
     return True
 
@@ -286,11 +291,78 @@ def harm(b: Blow) -> str:
     return C.RULES["harms"][b.harm]
 
 
-def _held(b: Blow) -> bool:
+def _held(b: Blow, line: str = "", at=None) -> bool:
     """(f772) A floor has held this fighter: noted on the harm in progress, so the rest of that harm takes nothing from it. Ends the
-    path."""
+    path. (f809) What the floor did to the health and the mana is its fact. (f817) With the floor's words, at the place they always went."""
     C.hold_in_harm(b.combat, b.dfn)
+    if b.combat is not None:
+        from engine import facts
+        facts.write(b.combat, "held", b.source if b.source is not None else b.cause, b.dfn, "held", what=b.stage, why=b.harm,
+                    figures=_changed(b, b.hp0), line=line, at=at)
     return False
+
+
+def held_fact(combat: C.Combat | None, since: int, f: C.Fighter):
+    """(f842) The fact of the floor that held this fighter among the facts written after fact `since`, or None."""
+    if combat is None:
+        return None
+    from engine import facts
+    return facts.last(combat, since, "held", f)
+
+
+def shown(combat: C.Combat | None, since: int, f: C.Fighter, dealt: float) -> int:
+    """(f842) The figure a harm on this fighter shows (its line, its working, its marker, any sum of them): the health it took when a
+    floor held it (the floor's fact, so 0 when the fighter was already at the floor or was raised), else what was dealt. What the
+    harm sets off still reads what was dealt: only what is shown changes."""
+    got = held_fact(combat, since, f)
+    return round(dealt) if got is None else max(0, round(-float(got.figures.get("hp", 0) or 0)))
+
+
+def held_line(combat: C.Combat, held, att: C.Fighter, dfn: C.Fighter, line: str, took: int, noun: str) -> str:
+    """(f842) A held blow's line in the recap. The mentor's floor says who turned it, in pane.yaml's words: the blow's own line and
+    floor_rest when some of it landed, or floor_aside in its place when none did and the blow is its weapon's own; a blow of its own
+    phrase that landed none keeps its line alone. Every other floor's blow keeps its line, and the floor its own words."""
+    if held is None or held.what != "mentor_floor" or (took == 0 and not noun):
+        return line
+    from engine import ground_words
+    her = mentor_name(combat, dfn)
+    if took == 0:
+        return ground_words.say("floor_aside", mentor=her, attacker=C.plain_name(att.name), bite=noun)
+    return f"{line}. " + ground_words.say("floor_rest", mentor=her)
+
+
+def mentor_name(combat: C.Combat, f: C.Fighter) -> str:
+    """(f842) The mentor as the character behind this fighter knows her (Combat.known_as, rewritten by services/fight.py know);
+    with no entry, what anyone can see of her: never a name the player was not given."""
+    known = ((combat.known_as or {}).get(f.id) or {}).get(C.mentor_id(combat))
+    if known:
+        return known
+    from engine import mentor
+    return mentor.M["unnamed"]
+
+
+def _changed(b: Blow, before: float) -> dict:
+    """(f809) The health a stage took (or a floor gave) and the mana the path moved, as a fact's figures."""
+    out = {"hp": b.dfn.hp - before}
+    if abs(b.dfn.mana - b.mana0) >= 0.005:
+        out["mana"] = b.dfn.mana - b.mana0
+    return out
+
+
+def _taken(b: Blow, before: float, line: str = "") -> None:
+    """(f809) A health stage's harm as its fact: a tick, a torn wound, a rebound, side harm. A recorded blow's own is handed back to
+    its site, which writes the blow's fact; nothing changed, no fact."""
+    figures = _changed(b, before)
+    if b.out is not None:
+        for k, v in figures.items():
+            b.out[k] = b.out.get(k, 0.0) + v
+        return
+    if b.combat is None:
+        return
+    from engine import facts
+    if any(abs(v) >= 0.005 for v in figures.values()) or line:
+        facts.write(b.combat, "harm", b.source if b.source is not None else b.cause, b.dfn, "dealt", what=b.harm, why=b.path,
+                    figures=figures, line=line)
 
 
 def duel_holds(combat: C.Combat | None, d: C.Fighter) -> bool:
@@ -299,12 +371,13 @@ def duel_holds(combat: C.Combat | None, d: C.Fighter) -> bool:
     return combat is not None and combat.duel and C.duellist(combat, d)
 
 
-def duel_decided(combat: C.Combat, d: C.Fighter) -> None:
+def duel_decided(combat: C.Combat, d: C.Fighter) -> str:
     """(f771) Decides the trial for this duellist brought to the floor: a player fighter loses it, the foe loses it to the player; the
-    first decision stands."""
+    first decision stands. (f817) Returns its words, for the floor's fact."""
     if not combat.over:
-        combat.over = "defeat" if d.side == "player" else "victory"
-        combat.log.append(f"{d.name} is beaten")
+        combat.set_over("defeat" if d.side == "player" else "victory")
+        return f"{d.name} is beaten"
+    return ""
 
 
 def duel_floor(b: Blow) -> bool:
@@ -313,24 +386,24 @@ def duel_floor(b: Blow) -> bool:
     d, combat = b.dfn, b.combat
     if duel_holds(combat, d) and b.landing >= d.hp:
         d.hp = 1
+        line = ""
         if not combat.over:                                # (f773) the trial is decided once, and told once
-            duel_decided(combat, d)
+            line = duel_decided(combat, d)
             C.tell(combat, f"{harm(b)} that would have ended {C.who(d)} is pulled short, and the duel is decided" if b.harm == "blow" else
                    f"the trial is called before {C.who(d)} can fall, and the duel is decided" if b.harm == "unnamed" else
                    f"the trial is called before {harm(b)} can end {C.who(d)}, and the duel is decided")
-        return _held(b)
+        return _held(b, line)
     return True
 
 
 def lifeline(b: Blow) -> bool:
     d, combat = b.dfn, b.combat
-    if b.landing >= d.hp and C.fights_for_you(d) and not d.counters.get("lifeline") \
-            and any("lifeline" in C.mechanics(p, combat) for p in combat.player_fighters()):     # (f772) its master, by fighter
+    if b.landing >= d.hp and not d.counters.get("lifeline") and (keeper := C.keeper_of(combat, d)) is not None \
+            and "lifeline" in C.mechanics(keeper, combat):
         d.counters["lifeline"] = 1
         d.hp = 1
-        combat.log.append(f"{d.name} should have fallen - the bond holds it to life (Lifeline)")
         C.tell(combat, f"{harm(b)} should have ended {C.who(d)}, but the bond with its master will not let it fall (Lifeline)")
-        return _held(b)
+        return _held(b, f"{d.name} should have fallen - the bond holds it to life (Lifeline)")
     return True
 
 
@@ -339,17 +412,18 @@ def tether(b: Blow) -> bool:
     if b.landing >= d.hp and d.tether:
         d.hp = max(1, round(d.max_hp * d.tether / 100))
         d.tether = 0
-        combat.log.append(f"{d.name} should have fallen - the Soul Tether holds it to life")
         C.tell(combat, f"{harm(b)} should have ended {C.who(d)}, but a thread of the master's will draws it back from the brink (Soul Tether)")
-        return _held(b)
+        return _held(b, f"{d.name} should have fallen - the Soul Tether holds it to life")
     return True
 
 
 def boss_last_stand(b: Blow) -> bool:
     if b.dfn.boss and b.landing >= b.dfn.hp:
         from engine import bosses
+        from engine import facts
+        at = facts.mark(b.combat)                         # (f817) its words before the boss's own, as they always went
         if bosses.last_stand(b.combat, b.dfn):
-            return _held(b)
+            return _held(b, f"{b.dfn.name} makes a last stand", at)
     return True
 
 
@@ -358,10 +432,10 @@ def breath(b: Blow) -> bool:
     if b.landing >= d.hp and d.breath:
         d.breath = False
         d.hp, d.mana = d.max_hp, d.max_mana
-        combat.log.append(f"{d.name} should have fallen - Orenna's Last Breath restores them in full")
+        line = f"{d.name} should have fallen - Orenna's Last Breath restores them in full"
         C.tell(combat, f"{harm(b)} should have killed {C.who(d)}, but a thin, tired warmth catches {C.vb(d, 'you', 'them')}, and "
                        f"{C.vb(d, 'you rise', 'they rise')} whole (Orenna's Last Breath, now spent)")
-        return _held(b)
+        return _held(b, line)
     return True
 
 
@@ -389,9 +463,8 @@ def deathward(b: Blow) -> bool:
     if b.landing >= d.hp and "deathward" in b.L and not d.deathward_used:
         d.deathward_used = True
         d.hp = 1 + round(d.max_hp * b.L["deathward"] / 100)
-        combat.log.append(f"{d.name} should have fallen - Deathward holds them to life")
         C.tell(combat, f"{harm(b)} should have killed {C.who(d)}, but a power older than death refuses to let go (Deathward)")
-        return _held(b)
+        return _held(b, f"{d.name} should have fallen - Deathward holds them to life")
     return True
 
 
@@ -406,10 +479,32 @@ def yields_floor(b: Blow) -> bool:
 
 # ---------- the landing, and what it sets off
 
+def hunters_mercy(b: Blow) -> bool:
+    hunter, target = b.cause, b.dfn
+    if (hunter is None or not hunter.mercy_ref or hunter.mercy_ref != target.quarry_ref
+            or b.landing < target.hp or hunter.spell_kind == "spell"
+            or target.category in C.RULES["hunters_mercy"]["nonliving"]):
+        return True
+    strike = C.harm_now(b.combat)
+    if not strike or not strike.weapon or strike.att is not hunter or strike.dfn is not target:
+        return True
+    if not (b.path == "tear" or b.path == "blow" and b.out is not None):
+        return True
+    from engine import battlefield
+    target.hp = 1
+    target.unconscious_round = b.combat.round
+    battlefield.release(b.combat, target)
+    line = f"{target.name} falls unconscious, still breathing."
+    C.tell(b.combat, line)
+    return _held(b, line)
+
+
 def health(b: Blow) -> bool:
     d = b.dfn
     b.up = d.alive
+    before = d.hp
     d.hp = max(0, d.hp - b.dealt)
+    _taken(b, before)
     from engine import battlefield as bf
     if b.dealt > 0 and b.source is not None and bf.hostile(b.source, d) and b.source is not d:
         d.last_hurt_by = b.source.id
@@ -459,8 +554,7 @@ def second_wind(b: Blow) -> bool:
     if "second_wind" in b.L and not d.second_wind_used and 0 < d.hp < d.max_hp / 4:
         d.second_wind_used = True
         heal = round(d.max_hp * b.L["second_wind"] / 100)
-        C.restore(combat, d, heal)
-        combat.log.append(f"{d.name} finds a second wind: +{heal}")
+        C.restore(combat, d, heal, line=f"{d.name} finds a second wind: +{heal}")
         C.tell(combat, f"with the end close, {C.who(d)} {C.vb(d, 'find', 'finds')} a second wind and {C.vb(d, 'rise', 'rises')} again")
     return True
 
@@ -472,9 +566,13 @@ def rebound(b: Blow) -> bool:
     for effect, applies in (("retribution", True), ("spellmirror", b.damage_type == "magical")):
         if source and effect in b.L and applies and C.reaches(combat, source):
             back = max(1, round(b.dealt * b.L[effect] / 100))
-            combat.log.append(f"{effect.capitalize()} returns {back} damage to {source.name}")
+            from engine import facts
+            n0, at = combat.fact_seq, len(combat.log)                  # (f809) its line leads, on the rebound's own fact
             C.tell(combat, f"the force rebounds into {C.who(source)} ({effect.capitalize()})")
             resolve("rebound", combat, source, back, b.dfn, None, cause=b.dfn)     # (f768) a death by it is the wearer's kill
+            facts.say(combat, facts.last(combat, n0, "harm", source) or facts.last(combat, n0, "held", source)
+                      or facts.write(combat, "harm", b.dfn, source, "dealt", what="rebound", why="rebound"),    # (f817) nothing dealt: no figures
+                      f"{effect.capitalize()} returns {shown(combat, n0, source, back)} damage to {source.name}", at)    # (f842) what it took
     return True
 
 
@@ -484,7 +582,9 @@ def tick_health(b: Blow) -> bool:
     """A poison's or a burn's tick (engine/combat.py start_turn): the amount the perks and the element's expressions set, straight
     through armour and shields."""
     b.up = b.dfn.alive
+    before = b.dfn.hp
     b.dfn.hp = max(0, b.dfn.hp - b.amount)
+    _taken(b, before)
     return True
 
 
@@ -499,8 +599,10 @@ def rebound_health(b: Blow) -> bool:
     """(f772) The force turned back (the rebound stage): straight to the striker's health, through armour and shields."""
     d = b.dfn
     b.up = d.alive
+    before = d.hp
     d.hp = max(0, d.hp - b.amount)
     b.dealt = round(b.amount)
+    _taken(b, before)
     return True
 
 
@@ -520,8 +622,8 @@ def tear_health(b: Blow) -> bool:
     before, b.up = d.hp, d.alive
     d.hp = max(0, d.hp - b.amount)
     b.dealt = round(before - d.hp)
+    _taken(b, before, f"{d.name}'s wound tears: {b.dealt}" if b.dealt else "")
     if b.dealt:
-        b.combat.log.append(f"{d.name}'s wound tears: {b.dealt}")
         C.tell(b.combat, f"the blow tears {C.whose(d)} wound open again - {b.dealt} more blood lost" + (f" {b.by}" if b.by else ""))
     return True
 
@@ -552,7 +654,9 @@ def fall_step(combat: C.Combat, f: C.Fighter, cause: C.Fighter | None, rng: rand
         f.counters.pop("fell_to", None)
     else:
         f.counters["fell_to"] = how                       # read by the hire's lines (services/fight.py): no blow on them
-    combat.log.append(f"{f.name} {'succumbs' if how == 'tick' else 'falls'}")
+    from engine import facts
+    facts.write(combat, "fall", cause, f, "fell", what=dot, why=how,                    # (f809) the fall's fact, at the fall step
+                line=f"{f.name} {'succumbs' if how == 'tick' else 'falls'}")
     C.tell(combat, fall_line(f, named, how, dot))         # told before what the fall sets off: a burst, a rout
     if f.summon_form:
         from engine import summons
@@ -598,7 +702,7 @@ STAGES: dict[str, Callable[[Blow], bool]] = {
     "barrier": barrier, "stoneform": stoneform, "mana_veil": mana_veil, "mana_shield": mana_shield, "nothing_through": nothing_through,
     "ward_conversion": ward_conversion, "rounded": rounded, "duel_floor": duel_floor, "lifeline": lifeline, "tether": tether,
     "boss_last_stand": boss_last_stand, "breath": breath, "mentor_floor": mentor_floor, "deathless": deathless, "deathward": deathward,
-    "yields_floor": yields_floor, "health": health, "fall": fall, "after_damage": after_damage,
+    "yields_floor": yields_floor, "hunters_mercy": hunters_mercy, "health": health, "fall": fall, "after_damage": after_damage,
     "healing_after_damage": healing_after_damage, "yields_break": yields_break,
     "boss_after_damage": boss_after_damage, "second_wind": second_wind, "rebound": rebound,
     "tick_health": tick_health, "tick_on_tick": tick_on_tick, "tear_health": tear_health, "rebound_health": rebound_health,
@@ -622,7 +726,7 @@ def _harm_key(combat, path: str, dfn, source, dot: str, harm: str | None) -> str
 
 def resolve(path: str, combat: C.Combat, dfn: C.Fighter, amount: float, source: C.Fighter | None, rng: random.Random,
             damage_type: str = "physical", rec: dict | None = None, dot: str = "", deep: float = 1.0, by: str = "",
-            cause=C.AS_SOURCE, harm: str | None = None) -> int:
+            cause=C.AS_SOURCE, harm: str | None = None, out: dict | None = None) -> int:
     """Run one damage path (data/rules/stages.yaml damage) on this fighter, stage by stage, in the order declared. Returns what was
     dealt. `rec` is the blow's record (every stage that changed the figure writes its name into it); `dot` the affliction of a tick;
     `deep` and `by` a torn wound's depth and the perk that deepened it. (f768) `cause`: whose kill a death on this path is, when not
@@ -633,11 +737,13 @@ def resolve(path: str, combat: C.Combat, dfn: C.Fighter, amount: float, source: 
     if not C.reaches(combat, dfn):
         return 0                                           # (f773) the dead too: no floor raises one who has left
     b = Blow(combat, dfn, amount, source, rng, damage_type, rec, dot=dot, deep=deep, by=by, path=path,
-             cause=source if cause is C.AS_SOURCE else cause, harm=_harm_key(combat, path, dfn, source, dot, harm))
+             cause=source if cause is C.AS_SOURCE else cause, harm=_harm_key(combat, path, dfn, source, dot, harm), out=out,
+             hp0=dfn.hp, mana0=dfn.mana)
     b.L = C.mechanics(dfn, combat, source)
     for stage in PATHS[path]:
         if combat is None and stage in FLOORS:
             continue
+        b.stage = stage
         if STAGES[stage](b) is False:
             break
     return b.dealt

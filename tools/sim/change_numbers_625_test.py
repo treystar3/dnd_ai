@@ -100,10 +100,11 @@ stub.act_ruling = {"sense": "cost", "why": "x", "works": "It is done.", "stakes"
 asked = []
 real_ask = act.ask
 act.ask = lambda *a, **k: asked.append(1) or real_ask(*a, **k)
-with ws.operation("action:other", "I set about the place.") as op:
-    ws.on_other(types.SimpleNamespace(kind="other", summary="set about the place"), "I set about the place.")
+with ws.operation("action:other", "I break the stack of crates.") as op:
+    ws.on_other(types.SimpleNamespace(kind="other", summary="break the stack of crates"), "I break the stack of crates.")
 check("an act whose ruling numbers both its changes 1 stands at the first asking, and is not left waiting for a ruling",
-      op.state == "committed" and len(asked) == 1 and told and "WORKS" in told[-1] and not act.waiting(ws, ws.acting),
+      op.state == "committed" and len(asked) == 1 and told and "WHAT IS DIFFERENT NOW" in told[-1]
+      and store.load_entity(crate.ref).state == "broken" and not act.waiting(ws, ws.acting),
       (op.state, asked, told[-1][-200:] if told else "", act.waiting(ws, ws.acting)))
 
 if bad:

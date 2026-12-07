@@ -17,6 +17,8 @@ The rest of the game only talks to CampaignStore."""
 
 from __future__ import annotations
 
+import contextvars
+import hashlib
 import json
 import os
 import random
@@ -27,11 +29,13 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
-from storage.playerstable import FIRST, TablePlayers
+import config
+from storage import input_outcomes
+from storage.playerstable import FIRST, TablePlayers, text_of
 
-from core.models import Item, Character
+from core.models import Item, Character, PublicPersona
 from npc.models import NPC, Memory
 
 # (f741) The one name of the saves folder, read when it is used. MERAVIA_SAVES names a test's own (a player never sets it)
@@ -57,7 +61,9 @@ class CampaignMeta(BaseModel):
 
 
 class PlaceState(BaseModel):
+    workshop_offcut_born: bool = Field(default=False, exclude_if=lambda value: not value)
     id: str
+    chalk_doors: dict[str, dict] = Field(default_factory=dict, exclude_if=lambda value: not value)
     populated: bool = False
     roster: list[str] = []
     residents: list[str] = []
@@ -78,8 +84,12 @@ class PlaceState(BaseModel):
 
 
 class PlayerState(BaseModel):
+    _host_row: tuple[str, str] | None = PrivateAttr(default=None)
     character: Character
     location: str
+    quarry_ref: str = Field(default="", exclude_if=lambda value: not value)
+    mercy_ref: str = Field(default="", exclude_if=lambda value: not value)
+    public_persona: PublicPersona | None = Field(default=None, exclude_if=lambda value: value is None)
     room: str = ""            # place id of a rented room
     room_until: int = -1      # game minute the rental ends
     stash: list[Item] = []    # the item box, reachable from any place with storage
@@ -87,8 +97,10 @@ class PlayerState(BaseModel):
     guild_rank: str = ""           # "" until they join; then F, E, D, C, B, A or S
     guild_done: dict[str, int] = {}  # guild contracts completed, by letter
     quests: list[dict] = []        # contracts and personal requests taken on (see engine/quests.py)
+    hunt: dict | None = None       # (c104) one encountered group, as tracks or in sight, for this character
     delve: dict | None = None      # inside a dungeon: {"dungeon", "floor", "chamber", "rest"}
     spot: str = ""                 # (f394) the part of the place the player stands at (a feature's ref, engine/features.py), or "" anywhere
+    deed_arrival: tuple[str, str] | None = Field(default=None, exclude_if=lambda value: value is None)
     reputation: dict[str, int] = {}  # how each town regards the player, -100..100
     visited: list[str] = []        # places the player has been
     last_in: dict[str, int] = {}   # (f331) town id -> the game minute the player last left it, for "since you were last here"
@@ -244,6 +256,22 @@ class StaleOperation(RuntimeError):
     """(f462) An operation tried to commit over a record revision it had not seen: another writer committed meanwhile."""
 
 
+class StalePlayer(StaleOperation):
+    """A prepared operation no longer owns the actor row it read."""
+
+
+def _refresh_fields(live, old, new):
+    # (c198) Rebase only fields another writer changed; preserve this scene's pending work on other fields.
+    for name in type(old).model_fields:
+        previous, updated, current = getattr(old, name), getattr(new, name), getattr(live, name)
+        if previous == updated:
+            continue
+        if isinstance(previous, BaseModel) and type(previous) is type(updated) is type(current):
+            _refresh_fields(current, previous, updated)
+        else:
+            setattr(live, name, updated)
+
+
 class WriteOutsideOperation(RuntimeError):
     """(f462) With the write fence armed, a row was written outside any operation (CampaignStore.in_operation)."""
 
@@ -275,10 +303,16 @@ class _Guarded:
 class CampaignStore:
     def __init__(self, root: Path, meta: CampaignMeta, db: sqlite3.Connection):
         self.root = root
+        self.shop_scope = hashlib.sha256(os.fsencode(os.path.normcase(root.resolve()))).hexdigest()  # (c131) a copied slot issues its own buttons
         self.meta = meta
         self._db = _Guarded(db, self)
         self._lock = threading.RLock()
+        self._owner_lock = None
         self._depth = 0
+        self._player_versions = {}     # (c198) A speculative save must give its actor's version back with a rolled-back row.
+        self._shared_actor_rows = None
+        self.contract_pilot = False
+        self.contract_discovery = False
         self._armed = False            # (f462) the write fence
         self._in_operation = 0         # (f462) operations open (the executor's, f463)
         self._exempt = 0               # (f462) writes the fence lets through (mark_shown)
@@ -287,23 +321,43 @@ class CampaignStore:
         from storage.worldtables import TableWorld
         self._world = TableWorld(self)   # (f589) the world's state behind one seam (engine/worldstate.py reads through it)
         self._players = TablePlayers(self)   # (f638) where the characters' records are kept (storage/playerstable.py)
+        self._player_row = contextvars.ContextVar("campaign_player_row", default=FIRST)
+        self.input_outcomes = input_outcomes.InputOutcomes(self)
         self.fight_watch = {"count": 0, "last": []}   # (f760) the suite's notes of a fight out of step with its row (scenes/world.py watch_fight)
 
     # ---------- opening ----------
 
     @classmethod
-    def open_or_create(cls, name: str, saves_dir: Path | None = None) -> "CampaignStore":
+    def open_or_create(cls, name: str, saves_dir: Path | None = None, *, owner: bool = False) -> "CampaignStore":
         root = Path(saves_dir or SAVES_DIR) / name
         path = root / DB_NAME
         old = [] if path.exists() else [n for n in OLD_LAYOUT if (root / n).exists()]
         if old:                                           # (f744) before anything is made in it
             raise OldLayout(f"{root} holds a save in the file layout from before the database ({', '.join(old)}) and no {DB_NAME}. "
                             "This build does not read that layout, so the folder was left as it was.")
+        lock = None
+        if owner:
+            from llm.runtime import ALREADY_OPEN, GameLock
+            lock = GameLock(root)                              # (c138) Only a live campaign owner may reconcile unfinished inputs.
+            if not lock.acquire():
+                raise SaveRefused(ALREADY_OPEN)
+        try:
+            store = cls._open(name, root, owner)
+        except BaseException:
+            if lock is not None:
+                lock.release()
+            raise
+        store._owner_lock = lock
+        return store
+
+    @classmethod
+    def _open(cls, name: str, root: Path, owner: bool) -> "CampaignStore":
+        path = root / DB_NAME
         root.mkdir(parents=True, exist_ok=True)
         fresh = not path.exists()
         db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)      # autocommit; transaction() groups writes
         db.execute("PRAGMA journal_mode=WAL")
-        db.execute("PRAGMA synchronous=NORMAL")
+        db.execute("PRAGMA synchronous=FULL" if owner else "PRAGMA synchronous=NORMAL")
         store = cls(root, CampaignMeta(name=name, seed=0, created=""), db)
         from storage import migrations, playerstable, worldtables
         if fresh:                                         # a new database is created whole at the current schema and marked current;
@@ -311,6 +365,7 @@ class CampaignStore:
             db.executescript(SCHEMA_V2)
             db.executescript(SCHEMA_V3)
             db.executescript(worldtables.DDL + playerstable.DDL)   # (f640) the world's lists and the players, as v17 makes them
+            input_outcomes.install(store)
             migrations.typed_memory(store)                # (f478) memories typed, as v10 makes them on an older save
             store.set_version(migrations.CURRENT)
         elif store.version > migrations.CURRENT:
@@ -326,6 +381,26 @@ class CampaignStore:
             store.meta = CampaignMeta.model_validate(row)
         try:
             migrations.run(store)                         # an older database is brought forward here, and only here (a backup is taken first)
+            if db.execute("SELECT 1 FROM entities WHERE kind = 'feature' "
+                          "AND json_extract(json, '$.data.interview_contact') IS NOT NULL LIMIT 1").fetchone():
+                store._index_interview_sources()
+            import config
+            if fresh and config.ACTION_CONTRACT_PILOT:
+                from storage import contract_pages
+                with store.transaction():
+                    contract_pages.install(store)
+                    store._put("action_contract_version", "1")
+                    store._put("action_contract_discovery", json.dumps(config.ACTION_CONTRACT_DISCOVERY))
+            store.contract_pilot = store._kv("action_contract_version") == 1
+            if store.contract_pilot:
+                store.contract_discovery = store._kv("action_contract_discovery") is not False
+                from storage import action_programs
+                with store.transaction():
+                    action_programs.install(store)
+            if config.LODGING_AGREEMENTS:
+                db.execute("CREATE INDEX IF NOT EXISTS agreement_object ON entities "
+                           "(json_extract(json, '$.data.terms.objective.target_ref'), "
+                           "json_extract(json, '$.data.terms.objective.incarnation')) WHERE state IN ('offered','active')")
         except migrations.StepFailed as e:                # (f640) the player is told; a fault that is no step's stays a fault
             db.close()
             raise SaveNotMigrated(NOT_MIGRATED) from e
@@ -352,7 +427,12 @@ class CampaignStore:
 
     def close(self) -> None:
         with self._lock:
-            self._db.close()
+            try:
+                self._db.close()
+            finally:
+                if self._owner_lock is not None:
+                    self._owner_lock.release()
+                    self._owner_lock = None
 
     @property
     def version(self) -> int:
@@ -379,11 +459,15 @@ class CampaignStore:
                 self._depth -= 1
                 if self._depth == 0:
                     self._db.execute("ROLLBACK")
+                    for player, version in self._player_versions.values():
+                        player._host_row = version
+                    self._player_versions.clear()
                 raise
             else:
                 self._depth -= 1
                 if self._depth == 0:
                     self._db.execute("COMMIT")
+                    self._player_versions.clear()
 
     # ---------- the small blobs ----------
 
@@ -416,12 +500,32 @@ class CampaignStore:
 
     # ---------- (f392) the registry: who someone is and what has become of them ----------
 
+    def _index_interview_sources(self) -> None:
+        # (c157) Index only a campaign containing a source, including sources from earlier pilot saves.
+        self._db.execute("CREATE INDEX IF NOT EXISTS feature_interview_contact ON entities "
+                         "(json_extract(json, '$.data.interview_contact')) WHERE kind = 'feature' "
+                         "AND json_extract(json, '$.data.interview_contact') IS NOT NULL")
+
     def save_entity(self, e) -> None:
         with self._lock, self.transaction():
+            if e.kind in {"shared_support", "folio_kit", "ferry"}:
+                self._shared_actor_rows = None
+            if e.kind == "feature" and e.data.get("interview_contact"):
+                self._index_interview_sources()
             self._db.execute("INSERT INTO entities (ref, kind, state, place, owner, deadline, json) VALUES (?, ?, ?, ?, ?, ?, ?) "
                              "ON CONFLICT(ref) DO UPDATE SET kind = excluded.kind, state = excluded.state, place = excluded.place, "
                              "owner = excluded.owner, deadline = excluded.deadline, json = excluded.json",
                              (e.ref, e.kind, e.state, e.place, e.owner, int(e.deadline), e.model_dump_json()))
+
+    def next_object_incarnation(self) -> int:
+        """An immutable instance number allocated inside the binding offer's transaction (c155)."""
+        with self._lock:
+            if not self._depth:
+                raise RuntimeError("binding an object requires an open transaction")
+            return int(self._db.execute(
+                "INSERT INTO kv(key, json) VALUES ('object_incarnation', '1') "
+                "ON CONFLICT(key) DO UPDATE SET json = CAST(kv.json AS INTEGER) + 1 RETURNING json"
+            ).fetchone()[0])
 
     def delete_entity(self, ref: str) -> None:
         """(f481) A registry row removed: a final offer or obligation past its keeping (engine/obligations.py trim)."""
@@ -449,6 +553,30 @@ class CampaignStore:
         sql = "SELECT json FROM entities" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY rowid"
         with self._lock:
             return [Entity.model_validate_json(r[0]) for r in self._db.execute(sql, args)]
+
+    def interview_features(self, contacts) -> list:
+        """Read the registered sources for the people actually present at this interview."""
+        from core.models import Entity
+        if not contacts:
+            return []
+        with self._lock:
+            import config
+            if not config.INVESTIGATION_EVIDENCE and not self._db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'feature_interview_contact'").fetchone():
+                return []
+            rows = self._db.execute(
+                "SELECT json FROM entities WHERE kind = 'feature' AND json_extract(json, '$.data.interview_contact') IN ("
+                + ", ".join("?" for _ in contacts) + ") ORDER BY ref", tuple(contacts))
+            return [Entity.model_validate_json(row[0]) for row in rows]
+
+    def agreements_on_object(self, ref: str, incarnation: int) -> list:
+        """(c154) Removing an object releases its own agreements, wherever its workers have gone."""
+        from core.models import Entity
+        with self._lock:
+            rows = self._db.execute("SELECT json FROM entities WHERE state IN ('offered','active') "
+                                    "AND json_extract(json, '$.data.terms.objective.target_ref') = ? "
+                                    "AND json_extract(json, '$.data.terms.objective.incarnation') = ?", (ref, incarnation))
+            return [Entity.model_validate_json(row[0]) for row in rows]
 
     def load_world_state(self) -> dict:
         return self._world.load()
@@ -491,6 +619,13 @@ class CampaignStore:
     def save_fall_warned(self, data: dict) -> None:
         self._put("fall_warned", json.dumps(data))
 
+    def load_notes_shown(self) -> dict:
+        """(f851) The first-time notes each character has been shown (engine/notes.py), by character id: a list of the table's ids."""
+        return self._kv("notes_shown") or {}
+
+    def save_notes_shown(self, data: dict) -> None:
+        self._put("notes_shown", json.dumps(data))
+
     def load_discoveries(self) -> dict:
         base = {"places": [], "tracks": [], "leads": []}
         got = self._kv("discoveries")
@@ -499,20 +634,81 @@ class CampaignStore:
     def save_discoveries(self, data: dict) -> None:
         self._put("discoveries", json.dumps(data))
 
+    def load_invitations(self) -> list:
+        return self._kv("invitations") or []
+
+    def save_invitations(self, rows: list) -> None:
+        if rows:
+            self._put("invitations", json.dumps(rows))
+        else:
+            self._drop("invitations")
+
+    def load_quarry_evidence(self) -> dict | None:
+        return self._kv("quarry_evidence")
+
+    def save_quarry_evidence(self, evidence: dict) -> None:
+        self._put("quarry_evidence", json.dumps(evidence))
+
     def player_exists(self) -> bool:
         return self._players.exists()
 
-    def player_text(self, who: str = FIRST) -> str | None:
+    @property
+    def active_player_slot(self) -> str:
+        """(c182) The physical row follows the bound character even if the first character was renamed."""
+        return self._player_row.get()
+
+    @contextmanager
+    def character_rows(self, actor_id: str):
+        # (c131) A renamed first character still owns the original slot; every other customer owns their own.
+        row = actor_id
+        record = self._players.text(actor_id)
+        if record is None and actor_id != FIRST:
+            row, record = FIRST, self._players.text(FIRST)
+        if not record or json.loads(record)["character"].get("id", FIRST) != actor_id:
+            yield False
+            return
+        token = self._player_row.set(row)
+        try:
+            yield True
+        finally:
+            self._player_row.reset(token)
+
+    def player_text(self, who: str | None = None) -> str | None:
         """(f638) A character's record as it is stored, or None: for a caller that asks only whether it changed."""
-        return self._players.text(who)
+        return self._players.text(self._player_row.get() if who is None else who)
 
     def characters(self) -> list[PlayerState]:
         """(f733) Every character's record the save holds, in the order they were first saved (the one player's today), as written: for
         what is read of them all at once, as the map an open puts back. The acting character's own is load_player's."""
-        return [PlayerState.model_validate_json(t) for t in map(self._players.text, self._players.ids()) if t]
+        return [self._player_from_row(slot, raw) for slot in self._players.ids() if (raw := self._players.text(slot))]
 
-    def load_player(self) -> PlayerState:
-        player = PlayerState.model_validate_json(self._players.text() or "")
+    def other_warrant_heat(self, actor_id: str, alias_prefix: str, town: str, day: int) -> int:
+        return self._players.other_warrant_heat(actor_id, alias_prefix, town, day)
+
+    @property
+    def versioned_actor_rows(self) -> bool:
+        if self.contract_pilot:
+            return True
+        if self._shared_actor_rows is None:
+            with self._lock:
+                # (c198) Migration reads the character before it creates the entity registry.
+                registry = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='entities'").fetchone()
+                present = bool(registry and self._db.execute(
+                    "SELECT 1 FROM entities WHERE kind IN ('shared_support','folio_kit','ferry') LIMIT 1").fetchone())
+                if not self._depth:
+                    self._shared_actor_rows = present
+                return present
+        return self._shared_actor_rows
+
+    def _player_from_row(self, slot, raw):
+        player = PlayerState.model_validate_json(raw)
+        if config.SHARED_CONSEQUENCES or config.DECLARATION_READING in {"graph", "direct"} or self.versioned_actor_rows:
+            player._host_row = (slot, raw)
+        return player
+
+    def load_player(self, who: str | None = None) -> PlayerState:
+        slot = self.active_player_slot if who is None else who
+        player = self._player_from_row(slot, self.player_text(slot) or "")
         if self._memory_typed():                     # (f479) each hire's window, from their rows
             from engine import memory
             for m in player.party:
@@ -520,18 +716,59 @@ class CampaignStore:
                     m["memories"] = memory.hire_window(memory.records(self, f"hire:{m['id']}"))
         return player
 
-    def save_player(self, player: PlayerState, who: str = FIRST) -> None:
+    def require_current_player(self, player: PlayerState, slot: str, *, creating: bool = False) -> None:
+        seen = player._host_row
+        current = self.player_text(slot)
+        if seen == (slot, current) or (creating and current is None and (seen is None or seen[0] != slot)):
+            return
+        raise StalePlayer("The character's saved state changed while this action was being prepared.")
+
+    def refresh_player(self, player: PlayerState) -> None:
+        """Read the acting slot before binding input. After binding, a changed row rejects the operation."""
+        slot = self.active_player_slot
+        with self._lock:
+            raw = self.player_text(slot)
+            if not raw or player._host_row == (slot, raw):
+                return
+            old = PlayerState.model_validate_json(player._host_row[1]) if player._host_row and player._host_row[0] == slot else player
+            _refresh_fields(player, old, self.load_player(slot))
+            player._host_row = (slot, raw)
+
+    def save_player(self, player: PlayerState, who: str | None = None) -> None:
         """The acting character's record, the first; (f736) another the save holds by its id (`who`), as characters() reads it."""
         with self.transaction():                     # the clock and turn count live beside the player; one without the other lost the time on reload
+            slot = self.active_player_slot if who is None else who
+            owner = player.character.id
+            if self.versioned_actor_rows:
+                self.require_current_player(player, slot, creating=slot in {FIRST, owner})
             body = json.loads(player.model_dump_json())
+            if body.get("hunt") is None:
+                body.pop("hunt", None)
+            from engine import quarry
+            if any(p.mechanic in quarry.PERKS for p in player.character.passives):
+                from engine import quarry_evidence
+                quarry_evidence.keep_owner(self, owner, getattr(player, "quarry_ref", ""))
+            if player.public_persona:
+                warrants = [r for r in body["heat"].values() if r.get("issued") and r.get("open")]
+                if warrants:
+                    from engine import world_perks
+                    day_only = world_perks.owns(player.character, "nobody")
+                    for warrant in warrants:
+                        if day_only:
+                            warrant["day_only"] = True
+                        else:
+                            warrant.pop("day_only", None)
             if self._memory_typed():                 # (f479) a hire's memories are rows; the player's record carries none of them
                 for m, out in zip(player.party, body.get("party") or []):
                     if m.get("id"):
-                        self._save_hire_memories(m, player.character.id)
+                        self._save_hire_memories(m, owner)
                     out.pop("memories", None)
                     out.pop("memories_unsaved", None)
-            self._players.put(body, who)
+            self._players.put(body, slot)
             self.save_meta()
+            if config.SHARED_CONSEQUENCES or config.DECLARATION_READING in {"graph", "direct"} or self.versioned_actor_rows:
+                self._player_versions.setdefault(id(player), (player, player._host_row))
+                player._host_row = (slot, text_of(body))
 
     def _save_hire_memories(self, member: dict, owner: str) -> None:
         """(f479) A hire's new memories become rows under hire:<id> (the ones culled from the window before they were written too), the
@@ -562,15 +799,15 @@ class CampaignStore:
     # ---- (f485) the conversation under way (scenes/world.py talk_record): a kv row there only while one is, written with the operation
     # that moved it, so it rolls back with that operation and is there again when the save is opened.
     def load_talk(self) -> dict | None:
-        return self._kv("talk")
+        return self._kv(self.character_key("talk"))
 
     def save_talk(self, rec: dict) -> None:
         with self.transaction():
-            self._put("talk", json.dumps(rec, ensure_ascii=False))
+            self._put(self.character_key("talk"), json.dumps(rec, ensure_ascii=False))
 
     def clear_talk(self) -> None:
         with self.transaction():
-            self._drop("talk")
+            self._drop(self.character_key("talk"))
 
     # ---- (f759) who came looking and stands in the room until their hour (scenes/world.py visit): a kv row there only while someone does
     def load_visitors(self) -> list:
@@ -600,16 +837,48 @@ class CampaignStore:
         with self.transaction():
             self._drop("telling")
 
-    def load_question(self) -> dict | None:
-        return self._kv("question")
+    @staticmethod
+    def _question_owner(question):
+        data = (question or {}).get("data", {})
+        return (data.get("compound") or {}).get("actor") or data.get("compound_restate") or (data.get("place_effect") or {}).get("actor")
 
-    def save_question(self, question: dict) -> None:
-        with self.transaction():
-            self._put("question", json.dumps(question, ensure_ascii=False))
+    def _first_question_actor(self):
+        # (c181) An untagged question in an older save belongs to the character in its first slot.
+        record = self._players.text(FIRST)
+        return json.loads(record)["character"].get("id", FIRST) if record else FIRST
 
-    def clear_question(self) -> None:
+    def load_question(self, who=None) -> dict | None:
+        question = self._kv("question")
+        if who is None:
+            return question
+        own = self._kv(f"pending_question:{who}")
+        if own or not question:
+            return own
+        return question if (self._question_owner(question) or self._first_question_actor()) == who else None
+
+    def save_question(self, question: dict, who=None) -> None:
         with self.transaction():
-            self._drop("question")
+            key = "question"
+            if who is not None:
+                old_owner = self._question_owner(self._kv(key))
+                if who != self._first_question_actor():
+                    if old_owner == who:
+                        self._drop(key)
+                    key = f"pending_question:{who}"
+                elif old_owner not in (None, who) or self._kv(f"pending_question:{who}"):
+                    key = f"pending_question:{who}"
+            self._put(key, json.dumps(question, ensure_ascii=False))
+
+    def clear_question(self, who=None) -> None:
+        with self.transaction():
+            if who and self._kv(f"pending_question:{who}"):
+                self._drop(f"pending_question:{who}")
+            elif who is None:
+                self._drop("question")
+            else:
+                question = self._kv("question")
+                if question and (self._question_owner(question) or self._first_question_actor()) == who:
+                    self._drop("question")
 
     # ---------- (f462) the operation record: the history of what committed, and what of it is left to show; outside the state digest ----------
 
@@ -627,6 +896,23 @@ class CampaignStore:
     def load_operations(self) -> dict:
         """{"revision": n, "ops": [record, ...]}: the last RETENTION operations committed, oldest first (engine/operation.py)."""
         return self._kv("operations") or {"revision": 0, "ops": []}
+
+    def deeds_for(self, actor_id: str, submission: int) -> list:
+        """(c175) Read this actor's own recent action history, within the existing operation retention window."""
+        from engine import deed_history
+        return deed_history.recent(self.load_operations()["ops"], actor_id, submission)
+
+    def recent_inputs(self, actor_id: str, current: int | None, *, decisions=False) -> list:
+        from engine import interpreter_context
+        with self.transaction():
+            turns = interpreter_context.previous(self.load_operations(), actor_id)
+            return interpreter_context.visible(turns, self.unshown(), current, decisions=decisions)
+
+    def inspection_focus(self, actor_id: str, current: int | None) -> str:
+        from engine import interpreter_context
+        with self.transaction():
+            turns = interpreter_context.previous(self.load_operations(), actor_id)
+            return interpreter_context.inspection_focus(turns, self.unshown(), current)
 
     def revision(self) -> int:
         """The record's revision: what an operation reads when it opens, and must still find when it commits."""
@@ -647,14 +933,27 @@ class CampaignStore:
             raise StaleOperation(f"operation {op.id} ({op.kind}) saw revision {op.revision_seen}; the record is at {at}")
         rec["revision"] = at + 1
         entry = {**op.record(), "revision": rec["revision"]}
+        from engine import interpreter_context
+        calls = op.presentation()
+        projected = interpreter_context.committed(rec, entry, op.submitted, op.decision, op.passage_source)
         rec["ops"].append(entry)
         keep = int(_op.RETENTION.get("operations") or 200) if keep is None else keep
         if len(rec["ops"]) > keep:
             del rec["ops"][:len(rec["ops"]) - keep]
         self._put("operations", json.dumps(rec, ensure_ascii=False))
         pres = self._kv("presentation") or {}
-        pres[op.id] = {"lines": list(op.lines), "steps": op.steps, "kind": op.kind, "calls": op.presentation(),   # (f467) the calls, to make again
-                       "actor": op.actor}                                                                          # (f629) and whose page they are for
+        if op.observation_marker and interpreter_context.page([call for call in calls if call[0] == "narrate"]):
+            self._settle_observation(pres, op.actor, op.steps, op.passage_source, op.observation_marker, op.id)
+        pres[op.id] = {"lines": list(op.lines), "steps": op.steps, "kind": op.kind, "calls": calls,   # (f467) the calls, to make again
+                       "actor": op.actor,                                                                          # (f629) and whose page they are for
+                       "gated": True}       # (f848) its calls passed the screen's gate as they were held; an entry without it is gated at load
+        if projected:
+            pres[op.id]["reader_input"] = True
+        from core.typed import gameplay
+        from engine import actor
+        origin = actor.current().input_line
+        if origin is not None:
+            pres[op.id]["local_only"] = not gameplay(origin)    # (c139) The original input owns its telling, even after a restart.
         self._put("presentation", json.dumps(pres, ensure_ascii=False))
         return entry
 
@@ -666,17 +965,50 @@ class CampaignStore:
         them at the next load)."""
         return self._kv("presentation") or {}
 
-    def mark_shown(self, op_id: str) -> None:
+    def mark_shown(self, op_id: str, recovered_excerpts=None) -> None:
         """The operation's lines reached the page: its presentation entry goes. Autocommit at depth 0, and exempt from the write fence: a
         change to what is left to show is no change of state (storage/statehash.py NOT_STATE_ROWS)."""
-        with self.exempt():
+        with self.exempt(), self.transaction():
             pres = self._kv("presentation") or {}
             if op_id in pres:
+                if recovered_excerpts:
+                    from engine import interpreter_context
+                    entry = pres[op_id]
+                    record = self.load_operations()
+                    if interpreter_context.recovered(record, op_id, entry, recovered_excerpts):
+                        self._put("operations", json.dumps(record, ensure_ascii=False))
                 del pres[op_id]
                 if pres:
                     self._put("presentation", json.dumps(pres, ensure_ascii=False))
                 else:
                     self._drop("presentation")
+
+    @staticmethod
+    def _settle_observation(pending, actor, steps, source, marker, told_by):
+        # (c161) The committed page or its delivered factual stand-in replaces precisely its own pending receipt.
+        parent = pending.get(source, {})
+        if (parent.get("actor"), parent.get("steps")) != (actor, steps):
+            return False
+        index, receipt = marker
+        markers = [kw for kind, _, kw in parent.get("calls", ()) if kind == "marker"]
+        if 0 <= index < len(markers) and markers[index].get("receipts") == [receipt]:
+            markers[index]["told_by"] = told_by
+            return True
+        return False
+
+    def remember_publication(self, actor_id, steps, op_id, excerpts, *, replace=False, observation=None):
+        """(c160) Delayed lines and stand-ins belong in the order the reader saw them."""
+        from engine import interpreter_context
+        with self.exempt(), self.transaction():
+            record = self.load_operations()
+            if observation:
+                source, marker = observation
+                pending = self.unshown()
+                if self._settle_observation(pending, actor_id, steps, source, marker, op_id):
+                    self._put("presentation", json.dumps(pending, ensure_ascii=False))
+                    op_id = source
+            if interpreter_context.published(record, actor_id, steps, op_id, excerpts, replace):
+                self._put("operations", json.dumps(record, ensure_ascii=False))
 
     # ---------- (f462) the write fence ----------
 
@@ -686,16 +1018,19 @@ class CampaignStore:
         ensure_stock) keeps its result in memory and hands the record to save_npc_later: the next operation saves it first thing."""
         return not self._armed or self._in_operation > 0 or self._exempt > 0
 
-    def save_npc_later(self, npc) -> None:
+    def save_npc_later(self, npc, *, stock_only=False) -> None:
         """(f470) A person changed by a read outside any operation (a lazy fill): saved by the next operation (flush_later), so the save
         reads as it did when the fill was saved at once."""
-        if all(x is not npc for x in self._later):
-            self._later.append(npc)
+        if all(saved is not npc or only != stock_only for saved, only in self._later):
+            self._later.append((npc, stock_only))
 
     def flush_later(self) -> None:
         later, self._later = list(self._later), []
-        for npc in later:
-            self.save_npc(npc)
+        for npc, stock_only in later:
+            if stock_only:
+                self.save_merchant_restock(npc)
+            else:
+                self.save_npc(npc)
 
     def arm(self, on: bool = True) -> None:
         """Armed, the store refuses a row written outside any operation (in_operation): the executor (f463) arms it for the life of a
@@ -766,12 +1101,17 @@ class CampaignStore:
         self.save_combat(None)
         self.leave_notice("fight_let_go", json.dumps({"fight": {"purpose": said}}) if said else "1")
 
+    def character_key(self, name: str) -> str:
+        # (c182) Story and dialogue resume for the shopper who actually heard them.
+        row = self.active_player_slot
+        return f"{name}:{row}" if row != FIRST else name
+
     def save_story(self, recent: list[str], shown: dict) -> None:
-        self._put("story", json.dumps({"recent": recent, "shown": shown}))
+        self._put(self.character_key("story"), json.dumps({"recent": recent, "shown": shown}))
 
     def load_story(self) -> tuple[list[str], dict]:
         try:
-            data = self._kv("story") or {}
+            data = self._kv(self.character_key("story")) or {}
             recent = [t for t in data.get("recent", []) if isinstance(t, str)]
             shown = data.get("shown", {})
             if isinstance(shown, str):
@@ -839,12 +1179,52 @@ class CampaignStore:
             self._attach_memories(n)
         return npcs
 
+    def refresh_merchant_stock(self, npc: NPC) -> bool:
+        """(c179) Keep a newer restock being prepared, otherwise read the authoritative shelf."""
+        with self._lock:
+            row = self._db.execute("""SELECT json_extract(json, '$.stock_day'), json_extract(json, '$.stock')
+                                      FROM npcs WHERE id = ? AND json_extract(json, '$.stock_day') >= ?""",
+                                   (npc.id, max(0, npc.stock_day))).fetchone()
+        if row is None:
+            return False
+        npc.stock_day, npc.stock = row[0], json.loads(row[1] or "[]")
+        return True
+
+    def save_merchant_restock(self, npc: NPC) -> None:
+        """(c179) Lay out a newer shelf without replacing the seller's other changes."""
+        if not self.writable():
+            self.save_npc_later(npc, stock_only=True)
+            return
+        with self.transaction():
+            changed = self._db.execute("""UPDATE npcs SET json = json_set(json, '$.stock', json(?), '$.stock_day', ?)
+                                          WHERE id = ? AND coalesce(json_extract(json, '$.stock_day'), -1) < ?""",
+                                       (json.dumps(npc.stock), npc.stock_day, npc.id, npc.stock_day)).rowcount
+            if not changed and not self.refresh_merchant_stock(npc):
+                self.save_npc(npc)
+
+    def take_merchant_stock(self, npc: NPC, uid: str):
+        """(c179) Remove one persisted gear lot in the transaction that pays for or takes it."""
+        from core.models import Item
+        with self.transaction():
+            if not self.refresh_merchant_stock(npc):
+                return None
+            for index, item in enumerate(npc.stock):
+                if item["uid"] == uid:
+                    self._db.execute("UPDATE npcs SET json = json_remove(json, ?) WHERE id = ?",
+                                     (f"$.stock[{index}]", npc.id))
+                    return Item.model_validate(npc.stock.pop(index))
+        return None
+
     def save_npc(self, npc: NPC) -> None:
         idx = _npc_index(npc)
         cols = ("id", "json") + NPC_COLUMNS
-        sets = ", ".join(f"{c} = excluded.{c}" for c in cols[1:])
+        sets = ", ".join(f"{c} = excluded.{c}" for c in NPC_COLUMNS)
         with self._lock, self.transaction():
-            self._db.execute(f"INSERT INTO npcs ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))}) ON CONFLICT(id) DO UPDATE SET {sets}",
+            # (c179) Only an explicit stock write can publish a shelf, including one left in memory after rollback.
+            self._db.execute(f"""INSERT INTO npcs ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})
+                                 ON CONFLICT(id) DO UPDATE SET {sets}, json = json_set(excluded.json,
+                                     '$.stock', json(coalesce(json_extract(npcs.json, '$.stock'), '[]')),
+                                     '$.stock_day', coalesce(json_extract(npcs.json, '$.stock_day'), -1))""",
                              (npc.id, npc.model_dump_json(exclude={"memories", "memory_total"})) + tuple(idx[c] for c in NPC_COLUMNS))
             kinds = set()
             for m in npc.memories:                        # a memory made this turn becomes a row; the ones already rows are left alone
@@ -877,8 +1257,15 @@ class CampaignStore:
                                    (npc_id, m.day, m.turn, "event", int(m.importance), m.text))
             return int(cur.lastrowid)
         if m.about:
-            got = self._db.execute("SELECT id FROM npc_memory WHERE npc_id = ? AND kind = ? AND about = ? AND forgotten = 0 ORDER BY id DESC LIMIT 1",
-                                   (npc_id, m.kind, m.about)).fetchone()
+            extra, identity = "", ()
+            if m.about.startswith("deed:trade:"):
+                from engine import inventory
+                if inventory.RULES.get("verify_purchase_authority"):
+                    # (c182) Only the same buyer's purchase on the same terms repeats a trade memory.
+                    extra, identity = " AND subject = ? AND text = ?", (m.subject, m.text)
+            got = self._db.execute(f"SELECT id FROM npc_memory WHERE npc_id = ? AND kind = ? AND about = ? "
+                                   f"AND forgotten = 0{extra} ORDER BY id DESC LIMIT 1",
+                                   (npc_id, m.kind, m.about, *identity)).fetchone()
             if got:
                 self._db.execute("UPDATE npc_memory SET times = times + 1, day = ?, turn = ?, minute = ?, importance = MAX(importance, ?) WHERE id = ?",
                                  (m.day, m.turn, m.minute, int(m.importance), got[0]))
@@ -978,10 +1365,16 @@ class CampaignStore:
 
     def npc_rows(self, *, gone: bool | None = None, met_player: bool | None = None, location: str | list[str] | None = None,
                  role: str | list[str] | None = None, tier: str | None = None, not_tier: str | None = None, motive: bool | None = None,
-                 min_trust: int | None = None, exclude: list[str] | tuple = (), heard_of: bool | None = None) -> list[NPCRow]:
+                 min_trust: int | None = None, exclude: list[str] | tuple = (), heard_of: bool | None = None,
+                 called: str | None = None) -> list[NPCRow]:
         """The people matching a filter, from the index alone: no record is parsed. gone=False: still in the story; motive=True: has one;
         location and role take one value or several."""
         where, args = [], []
+        if called is not None:
+            # (c100) Fetch candidate rows by the first names in the request or its whole epithet.
+            where.append("(instr(?, ' ' || lower(substr(name, 1, instr(name || ' ', ' ') - 1)) || ' ') > 0 "
+                         "OR epithet COLLATE NOCASE IN (?, ?, ?, ?))")
+            args.extend((" " + called.lower().replace(",", " ") + " ", called, "the " + called, "a " + called, "an " + called))
         if gone is not None:
             where.append("gone = ''" if not gone else "gone != ''")
         if met_player is not None:

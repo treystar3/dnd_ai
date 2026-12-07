@@ -94,6 +94,8 @@ class Stub:
         self.calls[t] = self.calls.get(t, 0) + 1
         SEEN_TITLES[t] = SEEN_TITLES.get(t, 0) + 1
         fn = getattr(self, f"a_{t}", None)
+        if fn is None and t in ("ObservedActionPlan", "ObservedEncounterPlan", "ObservedCampIntent"):
+            fn = getattr(self, f"a_{t.removeprefix('Observed')}")
         out = fn(u, k) if fn else _fill(k["format"], k["format"])
         if k.get("plain"):                          # (f793) a plain-text request: the passage alone
             return types.SimpleNamespace(done_reason="stop", message=types.SimpleNamespace(
@@ -103,6 +105,35 @@ class Stub:
     # ---- the player's side
     def a_ActionPlan(self, u, k):
         return {"actions": self.plan or [{"kind": "look"}]}
+
+    def a_GiftInstruction(self, request, kwargs):
+        # (c169) A test can explicitly authorize a named recipient, or its current interlocutor.
+        named = getattr(self, "gift_addressee", None)
+        if named is None:
+            return {"decision": "withhold", "recipient": "", "addressed_as": ""}
+        return {"decision": "give_now", "recipient": named or json.loads(request)["current_interlocutor"], "addressed_as": named}
+
+    def a_TransferAudience(self, request, kwargs):
+        named = getattr(self, "gift_addressee", None)
+        return {"recipient": "open_or_unclear" if named is None else (named or json.loads(request)["conversation_partner"])}
+
+    def a_EncounterPlan(self, u, k):
+        from engine.actions import QUARRY_ACTIONS
+        modes = {mode: kind for kind, (_, mode, _) in QUARRY_ACTIONS.items() if mode}
+        steps = self.a_ActionPlan(u, k)["actions"]
+        result = []
+        for step in steps:
+            mode = step.get("approach")
+            if mode in ("await_rest", "shadow"):
+                step = {**step, "kind": "shadow_the_group", "stop": "when_the_group_rests" if mode == "await_rest" else "after_a_short_watch"}
+            elif mode in modes:
+                step = {**step, "kind": modes[mode]}
+            if step["kind"] in ("observe_the_group_from_here", "follow_the_groups_tracks"):
+                step = {"stop": "on_first_sight" if step["kind"] == "follow_the_groups_tracks" else "check_now", **step}
+            if step["kind"] == "wait":
+                step = {"purpose": "deliberately_pass_time", **step}
+            result.append({"summary": "", "subject": "current_quarry" if step["kind"] in QUARRY_ACTIONS else "wider_world", **step})
+        return {"actions": result}
 
     def a_Ruling(self, u, k):
         """(f395) The dungeon master's ruling: what a test or a scene gives (self.ruling), else it makes sense and is rolled for, as every
@@ -209,12 +240,6 @@ class Stub:
                 "first_wants": "to get a rise out of the other", "second_wants": "to see the other eats",
                 "first_thinks": f"thinks {b} fusses, and is secretly glad of it", "second_thinks": f"thinks {a} is kinder than he lets on"}
 
-    def a_StrangerRead(self, u, k):
-        said = u.split("THE STRANGER SAID:", 1)[-1].lower()
-        import re as _re
-        hostile = bool(_re.search(r"bandit|rob|kill you|mind your own|none of your|steal|threat", said))
-        return {"settled": not hostile and len(said.split()) > 3, "hostile": hostile}
-
     def a_MentorReply(self, u, k):
         return {"speech": "Keep your eyes on the ground and your hand near your weapon."}
 
@@ -245,6 +270,12 @@ class Stub:
         extra = getattr(self, "speech_extra", None)
         return {"speech": "Quiet enough, most days.", **planted, **((extra(u, k) if callable(extra) else extra) or {})}
 
+    def a_NPCRemark(self, u, k):
+        """(f850) What a person present says of what has just happened: plain words, or what a test planted (remark_extra: the fields,
+        or a function of the request that gives them)."""
+        extra = getattr(self, "remark_extra", None)
+        return {"speech": "That is something to see.", **((extra(u, k) if callable(extra) else extra) or {})}
+
     def a_NPCReplyMany(self, u, k):
         """(f487) One block per character the format names, or what a test planted (many_extra: a list of blocks, as given)."""
         ids = (((k["format"].get("$defs") or {}).get("NPCAnswer") or {}).get("properties") or {}).get("to", {}).get("enum") or []
@@ -268,6 +299,9 @@ class Stub:
         if "MISHAP:" in u:
             out["mishap"] = "A mug goes past the player's ear as they come in."
         return out
+
+    def a_TradePassage(self, u, k):
+        return {**self.a_Narration(u, k), "gesture": None}
 
     def a_Narration(self, u, k):
         NARR_COUNTER[0] += 1
@@ -1102,6 +1136,13 @@ def stood_beside(ws, actor_id: str, **fields):
     real = ws.player_of
     ws.player_of = lambda who: other if who == actor_id else real(who)
     return other
+
+
+def notes_seen(ws, who: str = "") -> None:
+    """(f854) Every first-time note of the table marked as shown to the character `who` (the acting one when none), through the store
+    as the game marks them: for a test that pins a page or counts notes, whose subject is not the notes."""
+    from engine import notes
+    notes.mark(ws.store, {who or ws.acting: list(notes.NOTES)})
 
 
 def offer(store, holder: str, family: str, terms: dict, who: str = "player", minute: int | None = None):

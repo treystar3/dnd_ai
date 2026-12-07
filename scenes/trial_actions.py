@@ -108,6 +108,8 @@ class TrialActions:
         member = {"id": f"trial-{nxt}", "name": name, "role": role, "level": level}
         f = combat.fighter_from_creature(party.Shape(member), level, T["rank"], "e1", name, "engaged")
         f.side = "enemy"
+        if master and gm and self.store.load_quarry_evidence() is not None:
+            f.quarry_ref = "npc:" + gm.id
         return f, role
 
     def trial_start(self, nxt: str) -> bool:

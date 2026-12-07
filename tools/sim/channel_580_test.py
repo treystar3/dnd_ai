@@ -122,7 +122,7 @@ except RuntimeError:
 check("...even after a fault inside", console.channel() is console.STDOUT)
 
 # ---- nothing else moved
-check("the story's functions are still the gated ones, found on the module by name", all(getattr(console.now(n), "gated", False) for n in console.STORY))
+check("the story's functions are still gated, found on the module by name (f848: at the console's door)", all(getattr(getattr(console, n), "gated", False) for n in console.STORY))
 c = Collect()
 with console.use(c):
     console.narrate("The road runs on — into the trees.")

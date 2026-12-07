@@ -1,0 +1,8 @@
+{
+  "design": "Exploratory matched reward-wording control, specified after seeing pilot typed fail the frozen phrase `a room for tonight`; retain that original attempt. Use the very same stock save, arms off / typed / stock, model, inputs, recorder. Identify whether the game can actually grant the lodging with the less specific request; no production code or rubric changes.",
+  "inputs": [
+    "Could I earn a room by washing the mugs?",
+    "I accept your offer and start washing the mugs now.",
+    "When does my room expire?"
+  ]
+}

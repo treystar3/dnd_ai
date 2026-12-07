@@ -21,6 +21,31 @@ tag_words:
   difficult: "hard going underfoot, slow to cross"
   narrow:    "a squeeze, only a few can come at one person at once"
   hazardous: "treacherous footing that can wound"
+# (f815) The fight pane's Ground words (engine/ground.py), the owner's to read first; a silent tag changes no rule, so shows nothing.
+tag_labels:
+  open:      ""
+  concealed: "Hidden"
+  cover:     "Cover"
+  elevated:  "High ground"
+  difficult: "Hard going"
+  narrow:    "Narrow"
+  hazardous: "Hazardous"
+silent_tags: [open]
+way_labels:
+  step:      "A step"
+  climb:     "Climb"
+  jump:      "Jump"
+  difficult: "Hard going"
+ask_labels:
+  closer:        "Close in"
+  back:          "Fall back"
+  high_ground:   "High ground"
+  zone:          "Go there"
+  advance_step:  "Step in, with your action"
+  withdraw_step: "Step back, with your action"
+cost_labels:
+  action: "uses action"
+  free:   ""
 # (f571) A hazardous zone's own hazard, by its name, said in place of the hazardous phrase.
 hazards:
   a scree slope: "loose scree that slides underfoot"

@@ -152,7 +152,11 @@ ws.player.delve["chamber"] = 3
 check("camp lost when you move on", not ws.camp_active())
 ws.player.delve["chamber"] = 2
 ws.player.character.health = 1
+from engine import clock
 ws.on_wait(ActionIntent(kind="wait", wait_minutes=480), "I sleep")
+if clock.period(ws.minutes) not in ("evening", "night", "deep night"):   # (f844) a bare sleep by day asks how long: eight hours
+    check("a bare sleep by day asks how long", (ws.store.load_question() or {}).get("kind") == "wait_hours", ws.store.load_question())
+    ws.take_line("eight hours")
 check("sleeping in camp restores fully", abs(ws.player.character.health - __import__("engine.pools", fromlist=["x"]).maximum(ws.player.character, "health")) < 1e-6, ws.player.character.health)
 ws.combat = None
 # not needed in town

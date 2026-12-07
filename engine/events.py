@@ -93,7 +93,7 @@ def creature_menu(world, place_id: str, limit: int = 28) -> str:
 
 def role_menu(world) -> str:
     skip = {"guild_clerk", "guild_master", "guild_instructor", "guild_contractor", "quartermaster", "land_agent", "relic_dealer"}
-    return ", ".join(sorted(r for r in world.roles if r not in skip))[:900]
+    return ", ".join(r for r in world.invented_roles() if r not in skip)[:900]          # (f856) and never a role written only in data
 
 
 def player_level(store) -> int:
@@ -138,6 +138,9 @@ def pick_spawn(store, place_id: str, rng: random.Random, now: int) -> dict | Non
     here = live_spawns(state, now, place=place_id)
     if not here:
         return None
+    from engine import mercy
+    asleep = {row["boss_spawn"] for row in mercy.sleepers(store, now).values() if row.get("boss_spawn")}
+    here = [s for s in here if s["id"] not in asleep]
     bosses = [s for s in here if s["boss"]]
     if bosses and rng.random() < E["spawn"]["boss_chance"]:
         return rng.choice(bosses)
@@ -202,7 +205,7 @@ def on_kills(store, dead, now: int, world=None) -> list[dict]:
 
 
 def add_camp(store, world, state, thread_id: str, place_id: str, role: str, t: int, days: int = 0) -> bool:
-    if role not in world.roles or place_id not in world.places or not world.peoples_at(place_id):
+    if role not in world.invented_roles() or place_id not in world.places or not world.peoples_at(place_id):     # (f856)
         return False
     ps = store.load_place(place_id)
     state.setdefault("camps", []).append({"thread": thread_id, "place": place_id, "role": role,
@@ -746,7 +749,7 @@ def _pick_kind(th: dict, rng, exclude: set[str] | None = None) -> str:
 
 def grand_reward(ws, state, th: dict) -> list[str]:
     """Pay what the survivors owe. Gold always; a keepsake of one kind (two for a cataclysm); a title; reputation."""
-    from engine import money, quests
+    from engine import money, purse, quests
     tier = th["tier"]
     cfg = E["grand"][tier]
     c = ws.player.character
@@ -755,7 +758,7 @@ def grand_reward(ws, state, th: dict) -> list[str]:
     letter = quests.letter_for_level(c.level)
     coins, xp = quests.reward(letter, True)
     gold = coins * cfg["gold_levels"]
-    c.coins += gold
+    purse.move(c, gold, "reward", say="")                 # (f803) the passage below tells the gold among the gifts
     lines.append(f"{money.fmt(gold)}")
     from engine import leveling
     leveling.gain_xp(c, xp * cfg["gold_levels"] // 2)
@@ -1275,7 +1278,8 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
     out = {"dead": [], "fled": []}
     base = C["toll"]["falls" if fell else "holds"]
     lost_roles = []
-    from engine import retrieval
+    from engine import along, retrieval
+    kept, held = along.kept(store), along.held(store)
     for n in store.load_npcs([r.id for r in retrieval.people_in_town(store, world, town)]):
         risk = base * C["role_risk"].get(n.role, 1.0)
         if n.tier != "background":
@@ -1284,7 +1288,10 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
         risk *= 1 - min(0.4, max(0.0, (regard.aggregate(n)["trust"] - 50) * C["trust_shield"]))   # (f480) aggregate: no one is acting
         if rng.random() >= risk:
             continue
-        if refuge and rng.random() < C["flee_share"]:
+        flees = bool(refuge) and rng.random() < C["flee_share"]
+        if n.id in kept or (flees and n.id in held):          # (f864) one waiting does not flee, so is found where they wait
+            continue                                       # (f852) after their dice, so no later draw shifts: they go with their character
+        if flees:
             from engine import circumstance                # (f483)
             circumstance.set_mood(n, f"shaken, a refugee from {world.places[town].name}", t, f"fell:{town}")
             n.memories.append(_memory(t, f"Fled {world.places[town].name} when {th['title']} came."))
@@ -1306,7 +1313,7 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
     if refuge and lost_roles:
         ps = store.load_place(refuge)
         for role, _ in lost_roles[:C["refugees"]]:
-            if role in world.roles and not role.startswith("guild"):
+            if role in world.invented_roles() and not role.startswith("guild"):          # (f856) no refugee of a role written only in data
                 ps.extra_roles[role] = ps.extra_roles.get(role, 0) + 1
         store.save_place(ps)
     return out

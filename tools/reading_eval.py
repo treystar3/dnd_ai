@@ -160,7 +160,7 @@ def verdict(b, case: dict, f) -> bool | None:
     if not case.get("model"):
         return None
     T = b.targets()
-    v = act.validate(b.ws, b.ws.acting, T, b.act_model(case, T), f)
+    v = act.validate(b.ws, b.ws.acting, T, b.act_model(case, T), f, source=b.line(case))
     return v.ok == (case["expect"] != "no")
 
 

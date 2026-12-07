@@ -24,11 +24,10 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from core.models import Item
-from engine import accessories, bosses, clock, combat, death, entities, inventory, items, leveling, loot, needs, pools, spells, streams, summons, taming
-from engine import asked, battlefield, combat_improv, combat_perks, parley
-from engine import effects
+from engine import accessories, bosses, clock, combat, death, entities, inventory, items, leveling, loot, needs, pools, purse, spells, streams, summons, taming
+from engine import asked, battlefield, combat_improv, combat_perks, martial, parley
+from engine import effects, facts
 from engine import field as field_rules
-from engine import mentor as mentor_rules
 from engine import party as party_rules
 from engine.domain_events import FightBegun, FightEnded, PlayerFell, RoundFought, current
 
@@ -80,6 +79,7 @@ class FightSpec:
     prepare: Callable | None = None                  # a scripted fight sets itself up after the estimate
     characters: list = field(default_factory=list)   # (f508) the characters who fight, one player fighter each; the service's own when empty
     purpose: combat.Purpose | None = None            # (f765) what it is for beyond itself, in its row from the first save
+    posts: dict = field(default_factory=dict)        # (c105) named allies who took positions before this fight.
 
 
 @dataclass
@@ -109,19 +109,23 @@ class RoundIntent:
     words: str = ""
     effect: str = ""
     actor: str = ""
+    zone: str = ""                  # (f828) the zone a move names (combat.yaml move_names_zone), "" for none
+    merciful: bool = False
 
     @classmethod
     def of(cls, intent, words: str, effect: str = "") -> "RoundIntent":
         """From the model's proposal and the line it answered."""
         return cls(kind=intent.kind, target=intent.target or "", ability=intent.ability or "", move=intent.move or "",
                    step=intent.step or "", movement=intent.movement or "", buff_for=intent.buff_for or "",
-                   summary=intent.summary or "", approach=intent.approach or "", words=words, effect=effect)
+                   summary=intent.summary or "", approach=intent.approach or "", words=words, effect=effect,
+                   zone=getattr(intent, "zone", "") or "", merciful=getattr(intent, "seek", "") == "mercy")
 
 
 @dataclass
 class RoundOutcome:
     """kind: 'round' (a round fought to its end), 'free' (a movement used on its own: the action is still the player's to take, no round
-    passed), 'talk' (words, a free action; `problem` says why they could not be tried). `notes` are the lines for the player, in order;
+    passed), 'talk' (words, a free action; `problem` says why they could not be tried), 'refused' (f814: a move the fighter cannot make,
+    said in `notes`; no round played, nothing changed). `notes` are the lines for the player, in order;
     `killed` the hires who died this round, (member, by whose blow), their deaths decided and published already."""
     kind: str
     notes: list
@@ -181,10 +185,12 @@ class Captive:
     tip: bool
     people: str = ""                     # (f746) decided with the name, so the name is built for them
     gender: str = ""
+    quarry_ref: str = ""
 
 
 class FightService:
-    def __init__(self, store, bus, party, dice, actor, world, now: Callable[[], int], characters: list | None = None):
+    def __init__(self, store, bus, party, dice, actor, world, now: Callable[[], int], characters: list | None = None,
+                 mentor_label: Callable[[str], str] | None = None, ally_label: Callable[[str, combat.Fighter], str] | None = None):
         self.store = store
         self._bus = bus                      # the session's bus; the current one when none is given
         self.party = party                   # PartyService: a hire going down is its decision (decide_down)
@@ -193,6 +199,8 @@ class FightService:
         self.world = world                   # read for the bestiary and a place's peoples
         self.now = now                       # the game's minute
         self.given = list(characters) if characters else None   # (f508) who fights as a player, when the caller or the fight's spec says
+        self.mentor_label = mentor_label     # (f842) the mentor as a character knows her, by the character's id (the scene's mentor_label)
+        self.ally_label = ally_label         # (f853) an ally as a character knows them, by the character's id; '' for one with no person behind
 
     @property
     def player(self):
@@ -215,29 +223,117 @@ class FightService:
         fighters = {f.id: f for f in fight.player_fighters()}
         return [(c, f) for i, c in enumerate(self.characters) if (f := fighters.get("player" if i == 0 else c.id)) is not None]
 
+    def fighter_of(self, fight: combat.Combat, character_id: str):
+        """(f810) The player fighter of the character with this id, or None: what a fact names as the one acting."""
+        return next((f for c, f in self.cast(fight) if getattr(c, "id", None) == character_id), None)
+
+    def bind_keepers(self, fight: combat.Combat, *, starting: bool = False) -> None:
+        players = fight.player_fighters()
+        if len(players) < 2 and not starting:
+            return
+        cast = self.cast(fight)
+        by_character = {c.id: f.id for c, f in cast}
+        claimants: dict[str, set[str]] = {}
+        for c, f in cast:
+            for comp in c.companions:
+                claimants.setdefault(f"ally_{comp.id}", set()).add(f.id)
+        for ally in (*fight.fighters, *fight.ally_reserves):
+            if not combat.is_companion(ally):
+                continue
+            if starting and ally.summon_owner in by_character:
+                ally.summon_owner = by_character[ally.summon_owner] if len(players) > 1 else ""
+            elif len(cast) == len(players) > 1 and not ally.summon_owner:
+                owners = claimants.get(ally.id, set())
+                if len(owners) == 1:                # (c136) old companion names can belong to two keepers.
+                    ally.summon_owner = next(iter(owners))
+
+    def mercy_target(self, character, *, one_strike: bool = False) -> str:
+        if not any(p.mechanic == "hunters_mercy" for p in getattr(character, "passives", ())):
+            return ""
+        if character.id == self.actor.character_id:
+            state = self.actor.player
+        else:
+            from storage.campaign import PlayerState
+            raw = self.store.player_text(character.id) if self.store else None
+            state = PlayerState.model_validate_json(raw) if raw else None
+        return state.quarry_ref if state and (one_strike or state.mercy_ref == state.quarry_ref) else ""
+
+    def merciful_strike(self, fight, attacker, intent, move):
+        from engine import quarry, spellcraft
+        character = next((c for c, f in self.cast(fight) if f is attacker), None)
+        ref = self.mercy_target(character, one_strike=True)
+        foes = fight.enemies()
+        target = next((e for e in foes if ref and e.quarry_ref == ref), None)
+        if (not target or intent.target and intent.target != target.id or not quarry.visible_fighter(fight, attacker, target)
+                or target.category in combat.RULES["hunters_mercy"]["nonliving"]):
+            return None, "Choose your living quarry for this strike."
+        if intent.kind == "attack":
+            return target, ""
+        if intent.kind != "ability" or not move or move.effect != "damage" or move.martial_form == "counter" or spellcraft.cast_turns(move) > 1:
+            return None, "Choose a weapon attack that strikes your quarry now."
+        if move.resource == "mana" and not (move.channel and attacker.damage_type == "physical" and attacker.reach in ("melee", "extended")):
+            return None, "Choose a weapon attack to take your quarry alive."
+        if martial.ground_aim(move):
+            if intent.zone != target.zone_id or not martial.in_bowshot(fight, attacker, intent.zone):
+                return None, "Aim at the area your quarry is in."
+        elif move.rider == "seeker" and min(foes, key=lambda e: e.hp / e.max_hp) is not target:
+            return None, "That attack would seek a different foe."
+        elif move.martial_form == "sweep":
+            if target not in martial.sweep_targets(fight, attacker, target):
+                return None, "Your quarry is outside the sweep."
+        elif target not in spellcraft.targets(fight, attacker, move, target, foes)[0]:
+            return None, "Your quarry is outside that attack."
+        return target, ""
+
+    def know(self, fight: combat.Combat) -> None:
+        """(f853) What each character fighting knows each ally with a person behind them as (Combat.known_as), by the cast: the mentor
+        of a fight that has her as mentor_label gives her, every other ally as ally_label gives them. Written at the fight's start and
+        resume, at every round's door, and before an order or a draught is given, so a line names an ally as they are known now."""
+        f, out = fight, {}
+        for c, fi in self.cast(f):
+            fi.mercy_ref = self.mercy_target(c)
+            row = {}
+            if f.mentor and self.mentor_label is not None:
+                row[combat.mentor_id(f)] = self.mentor_label(c.id)
+            if self.ally_label is not None:
+                for a in f.fighters:
+                    if a.side == "ally" and a.id not in row and (label := self.ally_label(c.id, a)):
+                        row[a.id] = label
+            if row:
+                out[fi.id] = row
+        f.known_as = out
+
     def _publish(self, event):
         return (self._bus or current()).publish(event)
 
     # ---------- taking the field
 
+    def companion_line(self, character) -> list:
+        """The companions that take the field, also the ones the character can post in advance."""
+        ready = []
+        for comp in character.companions:
+            if comp.active and party_rules.stationed_here(self.actor.player, comp.station):
+                shape = self.world.bestiary.get(comp.creature) or _Shape(comp)
+                ally = combat.companion_fighter(shape, character.level, f"ally_{comp.id}", comp.name, gift=comp.source == "gift")
+                ally.summon_owner = character.id
+                ready.append(ally)
+        return taming.strongest(ready, character.level)
+
     def allies(self, hold: bool = False) -> tuple[list, list, list, bool]:
         """(allies who start in the fight, allies who arrive later, the notes for the player, whether the party formed up). Companions
         always start; a party told to hold arrives late."""
         c = self.player.character
-        near, notes = [], []
+        notes = []
         now = self.now()
         for comp in c.companions:
+            if not party_rules.stationed_here(self.actor.player, comp.station):
+                continue
             if comp.fallen and not comp.dead and now >= comp.recover_at:
                 comp.fallen = False
                 notes.append(f"{comp.name} is back on its feet.")
-            if not comp.active:
-                continue
-            shape = self.world.bestiary.get(comp.creature) or _Shape(comp)
-            ally = combat.companion_fighter(shape, c.level, f"ally_{comp.id}", comp.name, gift=comp.source == "gift")
-            near.append(ally)
-        near = taming.strongest(near, c.level)
+        near = self.companion_line(c)
         notes += party_rules.sync_levels(self.player.party, c.level)
-        party = self.player.party
+        party = [m for m in self.actor.player.party if party_rules.stationed_here(self.actor.player, m.get("station"))]
         members = [party_rules.fighter(m, minutes=now) for m in party if not m.get("tutorial")]
         formed = bool(members) and not (hold and self.player.party_mode == "hold")
         if hold and self.player.party_mode == "hold":
@@ -259,10 +355,8 @@ class FightService:
         mes = []
         for i, ch in enumerate(self.characters):          # (f508) a player fighter a character; the first is "player"
             me = combat.fighter_from_character(ch, "player" if i == 0 else ch.id)
-            for m in me.moves:                            # (f397) a named spell cast within its days is not ready this fight
-                a = next((x for x in ch.actives if x.id == m.id), None)
-                if a is not None and spells.day_locked(ch, a, now):
-                    me.cooldowns[m.id] = 10 ** 6
+            me.mercy_ref = self.mercy_target(ch)
+            spells.lock_days(me, ch, now)                 # (f397) a named spell cast within its days is not ready this fight
             mes.append(me)
         fight = combat.Combat(fighters=mes + list(spec.allies) + list(spec.enemies), players=[m.id for m in mes], place=spec.place,
                               conditions=list(spec.conditions), purpose=spec.purpose)
@@ -275,12 +369,13 @@ class FightService:
         for x in [x for x in fight.fighters if not combat.stands(fight, x)]:
             combat.leave(fight, x, "gone")   # (f771) the door: who may not stand in a trial of rank waits outside
         fight.ally_reserves = [a for a in spec.later if combat.stands(fight, a)]
+        self.bind_keepers(fight, starting=True)
         fight.ally_arrive = party_rules.P["hold_arrival_round"]
         fight.gentle = pools.mechanic(c, "gentle_approach") is not None
         fight.reserves = list(spec.reserves or [])
         fight.reinforce_every, fight.reinforce_count, fight.reinforce_from = spec.wave
         summons.join_bound(fight, c)         # the Bound summon walks in with them, whole (unless it was unmade and not yet made again)
-        battlefield.place_fighters(fight)
+        battlefield.place_fighters(fight, spec.posts)
         notes = []
         if spec.initiated and not spec.duel:
             notes += combat.prebuff(fight, list(spec.prebuffs), self.dice)   # the player picked the moment: their buffs go up first (f247, f248)
@@ -298,6 +393,8 @@ class FightService:
         label, rate = asked.compute(f"danger:{fight.serial}", lambda: combat.danger(fight))   # (f500) eighty fights simulated once a line:
         if spec.prepare:                                                                       # an operation run again finds the estimate kept
             spec.prepare(fight)              # a scripted fight sets itself up after the estimate, so the estimate is of the fight as it looks
+        fight.shown_from = fight.fact_seq    # (f817) the opening's and a prepare's facts keep their words; their log is never printed: no recap of them
+        self.know(fight)                     # (f853) an order on the fight's first turn names its ally as known
         self.save(fight, spec.creature.name)
         self._publish(FightBegun(minute=now, serial=fight.serial, place=self.player.location,
                                  foes=tuple(e.name for e in spec.enemies), count=len(spec.enemies)))
@@ -310,6 +407,17 @@ class FightService:
         # the resumed row saves the row its first attempt would have (the digests of a stood-down round and a straight one agree)
         if data.get("purpose") is None:
             data.pop("purpose", None)                       # (f765) a fight for nothing beyond itself writes the row it always wrote
+        if not data.get("facts") and not data.get("fact_seq"):
+            data.pop("facts", None)                         # (f809) and a fight with no fact yet, the row it wrote before facts
+            data.pop("fact_seq", None)
+        if not data.get("rounds_fought"):
+            data.pop("rounds_fought", None)                 # (f813) and a fight not over, the row it wrote before the figure
+        if not data.get("shown_from"):
+            data.pop("shown_from", None)                    # (f817) and a fight with no opening fact, the row it wrote before
+        if not data.get("known_as"):
+            data.pop("known_as", None)                      # (f842, f853) and a fight with no one known by look or name, the row it wrote before
+        if not data.get("floor_holder"):
+            data.pop("floor_holder", None)                  # (f863) and a fight whose floor no one holds, the row it wrote before
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod
@@ -371,18 +479,26 @@ class FightService:
             shape = data["fight"].get("version")
             if shape != combat.SHAPE:                      # (f507) an older or stranger shape is never read in part
                 return None, "", f"a fight of another shape ({shape}; this game's is {combat.SHAPE})"
-            return combat.Combat(**data["fight"]), data["creature"], ""
+            row, old = data["fight"], data["fight"].pop("mentor_known", None)
+            if old and not row.get("known_as"):             # (f853) a row from before the map: her names, read into it
+                her = ((row.get("mentor_ally") or {}).get("identity") or {}).get("id") or combat.MENTOR
+                row["known_as"] = {fid: {her: label} for fid, label in old.items()}
+            if row.get("mentor") and not row.get("floor_holder"):     # (f863) a row from before the holder: the one floor there was is hers
+                from engine import mentor
+                row["floor_holder"] = mentor.M["npc"]["id"]
+            return combat.Combat(**row), data["creature"], ""
         except Exception as e:                             # a damaged row: a half-written save, a shape an older game wrote
             return None, "", f"{type(e).__name__}: {e}"
 
     # ---------- a round
 
-    def orders(self, fight: combat.Combat, who: list, kind: str, target: str) -> Told:
+    def orders(self, fight: combat.Combat, who: list, kind: str, target: str, by: str = "") -> Told:
         """An order to the party: one order a turn is one command, even to the whole party. Returns who was told and the problems, and
-        whether the line stops there (an order already given this turn)."""
+        whether the line stops there (an order already given this turn). (f853) by: the ordering character's fighter id."""
         told, problems = [], []
+        self.know(fight)                                  # (f853) the line given names each ally as they are known now
         for a in who:
-            problem = combat.give_order(fight, a, kind, target, same_command=bool(told))
+            problem = combat.give_order(fight, a, kind, target, same_command=bool(told), by=by)
             if problem:
                 problems.append(problem)
                 if "already given" in problem:
@@ -396,60 +512,98 @@ class FightService:
         an ability, a move, a defence, an interposing, a flight, a taming, an improvisation, a plain attack), the round finished, the
         hires who went down decided. Words are a free action (kind 'talk'); so is a movement used on its own (kind 'free')."""
         f = fight
-        p = (f.get(intent.actor) if intent.actor else None) or f.player
+        p = f.get(intent.actor) if intent.actor else f.player
+        if p is None or f.over or f.waiting_for() not in ("", p.id):
+            return RoundOutcome("refused", [], [])
+        move = next((m for m in p.moves if m.id == intent.ability), None) if intent.kind == "ability" else None
+        deferring = move is not None and move.martial_form == "defer"
+        if deferring and (not combat.can_defer(f, p) or intent.movement or intent.step):
+            return RoundOutcome("refused", [martial.FORMS["defer"]["whole_turn"]], [])
+        why = self.refused(f, intent)
+        if why:                                           # (f814) a move the fighter cannot make: said, and no round is played
+            return RoundOutcome("refused", [why], [])
+        quarry = None
+        if intent.merciful:
+            quarry, why = self.merciful_strike(f, p, intent, move)
+            if why:
+                return RoundOutcome("refused", [why], [])
+        if intent.kind in combat.WAYS_OUT and combat.way_barred(f, intent.kind):   # (f847) a way out the fight forbids is never tried
+            from engine import ground_words                    # the flight's reason is the pane's line; words' is the scene's to say (hers)
+            return RoundOutcome("refused", [ground_words.say("no_flight")] if intent.kind == "flee" else [], [])
+        self.know(f)                                      # (f842, f853) every round's door: who each ally is to each one fighting, by the cast
         notes: list[str] = []
-        f.log, f.story, f.hits, f.told = [], [], [], []
-        target = f.get(intent.target) if intent.target else None
+        f.log, f.story, f.told = [], [], []
+        f.hits = [h for h in f.hits if h["round"] == f.round] if p.extra_action else []
+        for hit in f.hits:
+            hit["told"] = True                             # (c118) the recap keeps both choices; only new blows belong to this telling
+        facts.trim(f)                                      # (f809) the fight's facts held to their cap, at the turn's start only
+        target = quarry or f.get(intent.target)
         if intent.kind != "interpose" and (not target or not any(e is target for e in f.enemies())):     # (f774) never a foe turned
             target = battlefield.closest(f, p, f.enemies())
         if intent.kind == "talk":
-            return self._talk(f, p, target, intent)
+            outcome = self._talk(f, p, target, intent)
+            if not outcome.problem:
+                combat.note_free_action(f, p)
+            return outcome
 
         again = p.counters.pop("acting_again", None)       # a movement used on its own: this is the same turn's action
         if not again and not combat.start_turn(p, f, self.dice):
-            charged = p.counters.pop("cast_turn", None)     # a charged spell going off (or breaking) is the whole turn
-            if combat.takes_turn(f, p) and not charged:    # (f768, f769) a fall is the fall step's to tell; one gone has no turn to lose
-                f.log.append(f"{p.name} is unable to act")
+            p.extra_action = ""                            # (c118) a lost turn loses all its actions
+            why = combat.turn_lost(f, p)                   # (f815) one reading of why, the pane's Ground's too
+            p.counters.pop("cast_turn", None)              # a charged spell going off (or breaking) is the whole turn
+            if why not in ("charged", "down"):             # (f768, f769) a fall is the fall step's to tell; one gone has no turn to lose
+                facts.write(f, "turn_lost", p, None, "lost", why=why, line=f"{p.name} is unable to act")             # (f810)
                 combat.tell(f, "you try to act, but your body will not answer")
+        elif deferring:
+            combat.act_ability(f, p, move, None, self.dice)
         elif self.alongside(f, p, intent, target, notes):
             pass                                          # the movement was the whole of what they did: the action is still to come
         elif not p.counters.get("moved_now") and self.apply_step(f, p, intent, target):
             pass                                          # the step took the whole round (the movement law); the action waits
+        elif quarry is not None:
+            previous = p.mercy_ref
+            p.mercy_ref = quarry.quarry_ref
+            try:
+                if not combat.in_fight(f, quarry):
+                    notes.append("Your quarry is already out of the fight.")
+                elif move:
+                    problem = combat.act_ability(f, p, move, quarry, self.dice, zone=intent.zone)
+                    if problem:
+                        notes.append(problem)
+                else:
+                    combat.act_attack(f, p, quarry, self.dice)
+            finally:
+                p.mercy_ref = previous
         elif intent.kind == "ability":
-            move = next((m for m in p.moves if m.id == intent.ability), None)
             binder = self.binding_ability(move)
             problem = None
             if binder:
-                self.try_bind(f, move, binder, target, notes)
+                self.try_bind(f, move, binder, target, notes, p)
             else:
                 give = self.buff_recipients(f, move, intent.buff_for, notes) if move and move.effect != "mobility" else \
                     ([a for a in [self.movement_ally(f, intent)] if a] or None)
-                problem = combat.act_ability(f, p, move, target, self.dice, give=give) if move else "You don't know that ability."
-            if problem:
+                problem = combat.act_ability(f, p, move, target, self.dice, give=give, zone=intent.zone) if move else "You don't know that ability."
+            if problem and martial.ground_aim(move):
+                notes.append(problem)
+            elif problem:
                 notes.append(problem + " You attack instead.")
                 combat.act_attack(f, p, target, self.dice)
         elif intent.kind == "move":
-            combat.act_move(f, p, intent.move or "closer", target)
+            combat.act_move(f, p, intent.move or "closer", target, zone=intent.zone)
         elif intent.kind == "defend":
             combat.act_defend(f, p)
         elif intent.kind == "interpose":
-            ward = next((a for a in f.allies() if a.id == intent.target), None) or \
-                next((a for a in f.allies() if intent.target and intent.target.lower() in a.name.lower()), None) or \
-                min(f.allies(), key=lambda a: a.hp / max(1, a.max_hp), default=None)
-            combat.act_interpose(f, p, ward)
-        elif intent.kind == "flee":
-            if f.mentor_troll:                             # the scripted troll: the attempt is made, and it fails, in her words
-                combat.act_flee_blocked(f, mentor_rules.line_from(self.player, mentor_rules.M["troll_combat"]["run_fail"]))
-            else:
-                combat.act_flee(f, self.dice)
+            combat.act_interpose(f, p, self.ward_for(f, intent, p))
+        elif intent.kind == "flee":                       # (f847) a fight that forbids it never comes here (way_barred, above)
+            combat.act_flee(f, self.dice, p)
         elif intent.kind == "tame":
             c = self.player.character
             binder = taming.binder(c) if not c.uses_companions else None
             move = next((m for m in p.moves if binder and m.id == binder.id), None)
             if move:
-                self.try_bind(f, move, binder, target, notes)
+                self.try_bind(f, move, binder, target, notes, p)
             else:
-                self.try_tame(f, target, notes)
+                self.try_tame(f, target, notes, p)
         elif intent.kind == "other":
             combat_improv.resolve(f, p, target, intent.summary or intent.words, self.dice, intent.effect)
         else:
@@ -458,27 +612,115 @@ class FightService:
         if intent.kind != "flee":
             f.player_acted = True
         if not f.over and combat.won(f):
-            f.over = "victory"
+            f.set_over("victory")
         p.counters.pop("moved_now", None)
         if p.counters.pop("free_action", None) and not f.over:   # a movement on its own did not use the action - the player acts again
             return RoundOutcome("free", notes + f.told, [])     # (f661) what the engine did beside what was asked, said to the player
+        if not deferring and p.extra_action == "next_turn" and not f.over and combat.takes_turn(f, p):
+            p.extra_action = "remaining"
+            p.counters["acting_again"] = 1
+            killed = self.hires_down(f)
+            return RoundOutcome("free", [*notes, *f.told, martial.FORMS["defer"]["remaining"]], killed)
+        if not deferring:
+            p.extra_action = ""
         if not f.over:
             combat.finish_round(f, self.dice)
+        if deferring and p.extra_action == "next_turn" and not f.over:
+            notes.append(martial.FORMS["defer"]["earned"])
         notes += f.told                                   # (f661, f663) the round's lines for the player, the foes' turns among them
         killed = self.hires_down(f)
         self._publish(RoundFought(minute=self.now(), serial=f.serial, round=f.round, over=f.over))
         return RoundOutcome("round", notes, killed, over=f.over)
+
+    @staticmethod
+    def zones_for(f: combat.Combat, actor: str = "") -> list:
+        """(f828) The zones the move's rule lets this fighter go to now (the intent's actor; the fight's first player fighter when none)."""
+        from engine import ways
+        p = (f.get(actor) if actor else None) or f.player
+        return [w for w in ways.ways(f, p.id) if w.ok] if p is not None else []
+
+    def turn_ahead(self, f: combat.Combat, fid: str) -> combat.TurnAhead:
+        """(f815) This fighter's turn as it will begin, with this fight's die (engine/combat.py turn_ahead): the one copy refused()
+        judges a move on and the pane's Ground reads."""
+        p = f.get(fid)
+        return combat.turn_ahead(f, fid, self.dice, again=bool(p is not None and p.counters.get("acting_again")))
+
+    @staticmethod
+    def ward_for(f: combat.Combat, intent: RoundIntent, p):
+        """The ally fighter p's interpose is for: the one named, by id or name, wherever they stand; else the most hurt of those p can
+        shield; None when there is none."""
+        return next((a for a in f.allies() if a.id == intent.target), None) or \
+            next((a for a in f.allies() if intent.target and intent.target.lower() in a.name.lower()), None) or \
+            min((a for a in f.allies() if combat.can_shield(p, a)), key=lambda a: a.hp / max(1, a.max_hp), default=None)
+
+    def unshielded(self, f: combat.Combat, intent: RoundIntent) -> str:
+        """(f838) Why an interpose cannot be made, asked of the turn as it will begin (Shield Ally's words); '' when it can."""
+        from engine import movement
+        p = (f.get(intent.actor) if intent.actor else None) or f.player
+        if p is None:
+            return ""
+        ahead = self.turn_ahead(f, p.id)
+        begun = ahead.fight if not ahead.lost else None
+        if begun is None:
+            return ""
+        me = begun.get(p.id)
+        return "" if combat.can_shield(me, self.ward_for(begun, intent, me)) else movement.NO_ALLY_NEAR
+
+    def refused(self, f: combat.Combat, intent: RoundIntent) -> str:
+        """(f814) Why the acting fighter cannot make this move as its action, asked of the turn as it will begin; '' when it can or may."""
+        from engine import martial, ways
+        if intent.kind == "ability":
+            p = (f.get(intent.actor) if intent.actor else None) or f.player
+            move = next((m for m in p.moves if m.id == intent.ability), None) if p else None
+            if martial.ground_aim(move):
+                ahead = self.turn_ahead(f, p.id)
+                if not ahead.lost:
+                    begun = ahead.fight
+                    by = begun.get(p.id)
+                    return combat.can_use(by, move, begun) or martial.ground_refusal(begun, by, intent.zone)
+            return ""
+        if intent.kind == "interpose":
+            return self.unshielded(f, intent)
+        if intent.kind != "move" or intent.movement:
+            return ""
+        p = (f.get(intent.actor) if intent.actor else None) or f.player
+        if p is None:
+            return ""
+        aim = f.get(intent.target) if intent.target else None
+        if not aim or not any(e is aim for e in f.enemies()):
+            aim = battlefield.closest(f, p, f.enemies())
+        if not intent.zone and intent.move != "high_ground" and not ways.frozen(p) and not p.curses:
+            return ""                                     # closing in or back fails only frozen, and only a curse's blow freezes at a turn's start
+        ahead = self.turn_ahead(f, p.id)
+        begun = ahead.fight if not ahead.lost else None
+        if begun is None:
+            return ""
+        aim_id = aim.id if aim is not None else ""
+        if intent.zone and intent.zone != begun.get(p.id).zone_id:      # (f828) a named zone, judged as act_move will judge it
+            w = ways.way(begun, p.id, intent.zone, aim_id)
+            if w.ok:
+                return ""
+            if w.why != "frozen":
+                from engine import features, told
+                zone = begun.battlefield.zones.get(intent.zone) if begun.battlefield is not None else None
+                return told.say("zone_not_near", f.round, zone=zone.name) if zone is not None else features.F["refused"]["unknown"]
+        else:
+            w = ways.form_way(begun, p.id, intent.move or "closer", aim_id)
+            if w.ok or w.why not in ("no_high_ground", "frozen"):
+                return ""
+        said = combat.no_high_ground(p) if w.why == "no_high_ground" else f"{combat.who(p)} {battlefield.FROZEN}"
+        return said[:1].upper() + said[1:] + "."
 
     def _talk(self, f: combat.Combat, p, target, intent: RoundIntent) -> RoundOutcome:
         """Words are a free action: the fight waits for the player's real move afterwards. Challenger: the words were a call to single
         combat, and it was answered."""
         if combat_perks.challenge(f, intent.words, self.dice):
             return RoundOutcome("talk", [], [])
-        problem = parley.attempt(f, target, intent.approach, self.player.character, self.dice)
+        problem = parley.attempt(f, target, intent.approach, self.player.character, self.dice, p)
         if problem:
             return RoundOutcome("talk", [], [], problem=problem)
         if combat.won(f):
-            f.over = "victory"
+            f.set_over("victory")
         return RoundOutcome("talk", [], [], over=f.over)
 
     def hires_down(self, fight: combat.Combat) -> list:
@@ -536,7 +778,7 @@ class FightService:
             return None
         return next((a for a in self.player.character.actives if a.id == move.id and a.field_use == "bind_beast"), None)
 
-    def try_bind(self, f: combat.Combat, move, ability, target, notes: list) -> None:
+    def try_bind(self, f: combat.Combat, move, ability, target, notes: list, who=None) -> None:
         """Bind a Beast: a taught ability, once a day, odds set by the creature and the ability's tier; the bond is permanent."""
         c = self.player.character
         p = f.player
@@ -549,23 +791,28 @@ class FightService:
             combat.act_attack(f, p, target, self.dice)
             return
         cost = combat.cost_of(p, move, f)
+        paid0 = (p.mana, p.stamina)
         if move.resource == "stamina":
             p.stamina -= cost
         else:
             p.mana -= cost
+        act = facts.write(f, "ability", p, target, "used", what=move.id, why="bind",                   # (f810) the binding and its cost
+                          figures={k: v for k, v in (("paid_mana", p.mana - paid0[0]), ("paid_stamina", p.stamina - paid0[1])) if v})
         field_rules.start_cooldown(self.player.field, ability, self.now())
         if self.dice.random() < taming.bind_chance(c, target, creature, ability.tier):
             comp = taming.bind(c, creature, target.name)
-            combat.leave(f, target, "gone")
+            from engine import quarry_evidence
+            quarry_evidence.became_companion(self.store, c.id, target, comp)
             f.tamed.append(comp.name)
-            f.log.append(f"{f.player.name} binds {target.name} with {ability.name}; it is now a companion")
+            combat.leave(f, target, "gone", by=who, why="bound",                  # (f809) the leaving's fact carries the line
+                         line=f"{f.player.name} binds {target.name} with {ability.name}; it is now a companion")
             combat.tell(f, f"{target.name} stops fighting and settles beside you - it is yours now ({comp.name}, a new companion)")
             notes.append(f"{comp.name} is bound to you as a companion.")
         else:
-            f.log.append(f"{f.player.name} tries to bind {target.name} with {ability.name}, but it will not yield")
+            facts.settle(f, act, "resisted", f"{f.player.name} tries to bind {target.name} with {ability.name}, but it will not yield")
             combat.tell(f, f"you reach for {target.name} with {ability.name}, but it breaks free and snaps at you")
 
-    def try_tame(self, f: combat.Combat, target, notes: list) -> None:
+    def try_tame(self, f: combat.Combat, target, notes: list, who=None) -> None:
         c = self.player.character
         creature = self.world.bestiary.get(target.creature)
         problem = taming.check(c, target, creature)
@@ -575,13 +822,16 @@ class FightService:
             return
         if self.dice.random() < taming.chance(c, target, creature):
             comp = taming.bind(c, creature, target.name)
-            combat.leave(f, target, "gone")
+            from engine import quarry_evidence
+            quarry_evidence.became_companion(self.store, c.id, target, comp)
             f.tamed.append(comp.name)
-            f.log.append(f"{f.player.name} tames {target.name}; it is now a companion")
+            combat.leave(f, target, "gone", by=who, why="tamed",                  # (f809) the leaving's fact carries the line
+                         line=f"{f.player.name} tames {target.name}; it is now a companion")
             combat.tell(f, f"{target.name} stops fighting and settles beside you - it is yours now ({comp.name}, a new companion)")
             notes.append(f"{comp.name} is bound to you as a companion.")
         else:
-            f.log.append(f"{f.player.name} tries to tame {target.name}, but it will not yield")
+            facts.write(f, "ability", who, target, "resisted", why="tame",                                  # (f810)
+                        line=f"{f.player.name} tries to tame {target.name}, but it will not yield")
             combat.tell(f, f"you reach for {target.name}, but it will not yield and snaps at you")
 
     def alongside(self, f: combat.Combat, p, intent: RoundIntent, target, notes: list) -> bool:
@@ -626,33 +876,9 @@ class FightService:
         """The step that rides along with an action, priced by the movement law: toward the fight is free; away costs the round
         (parting blows and all) unless your own line covers you; in heavy armor, moving is the round's work either way.
         Returns True when the step consumed the action."""
-        bf = battlefield
         if not intent.step or intent.kind in ("move", "flee", "talk"):
             return False
-        if intent.step == "advance":
-            if target is not None and bf.attack_access(f, p, target).ok:
-                return False                              # (f670) already in reach: no step to take, and the round is the blow's
-            if p.pace == "slow":
-                story = (bf.approach(f, p, target) if target else "") or "moves up"
-                f.log.append(f"{p.name} {story}")
-                combat.tell(f, f"in that armor, moving is the work of the round: you {story} and ready yourself")
-                return True
-            story = combat.advance_step(f, p, target)
-            if story:
-                f.log.append(f"{p.name} {story}")
-                combat.tell(f, f"you {story}")
-            return False
-        covered = any(not bf.hostile(p, o) and bf.can_hold(o) for o in bf.standing(f, p.zone_id))
-        threatened = bool(bf.engaged(f, p)) or any(bf.hostile(p, o) for o in bf.standing(f, p.zone_id))
-        if (covered or not threatened) and p.pace != "slow":
-            story = bf.withdraw(f, p)
-            f.log.append(f"{p.name} {story}")
-            combat.tell(f, f"you {story}")
-            return False
-        story = combat.retreat(f, p, self.dice)
-        f.log.append(f"{p.name} {story}")
-        combat.tell(f, f"backing away is the work of the round: you {story}")
-        return True
+        return combat.ride_step(f, p, intent.step, target, self.dice)      # (f815) the engine's, so the pane plays the same step
 
     # ---------- a draught
 
@@ -663,20 +889,21 @@ class FightService:
         if not item and target is not None:
             low = name.lower()
             usable = [i for i in c.inventory if i.good and inventory.GOODS[i.good].combat]
-            item = next((i for i in usable if inventory.GOODS[i.good].name.lower() in low), None) or \
-                next((i for i in usable if "health" in inventory.GOODS[i.good].restores), None)
+            item = next((i for i in usable if inventory.GOODS[i.good].name.lower() in low), None) or inventory.fight_healer(usable)
         if not item or not item.good or not inventory.GOODS[item.good].combat:
             return None, "You have nothing like that to use in a fight."
         return item, ""
 
-    def use_item(self, fight: combat.Combat, item: Item, target=None, frugal: bool = False) -> tuple[list, object]:
+    def use_item(self, fight: combat.Combat, item: Item, target=None, frugal: bool = False, who=None, *, outcome: dict | None = None) -> tuple[list, object]:
         """Use a consumable mid-fight, on yourself or on a party member; `frugal` keeps it (Frugal Hands, the scene's roll). Returns the
         figures of what it restored or cured (the records the window explains) and the good."""
         c, f = self.player.character, fight
+        self.know(f)                                      # (f853) the line of the hand-over names its ally as they are known now
         p = target or f.player
         g = inventory.GOODS[item.good]
-        if not frugal:
-            inventory.take(c.inventory, g.name, 1)
+        used = item if frugal else inventory.take(c.inventory, g.name, 1)
+        changes = {}
+        shield_before = p.shield
         pools_now = {"health": ("hp", "max_hp"), "mana": ("mana", "max_mana"), "stamina": ("stamina", "max_stamina")}
         figures = []
         for pool, pct in g.restores.items():
@@ -688,20 +915,28 @@ class FightService:
             else:
                 setattr(p, cur, min(maximum, before + maximum * pct / 100))
                 gained = round(getattr(p, cur) - before)
+                if getattr(p, cur) != before:
+                    facts.write(f, "heal", who, p, "restored", what=g.name, figures={pool: getattr(p, cur) - before})   # (f810)
             rec = combat.new_heal(f, p, f"uses {g.name} on", pool, gained, [
                 [g.name, f"restores {pct:g}% of {'your' if p is f.player else p.name.split()[0] + chr(39) + 's'} maximum {pool} ({round(maximum)})"],
                 [f"{pool} before and after", f"{round(before)} to {round(getattr(p, cur))}"]]
                 + ([["barrier (Overabundance)", f"+{shielded}"]] if shielded else []))
             figures.append(rec or {"id": "", "figure": f"(+{gained} {pool})"})
+            changes[pool] = {"before": before, "after": getattr(p, cur)}
         cured = [st for st in g.cures if st in p.statuses]
         for st in cured:
-            effects.end_status(p, st)
+            effects.lose(f, p, st, "cured")
         if cured:
             rec = combat.new_heal(f, p, f"uses {g.name} on", "", 0, [[g.name, f"cures {', '.join(cured)}"]])
             if rec:
                 rec["figure"] = f"(cured {', '.join(cured)})"
             figures.append(rec or {"id": "", "figure": f"(cured {', '.join(cured)})"})
-        f.log.append(f"{f.player.name} uses {g.name}" + ("" if p is f.player else f" on {p.name}"))
+        facts.write(f, "item", who, p, "used", what=g.name,                                                  # (f810) the draught's fact
+                    line=f"{f.player.name} uses {g.name}" + ("" if p is f.player else f" on {p.name}"))
+        if outcome is not None:
+            outcome.update(item=used.uid, good=used.good, consumer=p.id, consumed=not frugal, pools=changes, cured=cured)
+            if p.shield != shield_before:
+                outcome["shield"] = {"before": shield_before, "after": p.shield}
         return figures, g
 
     # ---------- the character and the fighter
@@ -737,7 +972,9 @@ class FightService:
         if f.duel:
             for x in f.fighters:
                 if x.alive and x.hp < 1:
+                    hp0 = x.hp
                     x.hp = 1
+                    facts.write(f, "heal", None, x, "restored", why="trial_called", figures={"hp": x.hp - hp0})   # (f810)
             note = self.sync(f)
             self.store.save_combat(None)
             minutes = max(1, math.ceil(f.round * combat.RULES["round_seconds"] / 60))
@@ -863,6 +1100,17 @@ class FightService:
         if streams.keyed("yield", f.serial).random() < chance:                                       # (f501) the fight's own die
             who = max(fallen, key=lambda e: e.level)
             who.hp, who.surrendered = 1, True
+            facts.write(f, "leave", None, who, "yielded", why="spared", figures={"hp": 1.0})   # (f809) the one who lives and yields
+
+    @staticmethod
+    def fallen(fight: combat.Combat) -> list:
+        """(f851) The foes' side's fallen, by what each came as: those a win's rewards are counted on."""
+        return [e for e in fight.fighters if e.side == "enemy" and not e.alive]
+
+    @staticmethod
+    def workable(dead: list) -> list:
+        """(f851) The fallen whose remains can be worked: what the rewards count as skinnable and the first-time note reads, one test."""
+        return [e for e in dead if loot.has_remains(e)]
 
     def rewards(self, fight: combat.Combat, dead: list, yielded: list) -> Rewards:
         """A win's take: the experience the fallen and the yielded are worth, the coin and the drops (a boss's prizes, a codex, a relic;
@@ -881,11 +1129,13 @@ class FightService:
         coins, found, to_name = 0, [], []
         scavenger = pools.mechanic(c, "scavenger") or 0
         state = self.store.load_place(self.player.location)
-        skinnable = 0
+        skinnable, work = 0, {e.id for e in self.workable(dead)}
         now = self.now()
         bodies = {e.id: {"creature": e.creature, "name": e.name, "level": e.level, "category": e.category, "rank": e.rank,
                          "minute": now, "asked": False} for e in dead}
         for e in dead:
+            if e.quarry_ref:
+                bodies[e.id]["quarry_ref"] = e.quarry_ref
             if e.rank == "boss":
                 gained, prizes = loot.boss_drops(e, self.dice, loot.keeps_companions(c))
                 coins += gained
@@ -908,12 +1158,12 @@ class FightService:
                     self.fallback_name(relic, e.name)                              # (f502) the story as the win found it: the naming asks in these words
                     to_name.append((relic, e.name, "relic", e.boss or {"kit": kit, "tier": tier}))
                     found.append(relic)
-                if loot.has_remains(e):
+                if e.id in work:
                     state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
                     skinnable += 1
                 continue
             gained, item = loot.drops(e, self.dice, loot.keeps_companions(c))
-            if loot.has_remains(e):
+            if e.id in work:
                 state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
                 skinnable += 1
             plunder = (pools.mechanic(c, "last_possessions") or 0) if e.category in ("hostile people", "person template") else 0
@@ -938,7 +1188,7 @@ class FightService:
     def award(self, xp: int, coins: int) -> int:
         """The coin the player gets and the experience earned, once the finds are stowed. Returns the levels gained."""
         c = self.player.character
-        c.coins += coins
+        purse.move(c, coins, "loot", say="")                         # (f803) told under the aftermath's own heads, and its stand-in's facts
         return leveling.gain_xp(c, xp)
 
     def captives(self, fight: combat.Combat, yielded: list, place: str, leader: str | None = None) -> list:
@@ -966,7 +1216,8 @@ class FightService:
             namer = streams.keyed("captive_name", fight.serial, n=i)                     # (f746) its own die: the tip's keep theirs
             name, gender = names.pick(folk, taken, namer)
             taken.append(name)
-            out.append(Captive(name, kind, e.level, e.creature, e.id, rng.random() < R["prisoner"]["tip_chance"], folk, gender))
+            out.append(Captive(name, kind, e.level, e.creature, e.id, rng.random() < R["prisoner"]["tip_chance"],
+                               folk, gender, getattr(e, "quarry_ref", "")))
         return out
 
     FALLBACK_FIRST = ["Ashen", "Hollow", "Ember", "Gloam", "Thorn", "Dusk", "Varr", "Kestrel", "Wraith", "Sable", "Oath", "Rime"]

@@ -1,5 +1,4 @@
 """The party: adventurers the guild sends with you. Pure rules - who is for hire, what they cost, what they fight like.
-
 Rules live in data/rules/party.yaml. The engine decides everything here; the model only voices the scene.
 """
 
@@ -467,3 +466,17 @@ def gestured(member: dict, text: str) -> None:
         log = member.setdefault("gestured", [])
         log.append(" ".join(text.split())[:120])
         del log[:-6]
+
+
+def stationed_here(state, station):
+    """Whether a companion waiting at an exact place and spot is here with the party."""
+    return not station or tuple(station) == (state.location, getattr(state, "spot", ""))
+
+
+def rejoin_at_station(state):
+    for member in state.party:
+        if member.get("station") and stationed_here(state, member["station"]):
+            member.pop("station")
+    for companion in state.character.companions:
+        if companion.station and stationed_here(state, companion.station):
+            companion.station = None

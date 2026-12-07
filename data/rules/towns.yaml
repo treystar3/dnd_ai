@@ -81,4 +81,5 @@ audience:
   refuse_below: 10               # a town that thinks this ill of the player is told so at the door
   minutes: 120                   # how long an audience lasts once granted
   summons_minutes: 1440          # how long the door stays open when the player was sent for
+  invitation: {minutes: 10, cap: 32}
   asks: "I ask to see the king; an audience with the queen; let me through to the throne room; I want to speak to the crown; I have come to see the monarch"
