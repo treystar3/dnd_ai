@@ -5236,6 +5236,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if row:
                 self.go_to_person(row, text)
                 return
+            if self.leave_named_way(dest, text):                        # (f880) a way out of here: left by it, never a walk in town
+                return
             if not any(dest.lower() in pl.name.lower() or dest == pl.id for pl in self.world.places.values()):
                 if not features.grows_here(self.place) and self.part_move(dest, text):  # (f812) where nothing grows, a known part's name before any search
                     return

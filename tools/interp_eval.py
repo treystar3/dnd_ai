@@ -194,7 +194,7 @@ class Bench:
             return real_notice(event, *people)
         ws.notice = notice
         ws.on_move = lambda intent, text: (self.moves.append(intent.destination), self.ran.append(("move", intent)))
-        ws.leave_by = lambda gp, text: self.moves.append(gp["members"][0]["to"])       # a way out is recorded as where it leads, not travelled
+        ws.leave_by = lambda gp, text, member=None: self.moves.append((member or gp["members"][0])["to"])       # a way out is recorded as where it leads, not travelled
         uc.put("ask", lambda *a, **k: "")                                                     # nothing in a case may stop to ask the player
         ws.mentor_talk = lambda t: self.talked.append(t)
         ws.hire_talk = lambda m, t: self.hire.append((m["name"], t))

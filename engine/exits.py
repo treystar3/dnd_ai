@@ -132,6 +132,42 @@ def match(world, top: str, text: str) -> tuple[dict | None, str]:
     return None, f"No road leads {d} from here."
 
 
+def plain(name: str) -> str:
+    """(f880) One form for a name: lowercase, no apostrophes, "_" and "-" as spaces, "north east" one word, no leading article."""
+    t = " ".join(re.sub(r"['\u2019]", "", (name or "").lower()).replace("_", " ").replace("-", " ").split())
+    t = re.sub(r"\b(north|south) (east|west)\b", r"\1\2", t)
+    return re.sub(r"^(the|a|an) ", "", t)
+
+
+def way_named(world, top: str, dest: str, known=frozenset()) -> tuple[dict | None, dict | None, str]:
+    """(f880) The way out of `top` a move's destination is: (group, the member a road named or None, "") or (None, None, why not or "").
+    Only a road's id or whole name, the pane's label for a way, or a whole compass word; never part of a name, never a short form."""
+    d = plain(dest)
+    ways = groups(world, top)
+    for gp in ways:
+        for m in gp["members"]:
+            if m["road"] and (dest == m["road"].id or d == plain(m["name"])):
+                return gp, m, ""
+    for gp in ways:
+        if d == plain(gp["label"]):
+            return gp, None, ""
+    if d in SECTORS:                                     # (f880) only the way that leaves exactly that way, never match's nearest either side
+        gp = next((g for g in ways if g["dir"] == d), None)
+        return (gp, None, "") if gp else (None, None, f"No road leads {d} from here.")
+    r = world.roads.get(dest) or next((x for x in world.roads.values() if plain(x.name) == d), None)
+    if r is None or top in (mapview.top_of(world, r.from_), mapview.top_of(world, r.to)):
+        return None, None, ""                            # (f880) a road with an end here is never said not to leave it
+    return None, None, f"{r.name[:1].upper()}{r.name[1:]} does not leave {world.places[top].name}." + ends(world, r, known)
+
+
+def ends(world, road, known) -> str:
+    """(f880) Where a road runs, by the ends the character knows only; "" when it knows neither."""
+    names = [world.places[e].name for e in (road.from_, road.to) if e in known and e in world.places]
+    if len(names) == 2:
+        return f" It runs between {names[0]} and {names[1]}."
+    return f" It runs from {names[0]}." if names else ""
+
+
 def pick(group: dict, text: str) -> dict | None:
     """Which road of a fork the player chose, from their words; None if unclear."""
     t = _words(text)
