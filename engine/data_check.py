@@ -1012,6 +1012,9 @@ def check() -> list[str]:
          "interpret.yaml: function_words are lower case words of four letters or more (f709: shorter ones never count)")
     need(isinstance(_cd.I.get("audit_sees_whole_plan"), bool), "interpret.yaml audit_sees_whole_plan: true or false")   # (f843) the key
     need(isinstance(_cd.I.get("ways_out_shown"), bool), "interpret.yaml ways_out_shown: true or false")   # (f881) the key
+    need(isinstance(_cd.I.get("exit_shortcut_aside"), bool), "interpret.yaml exit_shortcut_aside: true or false")   # (f884) the key
+    need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
+         "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),

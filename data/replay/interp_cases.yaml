@@ -252,11 +252,15 @@
 - name: a_road_by_name_is_the_way_out
   text: "I take the King's Road south"
   scene: {place: trading_square}
+  plan: [{kind: move, destination: kings_road}]
   expect: {handled_by: exit, moves: [willowmead]}
+  aside: {handled_by: interpret, kinds: [move], moves: [kings_road]}
 - name: a_gate_by_direction_is_the_way_out
   text: "I head out the north gate"
   scene: {place: trading_square}
+  plan: [{kind: move, destination: north}]
   expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [move], moves: [north]}
 
 # ---- explore, look, search
 - name: following_a_stream_is_explore
@@ -1311,8 +1315,9 @@
 - name: goodbye_said_then_a_gate_taken_is_the_way_out
   text: "I tell the innkeeper goodbye and head out the north gate"
   scene: {place: trading_square, present: [{id: i1, name: Hollis, role: innkeeper}]}
-  plan: [{kind: talk, target: i1, speech: "Goodbye."}]
+  plan: [{kind: talk, target: i1, speech: "Goodbye."}, {kind: move, destination: north}]
   expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [talk, move], moves: [north]}
 - name: a_road_asked_of_is_not_taken
   text: "I ask the guard whether the King's Road south is safe"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
@@ -1781,12 +1786,16 @@
 - name: a_hire_thanked_without_a_comma_is_theirs_late
   text: "Thanks Bram, that was close"
   scene: {place: trading_square, party: [{name: Bram Voss}]}
+  plan: [{kind: talk, target: "hire:h0", speech: "Thanks, Bram, that was close."}]
   expect: {handled_by: hire_late}
+  aside: {handled_by: interpret, kinds: [talk], first: {target: "hire:h0"}}
   note: "(f841) a thanks to the hire, the name set off: the hire's talk, in its late entry (before f841 the reader's)"
 - name: a_hire_thanked_on_the_way_out_is_the_leaving
   text: "Thanks Bram, off to the north gate"
   scene: {place: trading_square, party: [{name: Bram Voss}]}
+  plan: [{kind: talk, target: "hire:h0", speech: "Thanks, Bram."}, {kind: move, destination: north}]
   expect: {handled_by: exit, not_by: [hire_late]}
+  aside: {handled_by: interpret, kinds: [talk, move], moves: [north], not_by: [hire_late]}
   note: "(f841) the leaving took it before f841 and takes it still: the late entry never takes a line from a rule that took it"
 - name: maren_thanked_without_a_comma_is_hers_late
   text: "Thanks Maren!"
@@ -1796,7 +1805,10 @@
 - name: maren_thanked_on_the_way_out_is_the_leaving
   text: "Thanks Maren, off to the north gate"
   scene: {place: trading_square, mentor_stage: board}
+  # (f884) key on: while she walks with them her late row takes this as a talk and the leaving is lost (accepted); at the board, the reader's
+  plan: [{kind: talk, target: maren, speech: "Thanks, Maren."}, {kind: move, destination: north}]
   expect: {handled_by: exit, not_by: [mentor_named_late]}
+  aside: {handled_by: interpret, kinds: [talk, move], moves: [north]}   # (f884) the owner: a talk to Maren, then the leaving
   note: "(f841) the leaving took it before f841 and takes it still"
 - name: maren_thanked_in_quotes_without_a_comma_is_hers_late
   text: '"Thanks Maren!"'
@@ -1875,3 +1887,30 @@
   scene: {place: guild_house}
   plan: [{kind: move, destination: trading_square}]
   expect: {handled_by: interpret, moves: [trading_square]}
+# (f884) a line of several acts, or a road by a short name, that the exit shortcut takes whole today: the right reading is the reader's,
+# in order, the leaving last, read only with interpret.yaml exit_shortcut_aside on; `shortcut` is what today does with the key off, not right
+# (doc 77, fault 4, Q16, the owner's)
+- name: buying_a_torch_lighting_it_then_the_salt_road_runs_in_order
+  text: "Buy a torch and light it, then head down the salt road"
+  scene: {place: trading_square, present: [{id: m1, name: Osric Vane, role: merchant}]}
+  plan: [{kind: buy, target: m1, ware: torch}, {kind: use, item: torch}, {kind: move, destination: salt_road}]
+  expect: {handled_by: interpret, kinds: [buy, use, move], moves: [salt_road]}
+  shortcut: {handled_by: exit, moves: [kelpmoor]}
+- name: taking_both_things_then_leaving_southeast_runs_in_order
+  text: "Take both things lying there and leave for the southeast"
+  scene: {place: greywood, ground: [shortsword, rope]}
+  plan: [{kind: pick_up, item: shortsword}, {kind: pick_up, item: rope}, {kind: move, destination: southeast}]
+  expect: {handled_by: interpret, kinds: [pick_up, pick_up, move], moves: [southeast]}
+  shortcut: {handled_by: exit, moves: [parth]}
+- name: take_the_north_rd_in_frostholm_is_the_north_road
+  text: "take the north rd"
+  scene: {place: frostholm}
+  plan: [{kind: move, destination: north_road}]
+  expect: {handled_by: interpret, kinds: [move], moves: [north_road]}
+  shortcut: {handled_by: exit, moves: [hrimgard]}
+- name: selling_pelts_then_the_river_road_runs_in_order
+  text: "sell the pelts to the hunter and head out on the river road"
+  scene: {place: riverhaven, present: [{id: h1, name: Tamsin, role: hunter}], pack: ["raw:dire_wolf_pelt", "raw:dire_wolf_pelt"]}
+  plan: [{kind: sell, target: h1, item: dire wolf pelt, count: 2}, {kind: move, destination: river_road}]
+  expect: {handled_by: interpret, kinds: [sell, move], moves: [river_road]}
+  shortcut: {handled_by: exit, moves: [willowmead]}

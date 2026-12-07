@@ -806,8 +806,13 @@ for you to rank; not planned.
 
 **Status: second draft, approved by the owner 2026-12-06 ("Approve with those": Q13 yes, the late talk intercepts stand
 aside too; Q14 refuse; Q15 move_to_present measured alone by Codex). Ships switched off, behind its own key; the fault
-stays live as shipped until the live measure. Q16's four corpus cases are listed for the owner before they are
-written.**
+stays live as shipped until the live measure. Q16's four corpus cases "All right as listed". After the build's
+review: "Keep Maren's rows" (only the exit row and hire_late stand aside; the late rows for lines said to Maren stay, by
+the owner's decision of 2026-11-24 that no model read is added for each line typed while Maren is beside the player;
+the cost, accepted: "Thanks Maren, off to the north gate" stays a talk and the leaving is lost), and the readings with
+the key on of the existing exit and late-talk cases "All right as listed". Rows 10 to 85 (errand, trial, party, camp,
+mentor, spell book, hire, farewell) still take a line of several acts whole: named, not changed here. The board case
+"Thanks Maren, off to the north gate": "Talk to Maren, then move north". Built, full suite 954/954, committed on the owner's yes.**
 
 ### What the player sees today `[run: c248 traces; read: survey]`
 
