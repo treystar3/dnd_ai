@@ -29,11 +29,15 @@ class Fields(BaseModel):
     wait_until: Literal["", "before dawn", "dawn", "morning", "midday", "afternoon", "evening", "night", "deep night"] = ""
 
 
+# (f888) the kinds told with every key off: compound routing's instructions describe no keyed kind, so its schema is today's always
+_KINDS = tuple(a.kind for a in actions.table(False))
+
+
 class Proposed(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source: str
     mode: Literal["act", "speech", "party", "offer", "return", "permission", "quote", "report", "context", "condition", "unclear"]
-    kind: Literal[actions.KINDS] = "other"
+    kind: Literal[_KINDS] = "other"
     to: list[str] = []
     hearing: Literal["addressed", "private", "public"] = "addressed"
     speech: str = ""
@@ -67,7 +71,7 @@ def contract_for(ids):
         return create_model(name, __config__=shape, source=(str, ...), mode=(Literal[modes], ...), **defs)
     def executable(name, modes, fields):
         return [variant(name, modes, fields), variant("Qualified" + name, modes, {**fields, **conditional})]
-    ordinary = tuple(k for k in actions.KINDS if k not in ("give", "buy", "talk", "use"))
+    ordinary = tuple(k for k in _KINDS if k not in ("give", "buy", "talk", "use"))
     # (c170) Speech and contextual remarks cannot carry an executable inventory or party field.
     kinds = [
         *executable("MaterialDeed", ("act",), dict(kind=(Literal["give"], ...), to=(recipients, ...),

@@ -6,6 +6,7 @@ most_places: 32              # the most places the interpreter is ever shown (th
 ways_out_shown: false        # (f881) each way out offered to the reader by road and direction; on only if the live corpus measure says so
 exit_shortcut_aside: false   # (f884) on: the exit intercept and the hire's late row take no line, the reader reads it and f880 leaves; needs ways_out_shown
 forage_seek_told: false      # (f886) on: the forage kind asks the reader to put what is gathered in seek; on only if the live corpus measure says so
+put_away_read: false         # (f888) on: the reader is told the put_away kind and shown what is worn and held
 nearest_of_kind: 3           # "the smithy": the nearest places of a kind the words name, wherever they are
 places_by_meaning: 6         # how many places may come in by meaning alone
 place_floor: 0.45            # how close a place's name must be to the words to come in by meaning

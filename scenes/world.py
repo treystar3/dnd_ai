@@ -2585,6 +2585,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             found = self.ware_asked(self.wares_of(seller), ware) if seller is not None else None
             return found.name if found is not None else inv.good_name(ware)
         if item:
+            from engine import actions
+            row = actions.BY_KIND.get(intent.kind)
+            if row is not None and not row.item_in_pack:
+                return item.replace("_", " ")            # (f888) the name as listed: a pack lookup could name another thing
             found = inv.find(self.player_of(self.acting).character.inventory, item)
             return items.display_name(found) if found is not None else item.replace("_", " ")
         return ""
@@ -4889,6 +4893,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         sign = self.world.bestiary[trail["creature"]].name if trail and not visible else ""
         species = visible or sign or lost
         contracts = [f"[{q['letter']}] {q['title']}" for q in self.player_of(self.acting).quests]
+        from engine import actions as _ac                 # (f888) aliased: the method's own `actions` is the plan read
+        worn = [items.display_name(i) for _, i in equipment.worn(me.character)] if _ac.is_told("put_away") else None   # (f888) the acting character's
         extra = self.site_reading(self.acting)
         from scenes import shared_road
         if shared_road.active(self):
@@ -4933,7 +4939,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
         def parse(recent, note, contract, instruction=""):
             req = wp.interpret_request(*arguments, hint=note, board=board, contracts=contracts, left_out=left_out,
-                                       encounter=visible, trail=sign, lost=lost, recent=recent, spot=spot, permissions=permissions) + extra + instruction
+                                       encounter=visible, trail=sign, lost=lost, recent=recent, spot=spot, permissions=permissions,
+                                       worn=worn) + extra + instruction
             self.last_interpret = {"chars": len(interpreter_system) + len(req), "places": len(places), "people_away": len(elsewhere),
                                    "of_places": len(self.world.places) - 1, "of_people_away": len(away_rows), "left_out": left_out}
             log = {"hint": note, "place": here, "place_name": self.place.name, "roles": {p.id: p.role for p in _sc.present_people() if p.kind == "npc"},

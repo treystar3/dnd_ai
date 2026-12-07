@@ -43,6 +43,7 @@ KINDS = {                                     # what each row means; add() refus
     "worked": "work done for someone",
     "gathered": "herbs or materials gathered",
     "ended": "a matter brought to an end",
+    "put_away": "(f888) gear the player stopped holding or wearing, now in their pack",
 }
 
 

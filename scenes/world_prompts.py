@@ -77,13 +77,21 @@ INTERPRET_SYSTEM_SEEK = INTERPRET_SYSTEM.replace(_ac.prompt_block(), _ac.prompt_
 ENCOUNTER_SYSTEM_SEEK = ENCOUNTER_SYSTEM.replace(_ac.prompt_block(_WIDER), _ac.prompt_block(_WIDER, _SEEK)).replace(*_SEEK_FIELDS)
 
 
-def interpret_system(encounter: bool = False, forage_seek: bool | None = None) -> str:
+def interpret_system(encounter: bool = False, forage_seek: bool | None = None, on: frozenset[str] | None = None) -> str:
     """(f886) The reader's system text, the encounter reader's or the plain one's, for interpret.yaml forage_seek_told as it is now
-    (or `forage_seek`): with the key off, today's text."""
-    on = _ac.forage_seek_told() if forage_seek is None else forage_seek
+    (or `forage_seek`): with the key off, today's text. (f888) `on`: the told_when keys on (as interpret.yaml has them, when not
+    given); with a keyed kind on, its row is put in the kinds block on the call, nothing kept."""
+    fs = _ac.forage_seek_told() if forage_seek is None else forage_seek
+    on = _ac.keys_on() if on is None else frozenset(on)
     if encounter:
-        return ENCOUNTER_SYSTEM_SEEK if on else ENCOUNTER_SYSTEM
-    return INTERPRET_SYSTEM_SEEK if on else INTERPRET_SYSTEM
+        base = ENCOUNTER_SYSTEM_SEEK if fs else ENCOUNTER_SYSTEM
+    else:
+        base = INTERPRET_SYSTEM_SEEK if fs else INTERPRET_SYSTEM
+    rows = _ac.table(fs, on)
+    if not any(a.told_when for a in rows):                 # (f888) every keyed kind off: today's text, the very object
+        return base
+    compact = _WIDER if encounter else ()
+    return base.replace(_ac.prompt_block(compact, rows=_ac.table(fs)), _ac.prompt_block(compact, rows=rows))
 
 
 def recent_section(recent):
@@ -99,7 +107,8 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
                       ground: list[str] = (), box: list[str] | None = None, buyers: list[str] = (),
                       recipes: list[str] = (), keys: list[str] = (), markup: str = "", hint: str = "", board: list[str] = (),
                       contracts: list[str] = (), left_out: list[str] = (), encounter: str = "", trail: str = "", lost: str = "",
-                      *, recent: list | None = None, spot: str = "", permissions: list[str] | None = None) -> str:
+                      *, recent: list | None = None, spot: str = "", permissions: list[str] | None = None,
+                      worn: list[str] | None = None) -> str:
     place_lines = "\n".join(f"  {pid}: {name}" for pid, name in places) or "  (none)"
     present = "\n".join(f"  {nid}: {label} - {desc}" for nid, label, desc in people) or "  (no one)"
     away = "\n".join(f"  {nid}: {label} - at {where}" for nid, label, where in elsewhere) or "  (no one)"
@@ -118,7 +127,8 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
         f"FOR SALE:\n" + ("\n".join(f"  {w}" for w in wares) or ("  (not listed)" if "wares" in left_out else "  (nothing)")) + "\n"
         f"YOUR ABILITIES:\n" + ("\n".join(f"  {a}" for a in abilities) or ("  (not listed)" if "abilities" in left_out else "  (none)")) + "\n"
         f"YOUR PACK: {', '.join(pack) or ('(not listed)' if 'pack' in left_out else 'empty')}\n"
-        f"KEY ITEMS: {', '.join(keys) or 'none'}\n"
+        + (("WORN AND HELD:\n" + ("\n".join(f"  {w}" for w in worn) or "  (nothing)") + "\n") if worn is not None else "")   # (f888) put_away_read on: what may be put away
+        + f"KEY ITEMS: {', '.join(keys) or 'none'}\n"
         f"ON THE GROUND HERE: {', '.join(ground) or 'nothing'}\n"
         f"ITEM BOX: {('here - ' + (', '.join(box) or ('(not listed)' if 'stash' in left_out else 'empty'))) if box is not None else 'not here'}\n"
         f"WHO BUYS WHAT: {'; '.join(buyers) or ('(not listed)' if 'buyers' in left_out else 'no one here buys anything')}\n"

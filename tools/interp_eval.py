@@ -16,12 +16,16 @@ through the real intercepts and plan rewrites (scenes/world.py handle()) on a re
                                                       offline it changes nothing (the reading is the case's own), so a case it concerns
                                                       carries one expect, judged the same in both arms, and live the off arm's misses are
                                                       what the measure compares (no `aside`/`shortcut`: those are for an intercept's key)
+    python tools/interp_eval.py --live --put-away on   (f888) the reader told the put_away kind and shown WORN AND HELD, for the run
+                                                      (interpret.yaml put_away_read); as --forage-seek, offline it changes nothing
 
 Cases live in data/replay/interp_cases.yaml:
     name, text          the line as typed
     scene               place (id), minutes, rank, guild_done, mentor_stage, level, present [{id, name, role}], party [{name, role}],
                         hire_last (a hire who spoke last turn), errand (the first hire has asked something), clarify (a question is pending),
                         partner / last_spoken (an id from present), pack [good id | gear base id | raw:<material>], key_items [names],
+                        worn [gear base ids] (f888: what is worn and held, each made as pack's gear is and put in its slot, in place
+                        of the bench character's own; a case without it wears the bench character's own),
                         stash [good ids], ground [good ids], abilities [{id, name, effect, context}], wildlife (a creature id),
                         quests [{kind, title, creature, place}], board (true: the hall's board is laid out), prisoners [{id, name}],
                         dungeon (a wild place id: the player stands at the dungeon beneath it), delve (true: and is inside it),
@@ -221,6 +225,7 @@ class Bench:
         quirk_actions.rules.remember = lambda *a, **k: None
         self.plan: list = []
         self.base_actives = list(ws.player.character.actives)
+        self.base_equipment = dict(ws.player.character.equipment)        # (f888) what a case without `worn` wears
         if not live:
             from llm.contracts import ActionPlan
 
@@ -278,7 +283,7 @@ class Bench:
     def dress_things(self, sc: dict) -> None:
         """What the character carries, knows and faces: the catalogues the interpreter is shown come from these."""
         from core.models import Ability, KeyItem
-        from engine import inventory as inv, items, quests
+        from engine import equipment, inventory as inv, items, quests
         ws = self.ws
         c = ws.player.character
 
@@ -289,6 +294,13 @@ class Bench:
                 return inv.make_good(spec, 1)
             return items.make(spec, "common", 5)
         c.inventory = [thing(x) for x in sc.get("pack", [])]
+        if "worn" in sc:                                                   # (f888) the case's own gear, each in its slot
+            c.equipment = {}
+            for spec in sc["worn"]:
+                item = thing(spec)
+                c.equipment[equipment._target_slot(c, item)] = item
+        else:
+            c.equipment = dict(self.base_equipment)                        # (f888) the last case's `worn` gone before this one
         c.key_items = [KeyItem(id=k.lower().replace(" ", "_"), name=k, description="x") for k in sc.get("key_items", [])]
         ws.player.stash = [thing(x) for x in sc.get("stash", [])]
         base_ids = {a.id for a in self.base_actives}
@@ -508,12 +520,13 @@ def held_off(cases: list[dict], live: bool, zone_key: bool | None = None) -> tup
 
 
 def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None, zone_key: bool | None = None,
-             ways_out: bool | None = None, exit_aside: bool | None = None, forage_seek: bool | None = None) -> dict:
+             ways_out: bool | None = None, exit_aside: bool | None = None, forage_seek: bool | None = None,
+             put_away: bool | None = None) -> dict:
     from engine import candidates
     if exit_aside and ways_out is False:
         raise ValueError("exit_shortcut_aside on needs ways_out_shown on (engine/data_check.py): the reader must be shown the ways out")
     cases, held, state = held_off(cases, live, zone_key)
-    was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside", "forage_seek_told")}
+    was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside", "forage_seek_told", "put_away_read")}
     if ways_out is not None:                                         # (f881) the reader shown each way out, for this run: live, an arm of its measure
         candidates.I["ways_out_shown"] = bool(ways_out)
         if not quiet:
@@ -528,6 +541,10 @@ def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: s
         candidates.I["forage_seek_told"] = bool(forage_seek)
         if not quiet:
             print(f"forage seek told to the reader: {'on' if forage_seek else 'off'}" + ("" if live else " (offline the reading is the case's own)"))
+    if put_away is not None:                                         # (f888) the reader told the put_away kind, for this run: an arm of its measure
+        candidates.I["put_away_read"] = bool(put_away)
+        if not quiet:
+            print(f"put away told to the reader: {'on' if put_away else 'off'}" + ("" if live else " (offline the reading is the case's own)"))
     try:
         bench = Bench(live=live, save=save, source=source)
         bench.zone_key, bench.exit_aside = zone_key, exit_aside
@@ -537,6 +554,7 @@ def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: s
             bench.close()                                            # (f743) its save let go, so the next bench may clear it
         out["ways_out"] = candidates.I.get("ways_out_shown")
         out["forage_seek"] = candidates.I.get("forage_seek_told")       # (f886) the key as the run had it
+        out["put_away"] = candidates.I.get("put_away_read")             # (f888) the key as the run had it
     finally:
         for k, (had, v) in was.items():
             if had:
@@ -768,6 +786,9 @@ if __name__ == "__main__":
                     "it (offline such a case is read with it on)")
     ap.add_argument("--forage-seek", choices=("on", "off"), default="", help="(f886) interpret.yaml forage_seek_told for this run: on asks the "
                     "reader to put what a forage gathers in seek; unset, as data has it. Offline it changes nothing (the reading is the case's own)")
+    ap.add_argument("--put-away", choices=("on", "off"), default="", help="(f888) interpret.yaml put_away_read for this run: on tells the "
+                    "reader the put_away kind and shows it what is worn and held; unset, as data has it. Offline it changes nothing (the reading "
+                    "is the case's own)")
     ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")
@@ -810,7 +831,8 @@ if __name__ == "__main__":
     try:
         out = evaluate(cases, live=a.live, source=server.source if server is not None else None,
                        zone_key={"on": True, "off": False}.get(a.zone_key), ways_out={"on": True, "off": False}.get(a.ways_out),
-                       exit_aside={"on": True, "off": False}.get(a.exit_aside), forage_seek={"on": True, "off": False}.get(a.forage_seek))
+                       exit_aside={"on": True, "off": False}.get(a.exit_aside), forage_seek={"on": True, "off": False}.get(a.forage_seek),
+                       put_away={"on": True, "off": False}.get(a.put_away))
     finally:
         if server is not None:
             server.close()

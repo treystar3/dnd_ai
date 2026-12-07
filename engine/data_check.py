@@ -756,9 +756,15 @@ def check() -> list[str]:
     except Exception as e:                            # the scene cannot import: that is its own failure, reported as one problem
         need(False, f"the scene cannot be imported to check the action registry against it: {e}")
     else:
-        for on in (False, True):                          # (f886) the reader's table and its text, forage_seek_told off and on
-            for p_ in _ac.problems(_WS, _wp.interpret_system(forage_seek=on), _ac.table(on)):
-                need(False, p_)
+        _keyed = frozenset(a_.told_when for a_ in _ac.ACTIONS if a_.told_when)
+        for fs_ in (False, True):                         # (f886) the reader's table and its text, forage_seek_told off and on
+            for on_ in dict.fromkeys((frozenset(), _keyed)):      # (f888) every keyed kind off, and every one on
+                for p_ in _ac.problems(_WS, _wp.interpret_system(forage_seek=fs_, on=on_), _ac.table(fs_, on_)):
+                    need(False, p_)
+                _enc = _wp.interpret_system(encounter=True, forage_seek=fs_, on=on_)     # (f888) the encounter reader is told them too
+                for a_ in _ac.table(fs_, on_):
+                    need(not a_.told_when or f"\n  {a_.kind} - " in _enc,
+                         f"the encounter reader's instructions do not describe '{a_.kind}' with interpret.yaml {a_.told_when} on")
         from scenes import intercepts as _ic
         for p_ in _ic.problems(_WS):
             need(False, p_)
@@ -1017,6 +1023,9 @@ def check() -> list[str]:
     need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
          "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")
     need(isinstance(_cd.I.get("forage_seek_told"), bool), "interpret.yaml forage_seek_told: true or false")   # (f886) the key
+    for a_ in _ac.ACTIONS:                            # (f888) a kind told only while its key is on: a key interpret.yaml holds
+        need(not a_.told_when or isinstance(_cd.I.get(a_.told_when), bool),
+             f"engine/actions.py {a_.kind}: told_when '{a_.told_when}' is no key of interpret.yaml that is true or false")
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),

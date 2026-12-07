@@ -114,3 +114,7 @@ sale_declined:       # (f822) the question of who to sell to, answered with a no
   - "Nothing is sold."
   - "You hold on to your goods."
   - "No sale."
+put_away_not_held:   # (f888) a thing to put away that is not held or worn: refused, and nothing after it rests on it
+  - "You aren't holding or wearing that."
+  - "That isn't in your hands or on you."
+  - "You don't have that in hand or on you."

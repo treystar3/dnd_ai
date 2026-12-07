@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 import re
 
-from engine import equipment, items, public_identity, sets
+from engine import equipment, items, ledger, public_identity, sets, told
 from ui import console
 
 SLOT_LABEL = {"main_hand": "Main hand", "off_hand": "Off hand", "head": "Head", "body": "Body", "hands": "Hands",
@@ -141,3 +141,17 @@ class GearActions:
                 console.action_result(equipment.unequip(c, parts[1]))
         with console.scope("#gear"):
             self.show_gear()
+
+    def on_put_away(self, intent, text: str) -> None:
+        """(f888) Gear held or worn into the pack, as the pane's unequip: the thing by its name as WORN AND HELD lists it. Reads no
+        `text`: nothing after the reader reads the words."""
+        c = self.player_of(self.acting).character
+        found = equipment.worn_named(c, intent.item)
+        if found is None:
+            self.refuse(told.say("put_away_not_held", self.store.meta.turn))     # (f888) true too of a thing already packed
+            return
+        slot, item = found
+        with self.outfit_change(self.acting):                     # (f888) a disguise taken off is seen; the acting character saved
+            console.action_result(equipment.unequip(c, slot))
+        what = items.display_name(item)
+        ledger.add("put_away", {"what": what}, item=item.uid, of=self.acting, say=f"The player puts away their {what}; it is in their pack now.")

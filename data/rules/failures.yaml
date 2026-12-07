@@ -196,6 +196,13 @@ stood:
     - "You never got as far as {what}."
     - "Still to do: {what}."
   failed: *refused_lines     # (f839) the refusal's own lines: no new words (its rows carry no facts, so none is shown today)
+  put_away:                  # (f888) gear put away into the pack
+    - "You put away your {what}."
+    - "You stow your {what} in the pack."
+    - "Into the pack goes your {what}."
+    - "You tuck your {what} away."
+    - "You put your {what} away for now."
+    - "That's your {what} put away."
 # A line of several actions in which some committed and a later one did not (decision 13): what stood is named in {done}.
 # (f715) A line that stood in part: what stood, as finished clauses ({done}: "walked to the guild hall and handed in the contract
 # 'Bounty: ...' and were paid 27 silver"), then what did not, as the clause its step set out to do ({missed}: "speak with the clerk");
@@ -231,6 +238,7 @@ done:
   store: ["put {what} away", "put it away"]
   retrieve: ["took out {what}", "took it out"]
   equip: ["put on {what}", "changed your gear"]
+  put_away: ["put away your {what}", "put your gear away"]
   forage: ["foraged for {what}", "foraged"]
   craft: ["made {what}", "set to work"]
   work: ["did the work for {who}", "did the work"]
@@ -275,6 +283,7 @@ missed:
   store: ["put {what} away", "put it away"]
   retrieve: ["take out {what}", "take it out"]
   equip: ["put on {what}", "change your gear"]
+  put_away: ["put away your {what}", "put your gear away"]
   forage: ["forage for {what}", "forage"]
   craft: ["make {what}", "finish the work"]
   work: ["do the work for {who}", "do the work"]

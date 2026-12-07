@@ -7,7 +7,7 @@ validation context passed to llm.gateway.generate.
 """
 
 import re
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, BaseModel, Field, ValidationInfo, field_validator, model_validator, PrivateAttr
 from pydantic.json_schema import SkipJsonSchema
@@ -467,9 +467,22 @@ def as_lists(*fields: str):
 
 from engine.actions import KINDS as _ACTION_KINDS, QUARRY_ACTIONS, QUARRY_STOPS  # noqa: E402
 
+
+def _told_only(s: dict) -> None:
+    """(f888) Run each time a schema is written, so it follows interpret.yaml: the kinds the reader is not told now leave the enum."""
+    from engine import actions
+    if "enum" in s:
+        s["enum"] = [k for k in s["enum"] if k not in actions.BY_KIND or actions.is_told(k)]
+
+
+def told_kind(kinds):
+    """(f888) A kind field that accepts every kind given, and whose schema offers only the kinds the reader is told now."""
+    return Annotated[Literal[kinds], Field(json_schema_extra=_told_only)]
+
+
 class ActionIntent(BaseModel):
     """How the interpreter reads one free-form player input in the world."""
-    kind: Literal[_ACTION_KINDS]                        # every kind the game has (engine/actions.py), declared once there
+    kind: told_kind(_ACTION_KINDS)                      # every kind the game has (engine/actions.py), declared once there
     destination: str = ""
     target: str = ""
     speech: str = ""
@@ -765,7 +778,7 @@ class QuarryAction(ActionIntent, QuarrySubject):
 
 class OtherWorldAction(ActionIntent, OtherSubject):
     summary: str
-    kind: Literal[_OTHER_WORLD_KINDS]
+    kind: told_kind(_OTHER_WORLD_KINDS)
 
 
 class IndependentWait(ActionIntent, OtherSubject):

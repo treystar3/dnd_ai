@@ -1935,3 +1935,54 @@
   scene: {place: south_fields}
   plan: [{kind: forage}]
   expect: {handled_by: interpret, kinds: [forage], first: {seek: ""}}
+# (f888) gear held or worn put away into the pack, one step a thing; the owner's readings (Q19), one expect for both arms of
+# interpret.yaml put_away_read. `worn` is what the case wears and holds; the last, the found line, wears the bench character's own
+- name: sheathing_the_longsword_puts_it_away
+  text: "sheathe my longsword"
+  scene: {place: riverhaven, worn: [longsword]}
+  plan: [{kind: put_away, item: copper longsword}]
+  expect: {handled_by: interpret, kinds: [put_away], first: {item: copper longsword}}
+- name: taking_off_the_helm_into_the_pack_puts_it_away
+  text: "take off my helm and put it in my pack"
+  scene: {place: riverhaven, worn: [longsword, iron_helm]}
+  plan: [{kind: put_away, item: copper helm}]
+  expect: {handled_by: interpret, kinds: [put_away], first: {item: copper helm}}
+- name: putting_away_the_sword_and_taking_off_the_helm_is_two_steps
+  text: "put away my sword and take off my helm"
+  scene: {place: redstone, worn: [longsword, iron_helm]}
+  plan: [{kind: put_away, item: copper longsword}, {kind: put_away, item: copper helm}]
+  expect: {handled_by: interpret, kinds: [put_away, put_away], steps: [{item: copper longsword}, {item: copper helm}]}
+# (f888) the back is lost: whatever is put away goes into the one pack
+- name: slinging_the_buckler_on_the_back_puts_it_away
+  text: "sling my buckler on my back"
+  scene: {place: redstone, worn: [mace, buckler]}
+  plan: [{kind: put_away, item: copper buckler}]
+  expect: {handled_by: interpret, kinds: [put_away], first: {item: copper buckler}}
+- name: sheathing_the_dagger_then_the_river_temple_runs_in_order
+  text: "sheathe my dagger, then walk to the river temple"
+  scene: {place: riverhaven, worn: [dagger]}
+  plan: [{kind: put_away, item: copper dagger}, {kind: move, destination: riverhaven_temple}]
+  expect: {handled_by: interpret, kinds: [put_away, move], first: {item: copper dagger}, moves: [riverhaven_temple]}
+# (f888) the owner (Q19): the mace, as f429 ruled "I draw my blade" with a mace in hand
+- name: putting_my_sword_away_with_a_mace_in_hand_is_the_mace
+  text: "put my sword away"
+  scene: {place: redstone, worn: [mace]}
+  plan: [{kind: put_away, item: copper mace}]
+  expect: {handled_by: interpret, kinds: [put_away], first: {item: copper mace}}
+# (f888) nothing listed is gloves: the name as said, which the engine refuses
+- name: taking_off_gloves_not_worn_names_the_gloves
+  text: "take off my gloves"
+  scene: {place: redstone, worn: [mace]}
+  plan: [{kind: put_away, item: gloves}]
+  expect: {handled_by: interpret, kinds: [put_away], first: {item: gloves}}
+- name: tipping_my_hat_is_a_gesture_not_put_away
+  text: "I tip my hat to the dockhands"
+  scene: {place: riverhaven, worn: [longsword, iron_helm]}
+  plan: [{kind: other, summary: tip my hat to the dockhands}]
+  expect: {handled_by: interpret, kinds: [other]}
+# (f888) the found line (c248, R01-k049): the stow was lost before the walk
+- name: putting_the_sword_in_the_pack_before_the_watch_tower_runs_in_order
+  text: "Put my sword in my pack before I walk into the watch tower."
+  scene: {place: trading_square}
+  plan: [{kind: put_away, item: copper longsword}, {kind: move, destination: watch_tower}]
+  expect: {handled_by: interpret, kinds: [put_away, move], first: {item: copper longsword}, moves: [watch_tower]}

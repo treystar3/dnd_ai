@@ -75,7 +75,7 @@ on_t = table(True) if table else actions.ACTIONS
 row = lambda t: next(a for a in t if a.kind == "forage")
 check("engine/actions.py has table(): the reader's table for each value of the key", callable(table))
 check("with the key off the table is today's, its forage row untouched (no field to fill, today's words)",
-      off_t is actions.ACTIONS and row(off_t).fills == () and " ".join(row(off_t).prompt.split()) == TODAY_LINE[len("  forage - "):],
+      off_t == tuple(a for a in actions.ACTIONS if not a.told_when) and row(off_t).fills == () and " ".join(row(off_t).prompt.split()) == TODAY_LINE[len("  forage - "):],
       (row(off_t).fills, row(off_t).prompt))
 check("with it on the forage row declares seek and its words gain the one sentence; every other row is the same, in the same order",
       row(on_t).fills == ("seek",) and " ".join(row(on_t).prompt.split()) == ON_LINE[len("  forage - "):]

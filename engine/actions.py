@@ -26,6 +26,9 @@ Fields:
             or worn at a time, a person where the handler finds its own. The player is not yet told; the list only shrinks
   takes     (f845) what a step of this kind takes: "coin", the player's coin (a price, a fee, a stake); "goods", another's goods; "" nothing.
             The audit's "no" stands on a second reading that keeps such a step (engine/intent_audit.py TAKES)
+  told_when (f888) a true/false key of data/rules/interpret.yaml: the reader is told this kind (its row, its schema) only while the key
+            is on; the game knows it always (dispatch, clauses, ledger). "" for a kind told always
+  item_in_pack  (f888) False: a step's item is no thing of the pack, so the clauses show it as read (scenes/world.py thing_named)
   note      what it is, for anyone reading this table"""
 from __future__ import annotations
 
@@ -50,6 +53,8 @@ class Action:
     unread: tuple[str, ...] = ()
     audit_adds: bool = False       # (f699) the audit may add it where the first reading had none, when the line's own words ask for it
     takes: str = ""                # (f845) "coin" or "goods": what a step of this kind takes, declared (TAKING)
+    told_when: str = ""            # (f888) an interpret.yaml key: the reader is told this kind only while it is on; the game knows it always
+    item_in_pack: bool = True      # (f888) False: thing_named shows the step's item as read, with no pack lookup
 
 
 TAKING = ("", "coin", "goods")
@@ -122,6 +127,10 @@ ACTIONS: tuple[Action, ...] = (
            prompt="""they take something out of their ITEM BOX (only if one is here)"""),
     Action("equip", "wear or wield an item", fills=("item", "count"), unread=("count",), verbs=("equip", "wield", "wear"),
            prompt="""they equip, wield, wear, draw or put on gear from YOUR PACK"""),
+    # (f888) no verbs or words: they feed the audit and the intercepts at import, which would change the game with the key off
+    Action("put_away", "put away gear held or worn", fills=("item",), needed_by_rest=False, item_in_pack=False, told_when="put_away_read",
+           prompt="""they put away, sheathe, sling or take off gear listed under WORN AND HELD, into their own pack, one
+               step for each thing; item = the thing's name exactly as WORN AND HELD lists it. Into the ITEM BOX is store."""),
     Action("forage", "forage for herbs and materials", verbs=("harvest", "forage"),
            prompt="""they gather, forage, pick or collect herbs or plants"""),
     Action("craft", "make something from materials", fills=("item", "count"), unread=("count",), verbs=("craft", "forge"),
@@ -205,9 +214,10 @@ ACTION_WORDS: frozenset[str] = frozenset(w for _a in ACTIONS for w in _a.verbs +
 FORAGE_SEEK = dataclasses.replace(BY_KIND["forage"], fills=("seek",), prompt=BY_KIND["forage"].prompt + ". Put what they gather in seek.")
 
 
-def table(forage_seek: bool) -> tuple[Action, ...]:
-    """(f886) The table the reader is told: as declared, or with the forage row that asks for seek (interpret.yaml forage_seek_told)."""
-    return tuple(FORAGE_SEEK if a.kind == "forage" else a for a in ACTIONS) if forage_seek else ACTIONS
+def table(forage_seek: bool, on: frozenset[str] = frozenset()) -> tuple[Action, ...]:
+    """(f886) The table the reader is told: as declared, or with the forage row that asks for seek (interpret.yaml forage_seek_told).
+    (f888) `on`: the told_when keys that are on; a row keyed to one that is not is left out."""
+    return tuple(FORAGE_SEEK if forage_seek and a.kind == "forage" else a for a in ACTIONS if not a.told_when or a.told_when in on)
 
 
 def forage_seek_told() -> bool:
@@ -216,9 +226,22 @@ def forage_seek_told() -> bool:
     return candidates.I.get("forage_seek_told") is True
 
 
+def keys_on() -> frozenset[str]:
+    """(f888) The told_when keys of the table that interpret.yaml has on now."""
+    from engine import candidates
+    return frozenset(a.told_when for a in ACTIONS if a.told_when and candidates.I.get(a.told_when) is True)
+
+
+def is_told(kind: str) -> bool:
+    """(f888) Whether the reader is told this kind now: always, unless its row is keyed to a key that is off."""
+    key = BY_KIND[kind].told_when
+    return key == "" or key in keys_on()
+
+
 def told(kind: str) -> Action:
-    """(f886) A kind's row in the table the reader is told now, so what is read of a step is what it was asked to fill."""
-    return {a.kind: a for a in table(forage_seek_told())}[kind]
+    """(f886) A kind's row in the table the reader is told now, so what is read of a step is what it was asked to fill. (f888) A kind
+    not told now keeps its declared row."""
+    return {a.kind: a for a in table(forage_seek_told(), keys_on())}.get(kind) or BY_KIND[kind]
 
 
 STATIVE = ("am", "'m", "was", "were", "do", "don't", "did", "didn't", "have", "'ve", "had", "haven't", "hadn't", "will", "'ll", "won't", "would", "wouldn't",
@@ -272,9 +295,9 @@ GO_WORDS = re.compile(r"\b(go|going|head|heading|move|moving|move out|push on|pu
 
 def prompt_block(compact: tuple[str, ...] = (), rows: tuple[Action, ...] | None = None) -> str:
     """(c108, c160) A quarry reading shortens overlapping examples. Each offered kind still has its own instruction. (f886) rows: the
-    table told (table()), ACTIONS when not given."""
+    table told (table()); (f888) when not given, table(False), every keyed kind off: today's block."""
     lines = []
-    for action in ACTIONS if rows is None else rows:
+    for action in table(False) if rows is None else rows:
         instructions = action.note if action.kind in compact else action.prompt or action.note
         lines.append(f"  {action.kind} - {' '.join(instructions.split())}")
     return "\n".join(lines)
@@ -283,25 +306,27 @@ def prompt_block(compact: tuple[str, ...] = (), rows: tuple[Action, ...] | None 
 def problems(scene_class, interpreter_text: str, rows: tuple[Action, ...] | None = None) -> list[str]:
     """What does not agree: a kind with no on_<kind> on the scene, a kind the interpreter's instructions do not describe (or describe
     without declaring here), a kind declared twice, a field told to a kind that the reading does not have. (f886) rows: the table
-    told with that text (table()), ACTIONS when not given."""
-    rows = ACTIONS if rows is None else rows
+    told with that text (table()); (f888) table(False) when not given. Every kind of ACTIONS has its handler, told or not."""
+    rows = table(False) if rows is None else rows
     out = []
     seen = set()
     for a in rows:
         if a.kind in seen:
             out.append(f"action '{a.kind}' is declared twice")
         seen.add(a.kind)
-        if not hasattr(scene_class, f"on_{a.kind}"):
-            out.append(f"action '{a.kind}' has no on_{a.kind} handler on the scene")
         if a.takes not in TAKING:
             out.append(f"action '{a.kind}' takes '{a.takes}', which is none of {list(TAKING)}")      # (f845)
+    for a in ACTIONS:                                     # (f888) the game dispatches every kind, told now or not
+        if not hasattr(scene_class, f"on_{a.kind}"):
+            out.append(f"action '{a.kind}' has no on_{a.kind} handler on the scene")
     import re
     block = interpreter_text.split("\nkind:\n", 1)[-1].split("\nchecks:", 1)[0]          # the kinds, not the checks listed after them
     described = set(re.findall(r"^  ([a-z_]+) +- ", block, re.M))
-    for k in KINDS:
+    kinds = [a.kind for a in rows]
+    for k in kinds:
         if k not in described:
             out.append(f"action '{k}' is not described in the interpreter's instructions")
-    for k in described - set(KINDS):
+    for k in described - set(kinds):
         out.append(f"the interpreter's instructions describe '{k}', which is not a declared action")
     from llm.contracts import ActionIntent                              # (f646) here: the contract's kinds are written from this table
     fields = set(ActionIntent.model_fields)

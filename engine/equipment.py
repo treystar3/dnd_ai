@@ -80,6 +80,17 @@ def unequip(c: Character, slot: str) -> str:
     return f"You put away the {item.name}."
 
 
+def worn(c: Character) -> list[tuple[str, Item]]:
+    """(f888) What the character wears and holds, (slot, item), in equipment.yaml's slot order: the reader's WORN AND HELD."""
+    return [(slot, c.equipment[slot]) for slot in items.SLOTS if slot in c.equipment]
+
+
+def worn_named(c: Character, name: str) -> tuple[str, Item] | None:
+    """(f888) The first thing worn or held whose name, as WORN AND HELD lists it, is `name`: the whole name, case aside."""
+    want = (name or "").strip().casefold()
+    return next(((slot, item) for slot, item in worn(c) if items.display_name(item).casefold() == want), None) if want else None
+
+
 def find(c: Character, query: str, where: str) -> Item | None:
     """Find an item by number (1-based) or by name in the inventory or equipment."""
     pool = c.inventory if where == "inventory" else list(c.equipment.values())
