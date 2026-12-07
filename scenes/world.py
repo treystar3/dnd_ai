@@ -3854,6 +3854,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             else:
                 if getattr(intent, "road_option", ""):
                     # (c210) The ruling judges the player's whole line; the reader's copy only shows the option was read from it.
+                    # (f885) act numbers and marks this step like any ruled step of the line: harmless, its words are the line's.
                     degree = act.act(self, self.acting, text, text)
                     if not degree:
                         return  # (c210) A held or refused selection spends nothing through the generic action tail.

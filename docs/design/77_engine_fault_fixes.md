@@ -575,7 +575,8 @@ and forage tests, prepared_470, the goldens.
 
 ## Found while building f882: two proposals (f885, f886), not yet planned in full
 
-**f885: a kept ruling is found by its step's own words, not the whole line** `[run: f882's test; read: engine/act.py
+**f885 (first proposal, superseded by the f885 plan below: not the step's words, its place among the line's ruled
+steps):** `[run: f882's test; read: engine/act.py
 326-334]`. A kept ruling is keyed on the whole line. In "forage for moss in the gutter and look for a lost coin", when
 the first step's ruling is made but makes and changes nothing, the second step is never asked: it is resolved on the
 moss ruling. on_other has had the same exposure since the line-wide key (f594; f839 added the earlier steps not done to
@@ -590,6 +591,70 @@ fill, so the live reader is not told to put "moss" in `seek`; f882's forage half
 the reader to fill it (`fills=("seek",)` and "put what they gather in seek") changes what the reader is sent, so under
 the one reader decision it goes behind its own data key, shipped off, and is measured in its own run in the same live
 window as f881 and f884, reported apart so the results do not mix.
+
+### f885: two improvised steps of one line each get their own ruling `[planned; survey: f885_survey]`
+
+**Status: second draft, approved by the owner 2026-12-06 ("Approve f885"); built. After the build's review the owner
+ruled "Guard it": for a line's second and later ruled steps a kept ruling is reused only if it was kept for the same
+step's words, so a step whose earlier neighbour dropped out on a retype is never resolved on that neighbour's ruling;
+the cost, accepted: a later step the reader words differently on a retype is asked again. The first ruled step is
+unguarded, as today.**
+
+**What goes wrong** `[run: f882's test; read: survey]`. A kept ruling is found by the whole line's words
+(engine/act.py `ruled_key`, 330-341, looked up by `kept`, 403; kept in `decide`, 866-869, before the roll). In "forage
+for moss in the gutter and look for a lost coin", the first step's ruling is kept; the second step builds the same key
+and is resolved on the first's ruling, never asked. The same fault twice more: `wait` (act.py:959-960) dedupes the acts
+waiting for a ruling on the line's words, so when both steps wait the first is lost; and `take_up` on a later turn runs
+with no step (ws.step is cleared, world.py:3888), so a second step taken up is kept under the plain key and replaces the
+first step's ruling (act.py:439). Every caller that hands `act.act` one step of a line has it: `on_other`
+(world.py:7057), `rule_on_sought` (f882, 7063), `forced_talk` (5472). The road option (3857) passes the line as the act
+and `contract_ruling` keys its own; neither changes.
+
+**The class** `[mine]`. Every line with two or more improvised steps (an act ruled on, a search or a forage ruled on, a
+forced talk), anywhere, on the turn and when taken up later.
+
+**Why not the step's words, nor its index in the plan** `[read: survey, review]`. The step's words are the reader's
+summary: two typings of the same line can be summarised differently, and a key on them would re-roll a ruling the owner
+ruled must never re-roll ("the ruling is kept, a no included, so asking again never re-rolls it"; "the same act under
+unchanged circumstances reuses its ruling", GOALS.md). The step's index in the plan shifts when the reader, or a kept
+repair (move_to_present, walk_after_word), adds or drops a move or a talk in front: the first improvised step would then
+take the second's index and its ruling, the fault again. The step's **ordinal among the line's steps that reach the
+ruling** shifts only when an improvised step itself is read differently.
+
+**The change.**
+
+```text
+engine/act.py:
+    act(ws, actor_id, words, text)                      # signature unchanged (four tests spy it with four arguments)
+        n = ordinal(ws)                                  # (f885) 0 for the line's first ruled step, 1 for the second ...
+                                                         # counted from ws.plan_now: earlier steps marked as ruled
+                                                         # (a mark of f885's own on the intent, set when act.act runs
+                                                         # for it); 0 when there is no plan or no step
+        key = ruled_key(ws, actor_id, text, nth=n, road=..., offered=...)
+    ruled_key(..., *, nth=0, ...): words_key(text) (+ f839's hash, as today) + (f"|n{nth}" if nth else "") (+ c210's)
+    decide(..., nth=0): rebuilds its key (867, 869) with the same nth
+    wait(...): the pending row stores nth; the dedupe is on (the line's words, nth, the place), not the full key
+    take_up(...): passes the stored nth to decide, so a later step never lands on the first step's key
+```
+
+The first ruled step of a line keeps today's key exactly: a line with one improvised step finds what it finds today,
+and refused_thing_839's check (the bare key is the line's words) holds. The same line typed again, even with a move
+added or dropped in front, gives each improvised step the same ordinal and its own kept ruling. The ordinal is counted
+from the plan the turn restores on every fresh ruling (world.py:2096, 2136), never from a counter on the scene, which a
+restarted attempt would count twice.
+
+**Tests, written first:** tools/sim/step_rulings_885_test.py: in two places away from f882's cases, a line with two
+improvised acts asks two rulings and keeps two; the second step is never resolved on the first's ruling (made with no
+change, made with a change, refused); the same line typed again asks nothing and reuses both; **the same line typed
+again with a move added in front** reuses both, each its own; a line with one improvised step keys and reuses exactly as
+today; two waiting steps both wait and both are taken up, **neither overwriting the other's ruling**; a second
+character's steps key apart; f882's two KNOWN checks turn to plain passes. Then act_595, act_switch_603, act_ruling_594,
+refused_thing_839, the c210 road and relief tests (road_rescue_live_drafts_c210 spies act with four arguments),
+ruling_test, sought_ruled_882, and stub_short (its act calls, inputs 27, 33 and 34, are one step each, ordinal 0: they
+should not move).
+
+**No data, no new store**; kept rulings stay capped (64 a character, 60 days) and pending acts by `most`. Saves keep no
+compatibility (owner 2026-12-01): a multi-step line's old kept ruling is simply not found.
 
 ### f886: the reader is told what a forage seeks, behind its own key `[planned; owner's order: before the live window]`
 

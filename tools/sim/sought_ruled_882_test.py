@@ -12,9 +12,7 @@ ruling is taken up. A ruled search or forage is charged the time the same act is
 ruling is not asked twice; a real turn asks the ruling outside the operation's transaction (no act_ruling in its legacy list); a
 second character's search is ruled on their own words. Unchanged and pinned: a search for water or for plant creatures in a dangerous
 place still hunts (the half that waits; forage_words is read only in a safe place). Then the two ruled steps of one line, the scene
-unchanged between them, both KNOWN, owed to the act's key (doc 77 f885): the second is resolved on the first's ruling, whether the
-first was made or failed. A KNOWN line keeps exit 0 while its named fault shows, turns ok once fixed, and fails any other way. The
-found cases last.
+unchanged between them: each is asked on its own words, whether the first was made or failed (f885's key). The found cases last.
 Run: python tools/sim/sought_ruled_882_test.py"""
 import re
 import sys
@@ -29,17 +27,10 @@ from engine import act, act_outcome, checks, data_check, encounters, features, i
 from engine.actions import TIME_COST
 from llm.gateway import LLMError
 
-bad, owed = [], []
+bad = []
 def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x, file=sys.__stdout__)
     if not ok: bad.append(n)
-
-
-def known(n, ok, fault, today, x=""):
-    """A check owed to a fix not yet made: KNOWN (not passing, exit 0) while its named fault shows, ok once fixed, FAIL any other way."""
-    print(("ok   " + n) if ok else (f"KNOWN {n} (not passing; today {today})" if fault else f"FAIL {n} {x}"), file=sys.__stdout__)
-    if not ok and not fault: bad.append(n)
-    if not ok and fault: owed.append(n)
 
 
 CUE = "no wild game"
@@ -370,9 +361,8 @@ text, step = forage("herbs")
 gathers("south fields, 'forage for herbs'", line(ws, text, step))
 
 # ---------------------------------------------------------------- 4. two ruled steps in one line, the scene unchanged between them
-# KNOWN, the risk doc 77 names (f885): a kept ruling is found by the whole line's words (engine/act.py ruled_key), so a first step that
-# leaves the scene and all it read as they were hands its ruling to the second. act.py is the owner's to rule on first. The first is
-# made by moving a person (no thing made lying here, nothing it read changed), so the per-line key is what is tested, not the scene's.
+# (f885) Plain checks now: each ruled step keys by its place among the line's ruled steps, so the second never stands on the first's.
+# The first is made by moving a person (no thing made lying here, nothing it read changed), so the key is what is tested, not the scene.
 ws = at("ironvein", "sought_882_two")
 guard = next(t for t in targets.targets_for(ws, ws.acting).rows if t.kind == "person")
 who = guard.line.split(",")[0]
@@ -380,10 +370,8 @@ first = f"forage for moss for {who}"
 RULE["moss"] = {"sense": "yes", "why": "moss grows in the shade of the walls", "changes": [{"n": 1, "target": guard.code, "becomes": "grateful"}]}
 said = f"I {first} and look for a lost ring."
 r = line(ws, said, {"kind": "forage", "seek": "moss", "summary": first}, {"kind": "search", "seek": "a lost ring", "summary": "look for a lost ring"})
-known("two ruled steps in one line, the first made and the scene unchanged by it: each is asked on its own words, in order (owed to the "
-      "act's key, doc 77 f885)", r["asked"] == [first, "look for a lost ring"] and [x["words"] for x in r["ruled"]] == [first, "look for a lost ring"],
-      r["asked"] == [first] and [(x["words"], x["degree"]) for x in r["ruled"]] == [(first, "success"), ("look for a lost ring", "success")],
-      "the second is never asked, and is resolved on the first's ruling", r)
+check("two ruled steps in one line, the first made and the scene unchanged by it: each is asked on its own words, in order",
+      r["asked"] == [first, "look for a lost ring"] and [x["words"] for x in r["ruled"]] == [first, "look for a lost ring"], r)
 RULE.clear()
 with ws.operation("test", "a part to rule on"):
     kind = features.kinds_here(ws.world.places["ironvein"])[0]
@@ -400,12 +388,9 @@ try:
 finally:
     checks.roll = roll
     RULE.clear()
-known("two ruled steps in one line, the first a rolled failure that changed nothing: each is asked on its own words, in order (owed to "
-      "the act's key, doc 77 f885)", code and r["asked"] == ["forage for moss in the gutter", "look for a lost coin"]
-      and [x["words"] for x in r["ruled"]] == ["forage for moss in the gutter", "look for a lost coin"],
-      code and r["asked"] == ["forage for moss in the gutter"] and [(x["words"], x["degree"]) for x in r["ruled"]]
-      == [("forage for moss in the gutter", "failure"), ("look for a lost coin", "failure")],
-      "the second is never asked, and is resolved on the first's ruling", r)
+check("two ruled steps in one line, the first a rolled failure that changed nothing: each is asked on its own words, in order",
+      code and r["asked"] == ["forage for moss in the gutter", "look for a lost coin"]
+      and [x["words"] for x in r["ruled"]] == ["forage for moss in the gutter", "look for a lost coin"], r)
 
 # ---------------------------------------------------------------- 5. the found cases, last: Parth and the Greywood
 ws = at("parth", "sought_882_parth")
@@ -422,7 +407,5 @@ GAME["g"].close()
 act.act = real_act
 held()
 check("nothing of it stays in the process", simlib.residue() == {}, simlib.residue())
-print(("\nALL PASS" + (" but the KNOWN below" if owed else "") if not bad else f"\nFAILED ({len(bad)}): " + "; ".join(bad)), file=sys.__stdout__)
-if owed:
-    print(f"KNOWN ({len(owed)}), not passing, owed to a fix not yet made: " + "; ".join(owed), file=sys.__stdout__)
+print("\nALL PASS" if not bad else f"\nFAILED ({len(bad)}): " + "; ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)
