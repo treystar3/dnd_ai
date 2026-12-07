@@ -689,8 +689,9 @@ class ShopActions:
                 from scenes import typed_market
                 return typed_market.accept_displayed_offer(self, buyer, offer, op.text)
             kind, seller_id, key, displayed_price = offer.kind, offer.seller, offer.key, offer.price
-        elif len(parts) >= 4:
+        elif len(parts) == 5 and parts[4].isascii() and parts[4].isdigit():     # (f874) a click buys at its row's price or not at all
             kind, seller_id, key = parts[1:4]
+            displayed_price = int(parts[4])
         else:
             return False
         seller = present.get(seller_id)
@@ -744,8 +745,9 @@ class ShopActions:
                 obligations.close(self.store, entry, "withdrawn", "purchased", self.minutes, remember=False)
 
     def shop_click(self, text: str) -> list | None:
-        """The pane's hidden commands:  #shopbuy ware|stock <seller id> <key>   #shopsell <buyer id> <item uid> <qty> <total>, the Sell
-        row's own count and price as whole numbers (f873); any other form is no longer on offer."""
+        """The pane's hidden commands:  #shopbuy ware|stock <seller id> <key> <price>, the Buy row's own price as a whole number (f874)
+        #shopsell <buyer id> <item uid> <qty> <total>, the Sell row's own count and price as whole numbers (f873); any other form is no
+        longer on offer. With c131's switches on, #shopbuy offer <reference> instead (bind_shop_offers)."""
         parts = text.split()
         present = {n.id: n for n in self.present}
         done = False

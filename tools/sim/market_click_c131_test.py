@@ -26,7 +26,7 @@ def select(data, kind, seller_id=None, key=None):
 
 
 def command(seller_id, row):
-    return row.get("buy_command", f"#shopbuy {row['kind']} {seller_id} {row['key']}")
+    return row.get("buy_command", f"#shopbuy {row['kind']} {seller_id} {row['key']} {row['price']}")
 
 
 def market(name, enabled, *, fresh=True):
@@ -63,12 +63,11 @@ def exercise(kind, enabled):
     ws.play(click)
     label = f"{kind} {'candidate' if enabled else 'stock'}"
     check(label + " displayed representation", ("buy_command" in ware) == enabled)
+    check(label + " rejects changed price without spending", character.coins == before)     # (f874) with the trial off too
+    check(label + " delivers no item on stale click", pack_before == [i.model_dump_json() for i in character.inventory])
     if not enabled:
-        check(label + " reproduces the higher charge", before - character.coins > ware["price"])
         game.close()
         return
-    check(label + " rejects changed price without spending", character.coins == before)
-    check(label + " delivers no item on stale click", pack_before == [i.model_dump_json() for i in character.inventory])
     refreshed = select(pages[-1], kind, seller, ware["key"])
     check(label + " offers the same good at today's price", refreshed is not None and refreshed[1]["price"] > ware["price"])
     if refreshed:
@@ -82,7 +81,7 @@ def exercise(kind, enabled):
             check(label + " exactly one piece of gear delivered", len(character.inventory) == len(pack_before) + 1
                   and select(pages[-1], kind, seller, ware["key"]) is None)
     paid = character.coins
-    ws.play(f"#shopbuy {kind} {seller} {ware['key']}")
+    ws.play(f"#shopbuy {kind} {seller} {ware['key']} {refreshed[1]['price'] if refreshed else ware['price']}")     # (f874) today's price: only c131 refuses it
     check(label + " legacy selection with trial on cannot debit", character.coins == paid)
     game.close()
 

@@ -1,6 +1,6 @@
 # 75. Two fixes to the shop's Sell button: f872 and f873
 
-**Status: approved by the owner on 2026-12-06; built: f872 and f873. f874 is approved and follows.** Written 2026-12-06 from Codex
+**Status: approved by the owner on 2026-12-06; built: f872, f873 and f874.** Written 2026-12-06 from Codex
 investigation c247 and the notes `C:/Users/tstil/Projects/dnd_ai-trial-62/docs/design/sale_fixes_c247.md` (untracked, in the
 claude/trial-62 worktree; not in git). Branch
 `claude/sale-fixes`, from `b69da3c` (claude/trial-62), in the worktree `C:/Users/tstil/Projects/dnd_ai-sale-fixes`.

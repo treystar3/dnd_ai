@@ -211,7 +211,7 @@ NO_WORDS = ("ask", "scope", "kind", "home_done", "creation_done")      # (f848) 
 COUNTED = STORY + ("note", "wait", "ledger")     # (f848) the outputs whose mends hygiene.REPAIRS counts, once a line reaches the page
 # (f848) A field the page sends back, looks a thing up by, or carries unshown as the engine's id, by the page whose data holds it: kept.
 HANDLES_OF = {
-    "panel:shop": frozenset({"id", "key", "kind", "buyer", "uid", "rarity", "qty", "total"}),     # (f873) qty, total: sent back by Sell
+    "panel:shop": frozenset({"id", "key", "kind", "buyer", "uid", "rarity", "qty", "total", "price"}),   # (f873) qty, total: sent back by Sell; (f874) price, by Buy
     "panel:gear": frozenset({"slot", "uid", "rarity"}),
     "panel:inventory": frozenset({"use", "rarity"}),
     "panel:stash": frozenset({"use", "rarity"}),

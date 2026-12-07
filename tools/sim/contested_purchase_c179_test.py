@@ -70,7 +70,7 @@ def contest(bound, guests, guest_wins):
     for who, page in pages.items():
         other_seller, row = select(page, key)
         assert (other_seller, row["price"]) == (seller, price)
-        commands[who] = row.get("buy_command", f"#shopbuy stock {seller} {key}")
+        commands[who] = row.get("buy_command", f"#shopbuy stock {seller} {key} {row['price']}")
         assert receipts.reserve(who, "purchase-1", commands[who]) == "accepted"
     assert len(commands) == len(guests) + 1
 
