@@ -236,7 +236,7 @@ REFERENTS = {"destination", "target", "ware", "item", "seek", "ability"}
 
 
 def decision_of(step, place):
-    from engine.actions import BY_KIND
+    from engine.actions import told
     approach = getattr(step, "approach", "")
     quarry = getattr(step, "_quarry_subjects", None)
     if quarry is not None and not approach:
@@ -245,7 +245,7 @@ def decision_of(step, place):
         approach = ""
     if step.kind in NEEDS_EFFECT and not (step.force or step.mark or approach):
         return None
-    spec = BY_KIND[step.kind]
+    spec = told(step.kind)                             # (f886) the row the reader was told: a forage's seek with the key on
     slots = set(spec.fills) & REFERENTS
     if spec.targeted:
         slots.add("target")

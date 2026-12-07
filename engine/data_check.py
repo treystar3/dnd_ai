@@ -756,8 +756,9 @@ def check() -> list[str]:
     except Exception as e:                            # the scene cannot import: that is its own failure, reported as one problem
         need(False, f"the scene cannot be imported to check the action registry against it: {e}")
     else:
-        for p_ in _ac.problems(_WS, _wp.INTERPRET_SYSTEM):
-            need(False, p_)
+        for on in (False, True):                          # (f886) the reader's table and its text, forage_seek_told off and on
+            for p_ in _ac.problems(_WS, _wp.interpret_system(forage_seek=on), _ac.table(on)):
+                need(False, p_)
         from scenes import intercepts as _ic
         for p_ in _ic.problems(_WS):
             need(False, p_)
@@ -1015,6 +1016,7 @@ def check() -> list[str]:
     need(isinstance(_cd.I.get("exit_shortcut_aside"), bool), "interpret.yaml exit_shortcut_aside: true or false")   # (f884) the key
     need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
          "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")
+    need(isinstance(_cd.I.get("forage_seek_told"), bool), "interpret.yaml forage_seek_told: true or false")   # (f886) the key
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),
