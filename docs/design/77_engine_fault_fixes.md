@@ -897,6 +897,107 @@ ways_out_shown off; `#goroad` unchanged. Riverhaven, Redstone and Frostholm firs
   fire. Rule it with fault 3's drops, or leave it for now?
 - **Q16.** The four new corpus cases and their right readings above: rule each.
 
+## Fault 5: putting gear away has no kind (f888; pillar 2)
+
+**Status: second draft; a re-check (2026-12-07) found it not yet buildable; a third draft is needed before it goes to the
+owner. Ships switched off, behind its own key; building it now is the owner's choice (Q22).** What the third draft must
+settle `[read: re-check]`:
+- Two more schemas carry the kind list: AgreementPlan (scenes/agreement_reader.py:123) and ContractReading's LegacyAction
+  (llm/action_reading.py:38), each behind its own trial switch (config.py); both leave put_away out with the key off.
+- With the key off, failures.yaml's put_away clauses fail the startup check ("no such kind", failures.py:141) if BY_KIND
+  follows the key: the clauses must be keyed too, or the kind known to the registry always and only offered to the reader
+  under the key. table() takes one key (actions.py:208): with f886's key the system texts are four per reader; say how.
+- The item id the reader copies: `uid` is random (items.py:224); `base` is shared (two daggers). Choose one the reader can
+  copy and the engine can find exactly (an index in the WORN AND HELD list, or slot names), never a word match.
+- "Already in the pack" must not use inv.find's word rule (inventory.py:246); and the pack read is the acting
+  character's, not `self.pack` (the first player's, inventory_actions.py:58). The shortbow case contradicts a prompt
+  that names only WORN AND HELD: drop it or offer the pack.
+- The narrator's row: a ledger kind for a put-away (ledger.add refuses unknown kinds, ledger.py:91), with its six stood
+  lines (failures.py:298), new player-facing text the owner reads first.
+- The bench's warrior wears a copper longsword by default (interp_eval.py:291): `worn` must replace the equipment.
+- Q19 counts seven cases; k049's own wording ("my sword" with a longsword in hand) should be one of them.
+- k049's rollback at the place's population is the replay's limit, not f888's: name it, do not fix it.
+
+### What the player sees today `[run: c248; read: survey f888_survey, review]`
+
+"Put my sword in my pack before I walk into the watch tower": the stow is lost before the walk (R01-k049; the walk then
+rolled back at the place's population in the replay; k119 and k133 the same: three of four stows in c248). The reader
+has no kind to name it: the kinds are `Literal[KINDS]` (llm/contracts.py:472, from engine/actions.py:194). The reader is
+also never shown what is worn or held: its YOUR PACK list is the inventory alone (scenes/world.py:4851). The engine can
+already do it: the typed `unequip` (scenes/world.py:3047) and the pane's click (scenes/gear_actions.py:130) move worn gear
+to the pack through `equipment.unequip` (engine/equipment.py:75). The owner approved a put_away kind on 2026-12-06; the
+label spec defines it (5.4), and one step per thing matches its rendering rule (section 7).
+
+### The class `[mine]`
+
+Every line that puts away gear held in hand or worn, one thing or several, alone or with other acts. Not in it: a
+carried object that is not gear (a lantern or a jar held as an object, `objects.carried`): Q21.
+
+### f888 (pseudocode), everything behind one key
+
+```text
+data/rules/interpret.yaml:   put_away_read: false     # (f888) on: the reader is shown what is worn and held, and may read a put_away
+engine/actions.py:
+    PUT_AWAY = Action("put_away", "put away gear held or worn", fills=("item",), verbs=("sheathe", "unequip"),
+                      prompt="they put away, sheathe or take off gear from WORN AND HELD into their pack; one step for each thing")
+    declared apart (as FORAGE_SEEK); table(on) adds it; BY_KIND, TIME_COST (none, as equip) and the description check
+    (actions.py:301) take the table in force; told() (engine/interpreter_context.py:248) reads both keys
+    ("stow" stays store's word, actions.py:119)
+llm/contracts.py:
+    KINDS gains put_away; every schema that carries the kind enum leaves it out while the key is off: the plan schemas
+    AND the six Observed* schemas (llm/observation_reading.py:70, used when observation_answers is engine or composed)
+scenes/world.py interpret():
+    with the key on, a WORN AND HELD list beside YOUR PACK: each equipped item as "<item id>: <name> (<slot>)",
+    for the acting character; the reader names the item by that id
+scenes/world_prompts.py:
+    a system text per key value, built once (as f886), with the item field's line naming WORN AND HELD for put_away
+on_put_away(intent, text):                              # scenes/gear_actions.py, beside the pane's unequip
+    me = self.player_of(self.acting); c = me.character
+    slot = the equipped slot whose item's id is intent.item (exact); else whose item's name is intent.item (exact,
+           as listed); no substring, no word rule
+    if no slot and the item is in the pack already: a quiet yes, as equip's (scenes/world.py:3039); return
+    if no slot: refuse "You are not holding or wearing that." (new line, Q20) so a step that depends on it stops
+    with self.outfit_change(self.acting): msg = equipment.unequip(c, slot)    # "You put away the <item>."
+    a ledger row "put away <item>" so the narrator is told what changed (fault 6's rule: facts from what changed)
+data/rules/failures.yaml: put_away's done and missed clauses, as every kind has
+tools/interp_eval.py: --put-away on|off; its stub of KINDS and the dispatch take the table in force; a scene field
+    `worn: [item ids]` so a case can stand with gear worn
+```
+
+The pack has no capacity check on unequip today (equipment.py:75): named, unchanged, as the pane's unequip.
+
+### Corpus cases, on the game's own gear, for the owner to rule
+
+- "sheathe my longsword" (a longsword in hand) -> put_away longsword
+- "take off my iron helm and put it in my pack" (an iron helm worn) -> put_away iron_helm
+- "put away my longsword and take off my iron helm" (the longsword in hand, the iron helm worn) -> put_away longsword,
+  put_away iron_helm
+- "put my shortbow away" (the shortbow already in the pack) -> put_away shortbow (a quiet yes, nothing moves)
+- "sheathe my dagger, then head for the gate" (a dagger in hand) -> put_away dagger, then the move
+- "put my sword away" with no sword held or packed -> put_away "sword" (refused by the engine; the reading is right)
+- a border: "I tip my hat" (an iron helm worn) -> not put_away (a gesture, kind other)
+
+### Tests, written first: tools/sim/put_away_888_test.py
+
+With the key off: every schema the reader can be sent (plan, encounter, the six Observed*) and both system texts are
+byte for byte today's; no golden moves. With it on: WORN AND HELD lists the acting character's gear by id; a stubbed
+put_away of a held or worn item moves it to the pack (the same path as `#unequip`) and writes the ledger row; two
+put_aways in one line move both; a put_away then a move runs in order; an item already packed is a quiet yes and the
+move goes on; nothing named is refused and the move after it stops; a second character standing beside the first puts
+away their own gear; the dispatch, the repeat check and failures.yaml know the kind; f881, f884 and f886's keys combine
+with it. The corpus cases pass offline with the key on and off. Then actions_test, intent_fields_646, own_words_845, the
+observation-reading tests, the gear and equip tests, data-check tests, golden_replay, the hash tests (re-stamp after
+review).
+
+### Questions `[open]`
+
+- **Q19.** The six corpus cases above: rule each.
+- **Q20.** The refusal when nothing named is held or packed: "You are not holding or wearing that." (no item name, so
+  it never prints "You have no my sword"). Keep it, or reword?
+- **Q21.** A carried object that is not gear (a lantern or a jar held as an object): out of f888 (recommended: it is not
+  equipment and has its own carry rules), or put it in the pack too?
+- **Q22.** Build f888 now and measure it as a sixth run in the live window, or wait until after the window?
+
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 
 A Codex tester played the trial branch at b69da3c with the live model, before any fix here. Four faults are the
