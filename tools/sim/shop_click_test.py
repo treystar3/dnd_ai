@@ -80,7 +80,7 @@ check("sellable pack items are listed", len(d["sell"]) >= 1, d["sell"])
 if d["sell"]:
     x = d["sell"][0]
     coins0 = c.coins
-    ws.command(f"#shopsell {x['buyer']} {x['uid']}")
+    ws.command(f"#shopsell {x['buyer']} {x['uid']} {x['qty']} {x['total']}")
     check("button sells for the quoted price", c.coins - coins0 == x["total"], (c.coins - coins0, x["total"]))
     check("the whole stack goes", all(i.uid != x["uid"] for i in ws.pack) and not any(inv.category(i) == inv.category(items.make_raw(mat)) for i in ws.pack))
     ws.to_pack(items.make_raw(mat)); ws.to_pack(items.make_raw(mat))

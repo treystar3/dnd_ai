@@ -1,5 +1,5 @@
 """(f872) A Sell click sells exactly the row clicked (docs/design/75, f872). The pane is driven as a player drives it: each row's
-buyer, uid and total read from shop_data()["sell"], then "#shopsell <buyer> <uid>" played through the command path, and the save
+buyer, uid and total read from shop_data()["sell"], then "#shopsell <buyer> <uid> <qty> <total>" played through the command path, and the save
 reopened after each click to hold the saved pack and purse to what memory holds. Every sale from a shop row, of a stack or a
 piece, whatever the pack order and however many stacks of the same thing the pack holds: bandages x10 then x2 (each row), x2
 then x10, three stacks with the middle clicked, raw hides (another kind of stack), three alike shirts with the middle clicked,
@@ -91,7 +91,7 @@ def click_row(name, build, pick):
         if row is None:
             return
         before = snapshot(w)
-        w.play(f"#shopsell {row['buyer']} {row['uid']}")
+        w.play(f"#shopsell {row['buyer']} {row['uid']} {row['qty']} {row['total']}")
         after = snapshot(w)
         reopened = snapshot(g.reopen(opening=False))
         kept = [x for x in before["items"] if x["uid"] != row["uid"]]

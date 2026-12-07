@@ -381,16 +381,18 @@ check("two of three sells two and keeps one, paid for two", sum(i.quantity for i
 # ---- the pane goes through the same checks, with the buyer the command names
 fresh(shirt())
 uid = ws.pack[0].uid
+row = next(r for r in ws.shop_data()["sell"] if r["uid"] == uid)       # (f873) a click carries its row's count and price
 before, coins = pack_bytes(), c.coins
 shown_at = len(shown)
-ws.command(f"#shopsell {hunter.id} {uid}")
+ws.command(f"#shopsell {hunter.id} {uid} {row['qty']} {row['total']}")
 check("a click on a buyer who does not buy that kind is refused by the same check, naming who does", smith.label(ws.acting) in lines_since(shown_at) and "armor" in lines_since(shown_at), lines_since(shown_at))
 untouched(before, coins, "...and the click")
-ws.command(f"#shopsell {smith.id} {uid}")
+ws.command(f"#shopsell {smith.id} {uid} {row['qty']} {row['total']}")
 check("a click on one who does buys", not ws.pack and c.coins > coins)
 fresh(hide(4))
 before, coins = pack_bytes(), c.coins
-ws.command(f"#shopsell {hunter.id} {ws.pack[0].uid}")
+row = next(r for r in ws.shop_data()["sell"] if r["uid"] == ws.pack[0].uid)
+ws.command(f"#shopsell {hunter.id} {ws.pack[0].uid} {row['qty']} {row['total']}")
 check("the pane sells the whole stack through the same function", not ws.pack and c.coins == coins + ws.sell_total(hide(4), hunter), c.coins - coins)
 
 # ---- by a character's id: a seller the scene does not hold is refused, nothing moves

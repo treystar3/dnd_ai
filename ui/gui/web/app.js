@@ -232,7 +232,7 @@ function renderShop(d) {
     info.appendChild(el("div", "dt", (x.detail ? tidy(x.detail) + " · " : "") + "to " + x.buyer_name));
     const act = el("div", "act");
     act.appendChild(el("div", "pr", x.total_short || x.total_text));
-    act.appendChild(shopButton("Sell", `#shopsell ${x.buyer} ${x.uid}`, true, x.legendary));
+    act.appendChild(shopButton("Sell", `#shopsell ${x.buyer} ${x.uid} ${x.qty} ${x.total}`, true, x.legendary));
     row.append(info, act); side.appendChild(row);
   }
 }
