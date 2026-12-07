@@ -38,6 +38,11 @@ class ShopOffer(NamedTuple):
     quantity: int = 1
 
 
+class SaleTerms(NamedTuple):                # (f873) what a seller agreed to: a shop row's count and price
+    qty: int
+    total: int
+
+
 class ShopActions:
 
     SHOP_VIEWS = ("shop", "store", "wares", "buy")
@@ -438,15 +443,28 @@ class ShopActions:
         """(f822) Names as a person would list them: "Bram", "Bram or Edda", "Bram, Edda or Cobb"."""
         return "" if not names else names[0] if len(names) == 1 else f"{', '.join(names[:-1])} or {names[-1]}"
 
-    def settle_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", quiet: bool = False) -> bool:
+    def stale_offer(self, actor_id: str) -> None:
+        """(f873) A shop click whose offer is gone, refused for the character `actor_id` and said once."""
+        self.refuse_for(actor_id, self.STALE_OFFER, needed_by_rest=False, shown=False, private=True)
+        console.action_result(self.STALE_OFFER)
+
+    def settle_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", quiet: bool = False, *,
+                    exact: bool = False, terms: SaleTerms | None = None) -> bool:
         """(f822) The one place a sale settles. Checked in this order, with nothing taken until every check has passed: who buys (the person
         named is the buyer, here, and trades in that kind, or the sale is refused and says who does; with no one named, the one buyer here,
         or a question when there are several), then that the pack holds the whole count. Then the goods and the coin, in finish_sale.
-        `what` is an item's uid or its name; `buyer_id` is a person's id or ''. True when it settled."""
+        `what` is an item's uid or its name; `buyer_id` is a person's id or ''. (f872) `exact`: a shop row's sale, of the one lot whose
+        uid is `what` and of nothing else. (f873) `terms`: the count and price the row showed; the sale goes ahead on them or not at
+        all. True when it settled."""
+        exact = exact or terms is not None                             # (f873) a sale on a row's terms is that row's lot
+        if exact and seller_id != self.acting:                         # (f872) doc 45 rule 2: refused before player_of is asked
+            raise ValueError("an exact sale is the acting character's: finish_sale and sell_rate pay and price that one")
         from engine import told
         me = self.player_of(seller_id)
         pack = me.character.inventory
-        item = next((i for i in pack if i.uid == what), None) or inv.find(pack, what)
+        item = next((i for i in pack if i.uid == what), None)
+        if item is None and not exact:                                 # (f872) a row names its lot by uid; a name is a typed sale's
+            item = inv.find(pack, what)
         if item is None:
             self.refuse("You aren't carrying that.")
             return False
@@ -492,8 +510,10 @@ class ShopActions:
         else:
             ask = True
         # gear sells as a lot of pieces the same in everything the player can see; a stack by its count
-        lot = [item] + [b for b in pack if b is not item and inv.alike(b, item)] if inv.stack_size(item) == 1 else None
-        held = len(lot) if lot is not None else inv.stacked_count(pack, item)
+        lot = None
+        if not exact and inv.stack_size(item) == 1:                    # (f872) a row's sale is its own lot; the lot of alike gear is a typed sale's
+            lot = [item] + [b for b in pack if b is not item and inv.alike(b, item)]
+        held = len(lot) if lot is not None else (item.quantity if exact else inv.stacked_count(pack, item))
         if held < count:
             apart = lot is not None and sum(1 for b in pack if b.base == item.base and inv.stack_size(b) == 1) >= count     # (f822) the same make, not the same piece
             self.refuse(told.say("sale_unlike", turn) if apart else told.say("sale_short", turn, held=held, count=count))
@@ -503,6 +523,9 @@ class ShopActions:
             goods = ruling.the_name(re.sub(r"^some\s+", "", self.counted(item, count)))        # "the iron chain shirt", "the two iron chain shirts", "the salt"
             self.ask_next("sale_buyer", told.say("sale_who", turn, names=who_here, goods=goods),
                           actor=seller_id, uid=item.uid, count=count, buyers=[n.id for n in choices], text=text)
+            return False
+        if terms is not None and (item.quantity != terms.qty or count != terms.qty or self.sell_total(item, buyer) != terms.total):
+            self.stale_offer(seller_id)                                # (f873) the row no longer matches the pack or the price: nothing moves
             return False
         said = ""
         if lot is not None:                                            # every check is behind us: the pieces leave, and are one sale
@@ -515,9 +538,11 @@ class ShopActions:
             sold = item.model_copy(update={"quantity": count}) if count > 1 else item
             said = self.counted(item, count) if count > 1 else ""
         else:
-            sold = inv.take_item(pack, item, count)
+            sold = inv.take_item(pack, item, count, exact=exact)      # (f872) exact: c169's move_lots, this lot only
             if sold is None or sold.quantity < count:
                 raise RuntimeError("a sale took fewer than agreed")    # (f822) not reachable after the checks: the operation rolls back
+        if terms is not None and self.sell_total(sold, buyer) != terms.total:
+            raise RuntimeError("a sale's price moved as it settled")  # (f873) as f822's: not reachable after the check, the step undone
         self.finish_sale(sold, buyer, text, quiet, said)
         return True
 
@@ -664,8 +689,9 @@ class ShopActions:
                 from scenes import typed_market
                 return typed_market.accept_displayed_offer(self, buyer, offer, op.text)
             kind, seller_id, key, displayed_price = offer.kind, offer.seller, offer.key, offer.price
-        elif len(parts) >= 4:
+        elif len(parts) == 5 and parts[4].isascii() and parts[4].isdigit():     # (f874) a click buys at its row's price or not at all
             kind, seller_id, key = parts[1:4]
+            displayed_price = int(parts[4])
         else:
             return False
         seller = present.get(seller_id)
@@ -719,22 +745,24 @@ class ShopActions:
                 obligations.close(self.store, entry, "withdrawn", "purchased", self.minutes, remember=False)
 
     def shop_click(self, text: str) -> list | None:
-        """The pane's hidden commands:  #shopbuy ware|stock <seller id> <key>   #shopsell <buyer id> <item uid>."""
+        """The pane's hidden commands:  #shopbuy ware|stock <seller id> <key> <price>, the Buy row's own price as a whole number (f874)
+        #shopsell <buyer id> <item uid> <qty> <total>, the Sell row's own count and price as whole numbers (f873); any other form is no
+        longer on offer. With c131's switches on, #shopbuy offer <reference> instead (bind_shop_offers)."""
         parts = text.split()
         present = {n.id: n for n in self.present}
         done = False
         if parts[0].lower() == "#shopbuy":
             done = self.buy_selection(self.acting, parts, present)
-        elif parts[0].lower() == "#shopsell" and len(parts) >= 3:
+        elif parts[0].lower() == "#shopsell" and len(parts) == 5 and all(p.isascii() and p.isdigit() for p in parts[3:]):   # (f873) old forms refused
             buyer = present.get(parts[1])
             mine = self.player_of(self.acting).character.inventory
             item = next((i for i in mine if i.uid == parts[2]), None)
             if buyer and item:                                          # (f822) the same checks as a typed sale, with the buyer the click names
-                self.settle_sale(self.acting, item.uid, inv.stacked_count(mine, item), buyer.id, quiet=True)
-                done = True
+                self.settle_sale(self.acting, item.uid, item.quantity, buyer.id, quiet=True, exact=True,      # (f872) the row's own lot
+                                 terms=SaleTerms(int(parts[3]), int(parts[4])))                               # (f873) at the row's count and price
+                done = True                                             # (f873) settle_sale says why itself when it refuses, once
         if not done:
-            self.refuse_for(self.acting, self.STALE_OFFER, needed_by_rest=False, shown=False, private=True)
-            console.action_result(self.STALE_OFFER)
+            self.stale_offer(self.acting)
         return self.refresh_shop(after_click=True)
 
     @staticmethod

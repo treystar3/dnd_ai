@@ -220,7 +220,7 @@ function renderShop(d) {
       if (w.note) info.appendChild(el("div", "warn", w.note));
       const buy = el("div", "act");
       buy.appendChild(el("div", "pr" + (w.afford ? "" : " poor"), w.price_short || w.price_text));
-      buy.appendChild(shopButton("Buy", w.buy_command || `#shopbuy ${w.kind} ${s.id} ${w.key}`, w.afford));
+      buy.appendChild(shopButton("Buy", w.buy_command || `#shopbuy ${w.kind} ${s.id} ${w.key} ${w.price}`, w.afford));
       row.append(info, buy); side.appendChild(row);
     }
   }
@@ -232,7 +232,7 @@ function renderShop(d) {
     info.appendChild(el("div", "dt", (x.detail ? tidy(x.detail) + " · " : "") + "to " + x.buyer_name));
     const act = el("div", "act");
     act.appendChild(el("div", "pr", x.total_short || x.total_text));
-    act.appendChild(shopButton("Sell", `#shopsell ${x.buyer} ${x.uid}`, true, x.legendary));
+    act.appendChild(shopButton("Sell", `#shopsell ${x.buyer} ${x.uid} ${x.qty} ${x.total}`, true, x.legendary));
     row.append(info, act); side.appendChild(row);
   }
 }

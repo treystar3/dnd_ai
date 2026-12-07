@@ -286,7 +286,7 @@ def purchase(crash):
         uid = offer["key"]
         item_name = next(item.name for _, item, _ in scene.stock_here() if item.uid == uid)
         held_before = sum(item.quantity for item in buyer.character.inventory if item.name == item_name)
-        line = admitted(game, f"  #shopbuy stock {seller['id']} {uid}  ")
+        line = admitted(game, f"  #shopbuy stock {seller['id']} {uid} {offer['price']}  ")
         if crash:
             game.crash_after_commit("command:shopbuy")
             try:
