@@ -146,6 +146,25 @@ def current(c: Character, pool: str) -> float:
     return maximum(c, pool) if value is None else min(value, maximum(c, pool))
 
 
+def told_restored(c: Character, changes: dict, gift: str = "") -> str:
+    """(f889) What a restoration changed, for the narrator, from each pool's {before, after} (and hunger's): never a claim it did not
+    make. A pool neither raised nor full says nothing; `gift` (a clause without "and") is a change done."""
+    done, full = [], []
+    for pool, ch in changes.items():
+        if pool == "hunger":
+            if ch["after"] < ch["before"]:
+                done.append("hunger eased")
+        elif ch["after"] > ch["before"]:
+            done.append(f"{pool} restored to full" if ch["after"] >= maximum(c, pool) else f"some {pool} restored")
+        elif ch["before"] >= maximum(c, pool):
+            full.append(f"{pool} already full")
+    if gift:
+        done.append(gift)
+    if done:
+        return "; ".join(done + full)
+    return "it changes nothing" + (f" ({', '.join(full)})" if full else "")
+
+
 def fill_missing(c: Character) -> None:
     for pool in POOLS:
         if getattr(c, pool) is None:

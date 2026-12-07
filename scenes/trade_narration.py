@@ -103,13 +103,15 @@ def _fulfillment(effect: str) -> str:
     return re.sub(r"^They\b", "You", effect).replace("Their pack", "Your pack").replace("their pack", "your pack")
 
 
-def purchase(seller: str, item: str, paid: int, fulfillment: str, *, stock_ids=(), custody="", room_until=None, now=None) -> ActionOutcome:
+def purchase(seller: str, item: str, paid: int, fulfillment: str, *, stock_ids=(), custody="", room_until=None, now=None,
+             told=None) -> ActionOutcome:
     amount = money.words(paid)
     public = _receipt("purchase", seller=seller, item=item, amount=amount)
     if room_until is not None:
         # (c148) The saved expiry is the booking; its display is derived at the time it is read.
         fulfillment = room_receipt(room_until, now)
-    return ActionOutcome(f"The purchase is complete. The player paid {amount} to {seller} for {item}. {fulfillment}".rstrip(),
+    brief = told if told is not None else fulfillment     # (f889) the narrator's own words when given; the receipt stays the player's
+    return ActionOutcome(f"The purchase is complete. The player paid {amount} to {seller} for {item}. {brief}".rstrip(),
                          public=(public + " " + _fulfillment(fulfillment)).strip(), kind="purchase",
                          seller=seller, item=item, amounts=(paid,), stock_ids=stock_ids, custody=custody,
                          room_until=room_until, shown_at=now, before_room=public)

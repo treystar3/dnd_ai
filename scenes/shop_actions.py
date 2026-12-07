@@ -300,7 +300,8 @@ class ShopActions:
             rule = purchase_writes.enroll(self, seller, ware.id, ware.name, ware.price, lot,
                                    held=held if ware.id.startswith("stock:") else 0)
         self.use_barter()                                    # (f418) the price it bought was the bargained one
-        effect, stowed = self.fulfill_ware(self.acting, seller, ware, n, held, lot=lot)
+        fulfilled = {}
+        effect, stowed = self.fulfill_ware(self.acting, seller, ware, n, held, lot=lot, effects=fulfilled)
         from engine.domain_events import Traded
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(seller.id,), npc=seller.id, name=seller.label(self.acting),
                            item=ware.name, coins=ware.price, bought=True), seller)
@@ -327,10 +328,10 @@ class ShopActions:
                                                   stock_ids=stowed.stock_ids if stowed else (),
                                                   custody=stowed.custody if stowed else ware.kind,
                                                   room_until=customer.room_until if ware.kind == "room" else None,
-                                                  now=self.minutes), text)
+                                                  now=self.minutes, told=fulfilled.get("told")), text)
         else:
             self.narrate(f"The player pays {seller.label(self.acting)} for {ware.name}, and the coins change "
-                         f"hands. {effect} Describe the exchange.", text)
+                         f"hands. {fulfilled.get('told') or effect} Describe the exchange.", text)    # (f889) the shipping path's narrator too
         return True
 
     @staticmethod
@@ -339,8 +340,9 @@ class ShopActions:
             return items.make_raw(ware.item).model_copy(update={"quantity": count})
         return inv.make_good(ware.item, count)
 
-    def fulfill_ware(self, actor_id, seller, ware, n, held, *, lot=None):
-        """(c130) A ware earned by labor has the same stock, custody or service as one bought with coin."""
+    def fulfill_ware(self, actor_id, seller, ware, n, held, *, lot=None, effects: dict | None = None):
+        """(c130) A ware earned by labor has the same stock, custody or service as one bought with coin. (f889) `effects` is given the
+        narrator's words for a meal or drink, from what it changed."""
         customer = self.player_of(actor_id)
         c = customer.character
         effect = ""
@@ -365,12 +367,20 @@ class ShopActions:
         elif ware.kind in ("meal", "drink"):
             meal = needs.N["meal"]
             share = {"stamina": 0.25, "health": meal["health"] / 100} if ware.kind == "meal" else {"stamina": 0.08, "health": 0.0}
+            changes = {pool: {"before": pools.current(c, pool)} for pool, part in share.items() if part > 0}
+            hunger = c.hunger
             for _ in range(n):                                        # (f646) each one paid for is eaten or drunk
                 for pool, part in share.items():
                     top = pools.maximum(c, pool)
                     setattr(c, pool, min(top, pools.current(c, pool) + top * part))
                 needs.eat(c, meal["feeds"] if ware.kind == "meal" else 5)
+            for pool in changes:
+                changes[pool]["after"] = getattr(c, pool)
+            changes["hunger"] = {"before": hunger, "after": c.hunger}
             effect = "They eat and feel restored." if ware.kind == "meal" else "They drink."
+            if effects is not None:                                   # (f889) the narrator's: what it changed; the receipt keeps `effect`
+                effects["told"] = ("They eat: " if ware.kind == "meal" else "They drink: ") + pools.told_restored(c, changes) + "."
+                effects["pools"] = changes                            # (f889) the facts kept, as consume keeps them
             from engine import world_perks
             if ware.kind in world_perks.P["tavern_ear"]["wares"]:
                 self.tavern_ear(seller)

@@ -99,11 +99,11 @@ class InventoryActions:
             (self.place.type == "guild" and self.guild_perks()["storage"]) or self.box_open()
 
     def consume(self, item: Item, *, effects: dict | None = None) -> str:
-        """Apply a consumable or food to the player outside combat. Returns a short description of the effect."""
+        """Apply a consumable or food to the acting character outside combat. Returns what it changed, for the narrator."""
         g = inv.GOODS[item.good]
-        c = self.player.character
+        c = self.player_of(self.acting).character              # (f889) the acting character's, checklist 8
         restores = g.restores or ({"stamina": 10} if g.kind == "food" else {})
-        felt = []
+        given = ""
         changes = {}
         medic = 1 + (self.has("field_medic") or 0) / 100 if g.kind != "food" else \
             1 + (self.has("raw_appetite") or 0) / 100
@@ -113,12 +113,10 @@ class InventoryActions:
             before = pools.current(c, pool)
             setattr(c, pool, min(top, before + top * pct / 100))
             changes[pool] = {"before": before, "after": getattr(c, pool)}
-            felt.append(pool)
         if g.feeds:
             before = c.hunger
             needs.eat(c, g.feeds)
             changes["hunger"] = {"before": before, "after": c.hunger}
-            felt.append("hunger")
         if item.origin and g.kind == "food" and not inv.GOODS[item.good].drops_from and self.owns("symbiosis"):
             from engine import world_perks
             c.gift = {"family": item.origin, "mechanics": world_perks.gift_for(item.origin)}
@@ -126,10 +124,10 @@ class InventoryActions:
                 effects["gift"] = dict(c.gift)
             gift = ", ".join(k.replace("_", " ") for k in c.gift["mechanics"])
             console.note(f"The {item.origin.replace('_', ' ')}'s strength is in you until you sleep: {gift} (Symbiosis).")
-            felt.append(f"and the {item.origin.replace('_', ' ')}'s gift ({gift})")
+            given = f"the {item.origin.replace('_', ' ')}'s gift ({gift})"
         if effects is not None:
             effects["pools"] = changes
-        return f"restoring {', '.join(felt)}" if felt else "to no real effect"
+        return pools.told_restored(c, changes, given)          # (f889) the measured change, never a claim of one
 
     def find_key(self, name: str) -> KeyItem | None:
         words = [w.rstrip("s") for w in name.lower().split() if w not in ("the", "my", "a", "an", "of")]
@@ -330,7 +328,7 @@ class InventoryActions:
             effect += " - and somehow there is still one left (Frugal Hands)"
         self.store.save_player(player)
         console.action_result(facts={**facts, "consumed": not frugal})
-        self.narrate(f"The player uses {inv.GOODS[used.good].name} ({inv.GOODS[used.good].description}), {effect}.", text)
+        self.narrate(f"The player uses the {inv.GOODS[used.good].name}: {effect}.", text)      # (f889) what it changed, not what it could do
 
     def used_on(self, intent, text: str) -> tuple | None:
         """(f645) Whom a thing from the pack is used on when not its user: ("hire", row), ("person", npc), ("away", name), or

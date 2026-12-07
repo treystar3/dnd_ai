@@ -1189,8 +1189,9 @@ class PartyActions:
         first = healer["name"].split()[0]
         console.note(f"{first} sees to the wounds after the fight" + (f": +{gained} health" if gained else "")
                      + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
-        ledger.add("tended", name=healer["name"], say=f"After the fight, {healer['name']} tended the player's wounds"
-                   + (f" and {', '.join(tended)}'s" if tended else "") + ".")
+        hires = " and ".join(f"{n}'s" for n in tended)              # (f889) each hire's own possessive: "Bryn's and Cara's"
+        whose = ("the player's wounds" + (f" and {hires}" if tended else "")) if gained > 0 else f"{hires} wounds"   # (f889) only who was tended
+        ledger.add("tended", name=healer["name"], say=f"After the fight, {healer['name']} tended {whose}.")
         self.store.save_player(self.player)
         return True
 

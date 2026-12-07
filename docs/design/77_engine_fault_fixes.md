@@ -1211,6 +1211,343 @@ routing's and `problems()`, both covered. Its findings, each checked against the
 - **Q21.** A carried object that is not gear stays out of f888.
 - **Q22.** Built now, switched off, and measured as a sixth run in the live window.
 
+## Fault 6: what the narrator is told is false (f889 planned; the rest for the owner to choose; pillar 1)
+
+**Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end).
+Approved by the owner 2026-12-07 ("Approve as recommended", Q23 to Q28): f889 is being built; a use or heal that would
+change nothing is refused with nothing spent, its own feature, planned next with its lines for the owner; the rows that
+state the present are fixed as a class, its own feature, planned after; the live coin line is traced before its fix is
+planned; the player's restoration lines are left; a torch used gives light is planned after fault 6's features.** Survey: f6_survey (untracked, this session's scratch), each
+claim used here checked against the code `[read]`.
+
+### What the player sees today `[read: c248 case-notes.md and case-traces.md; survey]`
+
+- "Drink the green one." and "Use the bandage on myself", each at 116 of 116 health (R01-k012, k097): the draught and the
+  bandage are used up, health stays 116, and the narrator is told "restoring health". The live passage was a stub, so
+  no false prose is shown yet: the fault is in what the narrator is handed.
+- "Buy a torch and light it, then head down the salt road" (R01-k016, with the shortcut forced aside): the purchase's
+  row tells the narrator "torch is in the player's pack now"; the use burns the torch "to no real effect", told as "The
+  player uses torch (A pitch-soaked brand; burns for a long delve), to no real effect." Both judges: the facts still
+  say it is in the pack.
+- Found by the survey, the same class: a healing ability used outside a fight tells "Their wounds close a little." at
+  full health (scenes/world.py:6405-6409); a meal or drink bought at an inn tells the narrator "They eat and feel
+  restored." with nothing measured (scenes/shop_actions.py:373); after a fight, a healer who tends only a hurt hire
+  writes "tended the player's wounds" (scenes/party_actions.py:1192).
+
+### Why `[read]`
+
+```text
+consume(item)                                    scenes/inventory_actions.py:101-132
+    for each pool the good's catalog entry restores:
+        raise it (capped), keep {before, after} in `changes`
+        felt.append(pool)                        # whatever before and after were
+    return "restoring " + felt                   # `changes` is never read for the words
+on_use                                           :333
+    narrate("The player uses <name> (<catalog description>), <consume's words>.")
+to_pack (every purchase, craft, forage, pick-up)  :75-76
+    ledger.add("gained", say="<label> is in the player's pack now.")
+the turn's rows (engine/ledger.py told)
+    every untold row of the turn goes to the first passage that asks; in a line of several steps every step runs first
+    and the passages are written after (scenes/world.py flush, 4193-4223), so a later step's use, drop, store or equip
+    has already happened when "is in the pack now" is told; none of those four writes a row of its own. The purchase
+    path's draft must cover every untold row (scenes/trade_narration.py covers_every_fact).
+```
+
+### f889: every restoration the narrator is told is the measured change (pseudocode)
+
+**The class `[mine]`:** every place that tells the narrator a pool or hunger was restored: a use from the pack
+(consume), a healing ability outside a fight, an inn's meal or drink, tending after a fight. Rest is already told from
+what it healed (world.py 6895-6910), the pattern followed. One rule for descriptions: where the engine measured the
+effect, the narrator is told what changed and not the thing's description of what it does; where it did not measure
+(an ability's other uses, the generic branch), the description stays. A heal that wakes a quarry ("wakes as the wound
+closes", world.py:6401) is outside it: it is the creature's change, told as it happened, and no pool of the player's.
+
+```text
+engine/pools.py:
+    def told_restored(c, changes, gift="") -> str:    # (f889) what a restoration changed, from before and after; a pure function
+        done, full = [], []
+        for pool, ch in changes.items():
+            if pool == "hunger":
+                if ch["after"] < ch["before"]: done.append("hunger eased")
+            elif ch["after"] > ch["before"]:
+                done.append(f"{pool} restored to full" if ch["after"] >= maximum(c, pool) else f"some {pool} restored")
+            elif ch["before"] >= maximum(c, pool):
+                full.append(f"{pool} already full")       # only a pool that was full: a pool not raised (a drink's health) says nothing
+        if gift: done.append(gift)                        # Symbiosis' gift is a change done; its clause passed without "and the"
+        if done: return "; ".join(done + full)
+        return "it changes nothing" + (f" ({', '.join(full)})" if full else "")
+
+scenes/inventory_actions.py consume(item, *, effects=None):     # signature unchanged (compound_domains_c170 stands in for it)
+    c = self.player_of(self.acting).character, not self.player      # (f889) checklist 8
+    the pools and hunger raised as today; `changes` kept in effects["pools"] as today
+    return told_restored(c, changes, the gift's clause ("the boar's gift (...)") if the gift was given)
+on_use:
+    narrate(f"The player uses the {name}: {consume's words}.")      # the good's description out: what it could do
+    Frugal Hands' clause as today
+scenes/world.py, a healing ability outside a fight:
+    before = pools.current(c, "health"); raise as today; after = c.health
+    result = told_restored(c, {"health": {"before": before, "after": after}}) + "."
+    the one shared narrate after the cooldown and the save (:6421) leaves out {ability.description} when this branch
+    ran; every other branch's line is as today
+scenes/shop_actions.py, a meal or drink:
+    keep before and after for each pool whose share is above 0 (a drink's health share is 0: left out) and for hunger
+    the narrator's fact: "They eat: " / "They drink: " + told_restored(c, changes) + "."
+    fulfill_ware keeps returning its two values (work_barter.py:403 unpacks them); the receipt keeps today's words:
+scenes/trade_narration.py purchase(..., fulfillment, *, ..., told=None):
+    the narrator's text uses `told` when given, else `fulfillment`; the player's receipt is made from `fulfillment` as
+    today, so mount_actions.py:121, shop_actions.py:429 and the tests that call it are unchanged
+scenes/party_actions.py tend_after_fight:
+    the row's say names the player's wounds only when `gained` > 0, the hires only when `tended`
+```
+
+The words are the narrator's only (no player line changes) and kept in code beside the briefs they join; doc 40's step
+5 moves every brief's words to data, these with them. `told_restored` reads only `changes`, which consume already keeps
+in effects["pools"], so doc 40's step 3 row for an item used can carry the same words as its say.
+
+**What f889 does not change, named:** the player's own lines that claim a restoration whatever happened: "You eat, and
+feel better for it." (shop_actions.py:323), the inn receipt "You eat and feel restored." (from the effect, above), and "A
+hot meal at your own hearth restores you." (property_actions.py:187). They are yours to reword (Q27). Frugal Hands'
+returned item goes through `to_pack`, which writes the scene's player's pack (inventory_actions.py:58-59), and
+tend_after_fight reads `self.player` throughout: the first player's, until doc 45's later work. The meal's shares (0.25,
+0.08, 5) stay in code where they are; moving them to data would re-stamp the goldens. No data file changes, no golden
+moves (none holds "restoring", "to no real effect", "feel restored", "wounds close a little" or "tended the player")
+`[run: grep of data/replay/sessions]`.
+
+**Tests, written first: tools/sim/told_restored_889_test.py**, through the real handlers, the narrator's request captured
+from the stub, away from k012 and k097 first: a mana tonic at full mana and at half; a trail ration when tired and when
+not; food when not hungry and when hungry; a healing draught at 40, 99 and 100 percent; an ale at an inn when hurt (no
+"health already full"); a stew at an inn at full, and its receipt unchanged; a healing ability at full and when hurt; a
+healer after a fight with only a hire hurt, and with the player hurt; the Symbiosis gift with full pools (the gift told
+as done, no "changes nothing"); Frugal Hands' clause kept; a second character's draught raises and tells that
+character's pools (player_of stubbed, as reader_numbers_844 does); a bandage at full health, last. No pool told restored
+that did not rise; no "already full" for a pool that was not full; no good's description where the effect was measured.
+Then compound_domains_c170 (its stand-in for consume), needs_test and perks_world_test (consume's state), hire_kit_test
+(tend_after_fight), the trade narration tests, golden_replay, the full suite.
+
+### Put to the owner, with the facts
+
+**A use or heal that would change nothing (Q24).** The engine already answers this two ways: a thing used on a hire who
+is not hurt is refused and kept (inventory_actions.py:382-383), and a healer's field treatment at full health is refused
+and costs nothing (field_actions.py:884-886). A draught, a bandage or food used by the player at full is used up, and a
+healing ability at full still costs its pool and starts its cooldown (world.py:6380, 6418-6419). f889 only makes the
+words true; it keeps them spent. A rule like the two that exist, a use or heal that would change nothing at all is
+refused and nothing is spent, would be its own feature with new refusal lines for you to read. It would also refuse
+"light my torch" (the torch changes nothing today) instead of burning it, until a torch gives light (Q28).
+
+**Rows that state the present (Q25).** The first draft fixed only the pack's gained row ("is in the player's pack
+now"). The review showed the class is wider `[read: review; checked]`: every row whose say states the present can be
+made false by a later step of the same line, and every row's say also goes into the reader's history of past turns,
+where a present tense is stale by construction (stub_short's reader requests at calls 17 and 18 carry an older turn's
+gained say). The says that state the present: gained (to_pack, the fight's renamed finds, custody_return), put_away
+(f888), carried (inventory_actions.py:426), left (inventory_actions.py:83, :447), found (road_actions.py:644, "lies
+here on the road, untouched"), moved (part_actions.py:787), made and arrived ("is here now": engine/ruling.py:311, :344,
+matters.py:370), took and given ("theirs now"). (The rows at physical_placement.py:383 and :401, markers.py:207,
+field_actions.py:146, court.py:137 and world.py:6008 already say what happened.) Some carry the narrator's instruction with the fact ("LEFT LYING here ... Never show it taken"), which a
+later pick-up in the same line contradicts. And gained's stand-in lines in the present ("You now have {what} in your
+pack.") can reach the player outside a failed passage (outcome_prose's untold transfers, world.py:4613; custody_return
+draws one each time, :353). The fix of the class is every say written as what happened, with a fence over the says
+passed to ledger.add, planned in full as its own feature; it moves the goldens that record those says. Or the pack's
+rows alone now and the rest named; or all of it left to doc 40's step 3 (a row for each way a thing leaves).
+
+**f797's coin guard (Q26).** f797 (approved) had act.py strip a ruling's own words of any clause that claims coin
+moving, since a ruling moves none (engine/purse.py `without`). Commit 092ca27, the pin of Codex's c172 to c209 sandbox
+for the doc 62 comparison, rewrote that part of act.py: it dropped both calls, and it also stopped passing the ruling's
+own words ("comes") to the narrator, so the guard's input went with it `[read: git show 092ca27 -- engine/act.py]`.
+Nothing calls `without` now. The live play's page said "She accepts the five silver coins" with the purse unchanged
+`[read: open_road_misreads_2026-12-06.md, the five silver row]`; it came from a
+line read as talk and other; which of the two wrote the coin claim is not in the play's notes. I would trace the live
+log first, then plan the fix for wherever the claim was written.
+
+**The player's lines that claim a restoration (Q27)**, named under f889: reword them to say what happened, or leave them?
+
+**A torch used gives light (Q28).** "light my torch" burns one for nothing: light exists only as a dungeon's timer,
+lit by the next delve step from a torch in the pack (field_actions.py:558-569), and a torch has no use effect
+(data/world/goods.yaml:39-40). After f889 the narrator is told the truth ("it changes nothing"); nothing checks the
+passage, so it may still have the torch flare. Giving a used torch light is a feature of its own (the live play's first
+fault, on your follow-up list).
+
+### Review of the first draft (goals-reviewer, 2026-12-07), and what changed `[read: review; each checked]`
+
+1. The inn's effect text is also the player's receipt (trade_narration.py:102-113): f889 now keeps the receipt's words
+   and changes only the narrator's.
+2. told_restored called any pool not raised "already full" (a drink's health share is 0, shop_actions.py:367), and
+   called a Symbiosis gift "changes nothing": now "already full" only for a pool that was full, and the gift counts.
+3. f890 fixed one row kind, not the class: the class (every say that states the present) is now put to you (Q25) with
+   every say listed, instead of planned narrow.
+4. A use at full health already has two refusals in the engine; the draft chose "spend it" without saying so: Q24.
+5. Dropping a good's description but keeping a healing ability's was inconsistent: one rule now (measured, no
+   description).
+6. Unconditional player lines that claim a restoration: named (Q27).
+7. Two named items were wrong: bleeding exists only in a fight, where a bandage's `cures` is applied (dropped from the
+   list); and the coin case's source is unverified (Q26 now traces first). "Cannot have the torch flare" was unsupported:
+   corrected.
+8. Stand-in lines can show outside a failed passage: in Q25.
+9. Tests: hire_kit_test and the inn receipt named; f890's tests go with Q25's plan.
+10. Golden details: f890's moves (rows at turns 6 and 14; calls 20 and 54 are encounter readings) go with Q25's plan.
+    f889 moves none.
+
+A re-check of the changed lines then found eight small things, all fixed: the route that keeps the inn's receipt (a
+`told` keyword on trade_narration.purchase); the healing ability's line through the one shared narrate, so the
+cooldown and save still run first; six sites in Q25's list that already say what happened, taken out, and the road's
+row filed as found; a set where a dict was meant; the gift's clause without its "and"; a drink's zero health share
+left out of its changes; the quarry heal named outside the description rule; the coin quote cited to the play's log.
+
+### Questions, answered `[owner, 2026-12-07: "Approve as recommended"]`
+
+- **Q23.** f889 as planned above.
+- **Q24.** A use or heal that would change nothing is refused, nothing spent: its own feature, with new lines for the
+  owner to read.
+- **Q25.** The rows that state the present: the whole class, its own feature, planned next after Q24's.
+- **Q26.** The live coin line is traced first; the fix is planned where the claim was written. **Traced (2026-12-07)**
+  `[read: the play's engine-turns.jsonl, untracked in Codex's scratch folder for the open-road play; engine/ruling.py]`:
+  the line was read as talk, then other. The other went to the act's ruling, whose needs held a thing, "five silver
+  coins", with "from your coin purse" as where it came from. engine/ruling.py:303-312 (f592, f706) made it a new object
+  of the place, a lasting mark ("Remembered here: five silver coins") and a made row ("five silver coins is here: ...,
+  from your coin purse"); nothing was taken from the purse, and the passage then had the laborer accept the coins. So
+  the class is not f797's ruling words but this: a thing a ruling needs that the player's words say comes from what
+  they own (the purse, the pack) is made new instead of taken from them. f797's lost guard is a second, smaller hole
+  of the same kind. The fix is planned after the rows that state the present (Q25), unless you move it ahead.
+- **Q27.** The player's lines that claim a restoration are left for now.
+- **Q28.** A torch used gives light: planned after fault 6's features.
+
+### f889 as built, and its review `[run; read: review]`
+
+Built as planned, plus one place the plan missed: an inn's meal reaches the narrator in play through buy_ware's own
+narrate, not trade_narration.purchase, since data/rules/inventory.yaml ships bind_typed_trades off; that narrate is told
+the measured words too (the receipt and the player's notes unchanged on both paths). tools/sim/told_restored_889_test.py
+(44 checks) failed on the old code for the right reasons; the full suite passed 957 of 957 on the build; no golden moved.
+The goals review found nothing high or medium. Fixed after it, with every test that reads them run again: two hires
+tended now read "Bryn Tor's and Cara Fenn's wounds" (the join was broken before f889 too); the inn's measured changes
+are kept as facts beside its words, as consume keeps them, for doc 40's step 3; three test checks made to bite. Not
+added: a case of several meals at once (correct by reading). Two more places of the class, found by the review, go to
+f890 below, which reworks both: a field treatment's narrator words ("They bind and tend wounds", whatever it mended)
+and a hire's tending, which can tell "+0 health ... they feel better for it" when the character's maximum is small.
+
+### f890: a use or heal that would change nothing is refused, nothing spent (pseudocode) `[planned; owner's Q24]`
+
+**Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end of
+this sub-section); for the owner (its lines, Q29). Built after f889 lands, on the same code. Pillars 2 ("impossible
+actions are refused, never granted and then forgotten") and 1.**
+
+**The class `[mine, corrected by the review]`:** every use of a thing from the acting character's pack, and every
+healing ability or field treatment used outside a fight, that would change nothing the player can see. Today the
+player's own uses spend the thing, a heal spends its pool and starts its cooldown, and a field treatment at full health
+is refused only after its time has passed, stopping the rest of the line and writing no refused row (scenes/world.py
+6386, 6410-6413; field_actions.py:884-886; it also ignores the stamina it restores, :890). The one refusal already right
+is a thing used on a hire who is not hurt (inventory_actions.py:382-383). Not in it: an inn's meal or drink (a purchase,
+its lines left by Q27), a fight's own use of an item, a hire's tending of the player (tend_member's own 98 percent gate,
+named below).
+
+```text
+engine/pools.py, beside f889's told_restored:
+    def full(c, pool, value=None) -> bool:           # (f890) full as the player sees it: the vitals show the whole number
+        v = current(c, pool) if value is None else value          # (scenes/world.py:4269); 115.6 of 116 shows 116/116
+        return round(v) >= maximum(c, pool)                       # `value`: a before, for f889's words after the raise
+    def restores_of(good) -> dict:                   # one source for consume and would_restore
+        return good.restores                         # engine/data_check.py: every food declares restores, not empty and each
+                                                     # above 0 (all four do), so
+                                                     # consume's {"stamina": 10} default for a food without them goes
+    def would_restore(c, good, gift_new: bool) -> bool:
+        return (any(not full(c, p) for p in restores_of(good))
+                or (good.feeds and c.hunger > 0)                  # needs.eat lowers hunger to no less than 0
+                or gift_new)
+f890 moves f889's told_restored onto the same `full` (with the before value) and the shown values: a pool "rose" only if its shown number rose, and
+"already full" means full(c, pool) before.
+
+scenes/inventory_actions.py:
+    def gift_new(self, c, item) -> bool:              # consume's own Symbiosis test (:122), moved here, and only a gift that
+        consume's test and {"family": item.origin, "mechanics": world_perks.gift_for(item.origin)} != c.gift
+                                                                             # differs from the one held is a change
+                                                                             # (c.gift is stored as family and mechanics, :124)
+    consume: reads restores_of(g) and gift_new, raising exactly as today
+    on_use, after the use-on-someone branch and before anything is taken from the pack (the compound path's returned lots
+    included):
+        c = the acting character; g = the good
+        if not restores_of(g) and not g.feeds:                    # a good with no use effect (the torch, today the only one)
+            refuse(told.say("use_kept", turn, thing=g.name)); action_result(facts ... consumed False); return
+        if not would_restore(c, g, self.gift_new(c, item)):
+            refuse(told.say("use_does_nothing", turn, thing=g.name)); action_result(facts ... consumed False); return
+scenes/world.py, the ability path outside a fight, right after field_precheck (about :6358) and before the cost is
+reckoned, so "too drained" never answers a heal that would do nothing:
+    if the ability heals (effect healing, no fallen target) and full(c, "health"):
+        refuse(told.say("heal_does_nothing", turn, ability=ability.name)); return       # no cost, no clock, no cooldown
+    if the ability is a field treatment, its target is not a fallen creature, full(c, "health"), no living companion is
+    fallen (m.fallen and not m.dead, as field_actions.py:882), and stamina would not rise (full, or the treatment is
+    paid in stamina, whose cost, 10 to 35 percent, is no less than the 10 to 20 percent it gives back):
+        refuse(told.say("heal_does_nothing", turn, ability=ability.name)); return       # before the clock and the cost
+scenes/field_actions.py field_treat: its own at-full check goes (the one above is made before the cost and the clock)
+data/rules/told.yaml: use_kept, use_does_nothing, heal_does_nothing, three lines each (below)
+```
+
+`use` and `ability` are not needed by the rest (engine/actions.py), so a refused use or heal leaves the line's later
+steps to run; a typed #useitem has no step, and its refusal stands alone.
+
+**The new lines, for you to read first (Q29) `[mine: drafted]`:**
+- use_does_nothing: "You've no need of the {thing} just now, so you keep it." / "The {thing} would do nothing for you
+  now. You keep it." / "You're fine as you are; the {thing} stays in your pack."
+- use_kept (a thing with no use the game knows, today only the torch): "You keep the {thing} for later." / "The
+  {thing} stays in your pack for now." / "You leave the {thing} in your pack."
+- heal_does_nothing, about the one who heals only (outside a fight a heal mends its caster, whoever it names):
+  "You're whole. {ability} has nothing to mend." / "You're unhurt, so you hold {ability} back." / "Nothing on you
+  needs mending; you save {ability}."
+- A field treatment that would do nothing takes heal_does_nothing's lines too (about the one who treats only). Its old
+  note, "There's nothing to tend. You're whole, and your companions are on their feet.", goes with field_treat's own
+  check: through refuse() it would reach the narrator, and it speaks of companions who may not exist.
+
+**What it costs, and its siblings `[mine]`:**
+- "light my torch" is refused and the torch kept, until a torch used gives light (Q28); in an unlit dark dungeon the
+  next step down still lights one from the pack as today (field_actions.py:558-566).
+- A draught, tonic or bandage at full is refused where it was spent; food is almost never refused, since hunger builds
+  every minute (needs.tick). c248's R01-k012 and k097 showed 116 of 116; whatever their stored fraction, a health that shows full is
+  refused.
+- A field treatment paid in mana, at full health but tired, is now done (it restores stamina), where today it is
+  refused; one paid in stamina is refused, since its cost is no less than what it gives back.
+- Also in f890, from f889's review: a field treatment that is done tells the narrator what it mended, by f889's
+  told_restored over health and stamina and the companions it raised, in place of "They bind and tend wounds with
+  practiced hands." (field_actions.py:896); and a hire's tending of the player (tend_member, party_actions.py:1210-1234)
+  that would restore no whole point (its gain reckoned before any time is spent, beside its 98 percent gate) is told as
+  nothing to tend, so it never tells "+0 health" or "they feel better for it".
+- Siblings, named not changed: a heal that names a hurt hire still mends its caster outside a fight (world.py:6403-6407);
+  a heal's cooldown is started outside a fight but never checked there (:6418-6419).
+
+**Data:** told.yaml gains three kinds: the data hash moves; the goldens and fight fixtures are re-stamped (hash only).
+No golden uses a good or heals outside a fight (the draughts in stub_fight turn 7 and stub_short calls 39 and 41 are
+in fights) `[read: review; run: grep]`.
+
+**Tests, written first: tools/sim/use_nothing_890_test.py**, through the real handlers, away from k012 and k097 first:
+a mana tonic at full mana refused and kept, nothing spent, its line drawn from told.yaml, the input's outcome recording
+the item kept; at half mana used (f889's words); health of 115.6 of 116 counts as full; a trail ration with full pools
+and no hunger refused, and when hungry used; a Symbiosis food at full: used when its gift is new, refused when the same
+gift is held; a torch refused with use_kept's line and kept; a returned item from a compound line at full health
+refused and back in the pack; #useitem at full; a healing ability at full health refused with no cost, no clock and no
+cooldown, also with too little mana (refused, not "too drained"), and used when hurt; a field treatment at full health
+and stamina refused before any time passes, with the line's later step still run; paid in mana, done when only
+tired; paid in stamina, refused at full health; a treatment of a fallen creature at full health unchanged; a heal on a
+fallen creature unchanged; a refused use leaves the move after it to run; a second character at full refused while
+the first is hurt (player_of stubbed, as reader_numbers_844 does); every line of each new kind drawn and filled; the
+data_check rule that a food declares restores; a healing draught and a bandage at full, last. Then f889's test,
+compound_domains_c170, needs_test, perks_world_test, field_test, told.py's check, golden_replay after the re-stamp, the
+full suite.
+
+**Review of the first draft (goals-reviewer, 2026-12-07), and what changed:** (1) "full" was the raw value, not what
+the player sees: one `full` predicate on the shown number, used by every check and by f889's words. (2) Field treatment,
+cited as the model refusal, is itself in the class (its time spent, the line stopped, no refused row, stamina ignored):
+brought under the same check, before the clock. (3) The torch reused the herbs' line, lower case and false: its own
+kind, true lines. (4) A heal line was false when the heal names a hurt hire: the lines are about the caster only, the
+sibling named. (5) Where the heal check goes was loose: right after field_precheck, before the cost, so "too drained"
+never answers it; the unchecked cooldown named. (6) "One place" was not one place: `restores_of`, and food's default
+dropped behind a data_check rule. (7) A gift already held counted as a change: only a new gift counts. (8) Missing
+tests added. (9) Food is almost never refused: said.
+
+A re-check of the changed lines then found seven more, all fixed: a held gift compared in its stored shape; the
+treatment check kept off a fallen creature; a treatment paid in stamina counted as doing nothing at full health; the
+treatment's old line, which would have reached the narrator, replaced by the caster-only lines; `full` given a before
+value for f889's words; a use_kept line that could be false replaced; the food rule made strict (not empty, above 0).
+
+**Question `[open]`:**
+- **Q29.** The nine new lines above (a field treatment that would do nothing taking the heal's): keep, or
+  reword any?
+
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 
 A Codex tester played the trial branch at b69da3c with the live model, before any fix here. Four faults are the
