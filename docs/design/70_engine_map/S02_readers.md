@@ -280,7 +280,8 @@ READ unless marked.
 
 ### 5b. Repairs (no model), run by self.repair() in a declared order (plan_repairs.py:144-166)
 COUNTED: 28 Repair declarations: plan_repairs.py 13 (:124-137), world.py 11 (:3936-3947), listening.py 3 (:24-28),
-work_actions.py 1 (:68-69). Orders are unique (data_check refuses duplicates, plan_repairs.problems :41-53).
+work_actions.py 1 (:68-69). (f887: 23 since the owner's ruling of 2026-12-06 dropped five, marked below: plan_repairs.py
+11, listening.py 0; line numbers here are as counted before.) Orders are unique (data_check refuses duplicates, plan_repairs.problems :41-53).
 Changes are logged to self.repairs and the turn log. All run on every interpreted line that is not "protected" (an
 agreement) and not "material" (world.py:3643-3644).
 
@@ -293,24 +294,24 @@ order name (file) what it changes
  35 party_word (world.py)        same words to each party member are one talk; a proposal to go is the deed
  40 narrated_talk (world.py)     a talk whose words narrate another step is not speech
  50 local_building (world.py)    "the inn" with no town named is this town's inn
- 57 grounded_item (listening.py) an item given/sold/dropped/shown must be one the line names
+ 57 grounded_item (listening.py) an item given/sold/dropped/shown must be one the line names; dropped by f887 (owner's ruling 2026-12-06, from c250)
  60 tidy_fields                  catalogue label "room from i1" becomes ware and target; id in destination becomes target
  70 one_goodbye                  a talk plus leave_conversation to the same person is one parting
  80 quiet_parting                a parting narrated as speech is not words
- 85 gesture_only (listening.py)  a nod or shrug with no words is a gesture
+ 85 gesture_only (listening.py)  a nod or shrug with no words is a gesture; dropped by f887 (owner's ruling 2026-12-06, from c250)
  90 talk_to_deed                 a talk that is cards, haggling, lessons or a job taken becomes that kind
  95 give_for_coin                a thing handed over for coin is a sale; held out to look at is show
 100 use_to_ability               an ability named as an item becomes the ability
 110 move_elsewhere               out of a delve is leave_dungeon; a roof is other; upstairs or the bar is look
 120 fishing                      fishing is one attempt where they stand
-130 drop_restatements            a step that only restates another goes
+130 drop_restatements            a step that only restates another goes; dropped by f887 (owner's ruling 2026-12-06, from c250)
 135 buy_what_was_named           stock the line never named, bought beside another ask, goes
 140 name_the_target              a targeted step with no target takes the one person the line names
-145 to_the_named (listening.py)  words to a named person go to them, not the last companion
+145 to_the_named (listening.py)  words to a named person go to them, not the last companion; dropped by f887 (owner's ruling 2026-12-06, from c250)
 150 join_guild (world.py)        paying or asking to join, said to the clerk, is one join_guild
 155 social_check                 a named social act in the player's words puts that check on the first talk
 160 coin_offered (world.py)      coin offered to someone here is a give
-165 deal_then_word               a word to someone, then a deal with them: the deal settles first
+165 deal_then_word               a word to someone, then a deal with them: the deal settles first; dropped by f887 (owner's ruling 2026-12-06, from c250)
 168 carcass_part (work_actions)  a part a fresh kill yields, named in an improvised step, is the harvest
 170 one_harvest (world.py)       skinning and harvesting is one action
 

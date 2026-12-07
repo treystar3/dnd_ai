@@ -375,9 +375,8 @@ ws.partner, ws.last_spoken = None, None
 
 
 def turned(line):
-    plan = [ActionIntent(kind="talk", target="hire:h0", speech="x")]
-    ws.to_the_named(line, plan)
-    return plan[0].target
+    found = addressing.addressed(line, ws.addressees_here())          # (f887) the forms as the reader of who is spoken to reads them; to_the_named is gone
+    return found[0].who[0] if found else "hire:h0"
 
 
 check("the people of a scene: a townsperson called by their role's last word gets the talk ('Clerk, two rooms for the night')",

@@ -79,9 +79,16 @@ check("the corpus as it stands has no problem", interp_eval.problems(cases) == [
 # ---- the corpus: the two playtest lines carry the mark, from the turn rows
 CODEX = ("a_pull_into_cover_is_willing_help_not_force", "wedging_a_bench_across_a_passage_is_one_act_no_force")
 ROAD = "setting_out_along_the_road_is_a_move_not_words_to_a_companion"          # (f834) the plays' one mark, an account
-check("the marked cases of the corpus are the two from the playtest's turn rows, each with the reading as logged, and the road line's account",
-      sorted(c["name"] for c in misread) == sorted(CODEX + (ROAD,)) and all(c["misread"]["record"] == "turn_row" and c["misread"]["reading"] for c in misread if c["name"] in CODEX)
-      and by_name[ROAD]["misread"]["record"] == "account", [c["name"] for c in misread])
+# (f887) the live runs' readings whose repair is gone: each an account of the run
+LIVE = ("turning_away_narrated_as_speech_with_a_look_added", "an_attack_added_after_the_spell_is_dropped",
+        "the_ingredient_used_beside_the_craft_is_dropped", "a_look_after_the_harvest_about_the_beast_is_dropped",
+        "the_material_given_beside_the_commission_is_dropped", "taking_a_contract_said_to_the_clerk_keeps_the_words",
+        "cutting_the_bonds_beside_the_release_is_dropped", "the_material_used_twice_beside_the_craft_is_dropped",
+        "a_wait_for_the_mark_beside_the_theft_is_dropped", "a_greeting_beside_the_theft_is_dropped",
+        "coins_handed_over_are_coins_not_the_silverleaf")                     # (f887) and the night's silverleaf, from the acceptance scene
+check("the marked cases of the corpus are the two from the playtest's turn rows, each with the reading as logged, and the road line's, the live runs' and a night's accounts",
+      sorted(c["name"] for c in misread) == sorted(CODEX + (ROAD,) + LIVE) and all(c["misread"]["record"] == "turn_row" and c["misread"]["reading"] for c in misread if c["name"] in CODEX)
+      and all(by_name[n]["misread"]["record"] == "account" for n in (ROAD,) + LIVE), [c["name"] for c in misread])
 check("no case in the corpus is owed", not [c["name"] for c in cases if c.get("owed")])
 check("the corpus holds the plays' 11 fight lines, read by the fight's own reader (f834)", len([c for c in cases if interp_eval.fight_case(c)]) == 11)
 out = interp_eval.evaluate(cases, quiet=True, save="misread_818")
@@ -242,7 +249,7 @@ check("...offline no misread is counted and every case is read", gate_off["known
 # ---- a recorded misread fed through the engine: only what is checked is claimed
 KNOWN = {"wedging_a_bench_across_a_passage_is_one_act_no_force"}         # the known harms: this set changes only by an edit someone sees
 h = interp_eval.harmless(cases, save="misread_818")
-check("only the marked cases that carry a harmless spec are checked", sorted(h["checked"]) == sorted(CODEX) and h["unchecked"] == {ROAD: ["on_talk"]}, (h["checked"], h["unchecked"]))     # (f834) the road line is marked, with no harmless spec
+check("only the marked cases that carry a harmless spec are checked", sorted(h["checked"]) == sorted(CODEX) and set(h["unchecked"]) == {ROAD, *LIVE} and h["unchecked"][ROAD] == ["on_talk"], (h["checked"], h["unchecked"]))     # (f834) the road line is marked, with no harmless spec
 check("...none of the fed readings is a fault, and none fails unknown", h["faults"] == {} and h["failed"] == {}, (h["faults"], h["failed"]))
 check("...the known harms are exactly one: the wedge's unasked move (key moves), held in the case's data with what happens",
       {n: set(k) for n, k in h["known"].items()} == {n: {"moves"} for n in KNOWN}

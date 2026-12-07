@@ -4810,9 +4810,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         this town and its ways out plus any place named or close in meaning, the people met who are named, and a catalogue (wares, the
         pack, abilities...) only when the words are about that kind of thing."""
         from engine import candidates as cand
-        here = self.player_of(self.acting).location
+        me = self.player_of(self.acting)
+        here = me.location
         parts = features.offered(self, here)
-        places = features.candidates(self, parts) + cand.places(self.world, here, text)
+        ways = (cand.I["ways_out_shown"] and features.walked_to(self.world.places.get(here)) and not me.delve
+                and not self.combat)                      # (f881) a road's stop, a dungeon and a fight keep their own ways (f812)
+        places = features.candidates(self, parts) + cand.places(self.world, here, text, ways=bool(ways))
         spot, permissions = features.reader_position(self, self.acting, parts)
         from engine import truth
         _sc = truth.scene_of(self)
@@ -5235,6 +5238,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             row = self.town_person(dest)                                # (f342) 'the smith', who works across town
             if row:
                 self.go_to_person(row, text)
+                return
+            if self.leave_named_way(dest, text):                        # (f880) a way out of here: left by it, never a walk in town
                 return
             if not any(dest.lower() in pl.name.lower() or dest == pl.id for pl in self.world.places.values()):
                 if not features.grows_here(self.place) and self.part_move(dest, text):  # (f812) where nothing grows, a known part's name before any search
@@ -6528,6 +6533,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if intent.seek and self.seek_person(intent.seek, text):  # (f404) looking for someone by name
             return
         if not self.place.danger:
+            if intent.seek and self.forage_knows(intent.seek):
+                self.on_forage(intent, text)                      # (f882) herbs or plants in a safe place: foraged for
+                return
+            if intent.seek:
+                self.rule_on_sought(intent, text)                 # (f882) a safe place has no hunt to swap in: the subject is ruled on
+                return
             self.narrate("The player searches the area. There is no wild game or danger here. Describe the search "
                          "and what ordinary things they notice instead.", text)
             return
@@ -7044,6 +7055,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return                                          # (f395) reading the marks where the player stands: what the part holds
         from engine import act
         act.act(self, self.acting, intent.summary or text, text)   # (f603) the one ruling outside combat: rule, check, change, or say no
+
+    def rule_on_sought(self, intent: ActionIntent, text: str) -> str:
+        """(f882) A search or a forage whose subject no rule of theirs covers goes to the act's one ruling, as on_other's line does.
+        Returns the act's degree, "" when it was not made (refused, warned or waiting)."""
+        from engine import act
+        degree = act.act(self, self.acting, intent.summary or text, text)
+        if not getattr(intent, "_improv_unsettled", False) and getattr(intent, "kind", "") not in TIME_COST:
+            self.advance(TIME_COST["other"])               # (f882) what the turn's dispatch charges the same act as "other"
+        return degree
 
 
 from scenes import intercepts as _intercepts                                     # noqa: E402

@@ -52,10 +52,29 @@ def about(text: str, kind: str) -> bool:
     return bool(sentence) and bool(relevance.pick(text, [sentence], 1, floor=I["about_floor"]))
 
 
-def places(world, here: str, text: str) -> list[tuple[str, str]]:
+def way_handles(world, top: str) -> list[tuple[str, str]]:
+    """(f881) Each way out of a top place as a handle a reading may name (engine/exits.py way_named): a road by its id, with its name and
+    direction; a fork also by its direction alone; a way with no road by its direction, with the pane's label. Never where a way leads."""
+    from engine import exits
+    town = world.places[top].name
+    out = []
+    for gp in exits.groups(world, top):
+        forks = len(gp["members"]) > 1
+        for m in gp["members"]:
+            if m["road"]:
+                out.append((m["road"].id, f"{m['name']} (a road out of {town}, {gp['dir']}" + (", at a fork" if forks else "") + ")"))
+        if forks:
+            out.append((gp["dir"], f"the way {gp['dir']} (out of {town}; it forks)"))
+        elif not any(m["road"] for m in gp["members"]):
+            out.append((gp["dir"], f"{gp['label']} (a way out of {town})"))
+    return out
+
+
+def places(world, here: str, text: str, ways: bool = False) -> list[tuple[str, str]]:
     """(id, name) of the places the interpreter may send the player to, most certain first: anything the words name, this town, the
     ways out of it, the nearest places of a kind the words name, what is inside the neighbouring towns, then the closest by meaning.
-    Only the last two tiers are cut when the list is long."""
+    Only the last two tiers are cut when the list is long. With `ways`, each way out of here by its road and direction comes right after
+    the neighbouring places (way_handles), inside the same count."""
     from engine import mapview
     W = world.places
     if here not in W:
@@ -64,7 +83,7 @@ def places(world, here: str, text: str) -> list[tuple[str, str]]:
     g = mapview.graph(world)
     nbrs = list(g.get(top, {}))
     low = set(re.findall(r"[a-z]+", (text or "").lower()))
-    sure: dict[str, None] = {}
+    sure: dict[str, str | None] = {}
     for pid, p in W.items():                              # anywhere the words name, or whose town they name
         if pid == here:
             continue
@@ -76,6 +95,9 @@ def places(world, here: str, text: str) -> list[tuple[str, str]]:
             sure[pid] = None
     for nb in nbrs:                                       # the ways out
         sure[nb] = None
+    if ways:                                              # (f881) each way out by its road and direction, in the sure tier: never cut
+        for hid, label in way_handles(world, top):
+            sure.setdefault(hid, label)
     kinds = {p.type for p in W.values()} & low           # "the smithy", "an inn": the nearest few places of that kind, wherever they are
     if kinds:
         far = mapview.travel_times(g, top)
@@ -94,7 +116,7 @@ def places(world, here: str, text: str) -> list[tuple[str, str]]:
             rest[others[name]] = None
     room = max(0, I["most_places"] - len(sure))
     ids = list(sure) + list(rest)[:room]
-    return [(pid, W[pid].name) for pid in ids]
+    return [(pid, W[pid].name if pid in W else sure[pid]) for pid in ids]
 
 
 def people_elsewhere(rows, text: str) -> list:

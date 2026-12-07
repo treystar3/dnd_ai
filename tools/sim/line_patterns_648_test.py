@@ -125,9 +125,9 @@ CENSUS = {
     "engine/world_improv.py": 4, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 15, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
-    "scenes/listening.py": 5, "scenes/markup.py": 2, "scenes/mentor_actions.py": 4,
+    "scenes/markup.py": 2, "scenes/mentor_actions.py": 4,
     "scenes/part_actions.py": 5, "scenes/party_actions.py": 26, "scenes/passive_hooks.py": 3,
-    "scenes/plan_repairs.py": 21, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,
+    "scenes/plan_repairs.py": 18, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,
     "scenes/road_actions.py": 1, "scenes/spell_actions.py": 6, "scenes/training_actions.py": 7,
     "scenes/trial_actions.py": 5, "scenes/world.py": 35,  # (c108) Every ability checks its written name in one place.
 }
@@ -268,11 +268,18 @@ check("a case marked owed that comes out right is wrong until the mark comes off
       mark["wrong"] == ["marked_owed_but_right", "wrong_another_way", "owed_a_repair_that_did_not_act"] and mark["owed"] == ["wrong_as_owed"], mark)
 check("...and an owed case is counted wrong in the table by kind, not right", mark["by_kind"] == {"talk": "1/1", "intercept:exit": "0/3"}, mark["by_kind"])
 given = by_name["the_thing_named_is_the_thing_given"]
-made_wrong = dict(given, name="made_owed_acting", expect={"handled_by": "interpret", "first": {"item": "healing draught"}, "not_by": ["hire"]},
-                  owed={"fix": "B2: test", "now": {"first": {"item": "bandage"}}})
+untargeted = [{k: v for k, v in s.items() if k != "target"} for s in given["plan"]]      # (f887) read with no one named: name_the_target fills Bram
+made_wrong = dict(given, name="made_owed_acting", plan=untargeted, owed={"fix": "B2: test", "now": {"first": {"item": "bandage"}}},
+                  expect={"handled_by": "interpret", "first": {"item": "healing draught"}, "not_by": ["hire"]})
+made_right = dict(given, name="made_right_acting", plan=untargeted,
+                  expect={"handled_by": "interpret", "first": {"item": "bandage", "target": "hire:h0"}, "not_by": ["hire"]})
 alone = interp_eval.evaluate([made_wrong], quiet=True, save="line_patterns_648")
-check("a rule that acts or is held off only on a case it gets wrong is not seen acting or held off",
-      alone["owed"] == ["made_owed_acting"] and "grounded_item" not in alone["acted"] and "hire" not in alone["held_off"], alone)
+control = interp_eval.evaluate([made_right], quiet=True, save="line_patterns_648")
+check("a rule that acts or is held off only on a case it gets wrong is not seen acting or held off (the same rule acting, and held off, "
+      "on the same line read right is seen)",
+      alone["owed"] == ["made_owed_acting"] and alone["repairs"].get("name_the_target") and "name_the_target" not in alone["acted"]
+      and "hire" not in alone["held_off"] and not control["wrong"] and "name_the_target" in control["acted"] and "hire" in control["held_off"],
+      (alone, control))
 exit_case = by_name["a_gate_by_direction_is_the_way_out"]
 taken = dict(exit_case, name="made_owed_taken", expect={"handled_by": "interpret"}, owed={"fix": "B2: test", "now": {"handled_by": "exit"}})
 took = interp_eval.evaluate([taken], quiet=True, save="line_patterns_648")

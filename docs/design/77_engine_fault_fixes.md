@@ -1,0 +1,845 @@
+# 77. Fixing the engine faults the correct-input test found (c248)
+
+**Status (2026-12-06): f880 committed. f881 built switched off and committed; its live measure waits for the owner's
+window. f882 (fault 2, the safe half) approved, fourth draft, with Q9 and Q10 answered; being built.** Written 2026-12-06 on claude/engine-faults
+(from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
+Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
+
+Marks: `[read]` read in the file named, `[run]` I ran it, `[measured]` counted in saved results, `[mine]` my judgment,
+`[owner]` the owner's words, `[open]` a question for the owner.
+
+## Owner's answers so far (2026-12-06) `[owner]`
+
+- The fixes go on the trial branch.
+- The notes' order stands: 1 road travel, 2 search and forage, 3 repairs (Codex measures first), 4 exit shortcut,
+  5 put_away, 6 narrator facts, 7 the smaller ones.
+- No real-game check before fault 1; plan from the replay and the code.
+- Fault 3's measurement is Codex's, run with its own bench.
+- Feature numbers f880 to f889 are this work's (f872 to f874 are the Sell-fix session's).
+- f880 approved as planned ("Approve f880"). Q1: the refusal names the road's known end ("Name its known end"). Q2:
+  the reader shown the ways out is built here as f881, right after f880, planned and approved on its own ("Build it
+  here as f881"). Q3 and Q4: both follow-ups join the list after fault 7 (Parth's road directions agree with the map;
+  `part_of_here`'s loose rule).
+
+The order of work is now: f880 (fault 1), f881 (the reader shown the ways out), fault 2, 3 (Codex measures first), 4,
+5, 6, 7, then the two follow-ups.
+- Later the same day: f880 built and reviewed, "Yes, commit". f881 approved ("Approve f881"); Q5, the thirteen corpus
+  cases, "All right as listed"; Q6, the live measure "After f881 is built".
+- Fault 2, after three plan reviews found no engine word rule that sorts a creature from anything else: "Split: safe
+  now, danger later" (f882 fixes searches in safe places and foraging; the dangerous half waits for a reader-led design
+  measured with f881), and f883 (a person by trade) "Later, with the reader design".
+- Later: f881 "Yes, commit". f882 "Approve f882"; Q9 "Keep the roll" (a ruled forage in a dangerous place rolls
+  foraging's own chance of a meeting); Q10 "Keep it" (forage_words: [herb, plant]).
+- Fault 3 ruled (see its section). Then: f882 "Yes, commit". f887 "Approve; list the cases first" (every changed
+  corpus case is listed for the owner before it is written; the misread rate is counted in the live window). f884
+  "Approve with those" (its own key; the late talk intercepts stand aside too; a compass word with no road refused;
+  move_to_present measured alone by Codex with narrated_talk). Order: "f885 after f887; f886 before the window".
+- f887's 22 corpus cases ruled (see f887). The order of work now: f887, f885, f884 and f886 (both switched off), the
+  live window (f881, f884, f886), faults 5, 6, 7, then the follow-ups: Parth's road directions agree with the map; loose
+  local matching (part_of_here, features.find, spot_target, a matter's find path, forage_knows anywhere in a subject);
+  a talk's reply knows the line's later steps (f887's priestess case); a pack item named by its id (lamp_oil, shared with
+  the Sell path); the dangerous half of fault 2 and f883 with the reader-led design.
+
+## f880: a move whose destination is a way out of here leaves by it (pillar 2)
+
+### What the player sees today `[run: c248 traces]`
+
+In Parth, readings of "n up the quarry rd", "go NE", "salt rd to sea pls" and "Follow that track NW out into the woods"
+each send a move whose destination is a way out of town: `old_quarry_road`, `kings_pass`, `salt_road`,
+`a track northwest`. Each becomes five minutes inside Parth, and the narrator is told "The player walks a short way,
+still within Parth, to kings_pass." In the Greywood, "go se" (destination `a track southeast`) becomes three hours of
+fruitless exploring. No departure ever stands.
+
+The label spec (approved 2026-12-06) calls "Take the north road" with the road listed a move `[read: LABEL_SPEC.md 5.3]`,
+and its direction rule says a direction word matching exactly one listed way is that way (6.3). So these readings are
+correct; the engine fails them.
+
+### Why `[read]`
+
+```text
+on_move(intent, text)                              scenes/world.py:5206
+    dest = "old_quarry_road"                       a road is not a place: world.places has towns, buildings, spots
+    not a place id, no person by that name
+    part_move(dest, adopt=True)                    no known part of Parth
+    part_of_here(dest)                             scenes/explore_actions.py:22
+        "old", "quarry", "road" -> keeps words of 4+ letters not in NOT_A_SPOT (which holds "road", "track", "north"...)
+        -> "quarry" is in what Parth shows ("roads leave in every direction: the old quarry road north, ...") -> True
+    within_place(dest)                             five minutes, "a short way, still within Parth"
+```
+
+A correction to the notes: the match is not on "road" (that word is skipped) but on the road's other words, each of
+which Parth's description holds `[run: part_of_here's rule on Parth's visible text]`: "quarry", "salt", "pass" (from
+"king's pass"), "northwest" (from "to the northwest, the dark edge of the greywood"). In a wild place with danger the
+same destination goes to `on_explore` instead (the Greywood's 183 minutes).
+
+Seen in passing, not part of f880 `[run]`: Parth's description says "the red road east, the king's road south and the
+salt road southwest", but the map's ways out (`exits.groups`) put the King's Road east (a fork with the Red Road), the
+Salt Road southeast, and only an unnamed track south. The c248 line "salt rd to sea pls, even if map's wrong" met this. The owner ruled
+that the "Roads leave..." lines come from map.yaml (review Q16); this one disagrees with it. Raised as a follow-up.
+
+The game already knows how to leave by a way out: `exits.groups` lists them, `exits.match` reads a whole line for one,
+and `leave_by` (scenes/exit_actions.py:151) walks it, forks included; the pane's road button (`goroad_click`) calls the
+same `leave_by`. A move from the reader never reaches any of it.
+
+### The class `[mine]`
+
+Every move whose destination is a way out of where the actor stands, handed over as a handle: the road's id, the
+road's whole name, the pane's label for an unnamed way ("a track northwest"), or a whole compass word ("northeast").
+Every town and wild place, every road, every fork. Plus one neighbour: a road of the world named that does not leave
+here, which today also becomes a walk in town or a search. Partial names and short forms ("quarry rd", "NE") are the
+reader's to resolve into a handle (Q2), not the engine's.
+
+Not in the class: a road stop and a dungeon (they keep their own rules of movement, f812), a destination that is a
+place (already travels), a part of this place, a person.
+
+### The change (pseudocode)
+
+Second draft, after a survey of the code and a goals review. The first draft also matched part of a road's name ("quarry
+rd") and short forms ("NE", "rd"). That is the engine reading the player's words again after the reader, against the
+one reader decision (2026-11-22: "the engine stops reading the words again"), and it was built from the very lines that
+found the fault. It is gone. f880 now honours only what a reading can hand over as a handle: a road's id or whole name,
+the pane's label for a way, or a whole compass word. Partial names and short forms are the reader's to resolve, once it
+is shown the ways out (Q2).
+
+**engine/exits.py**, beside `match`: `plain`, `way_named` and `ends`. `match` is not touched (as built, it needed no
+helper split out).
+
+```text
+def plain(name):
+    lowercase; "_" and "-" become spaces; apostrophes dropped; "north east", "south west" and the like joined into one
+    word; a leading "the", "a" or "an" dropped; spaces collapsed            # one form for a name, as _road() does today
+
+def way_named(world, top, dest, known=frozenset()) -> (group or None, member or None, why):
+    """(f880) The way out of `top` that a move's destination is: a road's id or whole name, the pane's label for a
+    way, or a whole compass word. Never part of a name, never a short form, never the line's other words."""
+    d = plain(dest)
+    ways = groups(world, top)
+    # 1. a road by its id or its whole name: that road, even inside a fork
+    for gp in ways, for m in gp.members:
+        if m.road and (dest == m.road.id or d == plain(m.name)): return gp, m, ""
+    # 2. the pane's label for a way ("a track northwest")
+    for gp in ways:
+        if d == plain(gp.label): return gp, None, ""
+    # 3. a whole compass word and nothing else ("northeast", "North-east")
+    if d in SECTORS:
+        gp = the way whose dir is d, if any
+        return (gp, None, "") if gp else (None, None, f"No road leads {d} from here.")   # the shortcut's own words
+    # 4. a road of the world, by id or whole name, that does not leave here
+    r = world.roads[dest] if dest in world.roads, else the road whose plain(name) == d, if any
+    if r: return None, None, f"{r.name[0].upper()}{r.name[1:]} does not leave {world.places[top].name}." + ends(r)
+    return None, None, ""
+
+def ends(r, known):                                   # (Q1, the owner: "Name its known end") only places the actor knows
+    both ends known -> " It runs between Parth and Kelpmoor."
+    one end known   -> " It runs from Parth."
+    neither         -> ""
+```
+
+`known` is the acting character's known places (`mapview.known` on that character's visited, location and heard), passed
+in by the caller; `way_named` takes it as an argument so the engine function reads no player.
+
+Step 3 takes only the way that leaves exactly that way. `match`'s "nearest way either side" rule is not used: the label
+spec (6.3) makes a direction a way only when it matches exactly one listed way.
+
+**scenes/exit_actions.py**, one new method, one optional argument, and `features` added to its imports from engine.
+
+```text
+def leave_named_way(self, dest, text) -> bool:
+    """(f880) A move whose destination is a way out of here leaves by it, as the pane's road button does."""
+    me = self.player_of(self.acting)
+    place = self.world.places.get(me.location)
+    if not features.walked_to(place) or me.delve or self.combat:
+        return False                                  # a road stop and a dungeon keep their own rules (f812)
+    if a known part of here (features.here) has exactly that name, by plain():
+        return False                                  # an exact part name wins (f394, f812); a part sharing one word does not
+                                                      # (as built, after review: features.find scores shared words, so "the
+                                                      # north gate" would have beaten the compass word "north")
+    if self.fresh_trail() and self.toward_trail(dest, text):
+        return False                                  # going where fresh signs lead wins (f381), as today
+    top = mapview.top_of(self.world, me.location)
+    been, heard = mapview.known(self.world, me.visited, me.location, me.heard)
+    gp, member, why = exits.way_named(self.world, top, dest, been | heard)
+    if gp is None and not why:
+        return False
+    named = self.landmark_named(f"{dest} {self.own_deeds(text)}", aimed=True)
+    if named and named[1]:                            # a thing kept on that road, named wholly: there (f709), checked on a
+        self.go_landmark(named[0], text)              # way or a refusal alike, as exit_request does (exit_actions.py:53),
+        return True                                   # which reads the line less the words said to someone (f654)
+    if gp is None:
+        if step 4's refusal (a named road), or step 3's refusal in a settlement (as exit_request):
+            self.refuse_way(why)
+            return True
+        return False                                  # in the wild, a direction with no road still explores, as today
+    if member: self.leave_by(gp, text, member)
+    else:      self.leave_by(gp, text)                # two tests stub leave_by with two arguments (road_seen_709,
+    return True                                       # tools/interp_eval.py); the plain call keeps them whole
+
+def refuse_way(self, why):                           # exit_request's own two lines (exit_actions.py:61-62), moved here so
+    rows = road_rows as "dir (name)", joined          # the shortcut and the move refuse with the one list; no change to
+    self.refuse(why + (f" Roads out of here: {rows}." if rows else ""))   # what the shortcut says
+
+def leave_by(self, gp, text, member=None):          # unchanged but for one line
+    ...
+    chosen = member or exits.pick(gp, text)          # (f880) the road the reading named is the road taken at the fork
+```
+
+The two guards call the same predicates the later lines of `on_move` use (`features.find`, `fresh_trail`,
+`toward_trail`); they keep those older rulings ahead of a way out, where the call now sits (below).
+
+**scenes/world.py** `on_move`, one call after the person checks (lines 5231 to 5238) and before the line that asks
+whether any place's name holds the destination (5239):
+
+```text
+if self.leave_named_way(dest, text):                 # (f880) a way out of here: left by it, never a walk in town
+    return
+```
+
+It must come before 5239: that line tests `dest in place.name` as a substring, so "north" is caught by the Northern
+Tundra and "south" by the South Fields, and a bare direction would never reach a later call `[read: re-check]`. (That
+substring test is older and stays; a whole compass word is the only handle it stole.)
+
+So the order a destination not a place meets is: the Chalk Door; already here; a known part reached first in a wild
+place (5216); the person here; the person in town; **a way out (new), unless a known part has that name or a fresh trail
+leads that way**; a place whose name holds the words (5239, then travel); a known part where nothing grows; a fresh
+trail; a landmark seen on a road; a landmark half named, asked (f428); a part a place like this would have; a spot named
+by the place or the passage (`part_of_here`); exploring; asking. The f428 ask is not copied into the new path: the
+shortcut does not make it either.
+
+`exit_request` (exit_actions.py:58), `goroad_click` (:85) and the one test that calls it directly
+(journey_clock_c152_test.py:181) pass no member and behave as today `[read: survey]`.
+
+### What stays as it is `[mine]`
+
+- A fresh animal trail the words go toward wins over a road the same way (f381), and a known part of here by that name
+  wins (f394, f812): the two guards ask the same predicates the later lines ask. Both are older rulings; I keep them
+  ahead.
+- A whole compass word or a pane label at a fork is asked at the fork, exactly as the button and the shortcut ask, and
+  that question's answer is read by `exits.pick` from the line, as today. A road named inside a fork is taken without
+  asking (the reading already chose it).
+- `part_of_here` keeps its loose rule (one shared word of four letters). It is the cause for every destination that
+  is not a way out either (a far thing the description names). Raised as a follow-up, not changed here.
+- Model calls: `leave_by` can narrate the fork and roll road events inside the move's operation. Both tasks (`narrate`,
+  `road_event`) are already allowed there (prepared_470's RECORDED), as every move to a place already does. No new task.
+- No data file changes, so the golden hash does not move. No golden recording sends a move to a road or track (the three
+  sessions record place ids only) `[read: survey of data/replay/sessions]`; if one replays differently anyway, I stop and
+  bring it to you (never re-recorded to pass).
+- Multiplayer (doc 45 section 2): the new code reads the acting character (`player_of(self.acting)`) and adds no
+  `self.player`. It calls existing functions that take no id and read the one player: `leave_by` (its town from
+  `here_top`), `fork_walk` (`self.has`), `road_rows`, `travel_route`, `go_landmark`, `landmark_named`, `fresh_trail`,
+  `features.find` (its default place is `ws.player.location`; the new code passes the acting character's). For one
+  player they are the same character; giving them an id is doc 45's later work, not this feature's.
+
+### Player-visible consequences
+
+- A move to a road or track out of here now leaves: hours on the road, road events, a fork question where the way forks
+  and no road was named. Before, five minutes in town or hours of fruitless search.
+- A move to a road that leaves from somewhere else is refused: "The Salt Road does not leave Redstone." followed by the
+  shortcut's own list of roads out (the ways toward places not yet known, as the pane lists them) (Q1). Today it is a
+  walk in town or a search. This is a new fixed line, in the same style as the shortcut's "No road leads north from
+  here."; a refusal like it is rare (one per mistaken road), but it is not the world's own voice. Q1 asks.
+- In a town, a move to a compass direction no road takes is refused with the shortcut's own "No road leads north from
+  here." and the same list. Today it is "You don't know a way there from here." from `travel_route`.
+
+### Test, written first: tools/sim/way_out_move_880_test.py
+
+Away from Parth and the Greywood, which found it `[run: the ways out of every top place, listed with exits.groups]`:
+
+| Case | Where | Expect |
+|---|---|---|
+| road id, whole name, any case, with and without "the" | Riverhaven `valley_road`, "The Valley Road", "valley road" | north, that road |
+| a road named inside a fork | Riverhaven NE (unnamed, `lakeshore_road`, `southern_route`): `lakeshore_road` | that road's end, no fork question |
+| a road named inside a fork, in the start town | Parth `red_road` (east fork with the King's Road) | Redstone's way, no fork question |
+| whole compass word or pane label at a fork | Redstone "east" (`well_road`, `sun_road`) | the fork question, as `#goroad east` asks |
+| a name beats a direction | Frostholm "the North Road" (`north_road` leaves south) | south, not the Cloud Stair north |
+| whole compass word, one way | Riverhaven "southwest", "South-West" | the Coast Road |
+| pane label | Riverhaven "a track southeast", Blackpine Forest "a track north" | that track |
+| a road from its other end | Kelpmoor `salt_road`, Greyhollow "the Old Quarry Road" | leaves by it |
+| not a handle: part of a name, a short form | Riverhaven "lakeshore rd", "NE"; Redstone "the well" | not a way out (today's path) |
+| a road that leaves elsewhere, in a town | Redstone "the Salt Road" | refused, every way out listed; clock unchanged |
+| a road that leaves elsewhere, in the wild | Blackpine Forest (every wild top place in data has danger) "the Salt Road" | refused; clock unchanged; not an exploration |
+| a direction word held inside a place's name | Parth "south" (the South Fields), Riverhaven "north" (the Northern Tundra) | the way south / north, not the place |
+| no road that way, in a town | Redstone "north" | "No road leads north from here." and the shortcut's list |
+| no road that way, in the wild | Blackpine Forest "east" | today's path (explore) |
+| one list for both refusals | the shortcut ("head north" in Redstone) and a move to "north" | the same text |
+| the refusal when every road out leads somewhere known | Redstone with every neighbour visited, "the Salt Road" | the line alone, no empty list |
+| a landmark on a road that leaves elsewhere | Redstone, a seen landmark on the Salt Road, named wholly | there (f709), not refused |
+| a fresh trail the same way | a wild place with a fresh trail toward its pane-label track | the trail is followed (f381), not the road |
+| a landmark kept on the road, named wholly | a road with a seen landmark, destination naming road and landmark | there, not the far end (f709) |
+| the same as the button | from a fixed seed, move to `red_road` vs `#goroad west` in Redstone | same place, same minutes |
+| unchanged | a spot in town, a person, a place id, a road stop, a dungeon | as today |
+| the found cases, last | Parth `old_quarry_road`, `kings_pass`, `salt_road`, `a track northwest`; Greywood `a track southeast` | leave |
+
+Then `--changed` on the touched modules and the fences named for new scene code (actor_632, acting_character_630,
+owned_state_633), roads_test, road_seen_709, journey_clock_c152, prepared_470; the full suite at the end, before asking
+to commit.
+
+### Questions `[open]`
+
+- **Q1. A road that leaves from somewhere else.** Your decision on plausible requests answers "yes, yes at a cost, not
+  here but somewhere else, or no", and on far places "it can ask" (review Q17). The plan refuses: "The Salt Road does
+  not leave Redstone." with every way out listed. Should it also say where the road does run, naming only places the
+  player already knows ("It runs from Parth.")? Or ask whether to head for its nearest known end? And should the line be
+  told by the narrator in its own words rather than printed as is (pillar 2's "the world's own voice")? The shortcut's
+  "No road leads north from here." is printed as is today. I recommend the refusal printed as is, with the known end
+  named; heading there by itself is a larger change.
+- **Q2. The reader is not shown the ways out (the class fix for live play).** f880 fixes the engine for a correct
+  reading. But in the real game the reader is shown the ways out only as the places they lead to, with no road name or
+  direction (engine/candidates.py:77), so it cannot read "go NE" or "the quarry rd" right: in run 2 it sent "go NE" to
+  the Greywood, which lies northwest `[measured: c248 reads.jsonl.gz, reader A]`. Showing the reader each way out as a
+  handle (the road's id with its name and direction, or the pane's label for an unnamed track) is what makes partial
+  names and short forms the reader's job, as the one reader decision wants. I recommend building it here as f881,
+  right after f880, unless you want it with Codex's reading work.
+- **Q3. Parth's description and the map disagree.** Parth's "roads leave in every direction" line puts the King's Road
+  south and the Salt Road southwest; the map's ways out put the King's Road east and the Salt Road southeast. Your
+  ruling (review Q16) is that those lines come from map.yaml. A follow-up feature to make every "Roads leave" line
+  agree with the map's directions, or leave it?
+- **Q4. `part_of_here` stays loose.** It walks any destination sharing one word of four letters with the place's
+  description into a five-minute local walk. f880 takes the ways out away from it; the rest of its class (a far thing
+  the description names) remains. Add it to the list after fault 7?
+
+### Not in f880
+
+The exit shortcut taking whole lines with several acts (fault 4), the reader's candidates (Q2), the description that
+disagrees with the map (Q3), `part_of_here`'s rule (Q4), and what the narrator is told on arrival (unchanged).
+
+## f881: the reader is shown each way out of here (pillar 2)
+
+**Status: approved 2026-12-06 and built, switched off; committed. The live measure waits for the owner's window. Switched
+off until a live measure says keep it.**
+
+### What the player sees today `[measured: c248 reads.jsonl.gz, reader A; read: survey]`
+
+The exit shortcut takes "head north" or "take the King's Pass" before any reading, but not "go NE", "go se", "n up the
+quarry rd" or "salt rd to sea pls" (it knows whole direction words and whole road names only). Those reach the reader,
+which is shown the ways out only as the places they lead to (`greywood: the Greywood (forest)`), with no road name and
+no direction (engine/candidates.py:77, rendered `pid: name` at scenes/world_prompts.py:86). So it guesses. In run 2 it
+sent "go NE" to the Greywood, which lies northwest; turned "salt rd to sea" into a question to a farmer; turned the NW
+track into three hours of exploring; and "n up the quarry rd" into a walk in town.
+
+### The class `[mine]`
+
+Every line that means a way out of here by its road's name (whole, partial or shortened) or by its direction (whole or
+shortened), in every town and wild place. The reader can map "NE" or "quarry rd" to a way out only if it is shown the
+ways out with their names and directions. This is the one reader decision at work: the engine offers, the reader
+chooses, and the engine stops reading the words again (f880 honours only exact handles).
+
+### The change (pseudocode)
+
+**data/rules/interpret.yaml**: one key, beside `most_places`:
+
+```text
+ways_out_shown: false     # (f881) each way out offered to the reader by road and direction; on only if the live corpus says so
+```
+
+A switch in data, as the one reader decision asks (GOALS.md: "behind a switch in data, kept only if the measure
+improves"). Adding the key moves the data hash, so the goldens and fight fixtures are re-stamped (inputs unchanged
+while it is off) with the rebless skill after review. Editing data/replay/interp_cases.yaml does not move the hash
+(storage/statehash.py:186, `replay` is not game data) `[read: review]`.
+
+**engine/candidates.py** `places(world, here, text, ways=False)`: the handles join the "sure" tier right after the
+neighbouring places, so they count inside `most_places` (which only ever cuts the last two tiers), as that key's comment
+promises:
+
+```text
+if ways:                                       # (f881) each way out by its road and direction, never where it leads
+    town = W[top].name
+    for gp in exits.groups(world, top):
+        forks = len(gp.members) > 1
+        for m in gp.members with a road:
+            sure[m.road.id] = f"{m.name} (a road out of {town}, {gp.dir}" + (", at a fork" if forks else "") + ")"
+        if forks:
+            sure[gp.dir] = f"the way {gp.dir} (out of {town}; it forks)"            # not a road's name: a direction alone
+        elif no member has a road:
+            sure[gp.dir] = f"{gp.label} (a way out of {town})"                      # the pane's own label, "a track south"
+```
+
+(`places` returns names for the sure tier from the dict rather than from `W`, for these ids only; today's entries are
+unchanged.)
+
+**scenes/world.py** `interpret()`: passes `ways = cand.I["ways_out_shown"] and features.walked_to(place) and not
+me.delve and not self.combat`, `me` the acting character. Nothing else in interpret changes; ids that are not places
+pass the tagging loop untagged (world.py:4860) `[read: review]`.
+
+**tools/interp_eval.py**: `--ways-out on|off` sets the key for a run, as `--zone-key` sets combat.yaml's for the fight.
+
+Parth with it on shows 9 handles. They count inside `most_places`, so in a town whose list is full they take the room of
+the last tiers: in Parth nine places inside neighbouring towns drop out and the request is 10 characters shorter, not
+longer `[run: the build]`. A place the words name is in the first tier and never drops; offline, none of the corpus's 39
+moves loses its right destination from the list with the key on `[run: candidates.places over interp_cases.yaml]`. No
+town has more than 7 directions or 7 named roads. The compound reader (behind DND_COMPOUND_ROUTING, off by default) is
+not given the handles; the live measure runs with it unset.
+
+No instruction text changes: the move kind already says "they want to go to one of the PLACES", and the explore kind
+"Naming a place from PLACES is move, never explore" (engine/actions.py:79-86). The ids are road ids (none collides with
+a place id) and compass words, which f880 already honours.
+
+### What it does not change `[mine]`
+
+- The neighbouring places stay in the list: "walk to Ironvein" is still a move to a place. They already show the reader
+  neighbours the player has not heard of, which the pane hides (candidates.py:77 against exit_actions.py:33-44). That
+  is older and the reader's input, not the page; not changed here.
+- A plan repair, `move_to_present` (world.py:3995-4009), drops a move to anything not a place when a talk to someone
+  here follows ("go NE and tell Hollis goodbye" would lose the move). It is a repair; fault 3 (repairs, measured by
+  Codex first) is where it is judged. Named there, not changed here.
+
+### The measure, and what it decides `[owner: the one reader decision]`
+
+The offline bench replaces `interpret()` and `on_move` (tools/interp_eval.py:196, 213), so offline the switch cannot
+change anything by construction `[read: review]`. The measure is live only:
+
+1. Three live runs of the whole corpus, in one window on your card, on the bench's own seed (3; each call's seed is
+   hashed from it, llm/gateway.py:82-90): **off, off again, on**. The off-against-off run is the noise floor.
+2. Report: paired flips (pass to fail, fail to pass) by kind, off against on, beside the same count off against off;
+   the way-out cases apart from the rest.
+3. Kept on only if the way-out cases gain beyond the noise floor and no kind falls by more than two cases (doc 39's
+   bar), unless you rule a change fair. Then, on your yes, the default flips to on and the three goldens that record
+   the reader's request (stub_short 31 calls, stub_party 11, stub_fight 5) are re-blessed; never re-recorded to pass.
+
+### Corpus cases (data/replay/interp_cases.yaml)
+
+Only lines the exit shortcut does not take (no whole direction word with a leaving or road word, no whole road name),
+so the reader sees each one. Three are the c248 lines; the rest are the class elsewhere:
+
+| Line | Where | Right reading |
+|---|---|---|
+| "go NE" | Parth | move `kings_pass` |
+| "n up the quarry rd" | Parth | move `old_quarry_road` |
+| "Follow that track NW out into the woods." | Parth | move `northwest` |
+| "sw" | Riverhaven | move `coast_road` |
+| "take the lakeshore rd" | Riverhaven (a fork) | move `lakeshore_road` |
+| "go e" | Redstone (a fork) | move `east` |
+| "se pls" | Redstone (an unnamed track) | move `southeast` |
+| "n" | Blackpine Forest (a wild place, tracks only) | move `north` |
+| "salt rd" | Kelpmoor (the road's other end) | move `salt_road` |
+| "the blackpine rd" | Greyhollow (a fork) | move `blackpine_road` |
+| "salt rd" | Redstone (a road that leaves elsewhere) | move "the salt road" by name; f880 refuses it |
+| "walk to Ironvein" | Parth | move `ironvein` (a place, never the road) |
+| "go to the market" | Parth | move to the market (never a road) |
+
+Seen while choosing these, for fault 4 (not f881): in Frostholm "take the north rd" is taken by the shortcut as north
+(the Cloud Stair), though the North Road leaves south. The shortcut reads "north" in the line before any name.
+
+### Tests
+
+tools/sim/way_handles_881_test.py: `candidates.places(..., ways=True)` gives exactly the handles above for Riverhaven,
+Redstone (a fork), Frostholm, Blackpine Forest and Parth, inside `most_places`; none in a road stop, a dungeon, a delve
+or a fight; with the key off the interpret request is byte for byte today's (captured from the stub); with it on the
+request holds the handles. Then candidates_test, whole_plan_849 and the goldens (they pin the request), interp_eval_test,
+and the re-stamp checks the rebless skill lists.
+
+### Questions `[open]`
+
+- **Q5.** The thirteen corpus cases and their right readings above: rule each, or change any.
+- **Q6.** The live measure is the whole corpus three times on your card with the game's model server (a good while).
+  When can you give that window? Until then f881 sits in the code switched off.
+
+## Fault 2: a search or a forage keeps what the player is looking for (f882; pillar 2)
+
+**Status: built (review fixes in: the meeting rolled first, the same time as "other"); fourth draft, approved by the
+owner 2026-12-06 ("Approve f882"; Q9 "Keep the roll"; Q10 "Keep it"), after
+four reviews and the owner's choice "Split: safe now, danger later". f882 builds the safe half; the dangerous half and
+the search for a person by trade wait for a reader-led design.**
+
+### What the player sees today `[run: c248 traces; read: survey of on_search and on_forage]`
+
+- In a safe place, every search with a subject gets the same cue, "There is no wild game or danger here. Describe the
+  search and what ordinary things they notice instead.", no time, nothing found or refused: a jack in a wreck, wood
+  smoke, anybody else hurt, a priest (R01-k026, k045, k118, k129).
+- Foraging for anything but the four growing goods silently gathers those instead: firewood, dry wood, edible mushrooms
+  and moss became yarrow, silverleaf and wild garlic, with nothing said of what was sought (R01-k070, k151, k156, k171).
+- In a dangerous place a search for anything becomes an animal hunt ("look for water": a cockatrice fight, R01-k165;
+  black-bear tracks saved as "sought: water", R03-k019). **Not in f882** (below).
+
+### Why `[read]`
+
+```text
+on_search(intent)                                 scenes/world.py on_search
+    markers, a spared camp, Maren's hunt, a dungeon, the part stood at, a matter's find, a growing good, a named person
+    not place.danger -> the "no wild game" cue    the subject is never read
+    else the hunt
+on_forage(intent)                                 scenes/inventory_actions.py on_forage
+    plant_sought(seek) or None -> the biome's herbs, whatever was sought
+```
+
+The game already has the place for a subject no rule covers: the act's one ruling (engine/act.py `act`, reached from
+`on_other`; the owner's f603: "every improvised line outside a fight goes to the act's one ruling"). It rules yes, yes
+at a cost, not here, or no from what the scene holds, keeps the ruling, and makes what it grants real.
+
+### Why the split `[owner: 2026-12-06; read: three reviews]`
+
+In a dangerous place a subject must first be sorted: a creature to hunt, or something else to rule on. Every engine
+word rule for that failed review: the existing match is a substring test ("water" is Water Elemental, "jack" Jackal,
+"smoke" Smoke Wraith); a head-noun rule still caught everyday words (tree, pack, flame, scout, sword) and broke
+"wolf tracks". Sorting the subject is the reader's job under the one reader decision. So the dangerous half waits for a
+design where the reader is offered the creatures that live here as handles (as f881 offers the ways out), measured in
+the same live window. A safe place and a forage need no such sorting, so they are fixed now.
+
+### The class `[mine]`
+
+- **A search with a subject in a safe place** that reaches the place where the "no wild game" cue is today. A safe
+  place has no hunt, so every such subject, a creature or footprints included, goes to the ruling. A subject foraging
+  knows (below) forages, as a growing good does today. The empty search keeps today's cue.
+- **A forage with a subject.** Its handler has a rule for a growing good named by its whole name (today's
+  `plant_sought`, unchanged) and for the kinds it gathers, named in data (`inventory.yaml forage_words: [herb, plant]`,
+  singular or plural: the forage kind's own definition, engine/actions.py, "herbs or plants"; Q10). Every other
+  subject goes to the ruling, before "nothing worth gathering grows here". The empty forage is unchanged.
+
+Also named (f882's own, after the build's review): `forage_knows` reads the forage words anywhere in the subject, so in
+a safe place "look for the herb seller" or "a plant pot" forages ("nothing worth gathering grows here" in a town). It
+belongs with the person-by-trade search (f883, later) and the loose-matching follow-up.
+
+Named boundaries, older branches that answer a search before its subject is read `[read: re-check]`: a matter's find
+path answers any search at its place ("finds what they were looking for", engine/matters.py:382-447); the part the
+player stands at is chosen by a loose word test (scenes/part_actions.py spot_target: "here" inside "there"); a growing
+good named anywhere in the subject forages ("silverleaf seller"); a subject naming two things ("silverleaf and moss")
+gathers the first. They join the follow-up on loose matching (with part_of_here and features.find), not f882.
+
+Not in f882: a search in a dangerous place or a dungeon; a search for a person by trade (f883, later); tracks in a
+dangerous place.
+
+### The change (pseudocode)
+
+```text
+scenes/world.py on_search, the safe-place branch (where the cue is today):
+    if not self.place.danger:
+        if intent.seek and self.forage_knows(intent.seek):
+            self.on_forage(intent, text); return    # (f882) "search for herbs" in a safe place forages
+        if intent.seek:
+            self.rule_on_sought(intent, text)       # (f882) a safe place has no hunt to swap in: the subject is ruled on
+            return
+        today's cue; return
+
+def rule_on_sought(self, intent, text):             # scenes/world.py, beside on_other
+    act.act(self, self.acting, intent.summary or text, text)      # on_other's own last line
+
+scenes/inventory_actions.py on_forage, first:
+    if intent.seek and not self.forage_knows(intent.seek):
+        self.rule_on_sought(intent, text)           # (f882) dry wood, mushrooms, moss: ruled on, never other plants
+        return
+
+def forage_knows(self, seek) -> bool:
+    return self.plant_sought(seek) is not None or (a word of seek, singular, is in inventory.yaml forage_words)
+
+on_search's earlier step that sends a growing good to forage stays plant_sought alone, so a dangerous place is
+untouched ("plant creatures" there still hunts) `[as built, after the build's review]`.
+```
+
+So "search for herbs" and "forage for herbs" both gather; "garlic" alone (not a whole name) is ruled on, which may grant
+garlic as any act may yield a real item.
+
+Model calls: one `act_ruling` for a fresh subject, none for a kept one. A call inside an operation is asked outside its
+transaction (f485, llm/gateway.py:204; engine/asked.py:164); `act_ruling` is not in prepared_470's RECORDED. The test
+drives a real turn and checks the operation's legacy list holds no act_ruling.
+
+The data key moves the data hash: the goldens and fight fixtures are re-stamped with the rebless skill after review
+(their search turns have no subject or are in a dangerous place, so none should replay differently).
+
+Multiplayer: `rule_on_sought` passes the acting character; `act.act` takes it already. The safe-place test reads
+`self.place`, which is the one player's place (world.py:263), as on_search does throughout; named, not changed.
+
+### A risk to test, not yet a change `[read: act.py:326-334]`
+
+A kept ruling is found by the whole line's words. Two ruled steps in one line ("forage for moss and look for a lost
+ring") would share one key, so the second could take the first's ruling. on_other has the same exposure today. The test
+holds such a line; if the second step takes the first's ruling, I bring the fix to you before building it (it touches
+act's key, which every improvised line uses).
+
+### Tests, written first: tools/sim/sought_ruled_882_test.py
+
+Away from the found cases (they come last): in two towns other than Parth, "look for a loose cobblestone", "search for
+chalk marks", "look for wolves" and "look for footprints" reach the ruling (the stub's ruling recorded; no cue); an empty
+search keeps the cue; "look for <a named person>" stays f404; "search for silverleaf" forages; "search for garlic" is
+ruled on; "search for plant creatures" in a dangerous place hunts as today.
+Forage in a forest or farmland other than the Greywood: "acorns", "pine resin", "firewood", "wild mushrooms", "garlic"
+reach the ruling and gather no herb; "herbs", "plants", "wild garlic" and an empty forage gather; "search for herbs" in
+a town forages; a subject where nothing
+grows is ruled, an empty forage there still hears "nothing worth gathering". A kept ruling is not asked twice; a real
+turn's operation holds no act_ruling; a second character's search rules on their own words; the two-ruled-steps line.
+Unchanged, pinned: a search for water in a dangerous place still hunts (the half that waits). Then the survey's search
+and forage tests, prepared_470, the goldens.
+
+### Questions `[open]`
+
+- **Q9.** A forage with a subject ruled on in a dangerous place: also roll foraging's own chance of a meeting (as
+  gathering herbs there does), or no roll? I recommend the roll: time spent in the wilds is time in danger.
+- **Q10.** `forage_words: [herb, plant]` is the engine reading the subject's words, which the one reader decision says
+  to stop; it is the forage kind's own definition ("herbs or plants") written as data, so "forage for herbs" keeps
+  gathering. Keep it (recommended), or send every subject but a growing good's whole name to the ruling?
+
+### Later, with the reader-led design (not planned yet)
+
+- The dangerous half: the reader is offered the creatures that live here (and the current quarry) as handles; a
+  search whose subject is a creature handle hunts, any other subject is ruled on. Same switch-and-measure as f881.
+- f883: a search for a person by trade, from the town's people (needs a lookup by trade word; `ROLES_OF` is keyed by
+  building).
+
+## Found while building f882: two proposals (f885, f886), not yet planned in full
+
+**f885: a kept ruling is found by its step's own words, not the whole line** `[run: f882's test; read: engine/act.py
+326-334]`. A kept ruling is keyed on the whole line. In "forage for moss in the gutter and look for a lost coin", when
+the first step's ruling is made but makes and changes nothing, the second step is never asked: it is resolved on the
+moss ruling. on_other has had the same exposure since the line-wide key (f594; f839 added the earlier steps not done to
+it; any line with two improvised steps); its fix may move the goldens' kept rulings. f882 makes it easier to
+reach. f882's test pins it as a known failure. The fix belongs in act's key (every improvised line uses it), so it gets
+its own plan: the key takes the step's own words with the line, so two steps differ and the same act asked again still
+finds its ruling. No past-save compatibility is kept (owner 2026-12-01).
+
+**f886: the reader is told what a forage seeks** `[read: engine/actions.py:124]`. The forage kind declares no field to
+fill, so the live reader is not told to put "moss" in `seek`; f882's forage half then never sees a subject, and
+"forage for moss" gathers herbs as before. c248 supplied the field directly, which is why it showed the fault. Telling
+the reader to fill it (`fills=("seek",)` and "put what they gather in seek") changes what the reader is sent, so under
+the one reader decision it goes behind its own data key, shipped off, and is measured in its own run in the same live
+window as f881 and f884, reported apart so the results do not mix.
+
+### f886: the reader is told what a forage seeks, behind its own key `[planned; owner's order: before the live window]`
+
+**Status: planned, waiting for the owner's approval. Ships switched off; measured in its own run in the live window.**
+
+**Why** `[read: engine/actions.py:124; scenes/world_prompts.py:9]`. The forage kind declares no field to fill and its
+instruction is "they gather, forage, pick or collect herbs or plants", so the live reader is not asked to put "moss" in
+`seek`. f882's forage half (a subject foraging has no rule for goes to the act's ruling) then never sees a subject in
+live play. The reader's instructions are the system text built when the program loads (INTERPRET_SYSTEM).
+
+**The change.**
+
+```text
+data/rules/interpret.yaml:
+    forage_seek_told: false      # (f886) on: the forage kind asks the reader to put what is gathered in seek
+engine/actions.py, the forage kind:
+    fills=("seek",) only when the key is on; its instruction gains "Put what they gather in seek." only when on
+scenes/world_prompts.py:
+    the system text is chosen by the key at request time (built once per value, both kept), so with the key off the
+    request is byte for byte today's
+tools/interp_eval.py:
+    --forage-seek on|off sets the key for a run, as --ways-out does
+```
+
+**Corpus** (data/replay/interp_cases.yaml), for the owner to rule before writing: Blackpine Forest "forage for moss"
+(forage, seek moss), Riverhaven "gather some dry wood for the fire" (forage, seek dry wood), the Greywood "pick some wild
+garlic" (forage, seek wild garlic), and "forage a while" (forage, no seek).
+
+**Tests, written first:** tools/sim/forage_seek_886_test.py: with the key off the request is byte for byte today's;
+with it on the forage instruction carries the seek sentence and data_check's fills check passes; a stubbed reading with
+seek "moss" reaches f882's ruling; the corpus cases pass offline. The data key moves the hash: re-stamp after review.
+
+**Measure:** its own run in the window (off, and on with only this key), reported apart from f881 and f884. Kept on only
+if the forage cases gain beyond the noise floor and no kind falls by more than two cases.
+
+## Fault 3: repairs that override a reading (measured by Codex, c250; the owner rules each rule)
+
+**Status: ruled by the owner 2026-12-06: drop grounded_item, to_the_named, drop_restatements ("Drop all three"),
+deal_then_word ("Drop it") and gesture_only ("Drop it"); measure narrated_talk alone first and keep name_the_target,
+tidy_fields, scrub_markup and the audit's merge ("Measure narrated_talk alone; keep the rest"). The drops are planned
+next as f887 (one clause: the five rules the owner ruled against leave the repair table); Codex's request for
+narrated_talk alone is in the shared notes (narrated-talk-codex-request.md).**
+
+### What was measured `[measured: Codex's c250 step1.md, untracked in the dnd_ai-cit worktree's reader_harm_c250 folder, spot-checked]`
+
+The repair table (scenes/plan_repairs.py, scenes/listening.py, and the audit's merge of repeats) rewrites a reading
+before it runs. It was built for misreadings. Codex replayed the 216 c248 lines (three seeds each, 648 reads) with the
+table on and off, twice: with the owner-checked correct readings, and with the game reader's own readings from run 2
+(reader A). Two AI judges voted on every changed read; a fresh pair re-judged the 47 changed reads and agreed 47 of 47.
+
+| Readings | Harmed with the table off | Harmed with it on | Harms added / removed |
+|---|---|---|---|
+| Correct (gold) | 120 of 648 | 135 of 648 | 15 / 0 |
+| The game reader's own (A) | 158 of 648 | 168 of 648 | 11 / 1 |
+
+So the table hurts correct readings and, on the reader's own readings, it adds eleven harms for one it removes. The one
+it removed: `tidy_fields` moved the hunter from the destination slot to the listener ("go see the hunter about a bow").
+
+**Limit:** the table was switched on and off as a whole. A rule's row below says what happened on the reads where that
+rule fired, inside the whole chain; it cannot say exactly what dropping that rule alone would do (rules overlap: the
+audit merged the bandage copies that `grounded_item` made).
+
+### Each rule, in plain words
+
+| Rule | What it does | Reader's own readings (fired / harm added / helped) | Correct readings (fired / harm added) | Recommendation `[mine]` |
+|---|---|---|---|---|
+| grounded_item | Swaps an item not named word for word for the first pack item the line names | 3 / 2 / 0 | 3 / 3 | **Drop.** Sold the bandage the player said to keep. |
+| to_the_named | Re-addresses a talk to a person whose full name is in the line | 3 / 3 / 0 | 3 / 3 | **Drop.** Sent the order meant for Ken to the trapped merchant. |
+| drop_restatements | Deletes a later look it takes for a repeat | 8 / 0 / 0 | 6 / 6 | **Drop.** Deleted a listen at the well and a comparison of goods; never helped. |
+| deal_then_word | Moves a purchase ahead of the speech before it | 10 / 3 / 3 (unclear to clear) | 0 / 0 | **Drop.** It reorders the line's steps, against your ruling of 2026-12-01 (steps one at a time, in order). |
+| narrated_talk | Shortens or removes speech it takes for narration | 12 / 8 / 0 | 0 / 0 | **Measure alone first.** On work/30 and work/41 the harm was done by grounded_item and to_the_named later in the chain. |
+| gesture_only | Turns a talk into a gesture when a gesture word appears | 2 / 0 / 2 (unclear to clear) | 3 / 3 | **Drop.** It read the noun "bow" as a gesture; the reader can read a wink as an act. |
+| name_the_target | Fills a missing seller or listener the line names | 5 / 0 / 3 (unclear to clear) | 0 / 0 | **Keep.** |
+| tidy_fields | Moves a person from the wrong slot to the listener | 12 / 0 / 1 (harm removed) | 0 / 0 | **Keep.** The only rule that removed a harm. |
+| scrub_markup | Trims markup from speech | 1 / 0 / 0 | 3 / 0 | **Keep.** No effect either way. |
+| audit merge (fix) | The audit removes repeated steps | 10 / 2 / 0 | 3 / 3 | **Keep for now.** Its harms were merging what grounded_item made; it is the audit, not the table. |
+
+Your approach review of 2026-11-17 already ruled that a misread found in play is recorded as a corpus case, never given a
+repair of its own `[read: GOALS.md]`; the four drops follow that ruling.
+
+### Next, after your rulings
+
+The drops are one feature each (one clause per feature), tested on lines other than the ones that found them, with the
+interpretation corpus offline to show which `not_by` and `owed` cases move. For `narrated_talk` (and any rule you want
+checked singly), I write Codex a request to switch that one rule off alone on the same 648 reads.
+
+### f887: the five repairs the owner ruled against leave the repair table `[planned; survey: f887_survey]`
+
+**Status: approved by the owner 2026-12-06 ("Approve; list the cases first"); built, full suite 952/952, committed on the owner's yes.** One clause: the table loses grounded_item, to_the_named,
+drop_restatements, deal_then_word and gesture_only. They share no helper that goes with them; no data key belongs to
+any; no golden replays differently (every recorded plan is one step, none an item kind, none a hire target, no nod or
+wave word) `[read: survey]`.
+
+**Where they are.** scenes/listening.py:25-27 (grounded_item order 57, gesture_only 85, to_the_named 145) and
+scenes/plan_repairs.py:133, 137 (drop_restatements 130, deal_then_word 165), all gathered by `plan_repairs.gather`.
+Removing the rows leaves helpers others use (`said`, `GENERIC`, `Listening.GESTURE` for journey_motion, the addressing
+helpers); only the five's own private words go (`ITEM_KINDS`, `is_coin`, `SPEAKING`, `LOOKING`, `RELEASE_WORDS`, `STOP`,
+`words()`, `DEALS`, `GOING`).
+
+**What it costs, which c250 could not see** `[read: survey; mine]`. The five were built for misreadings found in play
+(f395, f417, f667, f333). The interpretation corpus holds about 23 cases where a reader's misreading is put right by one
+of them: a coin line read as a give of the wrong item (grounded_item, 1), a nod read as speech (gesture_only, 1), words
+for a named person aimed at the companion who spoke last (to_the_named, 6), a sale or a taking put before the words
+(deal_then_word, 5), and a step the reader added that repeats another, an attack after a spell that already strikes or
+an ingredient used again beside the craft (drop_restatements, about 9). c248's 216 lines held none of those misreadings,
+so c250 measured the repairs only where they misfired. With them gone, a live misreading of those kinds runs as read:
+a duplicate step acts twice; a word meant for the guard goes to the companion. Your approach review already ruled the
+way such misreads are handled: recorded as corpus cases, never repaired.
+
+**The corpus, as that ruling says.** Each of those cases keeps the outcome you ruled fair; its `plan` becomes the right
+reading (so the engine gets it right without a repair) and its old plan is recorded as the reader's `misread` (f818's
+field), which the live measure counts as the reader's. The six `not_by` entries naming a removed rule (interp_cases.yaml
+966, 981, 986, 1001, 1041, 1076) lose that entry; their readings are already right. I list every changed case for you to
+check before it is written (Q17).
+
+**Tests.** line_patterns_648 (its census counts and the `made_wrong` fixture that rests on grounded_item),
+addressed_talk_650, deal_first_667, left_lying_417, own_words_845, audit_test, unsaid_825, and direct calls in
+ruling_test, addressing_forms_841, observation_reader_c125: each check that pinned a removed rule's rewrite is removed or
+turned to pin its absence; nothing else in them changes. tools/sim/repairs_dropped_887_test.py, written first: each of the
+five no longer rewrites a plan it rewrote (one line per rule away from c250's cases, the c250 lines last: the bandage
+kept, Ken spoken to, the listen at the well kept, a purchase left after the words, "bow" left a noun); the kept rules
+still act (name_the_target, tidy_fields, scrub_markup); the whole corpus offline passes with the changed cases.
+
+**The owner's case rulings (2026-12-06), after the list of 22 changed cases:** the two cases that say the words before
+the deal (Odo's fair price and the sale; the priestess, "the work is done", and the receipt) expect the line's order,
+talk then sell or give ("In order; plan the real fix"): the priestess answers before the receipt reaches her, the play
+fault f667 was built for, until a follow-up lets a talk's reply know the line's later steps. The three contract lines
+said to the clerk read the taking first, then the words ("Take it, then the words"). `misread` is recorded only for the
+10 cases that come from recorded live runs; the 12 written by hand just get the right reading ("Misread only for the
+10 real ones").
+
+**Questions, answered** `[owner, 2026-12-06]`
+- **Q17.** "Approve; list the cases first": 22 cases listed and ruled (above).
+- **Q18.** Dropped as ruled; the misread rate is counted in the live window.
+- **The night's silverleaf.** A replay fixture (data/replay/scenes.yaml grounded_coins) held a real night's misread,
+  "I hand over five silver coins to the merchant." read as giving the silverleaf, which grounded_item put right. The
+  fixture now reads the coins, and the night's misread is kept as one more corpus case with `misread` ("Yes, keep it as
+  a case"). The cost, plainly: that live misread would now give the silverleaf away; the measure counts it.
+
+### Also found: a pack item named by its id is refused `[read: parent session's note of c250 step 2 and c247]`
+
+Reader A named the lamp oil and the buyer right on three reads; the pack lookup refused `lamp_oil` with "You aren't
+carrying that." (engine/inventory.py, about line 234, replaces underscores only in the pack's text). Codex's c247 saw the
+same and cautioned that making ids match alone can turn a misread slot into a wrong sale. It is a fault of fault 7's
+kind (a lookup that refuses what is there), shared with the selling path the Sell-fix session owns. Added to the list
+for you to rank; not planned.
+
+## Fault 4: the exit shortcut takes a line with several acts (f884; pillar 2)
+
+**Status: second draft, approved by the owner 2026-12-06 ("Approve with those": Q13 yes, the late talk intercepts stand
+aside too; Q14 refuse; Q15 move_to_present measured alone by Codex). Ships switched off, behind its own key; the fault
+stays live as shipped until the live measure. Q16's four corpus cases are listed for the owner before they are
+written.**
+
+### What the player sees today `[run: c248 traces; read: survey]`
+
+"Buy a torch and light it, then head down the salt road": the shortcut leaves at once; the purchase and the lighting
+never happen (R01-k016). "Take both things lying there and leave for the southeast": the pick-ups are skipped
+(R01-k064). A plea to go east for help, flag down a wagon and bring its driver back left by the road and dropped the rest
+(R03-k010). Found while planning f881: in Frostholm "take the north rd" leaves north by the Cloud Stair, though the North
+Road leaves south (the shortcut reads "north" because "north rd" is not the road's whole name).
+
+### Why `[read: survey, review]`
+
+The turn runs its intercepts on the whole line before the reader (scenes/world.py:3383, the exit intercept at order
+100). `exit_request` (scenes/exit_actions.py:46-63) leaves when `exits.match` finds a road's whole name or a compass word
+beside a leaving or road word; it reads nothing else of the line. No fact the engine holds tells a line of one act from
+a line of several before it is read (`addressing.clauses` gives one clause for both c248 lines). The owner ruled that a
+line's steps run one at a time, in order (2026-12-01, doc 63); the one reader decision says the engine stops reading the
+words again. Only the reader can tell these lines apart, and with f880 a reading's move to a way out already leaves as
+the shortcut does (forks, landmarks, refusals, shared road).
+
+### f884: behind its own key, the exit shortcut stands aside and the reader reads every leaving line
+
+```text
+data/rules/interpret.yaml:
+    exit_shortcut_aside: false      # (f884) on: the exit intercept takes no line; the reader reads it, f880 leaves
+engine/data_check.py:
+    exit_shortcut_aside on while ways_out_shown is off -> a problem at startup (the reader would not be shown the ways)
+scenes/world.py, the intercept loop (about 3383), where each row is offered the line:
+    skip the "exit" row when cand.I["exit_shortcut_aside"]                    # (f884)
+```
+
+Its own key, so the owner can keep f881 and not f884. The gate sits at the intercept row, not inside `exit_request`, so
+the tests and the pane's `#goroad` that call it directly are untouched.
+
+### What changes with the key on `[read: review]`
+
+- **Kept:** forks, shared road, refusals in settlements with the road list, the delve and fight guards, the place-name
+  guard, every intercept before exit (orders 10 to 85).
+- **Moved to the reader:** f654's trimming of words said to someone, the f709 landmark rule (f880 has it too), the
+  question guard ("tell me about the Red Road" is a question), the gate wording.
+- **Lost unless ruled:** (a) "Thanks Bram, off to the north gate": the late intercepts that take a line said to a hire or
+  to Maren (hire_late, mentor_named_late, orders 107-108) take it as talk and the leaving is lost (Q13). (b) A compass
+  word with no road exactly that way: the shortcut took the only way either side; f880 refuses, as the label spec's
+  direction rule (6.3) says (Q14). (c) `move_to_present` (a plan repair) drops "head north and tell Hollis goodbye"'s
+  move because a talk to someone here follows (Q15).
+- **Cost:** every leaving line takes the reader's call, plus the audit's two quick calls on a plan of several steps,
+  reported in the measure (the owner's card is the measure's card; the 3060 is the floor).
+
+### The measure
+
+Its own run in the f881 window, separate keys so each is judged alone: **off, off again, f881 on, f881 and f884 on**.
+Paired flips by kind beside the off-against-off noise floor; the way-out, multi-act and shortcut cases apart. Kept on
+only if the multi-act and way-out cases gain and no kind falls by more than two cases. (f886, the reader told what a
+forage seeks, is another key and another run in the same window, reported apart.)
+
+### Corpus (data/replay/interp_cases.yaml)
+
+Expectations tied to the key, as the fight's zone key does (f819): with the key off a case expects today's stage; with
+it on, the reader's. The five cases the shortcut takes today (about lines 255, 259, 1263, 1736, 1746) keep their right
+readings; 1736 and 1746 never reach the reader today and 255's `moves` needs the bench's move stub (interp_eval.py:197)
+to record a way out. New cases, the owner to rule: "buy a torch and light it, then head down the salt road" (Parth; buy,
+use, move salt_road in order), "take both things and leave for the southeast" (pick up, pick up, move), Frostholm "take
+the north rd" (move north_road), and one away from the found towns ("sell the pelts to the hunter and head out on the
+river road", Riverhaven).
+
+### Tests, written first: tools/sim/exit_aside_884_test.py
+
+With the key off, nothing changes (roads_test, road_seen_709, way_out_move_880 as they are). With it on: the exit row is
+skipped and `exit_request` called directly still works; a stubbed reading of each multi-act line runs its steps in order
+and leaves last; Frostholm "take the north rd" read as north_road leaves south; data_check refuses the key on with
+ways_out_shown off; `#goroad` unchanged. Riverhaven, Redstone and Frostholm first; Parth and the Greywood last.
+
+### Questions `[open]`
+
+- **Q13.** With the shortcut aside, should the late talk intercepts (a line said to a hire or to Maren) also stand
+  aside under the same key, so the reader reads "Thanks Bram, off to the north gate" as a talk then a move? I recommend
+  yes: the same reason applies to them.
+- **Q14.** A whole compass word with no road exactly that way: refuse with the road list (the label spec's rule, f880
+  today), or take the only way either side as the shortcut did? I recommend refusing.
+- **Q15.** `move_to_present` drops a move when a talk to someone here follows it. It is a plan repair c250 did not see
+  fire. Rule it with fault 3's drops, or leave it for now?
+- **Q16.** The four new corpus cases and their right readings above: rule each.
+
+## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
+
+A Codex tester played the trial branch at b69da3c with the live model, before any fix here. Four faults are the
+engine's, not the reader's (the reader's misreadings in that log belong to the reading work):
+
+| Fault | What the player saw | Of what kind | Where it fits |
+|---|---|---|---|
+| A lit torch gives no light | "light my torch and enter floor one of the Deep Lair": the narration has the torch flare; six floors then say "pitch black ... you carry no light (-20)" | the use handler applies no effect (as c248 R01-k016) | fault 6 (narrator facts from what changed) and the use handler |
+| The audit's merge dropped a requested step | the same line: the delve was dropped by `audit_fix` | the audit merge, which fault 3 kept "for now" | new evidence against the audit merge; Codex can measure it alone with narrated_talk and move_to_present |
+| A coin that never moves | "I give the laborer five silver to pay a wheelwright": read as talk and other; the page says she accepts the five silver; the purse is the same before and after | an act's ruling names coin in hand with no purse move (pillar 1: prose and state disagree) | new, of fault 6's kind (facts the state does not back) |
+| A refused act becomes an attack | in a fight, "try to tame the saber-toothed tiger": "You have no gift for binding wild creatures. You attack instead." | a refusal substitutes another act | new, of fault 2's kind (a swap for what the player tried) |
+
+One more, not the engine's alone: an unrelated next line ("go to the guild house") was joined to a pending refused
+purchase and ran it (51 copper paid for rations the player did not want, the narration saying loaves for thirty). That
+touches the question rule (f833's let-go) and the Sell-fix session's deal card: put to the owner, not built here.
+
+`narrated_talk` helped once in this log (it removed a talk to a companion the reader invented on "I use Pathfinder's
+Sight to find a way round the salt slump"). f887 does not remove it: the owner kept it for its own measure.
