@@ -43,6 +43,14 @@ class SaleTerms(NamedTuple):                # (f873) what a seller agreed to: a 
     total: int
 
 
+class Bound(NamedTuple):                    # (f876) what a sale's checks found, so a deal can be shown before anything moves
+    item: object
+    count: int
+    buyer: object
+    lot: list | None                        # f822's lot of alike gear pieces, the item first; None for a stack or a row's own lot
+    buyer_certain: bool                     # named, or the one choice there was
+
+
 class ShopActions:
 
     SHOP_VIEWS = ("shop", "store", "wares", "buy")
@@ -448,15 +456,12 @@ class ShopActions:
         self.refuse_for(actor_id, self.STALE_OFFER, needed_by_rest=False, shown=False, private=True)
         console.action_result(self.STALE_OFFER)
 
-    def settle_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", quiet: bool = False, *,
-                    exact: bool = False, terms: SaleTerms | None = None) -> bool:
-        """(f822) The one place a sale settles. Checked in this order, with nothing taken until every check has passed: who buys (the person
-        named is the buyer, here, and trades in that kind, or the sale is refused and says who does; with no one named, the one buyer here,
-        or a question when there are several), then that the pack holds the whole count. Then the goods and the coin, in finish_sale.
-        `what` is an item's uid or its name; `buyer_id` is a person's id or ''. (f872) `exact`: a shop row's sale, of the one lot whose
-        uid is `what` and of nothing else. (f873) `terms`: the count and price the row showed; the sale goes ahead on them or not at
-        all. True when it settled."""
-        exact = exact or terms is not None                             # (f873) a sale on a row's terms is that row's lot
+    def bind_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", *, exact: bool = False) -> Bound | None:
+        """(f876) A sale's checks, with nothing taken (f822's, in its order): who buys (the person named is the buyer, here, and trades in
+        that kind, or the sale is refused and says who does; with no one named, the one buyer here, or a question when there are several),
+        then that the pack holds the whole count. `what` is an item's uid or its name; `buyer_id` is a person's id or ''. (f872) `exact`:
+        a shop row's sale, of the one lot whose uid is `what` and of nothing else. The Bound a sale settles on, or None when it refused or
+        asked (it has said why)."""
         if exact and seller_id != self.acting:                         # (f872) doc 45 rule 2: refused before player_of is asked
             raise ValueError("an exact sale is the acting character's: finish_sale and sell_rate pay and price that one")
         from engine import told
@@ -466,8 +471,8 @@ class ShopActions:
         if item is None and not exact:                                 # (f872) a row names its lot by uid; a name is a typed sale's
             item = inv.find(pack, what)
         if item is None:
-            self.refuse("You aren't carrying that.")
-            return False
+            self.refuse_for(seller_id, "You aren't carrying that.")    # (f876) doc 45 rule 2: a refusal is the seller's, by id
+            return None
         count, cat, turn = max(1, int(count or 1)), inv.category(item), self.store.meta.turn
         if buyer_id == seller_id:
             buyer_id = ""                                              # (f822) the reader filling in the speaker: no one is named
@@ -489,22 +494,22 @@ class ShopActions:
                 buyer = here
             elif here is not None or near is not None:
                 name = here.label(seller_id) if here is not None else near.label
-                self.refuse(told.say("sale_not_buyer", turn, name=name, wares=inv.category_word(cat), who=who_here, Who=cap_first(who_here)) if buyers
-                            else f"No one here buys {inv.category_word(cat)}.")
-                return False
+                self.refuse_for(seller_id, told.say("sale_not_buyer", turn, name=name, wares=inv.category_word(cat), who=who_here, Who=cap_first(who_here)) if buyers
+                                           else f"No one here buys {inv.category_word(cat)}.")
+                return None
             else:
                 try:
                     npc = self.store.load_npc(t)                              # a person of the world, somewhere else
                 except FileNotFoundError:
                     npc = None
                 if npc is None or npc.gone:                                   # (f835) words matching no one, or one gone from the story: no one to find
-                    self.refuse(told.say("sale_no_such", turn))
-                    return False
-                self.refuse(told.say("sale_not_here", turn, name=npc.label(seller_id)))
-                return False
+                    self.refuse_for(seller_id, told.say("sale_no_such", turn))
+                    return None
+                self.refuse_for(seller_id, told.say("sale_not_here", turn, name=npc.label(seller_id)))
+                return None
         elif not buyers:
-            self.refuse(f"No one here buys {inv.category_word(cat)}.")
-            return False
+            self.refuse_for(seller_id, f"No one here buys {inv.category_word(cat)}.")
+            return None
         elif len(choices) == 1:
             buyer = choices[0]
         else:
@@ -516,14 +521,27 @@ class ShopActions:
         held = len(lot) if lot is not None else (item.quantity if exact else inv.stacked_count(pack, item))
         if held < count:
             apart = lot is not None and sum(1 for b in pack if b.base == item.base and inv.stack_size(b) == 1) >= count     # (f822) the same make, not the same piece
-            self.refuse(told.say("sale_unlike", turn) if apart else told.say("sale_short", turn, held=held, count=count))
-            return False
+            self.refuse_for(seller_id, told.say("sale_unlike", turn) if apart else told.say("sale_short", turn, held=held, count=count))
+            return None
         if ask:
             from engine import ruling
             goods = ruling.the_name(re.sub(r"^some\s+", "", self.counted(item, count)))        # "the iron chain shirt", "the two iron chain shirts", "the salt"
             self.ask_next("sale_buyer", told.say("sale_who", turn, names=who_here, goods=goods),
                           actor=seller_id, uid=item.uid, count=count, buyers=[n.id for n in choices], text=text)
+            return None
+        return Bound(item, count, buyer, lot, buyer_certain=bool(buyer_id) or len(choices) == 1)
+
+    def settle_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", quiet: bool = False, *,
+                    exact: bool = False, terms: SaleTerms | None = None) -> bool:
+        """(f822) The one place a sale settles: bind_sale's checks first (f876), with nothing taken until every one has passed, then the
+        goods and the coin, in finish_sale. `what`, `buyer_id` and `exact` as bind_sale reads them. (f873) `terms`: the count and price
+        the row showed; the sale goes ahead on them or not at all. True when it settled."""
+        exact = exact or terms is not None                             # (f873) a sale on a row's terms is that row's lot
+        bound = self.bind_sale(seller_id, what, count, buyer_id, text, exact=exact)
+        if bound is None:
             return False
+        item, count, buyer, lot = bound.item, bound.count, bound.buyer, bound.lot
+        pack = self.player_of(seller_id).character.inventory
         if terms is not None and (item.quantity != terms.qty or count != terms.qty or self.sell_total(item, buyer) != terms.total):
             self.stale_offer(seller_id)                                # (f873) the row no longer matches the pack or the price: nothing moves
             return False
