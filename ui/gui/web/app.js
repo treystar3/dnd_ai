@@ -210,8 +210,13 @@ function renderShop(d) {
   for (const c of d.deal || []) {                       // (f878) a deal card waiting: what would be sold, to whom, for how much
     side.appendChild(el("div", "h2", c.title));
     for (const r of c.rows) {
-      const row = el("div", "shoprow");
-      row.append(el("div", "info", r.name), el("div", "pr", r.total_short));
+      const row = el("div", "shoprow"), box = el("div", "act"), mine = r.lots || [];
+      // (f901) a row is a group of lots: [-] lowers its last lot, [+] raises its first with room, one at a time
+      const less = [...mine].reverse().find((l) => l.qty > 0), more = mine.find((l) => l.qty < l.most);
+      box.append(el("div", "pr", r.total_short),
+        shopButton("-", less ? `#deal change ${c.id} ${less.uid} ${less.qty - 1}` : "", !!less),
+        shopButton("+", more ? `#deal change ${c.id} ${more.uid} ${more.qty + 1}` : "", !!more));
+      row.append(el("div", "info", r.name), box);
       side.appendChild(row);
     }
     side.appendChild(el("div", "dt", c.text));

@@ -755,10 +755,12 @@ class ShopActions:
 
     def deal_sheet(self, seller_id: str, lots, buyer) -> dict:
         """(f878) What a card shows of these lots, kept on the deal so that a view never prices: price_lots' groups as its rows, named as
-        the receipt names them, so the rows add up to the total; and whether a lot is legendary (Settle then asks twice)."""
+        the receipt names them, so the rows add up to the total; and whether a lot is legendary (Settle then asks twice). (f901) Each row
+        keeps the uids of its group, so the card's [-] and [+] can name a lot without the view pricing anything."""
         groups = self.price_lots(seller_id, lots, buyer)
         rare = {i.uid for i in self.player_of(seller_id).character.inventory if i.rarity == "legendary"}
-        return {"lots": [{"uid": uid, "qty": n} for uid, n in lots], "rows": [{"name": self.group_words(g), "total": t} for g, t in groups],
+        return {"lots": [{"uid": uid, "qty": n} for uid, n in lots],
+                "rows": [{"name": self.group_words(g), "total": t, "uids": [i.uid for i, _ in g]} for g, t in groups],
                 "total": sum(t for _, t in groups), "sure": any(uid in rare for uid, _ in lots)}
 
     def set_deal(self, seller_id: str, deal, lots, buyer) -> None:
@@ -810,7 +812,7 @@ class ShopActions:
     @staticmethod
     def line_claims(deals, but=None) -> dict:
         """(f878) What a line's deals hold ({uid: count}), whatever their buyer, the deal `but` set aside: by the owner's ruling (5) of
-        2026-12-07 no piece goes on two cards of one line."""
+        2026-12-07 no piece goes on two cards of one line. (f901) Also what a character's other standing cards hold (deal_room)."""
         claimed: dict = {}
         for e in deals:
             if but is None or e.ref != but.ref:
@@ -1016,23 +1018,38 @@ class ShopActions:
         return [e for e in obligations.open_ones(self.store, "deal", who=who) if self.deal_stands(e, who)]
 
     def deal_cards(self, viewer_id: str) -> list[dict]:
-        """(f878) The deal cards of the viewer's that stand, for the pane: {id, title, rows [{name, total, total_short}], lots [{uid, qty}],
-        total, text, note, sure}, read from what each deal keeps (deal_sheet), never priced here and changing nothing."""
+        """(f878) The deal cards of the viewer's that stand, for the pane: {id, title, rows [{name, total, total_short, lots}], lots
+        [{uid, qty}], total, text, note, sure}, read from what each deal keeps (deal_sheet), never priced here and changing nothing. (f901)
+        A row's lots are its group's, each {uid, qty, most}, `most` how far a raise may take that lot now (deal_room): the page's [-] and
+        [+]."""
         out = []
-        for e in self.standing_deals(viewer_id):
+        standing = self.standing_deals(viewer_id)
+        for e in standing:
             t = e.data["terms"]
             buyer = next(n for n in self.present if n.id == e.links.get("npc"))
             title, text, note = self.deal_words(e, buyer.label(viewer_id))
+            qty, room = {x["uid"]: x["qty"] for x in t["lots"]}, self.deal_room(viewer_id, e, standing)
             out.append({"id": e.ref, "title": title, "text": text, "note": note, "total": t["total"], "sure": bool(t.get("sure")),
-                        "rows": [{"name": r["name"], "total": r["total"], "total_short": money.short(r["total"])} for r in t["rows"]],
+                        "rows": [{"name": r["name"], "total": r["total"], "total_short": money.short(r["total"]),
+                                  "lots": [{"uid": u, "qty": qty.get(u, 0), "most": room.get(u, 0)} for u in r.get("uids") or ()]}
+                                 for r in t["rows"]],
                         "lots": [{"uid": x["uid"], "qty": x["qty"]} for x in t["lots"]]})
         return out
 
+    def deal_room(self, who: str, deal, standing=None) -> dict:
+        """(f901) How far a raise may take each lot of a deal of the character `who` ({uid: count}): what their pack holds of it, less what
+        their other cards that stand hold of it (`standing`, read when None; line_claims), never below 0. So, by the owner's ruling (5),
+        a raise never puts a piece on two cards, whichever lines made them. Reads only (doc 45 rule 6)."""
+        others = self.line_claims(self.standing_deals(who) if standing is None else standing, but=deal)
+        held = {i.uid: i.quantity for i in self.player_of(who).character.inventory}
+        return {x["uid"]: max(0, held.get(x["uid"], 0) - others.get(x["uid"], 0)) for x in deal.data["terms"]["lots"]}
+
     def deal_click(self, who: str, parts: list[str]) -> bool:
         """(f878) A card's buttons, for the character `who`: #deal settle <id> <uid>:<qty> ... <total> sells exactly the deal's lots as one
-        sale (settle_sale's lots, f877) and closes it, or refreshes it when a lot or the price moved; #deal no <id> closes it at no cost.
-        The deal must be theirs and open; one that no longer stands is closed here, in this operation. True when it was answered and
-        said so; False when it is no longer on offer (the caller says the stale line)."""
+        sale (settle_sale's lots, f877) and closes it, or refreshes it when a lot or the price moved; #deal no <id> closes it at no cost;
+        (f901) #deal change <id> <uid> <qty> sets one lot's count (change_deal). The deal must be theirs and open; one that no longer
+        stands is closed here, in this operation. True when it was answered and said so; False when it is no longer on offer (the caller
+        says the stale line)."""
         from engine import obligations, told
         deal = self.store.load_entity(parts[2]) if len(parts) >= 3 else None
         if (deal is None or deal.kind != "offer" or deal.state != "offered" or deal.data.get("family") != "deal"
@@ -1042,6 +1059,8 @@ class ShopActions:
             obligations.close(self.store, deal, "released", "no_deal", self.minutes, remember=False)
             console.action_result(told.say("sale_declined", self.store.meta.turn))
             return True
+        if parts[1] == "change":
+            return self.change_deal(who, deal, parts)
         shown = [tuple(p.rpartition(":")[::2]) for p in parts[3:-1]]
         if (parts[1] != "settle" or not shown or not (parts[-1].isascii() and parts[-1].isdigit())
                 or not all(uid and n.isascii() and n.isdigit() for uid, n in shown)):
@@ -1053,6 +1072,40 @@ class ShopActions:
         if lots != [(x["uid"], x["qty"]) for x in deal.data["terms"]["lots"]]:
             return False
         self.settle_deal(who, deal, quiet=True, total=int(parts[-1]))   # (f879) one settling for the button and the typed words
+        return True
+
+    def change_deal(self, who: str, deal, parts: list[str]) -> bool:
+        """(f901) A card's [-] or [+] (docs/design/76a section 7): #deal change <id> <uid> <qty>, for an open deal of the character `who`
+        (deal_click's guards), sets that lot's count to qty, a whole number from 0 up. A deal that no longer stands lapses here (f900); a
+        uid not among its lots, a lot that moved under the card (then made true again, as Settle does), or a raise past what the pack
+        holds beside the character's other cards that stand (deal_room) is refused; that cap never refuses a lowering. A lot at 0 is
+        dropped, the rest kept in their order; with none left the deal closes at no cost, as No deal closes it; else it is priced again
+        by price_lots and saved (set_deal), its words kept. A qty equal to the count changes nothing. True when it was answered; False
+        when it is no longer on offer (the caller says the stale line)."""
+        self.deal_seller(who)                                           # (f901) set_deal prices with the acting character's rate
+        if len(parts) != 5 or not (parts[4].isascii() and parts[4].isdigit()):
+            return False
+        if why := self.deal_lapsed(deal, who):
+            self.lapse_deal(who, deal, why)                             # (f900) the narrator told
+            return False
+        lots = [(x["uid"], int(x["qty"])) for x in deal.data["terms"]["lots"]]
+        uid, qty = parts[3], int(parts[4])
+        if uid not in dict(lots):
+            return False
+        if self.held_lots(who, lots) != lots:
+            self.refresh_deal(who, deal)                                # (f901) a lot moved under the card: made true, as Settle does
+            return False
+        if qty > dict(lots)[uid] and qty > self.deal_room(who, deal)[uid]:
+            return False                                                # (f901) ruling (5): a raise never puts a piece on two cards
+        if qty == dict(lots)[uid]:
+            return True
+        changed = [(u, n) for u, n in ((u, qty if u == uid else n) for u, n in lots) if n > 0]
+        if not changed:
+            from engine import obligations, told
+            obligations.close(self.store, deal, "released", "no_deal", self.minutes, remember=False)   # (f901) as No deal closes it
+            console.action_result(told.say("sale_declined", self.store.meta.turn))
+            return True
+        self.set_deal(who, deal, changed, self.deal_buyer(deal))
         return True
 
     def settle_deal(self, who: str, deal, text: str = "", quiet: bool = False, total: int | None = None) -> bool:
@@ -1347,8 +1400,8 @@ class ShopActions:
     def shop_click(self, text: str) -> list | None:
         """The pane's hidden commands:  #shopbuy ware|stock <seller id> <key> <price>, the Buy row's own price as a whole number (f874)
         #shopsell <buyer id> <item uid> <qty> <total>, the Sell row's own count and price as whole numbers (f873); (f878) a deal card's
-        #deal settle <id> <uid>:<qty> ... <total> and #deal no <id> (deal_click); any other form is no longer on offer. With c131's
-        switches on, #shopbuy offer <reference> instead (bind_shop_offers)."""
+        #deal settle <id> <uid>:<qty> ... <total> and #deal no <id>, (f901) #deal change <id> <uid> <qty> (deal_click); any other form is
+        no longer on offer. With c131's switches on, #shopbuy offer <reference> instead (bind_shop_offers)."""
         parts = text.split()
         present = {n.id: n for n in self.present}
         done = False
