@@ -14,6 +14,11 @@ from ui import console
 from ui.gui.handoff import AcceptedInput
 
 
+def own(outcome):
+    """The input's own last operation: (f875) a world operation, the carry of its coin, may follow it."""
+    return [op for op in outcome["operations"] if not op["world"]][-1]
+
+
 def prepare(slot):
     game = simlib.campaign(slot, seed=8, minutes=600, location="tilted_plough")
     scene = game.scene
@@ -62,7 +67,7 @@ def test_pane():
         assert receipts.reserve(scene.acting, "stale-shelf", command) == "accepted"
         scene.play(AcceptedInput(command, "stale-shelf", command))
         assert game.store.load_player(scene.acting).character.coins == 550, "a stale shelf button charged the new price"
-        refused = receipts.get(scene.acting, "stale-shelf")["operations"][-1]
+        refused = own(receipts.get(scene.acting, "stale-shelf"))
         assert not refused["stood"] and refused["result"] == scene.STALE_OFFER, refused
         assert refused["purchase_authority"]["selection"]["price"] == first["price"]
         assert shelf()["price"] == 2 * row.unit_price
@@ -95,11 +100,11 @@ def test_pane():
         assert receipts.reserve(scene.acting, request, selected) == "accepted"
         scene.play(AcceptedInput(selected, request, selected))
         paid = receipts.get(scene.acting, request)
-        assert paid["state"] == "complete" and paid["operations"][-1]["stood"], paid
-        assert paid["operations"][-1]["purchase"], "the buyer's receipt lost the verified changes"
-        authority = paid["operations"][-1]["purchase_authority"]
+        assert paid["state"] == "complete" and own(paid)["stood"], paid
+        assert own(paid)["purchase"], "the buyer's receipt lost the verified changes"
+        authority = own(paid)["purchase_authority"]
         assert authority["selection"]["quote_ref"] == renewed.ref and authority["selection"]["price"] == terms.total
-        assert game.store.find_operation(paid["operations"][-1]["id"])["purchase_authority"] == authority
+        assert game.store.find_operation(own(paid)["id"])["purchase_authority"] == authority
         saved_page = game.store.load_story()[1]
         assert saved_page["type"] == "ledger" and money.fmt(terms.total) in saved_page["text"], saved_page
         shown = simlib.quiet_console()
@@ -209,7 +214,7 @@ def test_renamed_buyer():
                 assert store.input_outcomes.reserve(who, request, cmd) == "accepted"
                 scene.play(AcceptedInput(cmd, request, cmd))
                 result = store.input_outcomes.get(who, request)
-                assert result["state"] == "complete" and result["operations"][-1]["purchase"]["terms"]["buyer"] == who, result
+                assert result["state"] == "complete" and own(result)["purchase"]["terms"]["buyer"] == who, result
                 assert store.load_player().character.coins == 550 - row["price"]
             if who == "ada":
                 assert store.load_player("ben").character.coins == 550 and store.player_text("ada") is None

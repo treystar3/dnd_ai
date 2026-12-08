@@ -135,7 +135,7 @@ def typed(name, build, what, count, words):
         w.notice = witness
         before = snapshot(w)
         shown.clear()
-        w.on_sell(A(kind="sell", item=what, count=count, target=buyer.id), words)
+        w.on_sell(simlib.plain_reading(w, A(kind="sell", item=what, count=count, target=buyer.id)), words)     # (f878) a plain reading
         after = snapshot(w)
         said = " ".join(t for _, t in shown)
         reopened = snapshot(g.reopen(opening=False))

@@ -121,10 +121,18 @@ def close(store, e, to: str, cause: str, minute: int, npc=None, day: int = -1, t
     return e
 
 
+def off_work(world, npc, minute: int, since: int) -> bool:
+    """(f878) The in-hours test of a work offer, shared with a deal (scenes/shop_actions.py deal_lapsed): the holder's trade keeps
+    hours, the minute is outside them, and an hour has passed since it was opened."""
+    from engine import clock
+    return npc.role in world.roles and not clock.in_hours(minute, world.roles[npc.role].hours) and minute - since >= 60
+
+
 def lapse(ws) -> list:
     """(the world's own operation, each line) Work offers that no longer stand are withdrawn, for a reason: the one who offered it is off
-    work for the day, or the character has left their town. Returns what was withdrawn."""
-    from engine import clock, pulse
+    work for the day, or the character has left their town. (f900) So is a deal card of the acting character's that no longer stands
+    (scenes/shop_actions.py deal_lapsed), and the narrator is told (lapse_deal). Returns what was withdrawn."""
+    from engine import pulse
     out = []
     for e in open_ones(ws.store, "bribe", who=ws.acting):        # (part 2) paid to look away: kept once the time bought has passed
         if ws.minutes >= int((e.data.get("terms") or {}).get("until", 0)):
@@ -143,11 +151,15 @@ def lapse(ws) -> list:
             close(ws.store, e, "withdrawn", "gone", ws.minutes)
         elif n.location in ws.world.places and pulse.town_of(ws.world, n.location) != here:
             close(ws.store, e, "withdrawn", "left_town", ws.minutes)
-        elif n.role in ws.world.roles and not clock.in_hours(ws.minutes, ws.world.roles[n.role].hours) and ws.minutes - e.since >= 60:
+        elif off_work(ws.world, n, ws.minutes, e.since):
             close(ws.store, e, "withdrawn", "day_over", ws.minutes)
         else:
             continue
         out.append(e)
+    for e in open_ones(ws.store, "deal", who=ws.acting):
+        if why := ws.deal_lapsed(e, ws.acting):
+            ws.lapse_deal(ws.acting, e, why)                     # (f900) its buyer, their shift or the character gone: closed, and told
+            out.append(e)
     trim(ws.store, ws.minutes)
     import config
     if config.LODGING_AGREEMENTS:

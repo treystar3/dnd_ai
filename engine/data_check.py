@@ -200,6 +200,42 @@ def task_literals(dirs: tuple = GAME_DIRS, tools: bool = True) -> dict[str, list
     return _scanned(("task_literals", tuple(dirs), tools), scan)
 
 
+def deal_problems(D: dict | None = None, T: dict | None = None, F: dict | None = None) -> list[str]:
+    """(f878) The deal card's words: the narrator's and the buyer's in deal.yaml, filled from {Buyer}, {buyer}, {goods} and {amount}
+    alone, with no semicolon or dash; the card's three lines in told.yaml; the family `deal` an offer in obligations.yaml. (f879) The
+    declining event, which names the goods and the buyer and no amount; the which question's lines, each filled from {names} (the
+    buyers joined by or) or {all} (joined by and) alone. (f900) The lapse fact, as the declining event."""
+    import string
+    D = _load("data/rules/deal.yaml") if D is None else D
+    T = _load("data/rules/told.yaml") if T is None else T
+    F = _load("data/rules/obligations.yaml") if F is None else F
+    bad = []
+    named = lambda line: {f for _, f, _, _ in string.Formatter().parse(line) if f is not None}
+    for key, need, may, whom in (("proposal_fact", {"goods", "amount"}, {"Buyer", "buyer", "goods", "amount"}, False),
+                                 ("proposal_event", {"goods", "amount"}, {"Buyer", "buyer", "goods", "amount"}, False),
+                                 ("declining_event", {"goods"}, {"Buyer", "buyer", "goods"}, True),
+                                 ("lapse_fact", {"goods"}, {"Buyer", "buyer", "goods"}, True)):
+        line = (D or {}).get(key)
+        if not isinstance(line, str) or not line.strip():
+            bad.append(f"deal.yaml {key}: needs a line")
+            continue
+        fields = named(line)
+        if not fields <= may or not need <= fields or (whom and not fields & {"Buyer", "buyer"}):
+            bad.append(f"deal.yaml {key}: names {', '.join(sorted(need))}{' and the buyer' if whom else ''}, "
+                       f"and only {', '.join('{' + f + '}' for f in sorted(may))}")
+        if ";" in line or chr(0x2014) in line or chr(0x2013) in line or " - " in line:
+            bad.append(f"deal.yaml {key}: no semicolon or dash")
+    for kind in ("deal_title", "deal_gets", "deal_hint", "deal_which"):
+        if not isinstance((T or {}).get(kind), list) or not T[kind]:
+            bad.append(f"told.yaml {kind}: the deal card needs its lines")
+    if isinstance((T or {}).get("deal_which"), list) and not all(isinstance(x, str) and named(x) in ({"names"}, {"all"})
+                                                                 for x in T["deal_which"]):
+        bad.append("told.yaml deal_which: each line names the buyers, joined by or ({names}) or by and ({all}), and nothing else")
+    if ((F or {}).get("families") or {}).get("deal", {}).get("kind") != "offer":
+        bad.append("obligations.yaml deal: the deal family is an offer")
+    return bad
+
+
 def phone_problems(data=None) -> list[str]:
     data = _load("data/runtime/phone.yaml") if data is None else data
     keys = {"view": "replay_events story_groups fight_hits",
@@ -1197,6 +1233,10 @@ def check() -> list[str]:
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
     from engine import purse as _purse
     bad += _purse.problems()                                           # (f797) the coin the prose may claim
+    ck = _purse.P.get("carried_kept")                                  # (f875) the facts a character carries to the next passage
+    need(isinstance(ck, int) and not isinstance(ck, bool) and ck > 0, "purse.yaml carried_kept: needs a whole number above 0")
+    need(all(isinstance(_purse.P.get(k), str) and _purse.P[k].strip() for k in ("earlier_header", "earlier_heard")),
+         "purse.yaml earlier_header, earlier_heard: the headers for facts told earlier, to the narrator and to a person answering")
     bad += ground_word_problems()                                      # (f571) what the narrator is told of each zone's ground
     bad += ground_label_problems()                                     # (f815) what the fight pane's Ground says of it
     from engine import ground_words
@@ -1224,6 +1264,7 @@ def check() -> list[str]:
     bad += endings_problems()                                          # (f598) how a matter's ending is told and paid
     from engine import told
     bad += told.problems()                                             # (f661) what the engine decided, told to the player
+    bad += deal_problems()                                             # (f878) the deal card's words
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
     from storage import statehash

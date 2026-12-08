@@ -288,6 +288,62 @@ def is_open(kind: str) -> bool:
     return kind in (Q.get("open_questions") or ())
 
 
+CARD = ("settle", "close")                      # (f879) the kinds of deal card word (questions.yaml deal)
+
+
+def unquoted(text: str) -> str:
+    """(f879) The line as the card words read it: lowered, its punctuation and every apostrophe aside ("its a deal" is "it's a deal")."""
+    return _norm((text or "").replace(chr(0x2019), "'")).replace("'", "")
+
+
+def card_words(text: str, d: dict | None = None) -> tuple[str, str, str]:
+    """(f879) A line that is a deal card's word, whole (questions.yaml deal): ("settle" or "close", what follows the word once the
+    courtesy words of sale_tail are set aside from the end, the word), or ("", "", "") for any other line. Punctuation and apostrophes
+    are ignored (unquoted); what follows may only be a standing deal's buyer named, which the scene reads (scenes/shop_actions.py
+    deal_intercept). The longest word wins; the word is given as data writes it, for deal.yields."""
+    d = Q if d is None else d
+    t = unquoted(text)
+    best, kind, said = "", "", ""
+    for k in CARD:
+        for w in (d.get("deal") or {}).get(k) or []:
+            flat = unquoted(str(w))
+            if _opens_with(t, flat) and len(flat) > len(best):
+                best, kind, said = flat, k, str(w)
+    if not kind:
+        return "", "", ""
+    return kind, re.sub(rf"(?:^|\s)(?:{_alt(d.get('sale_tail'))})$", "", t[len(best):].strip()).strip(), said
+
+
+def card_yields(word: str, d: dict | None = None) -> bool:
+    """(f879) The owner's ruling (7): a close word of questions.yaml deal.yields closes a card only when it names the card's buyer, or
+    when nobody but a card's buyer spoke to the player last."""
+    return word in ((Q if d is None else d).get("deal") or {}).get("yields", [])
+
+
+def card_problems(d: dict) -> list[str]:
+    """(f879) For the startup check: questions.yaml deal holds settle and close words, each a list, none both ways (apostrophes aside),
+    none a bare yes or no (one word of the yes or no lists); yields, close words only, not all of them (one always closes); and lead,
+    the words that may open the answer to "which deal?"."""
+    deal = d.get("deal")
+    if not isinstance(deal, dict):
+        return ["questions.yaml deal: needs settle, close, yields and lead, the words typed to settle or close a deal card"]
+    bad = []
+    for key in (*CARD, "yields", "lead"):
+        ws_ = deal.get(key)
+        if not isinstance(ws_, list) or not ws_ or not all(isinstance(w, str) and unquoted(w) for w in ws_):
+            bad.append(f"questions.yaml deal.{key}: needs a list of words")
+    words = {k: {unquoted(str(w)) for w in deal.get(k) or [] if isinstance(w, str)} for k in CARD}
+    if words["settle"] & words["close"]:
+        bad.append(f"questions.yaml deal: {sorted(words['settle'] & words['close'])} both settle and close a deal")
+    bare = {unquoted(str(w)) for w in [*(d.get("yes") or []), *(d.get("no") or [])] if len(unquoted(str(w)).split()) == 1}
+    if (words["settle"] | words["close"]) & bare:
+        bad.append(f"questions.yaml deal: {sorted((words['settle'] | words['close']) & bare)} is a bare yes or no, never a card word")
+    ys = set(deal.get("yields") or [])
+    if not ys <= set(deal.get("close") or []) or ys >= set(deal.get("close") or []):
+        bad.append("questions.yaml deal.yields: some of the close words, never all (one close word always closes)")
+    return bad
+
+
 def open_problems(d: dict) -> list[str]:
     """(f845) For the startup check: open_questions is a list of the question kinds deed rows name, each once."""
     kinds, rows = d.get("open_questions"), d.get("deed") or {}
@@ -447,6 +503,7 @@ def problems(data: dict | None = None, scene=None) -> list[str]:
         return ["questions.yaml: needs a mapping"]
     bad += deed_problems(d, scene)
     bad += open_problems(d)                                            # (f845)
+    bad += card_problems(d)                                            # (f879)
     t = d.get("tries")
     if not isinstance(t, int) or isinstance(t, bool) or t < 1:
         bad.append("questions.yaml tries: needs a whole number of 1 or more")

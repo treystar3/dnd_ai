@@ -1,6 +1,6 @@
 # 76a. The deal card, step 1: f875 to f879, f900 and f901
 
-**Status: approved by the owner on 2026-12-06 ("Approve, build in order"); nothing built yet.** Written 2026-12-06 on branch
+**Status: approved by the owner on 2026-12-06 ("Approve, build in order"), amended by A1 on 2026-12-07 (section 12); built: f875 to f879, f900 and f901.** Written 2026-12-06 on branch
 `claude/sale-fixes` (the trial branch b69da3c plus f872 to f874, at 859fee7), worktree
 `C:/Users/tstil/Projects/dnd_ai-sale-fixes`. It plans step 1 of the deal card (doc 76, untracked at
 `C:/Users/tstil/Projects/dnd_ai-trial-62/docs/design/76_deal_card.md`).
@@ -634,3 +634,80 @@ passage is shown, never in a request builder or when a stand-in is shown; carrie
 carry operation commits; and setting aside a buyer's name after a settle word is new code this feature writes, the sale
 answer's matcher does not do it. Also: top_of is in engine/mapview.py; deal_which gets claims_deal_which. The proposal's
 not_done row still shows in the next reader's outcomes, as the true fact it is (a sale offered, not agreed).
+
+## 12. Amendments after approval
+
+### A1 (2026-12-07): a line's sales to one buyer are one deal, written once, at its first sale step
+
+**Approved by the owner on 2026-12-07 ("Approve A1").**
+
+**Why `[measured; read]`.** f878 as built extended a deal step by step. Its review found the player saw one growing card
+per step; the correction deferred the card to the line's flush and rewrote rows in place. Its re-check found the saved
+record and the next reader kept the first step's partial offer, because a row was changed after its operation committed.
+The third correction (a fresh builder) stopped before building: a row written at flush is not read by the next reader
+(engine/interpreter_context.py accumulate reads only "line" and "action:*" operations, ~122), a buyer spoken to later in
+the same line has her request built before the flush (world.py ~5866 and ~6041 against ~5956, and repair f417
+deal_then_word, plan_repairs.py:228, moves a talk to a person after the sales aimed at that person, up to a journey), and
+a world operation's result never reaches the receipt (storage/input_outcomes.py:117). By the owner's rule (re-plan after
+round three), the deferral is dropped.
+
+**The change, replacing 4.2's "Several sale steps in one line add their lots to that buyer's deal":**
+
+```text
+bind_sale(..., silent=False):           # (A1) silent: the same checks, saying nothing and writing nothing
+    every refusal and the "who buys?" question are skipped when silent: it returns None where it would have refused or
+    asked, and the same Bound where it would have bound. So a silent bind accepts exactly what a loud one accepts
+
+propose_sale(seller_id, intent, bound, text), at a sale step that is not simple:
+    place = the index i in plan_now with plan_now[i] is intent       # by identity: ActionIntent compares by value
+            (none, as in the "who buys?" answer, whose step is built outside run_step and whose plan_now is stale:
+             no look-ahead and no covered steps, the deal is this step's alone)
+    if this input's open deal with this buyer (read from the store, so a step that rolled back left none) lists this
+       step among those it was written for (deal.terms.steps: (input_count, place) pairs): return at once, with no row,
+       no line and no event, operation.not_done and deed_effect "clarification"   # a later step of a deal already written
+    lots = this step's exact lots (as 4.2), plus, LOOKING AHEAD over plan_now after place, every sale step that
+           bind_sale(silent=True) binds to THIS buyer (named so, or the one buyer there is): its exact lots, merged by
+           uid with what is already taken, each count capped at what the pack holds (the card shows what would truly be
+           sold). A later step bind_sale would refuse or ask about binds to nothing silently: it is left out and runs
+           itself when its turn comes, with its own refusal line or question, or its own deal with another buyer. So a
+           left-out step never reaches propose_sale for this buyer, and no second deal with this buyer opens in the input
+    the deal is written once, in final form, in THIS step's operation: the store (terms.steps listing this step and
+       every step taken in), the per-lot failed(..., proposed=True) rows, the one proposal row (of, visible_to
+       [character, npc:buyer]), the engine's card line (console.action_result), the one narrate event, deed_effect
+       "clarification"
+```
+
+- One card per buyer per line, stated once, in its final form, by the first sale step to that buyer: before the passage
+  (it is that step's own result), in an `action:sell` operation the next reader reads, and with the row in the ledger
+  before any later talk to the buyer builds her request.
+- Every committed record says what stood at its commit: no row is changed after it.
+- A later input proposing to the same buyer replaces the deal, as 4.2 says.
+- Removed from f878 as built: the Offer event, offers_told, the flush hook, the in-place rewrites of the row and the
+  event, and the touch to turn()'s failed-passage branch. Kept: everything else of f878, and the test's record and reader
+  checks (they hold under A1 too).
+- What a player sees changes in one case only: a line that sells to one buyer, then does something else, then sells to
+  that buyer again ("sell the bandage to the herbalist, ask the smith about work, sell the torch to the herbalist") now
+  shows one card with both lots, at the first sale, where f878 as reviewed showed two.
+- bind_sale's `silent` is new code in f878 (f876's function gains a keyword); its test: a silent bind returns what a loud
+  one returns, and writes and says nothing where a loud one refuses or asks.
+- **The owner's rulings on what the build of A1 found (2026-12-07).** (1) In a line whose first told step is not a sale
+  ("look around, then sell ..."), the card's line shows after the line's passage, where f722 puts every later step's
+  result, plain receipts too: accepted for now; a feature of its own later moves every result line GOALS.md:161 names
+  (trades, items, kills, refusals) before the passage, for all steps ("Accept for now; own feature later"). (2) A later
+  sale to the same buyer that the line never reached (a step refused before it halts the line) stays on the card: it shows
+  what the line asked to sell, and nothing moves until Settle ("Yes, keep it on the card"). (3) Built as the build found
+  best and the review judged sound: a good bought mid-line and then sold to the same buyer grows that input's deal in its
+  own step, with its own row and card line, so the player reads two cards, each true when written, and no second deal.
+  (4) The answer to "who buys?" that names a buyer the asking line already has a deal with joins that line's deal, with
+  its own row and card line in the answer's operation, and never replaces it ("Join the line's card", 2026-12-07; this
+  replaces A1's "the deal is this step's alone" for that case). (5) Built after the review: claims are counted across
+  every deal the line writes, whatever the buyer, so two buyers named for one alike lot or one good in two stacks never
+  both hold the same piece. (6) A step that names a piece passes over pieces the line's cards already hold when another
+  piece answers its words, so two pieces of one name that are not alike (mixed-level loot) are each offered, as a plain
+  sale of them was before f878 ("Fix inside f878 first", 2026-12-07). (7) For f879: "never mind" and "forget it" close a
+  card only when they name its buyer, or when nobody else spoke to the player last; "no deal" always closes ("Narrow
+  them", 2026-12-07), so a "never mind" said to a hire or to another person is theirs, not the card's.
+- Checked by a fact check of this amendment (factcheck_A1.md in the session's scratchpad): the reasons above hold; its five
+  points (no silent bind existed, a step's place by identity, the "who buys?" answer's stale plan, a left-out step that
+  could replace the deal, the wording of f417's reach) are answered in the text above.
+

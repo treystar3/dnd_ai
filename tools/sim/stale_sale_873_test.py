@@ -193,7 +193,7 @@ try:
     name = "the shown stack smaller"
     rows = w.shop_data()["sell"]
     was = {i.uid: i.quantity for i in w.pack}
-    w.on_sell(A(kind="sell", item="bandage", count=1, target=herbalist(w).id), "I sell a bandage")
+    w.on_sell(simlib.plain_reading(w, A(kind="sell", item="bandage", count=1, target=herbalist(w).id)), "I sell a bandage")   # (f878)
     less = [i.uid for i in w.pack if i.quantity < was.get(i.uid, 0)]
     check(f"{name}: (one stack is one smaller)", len(less) == 1, stacks(snapshot(w)))
     if less:
@@ -334,7 +334,7 @@ def typed(build, what, count, words):
         w.notice = witness
         before = snapshot(w)
         k = len(shown)
-        w.on_sell(A(kind="sell", item=what, count=count, target=buyer.id), words)
+        w.on_sell(simlib.plain_reading(w, A(kind="sell", item=what, count=count, target=buyer.id)), words)     # (f878) a plain reading
         after = snapshot(w)
         said = " ".join(t for _, t in shown[k:])
         return before, after, snapshot(g.reopen(opening=False)), want, traded, said

@@ -184,12 +184,18 @@ def in_view_line(in_view) -> str:
     return f"IN VIEW (still present): {', '.join(in_view)}\n" if in_view else ""
 
 
+def earlier_block(says) -> str:
+    """(f875) Facts no passage has told yet, already settled: the narrator's block for them (data/rules/purse.yaml earlier_header)."""
+    from engine import purse
+    return f"{purse.P['earlier_header']}{' '.join(says)}\n" if says else ""
+
+
 def narration_request(time_label: str, place, people: list[tuple[str, str, str]], event: str, player_text: str = "",
                       recent: list[str] = (), gear: str = "", marks: list[str] = (), ground: list[str] = (),
                       happenings: list[str] = (), streets: list[str] = (), town: str = "",
                       news: list[str] = (), already: list[str] = (), companions: list[str] = (), worn: list[str] = (),
                       unlooked: int = 0, who: list[str] = (), fallen: list[str] = (), parts: list[str] = (), told: list[str] = (),
-                      habits: list[str] = (), exemplars: str = "", in_view: list[str] = ()) -> str:
+                      habits: list[str] = (), exemplars: str = "", in_view: list[str] = (), earlier: list[str] = ()) -> str:
     """already (f347): what the player has read about this place this visit (scenes/world.py shown_lines), so the narrator says what is new.
     companions (f349): the hires the event has act, the only ones the narrator hears of; worn: words recent passages leaned on. (f375) No
     length is given: the narrator writes what the moment holds. unlooked (f380): on walking in, PEOPLE HERE is only who the eye falls on
@@ -224,6 +230,7 @@ def narration_request(time_label: str, place, people: list[tuple[str, str, str]]
            if news else "")
         + in_view_line(in_view)                                            # (f700) late: the cached head stays whole
         + (("WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): " + " ".join(told) + "\n") if told else "")
+        + earlier_block(earlier)                                           # (f875) what no passage told yet, after the turn's own
         + f"GAME EVENT: {event}{said}\n"                                    # (f416) what the game did first, the player's words after
         "RECENT NARRATION:\n" + ("\n".join(f"  - {r}" for r in list(recent)[-3:]) or "  (none)")
         + (f"\n\n{exemplars}" if exemplars else "")                         # (f583) drawn for this call, last: the system stays cached

@@ -18,6 +18,7 @@ Cases live in data/replay/interp_cases.yaml:
                         stash [good ids], ground [good ids], abilities [{id, name, effect, context}], wildlife (a creature id),
                         quests [{kind, title, creature, place}], board (true: the hall's board is laid out), prisoners [{id, name}],
                         dungeon (a wild place id: the player stands at the dungeon beneath it), delve (true: and is inside it),
+                        deal (f879: {buyer: an id from present}: the whole pack offered to that person on a card that stands),
                         fight (f818: the line is said in a fight: {foes [{id, creature, name, zone, level}], allies [{id, name, role, zone}],
                         zones [{id, name, tags}], edges [[a, b, tag]], player_zone, status [a status the player stands under]}; the plan is then one fight intent (a mapping), read by the
                         fight's own reader, and expect has handled_by: fight, kinds, first (the intent), orders [{told, kind, target}]; an ally
@@ -256,6 +257,22 @@ class Bench:
         ws.pending_clarify = {"text": "x", "question": "y"} if sc.get("clarify") else None
         ws.combat = None
         self.dress_things(sc)
+        self.dress_deal(sc)
+
+    def dress_deal(self, sc: dict) -> None:
+        """(f879) A deal card standing, when the case asks for one (deal: {buyer: an id from present}): the whole pack offered to that
+        person here and now, priced as a card prices it (deal_sheet). A deal a case before left open is closed first."""
+        from engine import obligations
+        ws, minute = self.ws, self.store.meta.minutes
+        for e in obligations.open_ones(self.store, "deal", who=ws.acting):
+            obligations.close(self.store, e, "withdrawn", "gone", minute, remember=False)
+        buyer = next((n for n in ws.present if n.id == (sc.get("deal") or {}).get("buyer")), None)
+        if buyer is None:
+            return
+        sheet = ws.deal_sheet(ws.acting, [(i.uid, i.quantity) for i in ws.player.character.inventory], buyer)
+        obligations.open_(self.store, "deal", buyer.id, ws.acting, ws.and_list([r["name"] for r in sheet["rows"]]), minute,
+                          {"kind": "sale", **sheet, "words": "", "place": ws.player.location, "input": None, "opened": minute, "steps": []},
+                          key=f"deal:{ws.acting}:{buyer.id}")
 
     def dress_things(self, sc: dict) -> None:
         """What the character carries, knows and faces: the catalogues the interpreter is shown come from these."""

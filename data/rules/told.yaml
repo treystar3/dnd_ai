@@ -114,3 +114,19 @@ sale_declined:       # (f822) the question of who to sell to, answered with a no
   - "Nothing is sold."
   - "You hold on to your goods."
   - "No sale."
+deal_title:          # (f878) a deal card's title, who would buy (docs/design/76a section 8); a card keeps the line its deal's minute picks
+  - "{Buyer} will buy:"
+  - "{Buyer} would take:"
+  - "{Buyer} offers to buy:"
+deal_gets:           # (f878) ...what the buyer would pay for it all
+  - "Comes to {amount}."
+  - "{Buyer} pays {amount}."
+  - "For {amount}."
+deal_hint:           # (f878) ...and how to settle it or walk away
+  - "Type deal to settle, or no deal to walk away."
+  - "Say deal to agree, or no deal to keep the goods."
+  - "Deal settles it. No deal keeps the goods."
+deal_which:          # (f879) deal typed with several deal cards standing: which one (their buyers: {names} joined by or, {all} by and)
+  - "Which deal: {names}?"
+  - "Settle with whom, {names}?"
+  - "{all} are waiting. Which one?"

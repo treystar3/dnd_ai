@@ -59,3 +59,12 @@ whys:
 say:
   in: "The player has received {amount}{who}: {why}. It is settled."
   out: "The player has paid {amount}{who}: {why}. It is settled."
+
+# (f875) A coin row, or a row written with carry=True, that no passage of its input told is kept on its character's record and told
+# by the next passage, once (docs/design/76a section 1).
+#   carried_kept     the most such facts a character holds; the oldest goes first
+#   earlier_header   the narrator's block for them
+#   earlier_heard    the block for a person answering
+carried_kept: 8
+earlier_header: "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): "
+earlier_heard: "SETTLED EARLIER (true. Say nothing against it): "

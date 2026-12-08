@@ -62,7 +62,7 @@ def shirt():
 
 def sell(item, target="", count=1, text="I sell it"):
     shown_at = len(shown)
-    ws.on_sell(A(kind="sell", item=item, count=count, target=target), text)
+    ws.on_sell(simlib.plain_reading(ws, A(kind="sell", item=item, count=count, target=target)), text)     # (f878) as the reader hands it on
     return lines_since(shown_at)
 
 

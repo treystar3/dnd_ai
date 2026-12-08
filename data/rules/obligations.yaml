@@ -10,6 +10,9 @@ families:
   agreement_offer: {kind: offer, open_cap: 2, reasons: {}, remember: {}} # (c154) Independent proposals can coexist for one worker.
   agreement: {kind: obligation, open_cap: 2, reasons: {}, remember: {}}
   shop_quote: {kind: offer, open_cap: 1, reasons: {}, remember: {}} # (c132) The current terms from a seller to one buyer.
+  # (f878) doc 76's deals, held by the buyer: terms.kind "sale" now. No deal costs anything in anyone's regard (remember {}); one
+  # open deal per character and buyer, kept by scenes/shop_actions.py propose_sale.
+  deal: {kind: offer, reasons: {}, remember: {}}
   work:
     kind: offer
     open_cap: 1
