@@ -96,6 +96,12 @@ from engine import actor                                    # (f631, f632) the s
 SEARCH = encounters.E
 
 
+def _coin_row(row: dict) -> bool:
+    """(f875) A row purse.move wrote: its kind is the one its reason names (data/rules/purse.yaml whys)."""
+    from engine import purse
+    return row.get("kind") in ((purse.P.get("whys") or {}).get(row.get("why")) or {}).values()
+
+
 class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckActions, WorkActions, GuildActions, TrainingActions, DungeonActions,
                  RoadActions, ExploreActions, PropertyActions, MountActions, ArcActions, CampActions, PartyActions, TrialActions, PassiveHooks, FieldActions, AuditActions, LawActions, StandingActions, OrennaActions, MentorActions, StatsActions, BanterActions, QuirkActions,
                  PastimeActions, PlanRepairs, PartActions, Listening, SpellActions, HuntActions, EncounterWatch):
@@ -493,17 +499,20 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         facts = outcome_prose.read(self, self.acting, site)
         if facts.encounter:
             event += " " + facts.encounter.for_narrator()
+        earlier = self.earlier_for_passage()
         result = fresh("narrate", system,
                        wp.narration_request(self.time_label(), self.place, self.people_view(), event, self.last_text,
                                             self.recent_narration, self.gear_line(),
                                             site.marks, ground=self.lying_here(),
                                             told=ledger.told(),   # (f416) what the turn did: a fight's opening, a sighting
-                                            exemplars=self.exemplars("narration"), in_view=self.in_view()),
+                                            exemplars=self.exemplars("narration"), in_view=self.in_view(),
+                                            earlier=[say for _, say, _ in earlier]),
                        Narration, self.recent_narration, outcome_feedback=facts.feedback)
         if self.show_conflict(facts, result.text):
             return
         shown = self.complete_observation(facts, result.text)
         console.narrate(shown)
+        self.told_earlier(earlier)
         facts.mark_encounter_told()
         self.remember_narration(shown)
         self._wrote_turn = True                                                                  # (f351) the narrator wrote this turn
@@ -519,21 +528,27 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if observed:
             event += " " + observed.directions()
         self.flush(self.last_text)
+        earlier = []
         if wait_row is None:
+            earlier = self.earlier_for_passage()
             request = wp.narration_request(self.time_label(), self.place, self.people_view(), event, self.last_text,
                                            self.recent_narration, self.gear_line(),
                                            self.store.load_place(self.player.location).marks, ground=self.lying_here(),
                                            told=ledger.told(),   # (f416) what the turn did: a fight's opening, a sighting
-                                           exemplars=self.exemplars("fight"))
+                                           exemplars=self.exemplars("fight"), earlier=[say for _, say, _ in earlier])
             recent = list(self.recent_narration)
 
         def tell():
+            stood_in = True
             if wait_row is None:
                 result = fresh("combat_opening", system, request, Narration, recent, outcome_feedback=observed.feedback if observed else None)
-                shown = observed.fallback() if observed and observed.feedback(result.text) else result.text
+                stood_in = bool(observed and observed.feedback(result.text))
+                shown = observed.fallback() if stood_in else result.text
             else:
                 shown = wait_row["wait_opening"]
             console.narrate(shown)
+            if not stood_in:
+                self.told_earlier(earlier)                   # (f875) on the operation that shows it, never where the request was built
             self.remember_narration(shown)
             if wait_row is not None:
                 ledger.mark_wait_shown(wait_row)
@@ -1459,6 +1474,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.new_input(text, story=(kind == "line"))
                     self.collecting = True
                 yield
+                if typed:
+                    self.collecting = False
+                    self.carry_out(text)                        # (f875) last, after every passage and remark: untold now is untold
                 ended = True
         finally:
             self.collecting = False
@@ -2009,6 +2027,83 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             for entry in entries:
                 self.show_after(entry)
+
+    def earlier_lines(self, who: str) -> list[tuple[str, str, list | None]]:
+        """(f875) The facts no passage has told this character yet (their record's `carried`), of the town they stand in: (id, say,
+        visible_to or None)."""
+        try:
+            me = self.player_of(who)
+        except ValueError:
+            return []                                          # (f875) a character this scene holds no record for: none to read
+        town = mapview.top_of(self.world, me.location)
+        return [(e["id"], e["say"], e.get("visible_to")) for e in me.carried if e.get("town") == town]
+
+    def earlier_for_passage(self) -> list[tuple[str, str, list | None]]:
+        """(f875) earlier_lines for a narrator's request: only inside an operation of a typed input, whose end (carry_out) drops what
+        the operation that showed the passage recorded (told_earlier); less what a passage of this input has told already."""
+        from engine import operation as _op
+        op = _op.current()
+        if op is None or self.input_count is None:
+            return []
+        told = {i for o in [*self.line_ops, op] for i in o.earlier}          # (f875) once within the input too
+        return [line for line in self.earlier_lines(self.acting) if line[0] not in told]
+
+    @staticmethod
+    def told_earlier(lines) -> None:
+        """(f875) A passage whose request held these facts is shown: the operation showing it records their ids."""
+        from engine import operation as _op
+        op = _op.current()
+        if op is not None:
+            op.earlier.extend(i for i, _, _ in lines)
+
+    def carry_rows(self, who: str) -> list[tuple[str, dict]]:
+        """(f875) What this input's committed operations owe a passage of `who`'s and none told: each coin row and each row written
+        with carry=True, with a say, untold, read from the turn's rows (a typed line's have moved to ledger.last()); with the id of its
+        entry, its operation's id and its place there, never a draw."""
+        live = {id(r) for r in ledger.this_turn() + ledger.last()}
+        return [(f"{op.id}:{i}", r) for op in self.line_ops for i, r in enumerate(op.rows)
+                if id(r) in live and r.get("of") == who and r.get("say") and not r.get("told") and (r.get("carry") or _coin_row(r))]
+
+    def carry_plan(self, who: str) -> list | None:
+        """(f875) What `who`'s record is to carry once this input ends, or None when it carries that already: what it carried, less
+        what a committed passage of the input told and what is of another town than the one they stand in, then the input's own
+        untold facts, the newest purse.yaml carried_kept of them. Reads only."""
+        from engine import purse
+        me = self.player_of(who)
+        town = mapview.top_of(self.world, me.location)
+        told = {i for op in self.line_ops for i in op.earlier}
+        kept = [e for e in me.carried if e["id"] not in told and e.get("town") == town]
+        new = [{"id": i, "say": r["say"], "town": town,
+                **({"coin": {"why": r["why"], "amount": int(r.get("amount") or 0)}} if _coin_row(r) else {}),
+                **({"visible_to": list(r["visible_to"])} if r.get("visible_to") else {})} for i, r in self.carry_rows(who)]
+        plan = (kept + new)[-int(purse.P["carried_kept"]):]
+        return plan if plan != me.carried else None
+
+    def carry_out(self, text: str) -> None:
+        """(f875) A typed input's end: each character whose record carry_plan changes (the acting one, and each one the input's
+        committed rows are of whom this scene holds) has it saved, in one operation of the world's opened only then; once that stands,
+        the rows it carried are marked told, so no later passage, stand-in or command tells them as new."""
+        if not self.line_ops:
+            return
+        plans = {}
+        for who in dict.fromkeys(filter(None, [self.acting, *(r.get("of") for op in self.line_ops for r in op.rows)])):
+            try:
+                self.player_of(who)
+            except ValueError:
+                continue                                       # (f875) a character this scene holds no record for keeps nothing here
+            if (plan := self.carry_plan(who)) is not None:
+                plans[who] = plan
+        if not plans:
+            return
+        rows = [r for who in plans for _, r in self.carry_rows(who)]
+        with self.operation("carry", text, world=True) as op:
+            for who, plan in plans.items():
+                me = self.player_of(who)
+                me.carried = plan
+                self.store.save_player(me, None if who == self.acting else who)     # (f875) the acting one's own row, renamed or not
+        if op.state == "committed":
+            for r in rows:
+                r["told"] = True
 
     def mark_passage(self, kind: str, fn, standin=None, *, observation="") -> None:
         """(f464) Here goes a passage: a narration, a fight round's telling, the aftermath of a win, the goddess's words. Inside an
@@ -4525,7 +4620,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     weight_hint = None
     last_social = None
 
-    def place_passage_request(self, event: str, player_text: str, exemplars: str, when: str = "", *, roster=False) -> str:
+    def place_passage_request(self, event: str, player_text: str, exemplars: str, when: str = "", *, roster=False, earlier=()) -> str:
         marks = self.store.load_place(self.player.location).marks
         from engine import truth
         here = truth.scene_of(self).view(truth.NARRATOR, "narrator")
@@ -4566,7 +4661,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                        told=ledger.told(),                                          # ...and what the engine did this turn
                                        in_view=self.in_view(),                                      # (f700) ...and the creature still in view
                                        habits=self.arrival_habits() + self.habits_due("rest"),      # (f412) ...and the companions' habits, to fold in
-                                       exemplars=exemplars)                                         # (f583) how this kind of moment sounds
+                                       exemplars=exemplars,                                         # (f583) how this kind of moment sounds
+                                       earlier=earlier)                                             # (f875) ...and what no passage told yet
 
     def observation_lines(self, facts, observation: str, passage: str = "") -> str:
         if facts.arrived and facts.arrived.casefold().removeprefix("the ") not in passage.casefold():
@@ -4620,10 +4716,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         outcome = isinstance(event, trade_narration.ActionOutcome)
         self.weight_hint = None
         strict = voice_rules.NOTHING in event
+        earlier, told = self.earlier_for_passage(), False
         if outcome:
             rows = [r for r in ledger.this_turn() if r.get("say") and not r.get("told")]
             facts = [row["say"] for row in rows]
-            request = trade_narration.outcome_request(hygiene.undash(event), facts)
+            request = trade_narration.outcome_request(hygiene.undash(event), facts, earlier=[say for _, say, _ in earlier])
             try:
                 result = generate("narrate", trade_narration.OUTCOME_SYSTEM, request, trade_narration.writer_contract(),
                                   max_tokens=config.PROSE_MAX_TOKENS, temperature=0.9)
@@ -4633,7 +4730,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             except LLMError:
                 accepted, gesture = False, ""
             if accepted:
-                shown = draft
+                shown, told = draft, True
                 ledger.told()
             else:
                 receipt = self.unnamed(trade_narration.receipt_with_rows(event, rows, self.rng))
@@ -4656,12 +4753,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             system = wp.NARRATOR_SYSTEM
             from engine import arrival_people
             roster = any(isinstance(getattr(check, "__self__", None), arrival_people.Arrival) for check in checks)
-            request = self.place_passage_request(event, player_text, self.exemplars("narration"), when, **({"roster": True} if roster else {}))
+            request = self.place_passage_request(event, player_text, self.exemplars("narration"), when, **({"roster": True} if roster else {}),
+                                                 earlier=[say for _, say, _ in earlier])
             result = fresh("narrate", system, request, Narration, self.recent_narration, max_tokens=config.PROSE_MAX_TOKENS,
                            temperature=0.9, worn=self.worn_words("prose"), said=player_text or "",
                            outcome_feedback=outcome_feedback,
                            **({"context": {"passage_check": checks}} if checks else {}))
-            shown = self.unnamed(result.text)
+            shown, told = self.unnamed(result.text), True
             if self.show_conflict(observed, shown):
                 return
         if not outcome and strict and voice_rules.contradicts_nothing(shown):
@@ -4676,13 +4774,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if self.show_conflict(observed, shown):
                     return
             if voice_rules.contradicts_nothing(shown):
-                shown = voice_rules.ATTEMPT_ONLY
+                shown, told = voice_rules.ATTEMPT_ONLY, False      # (f875) a stand-in tells no carried fact
         if "gasp" in event or "breath" in event:
             shown = voice_rules.mention_once(shown, ("gasp", "gasped", "gasping"))
         if not outcome:
             shown = self.complete_observation(observed, shown)
             observed.mark_encounter_told()
         console.narrate(shown)
+        if told:
+            self.told_earlier(earlier)
         self.note_shown(shown, described_place=not outcome)
         self.remember_narration(shown)
         self.adopt_from_passage(shown)                                                           # (f394) what it named is real now
@@ -5935,6 +6035,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         knows = front + core + places + list(asks) + list(secret)         # (f726) the speaker's, the decision made: the note is the reading's
         if decided := ledger.decided(f"npc:{npc.id}"):                   # (c157) A private inspection supplies no facts to a bystander.
             ctx = ctx + ["WHAT THE GAME HAS DECIDED THIS TURN (true; say nothing against it): " + " ".join(decided)]
+            bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
+        if heard := [say for _, say, seen in self.earlier_lines(who) if (seen is None or f"npc:{npc.id}" in seen) and say not in decided]:
+            from engine import purse                                     # (f875) what no passage told `who` yet, as decided() filters, once
+            ctx = ctx + [purse.P["earlier_heard"] + " ".join(heard)]
             bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
         town = pulse.town_of(self.world, self.player.location)
         view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked

@@ -53,6 +53,11 @@ def open_shops(game, guests):
     return scenes, pages, notes
 
 
+def own(outcome):
+    """The input's own last operation: (f875) a world operation, the carry of its coin, may follow it."""
+    return [op for op in outcome["operations"] if not op["world"]][-1]
+
+
 def select(page, wanted=None):
     return next((npc["id"], item) for npc in page["sellers"] for item in npc["wares"]
                 if item["kind"] == "stock" and (wanted is None or item["key"] == wanted))
@@ -83,7 +88,7 @@ def contest(bound, guests, guest_wins):
 
     winner = guests[-1] if guest_wins else host.acting
     outcomes = {winner: attempt(winner, "purchase-1")}
-    paid = outcomes[winner]["operations"][-1]
+    paid = own(outcomes[winner])
     assert outcomes[winner]["state"] == "complete" and paid["stood"]
     assert paid["result_facts"]["bought"] == key and paid["result_facts"]["paid"] == price
     if inventory.RULES.get("verify_purchase_authority"):
@@ -96,11 +101,11 @@ def contest(bound, guests, guest_wins):
     assert key not in {i.uid for i in crafting.stock_items(store.load_npc(seller))}
 
     assert receipts.reserve(winner, "purchase-2", commands[winner]) == "accepted"
-    assert not attempt(winner, "purchase-2")["operations"][-1]["stood"]
+    assert not own(attempt(winner, "purchase-2"))["stood"]
     for who in scenes:
         if who != winner:
             outcomes[who] = attempt(who, "purchase-1")
-            rejected = outcomes[who]["operations"][-1]
+            rejected = own(outcomes[who])
             assert not rejected["stood"] and not rejected["result_facts"]
             assert rejected["result"] == scenes[who].STALE_OFFER and rejected["result"] in notes[who]
         assert outcomes[who]["character_id"] == who and outcomes[who]["request_id"] == "purchase-1"

@@ -1195,6 +1195,10 @@ def check() -> list[str]:
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
     from engine import purse as _purse
     bad += _purse.problems()                                           # (f797) the coin the prose may claim
+    ck = _purse.P.get("carried_kept")                                  # (f875) the facts a character carries to the next passage
+    need(isinstance(ck, int) and not isinstance(ck, bool) and ck > 0, "purse.yaml carried_kept: needs a whole number above 0")
+    need(all(isinstance(_purse.P.get(k), str) and _purse.P[k].strip() for k in ("earlier_header", "earlier_heard")),
+         "purse.yaml earlier_header, earlier_heard: the headers for facts told earlier, to the narrator and to a person answering")
     bad += ground_word_problems()                                      # (f571) what the narrator is told of each zone's ground
     bad += ground_label_problems()                                     # (f815) what the fight pane's Ground says of it
     from engine import ground_words

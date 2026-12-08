@@ -132,6 +132,7 @@ class PlayerState(BaseModel):
     standing_seen: dict[str, dict] = {}  # deed news already felt in far towns: news id -> town -> {group: change}
     confronted: dict[str, int] = {}  # town id -> the last day guards stopped you there
     road: dict | None = None       # stopped on the road: {"id", "from", "to", "place", "log", "text", "resume", "won"}
+    carried: list[dict] = Field(default_factory=list, exclude_if=lambda value: not value)   # (f875) facts no passage told yet: {id, say, town, coin, visible_to}
 
 
 @dataclass

@@ -1,6 +1,6 @@
 # 76a. The deal card, step 1: f875 to f879, f900 and f901
 
-**Status: approved by the owner on 2026-12-06 ("Approve, build in order"); nothing built yet.** Written 2026-12-06 on branch
+**Status: approved by the owner on 2026-12-06 ("Approve, build in order"), amended by A1 on 2026-12-07 (section 12); built: f875.** Written 2026-12-06 on branch
 `claude/sale-fixes` (the trial branch b69da3c plus f872 to f874, at 859fee7), worktree
 `C:/Users/tstil/Projects/dnd_ai-sale-fixes`. It plans step 1 of the deal card (doc 76, untracked at
 `C:/Users/tstil/Projects/dnd_ai-trial-62/docs/design/76_deal_card.md`).
