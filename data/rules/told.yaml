@@ -126,3 +126,7 @@ deal_hint:           # (f878) ...and how to settle it or walk away
   - "Type deal to settle, or no deal to walk away."
   - "Say deal to agree, or no deal to keep the goods."
   - "Deal settles it. No deal keeps the goods."
+deal_which:          # (f879) deal typed with several deal cards standing: which one (their buyers: {names} joined by or, {all} by and)
+  - "Which deal: {names}?"
+  - "Settle with whom, {names}?"
+  - "{all} are waiting. Which one?"

@@ -1756,3 +1756,31 @@
   plan: [{kind: talk, target: maren, speech: "Thanks Maren, let's go"}]
   expect: {handled_by: interpret, not_by: [mentor_quoted_late]}
   note: "(f865) the hunt's own door is gone and the reader has the line; its reading (talk, or a move to the Greywood) is the owner's to rule, so only the door is pinned"
+- name: deal_typed_with_a_card_standing_settles_it
+  text: "Deal, thanks."
+  scene: {place: trading_square, minutes: 600, present: [{id: e1, name: Mirel, role: herbalist}], pack: [bandage], deal: {buyer: e1}}
+  expect: {handled_by: deal}
+  note: "(f879) a card's settle word, whole, with sale_tail's courtesy after it"
+- name: no_deal_typed_with_a_card_standing_closes_it
+  text: "No deal, herbalist."
+  scene: {place: trading_square, minutes: 600, present: [{id: e1, name: Mirel, role: herbalist}], pack: [bandage], deal: {buyer: e1}}
+  expect: {handled_by: deal}
+  note: "(f879) a card's close word, whole, the buyer named after it by her trade (her name is not known to the bench's character)"
+- name: never_mind_the_rain_is_no_card_word
+  text: "Never mind the rain, how much is the room?"
+  scene: {place: trading_square, minutes: 600, present: [{id: e1, name: Mirel, role: herbalist}], pack: [bandage], deal: {buyer: e1}}
+  plan: [{kind: talk, target: e1, speech: "Never mind the rain, how much is the room?"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [deal]}
+  note: "(f879) a close word that only opens the line is no card word: the card stands"
+- name: settle_in_for_the_night_is_no_card_word
+  text: "Settle in for the night"
+  scene: {place: trading_square, minutes: 600, present: [{id: e1, name: Mirel, role: herbalist}], pack: [bandage], deal: {buyer: e1}}
+  plan: [{kind: wait, wait_until: morning}]
+  expect: {handled_by: interpret, kinds: [wait], not_by: [deal]}
+  note: "(f879) settle alone is no card word"
+- name: never_mind_after_a_hire_spoke_is_the_hires
+  text: "Never mind."
+  scene: {place: trading_square, minutes: 600, present: [{id: e1, name: Mirel, role: herbalist}], pack: [bandage], deal: {buyer: e1},
+          party: [{name: Bram Tollis, role: fighter}], hire_last: Bram Tollis}
+  expect: {handled_by: hire, not_by: [deal]}
+  note: "(f879) the owner's ruling (7): never mind said right after a hire spoke is the hire's, and the card stands"

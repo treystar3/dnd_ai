@@ -202,25 +202,34 @@ def task_literals(dirs: tuple = GAME_DIRS, tools: bool = True) -> dict[str, list
 
 def deal_problems(D: dict | None = None, T: dict | None = None, F: dict | None = None) -> list[str]:
     """(f878) The deal card's words: the narrator's and the buyer's in deal.yaml, filled from {Buyer}, {buyer}, {goods} and {amount}
-    alone, with no semicolon or dash; the card's three lines in told.yaml; the family `deal` an offer in obligations.yaml."""
+    alone, with no semicolon or dash; the card's three lines in told.yaml; the family `deal` an offer in obligations.yaml. (f879) The
+    declining event, which names the goods and the buyer and no amount; the which question's lines, each filled from {names} (the
+    buyers joined by or) or {all} (joined by and) alone."""
     import string
     D = _load("data/rules/deal.yaml") if D is None else D
     T = _load("data/rules/told.yaml") if T is None else T
     F = _load("data/rules/obligations.yaml") if F is None else F
     bad = []
-    for key in ("proposal_fact", "proposal_event"):
+    named = lambda line: {f for _, f, _, _ in string.Formatter().parse(line) if f is not None}
+    for key, need, may, whom in (("proposal_fact", {"goods", "amount"}, {"Buyer", "buyer", "goods", "amount"}, False),
+                                 ("proposal_event", {"goods", "amount"}, {"Buyer", "buyer", "goods", "amount"}, False),
+                                 ("declining_event", {"goods"}, {"Buyer", "buyer", "goods"}, True)):
         line = (D or {}).get(key)
         if not isinstance(line, str) or not line.strip():
             bad.append(f"deal.yaml {key}: needs a line")
             continue
-        fields = {f for _, f, _, _ in string.Formatter().parse(line) if f is not None}
-        if not fields <= {"Buyer", "buyer", "goods", "amount"} or not {"goods", "amount"} <= fields:
-            bad.append(f"deal.yaml {key}: names the goods and the amount, and only {{Buyer}}, {{buyer}}, {{goods}} and {{amount}}")
+        fields = named(line)
+        if not fields <= may or not need <= fields or (whom and not fields & {"Buyer", "buyer"}):
+            bad.append(f"deal.yaml {key}: names {', '.join(sorted(need))}{' and the buyer' if whom else ''}, "
+                       f"and only {', '.join('{' + f + '}' for f in sorted(may))}")
         if ";" in line or chr(0x2014) in line or chr(0x2013) in line or " - " in line:
             bad.append(f"deal.yaml {key}: no semicolon or dash")
-    for kind in ("deal_title", "deal_gets", "deal_hint"):
+    for kind in ("deal_title", "deal_gets", "deal_hint", "deal_which"):
         if not isinstance((T or {}).get(kind), list) or not T[kind]:
             bad.append(f"told.yaml {kind}: the deal card needs its lines")
+    if isinstance((T or {}).get("deal_which"), list) and not all(isinstance(x, str) and named(x) in ({"names"}, {"all"})
+                                                                 for x in T["deal_which"]):
+        bad.append("told.yaml deal_which: each line names the buyers, joined by or ({names}) or by and ({all}), and nothing else")
     if ((F or {}).get("families") or {}).get("deal", {}).get("kind") != "offer":
         bad.append("obligations.yaml deal: the deal family is an offer")
     return bad

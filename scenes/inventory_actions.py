@@ -1475,18 +1475,32 @@ class InventoryActions:
         never searched or near."""
         from engine import questions
         Q = questions.Q
+        return self.names_said([n for n in self.present if n.id in asked["data"].get("buyers", ())],
+                               self.answer_name(text, Q["sale_lead"], Q["sale_tail"]))
+
+    @staticmethod
+    def answer_name(text: str, leads, tails) -> str:
+        """(f879) sale_named's reading of an answer, shared with the deal card's: the line lowered, its stops aside, one of `leads` set
+        aside from its start and one of `tails` from its end; what is left is to be a name, whole."""
         words = lambda ws_: "|".join(re.escape(w) for w in sorted(ws_, key=len, reverse=True))
         said = re.sub(r"[.!,?\s]+$", "", text.strip().lower())
-        said = re.sub(rf"^(?:{words(Q['sale_lead'])})\s+", "", said)
-        said = re.sub(rf"[\s,]+(?:{words(Q['sale_tail'])})$", "", said)                  # "..., please"
-        said = re.sub(r"[.!,?\s]+$", "", said)
-        bare = lambda w: re.sub(r"^(?:the|a|an)\s+", "", w.strip().lower())
+        said = re.sub(rf"^(?:{words(leads)})\s+", "", said)
+        said = re.sub(rf"[\s,]+(?:{words(tails)})$", "", said)                            # "..., please"
+        return re.sub(r"[.!,?\s]+$", "", said)
+
+    def names_said(self, people, said: str) -> set:
+        """(f879) The ids of those among `people` (None skipped) whose name `said` IS, as the acting character knows them: their trade,
+        a first name known, the label, or the full name once known; compared whole, never searched or near (sale_named's comparison),
+        with a trailing 's set aside ("the hunter's") and apostrophes ignored on both sides."""
+        flat = lambda w: w.strip().lower().replace(chr(0x2019), "'")
+        bare = lambda w: re.sub(r"^(?:the|a|an)\s+", "", flat(w)).replace("'", "")
+        heard = {bare(said), bare(re.sub(r"'s$", "", flat(said)))}
         named = set()
-        for n in [n for n in self.present if n.id in asked["data"].get("buyers", ())]:
+        for n in [n for n in people if n is not None]:
             forms = {bare(f) for f in self.name_forms(n)} | {bare(n.label(self.acting))}
             if regard.of(n, self.acting).name_known and n.name:
-                forms.add(n.name.lower())
-            if bare(said) in forms:
+                forms.add(flat(n.name).replace("'", ""))
+            if heard & forms:
                 named.add(n.id)
         return named
 
@@ -1495,3 +1509,51 @@ class InventoryActions:
         on a command word, and is the answer)."""
         from engine import questions
         return questions.yes_no(text) is False or len(self.sale_named(asked, text)) == 1
+
+    def on_answer_deal_which(self, asked: dict, text: str):
+        """(f879) The answer to "which deal?" (scenes/shop_actions.py ask_which_deal): a line that IS the name of one of the buyers asked
+        about (deal_which_named) settles that buyer's deal as the typed words do, narrated (deal_typed); a no drops the question with
+        its let-go line (questions.yaml dropped_open), settling and closing nothing; a settle word alone asks again. One no longer
+        standing is closed here, and no longer on offer. Anything else is no answer: let go, read as new; a bare command or a deed of
+        the player's own is let go before it reaches here, by the turn's rule (questions.yaml deed)."""
+        from engine import obligations, questions
+        d = asked["data"]
+        if d.get("actor") != self.acting:
+            return None
+        if questions.yes_no(text) is False:
+            console.note(questions.dropped(self.rng, open_=True))         # (f879) every card stands: only the question goes
+            return True
+        kind, rest, _ = questions.card_words(text)
+        if kind == "settle" and not rest:
+            self.ask_next("deal_which", asked.get("question", ""), data=d)    # (f879) "deal" again: asked again, as it was
+            return True
+        named = self.deal_which_named(asked, text)
+        if len(named) != 1:
+            return None
+        who = named.pop()
+        deal = next((e for e in obligations.open_ones(self.store, "deal", who, self.acting) if e.ref in d.get("deals", ())), None)
+        if deal is not None and (why := self.deal_lapsed(deal, self.acting)):
+            obligations.close(self.store, deal, "withdrawn", why, self.minutes, remember=False)      # (f879) closed where it is found
+            deal = None
+        if deal is None:
+            self.stale_offer(self.acting)
+            return True
+        self.deal_typed(deal, d.get("text") or text)
+        return True
+
+    def deal_which_named(self, asked: dict, text: str) -> set:
+        """(f879) The ids of the buyers asked about whose name the line IS, its punctuation aside, once a lead (questions.yaml sale_lead,
+        deal lead, a yes word or a settle word: "settle with Chase", "yes, Chase", "deal, Chase") and sale_tail's words are set aside, as
+        sale_named compares."""
+        from engine import questions
+        Q = questions.Q
+        plain = " ".join(re.sub(r"[^a-z0-9' ]+", " ", (text or "").lower().replace("\u2019", "'")).split())
+        leads = [*Q["sale_lead"], *Q["deal"]["lead"], *Q["yes"], *Q["deal"]["settle"]]
+        return self.names_said([n for n in self.present if n.id in asked["data"].get("buyers", ())],
+                               self.answer_name(plain, leads, Q["sale_tail"]))
+
+    def claims_deal_which(self, asked: dict, text: str) -> bool:
+        """(f879) The which question's own claim before the turn's rule: a no, or a line that names one of the buyers asked about ("sell
+        to the herbalist" opens on a command word, and is the answer)."""
+        from engine import questions
+        return questions.yes_no(text) is False or len(self.deal_which_named(asked, text)) == 1

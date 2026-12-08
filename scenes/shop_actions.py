@@ -63,6 +63,8 @@ class Bound(NamedTuple):                    # (f876) what a sale's checks found,
 
 class ShopActions:
 
+    from scenes.intercepts import Intercept as _I
+    INTERCEPTS = (_I("deal", 20, "deal_intercept", "a deal card's word typed whole while a deal stands: deal settles, no deal closes (f879)"),)
     SHOP_VIEWS = ("shop", "store", "wares", "buy")
     STALE_OFFER = "That is no longer on offer."
 
@@ -887,7 +889,8 @@ class ShopActions:
         step left nothing is not taken in, and runs itself. Each lot leaves a failed row marked proposed
         (outcome_prose sends back a passage that hands it over; act and the reader take it for no failure); the proposal is one row of the
         seller's that they and the buyer see; the card is stated as this step's result (GOALS.md:161) and the passage is asked for with the
-        price; the step waits on the player's choice. The seller is the acting character alone (f872's guard)."""
+        price, and the buyer, answering in it, is the one last spoken with (f879); the step waits on the player's choice. The seller is
+        the acting character alone (f872's guard)."""
         self.deal_seller(seller_id)
         from engine import ledger, obligations, operation
         buyer = bound.buyer
@@ -946,6 +949,7 @@ class ShopActions:
                    visible_to=[f"character:{seller_id}", f"npc:{buyer.id}"], say=fact)
         console.action_result(self.deal_line(deal, label))           # (f878) the engine states the proposal, this step's own result
         self.narrate(event, text)
+        self.last_spoken = buyer.id                                   # (f879) the buyer answers the offer in its passage: they spoke last
 
     def offer_words(self, deal, label: str) -> tuple[str, str]:
         """(f878) What the narrator and the buyer are told of a deal as it stands (data/rules/deal.yaml): its fact and its event."""
@@ -1025,12 +1029,23 @@ class ShopActions:
         lots = [(uid, int(n)) for uid, n in shown]
         if lots != [(x["uid"], x["qty"]) for x in deal.data["terms"]["lots"]]:
             return False
-        if self.settle_sale(who, lots[0][0], lots[0][1], deal.links["npc"], quiet=True, lots=lots,
-                            terms=SaleTerms(sum(n for _, n in lots), int(parts[-1]))):
-            obligations.close(self.store, deal, "taken", "settled", self.minutes, remember=False)
-        else:
-            self.refresh_deal(who, deal)                                # settle_sale said the stale line, once
+        self.settle_deal(who, deal, quiet=True, total=int(parts[-1]))   # (f879) one settling for the button and the typed words
         return True
+
+    def settle_deal(self, who: str, deal, text: str = "", quiet: bool = False, total: int | None = None) -> bool:
+        """(f879) A deal of the character `who` settled: exactly its lots as one sale (settle_sale's lots, f877) at `total`, the card's
+        shown total (the deal's own when None), and closed (taken, settled); when a lot or the price moved, settle_sale has said the stale
+        line once and the deal is made true again in this operation (refresh_deal). The pane's Settle is quiet; typed words are not, so
+        finish_sale's passage tells the sale and the buyer answers in it. True when it settled."""
+        from engine import obligations
+        t = deal.data["terms"]
+        lots = [(x["uid"], int(x["qty"])) for x in t["lots"]]
+        if self.settle_sale(who, lots[0][0], lots[0][1], deal.links["npc"], text, quiet, lots=lots,
+                            terms=SaleTerms(sum(n for _, n in lots), int(t["total"] if total is None else total))):
+            obligations.close(self.store, deal, "taken", "settled", self.minutes, remember=False)
+            return True
+        self.refresh_deal(who, deal)
+        return False
 
     def refresh_deal(self, who: str, deal) -> None:
         """(f878) A deal whose lots moved under it, made true again in the operation that found it: a lot gone dropped, a count above what
@@ -1042,6 +1057,94 @@ class ShopActions:
             obligations.close(self.store, deal, "withdrawn", "gone", self.minutes, remember=False)
             return
         self.set_deal(who, deal, lots, buyer)
+
+    # ---------- the card's words, typed (f879, docs/design/76a section 5) ----------
+
+    def deal_intercept(self, text: str) -> bool:
+        """(f879) A deal card's word typed whole (engine/questions.py card_words) while the acting character has a deal that stands: a
+        settle word settles it in a narrated turn (deal_typed), or asks which when several stand and the line names none of their
+        buyers (ask_which_deal); a close word closes the newest at no cost, narrated (decline_deal). By the owner's ruling (7), a close
+        word of deal.yields ("never mind", "forget it") with no buyer named is the card's only when nobody but a card's buyer spoke to
+        the player last (spoke_last), and then it closes that buyer's card, or the newest when nobody spoke. Words after the word that
+        name no standing deal's buyer, any other line, or no deal standing: False, and the line reads as before. A stop-gap word test
+        ahead of the reader, until the label spec's accept and cancel labels; with the deed rules on and no contract pilot, turn() may
+        skip the intercepts (scenes/world.py _line), and there only the card's buttons settle."""
+        from engine import questions
+        kind, rest, word = questions.card_words(text)
+        standing = self.standing_deals(self.acting) if kind else []     # (f879) the words first: no store read for an ordinary line
+        if not standing:
+            return False
+        if rest:                                                        # (f879) "Deal, Chase.": only a standing deal's buyer
+            named = self.names_said([self.deal_buyer(e) for e in standing], rest)
+            standing = [e for e in standing if e.links.get("npc") in named]
+            if not standing:
+                return False
+        elif kind == "close" and questions.card_yields(word) and (spoke := self.spoke_last()):
+            standing = [e for e in standing if e.links.get("npc") == spoke]
+            if not standing:
+                return False                                            # (f879) ruling (7): said to whoever spoke last, not to a card
+        if kind == "close":
+            self.decline_deal(self.newest_deal(standing), text)
+        elif len(standing) == 1:
+            self.deal_typed(standing[0], text)
+        else:
+            self.ask_which_deal(standing, text)
+        return True
+
+    def deal_buyer(self, deal):
+        """(f879) The person here who holds this deal, or None."""
+        return next((n for n in self.present if n.id == deal.links.get("npc")), None)
+
+    def spoke_last(self) -> str:
+        """(f879) Who spoke to the player last, by the records the replies read: the hire who spoke after the last line ("hire:" and
+        their name; _hire_last, as hire_followup reads it), else the person last spoken with who is still here (last_spoken, as the
+        reader's LAST SPOKE TO has it; a buyer who answered a card's offer, its typed settling or its typed closing in the passage
+        counts, as a talk does); '' for nobody."""
+        hl = getattr(self, "_hire_last", None)
+        if hl and hl[1] >= self.store.meta.turn - 1:
+            return f"hire:{hl[0]}"
+        return self.last_spoken if self.last_spoken and any(n.id == self.last_spoken for n in self.present) else ""
+
+    def newest_deal(self, deals):
+        """(f879) The newest of these deals: the one opened last, and of two opened by one line, the one its later sale step wrote."""
+        def opened(e):
+            t = e.data.get("terms") or {}
+            return (int(t.get("opened") or 0), int(t["input"]) if t.get("input") is not None else -1,
+                    min((int(p) for _, p in t.get("steps") or []), default=-1))
+        return max(deals, key=opened)
+
+    def deal_typed(self, deal, text: str) -> None:
+        """(f879) Settle words for one standing deal: settled as the pane's Settle settles it, but narrated (settle_deal); when a lot or
+        the price moved, the deal refreshed is stated again after the stale line, so a player with no pane reads the new card."""
+        if self.settle_deal(self.acting, deal, text):
+            self.last_spoken = deal.links["npc"]                      # (f879) the buyer answers the settling in its passage: they spoke last
+            return
+        fresh = self.store.load_entity(deal.ref)
+        buyer = self.deal_buyer(fresh) if fresh is not None and fresh.state == "offered" else None
+        if buyer is not None:
+            console.action_result(self.deal_line(fresh, buyer.label(self.acting)))
+
+    def decline_deal(self, deal, text: str) -> None:
+        """(f879) A deal closed by typed words, at no cost (released, no_deal): the engine's line (told.yaml sale_declined), then the
+        declining event (data/rules/deal.yaml) narrated, so the buyer answers in the passage. No regard, trust or memory changes."""
+        from engine import obligations, told
+        obligations.close(self.store, deal, "released", "no_deal", self.minutes, remember=False)
+        console.action_result(told.say("sale_declined", self.store.meta.turn))
+        buyer = self.deal_buyer(deal)
+        label = buyer.label(self.acting)
+        goods = self.and_list([r["name"] for r in deal.data["terms"]["rows"]])
+        self.narrate(DEAL["declining_event"].format(Buyer=cap_first(label), buyer=label, goods=goods), text)
+        self.last_spoken = buyer.id                                   # (f879) the buyer answers the closing in its passage: they spoke last
+
+    def ask_which_deal(self, deals, text: str) -> None:
+        """(f879) Settle words with several deals standing and none of their buyers named: which one (told.yaml deal_which, the buyers as
+        the character knows them, joined by or as {names} and by and as {all}); the next line answers (on_answer_deal_which). Nothing
+        moves."""
+        from engine import told
+        buyers = [self.deal_buyer(e) for e in deals]
+        labels = [b.label(self.acting) for b in buyers]
+        self.ask_next("deal_which", told.say("deal_which", self.store.meta.turn, names=self.or_list(labels), all=self.and_list(labels)),
+                      actor=self.acting, deals=[e.ref for e in deals], buyers=[b.id for b in buyers], text=text)
 
     # ---------- the shop pane ----------
 

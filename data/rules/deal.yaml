@@ -3,5 +3,7 @@
 # buyer as the character knows them), {goods} (the goods in words, as the receipt names them) and {amount} (the engine's total).
 #   proposal_fact    the turn's row: told to the narrator, and to the buyer when they answer (visible to them alone)
 #   proposal_event   what the passage is asked to tell
+#   declining_event  (f879) what the passage is asked to tell when typed words close a deal: no {amount}, nothing was paid
 proposal_fact: "{Buyer} has been offered {goods} for {amount}. Nothing has changed hands. The player has not agreed yet."
 proposal_event: "The player offers {goods} to {buyer}, who would pay {amount}. Nothing changes hands yet."
+declining_event: "The player decides not to sell {goods} to {buyer}. Nothing changes hands."
