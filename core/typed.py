@@ -14,7 +14,7 @@ QUIT_WORDS = {"quit", "exit", "/quit", "/exit"}
 GAME_VIEWS = frozenset("""system sys stats character exits where places map party journal j inventory inv i board contracts standing
 rumors dungeon floors quests quest jobs arc story trail clues home house property homes shop store wares buy stash box itembox gear
 equipment worn book spellbook loadout""".split())
-PANE_ACTIONS = frozenset("""shopbuy shopsell gearequip gearunequip attradd compname boardaccept boardabandon boardrequest boardjoin
+PANE_ACTIONS = frozenset("""shopbuy shopsell deal gearequip gearunequip attradd compname boardaccept boardabandon boardrequest boardjoin
 boardhire goto mapgo goroad maproad useitem correct questabandon""".split())
 TYPED_ACTIONS = frozenset("""pronoun name prebuff opener prepared prepare bring allocate alloc assign equip wield wear unequip remove
 enchant mount mounts ride stable stables disguise""".split())

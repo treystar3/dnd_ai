@@ -1,0 +1,7 @@
+# (f878) The deal card (docs/design/76, docs/design/76a sections 4 and 8): what the narrator and the buyer are told of a typed sale
+# that waits on the player's choice. Words the player does not see; they shape prose. Each is filled with {Buyer} or {buyer} (the
+# buyer as the character knows them), {goods} (the goods in words, as the receipt names them) and {amount} (the engine's total).
+#   proposal_fact    the turn's row: told to the narrator, and to the buyer when they answer (visible to them alone)
+#   proposal_event   what the passage is asked to tell
+proposal_fact: "{Buyer} has been offered {goods} for {amount}. Nothing has changed hands. The player has not agreed yet."
+proposal_event: "The player offers {goods} to {buyer}, who would pay {amount}. Nothing changes hands yet."

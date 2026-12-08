@@ -1501,7 +1501,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.store.versioned_actor_rows or config.LODGING_AGREEMENTS or config.INVESTIGATION_EVIDENCE or (actor_id != FIRST and self.store.player_text(actor_id) is not None):
             return self.store.character_rows(actor_id)
         if inv.RULES["verify_purchase_authority"] or inv.RULES["bind_typed_trades"] or (inv.RULES["bind_shop_clicks"] and
-                command in (*self.SHOP_VIEWS, "shopbuy", "shopsell", *self.MENU_COMMANDS, "quit")):
+                command in (*self.SHOP_VIEWS, "shopbuy", "shopsell", "deal", *self.MENU_COMMANDS, "quit")):
             return self.store.character_rows(actor_id)
         return nullcontext(True)
 
@@ -2984,14 +2984,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if step is not None else {}
         return {k: v for k, v in held.items() if k != "target"} if ("item" in held or "ware" in held) else held
 
-    def failed(self, actor_id: str, step=None, after: dict | None = None, why: str = "") -> None:
+    def failed(self, actor_id: str, step=None, after: dict | None = None, why: str = "", *, proposed: bool = False) -> None:
         """(f839) This character's step tried for a thing and did not get it, with no refusal: its mark on the turn's record beside
         refuse_for's, with what it was after. No telling of its own: the handler that ran it has told it. `step`: the live one when
-        not given."""
+        not given. (f878) `proposed`: the step waits on a deal card, so nothing changed hands, and no reader of failures takes it for one
+        (engine/act.py earlier, engine/interpreter_context.py)."""
         st = step if step is not None else self.step
         ledger.add("failed", step=getattr(st, "kind", "") if st is not None else "",
                    what=(getattr(st, "summary", "") or "").strip() if st is not None else "", why=why,
-                   after=after if after is not None else self.after_of(st), of=actor_id)
+                   after=after if after is not None else self.after_of(st), of=actor_id, **({"proposed": True} if proposed else {}))
 
     def reload_after_rollback(self) -> None:
         """The database was rolled back to before the turn; what the scene holds in memory must match it again. (f455) First the session
@@ -3313,7 +3314,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f372) Everything the top bar shows, so a pane button that changed any of it redraws the bar."""
         c = self.player.character
         base = (self.player.location, self.minutes, c.coins, c.xp, c.level, c.unspent_points,
-                tuple(round(pools.current(c, p)) for p in pools.POOLS), tuple(pools.maximum(c, p) for p in pools.POOLS))
+                tuple(round(pools.current(c, p)) for p in pools.POOLS), tuple(pools.maximum(c, p) for p in pools.POOLS),
+                len(self.standing_deals(self.acting)))      # (f878) the Shop button's count: a card opened or closed redraws the bar
         if self.player_of(self.acting).quarry_ref:
             from engine import quarry
             return (*base, quarry.bearing(self, self.acting))
@@ -3332,7 +3334,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 spot_line += f" · Quarry · {direction}"
         vitals = {p: (pools.current(c, p), pools.maximum(c, p)) for p in pools.POOLS}
         console.status_block(when, f"{emoji} {sky}", place_line, spot_line, vitals,
-                             c.level, c.unspent_points, c.coins, (c.xp, leveling.xp_to_next(c.level)))
+                             c.level, c.unspent_points, c.coins, (c.xp, leveling.xp_to_next(c.level)),
+                             deals=len(self.standing_deals(self.acting)))      # (f878) the deal cards that stand, for the Shop mark
 
     def handled(self, text: str, by: str, **fields) -> None:
         """The typed line went to `by` (an intercept's name, 'combat', or 'interpret'): one row in the turn log (engine/turnlog.py)."""
@@ -4320,7 +4323,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.store.save_place(state)
             console.ledger(f"Remembered here: {mark}")
 
-    FIGHT_LOCKED = ("goto", "goroad", "maproad", "mapgo", "shopbuy", "shopsell", "boardaccept", "boardabandon", "boardrequest", "boardjoin", "boardhire")
+    FIGHT_LOCKED = ("goto", "goroad", "maproad", "mapgo", "shopbuy", "shopsell", "deal", "boardaccept", "boardabandon", "boardrequest", "boardjoin", "boardhire")
 
     @actor.bound
     def command(self, text: str) -> list | None:
@@ -4447,7 +4450,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.show_home()
         elif name.split()[0] in ("mount", "mounts", "ride", "stable", "stables"):
             self.mount_command(name.split(maxsplit=1)[1] if " " in name else "")
-        elif name.split()[0] in ("shopbuy", "shopsell"):
+        elif name.split()[0] in ("shopbuy", "shopsell", "deal"):          # (f878) a deal card's buttons are the pane's too
             return self.shop_click(text)
         elif name.split()[0] == "goroad":
             self.goroad_click(text)

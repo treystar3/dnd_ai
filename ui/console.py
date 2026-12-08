@@ -73,7 +73,8 @@ class Channel:
 
     def status_block(self, when: str, weather: str, place_line: str, spot_line: str,
                      vitals: dict[str, tuple[float, int]], level: int, points: int, coins: int,
-                     xp: tuple[int, int] = (0, 0), needs: dict | None = None) -> None:
+                     xp: tuple[int, int] = (0, 0), needs: dict | None = None, deals: int = 0) -> None:
+        # (f878) deals: how many of the viewer's deal cards stand; the window marks its Shop button, the terminal shows none
         hp, mp, sp = vitals["health"], vitals["mana"], vitals["stamina"]
         lines = [
             f"[{when} | {weather} — {place_line}]",

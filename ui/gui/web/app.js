@@ -207,6 +207,20 @@ function applyShopState() {
   document.querySelectorAll(".shopbtn").forEach((b) => { b.disabled = !(live && b.dataset.ok); });
 }
 function renderShop(d) {
+  for (const c of d.deal || []) {                       // (f878) a deal card waiting: what would be sold, to whom, for how much
+    side.appendChild(el("div", "h2", c.title));
+    for (const r of c.rows) {
+      const row = el("div", "shoprow");
+      row.append(el("div", "info", r.name), el("div", "pr", r.total_short));
+      side.appendChild(row);
+    }
+    side.appendChild(el("div", "dt", c.text));
+    side.appendChild(el("div", "dimrow", c.note));
+    const lots = c.lots.map((l) => [l.uid, l.qty].join(":")).join(" ");
+    const act = el("div", "act");
+    act.append(shopButton("Settle", `#deal settle ${c.id} ${lots} ${c.total}`, true, c.sure), shopButton("No deal", `#deal no ${c.id}`, true));
+    side.appendChild(act);
+  }
   side.appendChild(el("div", "purse", "Purse: " + d.purse));
   for (const s of d.sellers) {
     const h = el("div", "h2", s.name.toUpperCase());
@@ -975,7 +989,8 @@ function canRun(cmd) {                      // the panel's buttons work at the g
 }
 function renderButtons() {
   const box = $("buttons"); box.textContent = "";
-  for (const [label, cmd] of orderedCommands()) {
+  for (const [name, cmd] of orderedCommands()) {
+    const label = name + (cmd === "#shop" && state.deals ? " (" + state.deals + ")" : "");     // (f878) "Shop (1)" while a deal waits
     const b = document.createElement("button");
     b.textContent = label + (state.prefs.pinned === cmd ? " 📌" : "");
     b.dataset.cmd = cmd;
@@ -1672,7 +1687,7 @@ function handle(ev) {
     case "side_end": lastView = { raw: sideRaw, panel: sidePanel, cmd: state.current }; paintSide(); break;
     case "combat": onCombat(ev.data, ev.omitted_hits); break;
     case "combat_end": combat.active = false; combat.ended = !!combat.data; paintSide(); renderButtons(); break;   // (f405) the pane stays
-    case "status": Strip.update(ev); if (!!ev.debug !== !!state.debug) { state.debug = !!ev.debug; renderButtons(); } break;
+    case "status": Strip.update(ev); if (!!ev.debug !== !!state.debug || (ev.deals || 0) !== (state.deals || 0)) { state.debug = !!ev.debug; state.deals = ev.deals || 0; renderButtons(); } break;   // (f878) the Shop button's count
     case "prompt": state.prompt = true; state.question = ev; state.atMain = !!ev.main; state.menuOk = !!ev.menu; updateInput(); checkPhoneTrial(ev.control); break;
     case "busy": setBusy(ev.on, ev.text); break;
     case "ended": state.prompt = false; updateInput(); addBlock("sys", "The game has ended. You can close this window."); if (!$("homepage").hidden) homeEnded(); break;

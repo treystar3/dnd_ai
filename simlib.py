@@ -1138,6 +1138,15 @@ def stood_beside(ws, actor_id: str, **fields):
     return other
 
 
+def plain_reading(ws, step):
+    """(f878) A step a test builds by hand, as the reader hands a plain one on: its item as read with no repair since (repair()'s
+    _read_item) and a plan of this step alone (plan_now). A typed sale settles at once only on such a reading (scenes/shop_actions.py
+    reading_is_simple); a step built by hand never passed the repairs, so its sale would wait on a card. Returns the step."""
+    step._read_item = step.item
+    ws.plan_now = [step]
+    return step
+
+
 def notes_seen(ws, who: str = "") -> None:
     """(f854) Every first-time note of the table marked as shown to the character `who` (the acting one when none), through the store
     as the game marks them: for a test that pins a page or counts notes, whose subject is not the notes."""

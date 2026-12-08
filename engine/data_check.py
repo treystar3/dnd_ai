@@ -200,6 +200,32 @@ def task_literals(dirs: tuple = GAME_DIRS, tools: bool = True) -> dict[str, list
     return _scanned(("task_literals", tuple(dirs), tools), scan)
 
 
+def deal_problems(D: dict | None = None, T: dict | None = None, F: dict | None = None) -> list[str]:
+    """(f878) The deal card's words: the narrator's and the buyer's in deal.yaml, filled from {Buyer}, {buyer}, {goods} and {amount}
+    alone, with no semicolon or dash; the card's three lines in told.yaml; the family `deal` an offer in obligations.yaml."""
+    import string
+    D = _load("data/rules/deal.yaml") if D is None else D
+    T = _load("data/rules/told.yaml") if T is None else T
+    F = _load("data/rules/obligations.yaml") if F is None else F
+    bad = []
+    for key in ("proposal_fact", "proposal_event"):
+        line = (D or {}).get(key)
+        if not isinstance(line, str) or not line.strip():
+            bad.append(f"deal.yaml {key}: needs a line")
+            continue
+        fields = {f for _, f, _, _ in string.Formatter().parse(line) if f is not None}
+        if not fields <= {"Buyer", "buyer", "goods", "amount"} or not {"goods", "amount"} <= fields:
+            bad.append(f"deal.yaml {key}: names the goods and the amount, and only {{Buyer}}, {{buyer}}, {{goods}} and {{amount}}")
+        if ";" in line or chr(0x2014) in line or chr(0x2013) in line or " - " in line:
+            bad.append(f"deal.yaml {key}: no semicolon or dash")
+    for kind in ("deal_title", "deal_gets", "deal_hint"):
+        if not isinstance((T or {}).get(kind), list) or not T[kind]:
+            bad.append(f"told.yaml {kind}: the deal card needs its lines")
+    if ((F or {}).get("families") or {}).get("deal", {}).get("kind") != "offer":
+        bad.append("obligations.yaml deal: the deal family is an offer")
+    return bad
+
+
 def phone_problems(data=None) -> list[str]:
     data = _load("data/runtime/phone.yaml") if data is None else data
     keys = {"view": "replay_events story_groups fight_hits",
@@ -1226,6 +1252,7 @@ def check() -> list[str]:
     bad += endings_problems()                                          # (f598) how a matter's ending is told and paid
     from engine import told
     bad += told.problems()                                             # (f661) what the engine decided, told to the player
+    bad += deal_problems()                                             # (f878) the deal card's words
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
     from storage import statehash

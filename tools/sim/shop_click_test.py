@@ -86,7 +86,8 @@ if d["sell"]:
     ws.to_pack(items.make_raw(mat)); ws.to_pack(items.make_raw(mat))
     coins0 = c.coins
     buyer = next(n for n in ws.present if n.id == x["buyer"])
-    ws.on_sell(ActionIntent(kind="sell", item=inv.label(ws.pack[0]), count=ws.pack[0].quantity, target=buyer.id), "sell it")
+    ws.on_sell(simlib.plain_reading(ws, ActionIntent(kind="sell", item=inv.label(ws.pack[0]), count=ws.pack[0].quantity,
+                                                     target=buyer.id)), "sell it")                 # (f878) a plain reading
     check("typed selling pays the same", c.coins - coins0 == x["total"], (c.coins - coins0, x["total"]))
 # --- refusals ---
 coins0 = c.coins

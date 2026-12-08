@@ -104,8 +104,8 @@ def earlier(ws, actor_id: str) -> list[dict]:
     from engine import ledger
     out = []
     for r in ledger.this_turn():
-        if r.get("kind") not in EARLIER_KINDS or r.get("of") != actor_id:
-            continue
+        if r.get("kind") not in EARLIER_KINDS or r.get("of") != actor_id or r.get("proposed"):
+            continue                                 # (f878) a sale waiting on its card did not fail: its goods are still held
         after = r.get("after") or {}
         row = {"row": r, "things": [], "names": [], "looks": [], "told": True}
         for k in ("item", "ware"):

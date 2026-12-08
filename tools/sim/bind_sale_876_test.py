@@ -382,11 +382,11 @@ check("settle_sale's parameters as they were: seller_id, what, count, buyer_id, 
           ("quiet", P.POSITIONAL_OR_KEYWORD, False), ("exact", P.KEYWORD_ONLY, False), ("terms", P.KEYWORD_ONLY, None),
           ("lots", P.KEYWORD_ONLY, None)], sig)
 bsig = inspect.signature(WorldScene.bind_sale) if hasattr(WorldScene, "bind_sale") else None
-check("bind_sale takes seller_id, what, count, buyer_id, text, and exact by keyword only", bsig is not None
+check("bind_sale takes seller_id, what, count, buyer_id, text, and exact by keyword only (and f878's ask_data and silent after it)", bsig is not None
       and [(p.name, p.kind, p.default) for p in bsig.parameters.values()]
       == [("self", P.POSITIONAL_OR_KEYWORD, P.empty), ("seller_id", P.POSITIONAL_OR_KEYWORD, P.empty), ("what", P.POSITIONAL_OR_KEYWORD, P.empty),
           ("count", P.POSITIONAL_OR_KEYWORD, P.empty), ("buyer_id", P.POSITIONAL_OR_KEYWORD, ""), ("text", P.POSITIONAL_OR_KEYWORD, ""),
-          ("exact", P.KEYWORD_ONLY, False)], bsig)
+          ("exact", P.KEYWORD_ONLY, False), ("ask_data", P.KEYWORD_ONLY, None), ("silent", P.KEYWORD_ONLY, False)], bsig)
 
 
 def called(fn) -> list[str]:

@@ -1373,12 +1373,17 @@ class InventoryActions:
     BUSINESS_PLACES = ("shop", "smithy", "workshop", "inn", "yard", "town", "village", "square")     # small settlements and market squares are where their sellers work
 
     def show_shop(self) -> None:
-        """What is for sale, but only inside a place of business and only from people you have met."""
+        """What is for sale, but only inside a place of business and only from people you have met. (f878) A deal card that stands is
+        drawn anywhere, alone outside a place of business (nothing is bought or sold by the pane there)."""
         if self.place.type not in self.BUSINESS_PLACES:
-            console.note("Nothing is sold here. Wares are shown at a shop, smithy, workshop, inn, caravan yard, market square or village.")
-            return
-        data = self.shop_data()
-        if not data["sellers"]:
+            cards = self.deal_cards(self.acting)
+            if not cards:
+                console.note("Nothing is sold here. Wares are shown at a shop, smithy, workshop, inn, caravan yard, market square or village.")
+                return
+            data = {"purse": money.fmt(self.player_of(self.acting).character.coins), "sellers": [], "sell": [], "deal": cards}
+        else:
+            data = self.shop_data()
+        if not data["sellers"] and not data["deal"]:
             if self.stable_stock():
                 self.show_stable()
             else:
@@ -1400,6 +1405,8 @@ class InventoryActions:
             console.note("Your pack would fetch:")
             for x in data["sell"]:
                 console.note(f"  {x['name']}: {x['total_text']} (from {x['buyer_name']})")
+        for card in data["deal"]:                          # (f878) the card in the proposal line's words
+            console.note(f"{card['title']} {', '.join(r['name'] for r in card['rows'])}. {card['text']} {card['note']}")
         self.show_stable()
         console.note(f"Your purse: {data['purse']}")
 
@@ -1416,18 +1423,30 @@ class InventoryActions:
     def on_sell(self, intent, text: str) -> None:
         if self.refuse_key(intent.item or text, "sell"):
             return
-        item = inv.find(self.pack, intent.item or text)
+        if self.taken_in(self.acting, intent):                         # (f878) asked first: the line's claims would steer its find
+            return
+        item = self.sale_item(self.acting, intent.item or text)        # (f878) ruling (6): a piece this line's cards hold is passed over
         if not item:
             worn = equipment.find(self.player.character, intent.item or text, "equipped")
             self.refuse(f"{cap_first(items.display_name(worn))} is equipped. Unequip it first." if worn else "You aren't carrying that.")
             return
-        self.settle_sale(self.acting, item.uid, max(1, intent.count), intent.target or "", text)       # (f822) the one function
+        count, buyer = max(1, intent.count), intent.target or ""
+        plain = self.reading_is_simple(intent, item, text)               # (f878) kept with "who buys?" when it asks
+        bound = self.bind_sale(self.acting, item.uid, count, buyer, text,
+                               ask_data={"simple": plain, "asked_in": self.input_count[0] if self.input_count else None})
+        if bound is None:
+            return
+        if self.sale_is_simple(intent, bound, text):
+            self.settle_sale(self.acting, item.uid, count, buyer, text)    # (f822) the one function
+        else:
+            self.propose_sale(self.acting, intent, bound, text)            # (f878) the exact deal shown before anything moves
 
     def on_answer_sale_buyer(self, asked: dict, text: str):
         """(f822) The answer to 'who do you sell it to?': a line that, once its lead and tail words are set aside, IS the name of one of those
         asked (sale_named), settles it through settle_sale; a no keeps the goods. A line that is more than a name ("not the hunter"), or names
         none or two, is not an answer; (f833) a deed of the player's own, and (f846) a bare command, is let go before it reaches here, by the
-        turn's rule (questions.yaml deed)."""
+        turn's rule (questions.yaml deed). (f878) Settled at once only when the line asked about was simple (its signals kept with the
+        question, bind_sale's ask_data); else the sale waits on a card (propose_sale), joining the deal its line wrote with that buyer."""
         from engine import questions, told
         d = asked["data"]
         if d.get("actor") != self.acting:
@@ -1438,7 +1457,16 @@ class InventoryActions:
         named = self.sale_named(asked, text)
         if len(named) != 1:
             return None
-        self.settle_sale(self.acting, d["uid"], d["count"], named.pop(), d.get("text") or text)
+        said = d.get("text") or text
+        if d.get("simple"):
+            self.settle_sale(self.acting, d["uid"], d["count"], named.pop(), said)
+            return True
+        bound = self.bind_sale(self.acting, d["uid"], d["count"], named.pop(), said)
+        if bound is not None:
+            from llm.contracts import ActionIntent                          # (f878) the step asked about, as its rows name it
+            step = ActionIntent(kind="sell", item=items.display_name(bound.item), count=bound.count, target=bound.buyer.id)
+            step._source_clause = said
+            self.propose_sale(self.acting, step, bound, said, asked_in=d.get("asked_in"))    # (f878) joins its line's deal
         return True
 
     def sale_named(self, asked: dict, text: str) -> set:

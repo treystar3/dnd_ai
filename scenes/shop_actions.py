@@ -11,10 +11,13 @@ from engine import regard                                   # (f480)
 from engine.names import cap_first
 from scenes import trade_narration
 from scenes.inventory_actions import quality_name
+from core import yamlio
+from pathlib import Path
 from typing import NamedTuple
 from ui import console
 
 R = inv.RULES
+DEAL = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "deal.yaml").read_text(encoding="utf-8"))   # (f878)
 
 
 class Seller(NamedTuple):
@@ -41,6 +44,13 @@ class ShopOffer(NamedTuple):
 class SaleTerms(NamedTuple):                # (f873) what a seller agreed to: a shop row's count and price
     qty: int
     total: int
+
+
+# (f878) marks that take a sale step off run_step's ordinary way to on_sell: a deal looks ahead over no step that carries one
+AHEAD_GATES = ("road_option", "_deed_first", "_placement_choice", "_declaration_choice", "_support_choice", "_pack_viewer",
+               "_local_route_blocked", "_compound", "_custody_return", "_spoken_job", "_route_guard", "_material_guard",
+               "_material_object", "_physical_request", "_unconfirmed_placement", "_agreement", "_focused_inspection",
+               "_purchase_declaration", "_private_delivery", "_work_bargain", "_contract_turn")
 
 
 class Bound(NamedTuple):                    # (f876) what a sale's checks found, so a deal can be shown before anything moves
@@ -505,12 +515,15 @@ class ShopActions:
         self.refuse_for(actor_id, self.STALE_OFFER, needed_by_rest=False, shown=False, private=True)
         console.action_result(self.STALE_OFFER)
 
-    def bind_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", *, exact: bool = False) -> Bound | None:
+    def bind_sale(self, seller_id: str, what: str, count: int, buyer_id: str = "", text: str = "", *, exact: bool = False,
+                  ask_data: dict | None = None, silent: bool = False) -> Bound | None:
         """(f876) A sale's checks, with nothing taken (f822's, in its order): who buys (the person named is the buyer, here, and trades in
         that kind, or the sale is refused and says who does; with no one named, the one buyer here, or a question when there are several),
         then that the pack holds the whole count. `what` is an item's uid or its name; `buyer_id` is a person's id or ''. (f872) `exact`:
-        a shop row's sale, of the one lot whose uid is `what` and of nothing else. The Bound a sale settles on, or None when it refused or
-        asked (it has said why)."""
+        a shop row's sale, of the one lot whose uid is `what` and of nothing else. (f878) `ask_data`: kept with the question when it
+        asks (whether the line was simple, so its answer settles or proposes). `silent`: the same checks, refusing and asking nothing,
+        so a deal can look ahead at a later step (76a A1). The Bound a sale settles on, or None when it refused or asked (it has said
+        why, unless silent)."""
         if exact and seller_id != self.acting:                         # (f872) doc 45 rule 2: refused before player_of is asked
             raise ValueError("an exact sale is the acting character's: finish_sale and sell_rate pay and price that one")
         from engine import told
@@ -520,7 +533,8 @@ class ShopActions:
         if item is None and not exact:                                 # (f872) a row names its lot by uid; a name is a typed sale's
             item = inv.find(pack, what)
         if item is None:
-            self.refuse_for(seller_id, "You aren't carrying that.")    # (f876) doc 45 rule 2: a refusal is the seller's, by id
+            if not silent:
+                self.refuse_for(seller_id, "You aren't carrying that.")    # (f876) doc 45 rule 2: a refusal is the seller's, by id
             return None
         count, cat, turn = max(1, int(count or 1)), inv.category(item), self.store.meta.turn
         if buyer_id == seller_id:
@@ -543,8 +557,9 @@ class ShopActions:
                 buyer = here
             elif here is not None or near is not None:
                 name = here.label(seller_id) if here is not None else near.label
-                self.refuse_for(seller_id, told.say("sale_not_buyer", turn, name=name, wares=inv.category_word(cat), who=who_here, Who=cap_first(who_here)) if buyers
-                                           else f"No one here buys {inv.category_word(cat)}.")
+                if not silent:
+                    self.refuse_for(seller_id, told.say("sale_not_buyer", turn, name=name, wares=inv.category_word(cat), who=who_here, Who=cap_first(who_here)) if buyers
+                                               else f"No one here buys {inv.category_word(cat)}.")
                 return None
             else:
                 try:
@@ -552,12 +567,15 @@ class ShopActions:
                 except FileNotFoundError:
                     npc = None
                 if npc is None or npc.gone:                                   # (f835) words matching no one, or one gone from the story: no one to find
-                    self.refuse_for(seller_id, told.say("sale_no_such", turn))
+                    if not silent:
+                        self.refuse_for(seller_id, told.say("sale_no_such", turn))
                     return None
-                self.refuse_for(seller_id, told.say("sale_not_here", turn, name=npc.label(seller_id)))
+                if not silent:
+                    self.refuse_for(seller_id, told.say("sale_not_here", turn, name=npc.label(seller_id)))
                 return None
         elif not buyers:
-            self.refuse_for(seller_id, f"No one here buys {inv.category_word(cat)}.")
+            if not silent:
+                self.refuse_for(seller_id, f"No one here buys {inv.category_word(cat)}.")
             return None
         elif len(choices) == 1:
             buyer = choices[0]
@@ -569,16 +587,26 @@ class ShopActions:
             lot = [item] + [b for b in pack if b is not item and inv.alike(b, item)]
         held = len(lot) if lot is not None else (item.quantity if exact else inv.stacked_count(pack, item))
         if held < count:
-            apart = lot is not None and sum(1 for b in pack if b.base == item.base and inv.stack_size(b) == 1) >= count     # (f822) the same make, not the same piece
-            self.refuse_for(seller_id, told.say("sale_unlike", turn) if apart else told.say("sale_short", turn, held=held, count=count))
+            if not silent:
+                self.refuse_for(seller_id, self.short_say(pack, item, lot, held, count))
+            return None
+        if ask and silent:
             return None
         if ask:
             from engine import ruling
             goods = ruling.the_name(re.sub(r"^some\s+", "", self.counted(item, count)))        # "the iron chain shirt", "the two iron chain shirts", "the salt"
             self.ask_next("sale_buyer", told.say("sale_who", turn, names=who_here, goods=goods),
-                          actor=seller_id, uid=item.uid, count=count, buyers=[n.id for n in choices], text=text)
+                          actor=seller_id, uid=item.uid, count=count, buyers=[n.id for n in choices], text=text, **(ask_data or {}))
             return None
         return Bound(item, count, buyer, lot, buyer_certain=bool(buyer_id) or len(choices) == 1)
+
+    def short_say(self, pack, item, lot, held: int, count: int) -> str:
+        """(f822) The line for a sale of more than there is: pieces of one make that are not the same piece (a lot of alike gear, and
+        enough of the make apart from it), or too few (`held` of the `count` offered). (f878) Said by bind_sale and by propose_sale."""
+        from engine import told
+        turn = self.store.meta.turn
+        apart = lot is not None and sum(1 for b in pack if b.base == item.base and inv.stack_size(b) == 1) >= count     # (f822) the same make, not the same piece
+        return told.say("sale_unlike", turn) if apart else told.say("sale_short", turn, held=held, count=count)
 
     def bind_lots(self, seller_id: str, lots, buyer_id: str) -> list | None:
         """(f877) A deal's lots ((uid, count), ...) checked with nothing taken, the first as every other, before bind_sale could refuse
@@ -692,6 +720,329 @@ class ShopActions:
             self.narrate(f"The player sells {what} to {buyer.label(self.acting)}, who pays for {them}.", text)
         return paid
 
+    # ---------- a typed sale that waits on a card (f878, docs/design/76a section 4) ----------
+
+    def reading_is_simple(self, intent, item, text: str = "") -> bool:
+        """(f878) The reading's own signals that a typed sale is plain (docs/design/76, 9.1): one sale step in the line, no step dropped
+        by the cap, the item the reader said with no repair having rewritten it, and no money named in the line once the item's own
+        words are set aside ("the silver wire" names none). A step that never passed the repairs has no reading of its item, and a step
+        that names none is sold by the engine's search of the line's words: neither is plain. `text` is the line as the step reads it
+        (run_step's line_text). The word tests are stop-gaps until the reader carries a sale's terms and exclusions (GOALS.md:162)."""
+        from engine import intent_audit
+        sells = [s for s in (self.plan_now or ()) if getattr(s, "kind", "") == "sell"]
+        read = getattr(intent, "_read_item", None)
+        words = (text or "").lower()
+        for name in sorted({(intent.item or "").replace("_", " ").strip().lower(), items.display_name(item).lower()} - {""}, key=len, reverse=True):
+            words = re.sub(rf"\b{re.escape(name)}\b", " ", words)
+        return (len(sells) == 1 and not getattr(self, "dropped_steps", None) and bool(intent.item) and read == intent.item
+                and not intent_audit.MONEY.search(words))
+
+    def sale_is_simple(self, intent, bound, text: str = "") -> bool:
+        """(f878) Whether a typed sale settles at once: its reading is plain (reading_is_simple) and its buyer certain, named or the one
+        there was. Any other waits on a card (propose_sale)."""
+        return self.reading_is_simple(intent, bound.item, text) and bound.buyer_certain
+
+    def held_lots(self, seller_id: str, lots) -> list:
+        """(f878) A deal's lots ((uid, count), ...) as the seller's pack holds them now: merged by uid in their order, each count held to
+        what the pack has of that lot, a lot gone dropped."""
+        held = {i.uid: i.quantity for i in self.player_of(seller_id).character.inventory}
+        merged: dict = {}
+        for uid, n in lots:
+            merged[uid] = merged.get(uid, 0) + int(n)
+        return [(uid, min(n, held[uid])) for uid, n in merged.items() if n > 0 and held.get(uid, 0) > 0]
+
+    def deal_sheet(self, seller_id: str, lots, buyer) -> dict:
+        """(f878) What a card shows of these lots, kept on the deal so that a view never prices: price_lots' groups as its rows, named as
+        the receipt names them, so the rows add up to the total; and whether a lot is legendary (Settle then asks twice)."""
+        groups = self.price_lots(seller_id, lots, buyer)
+        rare = {i.uid for i in self.player_of(seller_id).character.inventory if i.rarity == "legendary"}
+        return {"lots": [{"uid": uid, "qty": n} for uid, n in lots], "rows": [{"name": self.group_words(g), "total": t} for g, t in groups],
+                "total": sum(t for _, t in groups), "sure": any(uid in rare for uid, _ in lots)}
+
+    def set_deal(self, seller_id: str, deal, lots, buyer) -> None:
+        """(f878) A deal's lots changed (a step of its input added some, or a lot moved under it): its rows and total priced again and
+        saved, its opening minute and so its card's words kept."""
+        sheet = self.deal_sheet(seller_id, lots, buyer)
+        deal.name = self.and_list([r["name"] for r in sheet["rows"]])[:120]
+        deal.data = {**deal.data, "title": deal.name, "terms": {**deal.data["terms"], **sheet}}
+        self.store.save_entity(deal)
+
+    def sale_lots(self, seller_id: str, bound, claimed: dict | None = None) -> list:
+        """(f878) The exact lots ((uid, count), ...) a bound sale would take, in settle_sale's order (a gear lot's pieces at one each, a
+        stack's stacks in pack order up to the count), once the goods `claimed` ({uid: count}) by the line's deals and the earlier steps
+        of this one had gone: the next alike piece, the rest of a stack, the next stack. A step that asks for more than is left gets what
+        is left; one left nothing gets none (propose_sale then refuses it, or says nothing again)."""
+        self.deal_seller(seller_id)
+        claimed = claimed or {}
+        if bound.lot is not None:
+            return [(piece.uid, 1) for piece in [p for p in bound.lot if claimed.get(p.uid, 0) < 1][:bound.count]]
+        lots, left = [], bound.count
+        for b in [b for b in self.player_of(seller_id).character.inventory if inv.same_stack(b, bound.item)]:
+            free = b.quantity - claimed.get(b.uid, 0)
+            if left > 0 and free > 0:
+                lots.append((b.uid, min(free, left)))
+                left -= lots[-1][1]
+        return lots
+
+    def line_deals(self, seller_id: str, joins: int | None) -> list:
+        """(f878) The seller's open deals the input `joins` (its count) wrote, whatever their buyer: a line's cards."""
+        from engine import obligations
+        return [e for e in obligations.open_ones(self.store, "deal", who=seller_id) if joins is not None and e.data["terms"].get("input") == joins]
+
+    def sale_item(self, seller_id: str, words: str, claimed: dict | None = None):
+        """(f878) The piece a sale step's words name, as inv.find picks it, passing over a single piece the line's cards hold (`claimed`;
+        by default what this input's deals hold) when a single piece no card holds, or a stack with some left after the claims, answers
+        the words as well: by the owner's ruling (6) two pieces of one name that are not alike are each offered. A stack is left to the
+        claims (sale_lots). None when nothing answers."""
+        pack = self.player_of(seller_id).character.inventory
+        best = inv.find(pack, words)
+        if best is None or inv.stack_size(best) > 1:
+            return best
+        if claimed is None:
+            claimed = self.line_claims(self.line_deals(seller_id, self.input_count[0] if self.input_count else None))
+        if claimed.get(best.uid, 0) < 1:
+            return best
+        free = inv.find([i for i in pack if claimed.get(i.uid, 0) < i.quantity], words)    # (f878) never a piece or stack the cards hold in full
+        return free if free is not None and inv.find([free, best], words) is free else best    # (f878) find keeps the first of equals
+
+    @staticmethod
+    def line_claims(deals, but=None) -> dict:
+        """(f878) What a line's deals hold ({uid: count}), whatever their buyer, the deal `but` set aside: by the owner's ruling (5) of
+        2026-12-07 no piece goes on two cards of one line."""
+        claimed: dict = {}
+        for e in deals:
+            if but is None or e.ref != but.ref:
+                for x in e.data["terms"]["lots"]:
+                    claimed[x["uid"]] = claimed.get(x["uid"], 0) + int(x["qty"])
+        return claimed
+
+    def claimed_say(self, seller_id: str, bound, claimed: dict) -> str:
+        """(f878) f822's line (short_say) for a step whose goods the line's deals already hold: what the pack has of them, against what
+        the line offered of them (what the deals took, and this step's count)."""
+        pack = self.player_of(seller_id).character.inventory
+        if bound.lot is not None:
+            held, taken = len(bound.lot), sum(1 for p in bound.lot if claimed.get(p.uid, 0) > 0)
+        else:
+            stacks = [b for b in pack if inv.same_stack(b, bound.item)]
+            held, taken = sum(b.quantity for b in stacks), sum(min(claimed.get(b.uid, 0), b.quantity) for b in stacks)
+        return self.short_say(pack, bound.item, bound.lot, held, taken + bound.count)
+
+    def ordinary_sale(self, step) -> bool:
+        """(f878) Whether a later sale step would reach on_sell by run_step's ordinary way, as the step looking ahead did: none of the
+        marks that turn a step aside before it (AHEAD_GATES), no social check that makes it a talk (run_checks), and neither trial
+        that binds typed trades (c132, c182), which read a step again at its own turn."""
+        from engine import checks
+        return (getattr(step, "kind", "") == "sell" and not any(getattr(step, g, None) for g in AHEAD_GATES)
+                and not set(getattr(step, "checks", ()) or ()) & set(checks.SOCIAL)
+                and not inv.RULES["bind_typed_trades"] and not inv.RULES.get("verify_purchase_authority"))
+
+    def sales_ahead(self, seller_id: str, place: int, buyer, text: str = "", claimed: dict | None = None, skip=()) -> list:
+        """(f878) The line's later sale steps (plan_now after `place`) that a deal with this buyer takes in (76a A1): each that bind_sale
+        binds, silently, to the same buyer, its item found by its words as on_sell finds it (sale_item, passing over a piece `claimed`
+        holds). A step a loud bind would refuse or ask about is left out, to run itself, and so is one that would leave the ordinary way
+        to on_sell (ordinary_sale), and one whose place is in `skip` (taken in already). Each step's lots are what `claimed` and the steps
+        before it left (sale_lots), added to `claimed` in turn. [(its place, the step, its Bound, its lots)]."""
+        self.deal_seller(seller_id)
+        claimed = {} if claimed is None else claimed
+        out = []
+        for i, step in enumerate(self.plan_now[place + 1:], place + 1):
+            if i in skip or not self.ordinary_sale(step):
+                continue
+            words = getattr(step, "_source_clause", "") or getattr(self, "line_text", "") or text
+            item = self.sale_item(seller_id, step.item or words, claimed)
+            bound = self.bind_sale(seller_id, item.uid, max(1, step.count), step.target or "", words, silent=True) if item else None
+            if bound is not None and bound.buyer.id == buyer.id:
+                lots = self.sale_lots(seller_id, bound, claimed)
+                for uid, n in lots:
+                    claimed[uid] = claimed.get(uid, 0) + n
+                out.append((i, step, bound, lots))
+        return out
+
+    def taken_in(self, seller_id: str, intent) -> bool:
+        """(f878) A sale step a deal of its line already took in (76a A1) binds nothing again and says nothing: it waits on the card.
+        Asked before its piece is looked for, since the line's claims (ruling 6) would steer it to another piece."""
+        self.deal_seller(seller_id)
+        from engine import operation
+        now = self.input_count[0] if self.input_count else None
+        place = next((i for i, s in enumerate(self.plan_now or ()) if s is intent), None) if now is not None else None
+        if place is None or not any([now, place] in (d.data["terms"].get("steps") or []) for d in self.line_deals(seller_id, now)):
+            return False
+        operation.not_done("waits on the player's choice")
+        if (op := operation.current()) is not None:
+            op.deed_effect = "clarification"                      # (f878) the deed's fate: awaiting_choice
+        return True
+
+    def propose_sale(self, seller_id: str, intent, bound, text: str = "", *, asked_in: int | None = None) -> None:
+        """(f878) A typed sale that is not simple waits on a card, and nothing moves. (76a A1) A line's sales to one buyer are one deal,
+        written once, in its final form, in the operation of the first sale step to that buyer: this step's exact lots (sale_lots) and
+        those of every later step of the line it takes in (sales_ahead), merged by uid and held to the pack, replacing any older deal
+        with this buyer. A step already taken in never comes here: on_sell asks taken_in first (the check below is a backstop neither
+        caller reaches). The step's place in the line is found by identity; the "who buys?"
+        answer's step is in no plan of its input, so it looks ahead at nothing, and joins the deal the line it answers (`asked_in`, that
+        input's count) wrote with the same buyer. A step its deal did not take in grows it, so nothing of the line is lost and no second
+        deal opens. Every lot of a step takes what the line's deals, whatever their buyer, and the earlier steps of this one left
+        (line_claims, sale_lots; the owner's ruling (5)), each later step's piece found passing over those held (sale_item, ruling (6)).
+        A step left nothing is refused with f822's short or unlike line (claimed_say) and opens no card, unless its own buyer's card
+        holds its goods: then it says nothing again in its line, and the answer, in an input of its own, states the card again. A later
+        step left nothing is not taken in, and runs itself. Each lot leaves a failed row marked proposed
+        (outcome_prose sends back a passage that hands it over; act and the reader take it for no failure); the proposal is one row of the
+        seller's that they and the buyer see; the card is stated as this step's result (GOALS.md:161) and the passage is asked for with the
+        price; the step waits on the player's choice. The seller is the acting character alone (f872's guard)."""
+        self.deal_seller(seller_id)
+        from engine import ledger, obligations, operation
+        buyer = bound.buyer
+        now = self.input_count[0] if self.input_count else None
+        place = next((i for i, s in enumerate(self.plan_now or ()) if s is intent), None) if now is not None else None
+        standing = obligations.open_ones(self.store, "deal", buyer.id, seller_id)
+        joins = now if place is not None else asked_in               # (f878) the input whose deals this step belongs to
+        wrote = self.line_deals(seller_id, joins)
+        mine = next((e for e in standing if joins is not None and e.data["terms"].get("input") == joins), None)
+        listed = list(mine.data["terms"].get("steps") or []) if mine is not None else []
+
+        def waits():
+            operation.not_done("waits on the player's choice")
+            if (op := operation.current()) is not None:
+                op.deed_effect = "clarification"                      # (f878) the deed's fate: awaiting_choice
+        if [now, place] in listed:
+            waits()
+            return                                                    # (f878) backstop: on_sell asks taken_in before this
+        claimed = self.line_claims(wrote)                             # (f878) ruling (5): a piece goes on one card of the line
+        own = self.sale_lots(seller_id, bound, claimed)
+        if not own and not (mine is not None and self.sale_lots(seller_id, bound, self.line_claims(wrote, but=mine))):
+            self.refuse_for(seller_id, self.claimed_say(seller_id, bound, claimed))   # (f878) other cards hold it all: no empty card
+            return
+        waits()
+        if not own and place is not None:
+            return                                                    # (f878) its buyer's card holds it: said once in its line
+        for uid, n in own:
+            claimed[uid] = claimed.get(uid, 0) + n
+        ahead = self.sales_ahead(seller_id, place, buyer, text, claimed, {i for n, i in listed if n == now}) if place is not None else []
+        taken, lots, by = [(place, intent)], list(own), dict.fromkeys([uid for uid, _ in own], intent)
+        for i, step, _, got in ahead:
+            if got:
+                taken.append((i, step))                               # (f878) a later step left nothing runs itself, at its turn
+            for uid, n in got:
+                lots.append((uid, n))
+                by.setdefault(uid, step)
+        steps = listed + [[now, i] for i, _ in taken if i is not None]
+        if mine is not None:                                          # (f878) a step its deal did not take in: a good bought since, an answer
+            mine.data["terms"]["steps"] = steps
+            self.set_deal(seller_id, mine, self.held_lots(seller_id, [(x["uid"], x["qty"]) for x in mine.data["terms"]["lots"]] + lots), buyer)
+            deal = mine
+        else:
+            for e in standing:
+                obligations.close(self.store, e, "withdrawn", "replaced", self.minutes, remember=False)
+            sheet = self.deal_sheet(seller_id, self.held_lots(seller_id, lots), buyer)
+            terms = {"kind": "sale", **sheet, "words": text, "place": self.player_of(seller_id).location, "input": now, "opened": self.minutes,
+                     "steps": steps}
+            deal = obligations.open_(self.store, "deal", buyer.id, seller_id, self.and_list([r["name"] for r in sheet["rows"]]), self.minutes,
+                                     terms, key=f"deal:{seller_id}:{buyer.id}")
+        label = buyer.label(seller_id)
+        fact, event = self.offer_words(deal, label)
+        pack = self.player_of(seller_id).character.inventory
+        for uid, _ in self.held_lots(seller_id, lots):
+            self.failed(seller_id, by[uid], after={"item": items.display_name(next(i for i in pack if i.uid == uid))}, proposed=True)
+        ledger.add("not_done", of=seller_id, steps=list(dict.fromkeys(getattr(s, "_source_clause", "") or text for _, s in taken)),
+                   visible_to=[f"character:{seller_id}", f"npc:{buyer.id}"], say=fact)
+        console.action_result(self.deal_line(deal, label))           # (f878) the engine states the proposal, this step's own result
+        self.narrate(event, text)
+
+    def offer_words(self, deal, label: str) -> tuple[str, str]:
+        """(f878) What the narrator and the buyer are told of a deal as it stands (data/rules/deal.yaml): its fact and its event."""
+        t = deal.data["terms"]
+        said = {"Buyer": cap_first(label), "buyer": label, "goods": self.and_list([r["name"] for r in t["rows"]]), "amount": money.words(t["total"])}
+        return DEAL["proposal_fact"].format(**said), DEAL["proposal_event"].format(**said)
+
+    def deal_words(self, deal, label: str) -> tuple[str, str, str]:
+        """(f878) A card's title, what it comes to and its hint (told.yaml deal_title, deal_gets, deal_hint), each the line its deal's
+        opening minute picks, so a card never changes its words; `label` the buyer as the viewer knows them."""
+        from engine import told
+        t, who = deal.data["terms"], cap_first(label)
+        n = int(t.get("opened") or 0)
+        return (told.say("deal_title", n, Buyer=who), told.say("deal_gets", n, Buyer=who, amount=money.words(t["total"])),
+                told.say("deal_hint", n))
+
+    def deal_line(self, deal, label: str) -> str:
+        """(f878) The engine's proposal line: the card's title, its rows, what it comes to and its hint (docs/design/76a section 8)."""
+        title, gets, hint = self.deal_words(deal, label)
+        return f"{title} {', '.join(r['name'] for r in deal.data['terms']['rows'])}. {gets} {hint}"
+
+    def deal_lapsed(self, deal, who: str) -> str:
+        """(f878) Why a deal of the character `who` no longer stands, or '' while it does: they left its place (left_place); its buyer is
+        not here, gone or away (buyer_left); the buyer's working day is over (day_over, the work offers' test, engine/obligations.py
+        off_work, on the scene's clock). One test for the cards, the Shop count, Settle and the closes."""
+        from engine import obligations
+        if self.player_of(who).location != (deal.data.get("terms") or {}).get("place"):
+            return "left_place"
+        n = next((p for p in self.present if p.id == deal.links.get("npc")), None)
+        if n is None or n.gone or n.away_until > self.minutes:
+            return "buyer_left"
+        return "day_over" if obligations.off_work(self.world, n, self.minutes, deal.since) else ""
+
+    def deal_stands(self, deal, who: str) -> bool:
+        """(f878) Whether a deal of the character `who` still stands (deal_lapsed)."""
+        return not self.deal_lapsed(deal, who)
+
+    def standing_deals(self, who: str) -> list:
+        """(f878) The character's open deals that stand, oldest first. Reads only: a view filters, an operation closes (doc 45 rule 6)."""
+        from engine import obligations
+        return [e for e in obligations.open_ones(self.store, "deal", who=who) if self.deal_stands(e, who)]
+
+    def deal_cards(self, viewer_id: str) -> list[dict]:
+        """(f878) The deal cards of the viewer's that stand, for the pane: {id, title, rows [{name, total, total_short}], lots [{uid, qty}],
+        total, text, note, sure}, read from what each deal keeps (deal_sheet), never priced here and changing nothing."""
+        out = []
+        for e in self.standing_deals(viewer_id):
+            t = e.data["terms"]
+            buyer = next(n for n in self.present if n.id == e.links.get("npc"))
+            title, text, note = self.deal_words(e, buyer.label(viewer_id))
+            out.append({"id": e.ref, "title": title, "text": text, "note": note, "total": t["total"], "sure": bool(t.get("sure")),
+                        "rows": [{"name": r["name"], "total": r["total"], "total_short": money.short(r["total"])} for r in t["rows"]],
+                        "lots": [{"uid": x["uid"], "qty": x["qty"]} for x in t["lots"]]})
+        return out
+
+    def deal_click(self, who: str, parts: list[str]) -> bool:
+        """(f878) A card's buttons, for the character `who`: #deal settle <id> <uid>:<qty> ... <total> sells exactly the deal's lots as one
+        sale (settle_sale's lots, f877) and closes it, or refreshes it when a lot or the price moved; #deal no <id> closes it at no cost.
+        The deal must be theirs and open; one that no longer stands is closed here, in this operation. True when it was answered and
+        said so; False when it is no longer on offer (the caller says the stale line)."""
+        from engine import obligations, told
+        deal = self.store.load_entity(parts[2]) if len(parts) >= 3 else None
+        if (deal is None or deal.kind != "offer" or deal.state != "offered" or deal.data.get("family") != "deal"
+                or deal.data.get("with") != who):
+            return False
+        if parts[1] == "no" and len(parts) == 3:
+            obligations.close(self.store, deal, "released", "no_deal", self.minutes, remember=False)
+            console.action_result(told.say("sale_declined", self.store.meta.turn))
+            return True
+        shown = [tuple(p.rpartition(":")[::2]) for p in parts[3:-1]]
+        if (parts[1] != "settle" or not shown or not (parts[-1].isascii() and parts[-1].isdigit())
+                or not all(uid and n.isascii() and n.isdigit() for uid, n in shown)):
+            return False
+        if why := self.deal_lapsed(deal, who):
+            obligations.close(self.store, deal, "withdrawn", why, self.minutes, remember=False)
+            return False
+        lots = [(uid, int(n)) for uid, n in shown]
+        if lots != [(x["uid"], x["qty"]) for x in deal.data["terms"]["lots"]]:
+            return False
+        if self.settle_sale(who, lots[0][0], lots[0][1], deal.links["npc"], quiet=True, lots=lots,
+                            terms=SaleTerms(sum(n for _, n in lots), int(parts[-1]))):
+            obligations.close(self.store, deal, "taken", "settled", self.minutes, remember=False)
+        else:
+            self.refresh_deal(who, deal)                                # settle_sale said the stale line, once
+        return True
+
+    def refresh_deal(self, who: str, deal) -> None:
+        """(f878) A deal whose lots moved under it, made true again in the operation that found it: a lot gone dropped, a count above what
+        the pack holds cut to it, the total priced again by price_lots; with no lot left it is closed (withdrawn, gone)."""
+        from engine import obligations
+        lots = self.held_lots(who, [(x["uid"], x["qty"]) for x in deal.data["terms"]["lots"]])
+        buyer = next((n for n in self.present if n.id == deal.links.get("npc")), None)
+        if not lots or buyer is None:
+            obligations.close(self.store, deal, "withdrawn", "gone", self.minutes, remember=False)
+            return
+        self.set_deal(who, deal, lots, buyer)
+
     # ---------- the shop pane ----------
 
     def met_sellers(self) -> list:
@@ -764,7 +1115,7 @@ class ShopActions:
             sell.append({"uid": it.uid, "name": inv.label(it), "detail": items.summary(it)[:90], "qty": it.quantity, "rarity": it.rarity,
                          "total": total, "total_text": money.fmt(total), "total_short": money.short(total), "buyer": buyer.id, "buyer_name": buyer.label(self.acting),
                          "legendary": it.rarity == "legendary"})
-        return {"purse": money.fmt(c.coins), "sellers": sellers, "sell": sell}
+        return {"purse": money.fmt(c.coins), "sellers": sellers, "sell": sell, "deal": self.deal_cards(self.acting)}   # (f878) its cards
 
     def bind_shop_offers(self, buyer: str, sellers: list) -> None:
         # (c131) Only selections from this pane can authorize one purchase at the displayed total.
@@ -869,13 +1220,16 @@ class ShopActions:
 
     def shop_click(self, text: str) -> list | None:
         """The pane's hidden commands:  #shopbuy ware|stock <seller id> <key> <price>, the Buy row's own price as a whole number (f874)
-        #shopsell <buyer id> <item uid> <qty> <total>, the Sell row's own count and price as whole numbers (f873); any other form is no
-        longer on offer. With c131's switches on, #shopbuy offer <reference> instead (bind_shop_offers)."""
+        #shopsell <buyer id> <item uid> <qty> <total>, the Sell row's own count and price as whole numbers (f873); (f878) a deal card's
+        #deal settle <id> <uid>:<qty> ... <total> and #deal no <id> (deal_click); any other form is no longer on offer. With c131's
+        switches on, #shopbuy offer <reference> instead (bind_shop_offers)."""
         parts = text.split()
         present = {n.id: n for n in self.present}
         done = False
         if parts[0].lower() == "#shopbuy":
             done = self.buy_selection(self.acting, parts, present)
+        elif parts[0].lower() == "#deal" and len(parts) >= 3:
+            done = self.deal_click(self.acting, parts)
         elif parts[0].lower() == "#shopsell" and len(parts) == 5 and all(p.isascii() and p.isdigit() for p in parts[3:]):   # (f873) old forms refused
             buyer = present.get(parts[1])
             mine = self.player_of(self.acting).character.inventory

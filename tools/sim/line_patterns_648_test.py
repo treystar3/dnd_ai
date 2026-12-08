@@ -219,6 +219,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/inventory.py": (2, "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
                                "after a negation; the answer to the coin question read as clauses whole; the two searches of the gift "
                                "words it took over in inventory_actions are gone"),
+    "scenes/shop_actions.py": (1, "f878: a typed sale's line read once for money it names (intent_audit.MONEY), the step's own item words "
+                                  "set aside, so a price the reading cannot carry waits on a card at the engine's price; a stop-gap until "
+                                  "the reader carries a sale's terms (docs/design/76a 4.1, GOALS.md:162)"),
 }
 now = line_census.by_file(found)
 allowed = {f: CENSUS.get(f, 0) + RAISED.get(f, (0, ""))[0] for f in set(CENSUS) | set(RAISED)}

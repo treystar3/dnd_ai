@@ -147,6 +147,8 @@ class PlanRepairs:
         for a in plan:
             if getattr(a, "_named", "") is None:
                 a._named = a.target or ""           # (f824) what the reader named, kept apart from every target the game fills in after it
+            if getattr(a, "_read_item", "") is None:
+                a._read_item = a.item               # (f878) the item the reader said, before a repair rewrites it
         for r in self.REPAIR_TABLE:
             before = [a.model_dump(exclude_defaults=True) for a in plan]
             out = getattr(self, r.method)(text, plan)

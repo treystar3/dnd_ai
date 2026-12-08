@@ -490,6 +490,7 @@ class ActionIntent(BaseModel):
     summary: str = ""
     _deed_key: tuple[int, int] | None = PrivateAttr(default=None)  # (c175) Preserve identity across preparation and retries.
     _named: str | None = PrivateAttr(default=None)      # (f824) the target as read, before the game filled any in: the law's victim
+    _read_item: str | None = PrivateAttr(default=None)  # (f878) the item as read, before a repair rewrote it: a sale's simple test
     _read_at: str | None = PrivateAttr(default="")      # (c103) a later talk's starting place, None once bound at its destination
 
     _blank = blank_placeholders("destination", "target", "seek", "ware", "ability", "item", "mark")
