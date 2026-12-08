@@ -219,6 +219,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/inventory.py": (2, "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
                                "after a negation; the answer to the coin question read as clauses whole; the two searches of the gift "
                                "words it took over in inventory_actions are gone"),
+    "engine/owned_act.py": (1, "f893: the step's own words read once for a pay or hand word used as a verb (act.yaml pay_words, hand_words, "
+                               "noun_markers), so coin the ruling names paid goes to the give path only when the step pays, and a step "
+                               "that pays no one the ruling names is refused (the owner's Q44 a and Q45 a)"),
 }
 now = line_census.by_file(found)
 allowed = {f: CENSUS.get(f, 0) + RAISED.get(f, (0, ""))[0] for f in set(CENSUS) | set(RAISED)}

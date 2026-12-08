@@ -3863,7 +3863,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if getattr(intent, "road_option", ""):
                     # (c210) The ruling judges the player's whole line; the reader's copy only shows the option was read from it.
                     # (f885) act numbers and marks this step like any ruled step of the line: harmless, its words are the line's.
-                    degree = act.act(self, self.acting, text, text)
+                    degree = act.act(self, self.acting, text, text, giver=self.acting)   # (f893) the give path pays from the acting purse
                     if not degree:
                         return  # (c210) A held or refused selection spends nothing through the generic action tail.
                 else:
@@ -5481,7 +5481,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import act, operation
         said = markup.spoken(intent, text)
         here = any(n.id == intent.target for n in self.present)
-        degree = act.act(self, self.acting, intent.summary or text, text)
+        degree = act.act(self, self.acting, intent.summary or text, text, giver=self.acting)
         fought = self.after_force(intent, text)
         if not said or degree not in ("strong success", "success", "partial") or fought or self.halted or not operation.stood():
             return
@@ -7074,13 +7074,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 any(w in f"{intent.summary} {text}".lower().split() for w in self.CLUE_WORDS) and self.search_part(intent, text, reading=True):
             return                                          # (f395) reading the marks where the player stands: what the part holds
         from engine import act
-        act.act(self, self.acting, intent.summary or text, text)   # (f603) the one ruling outside combat: rule, check, change, or say no
+        act.act(self, self.acting, intent.summary or text, text, giver=self.acting)   # (f603) the one ruling outside combat
 
     def rule_on_sought(self, intent: ActionIntent, text: str) -> str:
         """(f882) A search or a forage whose subject no rule of theirs covers goes to the act's one ruling, as on_other's line does.
         Returns the act's degree, "" when it was not made (refused, warned or waiting)."""
         from engine import act
-        degree = act.act(self, self.acting, intent.summary or text, text)
+        degree = act.act(self, self.acting, intent.summary or text, text, giver=self.acting)
         if not getattr(intent, "_improv_unsettled", False) and getattr(intent, "kind", "") not in TIME_COST:
             self.advance(TIME_COST["other"])               # (f882) what the turn's dispatch charges the same act as "other"
         return degree

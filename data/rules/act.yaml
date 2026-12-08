@@ -88,6 +88,20 @@ carried_goods: [rope, torch, candles, bandage, lamp_oil]
 # (f706) The words that may stand beside a kit good's own name and leave it that good ("a coil of rope", "some spare candles"); any
 # other word makes it a thing of the place ("the bell rope", "the torch in the wall bracket").
 good_filler: [a, an, the, some, my, your, own, spare, coil, length, bundle, roll, stick, few, pair, piece, bit, of, little, short, long, good, new, old, fresh]
+# (f893) Coin a ruling needs is the player's by these words, never made; a step pays someone by a pay word (engine/owned_act.py coin).
+own_possessives: [my, your, "the player's", "the character's", their own]
+own_reach: 2              # words between an own possessive and the purse it owns, or the coin after it
+own_first: [my, our, mine]                # the player's own coin in their own words ("my last copper"); "your gold" is another's
+others_possessives: [her, his, its, their]   # another's money in a ruling's where ("her purse"), as is any name's 's
+noun_markers: [a, an, the, my, your, his, her, its, our, their, this, that, these, those]   # a pay word right after one is a noun ("my hand")
+own_purse: [purse, pouch, pocket]
+own_about: [belt, hip, person, money, coins, coin, silver, copper, gold]
+payment_nouns: [bribe, fare, toll, tip, fee, wages, price, alms]
+pay_words: [give, gives, gave, given, giving, hand, hands, handed, handing, pay, pays, paid, paying, tip, tips, tipped, tipping,
+            bribe, bribes, bribed, bribing]
+# (f893) Words that hand coin over only when the ruling names who gets it; alone they pay no one ("toss a coin into the fountain").
+hand_words: [offer, offers, offered, offering, slip, slips, slipped, slipping, press, presses, pressed, pressing, pass, passes, passed,
+             passing, toss, tosses, tossed, tossing, drop, drops, dropped, dropping]
 # (f839) What a step of the same line tried for and did not get, refused or failed (the turn's record, engine/ledger.py), handed the
 # ruling as the place and the targets are, and never made for it: the heading of its rows in the request, the word for each kind of
 # row, and the reason kept on the act's own refusal (the narrator reads it, never the page: the first step told the player why).

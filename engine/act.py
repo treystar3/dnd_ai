@@ -758,12 +758,23 @@ def problems() -> list[str]:
         bad.append(f"act.yaml earlier: needs heading, {', '.join(EARLIER_KINDS)}, not_made (with {{thing}}) and not_found (with {{who}}), each words")
     elif any(chr(0x2014) in str(v) or chr(0x2013) in str(v) for v in E.values()):
         bad.append("act.yaml earlier: a dash in its words")
+    own = A.get("own_reach")                                                    # (f893) the player's own coin, and a step that pays
+    if not (isinstance(own, int) and not isinstance(own, bool) and own > 0):
+        bad.append("act.yaml own_reach: needs a whole number above 0")
+    for k, form in (("own_possessives", r"[a-z']+(?: [a-z']+)*"), ("own_purse", "[a-z]+"), ("own_about", "[a-z]+"),
+                    ("own_first", "[a-z]+"), ("others_possessives", "[a-z]+"), ("noun_markers", "[a-z]+"),
+                    ("payment_nouns", "[a-z]+"), ("pay_words", "[a-z]+"), ("hand_words", "[a-z]+")):
+        v = A.get(k)
+        if not (isinstance(v, list) and v and all(isinstance(w, str) and re.fullmatch(form, w) for w in v) and len(set(v)) == len(v)):
+            bad.append(f"act.yaml {k}: needs a list of lower case words, none twice")
+    if set(A.get("pay_words") or ()) & set(A.get("hand_words") or ()):
+        bad.append("act.yaml pay_words and hand_words: a word in both")
     return bad
 
 
 # ---------- (f595) the act: ruled, checked, kept, resolved and told
 
-def act(ws, actor_id: str, words: str, text: str) -> str:
+def act(ws, actor_id: str, words: str, text: str, *, giver: str = "") -> str:
     """The whole loop for an act outside combat: its targets, the kept ruling or the model's, the engine's check, the ruling kept, what
     the world must hold made, the roll, what changed written through the game's own writers, the deed, and the telling. A no is told in
     the world's words; with no ruling, the act waits for one (never rolled unruled). (f824) Returns how it ended: the roll's degree, or
@@ -801,7 +812,7 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
         # (c210) The real need, never the one shown: take-up compares the stored need with the need as it then stands.
         wait(ws, actor_id, words, text, road=road, offered=offered, nth=nth)   # (f596) it waits for its ruling, never rolled unruled
         return ""
-    return decide(ws, actor_id, T, r, fresh, words, text, road=road_shown, offered=offered_shown, nth=nth)
+    return decide(ws, actor_id, T, r, fresh, words, text, road=road_shown, offered=offered_shown, nth=nth, giver=giver)
 
 
 def ordinal(ws) -> int:
@@ -819,7 +830,7 @@ def step_of(words: str, nth: int):
 
 
 def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "", *, road=None, offered=None,
-           nth=0) -> str:
+           nth=0, giver: str = "") -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
     from engine import act_object_scope, act_outcome, body, markers, ruling
@@ -837,6 +848,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
     projection = ""
     body_source = text or words
     step = step_of(words, nth)                         # (f885) the step's own words, before a take-up's telling is put in front
+    said = words or text                               # (f893) and as they were typed, for the coin the step pays or uses
     if continuing:
         words = f"{continuing} {words or text}"
     # (c201) A wholly personal action gives no authority to invent prerequisites or change another subject.
@@ -900,6 +912,22 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         else:
             warn(ws, actor_id, v, words, text)
         return ""
+    coin_used = ""
+    if not put:                                      # (f893) the player's coin is never made, and what it buys is never granted unpaid
+        from engine import owned_act, world_improv
+        paying, reason, handoff = owned_act.coin(ws, actor_id, T, v, said, continuing, giver)
+        if reason:
+            ws.refuse_for(actor_id, reason)
+            return ""
+        if handoff:
+            from engine import operation
+            from llm.contracts import ActionIntent
+            ws.on_give(ActionIntent(kind="give", target=handoff[0], item=handoff[1], summary=said), said)   # (f893) this step's words only
+            if ws.step is not None and not operation.stood():
+                ws.step._improv_unsettled = True     # (f893) asked or refused by the give path: the act's minutes are not charged
+            return ""
+        if paying is not v.ruling:
+            v.ruling, coin_used = paying, world_improv.what_of(said)
     good = good_lacking(ws, actor_id, v.ruling)
     if good:                                         # (f706) a catalogued good is carried, never conjured (Q34)
         from engine import told
@@ -933,7 +961,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if opening is not None:
             return resolve(ws, actor_id, T, v, words, text, [], opening=opening)
     made = make_needs(ws, actor_id, v.ruling)
-    return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing)
+    return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing, coin_used=coin_used)
 
 
 def _good_of(name: str) -> str:
@@ -1131,7 +1159,7 @@ def _said(T, ch) -> str:
 
 
 def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], *, placement=None, opening=None,
-            projection="", continuing="", road=None) -> str:
+            projection="", continuing="", road=None, coin_used="") -> str:
     """The roll and what came of it. A plain yes needs no roll; a cost is rolled on the ruling's check and how hard it is. A strong
     success counts as such only when a real thing enables it (the owner, 2026-11-11); a partial success makes only what can be half
     made (a part's state, for less time). The narrator is told what changed and what the engine refused, never to show the latter.
@@ -1164,6 +1192,9 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     if not moment and v.body and v.body.kind:
         from engine import body
         moment = f"{v.body.kind.replace('_', ' ')} ({v.body.size:g} {body.K[v.body.kind]['unit']})"
+    by_coin = bool(coin_used) and not (moment or r.changes or made or r.place_effect or v.without)
+    if by_coin:
+        moment = coin_used                           # (f893) the player's coin used and nothing else: the step's own words
     if not (road or placement or opening or r.place_effect or moment or v.without or made or r.changes):
         return act_outcome.unsupported(ws, actor_id, T, v.dropped)
     rolled = not (r.sense == "yes" and not r.stakes.check)
@@ -1285,7 +1316,8 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
                 console.note(" ".join(told + made))
             elif moment:
                 from engine import told as wording
-                console.note(wording.say("act_done", ws.store.meta.turn, what="you " + moment))
+                console.note(wording.say("coin_used", ws.store.meta.turn) if by_coin
+                             else wording.say("act_done", ws.store.meta.turn, what="you " + moment))
         outcome = "half works" if degree == "partial" else "WORKS" if method else "was resolved"
         subject = f"the attempt to {method}" if method else "the attempt"
         if v.without:
