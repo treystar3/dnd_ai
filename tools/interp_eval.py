@@ -8,6 +8,7 @@ through the real intercepts and plan rewrites (scenes/world.py handle()) on a re
     python tools/interp_eval.py --only road,bram      only the cases whose name contains one of these
     python tools/interp_eval.py --promote logs/turns.jsonl -1     a case stub from a logged turn (engine/turnlog.py rows; edit `expect`)
     python tools/interp_eval.py --corpus data/replay/interp_corpus.yaml --live    the corpus built from night runs (tools/interp_corpus.py)
+    python tools/interp_eval.py --live --ways-out on    (f881) the reader shown each way out of here for the run (interpret.yaml ways_out_shown)
 
 Cases live in data/replay/interp_cases.yaml:
     name, text          the line as typed
@@ -195,7 +196,7 @@ class Bench:
             return real_notice(event, *people)
         ws.notice = notice
         ws.on_move = lambda intent, text: (self.moves.append(intent.destination), self.ran.append(("move", intent)))
-        ws.leave_by = lambda gp, text: self.moves.append(gp["members"][0]["to"])       # a way out is recorded as where it leads, not travelled
+        ws.leave_by = lambda gp, text, member=None: self.moves.append((member or gp["members"][0])["to"])       # a way out is recorded as where it leads, not travelled
         uc.put("ask", lambda *a, **k: "")                                                     # nothing in a case may stop to ask the player
         ws.mentor_talk = lambda t: self.talked.append(t)
         ws.hire_talk = lambda m, t: self.hire.append((m["name"], t))
@@ -486,14 +487,28 @@ def held_off(cases: list[dict], live: bool, zone_key: bool | None = None) -> tup
     return [c for c in cases if not any(c is h for h in held)], held, state
 
 
-def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None, zone_key: bool | None = None) -> dict:
+def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None, zone_key: bool | None = None,
+             ways_out: bool | None = None) -> dict:
+    from engine import candidates
     cases, held, state = held_off(cases, live, zone_key)
-    bench = Bench(live=live, save=save, source=source)
-    bench.zone_key = zone_key
+    had, was = "ways_out_shown" in candidates.I, candidates.I.get("ways_out_shown")
+    if ways_out is not None:                                         # (f881) the reader shown each way out, for this run: live, an arm of its measure
+        candidates.I["ways_out_shown"] = bool(ways_out)
+        if not quiet:
+            print(f"ways out shown to the reader: {'on' if ways_out else 'off'}" + ("" if live else " (offline the reading is the case's own)"))
     try:
-        out = _scored(bench, cases, live, quiet)
+        bench = Bench(live=live, save=save, source=source)
+        bench.zone_key = zone_key
+        try:
+            out = _scored(bench, cases, live, quiet)
+        finally:
+            bench.close()                                            # (f743) its save let go, so the next bench may clear it
+        out["ways_out"] = candidates.I.get("ways_out_shown")
     finally:
-        bench.close()                                                # (f743) its save let go, so the next bench may clear it
+        if had:
+            candidates.I["ways_out_shown"] = was
+        else:
+            candidates.I.pop("ways_out_shown", None)                 # (f881) as it was: the key absent stays absent
     out["zone_key"], out["not_offered"] = state, [c["name"] for c in held]
     if held and not quiet:
         print(f"not offered with the key off: {len(held)} fight case(s) that name a zone, in no count: {', '.join(c['name'] for c in held)}")
@@ -697,6 +712,8 @@ if __name__ == "__main__":
     ap.add_argument("--zone-key", choices=("on", "off"), default="", help="(f819) a fight's zone key (combat.yaml move_names_zone) for this run's fight lines, "
                     "live too: on offers the zones a move may go to; unset, a live run has the key as data has it and an offline run "
                     "reads each case with the key its own reading needs")
+    ap.add_argument("--ways-out", choices=("on", "off"), default="", help="(f881) interpret.yaml ways_out_shown for this run: on shows the reader "
+                    "each way out of here by its road and direction; unset, as data has it. Offline it changes nothing (the reading is the case's own)")
     ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")
@@ -736,7 +753,7 @@ if __name__ == "__main__":
     server = runtime_cli.load(a) if a.live else None            # (f529) the game's own server, as the game starts it
     try:
         out = evaluate(cases, live=a.live, source=server.source if server is not None else None,
-                       zone_key={"on": True, "off": False}.get(a.zone_key))
+                       zone_key={"on": True, "off": False}.get(a.zone_key), ways_out={"on": True, "off": False}.get(a.ways_out))
     finally:
         if server is not None:
             server.close()

@@ -4,9 +4,9 @@
 is in force, what waits on the owner, and which documents to open for the task in hand. The detail lives in the
 documents it points to.
 
-**True as of 2026-12-03, with the rows that changed on 2026-12-04 brought up to date** (sections 2 and 3.3, and the
-rows of docs 44, 62, 62a, 71 and 72). Written by Claude at the owner's request. On this branch `CLAUDE.md` and `AGENTS.md` name it
-as the first thing to read, at the owner's word of 2026-12-03 (section 7). The working line does not have it yet.
+**True as of 2026-12-03, with the rows that changed on 2026-12-04 brought up to date** (section 3.3, and the rows of docs
+44, 62, 62a, 71 and 72), **and section 2 as of 2026-12-07**, after the owner's one-line setup. Written by Claude at the owner's
+request. `CLAUDE.md` and `AGENTS.md` name it as the first thing to read, at the owner's word of 2026-12-03 (section 7).
 
 **If this page and another document disagree about what is current, stop and ask the owner.** Do not pick one.
 
@@ -27,18 +27,17 @@ as the first thing to read, at the owner's word of 2026-12-03 (section 7). The w
 
 | Tree | What it is | Who builds there |
 |---|---|---|
-| `play/faults` | **The working line.** About 94,000 lines of Python outside the tools. Features up to f867 are committed. | Claude sessions, features numbered fNNN |
-| `codex/trial-62` | The working line as it was on 2026-11-27, plus Codex's sandbox (c100 to c209), plus trial 62 (c210), plus design documents 49 to 73, plus f871 (2026-12-04), which mended five failures of upkeep in its suite and brought docs 44, 62 and 62a into the branch. Its whole suite passes, 948 of 948. Pushed at the owner's word on 2026-12-04. About 38,000 lines more than the working line; some 17,800 of them can be reached only through switches that ship off. **Not approved for merging.** | Codex, features numbered cNNN; Claude sessions writing documents |
-| `main` | Stale: 126 commits behind the working line, with 8 of its own. It is not the base of anything. | Nobody |
-| The main checkout, uncommitted | Work in progress on `play/faults` (f868 among it), and design documents that are in no branch (marked M in section 5). | |
+| `main` | **The one line** (the owner's one-line setup, 2026-12-06). The trial line `codex/trial-62` (b69da3c) with f867 carried (its save step is 22), `claude/sale-fixes` (f872 to f874, docs 76 and 76a), `claude/engine-faults` (f880 to f882, f885, f887) and the owner's switch-off of the Stop hook, merged on 2026-12-07 (9cc5efa); its whole suite passes, 957 of 957. The owner plays it in the main checkout. | Nobody directly: work reaches it by merge, after the owner's yes and a full suite (`CLAUDE.md`, "Where work happens") |
+| `claude/<topic>`, `codex/<topic>` | One short-lived branch per task, in its own worktree under `C:/Users/tstil/Projects/dnd_ai-wt/`, cut from main and merged as each feature is approved. Under way on 2026-12-07: `claude/sale-fixes` (the deal card, after 6914d62), `claude/engine-faults` (after 72f5fcf), `mp/groundwork` (Codex, plans 78.1 to 78.4). | Claude sessions (fNNN), Codex (cNNN) |
+| `codex/trial-62`, `play/faults` | The two lines main was made from. Nothing new is built on them. The last commit of `play/faults`, f867, is in main as a cherry-pick. | Nobody |
+| `wip/play-faults-2026-11-27` | The main checkout's uncommitted work of 2026-11-24 to 2026-12-01 (an unfinished f868 among it), parked as found. Whether to finish or drop it is the owner's to decide. | Nobody until the owner decides |
 
 **Codex branches are a sandbox** `[owner, 2026-11-30; recorded in doc 64]`: nothing on a `codex/*` branch is part of
-the game until the owner approves merging it. The engine's rewrite stands on this branch, `codex/trial-62`: the
+the game until the owner approves merging it. The engine's rewrite stands on the trial line, now `main`: the
 owner chose it on 2026-12-03 and said the choice is final (doc 72, 11.1). Whether a build may start is a separate
 question, and no build is approved (doc 72, 0.1).
 
-**This page lives on the trial branch.** A session on the working line will not find it there until it is copied
-across.
+**This page is on `main`,** so every branch cut from main has it.
 
 ## 3. What is in force now
 

@@ -327,11 +327,13 @@ def words_key(text: str) -> str:
     return " ".join(w for w in re.findall(r"[a-z0-9']+", (text or "").lower()) if w not in _STOP)
 
 
-def ruled_key(ws, actor_id: str, text: str, *, road=None, offered=None) -> str:
+def ruled_key(ws, actor_id: str, text: str, *, nth=0, road=None, offered=None) -> str:
     """(f839) The act as a kept ruling is found by: its words, and what the request told of the line's earlier steps not done, when it
-    told any (a line with none keys as it did before)."""
+    told any (a line with none keys as it did before). (f885) `nth`: the step's place among the line's steps that entered the ruling
+    (act), whether or not one was then made, kept or told."""
     told = earlier_block(ws, actor_id)
     key = words_key(text) + (f"|{hashlib.sha1(told.encode('utf-8')).hexdigest()[:12]}" if told else "")
+    key += f"|n{nth}" if nth else ""             # (f885) a line's later ruled step never stands on its first's ruling
     if road:
         # (c210) A ruling for an offered need cannot authorize a different scene, incarnation, or ordinary act.
         key += "|" + hashlib.sha256(json.dumps([text, road], sort_keys=True).encode()).hexdigest()
@@ -400,15 +402,15 @@ def _scene_key(ws, actor_id: str, T) -> str:
     return hashlib.sha1(f"{clock.period(ws.minutes)}|{'|'.join(things)}".encode("utf-8")).hexdigest()[:12]
 
 
-def kept(ws, actor_id: str, T, text: str, *, key=None):
+def kept(ws, actor_id: str, T, text: str, *, key=None, step=None):
     """The ruling this character was given for the same act here, if all it read is as it was; else None. Reads only: the act that
-    stands on it marks it used (use)."""
+    stands on it marks it used (use). (f885) `step`: a line's later ruled step's own words, which the ruling must have been kept for."""
     rows = ws.store.load_act_rulings().get(actor_id) or []
     key = ruled_key(ws, actor_id, text) if key is None else key
     place, m, scene = ws.player_of(actor_id).location, _means_key(ws, actor_id), _scene_key(ws, actor_id, T)
     states = {t.ref: t.state for t in T.rows}
     for row in reversed(rows):
-        if (row["key"], row["place"], row["means"], row["scene"]) != (key, place, m, scene):
+        if (row["key"], row["place"], row["means"], row["scene"], row.get("step")) != (key, place, m, scene, step):
             continue
         if any(ref not in states or states[ref] != st for ref, st in row["read"].items()):
             continue
@@ -418,28 +420,30 @@ def kept(ws, actor_id: str, T, text: str, *, key=None):
     return None
 
 
-def use(ws, actor_id: str, text: str, *, key=None) -> None:
+def use(ws, actor_id: str, text: str, *, key=None, step=None) -> None:
     """A kept ruling stood for an act again: its days unused start over (within the act's operation)."""
     data = ws.store.load_act_rulings()
     key = ruled_key(ws, actor_id, text) if key is None else key
     place = ws.player_of(actor_id).location
     for row in data.get(actor_id) or []:
-        if row["key"] == key and row["place"] == place:
+        if row["key"] == key and row["place"] == place and row.get("step") == step:
             row["used"] = int(ws.minutes)
     ws.store.save_act_rulings(data)
 
 
-def keep(ws, actor_id: str, T, text: str, r, *, key=None) -> None:
+def keep(ws, actor_id: str, T, text: str, r, *, key=None, step=None) -> None:
     """Keep a ruling for this character with all it read, in place of an older one for the same act here; past per_character, or
-    after days unused, the oldest go."""
+    after days unused, the oldest go. (f885) `step`: a line's later ruled step's own words, kept with it (kept)."""
     data = ws.store.load_act_rulings()
     key = ruled_key(ws, actor_id, text) if key is None else key
     place, now = ws.player_of(actor_id).location, int(ws.minutes)
     read = {T.get(c).ref: T.get(c).state for c in _named(r) if T.get(c)}
-    rows = [x for x in data.get(actor_id) or [] if not (x["key"] == key and x["place"] == place)
+    rows = [x for x in data.get(actor_id) or [] if not (x["key"] == key and x["place"] == place and x.get("step") == step)
             and now - int(x.get("used", x["minute"])) < int(A["kept"]["days"]) * 1440]
     rows.append({"key": key, "place": place, "means": _means_key(ws, actor_id), "scene": _scene_key(ws, actor_id, T), "read": read,
                  "minute": now, "used": now, "ruling": _to_refs(r, T)})
+    if step is not None:
+        rows[-1]["step"] = step                      # (f885) another step read in its place is asked afresh, never handed this ruling
     data[actor_id] = rows[-int(A["kept"]["per_character"]):]
     ws.store.save_act_rulings(data)
 
@@ -765,8 +769,10 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
     the world's words; with no ruling, the act waits for one (never rolled unruled). (f824) Returns how it ended: the roll's degree, or
     "" when it was not made (waiting, refused, warned)."""
     from engine import targets
+    nth = ordinal(ws)
     if ws.step is not None:
         ws.step._improv_outcome_checked = True
+        ws.step._entered_ruling = True                 # (f885) counted by the line's later steps (ordinal), waiting or refused alike
     T = targets.targets_for(ws, actor_id)
     road = offered = None
     if getattr(ws.step, "road_option", ""):
@@ -779,24 +785,41 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
         from engine import road_relief
         verdict = road_relief.allowed(ws, actor_id, shown, text)
         if verdict is None:                            # (c210) a check that could not be asked waits, as a ruling that could not be made
-            wait(ws, actor_id, words, text, road=road, offered=offered)
+            wait(ws, actor_id, words, text, road=road, offered=offered, nth=nth)
             return ""
         if verdict is not True:
             shown = {**shown, "condition": ""}         # (c210) relief only after the check's yes; withheld, the need is shown as native shows it
     road_shown, offered_shown = (shown, None) if road else (None, shown)
-    key = ruled_key(ws, actor_id, text, road=road_shown, offered=offered_shown)
-    r = kept(ws, actor_id, T, text, key=key)
+    key = ruled_key(ws, actor_id, text, nth=nth, road=road_shown, offered=offered_shown)
+    step = step_of(words, nth)
+    # (f885) only a line's later step is looked up by its own words; the first exactly as before (c210's test plants kept)
+    r = kept(ws, actor_id, T, text, key=key) if step is None else kept(ws, actor_id, T, text, key=key, step=step)
     fresh = r is None
     if fresh:
         r = ask(ws, actor_id, T, words, text, road=road_shown, offered=offered_shown)
     if r is None:
         # (c210) The real need, never the one shown: take-up compares the stored need with the need as it then stands.
-        wait(ws, actor_id, words, text, road=road, offered=offered)   # (f596) it waits for its ruling, never rolled unruled
+        wait(ws, actor_id, words, text, road=road, offered=offered, nth=nth)   # (f596) it waits for its ruling, never rolled unruled
         return ""
-    return decide(ws, actor_id, T, r, fresh, words, text, road=road_shown, offered=offered_shown)
+    return decide(ws, actor_id, T, r, fresh, words, text, road=road_shown, offered=offered_shown, nth=nth)
 
 
-def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "", *, road=None, offered=None) -> str:
+def ordinal(ws) -> int:
+    """(f885) The step's place among the steps of its line before it that entered the ruling (0 with no plan or no step), counted from
+    the plan's own steps, which a restarted attempt puts back as they were (scenes/world.py asked_operation), never from the scene."""
+    plan = list(getattr(ws, "plan_now", None) or ())
+    at = next((i for i, x in enumerate(plan) if x is ws.step), None) if ws.step is not None else None
+    return 0 if at is None else sum(1 for x in plan[:at] if getattr(x, "_entered_ruling", False))
+
+
+def step_of(words: str, nth: int):
+    """(f885) What a line's later ruled step keeps its ruling for, its own words (the owner, 2026-12-06: "Guard it"); None for the
+    line's first, which keys as before."""
+    return words_key(words) if nth else None
+
+
+def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continuing: str = "", *, road=None, offered=None,
+           nth=0) -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
     from engine import act_object_scope, act_outcome, body, markers, ruling
@@ -813,6 +836,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         return ""
     projection = ""
     body_source = text or words
+    step = step_of(words, nth)                         # (f885) the step's own words, before a take-up's telling is put in front
     if continuing:
         words = f"{continuing} {words or text}"
     # (c201) A wholly personal action gives no authority to invent prerequisites or change another subject.
@@ -864,9 +888,9 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if not road_rescue.native_effect_fits(ws, actor_id, T, v.ruling):
             return act_outcome.unsupported(ws, actor_id, T, v.dropped)
     if fresh:
-        keep(ws, actor_id, T, text, r, key=ruled_key(ws, actor_id, text, road=road, offered=offered))
+        keep(ws, actor_id, T, text, r, key=ruled_key(ws, actor_id, text, nth=nth, road=road, offered=offered), step=step)
     else:
-        use(ws, actor_id, text, key=ruled_key(ws, actor_id, text, road=road, offered=offered))
+        use(ws, actor_id, text, key=ruled_key(ws, actor_id, text, nth=nth, road=road, offered=offered), step=step)
     if not v.ok:
         ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text)
         return ""
@@ -950,15 +974,19 @@ def good_lacking(ws, actor_id: str, r) -> str:
 
 # ---------- (f596) an act waiting for its ruling
 
-def wait(ws, actor_id: str, words: str, text: str, *, road=None, offered=None) -> None:
+def wait(ws, actor_id: str, words: str, text: str, *, road=None, offered=None, nth=0) -> None:
     """The ruling could not be made: the act is kept for the character, its beginning told (never how it turns out), its time spent.
     The same act typed again waits once. Past `most` waiting, the oldest is let go and counted as a ruling that failed."""
     from engine import refusals, world_improv
     P_ = A["pending"]
     data = ws.store.load_act_pending()
-    key, place = words_key(text), ws.player_of(actor_id).location
-    rows = [x for x in data.get(actor_id) or [] if not (words_key(x["text"]) == key and x["place"] == place)]   # typed again: one act
+    same = lambda t, n, w: (words_key(t), n, step_of(w, n))      # (f885) a later step is its own act, by its words
+    key, place = same(text, nth, words), ws.player_of(actor_id).location
+    rows = [x for x in data.get(actor_id) or []
+            if not (same(x["text"], int(x.get("nth", 0)), x["words"]) == key and x["place"] == place)]   # typed again: one act
     rows.append({"words": words, "text": text, "place": place, "minute": int(ws.minutes), "tries": 0})
+    if nth:
+        rows[-1]["nth"] = nth                        # (f885) taken up, kept under its own step's key and words (words, decide)
     if road:
         rows[-1]["road"] = dict(road)
     elif offered:
@@ -1021,7 +1049,8 @@ def take_up(ws, actor_id: str, text: str) -> None:
     data[actor_id] = rows[1:]
     ws.store.save_act_pending(data)
     when = "the attempt they began a moment ago," if since <= int(P_["moment_minutes"]) else "the attempt they began earlier,"
-    decide(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, road=road_shown, offered=offered_shown)
+    decide(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, road=road_shown, offered=offered_shown,
+           nth=int(row.get("nth", 0)))
 
 
 def missed(ws, actor_id: str) -> None:

@@ -3,6 +3,7 @@
 actions_per_line: 15        # (c159) Later deeds are read for the overflow notice but do not run.
 plan_answer_tokens: 3200    # (c159) Room for a full plan, copied speech, source clauses and overflow.
 most_places: 32              # the most places the interpreter is ever shown (this town, the ways out and what is in them, anything named, the closest by meaning)
+ways_out_shown: false        # (f881) each way out offered to the reader by road and direction; on only if the live corpus measure says so
 nearest_of_kind: 3           # "the smithy": the nearest places of a kind the words name, wherever they are
 places_by_meaning: 6         # how many places may come in by meaning alone
 place_floor: 0.45            # how close a place's name must be to the words to come in by meaning

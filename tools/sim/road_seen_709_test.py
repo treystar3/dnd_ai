@@ -63,7 +63,7 @@ real_go = ws.go_landmark
 ws.go_landmark = lambda m, t: went.append(m["id"])
 left = []
 real_leave = ws.leave_by
-ws.leave_by = lambda gp, t: left.append(gp["dir"])
+ws.leave_by = lambda gp, t, member=None: left.append(gp["dir"])
 ws.exit_request(f"I take {road.name}.")
 check("a line that names only the road leaves by it, as before", left and not went, (left, went))
 left.clear()
@@ -92,7 +92,7 @@ for line in (f"I take {road.name} down to the river with Hollis.", f"We take {ro
              f"I take {road.name} to {far_name}, there is rain coming.", f"I take {road.name} through the trees to the river.",
              f"We take {road.name} and camp by the river when the rain starts, the long way, keeping to the left side."):
     went.clear(); left.clear()
-    ws.go_landmark, ws.leave_by = (lambda m, t: went.append(m["id"])), (lambda gp, t: left.append(gp["dir"]))
+    ws.go_landmark, ws.leave_by = (lambda m, t: went.append(m["id"])), (lambda gp, t, member=None: left.append(gp["dir"]))
     ws.exit_request(line)
     ws.go_landmark, ws.leave_by = real_go, real_leave
     check(f"small words, a scene's words in how the walk goes, or a title that is only the far end's name leave by the road: {line!r}",

@@ -7,6 +7,7 @@ sell_rate: 0.3          # merchants pay this fraction of an item's value, unless
 gift_trust: 2           # trust gained when the player delivers a story item to the one it was meant for
 forage_minutes: 30      # time one forage takes
 forage_finds: [1, 3]    # how many herbs a successful forage turns up
+forage_words: [herb, plant] # (f882) what a forage gathers, singular or plural; any other subject but a growing good's whole name is ruled on
 craft_minutes: 30       # time one craft takes
 most_at_once: 99        # (f844) the most of a thing at once: a purchase of more is refused; a thing handed over is cut to it, as before
 bind_typed_trades: false # (c132) Trial: a typed purchase needs the buyer's own order or a seller's quote.

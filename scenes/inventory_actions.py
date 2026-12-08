@@ -1128,7 +1128,22 @@ class InventoryActions:
         low = (seek or "").lower()
         return next((g for g in inv.GOODS.values() if g.grows_in and re.search(rf"\b{re.escape(g.name.lower())}", low)), None) if low else None
 
+    def forage_knows(self, seek: str) -> bool:
+        """(f882) Whether foraging has a rule for what is sought: a growing good by its whole name, or a word of inventory.yaml
+        forage_words (herbs, plants), singular or plural."""
+        kinds = {inv._stem(w) for w in R.get("forage_words") or ()}
+        return self.plant_sought(seek) is not None or any(inv._stem(w) in kinds for w in re.findall(r"[a-z]+", (seek or "").lower()))
+
+    def forage_meeting(self) -> bool:
+        """Foraging's own chance of a meeting in a dangerous place; True when one began. (f882) A ruled forage rolls it too (Q9)."""
+        return bool(self.place.danger) and self.maybe_encounter(
+            encounters.E["chance_per_hour"] * R["forage_minutes"] / 60 * 2, "While you forage,")
+
     def on_forage(self, intent, text: str) -> None:
+        if getattr(intent, "seek", "") and not self.forage_knows(intent.seek):
+            if not self.forage_meeting():                  # (f882) Q9: rolled first, as gathering's is; a meeting stops the act
+                self.rule_on_sought(intent, text)          # (f882) dry wood, mushrooms, moss: ruled on, never other plants
+            return
         biome = self.place.biome
         herbs = [g for g in inv.GOODS.values() if biome in g.grows_in]
         want = self.plant_sought(getattr(intent, "seek", "") or "")
@@ -1143,8 +1158,7 @@ class InventoryActions:
             self.narrate("The player looks for useful plants, but nothing worth gathering grows here.", text)
             return
         self.advance(R["forage_minutes"])
-        if self.place.danger and self.maybe_encounter(
-                encounters.E["chance_per_hour"] * R["forage_minutes"] / 60 * 2, "While you forage,"):
+        if self.forage_meeting():
             return
         found = {}
         boost = (self.has("forager") or 0)

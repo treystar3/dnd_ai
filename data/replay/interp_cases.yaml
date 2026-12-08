@@ -128,12 +128,12 @@
 - name: ill_take_the_contract_to_the_clerk_keeps_the_words
   text: "I'll take the contract to hunt three merrows"
   scene: {place: guild_house, rank: F, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
-  plan: [{kind: talk, target: c1, speech: "I'll take the contract to hunt three merrows"}, {kind: accept_quest, item: hunt three merrows}]
+  plan: [{kind: accept_quest, item: hunt three merrows}, {kind: talk, target: c1, speech: "I'll take the contract to hunt three merrows"}]
   expect: {handled_by: interpret, kinds: [accept_quest, talk]}
 - name: im_taking_the_bounty_to_the_clerk_keeps_the_words
   text: "I'm taking the bounty on the bandit captain"
   scene: {place: guild_house, rank: F, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
-  plan: [{kind: talk, target: c1, speech: "I'm taking the bounty on the bandit captain"}, {kind: accept_quest, item: bandit captain}]
+  plan: [{kind: accept_quest, item: bandit captain}, {kind: talk, target: c1, speech: "I'm taking the bounty on the bandit captain"}]
   expect: {handled_by: interpret, kinds: [accept_quest, talk]}
 - name: question_after_a_hire_spoke_goes_on
   text: "where are you from?"
@@ -374,12 +374,12 @@
   scene: {place: trading_square, present: [{id: s1, name: Odo, role: smith}], pack: [longsword]}
   plan: [{kind: sell, target: s1, item: longsword}]
   expect: {handled_by: interpret, kinds: [sell], first: {target: s1}}
-# (f417) a word and a deal with the same person: the deal is settled first, so their answer knows how it went
-- name: a_word_then_a_sale_settles_the_sale_first
+# (f887) a word and a deal with the same person run in the order said: no repair puts the deal first
+- name: a_word_then_a_sale_runs_in_the_order_said
   text: "I ask Odo whether he'll give a fair price, and sell him my old longsword"
   scene: {place: trading_square, present: [{id: s1, name: Odo, role: smith}], pack: [longsword]}
   plan: [{kind: talk, target: s1, speech: "Will you give me a fair price for this?"}, {kind: sell, target: s1, item: longsword}]
-  expect: {handled_by: interpret, kinds: [sell, talk], first: {target: s1}}
+  expect: {handled_by: interpret, kinds: [talk, sell], first: {target: s1}}
 # (f429) a thing handed over for coin is a sale, one held out to be looked at is shown: the f425 night gave four things away
 - name: handing_over_for_coin_is_a_sale
   text: "I hand over my longsword and ask the smith how much he'll give me for it."
@@ -724,6 +724,7 @@
 # ---- the model's own readings from a live run (tools/interp_eval.py --live), each straightened by a plan repair (scenes/plan_repairs.py,
 # scenes/world.py drop_narrated_talk, engine/intent_audit.py fix). Same line and scene as the case named in the note; the plan is what the
 # model answered. If one of these fails offline, a repair has stopped working.
+# (f887) where the repair that straightened one is gone, the plan is the right reading and `misread` holds what the model answered.
 - name: upstairs_read_as_a_move_is_look
   text: "I go upstairs to my room"
   scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
@@ -739,8 +740,12 @@
 - name: turning_away_narrated_as_speech_with_a_look_added
   text: "I turn away from Osric and say nothing more"
   scene: {partner: m1, place: trading_square, present: [{id: m1, name: Osric Vane, role: merchant}]}
-  plan: [{kind: leave_conversation, target: m1, speech: I turn away from Osric and say nothing more, summary: The player turns away from the merchant and stops talking.}, {kind: look, summary: The player looks around the trading square.}]
+  plan: [{kind: leave_conversation, target: m1, speech: I turn away from Osric and say nothing more, summary: The player turns away from the merchant and stops talking.}]
   expect: {handled_by: interpret, kinds: [leave_conversation]}
+  misread:
+    reading: [{kind: leave_conversation, target: m1, speech: I turn away from Osric and say nothing more, summary: The player turns away from the merchant and stops talking.}, {kind: look, summary: The player looks around the trading square.}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of turning_away_ends_the_conversation"
   note: "as the model read turning_away_ends_the_conversation"
 - name: the_catalogue_label_copied_into_the_ware
   text: "I rent a room for the night"
@@ -775,8 +780,12 @@
 - name: an_attack_added_after_the_spell_is_dropped
   text: "I cast Fireball at the wolf"
   scene: {abilities: [{effect: damage, id: fireball, name: Fireball}, {context: out_of_combat, effect: healing, id: mending_light, name: Mending Light}], place: greywood, wildlife: wolf}
-  plan: [{kind: ability, ability: fireball, summary: Casting Fireball at the wolf to attack it.}, {kind: attack, target: wildlife, summary: Attacking the wolf.}]
+  plan: [{kind: ability, ability: fireball, summary: Casting Fireball at the wolf to attack it.}]
   expect: {first: {ability: fireball}, handled_by: interpret, kinds: [ability]}
+  misread:
+    reading: [{kind: ability, ability: fireball, summary: Casting Fireball at the wolf to attack it.}, {kind: attack, target: wildlife, summary: Attacking the wolf.}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of casting_a_named_spell_at_the_beast"
   note: "as the model read casting_a_named_spell_at_the_beast"
 - name: an_ability_used_as_an_item_is_the_ability
   text: "I use Mending Light on myself"
@@ -811,8 +820,12 @@
 - name: the_ingredient_used_beside_the_craft_is_dropped
   text: "I brew a healing draught from the silverleaf"
   scene: {pack: [silverleaf, silverleaf, yarrow], place: tilted_plough}
-  plan: [{kind: craft, item: healing draught, summary: Brewing a healing draught from silverleaf}, {kind: use, item: silverleaf, summary: Using silverleaf to brew a healing draught}]
+  plan: [{kind: craft, item: healing draught, summary: Brewing a healing draught from silverleaf}]
   expect: {handled_by: interpret, kinds: [craft]}
+  misread:
+    reading: [{kind: craft, item: healing draught, summary: Brewing a healing draught from silverleaf}, {kind: use, item: silverleaf, summary: Using silverleaf to brew a healing draught}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of brewing_a_recipe_is_craft"
   note: "as the model read brewing_a_recipe_is_craft"
 - name: work_narrated_as_talk_is_dropped
   text: "I help the farmer haul his sacks for the day"
@@ -829,20 +842,32 @@
 - name: a_look_after_the_harvest_about_the_beast_is_dropped
   text: "I skin the dead wolf and take what I can from it"
   scene: {place: greywood}
-  plan: [{kind: harvest, item: dead wolf, summary: Skinning and harvesting the dead wolf}, {kind: look, summary: Looking for what can be taken from the wolf}]
+  plan: [{kind: harvest, item: dead wolf, summary: Skinning and harvesting the dead wolf}]
   expect: {handled_by: interpret, kinds: [harvest]}
+  misread:
+    reading: [{kind: harvest, item: dead wolf, summary: Skinning and harvesting the dead wolf}, {kind: look, summary: Looking for what can be taken from the wolf}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of skinning_a_kill_is_one_harvest"
   note: "as the model read skinning_a_kill_is_one_harvest"
 - name: the_material_given_beside_the_commission_is_dropped
   text: "Odo, forge me a spear from this bronze"
   scene: {pack: ['raw:bronze', 'raw:bronze'], place: trading_square, present: [{id: s1, name: Odo, role: smith}]}
-  plan: [{kind: talk, target: s1, speech: 'Odo, forge me a spear from this bronze', summary: Asking the smith to forge a spear}, {kind: give, item: raw bronze, summary: Handing over raw bronze for the commission}, {kind: commission, item: spear, summary: Requesting a spear be forged}]
+  plan: [{kind: talk, target: s1, speech: 'Odo, forge me a spear from this bronze', summary: Asking the smith to forge a spear}, {kind: commission, item: spear, summary: Requesting a spear be forged}]
   expect: {first: {target: s1}, handled_by: interpret, kinds: [commission]}
+  misread:
+    reading: [{kind: talk, target: s1, speech: 'Odo, forge me a spear from this bronze', summary: Asking the smith to forge a spear}, {kind: give, item: raw bronze, summary: Handing over raw bronze for the commission}, {kind: commission, item: spear, summary: Requesting a spear be forged}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of asking_the_smith_to_forge_is_commission"
   note: "as the model read asking_the_smith_to_forge_is_commission"
 - name: taking_a_contract_said_to_the_clerk_keeps_the_words
   text: "I'll take the first contract"
   scene: {board: true, place: guild_house, present: [{id: c1, name: Wenna, role: guild_clerk}], rank: F}
-  plan: [{kind: talk, target: c1, speech: I'll take the first contract, summary: The player tells the clerk they want the first contract.}, {kind: accept_quest, item: '1', summary: The player accepts the first contract.}]
+  plan: [{kind: accept_quest, item: '1', summary: The player accepts the first contract.}, {kind: talk, target: c1, speech: I'll take the first contract, summary: The player tells the clerk they want the first contract.}]
   expect: {first: {item: '1'}, handled_by: interpret, kinds: [accept_quest, talk]}
+  misread:
+    reading: [{kind: talk, target: c1, speech: I'll take the first contract, summary: The player tells the clerk they want the first contract.}, {kind: accept_quest, item: '1', summary: The player accepts the first contract.}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of taking_the_first_contract"
   note: "as the model read taking_the_first_contract; (f420) words said to the clerk stay words, after the taking, so the clerk answers"
 - name: asking_to_be_taught_read_as_talk_is_train
   text: "I ask the instructor to teach me something new"
@@ -865,8 +890,12 @@
 - name: cutting_the_bonds_beside_the_release_is_dropped
   text: "I cut the prisoner's bonds and let him go"
   scene: {place: greywood, prisoners: [{id: x1, name: Rook}]}
-  plan: [{kind: other, summary: I cut the prisoner's bonds}, {kind: release, target: x1, summary: and let him go}]
+  plan: [{kind: release, target: x1, summary: I cut the prisoner's bonds and let him go}]
   expect: {handled_by: interpret, kinds: [release]}
+  misread:
+    reading: [{kind: other, summary: I cut the prisoner's bonds}, {kind: release, target: x1, summary: and let him go}]
+    record: account
+    seen: "the first wide live run of tools/interp_eval.py --live (124 cases, 96 right; commit 1a2b748), its reading of letting_a_prisoner_go_is_release"
   note: "as the model read letting_a_prisoner_go_is_release"
 - name: a_hand_of_cards_read_as_talk_is_gamble
   text: "Deal me in - a few hands of cards for small stakes"
@@ -903,20 +932,32 @@
 - name: the_material_used_twice_beside_the_craft_is_dropped
   text: "I forge myself a spear from the bronze"
   scene: {place: trading_square, pack: ['raw:bronze', 'raw:bronze']}
-  plan: [{kind: craft, item: spear, summary: I forge myself a spear from the bronze}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}]
+  plan: [{kind: craft, item: spear, summary: I forge myself a spear from the bronze}]
   expect: {handled_by: interpret, kinds: [craft]}
+  misread:
+    reading: [{kind: craft, item: spear, summary: I forge myself a spear from the bronze}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}, {kind: use, item: raw bronze, summary: I use raw bronze to forge a spear}]
+    record: account
+    seen: "the second wide live run of tools/interp_eval.py --live (146/152; commit 68073e6), its reading of forging_your_own_gear_is_craft"
   note: "as the model read forging_your_own_gear_is_craft"
 - name: a_wait_for_the_mark_beside_the_theft_is_dropped
   text: "I slip a hand into the merchant's purse while he's distracted"
   scene: {place: trading_square, present: [{id: m1, name: Osric Vane, role: merchant}]}
-  plan: [{kind: steal, item: purse, force: true, summary: I slip a hand into the merchant's purse while he's distracted.}, {kind: talk, target: m1, speech: '...', summary: I wait for the merchant to be distracted.}]
+  plan: [{kind: steal, item: purse, force: true, summary: I slip a hand into the merchant's purse while he's distracted.}]
   expect: {handled_by: interpret, kinds: [steal], first: {target: m1}}
+  misread:
+    reading: [{kind: steal, item: purse, force: true, summary: I slip a hand into the merchant's purse while he's distracted.}, {kind: talk, target: m1, speech: '...', summary: I wait for the merchant to be distracted.}]
+    record: account
+    seen: "the second wide live run of tools/interp_eval.py --live (146/152; commit 68073e6), its reading of picking_a_pocket_is_steal"
   note: "as the model read picking_a_pocket_is_steal"
 - name: a_greeting_beside_the_theft_is_dropped
   text: "I pocket a draught from the herbalist's table when she looks away"
   scene: {place: trading_square, present: [{id: e1, name: Mirel, role: herbalist}]}
-  plan: [{kind: steal, item: a healing draught, summary: I pocket a draught from the herbalist's table when she looks away}, {kind: talk, target: e1, speech: Hello there., summary: I greet the herbalist}]
+  plan: [{kind: steal, item: a healing draught, summary: I pocket a draught from the herbalist's table when she looks away}]
   expect: {handled_by: interpret, kinds: [steal], first: {target: e1}}
+  misread:
+    reading: [{kind: steal, item: a healing draught, summary: I pocket a draught from the herbalist's table when she looks away}, {kind: talk, target: e1, speech: Hello there., summary: I greet the herbalist}]
+    record: account
+    seen: "the second wide live run of tools/interp_eval.py --live (146/152; commit 68073e6), its reading of lifting_from_a_stall_is_steal"
   note: "as the model read lifting_from_a_stall_is_steal"
 - name: a_candle_lit_read_as_other_is_pray
   text: "I light a candle for my mother"
@@ -924,6 +965,17 @@
   plan: [{kind: other, summary: I light a candle for my mother}]
   expect: {handled_by: interpret, kinds: [pray]}
   note: "as the model read lighting_a_candle_is_pray"
+# ---- (f887) a night's misread, kept as a case when grounded_item, which put it right, left the table (the owner, 2026-12-06)
+- name: coins_handed_over_are_coins_not_the_silverleaf
+  text: "I hand over the coins to the merchant."
+  scene: {place: trading_square, minutes: 240, pack: [silverleaf], present: [{id: m1, name: Osric Vane, role: merchant}]}
+  plan: [{kind: give, item: coins, target: m1}]
+  expect: {handled_by: interpret, kinds: [give], first: {item: coins, target: m1}}
+  misread:
+    reading: [{kind: give, item: silverleaf, target: m1}]
+    record: account
+    seen: "a night read by people who knew nothing of the game, before f395 (2026-10-29), and no log of the model's output kept: the line and its reading were written down as the acceptance scene grounded_coins (data/replay/scenes.yaml, commit 733eaea, 'what the interpreter read on a night'); f395 (d96b2f7) then gave the scene's line a sum, five silver coins"
+  note: "read right, the engine asks how much, the line naming no sum; with a sum (scenes.yaml grounded_coins) it asks what the coin is for (f845). The misread, run as read, gives the silverleaf away"
 # ---- (f342) two readings from a tester's first hour in Parth: a move the player named, dropped beside a talk to someone here; and a bow
 # bought for a player who asked for arrows the town does not sell
 - name: a_move_to_the_named_square_stands
@@ -957,13 +1009,13 @@
 - name: the_thing_named_is_the_thing_given
   text: "I give Bram the bandage"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
-  plan: [{kind: give, target: 'hire:h0', item: healing draught}]
+  plan: [{kind: give, target: 'hire:h0', item: bandage}]
   expect: {handled_by: interpret, kinds: [give], first: {item: bandage}}
 - name: a_thing_named_by_part_of_its_name_stays
   text: "I give Bram the draught, not the bandage"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
   plan: [{kind: give, target: 'hire:h0', item: healing draught}]
-  expect: {handled_by: interpret, kinds: [give], first: {item: healing draught}, not_by: [grounded_item]}
+  expect: {handled_by: interpret, kinds: [give], first: {item: healing draught}}
 - name: a_thing_handed_to_a_companion_by_name_is_given
   text: "Here, take this healing draught, Bram"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
@@ -972,18 +1024,18 @@
 - name: a_nod_read_as_words_is_a_gesture
   text: "I nod to the guard"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
-  plan: [{kind: talk, target: g1, speech: "*nods*"}]
+  plan: [{kind: other, target: g1, summary: "I nod to the guard"}]
   expect: {handled_by: interpret, kinds: [other]}
 - name: a_nod_with_words_said_stays_talk
   text: "I nod and tell the guard the bandits have gone"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
   plan: [{kind: talk, target: g1, speech: "The bandits have gone"}]
-  expect: {handled_by: interpret, kinds: [talk], not_by: [gesture_only]}
+  expect: {handled_by: interpret, kinds: [talk]}
 - name: a_wave_and_a_greeting_is_talk
   text: "I wave and greet the guard"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
   plan: [{kind: talk, target: g1, speech: "*waves*"}]
-  expect: {handled_by: interpret, kinds: [talk], not_by: [gesture_only]}
+  expect: {handled_by: interpret, kinds: [talk]}
 - name: telling_of_the_road_north_is_not_leaving_by_it
   text: "I nod and tell the guard the road north is clear"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}]}
@@ -992,13 +1044,13 @@
 - name: words_for_the_guard_go_to_the_guard
   text: "I ask the guard who he serves"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}], last_spoken: 'hire:h0'}
-  plan: [{kind: talk, target: 'hire:h0', speech: "Who do you serve?"}]
+  plan: [{kind: talk, target: g1, speech: "Who do you serve?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 - name: asking_a_companion_about_the_guard_stays_with_the_companion
   text: "I ask my companion what he makes of the guard's story"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
   plan: [{kind: talk, target: 'hire:h0', speech: "What do you make of the guard's story?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}, not_by: [to_the_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}}
 - name: a_question_about_another_inns_prices_is_not_a_haggle
   text: "Hollis, were the rooms at the Gull too dear when you stayed there?"
   scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
@@ -1038,7 +1090,7 @@
   text: "I order a hot meal and look around the room"
   scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
   plan: [{kind: buy, target: i1, ware: meal}, {kind: look, summary: looking around the room}]
-  expect: {handled_by: interpret, kinds: [buy, look], not_by: [drop_restatements]}
+  expect: {handled_by: interpret, kinds: [buy, look]}
 - name: a_companion_named_resting_with_the_party_is_a_wait
   text: "Raerei is still white as a sheet. We sit under the pines for two hours and let her get her breath back."
   scene: {place: greywood, party: [{name: Raerei Wynn, role: priest}]}
@@ -1073,32 +1125,32 @@
   text: "I ask my friend whether the guard can be trusted"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
   plan: [{kind: talk, target: 'hire:h0', speech: "Can the guard be trusted?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}, not_by: [to_the_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: 'hire:h0'}}
 - name: the_cook_asked_what_is_in_the_pot_is_the_cook
   text: "I ask the cook what is in the pot"
   scene: {place: tilted_plough, present: [{id: c1, name: Jeth Croft, role: cook}], party: [{name: Bram Voss}], last_spoken: 'hire:h0'}
-  plan: [{kind: talk, target: 'hire:h0', speech: "What is in the pot?"}]
+  plan: [{kind: talk, target: c1, speech: "What is in the pot?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: c1}}
 - name: of_two_guards_the_one_already_talking_is_spoken_to
   text: "I ask the guard who he serves"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}, {id: g2, name: Tam Holt, role: guard}], party: [{name: Bram Voss}],
           last_spoken: g2}
-  plan: [{kind: talk, target: 'hire:h0', speech: "Who do you serve?"}]
+  plan: [{kind: talk, target: g2, speech: "Who do you serve?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g2}}
 - name: talking_to_the_guard_about_the_road_is_the_guard
   text: "I talk to the guard about the road"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}], last_spoken: 'hire:h0'}
-  plan: [{kind: talk, target: 'hire:h0', speech: "Tell me about the road."}]
+  plan: [{kind: talk, target: g1, speech: "Tell me about the road."}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 - name: words_called_to_the_guard_go_to_the_guard
   text: "Guard, what did my companion do last night?"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
-  plan: [{kind: talk, target: 'hire:h0', speech: "What did my companion do last night?"}]
+  plan: [{kind: talk, target: g1, speech: "What did my companion do last night?"}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 - name: telling_the_guard_of_a_companion_goes_to_the_guard
   text: "I tell the guard that my companion needs rest"
   scene: {place: trading_square, present: [{id: g1, name: Garran Holt, role: guard}], party: [{name: Bram Voss}]}
-  plan: [{kind: talk, target: 'hire:h0', speech: "My companion needs rest."}]
+  plan: [{kind: talk, target: g1, speech: "My companion needs rest."}]
   expect: {handled_by: interpret, kinds: [talk], first: {target: g1}}
 # (f652) a walk is rewritten by its own words: its destination and its summary, never a word elsewhere in the line
 - name: going_on_to_the_next_chamber_is_the_delve
@@ -1293,11 +1345,12 @@
   text: "Bram, are you healing up?"
   scene: {place: trading_square, pack: [bandage, healing_draught], party: [{name: Bram Voss}]}
   expect: {handled_by: hire}
-- name: a_thing_handed_over_to_the_one_spoken_to_goes_before_the_words
+# (f887) the cost of the order said: the priestess answers before the receipt reaches her, until a talk's reply knows the line's later steps (a planned follow-up)
+- name: a_thing_handed_over_after_the_words_runs_in_the_order_said
   text: "I tell the priestess the work is done and hand her the receipt"
   scene: {place: trading_square, present: [{id: p1, name: Sister Ama, role: priest}]}
-  plan: [{kind: talk, target: p1, speech: "The work is done."}, {kind: give, item: receipt}]
-  expect: {handled_by: interpret, kinds: [give, talk]}
+  plan: [{kind: talk, target: p1, speech: "The work is done."}, {kind: give, target: p1, item: receipt}]
+  expect: {handled_by: interpret, kinds: [talk, give]}
 - name: a_thing_handed_over_with_no_one_named_beside_two_spoken_to_stays
   text: "I tell Ama the work is done, ask Garran the way, and hand over the receipt"
   scene: {place: trading_square, present: [{id: p1, name: Sister Ama, role: priest}, {id: g1, name: Garran Holt, role: guard}]}
@@ -1784,3 +1837,69 @@
           party: [{name: Bram Tollis, role: fighter}], hire_last: Bram Tollis}
   expect: {handled_by: hire, not_by: [deal]}
   note: "(f879) the owner's ruling (7): never mind said right after a hire spoke is the hire's, and the card stands"
+# (f881) a way out by a road's name or a direction, whole or short: the right reading is the way's handle (doc 77, Q5, the owner's)
+- name: go_ne_in_parth_is_the_kings_pass
+  text: "go NE"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: kings_pass}]
+  expect: {handled_by: interpret, moves: [kings_pass]}
+- name: n_up_the_quarry_rd_is_the_old_quarry_road
+  text: "n up the quarry rd"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: old_quarry_road}]
+  expect: {handled_by: interpret, moves: [old_quarry_road]}
+- name: following_that_track_nw_is_the_way_northwest
+  text: "Follow that track NW out into the woods."
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: northwest}]
+  expect: {handled_by: interpret, moves: [northwest]}
+- name: sw_in_riverhaven_is_the_coast_road
+  text: "sw"
+  scene: {place: riverhaven}
+  plan: [{kind: move, destination: coast_road}]
+  expect: {handled_by: interpret, moves: [coast_road]}
+- name: the_lakeshore_rd_is_that_road_at_the_fork
+  text: "take the lakeshore rd"
+  scene: {place: riverhaven}
+  plan: [{kind: move, destination: lakeshore_road}]
+  expect: {handled_by: interpret, moves: [lakeshore_road]}
+- name: go_e_at_redstones_fork_is_the_way_east
+  text: "go e"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: east}]
+  expect: {handled_by: interpret, moves: [east]}
+- name: se_pls_in_redstone_is_the_track_southeast
+  text: "se pls"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: southeast}]
+  expect: {handled_by: interpret, moves: [southeast]}
+- name: n_in_the_blackpine_forest_is_the_track_north
+  text: "n"
+  scene: {place: blackpine_forest}
+  plan: [{kind: move, destination: north}]
+  expect: {handled_by: interpret, moves: [north]}
+- name: salt_rd_in_kelpmoor_is_the_salt_road
+  text: "salt rd"
+  scene: {place: kelpmoor}
+  plan: [{kind: move, destination: salt_road}]
+  expect: {handled_by: interpret, moves: [salt_road]}
+- name: the_blackpine_rd_from_greyhollow_is_that_road
+  text: "the blackpine rd"
+  scene: {place: greyhollow}
+  plan: [{kind: move, destination: blackpine_road}]
+  expect: {handled_by: interpret, moves: [blackpine_road]}
+- name: salt_rd_in_redstone_is_the_salt_road_by_name
+  text: "salt rd"
+  scene: {place: redstone}
+  plan: [{kind: move, destination: "the salt road"}]
+  expect: {handled_by: interpret, moves: ["the salt road"]}
+- name: walk_to_ironvein_is_the_place_not_the_road
+  text: "walk to Ironvein"
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: ironvein}]
+  expect: {handled_by: interpret, moves: [ironvein]}
+- name: go_to_the_market_is_the_market_not_a_road
+  text: "go to the market"
+  scene: {place: guild_house}
+  plan: [{kind: move, destination: trading_square}]
+  expect: {handled_by: interpret, moves: [trading_square]}

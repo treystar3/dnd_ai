@@ -22,7 +22,7 @@ smith = {"patlie": "the soot-stained smith", "hire:0-0": "Lorelin Booth", "hire:
 roles = {"patlie": "smith"}
 talk = [{"kind": "talk", "target": "patlie", "speech": "I ask about the news.", "summary": "asking"}]
 (run / "turns_game.jsonl").write_text("\n".join([
-    row("I go over to the smith and ask about the news.", talk + [{"kind": "look", "summary": "looking"}], talk, smith, roles),
+    row("I go over to the smith and ask about the news.", talk + [{"kind": "talk", "target": "patlie", "summary": "asking"}], talk, smith, roles),   # (f887) a wordless second talk, which wordless_talk drops
     row("I go over to the smith and ask about the news.", talk, talk, smith, roles),                                  # the same line, read the same
     row("I go over to the smith and ask about the news.", [{"kind": "look", "summary": "x"}], [{"kind": "look", "summary": "x"}], smith, roles),   # ...and once another way
     row("I ask the archer with us how she is holding up.", [{"kind": "talk", "target": "hire:0-0", "speech": "How are you?"}], [{"kind": "talk", "target": "hire:0-0", "speech": "How are you?"}], smith, roles, partner="hire:0-0"),

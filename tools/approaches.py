@@ -769,9 +769,9 @@ def watching_acts(log: list):
         log.append({"event": "resolved", "degree": degree})
         return degree
 
-    def wait(ws, actor_id, words, text):
+    def wait(ws, actor_id, words, text, **kw):
         log.append({"event": "waited", "why": "the act waits for its ruling (no ruling was made)"})
-        return real_wait(ws, actor_id, words, text)
+        return real_wait(ws, actor_id, words, text, **kw)        # (f885) the step's ordinal, and c210's need, passed on
     act.validate, act.resolve, act.wait = validate, resolve, wait
     try:
         yield

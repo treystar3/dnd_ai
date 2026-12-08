@@ -13,8 +13,8 @@ The table of 76a 4.4 and the brief's three. Marks: [red] fails on the code befor
 passes there only for want of a deal, and fails for its own fault under mutation Mn of the built code (the commit names each);
 [pinned] passes before and after; [guard] holds before and after, guarding a fault the feature could bring (nothing moved, the
 save, regard). The doc's names are stand-ins: rope and lamp oil to Chase are bandages and torches to Parth's herbalist; the silver
-wire is raw silver to the smith; the sword for 10 silver is the bandage for 10 silver; c247's line is played with the reading the
-grounded_item repair rewrites (the reader sells a bandage, the repair aims it at the healing draught the line keeps); steps dropped
+wire is raw silver to the smith; the sword for 10 silver is the bandage for 10 silver; c247's repaired reading is tidy_fields'
+rewrite, since f887 took out grounded_item, and c247's line is kept, marked [f887] (case 3); steps dropped
 by the cap are a cap of one (data/rules/interpret.yaml's actions_per_line, set for that case) and a look after the sale; the hunter
 buying hides on the road is the butcher at the guild house, which is no place of business; the uncertain buyer is a hide at the
 guild house, where the butcher and the quartermaster both buy it. Added: a sale step that names no item (6b). By amendment A1 (76a
@@ -318,20 +318,34 @@ def two_steps():
 case("two sale steps", two_steps)
 
 
-# ---- 3. [red] c247: the reading the repair rewrote sells the item the line keeps; a card shows it, nothing moves
+# ---- 3. [red] a reading a repair rewrote: a card shows it, nothing moves. The doc's case was c247's line, where grounded_item
+# rewrote the reader's bandage into the healing draught the line keeps; f887 (the owner, 2026-12-06) took that repair out, so the
+# repair here is tidy_fields, the one left that rewrites a sale's item (the label "bandage from <id>" copied). c247's line is
+# checked as f887 left it, the draught it keeps neither sold nor offered; marked [f887], since it fails on the f877 tree, which
+# still had grounded_item.
 def repaired():
     sc = scene("repaired", goods=(good("healing_draught", 1, "draught0001"), BANDAGES()))
     try:
         herb = who(sc, "herbalist")
         before = snap(sc)
-        r = line(sc, "The healing draught stays with me; sell the rest to the herbalist.", [sell("bandage", herb, 1)])
+        r = line(sc, "I sell a bandage to the herbalist.", [sell(f"bandage from {herb.id}", herb, 1)])
         rules = [x.get("rule") for x in getattr(sc.w, "repairs", None) or []]
-        check("(the case can tell: the grounded_item repair rewrote the reader's bandage)", "grounded_item" in rules, rules)
-        check("[red] c247's line, read as a sale the repair rewrote: nothing moves", snap(sc) == before and saved(sc) == before,
+        check("(the case can tell: the tidy_fields repair rewrote the reader's item)", "tidy_fields" in rules, rules)
+        check("[red] a sale the repair rewrote: nothing moves", snap(sc) == before and saved(sc) == before,
               (snap(sc)["coins"] - before["coins"], len(snap(sc)["items"])))
         d = deals(sc)
-        check("[red] ...a card showing what would be sold: the healing draught", len(d) == 1
-              and [x["name"] for x in d[0].data["terms"]["rows"]] == ["healing draught"], [lots_of(e) for e in d])
+        check("[red] ...a card showing what would be sold: the bandage", len(d) == 1
+              and [x["name"] for x in d[0].data["terms"]["rows"]] == ["bandage"], [lots_of(e) for e in d])
+    finally:
+        sc.g.close()
+    sc = scene("kept", goods=(good("healing_draught", 1, "draught0001"), BANDAGES()))
+    try:
+        herb = who(sc, "herbalist")
+        line(sc, "The healing draught stays with me; sell the rest to the herbalist.", [sell("bandage", herb, 1)])
+        check("[f887] c247's line: the healing draught it keeps is still in the pack and on no card",
+              any(i.uid == "draught0001" for i in sc.w.player_of(sc.w.acting).character.inventory)
+              and not any(uid == "draught0001" for e in deals(sc) for uid, _ in lots_of(e)),
+              ([i.uid for i in sc.w.player_of(sc.w.acting).character.inventory], [lots_of(e) for e in deals(sc)]))
     finally:
         sc.g.close()
 
@@ -596,7 +610,7 @@ def result_line():
         herb = who(sc, "herbalist")
         label, b = herb.label(sc.w.acting), cap_first(herb.label(sc.w.acting))
         total = price(sc, [("bandage0002", 2), ("torch00003", 3)], herb)
-        smith = who(sc, "smith")                     # a word to the buyer would be moved after the deal (f417 deal_then_word)
+        smith = who(sc, "smith")                     # someone who buys nothing here: the buyer spoken to is case 25's
         r = line(sc, "I sell the bandage to the herbalist, ask the smith how his day goes, and sell the herbalist the torch.",
                  [sell("bandage", herb, 2), {"kind": "talk", "target": smith.id, "speech": "How goes the day?"}, sell("torch", herb, 3)])
         check("(the case can tell: the talk to the smith ran between the sales)", [o.kind for o in sc.w.line_ops][:3]
@@ -1111,20 +1125,20 @@ def source():
 case("the source", source)
 
 
-# ---- 25. [red] (A1) a buyer spoken to later in the same line, the talk moved after the sales by f417 (deal_then_word): her request
-# holds the deal's one fact, final, since the first sale step wrote it before her request was built
+# ---- 25. [red] (A1) a buyer spoken to later in the same line, after the sales as the line says them (steps run in the order read;
+# f887 took out deal_then_word, which once moved a talk there): her request holds the deal's one fact, final, since the first sale
+# step wrote it before her request was built
 def heard_later():
     sc = scene("heard_later", goods=(BANDAGES(), good("healing_draught", 1, "draught0001")))
     try:
         herb = who(sc, "herbalist")
         total = price(sc, [("bandage0002", 2), ("draught0001", 1)], herb)
         fact = FACT.format(Buyer=cap_first(herb.label(sc.w.acting)), goods="bandage x2 and healing draught", amount=money.words(total or 0))
-        r = line(sc, "I ask the herbalist what she would give, and sell her the bandage and the healing draught.",
-                 [{"kind": "talk", "target": herb.id, "speech": "What would you give for these?"}, sell("bandage", herb, 2),
-                  sell("healing draught", herb, 1)])
-        rules = [x.get("rule") for x in getattr(sc.w, "repairs", None) or []]
-        check("(the case can tell: f417's deal_then_word moved the talk after the two sales)", "deal_then_word" in rules
-              and [o.kind for o in sc.w.line_ops][:3] == ["action:sell", "action:sell", "action:talk"], (rules, [o.kind for o in sc.w.line_ops]))
+        r = line(sc, "I sell the herbalist the bandage and the healing draught, and ask her what she would give.",
+                 [sell("bandage", herb, 2), sell("healing draught", herb, 1),
+                  {"kind": "talk", "target": herb.id, "speech": "What would you give for these?"}])
+        check("(the case can tell: the talk ran after the two sales)",
+              [o.kind for o in sc.w.line_ops][:3] == ["action:sell", "action:sell", "action:talk"], [o.kind for o in sc.w.line_ops])
         asked = [text for t, text in r.reqs if t in PEOPLE]
         check("(the herbalist was asked to answer)", bool(asked), [t for t, _ in r.reqs])
         check("[red] (A1) the buyer spoken to after the sales of her line: her request holds the deal's fact, final, once",
