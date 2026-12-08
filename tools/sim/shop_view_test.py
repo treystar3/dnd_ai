@@ -15,8 +15,9 @@ lines = []
 console.put("note", lambda m: lines.append(m))
 def scene(ptype, npcs):
     met = [n for n in npcs if n.met_player]      # shop_data lists only people you have met
-    s = NS(place=NS(type=ptype), present=npcs, world=w, BUSINESS_PLACES=cls.BUSINESS_PLACES,
-           shop_data=lambda: {"sellers": [{"name": n.label(), "wares": [], "buys": []} for n in met], "sell": [], "purse": ""},
+    s = NS(place=NS(type=ptype), present=npcs, world=w, BUSINESS_PLACES=cls.BUSINESS_PLACES, acting="player",
+           deal_cards=lambda who: [],                    # (f878) no deal card standing: the pane as before
+           shop_data=lambda: {"sellers": [{"name": n.label(), "wares": [], "buys": []} for n in met], "sell": [], "purse": "", "deal": []},
            stable_stock=lambda: [], show_stable=lambda: lines.append("STABLE"),
            trades_here=lambda: ", ".join(f"{n.label()} (wares)" for n in npcs if not n.met_player))      # (f328) who sells here, unmet
     return s

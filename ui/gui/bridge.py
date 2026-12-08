@@ -25,7 +25,7 @@ VIEWS = GAME_VIEWS | {"help", "h", "?", "world", "pulse"}
 DEFAULT_PIN = "#character"
 PINNABLE = {"#character", "#stats", "#inventory", "#gear", "#journal", "#quests", "#map", "#places", "#exits", "#party", "#standing", "#arc",
             "#dungeon", "#home", "#shop", "#stash", "#board", "#help", "#pulse", "#book"}     # read-only views: a pin runs again after every turn
-HIDDEN = ("#shopbuy", "#shopsell", "#gearequip", "#gearunequip", "#attradd", "#compname", "#boardaccept", "#boardabandon", "#boardrequest", "#boardjoin", "#boardhire", "#goto", "#mapgo",
+HIDDEN = ("#shopbuy", "#shopsell", "#deal", "#gearequip", "#gearunequip", "#attradd", "#compname", "#boardaccept", "#boardabandon", "#boardrequest", "#boardjoin", "#boardhire", "#goto", "#mapgo",
           "#useitem", "#correct", "#questabandon", "home:")      # the panes' buttons and the home page's: run like commands, never echoed
 MENU = ("#menu", "#mainmenu", "#saves")     # back to the main menu: taken at the game loop, and at a prompt that allows it (ask(menu=True))
 WRAP_WIDTH = 2000
@@ -417,11 +417,11 @@ class Bridge:
             if not grouped:
                 self.emit(k="side_end")
 
-    def status_block(self, when, weather, place_line, spot_line, vitals, level, points, coins, xp=(0, 0), needs=None) -> None:
+    def status_block(self, when, weather, place_line, spot_line, vitals, level, points, coins, xp=(0, 0), needs=None, deals=0) -> None:
         from engine import actor, money
         fields = dict(debug=bool(actor.prefs().debug), when=when, weather=weather, place=place_line, spot=spot_line,
                   vitals={k: [round(v[0]), v[1]] for k, v in vitals.items()}, level=level, points=points,
-                  coins=money.fmt(coins), xp=list(xp), needs=needs or {})
+                  coins=money.fmt(coins), xp=list(xp), needs=needs or {}, deals=int(deals))     # (f878) the count the Shop button marks
         with self.lock:
             self._record({"k": "status", **fields})
             self.emit(k="status", **fields)

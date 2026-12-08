@@ -105,7 +105,8 @@
    ],
    "needs": {
     "hunger": 2
-   }
+   },
+   "deals": 0
   },
   {
    "k": "busy",

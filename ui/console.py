@@ -73,7 +73,8 @@ class Channel:
 
     def status_block(self, when: str, weather: str, place_line: str, spot_line: str,
                      vitals: dict[str, tuple[float, int]], level: int, points: int, coins: int,
-                     xp: tuple[int, int] = (0, 0), needs: dict | None = None) -> None:
+                     xp: tuple[int, int] = (0, 0), needs: dict | None = None, deals: int = 0) -> None:
+        # (f878) deals: how many of the viewer's deal cards stand; the window marks its Shop button, the terminal shows none
         hp, mp, sp = vitals["health"], vitals["mana"], vitals["stamina"]
         lines = [
             f"[{when} | {weather} — {place_line}]",
@@ -211,7 +212,7 @@ NO_WORDS = ("ask", "scope", "kind", "home_done", "creation_done")      # (f848) 
 COUNTED = STORY + ("note", "wait", "ledger")     # (f848) the outputs whose mends hygiene.REPAIRS counts, once a line reaches the page
 # (f848) A field the page sends back, looks a thing up by, or carries unshown as the engine's id, by the page whose data holds it: kept.
 HANDLES_OF = {
-    "panel:shop": frozenset({"id", "key", "kind", "buyer", "uid", "rarity"}),
+    "panel:shop": frozenset({"id", "key", "kind", "buyer", "uid", "rarity", "qty", "total", "price"}),   # (f873) qty, total: sent back by Sell; (f874) price, by Buy
     "panel:gear": frozenset({"slot", "uid", "rarity"}),
     "panel:inventory": frozenset({"use", "rarity"}),
     "panel:stash": frozenset({"use", "rarity"}),

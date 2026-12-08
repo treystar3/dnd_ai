@@ -6,6 +6,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core import paths
+from ui.gui import http_body
 from ui.gui.phone_profile import lan_address
 
 
@@ -26,6 +27,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, status, data, mime="application/json"):
         raw = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=True).encode("ascii")
+        if getattr(self, "unread", 0) != 0:
+            http_body.settle(self, self.unread)                   # (f903) the reply is not lost to a body left unread
         self.send_response(status)
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
@@ -38,6 +41,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
+        self.unread = http_body.declared(self.headers)
         if self.headers.get_all("Host") != [self.server.settings.authority]:
             return self._send(403, {"error": "host"})
         if self.path not in FILES:
@@ -50,6 +54,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, data, mime)
 
     def do_POST(self):
+        self.unread = http_body.declared(self.headers)
         settings = self.server.settings
         if self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding"):
             return self._send(400, {"error": "json"})
@@ -59,6 +64,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 65536:
                 return self._send(413, {"error": "length"})
             body = self.rfile.read(size)
+            self.unread = 0
             if self.path not in API:
                 return self._send(404, {"error": "route"})
             if self.headers.get_all("Host") != [settings.authority] or self.headers.get_all("Origin") != [settings.origin]:

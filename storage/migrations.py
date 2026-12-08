@@ -369,6 +369,42 @@ def _v21_input_outcomes(store) -> None:
     input_outcomes.install(store)
 
 
+def _v22_posting_title(store) -> None:
+    """(f867) Her posting's title no longer names her: the old closing " (with <a name>)" is struck from the stored posting on a
+    character's record, from a held contract marked `mentor`, and from the open contract obligation made for it (its name and its
+    title). Nothing else is read or changed (journal lines stay as they were); a second run finds nothing to strike."""
+    import json
+    import re
+    tail = re.compile(r" \(with [^()]+\)$")                    # the old form itself: no read of today's data, which may rename her
+
+    def struck(title):
+        return tail.sub("", title) if isinstance(title, str) else title
+    hers = set()                                              # the ids of the held contracts marked `mentor`: her obligation is the one that holds one
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else None
+        if not isinstance(body, dict):
+            continue
+        was = json.dumps(body, sort_keys=True)
+        post = (body.get("mentor") or {}).get("posting") if isinstance(body.get("mentor"), dict) else None
+        for q in [post] + list(body.get("quests") or []):
+            if isinstance(q, dict) and q.get("mentor"):
+                if "title" in q:
+                    q["title"] = struck(q["title"])
+                hers.add(str(q.get("id")))
+        if json.dumps(body, sort_keys=True) != was:
+            store._players.put(body, who)
+    for ref, raw in store._db.execute("SELECT ref, json FROM entities WHERE kind = 'obligation'").fetchall():
+        e = json.loads(raw)
+        d = e.get("data") or {}
+        if d.get("family") != "contract" or str((d.get("terms") or {}).get("quest")) not in hers:
+            continue
+        name, title = struck(e.get("name")), struck(d.get("title"))
+        if (name, title) != (e.get("name"), d.get("title")):
+            e["name"], d["title"] = name, title
+            store._db.execute("UPDATE entities SET json = ? WHERE ref = ?", (json.dumps(e, ensure_ascii=False), ref))
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -392,6 +428,7 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
     (19, "Maren's meeting holds no question: hers is cleared, the stages invite and sign are met, and their keys go; her record gone marks her as moved on", _v19_maren_approach),   # (f859)
     (20, "a character waiting to take Maren's hunt has her party row and her reminder's keys dropped: she stands at the hall", _v20_maren_board),   # (f862)
     (21, "each character keeps the outcomes of their recent screen inputs", _v21_input_outcomes),   # (c138)
+    (22, "Maren's posting, the contract held for it and its obligation lose the old '(with her name)' from their title", _v22_posting_title),   # (f867)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

@@ -56,6 +56,7 @@ class RoadActions:
         road = self.player.road
         if not road or new_place == road["id"]:
             return
+        self.leave_deals(self.acting)                               # (f900) before the stop's people go: a card held there lapses, told
         walking = {e.links.get("npc", "") for e in entities.walking(self.store)}     # (f755) not of the stop: they go on (bring_prisoners)
         for nid in self.store.load_place(road["id"]).residents:
             npc = self.store.load_npc(nid)

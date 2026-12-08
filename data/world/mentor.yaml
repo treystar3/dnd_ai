@@ -106,7 +106,7 @@ hunt:
   place: greywood
   creature: wolf
   count: 3
-  title: "Hunt 3 wolves in the Greywood (with {name})"
+  title: "Hunt 3 wolves in the Greywood"     # (f867) the same line for every viewer: it names no one
   potion: healing_draught
   walk_minutes: 35         # the walk back to Parth after the fight
 

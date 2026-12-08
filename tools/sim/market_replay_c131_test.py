@@ -35,7 +35,7 @@ def record(folder, enabled):
     def inputs():
         yield "#shop"
         seller, row = next((s, w) for s in pages[-1]["sellers"] for w in s["wares"] if w["kind"] == "ware" and w["price"])
-        yield row.get("buy_command", f"#shopbuy ware {seller['id']} {row['key']}")
+        yield row.get("buy_command", f"#shopbuy ware {seller['id']} {row['key']} {row['price']}")
         yield "quit"
 
     controls = inputs()

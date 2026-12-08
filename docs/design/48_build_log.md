@@ -1138,3 +1138,45 @@ one check of the new test that passed on the old code for the wrong reason, a we
 message (who chose which corpus reading; what the player loses). The same builder fixed them in one round. The second held one more corpus case whose reading the builder had pinned; I unpinned it. The run of
 every test the change touches: 627 of 627, and after one corpus case was unpinned at the second review the six tests that read the corpus again. No full suite: the next checkpoint is after the last of M10a's commits. No golden
 moved.
+
+## M10a, third of five: f867, her posting's title does not name her
+
+**Landed.** The posting reads "Hunt 3 wolves in the Greywood" for every viewer. `make_contract` formats nothing into it.
+Migration 21 strikes the old " (with Maren Holt)" from a posting stored on a character's record, from a held contract
+marked as hers, and from the open obligation made for it. Journal lines already written keep the old words.
+
+**Why its own commit, and why f867.** Doc 48's table of removals has the title among what M10a removes. Cut out of the
+switch so that the switch's diff is about who is present and nothing else. f866 is skipped on purpose: a Codex branch
+(codex/market-purchase-pilot, in its own worktree) is building under that number.
+
+**Tests.** tools/sim/posting_title_867_test.py: the title as data and as a made contract; the migration on a stored
+posting, a held contract and the obligation, and a second run changing nothing; rule 8 (two characters hold the same
+title, neither named in it). authored_knows_861_test's debt check, which leaned on the title carrying her name, now reads
+that neither word of her name is in the reader's request for a character not given her name.
+
+**Written lines added:** the title, "Hunt 3 wolves in the Greywood". It is doc 48's, word for word.
+
+**Decisions made for the owner:**
+
+1. *"take the hunt with Maren" no longer matches the posting by its title.* `pick_posting` matched typed words against the
+   title, and "with Maren" matched because the title said so. On the new title her full name's words match nothing, so "take the hunt with Maren Holt" picks no posting: the board is shown and nothing is taken. "take the hunt", "the wolf hunt" and (by the reviewer's count of the matcher) "take the hunt with Maren" still pick it. I added her name to nothing to make the old line match: that would be a word match kept alive for one person. The test pins the loss.
+2. *An old save's journal keeps the old title* in lines already written. Rewriting a journal is rewriting what was told.
+3. *Other postings' titles still name people* (a named asker in a contract's title is shown to every viewer whether or not
+   they were given the name). That is the same debt for every contract, not hers: logged, not built. Doc 45 rule 6.
+
+**Critical.** This is a small commit that exists because the switch's brief had grown to thirteen sets of amendments. It
+is right to have cut it out, and it should have been cut out at the first review of that brief, not the fourth.
+
+**Review and suite.** Brief: one review, amended (A to E). Diff: one review. It found the engine change, the migration and
+the re-bless right (it recomputed the data hash, dumped the three start files and unpacked the fixtures: only the hash, the
+save's version and the made-time move) and held text: a check that claimed more than it tested, a scan described as wider
+than it is, the commit message still claiming a class, and the history the migration leaves (below). I fixed those myself,
+and made the migration strike the old form itself instead of a suffix built from today's data, so it still works if her
+name in data ever changes. The run of every test the change touches, after those fixes: 633 of 633 in the tree before the review's fixes; after them 501 of 504 in a copy of the tree, because other runs held the project's suite lock, and the three that failed there (questions_gone_860 and remark_850, which read the repository's history, and long_campaign's timing limit, missed by 7 ms with five other suites running on the machine) each pass in the tree itself, run alone. No full suite: the next
+checkpoint is after the last of M10a's commits. The goldens and the fight fixtures were re-blessed for the data hash and
+the save's version alone; nothing was re-recorded.
+
+**Found by the review, owed, not built:** a save that handed the hunt in before this commit keeps "(with Maren Holt)" in the
+clerk's memory of the hand-in, in the codex line and in the closed obligation's row. The clerk's memory can reach a
+character never given her name. Rewriting what a person remembers is a decision, not a migration: left for the owner. And
+`pick_posting` counts a known person's name as words the title must hold; the fix for that class is there.

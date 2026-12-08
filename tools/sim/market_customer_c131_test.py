@@ -92,7 +92,7 @@ def exercise():
     assert customer["coins"] == opening_purse - gear["price"] and len(customer["inventory"]) == len(original_pack) + 1
     received, = set(i["uid"] for i in customer["inventory"]) - {i.uid for i in original_pack}
     sale = next(item for item in pages[-1]["sell"] if item["uid"] == received)
-    scene.play(f"#shopsell {sale['buyer']} {received}")
+    scene.play(f"#shopsell {sale['buyer']} {received} {sale['qty']} {sale['total']}")
     following = saved("second")
     assert following["coins"] == customer["coins"] + sale["total"] and all(i["uid"] != received for i in following["inventory"])
     assert game.store.player_text() == primary_text

@@ -69,7 +69,7 @@ try:
         cmd = view
         if view == "#shopsell":
             sale = data["sell"][0]
-            cmd = f"#shopsell {sale['buyer']} {sale['uid']}"
+            cmd = f"#shopsell {sale['buyer']} {sale['uid']} {sale['qty']} {sale['total']}"
         begin = len(bridge.log)
         game.store.commit_operation = fail_after_settlement
         try:

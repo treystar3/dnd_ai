@@ -222,6 +222,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/owned_act.py": (1, "f893: the step's own words read once for a pay or hand word used as a verb (act.yaml pay_words, hand_words, "
                                "noun_markers), so coin the ruling names paid goes to the give path only when the step pays, and a step "
                                "that pays no one the ruling names is refused (the owner's Q44 a and Q45 a)"),
+    "scenes/shop_actions.py": (1, "f878: a typed sale's line read once for money it names (intent_audit.MONEY), the step's own item words "
+                                  "set aside, so a price the reading cannot carry waits on a card at the engine's price; a stop-gap until "
+                                  "the reader carries a sale's terms (docs/design/76a 4.1, GOALS.md:162)"),
 }
 now = line_census.by_file(found)
 allowed = {f: CENSUS.get(f, 0) + RAISED.get(f, (0, ""))[0] for f in set(CENSUS) | set(RAISED)}

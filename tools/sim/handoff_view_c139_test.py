@@ -220,7 +220,7 @@ def shop_offer(game):
     for npc in scene.present:
         simlib.view(npc).met = True
     seller, offer = next((s, w) for s in scene.shop_data()["sellers"] for w in s["wares"] if w["kind"] == "stock")
-    return buyer, offer, f"#shopbuy stock {seller['id']} {offer['key']}"
+    return buyer, offer, f"#shopbuy stock {seller['id']} {offer['key']} {offer['price']}"
 
 
 def lost_reply():

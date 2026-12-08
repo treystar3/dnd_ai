@@ -162,7 +162,7 @@ def sale(name):
     ws.player.character.coins = money.to_smallest(gold=5)
     g.store.save_player(ws.player)
     ws.halted = False
-    ws.on_sell(Act(kind="sell", item="raw", count=1, target=""), "I sell it")
+    ws.on_sell(simlib.plain_reading(ws, Act(kind="sell", item="raw", count=1, target="")), "I sell it")    # (f878) a plain reading
     return g, ws
 
 

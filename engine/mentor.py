@@ -155,8 +155,7 @@ def pick_topic(text: str) -> str:
 def make_contract(now: int) -> dict:
     """The first contract: three wolves in the Greywood, still there if the player has to try again (f491: no contract runs out)."""
     H = M["hunt"]
-    title = H["title"].format(name=NAME)
-    q = quests._quest("hunt", "F", title, now, place=H["place"], creature=H["creature"], count=H["count"])
+    q = quests._quest("hunt", "F", H["title"], now, place=H["place"], creature=H["creature"], count=H["count"])
     q["mentor"] = True
     return q
 

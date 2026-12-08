@@ -32,6 +32,7 @@ deed:
   law: answer
   yield: answer
   sale_buyer: [command, deed]
+  deal_which: [command, deed]
   wait_long: [command, deed]
   site_investigation: [command, deed]
   wait_hours: [command, deed]
@@ -82,7 +83,7 @@ going:
 # (f844) The dropped lines that fit a question that is not yes or no (the wait's): one of these is read when such a question is let go.
 # (f845) Which questions those are, by kind: the line read when one of these is let go is drawn from dropped_open, chosen once by the
 # turn's rule (scenes/world.py take_line); every other kind asks a yes or a no and draws from dropped.
-open_questions: [coin_for, sale_buyer, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, orenna_name]
+open_questions: [coin_for, sale_buyer, deal_which, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, orenna_name]
 dropped_open:
   - "Never mind the question, then."
   - "You let the question pass."
@@ -110,3 +111,14 @@ wait_tail: ["please", "then", "thanks", "thank you", "i think", "for now", "i gu
 sale_lead: ["to", "sell to", "sell it to", "i sell it to", "i sell them to", "sell them to"]
 # (f822) What may follow the name in that answer: "the smith, please".
 sale_tail: ["please", "thanks", "thank you"]
+# (f879) The words typed to settle or close a deal card (docs/design/76a sections 5 and 8; scenes/shop_actions.py deal_intercept),
+# read only while the acting character has a deal that stands: the whole line, its punctuation aside, is one of these, then at most a
+# standing deal's buyer named, then at most the words of sale_tail ("Deal, Chase.", "it's a deal, thanks"). No bare "settle", "yes"
+# or "no". lead: what may open the answer to "which deal?" before the buyer's name, beside sale_lead, the yes words and the settle
+# words ("settle with Chase"). yields: the close words that close a card only when they name its buyer, or when nobody but a card's
+# buyer spoke to the player last (the owner's ruling (7), docs/design/76a section 12); the others always close.
+deal:
+  settle: ["deal", "it's a deal", "settle it", "yes settle it"]
+  close: ["no deal", "never mind", "forget it"]
+  yields: ["never mind", "forget it"]
+  lead: ["with", "settle with", "settle it with", "deal with", "the deal with", "the one with"]

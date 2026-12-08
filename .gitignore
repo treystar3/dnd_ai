@@ -81,3 +81,11 @@ desktop.ini
 /docs/reviews/2026-12-03_engine_plan_72_72a_builder_review.md
 # the fresh cases' original, untracked in the main checkout; its frozen copy is docs/measure/62_trial/fresh-cases.md
 /docs/measure/fresh_cases/
+# helper study c245's results, cited by CORRECT_INPUT_TEST.md; studies stay outside git (one-line setup, 2026-12-06)
+/docs/measure/helpers_c245/
+# Codex investigation c247's outcomes, cited by sale_fixes_c247.md; studies stay outside git (one-line setup, 2026-12-06)
+/docs/measure/outcomes_c247/
+# reader study c242's results, cited by CORRECT_INPUT_TEST.md; studies stay outside git (one-line setup, 2026-12-06)
+/docs/measure/reader_c242/
+# reader prep c246's sheets, cited by owner_key_check/answers.md; they stay in the prep worktree, out of git (2026-12-06)
+/docs/measure/reader_prep_c246/

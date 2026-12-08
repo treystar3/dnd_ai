@@ -254,7 +254,15 @@ plan = last(n, "ActionPlan")
 people = plan.split("PEOPLE HERE:", 1)[1].split("\nPEOPLE ELSEWHERE", 1)[0] if "PEOPLE HERE:" in plan else ""
 check("...and by her look, with her record's id, and nowhere among the people by her name, for one not given it",
       "maren: an armored woman" in people.lower() and "Maren" not in people and "Holt" not in people, people)
-check("pinned, a debt row M10a owns: her posting's title still names her ('(with {name})')", "(with Maren Holt)" in plan)
+# (f867) the request keeps this character's last exchanges as they were shown (c138); those from before her name was taken
+# away named her, so the whole request is read once they have left that window
+from engine.candidates import I as _reading                                                # noqa: E402
+for _ in range(_reading["recent_inputs"]["turns"]):
+    n, _ = say(ws, "Hello there.", "maren")
+plan = last(n, "ActionPlan")
+check("...(f867) and once the exchanges heard under her name have left the request's window, neither word of her name is anywhere "
+      "in the reader's request for one not given it, her posting's title included",
+      bool(plan) and "Maren" not in plan and "Holt" not in plan, [x for x in plan.splitlines() if "Maren" in x or "Holt" in x])
 with ws.operation("test", "her name given again"):
     hers = ws.store.load_npc("maren")
     regard.own(hers, ws.acting).name_known = True

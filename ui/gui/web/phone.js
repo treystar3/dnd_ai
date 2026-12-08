@@ -126,6 +126,7 @@ function status(event) {
   }
   if (event.level != null) facts.push("Level " + event.level);
   if (event.xp) facts.push("XP " + event.xp.join("/"));
+  if (event.deals) facts.push("deal waiting");          // (f878) no Shop button here: typed "deal" settles it
   $("status").textContent = [...facts, event.coins].filter(Boolean).join(" · ");
 }
 

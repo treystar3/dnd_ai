@@ -4,9 +4,9 @@
 is in force, what waits on the owner, and which documents to open for the task in hand. The detail lives in the
 documents it points to.
 
-**True as of 2026-12-03, with the rows that changed on 2026-12-04 brought up to date** (sections 2 and 3.3, and the
-rows of docs 44, 62, 62a, 71 and 72). Written by Claude at the owner's request. On this branch `CLAUDE.md` and `AGENTS.md` name it
-as the first thing to read, at the owner's word of 2026-12-03 (section 7). The working line does not have it yet.
+**True as of 2026-12-03, with the rows that changed on 2026-12-04 brought up to date** (section 3.3, and the rows of docs
+44, 62, 62a, 71 and 72), **and section 2 as of 2026-12-07**, after the owner's one-line setup. Written by Claude at the owner's
+request. `CLAUDE.md` and `AGENTS.md` name it as the first thing to read, at the owner's word of 2026-12-03 (section 7).
 
 **If this page and another document disagree about what is current, stop and ask the owner.** Do not pick one.
 
@@ -27,18 +27,17 @@ as the first thing to read, at the owner's word of 2026-12-03 (section 7). The w
 
 | Tree | What it is | Who builds there |
 |---|---|---|
-| `play/faults` | **The working line.** About 94,000 lines of Python outside the tools. Features up to f867 are committed. | Claude sessions, features numbered fNNN |
-| `codex/trial-62` | The working line as it was on 2026-11-27, plus Codex's sandbox (c100 to c209), plus trial 62 (c210), plus design documents 49 to 73, plus f871 (2026-12-04), which mended five failures of upkeep in its suite and brought docs 44, 62 and 62a into the branch. Its whole suite passes, 948 of 948. Pushed at the owner's word on 2026-12-04. About 38,000 lines more than the working line; some 17,800 of them can be reached only through switches that ship off. **Not approved for merging.** | Codex, features numbered cNNN; Claude sessions writing documents |
-| `main` | Stale: 126 commits behind the working line, with 8 of its own. It is not the base of anything. | Nobody |
-| The main checkout, uncommitted | Work in progress on `play/faults` (f868 among it), and design documents that are in no branch (marked M in section 5). | |
+| `main` | **The one line** (the owner's one-line setup, 2026-12-06). The trial line `codex/trial-62` (b69da3c) with f867 carried (its save step is 22), `claude/sale-fixes` (f872 to f874, docs 76 and 76a), `claude/engine-faults` (f880 to f882, f885, f887) and the owner's switch-off of the Stop hook, merged on 2026-12-07 (9cc5efa); its whole suite passes, 957 of 957. The deal card's step 1 (`claude/sale-fixes`, f875 to f879, f900, f901) merged on 2026-12-08, the whole suite passing on the merged tree, 966 of 966. The owner plays it in the main checkout. | Nobody directly: work reaches it by merge, after the owner's yes and a full suite (`CLAUDE.md`, "Where work happens") |
+| `claude/<topic>`, `codex/<topic>` | One short-lived branch per task, in its own worktree under `C:/Users/tstil/Projects/dnd_ai-wt/`, cut from main and merged as each feature is approved. Under way on 2026-12-07: `claude/sale-fixes` (the deal card, after 6914d62; merged into main on 2026-12-08), `claude/engine-faults` (after 72f5fcf; continued on `claude/elegant-dirac-342b9d`, main merged in on 2026-12-08), `mp/groundwork` (Codex, plans 78.1 to 78.4). | Claude sessions (fNNN), Codex (cNNN) |
+| `codex/trial-62`, `play/faults` | The two lines main was made from. Nothing new is built on them. The last commit of `play/faults`, f867, is in main as a cherry-pick. | Nobody |
+| `wip/play-faults-2026-11-27` | The main checkout's uncommitted work of 2026-11-24 to 2026-12-01 (an unfinished f868 among it), parked as found. Whether to finish or drop it is the owner's to decide. | Nobody until the owner decides |
 
 **Codex branches are a sandbox** `[owner, 2026-11-30; recorded in doc 64]`: nothing on a `codex/*` branch is part of
-the game until the owner approves merging it. The engine's rewrite stands on this branch, `codex/trial-62`: the
+the game until the owner approves merging it. The engine's rewrite stands on the trial line, now `main`: the
 owner chose it on 2026-12-03 and said the choice is final (doc 72, 11.1). Whether a build may start is a separate
 question, and no build is approved (doc 72, 0.1).
 
-**This page lives on the trial branch.** A session on the working line will not find it there until it is copied
-across.
+**This page is on `main`,** so every branch cut from main has it.
 
 ## 3. What is in force now
 
@@ -60,6 +59,7 @@ last changed on 2026-11-28. They stand in the documents named.
 |---|---|---|
 | **Doc 42, the playable hour.** Approved 2026-11-23; its scope is frozen. | By its own table: 41 or 42 rows built and 30 planned, of 73 or 75 (two counts of it differ by two rows). | The working line |
 | **Doc 48, Maren refined.** Approved 2026-11-25. It is step 1m of doc 42. | 12 of 25 rows built, by doc 42's table. Its log is `48_build_log.md`. | The working line |
+| **Doc 76a, the deal card's step 1.** Approved 2026-12-06. | All seven built (f875 to f879, f900, f901), with amendment A1 of 2026-12-07, and merged into main on 2026-12-08. | main (from claude/sale-fixes) |
 | **The rewrite of the engine.** Under way `[owner, 2026-12-02]`: it is the method of holds and of freeing holds, built so far as trial 62 (c210), behind a switch that ships off. Its gate is not passed. | **No plan for it is approved.** Doc 72 is the plan and the one document a builder is handed: it holds builds B1 to B5 and stage 4 with every amendment applied. Docs 70 and 71 are its evidence, doc 67 the direction, and docs 72a, 72b, 72c and 73 the record of how its builds were checked and run. | The trial branch |
 
 **Approved and never built:** doc 39, one reader (approved 2026-11-22).
@@ -194,7 +194,10 @@ no branch.
 | 72b | Builds B2 to B5, amended: what passes between them | proposal | The amendment a builder review of 2026-12-03 asked for. It replaces doc 72's sections 3.3 to 3.6. Checked to the owner's bar on 2026-12-03: for each of the four builds a fact check with no false statement, then a blind reader with no must-fix. Every verdict was "buildable with small fixes"; fifty-two numbered amendments stand in its `CHECKS.md`, twelve of them from a second builder review that found eight faults the checks had passed. Its pseudocode was then run in a scratch copy against the game's real functions (`RUN.md` in its folder): each block the scripts played ran as written, two differences in `drop` were found that it had not named, and twenty-four of the project's own tests that it makes claims about were run on the scratch build, where the claims held but for one sentence. Frozen. Not approved: it waits on the owner. **Evidence now:** doc 72, sections 4.3 to 4.6, hold B2 to B5 with the amendments applied, and govern | T |
 | 72c | The build sheet for B1 to B5 | proposal | One current hand-off for a builder, asked for by the second builder review: the records and functions as they stand with every amendment in, what each pair of stores promises, what each build must do, the owner's decisions made and open, and three turns written out. It adds no decision. **Replaced** by doc 72, section 4 | T |
 | 73 | Stage 4: the first unfamiliar action. A staff through the doors' handles | proposal | **Replaced** by doc 72, sections 8 and 9, which govern; three of this draft's rules are superseded there (its rule for reach, its two forms made one, and every shut part stopping the way behind it). Its folder's `RUN.md`, `RUN_CODE.md` and `SUITE.md` are doc 72's evidence and are current. What follows describes the draft. A third draft of 2026-12-03 for the case the owner gave that day. It is the first of two milestones: the engine's half with a correct ruling supplied (4a). The ordinary player's milestone (4b) needs a check of intent that is not designed, and the owner holds the new placing back from live play until then. Doors have two sides. Its design was typed into a scratch copy and played before it was written: a walk-through with two characters, one doorway with a second entrance, and nineteen edge cases (`RUN.md`, with the code in `RUN_CODE.md`). The project's suite was run on that copy: 924 of 948 pass, against 930 on the earlier builds alone; the six that differ are traced (`SUITE.md`). Decisions in it are the owner's. Not read by a fresh reader, not frozen, not approved | T |
-| 77 | Fixing the engine faults the correct-input test found (c248) | part built | One section per fault, each approved by the owner before its build. Built and committed: f880 to f893 (f881, f884, f886 and f888 behind keys shipped off; their live measure waits for the owner's window). Planned next: f894 to f896 (the player's own things, split from f893), a torch that gives light (Q28), then fault 7. On claude/engine-faults and its continuation claude/elegant-dirac-342b9d only, not merged into main | T |
+| 75 | Shop clicks: a Sell click sells its own row, and a stale Sell or Buy click is refused | built | Approved 2026-12-06, from Codex's investigation c247: f872, f873, f874 | T |
+| 76 | The deal card: a typed trade settles on a card in the shop pane | part built | The direction and its section 9 decided by the owner on 2026-12-06; built step by step, each step planned first. Step 1 (doc 76a) built | T |
+| 76a | The deal card, step 1: f875 to f879, f900 and f901 | built | Approved 2026-12-06 after three plan reviews and four fact checks; amendment A1 approved 2026-12-07; f875 to f879, f900, f901 built on claude/sale-fixes and merged into main on 2026-12-08 | T |
+| 77 | Fixing the engine faults the correct-input test found (c248) | part built | One section per fault, each approved by the owner before its build. Built and committed: f880 to f882 and f884 to f893 (f883 waits for the reader design; f881, f884, f886 and f888 behind keys shipped off; their live measure waits for the owner's window). Planned next: f894 to f896 (the player's own things, split from f893), a torch that gives light (Q28), then fault 7. f880 to f882, f885 and f887 are in main (2026-12-07); the rest are on claude/elegant-dirac-342b9d, which holds main at fd9f6cc (merged in 2026-12-08), not merged into main | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |

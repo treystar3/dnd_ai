@@ -122,8 +122,8 @@ def accumulate(turns, op, actor, submitted=None):
             turn.pop("inspection")
     if kind == "line" or kind.startswith("action:"):
         for row in op["rows"]:
-            if row.get("of", actor) != actor or ("visible_to" in row and f"character:{actor}" not in row["visible_to"]):
-                continue
+            if row.get("of", actor) != actor or ("visible_to" in row and f"character:{actor}" not in row["visible_to"]) or row.get("proposed"):
+                continue                             # (f878) a sale waiting on its card is no failed step for the reader
             detail = row.get("why") if row["kind"] in {"refused", "failed"} else ""
             detail = detail or row.get("say") or (row.get("facts") or {}).get("what")
             outcome = {"kind": row["kind"]}
