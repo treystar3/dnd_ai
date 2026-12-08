@@ -374,11 +374,13 @@ del ws.player_of
 from scenes.world import WorldScene
 sig = inspect.signature(WorldScene.settle_sale)
 P = inspect.Parameter
-check("settle_sale's parameters as they were: seller_id, what, count, buyer_id, text, quiet, then exact and terms by keyword only",
+check("settle_sale's parameters as they were: seller_id, what, count, buyer_id, text, quiet, then exact and terms by keyword only "
+      "(and f877's lots after them)",
       [(p.name, p.kind, p.default) for p in sig.parameters.values()]
       == [("self", P.POSITIONAL_OR_KEYWORD, P.empty), ("seller_id", P.POSITIONAL_OR_KEYWORD, P.empty), ("what", P.POSITIONAL_OR_KEYWORD, P.empty),
           ("count", P.POSITIONAL_OR_KEYWORD, P.empty), ("buyer_id", P.POSITIONAL_OR_KEYWORD, ""), ("text", P.POSITIONAL_OR_KEYWORD, ""),
-          ("quiet", P.POSITIONAL_OR_KEYWORD, False), ("exact", P.KEYWORD_ONLY, False), ("terms", P.KEYWORD_ONLY, None)], sig)
+          ("quiet", P.POSITIONAL_OR_KEYWORD, False), ("exact", P.KEYWORD_ONLY, False), ("terms", P.KEYWORD_ONLY, None),
+          ("lots", P.KEYWORD_ONLY, None)], sig)
 bsig = inspect.signature(WorldScene.bind_sale) if hasattr(WorldScene, "bind_sale") else None
 check("bind_sale takes seller_id, what, count, buyer_id, text, and exact by keyword only", bsig is not None
       and [(p.name, p.kind, p.default) for p in bsig.parameters.values()]
