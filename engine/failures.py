@@ -78,7 +78,8 @@ def _fill(key: str, lines_: list[str], facts: dict, rng: random.Random | None) -
     fit = [l for l in lines_ if _placeholders(l) <= set(facts)]
     if not fit:
         return ""
-    return _pick_from(key, fit, rng).format_map(facts)
+    line = _pick_from(key, fit, rng).format_map(facts)
+    return line[:1].upper() + line[1:]                 # (f892) a line opening on {who} may be a lower-case "a messenger from Varn"
 
 
 def stood_lines(rows: list[dict], rng: random.Random | None = None) -> list[str]:
