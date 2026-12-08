@@ -1217,14 +1217,15 @@ class PartyActions:
         player = self.player_of(self.acting)
         c = player.character
         first = m["name"].split()[0]
-        if pools.current(c, "health") >= pools.maximum(c, "health") * 0.98:
+        pct = techniques.tend_pct(m, "asked")
+        if pools.current(c, "health") >= pools.maximum(c, "health") * 0.98 or techniques.tend_gain(c, pct) < 1:   # (f890) no whole point to give
             console.note(f"{first} looks you over. Nothing needs tending.")
             return "The player needed no treatment. You looked them over. No health was restored."
         if self.minutes - m.get("tended_at", -10 ** 9) < T["asked_every"]:
             console.note(f"{first} can't do more for now. What's left will take rest and time.")
             return "It was too soon for further treatment. No health was restored. What remains needs rest and time."
         self.advance(T["minutes"])
-        gained, tended = techniques.tend(c, player.party, techniques.tend_pct(m, "asked"), self.minutes, m)
+        gained, tended = techniques.tend(c, player.party, pct, self.minutes, m)
         m["tended_at"] = self.minutes
         console.note(f"{first} sees to your wounds: +{gained} health" + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
         receipt = dict(healer=f"hire:{m['id']}", of=self.acting) if scoped else {}

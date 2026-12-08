@@ -146,23 +146,44 @@ def current(c: Character, pool: str) -> float:
     return maximum(c, pool) if value is None else min(value, maximum(c, pool))
 
 
+def full(c: Character, pool: str, value: float | None = None) -> bool:
+    """(f890) Full as the player sees it: the vitals show the whole number, so 115.6 of 116 is full. `value` is read in place of the
+    character's own (a before, for told_restored's words after the raise)."""
+    v = current(c, pool) if value is None else value
+    return round(v) >= maximum(c, pool)
+
+
+def restores_of(good) -> dict:
+    """(f890) What a good restores, the one source for a use and the check before it (data_check: every food declares it)."""
+    return good.restores
+
+
+def would_restore(c: Character, good, gift_new: bool) -> bool:
+    """(f890) Would using this good change anything the player can see: a pool it restores shown short of full, hunger it eases, a new
+    gift."""
+    from engine import needs
+    return (any(not full(c, p) for p in restores_of(good))
+            or bool(good.feeds and needs.on() and c.hunger > 0)        # hunger counts only while needs are on (needs.yaml)
+            or gift_new)
+
+
 def told_restored(c: Character, changes: dict, gift: str = "") -> str:
     """(f889) What a restoration changed, for the narrator, from each pool's {before, after} (and hunger's): never a claim it did not
     make. A pool neither raised nor full says nothing; `gift` (a clause without "and") is a change done."""
-    done, full = [], []
+    done, whole = [], []
     for pool, ch in changes.items():
         if pool == "hunger":
             if ch["after"] < ch["before"]:
                 done.append("hunger eased")
-        elif ch["after"] > ch["before"]:
-            done.append(f"{pool} restored to full" if ch["after"] >= maximum(c, pool) else f"some {pool} restored")
-        elif ch["before"] >= maximum(c, pool):
-            full.append(f"{pool} already full")
+        elif round(ch["after"]) > round(ch["before"]):            # (f890) a rise is one the player sees: the shown number rose
+            done.append(f"{pool} restored to full" if full(c, pool, ch["after"]) else f"some {pool} restored")
+        elif full(c, pool, ch["before"]):
+            whole.append(f"{pool} already full")
     if gift:
         done.append(gift)
     if done:
-        return "; ".join(done + full)
-    return "it changes nothing" + (f" ({', '.join(full)})" if full else "")
+        return "; ".join(done + whole)
+    return "it changes nothing" + (f" ({', '.join(whole)})" if whole else "")
 
 
 def fill_missing(c: Character) -> None:

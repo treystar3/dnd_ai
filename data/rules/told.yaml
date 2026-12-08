@@ -117,4 +117,16 @@ sale_declined:       # (f822) the question of who to sell to, answered with a no
 put_away_not_held:   # (f888) a thing to put away that is not held or worn: refused, and nothing after it rests on it
   - "You aren't holding or wearing that."
   - "That isn't in your hands or on you."
-  - "You don't have that in hand or on you."
+  - "You're not holding that."
+use_does_nothing:    # (f890) a thing from the pack that would change nothing for its user: refused, and kept
+  - "You don't need the {thing} yet."
+  - "The {thing} can wait."
+  - "You keep the {thing}."
+use_kept:            # (f890) a thing with no use the game knows (today the torch): refused, and kept
+  - "You keep the {thing} for later."
+  - "The {thing} stays in your pack for now."
+  - "You leave the {thing} in your pack."
+heal_does_nothing:   # (f890) a heal or a field treatment outside a fight that would mend nothing for its user: no cost, no time, no cooldown
+  - "You're whole. {ability} has nothing to mend."
+  - "You're unhurt. {ability} can wait."
+  - "Nothing for {ability} to tend."

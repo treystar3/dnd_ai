@@ -6362,6 +6362,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if getattr(ability, "rank", 0):
             from engine import spells
             cost = spells.mana(ability)                 # (f397) a ranked spell's flat cost
+        if not lure and self.mends_nothing(c, ability, cost) and not intent.target.startswith("fallen:"):
+            from engine import told                     # (f890) reckoned, not yet taken: a heal that would mend nothing spends nothing
+            self.refuse(told.say("heal_does_nothing", self.store.meta.turn, ability=ability.name))
+            return
         if pools.current(c, pool) < cost:
             self.narrate(f"The player tries to use {ability.name}, but they are too drained - not enough {pool}. "
                          "Describe the attempt faltering.", text)
@@ -6415,6 +6419,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 setattr(c, pool, pools.current(c, pool) + cost)
                 self.halted = True
                 return
+            described = ability.field_use != "treat"           # (f890) a treatment's words are measured (f889's rule)
         else:
             result = ("The ability works as described, but nothing in the world changes because of it yet - describe "
                       "what they experience without inventing discoveries, information or outcomes.")

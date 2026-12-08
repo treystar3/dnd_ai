@@ -877,23 +877,38 @@ class FieldFunctions:
 
     # ---------- treat ----------
 
+    @staticmethod
+    def mends_nothing(c, ability, cost: float = 0.0) -> bool:
+        """(f890) A heal or a field treatment outside a fight that would change nothing for the one who uses it, its target not a fallen
+        creature: full health and, for a treatment, no companion fallen and no rise in the stamina shown once its cost (`cost`, taken
+        from stamina when it is paid in stamina) and what it gives back are both counted."""
+        if not pools.full(c, "health"):
+            return False
+        if ability.effect.value == "healing":
+            return True
+        if ability.field_use != "treat" or any(m.fallen and not m.dead for m in c.companions):
+            return False
+        top, now = pools.maximum(c, "stamina"), pools.current(c, "stamina")
+        paid = cost if ability.resource.value == "stamina" else 0.0
+        after = min(top, now - paid + top * tier_value(F["treat"]["stamina_percent"], ability.tier) / 100)
+        return round(after) <= round(now)
+
     def field_treat(self, ability, intent, text: str) -> str | None:
-        c = self.player.character
+        c = self.player_of(self.acting).character                 # (f890) the one on_ability checked (mends_nothing), checklist 8
         top, cur = pools.maximum(c, "health"), pools.current(c, "health")
         fallen = [m for m in c.companions if m.fallen and not m.dead]
-        if cur >= top * 0.999 and not fallen:
-            console.note("There's nothing to tend. You're whole, and your companions are on their feet.")
-            return None
         gain = top * tier_value(F["treat"]["heal_percent"], ability.tier) / 100
         c.health = min(top, cur + gain)
-        st = pools.maximum(c, "stamina")
-        c.stamina = min(st, pools.current(c, "stamina") + st * tier_value(F["treat"]["stamina_percent"], ability.tier) / 100)
+        st, st_before = pools.maximum(c, "stamina"), pools.current(c, "stamina")
+        c.stamina = min(st, st_before + st * tier_value(F["treat"]["stamina_percent"], ability.tier) / 100)
         for m in fallen:
             m.fallen = False
+        raised = f"{', '.join(m.name for m in fallen)} {'is' if len(fallen) == 1 else 'are'} back on {'its' if len(fallen) == 1 else 'their'} feet" if fallen else ""
+        mended = pools.told_restored(c, {"health": {"before": cur, "after": c.health}, "stamina": {"before": st_before, "after": c.stamina}},
+                                     raised)                       # (f890) what it mended, the companions it raised a change done
         self.advance(F["treat"]["minutes"])
-        note = f" {', '.join(m.name for m in fallen)} {'is' if len(fallen) == 1 else 'are'} back on {'its' if len(fallen) == 1 else 'their'} feet." if fallen else ""
-        console.note("You tend your wounds." + note)
-        return "They bind and tend wounds with practiced hands." + (f" {', '.join(m.name for m in fallen)} rises, restored." if fallen else "")
+        console.note("You tend your wounds." + (f" {raised}." if fallen else ""))
+        return mended + "."
 
     # ---------- bless ----------
 

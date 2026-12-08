@@ -229,7 +229,7 @@ ws.on_move = lambda intent, text: (ORDER.append(("move", ws.acting, intent.desti
 me = lambda: ws.player_of(ws.acting).character
 make = lambda base: items.make(base, "common", 5)
 name = items.display_name
-NOT_HELD = ["You aren't holding or wearing that.", "That isn't in your hands or on you.", "You don't have that in hand or on you."]
+NOT_HELD = ["You aren't holding or wearing that.", "That isn't in your hands or on you.", "You're not holding that."]   # (f890) after the blind reads
 
 
 def request(text: str, on) -> tuple:
@@ -399,8 +399,8 @@ check("...and the first character's record is untouched", first.model_dump() == 
 
 # ---- failures.yaml, told.yaml and the ledger
 F = failures.F
-STOOD = ["You put away your {what}.", "You stow your {what} in the pack.", "Into the pack goes your {what}.", "You tuck your {what} away.",
-         "You put your {what} away for now.", "That's your {what} put away."]
+STOOD = ["You put away your {what}.", "You stow your {what} in the pack.", "You put your {what} in your pack.", "You tuck your {what} away.",
+         "You put your {what} back in your pack.", "You put your {what} away."]   # (f890) after the blind reads
 check("failures.yaml done.put_away and missed.put_away: the two clauses as approved",
       (F.get("done") or {}).get("put_away") == ["put away your {what}", "put your gear away"]
       and (F.get("missed") or {}).get("put_away") == ["put away your {what}", "put your gear away"])

@@ -271,14 +271,20 @@ def tend_pct(member: dict, when: str) -> float:
     return min(100.0, float(spells.S["healing"]["outside"][r - 1]) * float(P["tending"][when]))
 
 
+def tend_gain(character, pct: float) -> int:
+    """(f890) The whole points of health a tending of `pct` would give the player back, reckoned without giving them."""
+    from engine import pools
+    top = pools.maximum(character, "health")
+    return int(min(top - pools.current(character, "health"), top * pct / 100))
+
+
 def tend(character, party: list[dict], pct: float, minutes: int, healer: dict | None = None) -> tuple[int, list[str]]:
     """Health given back to the player (pct of their health), and the hires tended (to `hires_pct` more of theirs). Returns (health
     restored, the names of hires tended)."""
     from engine import party as rules, pools
     T = P["tending"]
-    top = pools.maximum(character, "health")
     now = pools.current(character, "health")
-    gained = int(min(top - now, top * pct / 100))
+    gained = tend_gain(character, pct)
     if gained > 0:
         character.health = float(now + gained)
     tended = []

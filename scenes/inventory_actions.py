@@ -102,7 +102,7 @@ class InventoryActions:
         """Apply a consumable or food to the acting character outside combat. Returns what it changed, for the narrator."""
         g = inv.GOODS[item.good]
         c = self.player_of(self.acting).character              # (f889) the acting character's, checklist 8
-        restores = g.restores or ({"stamina": 10} if g.kind == "food" else {})
+        restores = pools.restores_of(g)                        # (f890) every food declares it (data_check), so no default
         given = ""
         changes = {}
         medic = 1 + (self.has("field_medic") or 0) / 100 if g.kind != "food" else \
@@ -117,7 +117,7 @@ class InventoryActions:
             before = c.hunger
             needs.eat(c, g.feeds)
             changes["hunger"] = {"before": before, "after": c.hunger}
-        if item.origin and g.kind == "food" and not inv.GOODS[item.good].drops_from and self.owns("symbiosis"):
+        if self.gift_new(c, item):
             from engine import world_perks
             c.gift = {"family": item.origin, "mechanics": world_perks.gift_for(item.origin)}
             if effects is not None:
@@ -128,6 +128,15 @@ class InventoryActions:
         if effects is not None:
             effects["pools"] = changes
         return pools.told_restored(c, changes, given)          # (f889) the measured change, never a claim of one
+
+    def gift_new(self, c, item: Item) -> bool:
+        """(f890) Symbiosis: a cooked meal of the acting character's own hunt gives its beast's gift, and only a gift other than the one
+        held is a change (c.gift is kept as family and mechanics)."""
+        g = inv.GOODS[item.good]
+        if not (item.origin and g.kind == "food" and not g.drops_from and self.owns("symbiosis")):
+            return False
+        from engine import world_perks
+        return {"family": item.origin, "mechanics": world_perks.gift_for(item.origin)} != c.gift
 
     def find_key(self, name: str) -> KeyItem | None:
         words = [w.rstrip("s") for w in name.lower().split() if w not in ("the", "my", "a", "an", "of")]
@@ -310,8 +319,18 @@ class InventoryActions:
         if whom is not None:                                       # (f645) it is theirs or it is refused: never the player's in their place
             self.use_on(whom, item, intent, text)
             return
+        g, c = inv.GOODS[item.good], player.character
+        kept = ("use_kept" if not pools.restores_of(g) and not g.feeds
+                else "" if g.feeds or pools.would_restore(c, g, self.gift_new(c, item))      # (f890, Q34) a thing eaten is never refused
+                else "use_does_nothing")
+        if kept:                                                   # (f890) a use that would change nothing is refused, nothing spent
+            from engine import told
+            console.action_result(facts={"item": item.uid, "consumer": None, "consumed": False})
+            self.refuse(told.say(kept, self.store.meta.turn, thing=g.name))
+            return
         position = pack.index(item) if returned is not None else None
-        used = inv.take_item(pack, item, 1, exact=True) if returned is not None else inv.take(pack, inv.GOODS[item.good].name, 1)
+        used = (inv.take_item(pack, item, 1, exact=True) if returned is not None
+                else inv.take_item(pack, item, 1))               # (f890) the lot judged above (its uid and origin), not a fresh search by name
         if used is None:
             self.refuse("You have nothing like that you can use.")
             return
