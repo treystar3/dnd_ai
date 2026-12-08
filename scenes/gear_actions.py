@@ -154,4 +154,4 @@ class GearActions:
         with self.outfit_change(self.acting):                     # (f888) a disguise taken off is seen; the acting character saved
             console.action_result(equipment.unequip(c, slot))
         what = items.display_name(item)
-        ledger.add("put_away", {"what": what}, item=item.uid, of=self.acting, say=f"The player puts away their {what}; it is in their pack now.")
+        ledger.add("put_away", {"what": what}, item=item.uid, of=self.acting, say=f"The player put away their {what}, into their pack.")

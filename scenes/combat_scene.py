@@ -1726,7 +1726,7 @@ class CombatScene:
             for r in ledger.this_turn():                                     # the turn's record follows the name
                 hit = renamed.get(r.get("item"))
                 if hit is not None and r.get("kind") == "gained":
-                    r["say"] = f"{inventory.label(hit[1])} is in the player's pack now."
+                    r["say"] = inventory.gained_say(inventory.label(hit[1]))      # (f891) the one template of a gain
             state = store.load_place(ws.player.location)
             changed = False
             for g in state.ground:                                        # a find left lying here, named all the same

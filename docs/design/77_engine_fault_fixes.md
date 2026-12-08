@@ -1582,7 +1582,8 @@ unchanged; heal_does_nothing "You're whole. {ability} has nothing to mend." / "Y
 ### f891: every row's say states what happened, never what is now (pseudocode) `[planned; owner's Q25]`
 
 **Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end of
-this sub-section); for the owner (Q30 to Q33). Built after f890. Pillar 1 (prose and state agree).** Survey:
+this sub-section). Approved by the owner 2026-12-07 ("Approve as recommended", Q30 to Q33); being built, after f890
+(76936f0). Pillar 1 (prose and state agree).** Survey:
 f891_survey (untracked, this session's scratch), read at 7f03b08; each claim used here checked again.
 
 **What goes wrong `[read: survey]`.** A row's `say` is a fact about the turn. Written in the present ("torch is in the
@@ -1717,17 +1718,142 @@ no `becomes` key (a said added and checked); c102's reach stated plainly in Q31;
 find's place is the road stop's own name; three improv wordings that were missing (force, rig, move) and the "roughly"
 prefix; "for a while" after a past form reads as over ("to last a while"); the outlaw camp's line made past throughout.
 
-**Questions `[open]`:**
-- **Q30.** The new words in the table above (the narrator's and the reader's, never the player's): keep, or reword any?
-- **Q31.** The narrator's orders ("Never show it taken, pocketed or carried.") go: the fact stays ("was LEFT LYING at
-  {place}"), and c102's check, which sends back a passage of the same line that has the player take what they left and
-  clears it when a later step takes it, now covers the road find too. It does not reach the road event's own scene
-  (written before the find) or a passage of a later line; the after-fight passage keeps its own head. Keep that
-  (recommended: an order in the say is as false as "now" once a later step takes the thing), or keep the orders' words
-  as well?
-- **Q32.** A refusal's reason stays as it is: it is the player's own refusal line. Leave it (recommended)?
-- **Q33.** The present-tense stand-in lines as f892, straight after f891, every reworded line for you to read
-  (recommended), or leave them?
+**Questions, answered `[owner, 2026-12-07: "Approve as recommended"]`:**
+- **Q30.** The new words in the table, as drafted.
+- **Q31.** The narrator's orders go; the fact stays, and c102's check, now covering the road find, guards later
+  passages of the same line.
+- **Q32.** A refusal's reason is left as it is: it is the player's own refusal line.
+- **Q33.** The present-tense stand-in lines as f892, straight after f891, every reworded line through the blind reads
+  before the owner reads it.
+
+### f891 as built `[run]`
+
+Built as planned (tools/sim/said_happened_891_test.py, 86 checks; 55 failed on the old code for the right reasons). Two
+of the approved words (Q30) gave bad sentences in the build and were changed, narrator-facing only: the improv says that
+put a verb before {what} ("the player rigged {what}", "broke", "moved", "hid") read "the player rigged rig a snare"
+when {what} is the player's own words, so they take the mark's own label shape: "rigged by the player: {what}", "broken
+by the player: {what}", "moved by the player: {what}", "hidden by the player at {place}: {what}" (block's "the player
+blocked the way: {what}" was already that shape); and a closed way's say uses the state's own past words with "the way
+to {name}" as its name, so collapsed reads "The way to X collapsed.", not "was collapsed". The goldens differ only in
+these says and in the `of` field the plan adds to each row touched: stub_short at inputs 7 and 20 (requests 15, 16, 17,
+19, 39, 40), stub_party at input 8 (requests 65, 68, 71), stub_fight at input 15 (requests 51, 53); no state, kind, step
+or word shown to the player moved.
+
+### f892: a stand-in line tells an act, never a holding or a presence that may have ended (pseudocode) `[planned; owner's Q33]`
+
+**Status: third draft (2026-12-07), after a goals review of the first and a re-check of the second (their findings and
+what changed are at the end of this sub-section), and two rounds of blind reads; for a last fresh blind read, then the
+owner (Q35). Built after f891. Pillar 1.**
+
+**What goes wrong `[read: survey, review]`.** A stand-in line is shown to the player in place of a passage, filled from a
+row's facts (engine/failures.py stood_lines). Most tell what the player did, in the game's present voice ("You pick up
+{what}."), which stays true. Some claim that something is held, here or so now ("You're carrying {what} now.", "You're at
+{what} now.", "Someone's here to see you: {who}."), and some claim an act that did not happen (a search, where the player
+watched; leaving a thing "where you found it", where they set it down). They are shown at four moments when a present
+claim may already be false: when a line's own passage is lost, every untold row of the line with facts (stood_standin,
+scenes/world.py:2066-2072, through line_standin :2545 and :2779: "pick up the lantern and set it down" would read "You're
+carrying the lantern now. You set down the lantern."); after a passage the engine judged to contradict a refused or failed
+transfer, a lock or an encounter (show_conflict, :4596-4614); at the next load for an operation whose passage was never
+shown (recover_unshown, :1245-1262); and in a trade's receipt (scenes/trade_narration.py:396-400).
+
+**The class: the kinds that can be shown.** A stand-in line is drawn for a row with facts, for a row passed to
+operation.transfer (outcome_prose.py:154-157 makes one from any transferred row), and in two places that name a kind
+directly (a sighting's arrival as moved, scenes/world.py:4583; a work refusal as not_done, scenes/work_actions.py:276).
+Today that is nine kinds written with facts `[run: a scan of every ledger.add and purse.move with facts at 76936f0; read:
+re-check]`: arrived, carried, changed, found, gained, happened, left, paid, put_away; gained also through a transfer; and
+moved and not_done drawn directly. In those kinds every line that claims a holding, a presence or a moment as now, or an
+act its writers do not do, is reworded. The other kinds (made, took, given, tended, departed, received, gathered, closed,
+end, hurt, worked, ended, refused) are never shown today; they are not reworded, and the fence makes any of them pass the
+day it can be shown. Kept as they are: paid, put_away and not_done (each line an act, or what was not done this turn).
+An attentive watch's happened row shows its own wait line (failures.py:88-90); only when it records no elapsed minutes
+does it fall to happened's lines, a fault named, not fixed here.
+
+**Every filled line starts with a capital `[read: re-check; engine/told.py say does the same]`.** A line that opens on
+{who} prints in lower case for a sender the player has not met ("a messenger from Varn ...", engine/court.py:137;
+matters.py:369; the mentor before an introduction, world.py:6007). engine/failures.py `_fill` capitalises the first
+letter of the line it fills, as told.say does: the stand-ins, stood_any, part_stood, shown_later, fight_let_go,
+round_stood, victory_stood, goddess_silent and fight_begun, each shown whole or opening a sentence. The done and missed
+clauses go through `_clause`, not `_fill`, and stay lower case: they are spliced inside part_stood's line and ", then "
+joins (scenes/world.py:2625). untold_moment_711_test.py:81 compares the sender's label with its case ("the chandler"):
+it is changed to compare without case, nothing else in it.
+
+**The change `[mine: drafted; two rounds of blind reads taken; a last fresh read before the owner]`.** failures.yaml
+`stood:` and the one line of failures.py above; every new line takes its old line's place (a line is drawn by position,
+failures.py:215-221, and stub_short records the moved line "You make your way to the deep hollow.", which stays); each
+kind keeps six lines, all different, the same placeholders; arrived keeps three lines with only {who} (untold_moment_711).
+
+| Kind | Today (by place) | Becomes |
+|---|---|---|
+| gained | 1 "You now have {what} in your pack." / 3 "You've got {what}." / 4 "You take {what}. It's yours now." | 1 "You stow {what}." / 3 "You get {what}." / 4 "You take {what}." |
+| carried | 1 "You're carrying {what} now." / 3 "In your hands: {what}." / 5 "You've got {what} in hand now." / 6 "You keep {what} close." | 1 "You lift {what}." / 3 "You take {what}." / 5 "You grab {what}." / 6 "You snatch up {what}." |
+| found (its writers record a watch of a group already found, scenes/encounter_watch.py:195, 252) | 1 "You find {what}." / 2 "There it is: {what}." / 3 "Your search turns up {what}." / 4 "You come across {what}." / 5 "Something catches your eye. It's {what}." / 6 "You've found {what}." | 1 "You watch {what}." / 2 "You keep {what} in sight." / 3 "You keep an eye on {what}." / 4 "You track {what}." / 5 "You study {what}." / 6 "You get a good look at {what}." |
+| moved | 1 "You're at {what} now." / 5 "Here you are, at {what}." | 1 "You make it to {what}." / 5 "You end up at {what}." |
+| arrived | 1 "{who}, {what}, is here and has been asking for you by name." / 2 "{who}, {what}, has come looking for you." / 3 "Someone has been asking after you: {who}, {what}." / 4 "Someone has come looking for you: {who}." / 5 "There's {who}, come to find you." / 6 "Someone's here to see you: {who}." | 1 "{who}, {what}, asks for you by name." / 2 "{who}, {what}, turns up asking for you." / 3 "{who}, {what}, comes to see you." / 4 "{who} comes looking for you." / 5 "{who} comes to find you." / 6 "{who} finds you." |
+| left (a drop, a placement on something, a marker) | 1 "You leave {what} where it is." / 5 "You don't take {what}." | 1 "You leave {what} there." / 5 "You let go of {what}." |
+| changed (a mend, object_work.py:78; a setting moved, physical_request.py:326) | 4 "When you step back, {what} isn't the same." / 5 "You set to work on {what}, and when you're done it's different." | 4 "You work on {what}." / 5 "You see to {what}." |
+| happened (a matter's moment, also drawn at the next load) | 1 "Something's going on around you." / 2 "People nearby are looking at something." / 3 "There's a stir close by. Worth a look around." / 4 "People nearby have stopped what they were doing. Something is happening." / 6 "You've missed something. Look around." | 1 "Something stirs nearby." / 2 "Heads turn." / 3 "A commotion, close by." / 4 "Everyone nearby freezes." / 6 "Something catches your eye. Worth a look around." (the game's present voice, telling an act; the moment happens in front of the player, matters.py:303; the readers' own terse rewrites) |
+
+**The fence, written first: tools/sim/stood_acts_892_test.py.**
+
+```text
+the shown kinds: a scan of the game files (game_files(), ast) for every ledger.add with facts (a second positional or
+    facts=), every purse.move with facts, and every operation.transfer with a row (its row's kind, where the scan can
+    read it); plus the kinds drawn directly (world.py's sighting: moved; work_actions.py: not_done); that set must equal
+    the test's list, so a writer that starts showing a new kind fails until the kind is added and its lines pass. Calls
+    the scan cannot read (a ** splat, e.g. engine/observation_answers.py:357) are listed in the test by name
+every line of a shown kind holds none of these as words, placeholders aside: is, are, isn't, aren't, now, here, there's,
+    here's, it's, that's, something's, you're, you've, you have, yours, in hand, has come, has gone, has been ("that's"
+    allowed in two lines by name, each true for good: paid's "That's {amount} gone, paid to {who}." and changed's
+    "That's {what} changed.")
+failures.py's own checks still pass (six lines, all different, known placeholders, no dash); line_voice_712 passes;
+    every filled line starts with a capital, a lower-case {who} included; a done clause stays lower case inside a
+    part_stood line
+through the real paths: "pick up the lantern and set it down" with the line's passage lost shows the carried and the
+    left line, neither with the lantern still in hand; a pick-up from the ground whose later step is refused
+    (show_conflict's trigger) shows a gained line in the new words, and none that has the thing in the pack now;
+    recover_unshown at a load shows an arrival and a matter's moment in the past; a court messenger's arrival line
+    starts with a capital; stub_short's moved line unchanged
+```
+
+**Data and tests.** failures.yaml moves the data hash (wording): the goldens' meta and the fight fixtures' headers (which
+hold the whole hash, tools/sim/fight_fixtures.py:368) are re-stamped. No test pins a line being reworded `[read: review]`;
+untold_moment_711 needs three arrived lines with only {who}, and has them, and checks no line starts in lower case; its
+check that the label appears in the line compares without case (above).
+
+**Review of the first draft (goals-reviewer, 2026-12-07), and what changed:** (1) seven of the eleven kinds reworded are
+never shown: f892 rewords only the kinds that can be shown, and the fence makes any other pass the day it can be. (2) A
+tended line the fence would fail: tended is not shown. (3) The most common moment, a line's own passage lost, was
+missing: named and tested on a case other than the one that found it. (4) Kept lines still claimed presence and found was
+left out: found and every arrived line reworded, the words widened. (5) closed and end are left out because nothing
+shows them, not because an unlock writes its own. (6) Lines that would be false if their kind could be shown (made,
+departed, tended): not reworded now. (7) A golden records a moved line by position: every new line keeps its place, and
+the fixtures' headers always move. (8) show_conflict needs a refused transfer: named.
+
+**Re-check of the second draft, and what changed:** (1) a line opening on {who} printed in lower case for an unmet sender:
+_fill capitalises every filled line, as told.say does. (2) "You leave {what} where you found it." and the kept "You
+don't take {what}." were false for a drop, a placement and a marker: both reworded as acts true of all three. (3) Found's
+writers record watching, not a search: the search lines reworded. (4) The shown kinds were miscounted: nine with facts,
+plus moved and not_done drawn directly. (5) A transferred row is shown without facts: the scan reads operation.transfer
+too, and names what it cannot read. (6) An attentive watch shows its own wait line: the named fault narrowed; happened is
+drawn at the next load too, so its lines are reworded, not exempt. (7) The show_conflict test could pass showing nothing:
+it now asserts a gained line in the new words, from a pick-up.
+
+**A second re-check, and what changed:** the capital letter would break untold_moment_711's case-matched label check (the
+test edit named); the done and missed clauses do not pass through _fill and must stay lower case (said, and fenced); two
+kept found lines still claimed a discovery (reworded as watching); a happened line contradicted a moment in front of the
+player, and the happened lines take the game's present voice; changed's new verbs overstated a mend or a moved setting
+(plain verbs); "that's" added to the fence, two true lines allowed by name.
+
+**The blind reads `[run]`:** four rounds of two readers on two models, each seeing only a shuffled sheet, the last with
+settled lines mixed in as controls (all five read human). Kept
+from them: one plain verb and its object reads human; a padded verb ("take hold of", "your eye falls on"), a perception
+frame ("You see ... coming"), a transitive "turn up" for a creature, and a name's role bolted on read AI. Revised as the
+readers suggested where the truth allowed. The weakest family stays happened: a stand-in for a moment the line cannot
+name reads as ambient filler to every reader, whatever its words; its lines are the readers' own terse versions.
+
+**Question `[open]`:**
+- **Q35.** The new stand-in lines above and the capital letter in _fill, after the last blind read (shown with every
+  reader's marks): keep, or reword any?
 
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 

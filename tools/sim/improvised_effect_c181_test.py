@@ -53,6 +53,7 @@ def check_case(name, text, summary, works, expected="", proposal=None, *, roll="
         assert features.open_now(ws.store.load_entity(gate.ref), ws.minutes)[0], (name, "unconfirmed closure")
         assert not any("signal was raised" in n["text"] for n in ws.store.load_world_state()["news"]), (name, "unconfirmed news")
         assert "the way through here is barred" not in facts and "word of it will go round" not in facts, (name, facts)
+        assert "the player barred the way through" not in facts and "word of it was bound to go round" not in facts, (name, facts)
         ask = ws.store.load_question(ws.acting)
         if travel:
             assert not ask and ws.player_of(ws.acting).location == "watch_tower", (name, "interrupted unrelated deed")

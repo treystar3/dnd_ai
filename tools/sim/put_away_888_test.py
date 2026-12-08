@@ -287,7 +287,7 @@ check("key on, a held thing: 'sheathe my longsword' puts the copper longsword in
 check("...the player reads the pane's own line", "You put away the copper longsword." in seen, seen)
 check("...and the turn's record has the put_away row: what, the item, whose, and the narrator's say", len(rows) == 1
       and rows[0].get("facts") == {"what": "copper longsword"} and rows[0].get("item") == sword.uid and rows[0].get("of") == ws.acting
-      and rows[0].get("say") == "The player puts away their copper longsword; it is in their pack now.", rows)
+      and rows[0].get("say") == "The player put away their copper longsword, into their pack.", rows)
 seen = play("take off my helm and put it in my pack", [{"kind": "put_away", "item": "copper helm"}])
 check("a worn thing: the helm comes off into the pack", held() == {} and helm.uid in [i.uid for i in me().inventory]
       and "You put away the copper helm." in seen, (held(), seen))

@@ -1230,7 +1230,7 @@ class PartyActions:
         console.note(f"{first} sees to your wounds: +{gained} health" + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
         receipt = dict(healer=f"hire:{m['id']}", of=self.acting) if scoped else {}
         ledger.add("tended", name=m["name"], **receipt,
-                   say=f"{m['name']} has just tended the player's wounds; they feel better for it.")
+                   say=f"{m['name']} tended the player's wounds.")
         self.store.save_player(player)
         return (f"You spent {T['minutes']} minutes tending the player and restored {gained} health."
                 + (f" You also tended {', '.join(tended)}." if tended else ""))
