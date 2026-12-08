@@ -932,6 +932,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 from scenes import typed_market
                 typed_market.close_quotes(self, self.acting, "left_place")
             getattr(self, "_shop_offers", {}).pop(self.acting, None)    # (c131) a pane left behind cannot authorize a later purchase
+            self.leave_deals(self.acting)                                # (f900) a card stands only where it was offered: never again on return
             self.player_of(self.acting).field.pop("approach", None)
             from engine import act as _act
             _act.left(self, self.acting)                                 # (f623) a warning of a deadly drop is of the place left

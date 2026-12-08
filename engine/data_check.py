@@ -204,7 +204,7 @@ def deal_problems(D: dict | None = None, T: dict | None = None, F: dict | None =
     """(f878) The deal card's words: the narrator's and the buyer's in deal.yaml, filled from {Buyer}, {buyer}, {goods} and {amount}
     alone, with no semicolon or dash; the card's three lines in told.yaml; the family `deal` an offer in obligations.yaml. (f879) The
     declining event, which names the goods and the buyer and no amount; the which question's lines, each filled from {names} (the
-    buyers joined by or) or {all} (joined by and) alone."""
+    buyers joined by or) or {all} (joined by and) alone. (f900) The lapse fact, as the declining event."""
     import string
     D = _load("data/rules/deal.yaml") if D is None else D
     T = _load("data/rules/told.yaml") if T is None else T
@@ -213,7 +213,8 @@ def deal_problems(D: dict | None = None, T: dict | None = None, F: dict | None =
     named = lambda line: {f for _, f, _, _ in string.Formatter().parse(line) if f is not None}
     for key, need, may, whom in (("proposal_fact", {"goods", "amount"}, {"Buyer", "buyer", "goods", "amount"}, False),
                                  ("proposal_event", {"goods", "amount"}, {"Buyer", "buyer", "goods", "amount"}, False),
-                                 ("declining_event", {"goods"}, {"Buyer", "buyer", "goods"}, True)):
+                                 ("declining_event", {"goods"}, {"Buyer", "buyer", "goods"}, True),
+                                 ("lapse_fact", {"goods"}, {"Buyer", "buyer", "goods"}, True)):
         line = (D or {}).get(key)
         if not isinstance(line, str) or not line.strip():
             bad.append(f"deal.yaml {key}: needs a line")

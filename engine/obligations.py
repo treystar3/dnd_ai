@@ -130,7 +130,8 @@ def off_work(world, npc, minute: int, since: int) -> bool:
 
 def lapse(ws) -> list:
     """(the world's own operation, each line) Work offers that no longer stand are withdrawn, for a reason: the one who offered it is off
-    work for the day, or the character has left their town. Returns what was withdrawn."""
+    work for the day, or the character has left their town. (f900) So is a deal card of the acting character's that no longer stands
+    (scenes/shop_actions.py deal_lapsed), and the narrator is told (lapse_deal). Returns what was withdrawn."""
     from engine import pulse
     out = []
     for e in open_ones(ws.store, "bribe", who=ws.acting):        # (part 2) paid to look away: kept once the time bought has passed
@@ -155,6 +156,10 @@ def lapse(ws) -> list:
         else:
             continue
         out.append(e)
+    for e in open_ones(ws.store, "deal", who=ws.acting):
+        if why := ws.deal_lapsed(e, ws.acting):
+            ws.lapse_deal(ws.acting, e, why)                     # (f900) its buyer, their shift or the character gone: closed, and told
+            out.append(e)
     trim(ws.store, ws.minutes)
     import config
     if config.LODGING_AGREEMENTS:

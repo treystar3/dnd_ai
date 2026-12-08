@@ -987,6 +987,29 @@ class ShopActions:
         """(f878) Whether a deal of the character `who` still stands (deal_lapsed)."""
         return not self.deal_lapsed(deal, who)
 
+    def lapse_deal(self, who: str, deal, why: str) -> None:
+        """(f900) A deal of the character `who` that no longer stands, closed where an operation found it (withdrawn, for `why`: buyer_left,
+        day_over or left_place) at no cost, and the narrator told: one row of the character's that the buyer may hear too, with the lapse
+        fact of data/rules/deal.yaml, carried (f875) to the next passage when no passage of this input tells it. The buyer is named as
+        `who` knows them, from the store when they are no longer here."""
+        from engine import ledger, obligations
+        obligations.close(self.store, deal, "withdrawn", why, self.minutes, remember=False)
+        holder = deal.links.get("npc", "")
+        buyer = self.deal_buyer(deal) or (self.store.load_npc(holder) if holder and self.store.npc_exists(holder) else None)
+        if buyer is None:
+            return                                                    # (f900) no person to name: closed, with no fact to tell
+        label = buyer.label(who)
+        goods = self.and_list([r["name"] for r in deal.data["terms"]["rows"]])
+        ledger.add("not_done", of=who, visible_to=[f"character:{who}", f"npc:{buyer.id}"], carry=True,
+                   say=DEAL["lapse_fact"].format(Buyer=cap_first(label), buyer=label, goods=goods))
+
+    def leave_deals(self, who: str) -> None:
+        """(f900) The character `who` leaves the place they stand: every open deal of theirs lapses (left_place), as they go, so a deal
+        never stands again on their return, whatever moved them (a typed walk, the pane's, a walk there and back in one line)."""
+        from engine import obligations
+        for e in obligations.open_ones(self.store, "deal", who=who):
+            self.lapse_deal(who, e, "left_place")
+
     def standing_deals(self, who: str) -> list:
         """(f878) The character's open deals that stand, oldest first. Reads only: a view filters, an operation closes (doc 45 rule 6)."""
         from engine import obligations
@@ -1024,7 +1047,7 @@ class ShopActions:
                 or not all(uid and n.isascii() and n.isdigit() for uid, n in shown)):
             return False
         if why := self.deal_lapsed(deal, who):
-            obligations.close(self.store, deal, "withdrawn", why, self.minutes, remember=False)
+            self.lapse_deal(who, deal, why)                             # (f900) the narrator told
             return False
         lots = [(uid, int(n)) for uid, n in shown]
         if lots != [(x["uid"], x["qty"]) for x in deal.data["terms"]["lots"]]:

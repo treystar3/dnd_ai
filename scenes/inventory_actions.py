@@ -1533,7 +1533,7 @@ class InventoryActions:
         who = named.pop()
         deal = next((e for e in obligations.open_ones(self.store, "deal", who, self.acting) if e.ref in d.get("deals", ())), None)
         if deal is not None and (why := self.deal_lapsed(deal, self.acting)):
-            obligations.close(self.store, deal, "withdrawn", why, self.minutes, remember=False)      # (f879) closed where it is found
+            self.lapse_deal(self.acting, deal, why)                     # (f879) closed where it is found; (f900) the narrator told
             deal = None
         if deal is None:
             self.stale_offer(self.acting)

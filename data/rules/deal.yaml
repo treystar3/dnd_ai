@@ -4,6 +4,9 @@
 #   proposal_fact    the turn's row: told to the narrator, and to the buyer when they answer (visible to them alone)
 #   proposal_event   what the passage is asked to tell
 #   declining_event  (f879) what the passage is asked to tell when typed words close a deal: no {amount}, nothing was paid
+#   lapse_fact       (f900) the row of a deal that lapsed (its buyer, their shift or the player gone): told by a passage of that input or
+#                    carried to the next (f875), and heard by the buyer alone among people answering; no {amount}
 proposal_fact: "{Buyer} has been offered {goods} for {amount}. Nothing has changed hands. The player has not agreed yet."
 proposal_event: "The player offers {goods} to {buyer}, who would pay {amount}. Nothing changes hands yet."
 declining_event: "The player decides not to sell {goods} to {buyer}. Nothing changes hands."
+lapse_fact: "The offer of {goods} to {buyer} has lapsed. Nothing changed hands."
