@@ -311,6 +311,12 @@ def make_room(ws, actor_id: str, r) -> list[str]:
             ledger.add("made", ref=obj.ref, name=obj.name, how="ruled", of=actor_id,
                        say=f"{obj.name} was at hand at {ws.world.places[here].name}: {n.what}" + (f", {came}" if came else ""))
             out.append(f"{n.name}: {n.what}" + (f" ({came})" if came else ""))
+        elif n.kind == "own":                                   # (f895) a thing of theirs the game does not track: made in their hands
+            from engine import objects, operation, owned_act
+            obj = objects.make(ws.store, here, owned_act.bare(n.name, keep_case=True), n.what, "ruled", ws.minutes, holder=actor_id)
+            ledger.add("made", ref=obj.ref, name=obj.name, how="ruled", of=actor_id, say=f"{obj.name} came out of the player's things")
+            operation.transfer(actor_id, "in", obj.name)       # (f895) c102's check sees it come into their hands; no row, no stand-in
+            out.append(f"{obj.name}" + (f": {n.what.strip()}" if (n.what or "").strip() else "") + " (in your hands)")
     return out
 
 

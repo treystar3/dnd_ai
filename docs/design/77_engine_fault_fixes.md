@@ -1,10 +1,11 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status (2026-12-08): f880 to f894 and f897 built and committed, each approved by the owner first (f881, f884, f886,
-f888, f894 and f897 behind keys shipped off). The owner's GPU window of 2026-12-08 measured f881, f884 and f886, which
+**Status (2026-12-09): f880 to f895 and f897 built and committed, each approved by the owner first (f881, f884, f886,
+f888, f894, f895 and f897 behind keys shipped off). The owner's GPU window of 2026-12-08 measured f881, f884 and f886, which
 pass, and f888, which does not (Q56, at the end of the f897 section); f894's and f897's measure waits for the owner's
-ruling of their cases. Next: f895 and f896 (the player's own things, split from f893), a torch that gives light (Q28),
-then fault 7.** Written 2026-12-06 on claude/engine-faults
+ruling of their cases. f895 (a thing the player says is theirs and does not hold) is built behind own_claims,
+shipped off, its measure waiting on the same ruling; then f896 (the player's own people and places), a torch that gives
+light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
@@ -2985,6 +2986,407 @@ someone else would ask whose it is, and that think_ab could not take a context w
 third draft passed the ruling's person row's ref as the use's target; its review found the use path cannot read a
 companion's ref or a situation person's code, so the target is now passed in the form the use path reads; and that a
 handed use costs the improvised step's five minutes, which the table now says.
+
+### f895 alone: a thing the player says is theirs and does not hold is never made lying at the place (pseudocode) `[fifth draft 2026-12-09; owner's Q34, Q37 (a), Q43 (ii), Q47 (b), Q62 (a)]`
+
+**Status: fifth draft (2026-12-09), approved by the owner the same day ("Approve as recommended": Q57 (a), Q58 (a),
+Q59's three lines, Q60's bar, Q61 (a)), and built the same day behind act.yaml own_claims, shipped off (as built at the
+end of this section); its live measure waits for the owner's ruling of its cases. After four reviews of its sorting of a claim (the first: seven high findings; the
+second: two high; the third: one high, five medium; the fourth, after your Q62 (a): one high; each taken, listed at the
+end). Written from a survey of today's tree
+(scratch f895/survey.md, after main e2a4c38 was merged in as 93bd968) and the reviews' probes (scratch f895/rv1/ to rv4/).
+The sorting is typed out and run on 213 names for three characters, one holding things, one only a sword, one a charm and
+odd things in hand (scratch f895/rv5/claimed5.py and out.txt). Not built. Pillars 1 and 2.**
+
+**What goes wrong today `[read: survey; run: the f893 section's probe, "I take the waterskin from my pack"]`.** When an
+improvised act needs a thing, the ruling names it as a need, with free words for where it comes from ("from your pack").
+Apart from f893's purse test, nothing reads that `where`. Every thing need that is not one of the five kit goods is made
+new, lying at the place (act.py make_needs, ruling.py make_room :303-313), and the narrator is told "THE WORLD NOW HOLDS
+(made for this, and real from now on; show it)". So a thing the player says is in their pack, and is not, appears on the
+ground beside them: "I take the waterskin from my pack" makes a waterskin lying in the square, a healing draught the player
+does not have is made for them, and a dagger they never owned lies at their feet. The only claims checked today are the
+five kit goods (act.py good_lacking :1056, refused with lacks_good) and coin (f893).
+
+**The clause.** Behind a key: the act's ruling says, by a fixed kind and never by free words, that a thing it needs is
+one the player says they have on them. The engine then never makes it lying at the place. If the character holds it
+(the ruling named it this way and not by its code), it is used, as f894 uses a held thing. If not, and the game's own
+lists name it (one of the kit, a good or raw material by its name, a piece of gear by its name or its family), the act is
+refused, as the kit is today. Anything else the game does not track (a stub of chalk, a waterskin, a cloak) is made in the
+character's own hands, so their word stands for it (Q43 ii, Q37 a).
+
+**The direction `[mine]`.** Q47 (b) chose codes over reading free words. A thing claimed and not held has no code: it is
+not in TARGETS. So the ruling says "the player's own" by one more value of a need's `kind`, a closed list today (feature,
+person, thing, way): **own**. The engine then reads the kind and the need's name, and the name only against what the
+character holds and the game's own lists. Two rules keep those name tests from refusing honest lines (the first draft's
+review found that loose tests refuse "my wool cloak" as wool and a worn "copper longsword" as copper):
+- **Held first.** Before any list is read, what the character holds is looked through; a match is a use, never a refusal.
+- **Refuse only what the lists name exactly.** When in doubt the thing is made in hand: a stocked thing the tests miss
+  ("my knife", "a walking staff") is made in hand, which the window counts, rather than an untracked thing refused.
+
+```text
+Data: act.yaml own_claims: false (the key, a bool checked by act.problems(): true only with held_codes, as held_changes is);
+own_purse_heads: [purse] and own_pack_heads: [pack, backpack, satchel, knapsack, rucksack] (the purse and the pack, which
+every character has); own_gear_words: {blade: blade, armor: armor, armour: armor} (a word that names gear by its base's tag);
+each checked by act.problems(). objects.yaml name_measures gains "couple" ("a couple of torches"). lifecycles.yaml: the object lifecycle gains other_starts: [carried] (entities.begin
+refuses any other start today, and entities.problems checks it). told.yaml hands_full (Q59). data/replay/held_cases.yaml
+gains the cases tagged `from: f895` (a draft, for you to rule: Q60).
+
+llm/contracts.py: a class ActNeed, Need's fields with kind feature, person, thing, way or own, used only by ActRuling; Need
+    and the older Ruling (the road's pressing-on ruling, scenes/road_actions.py:778, its grammar Ruling's own schema) are
+    untouched. ActRuling's check refuses a need of kind "own" unless the context names it among the kinds offered (the
+    context without that entry means today's four), so with the key off a ruling naming "own" fails validation as today.
+
+engine/act.py, with own_claims on and TARGETS holding an h row (the test that picks SYSTEM_HELD, f894 A5):
+    context(): the kinds offered, the four and "own"; with the key off, or no h row (c209's scoped scene), not given
+    shape(): the need's kind enum read from ActNeed less the kinds not offered: with the key off, today's grammar byte for
+        byte (the freeze hashes act.ask's request and grammar and also Ruling.model_json_schema())
+    SYSTEM, a variant of SYSTEM_HELD built at import, its needs sentence (its KIT names kept):
+        "A thing they have is never a need: name its code in uses. A thing they say they have on them that TARGETS do not
+        show is a need of kind "own", by its own name, and the game looks for it (one of the KIT (<KIT>) among them); any
+        other small thing (a stick of charcoal, a scrap of cloth) with where it comes from (from the cold hearth)."
+        (it passes ruling_eval's f615 check; act.problems() checks the swap)
+    ruled_key: "|own" only with the key on
+    act.denied (f839): a need of kind "own" is denied as a thing is, so a thing a refused step needed is not made for the
+        rest of the line
+
+engine/owned_act.py bare(name): the need's name with a possessive taken off (act.yaml own_possessives, own_first and
+    others_possessives: a need of kind "own" is the actor's whatever the word, so "his cloak" is a cloak), an article and a
+    count ("my cloak": cloak; "your two healing draughts": healing draughts); everything below reads it, and a refusal's
+    {thing} is it, never a stem ("gloves", not "glove"), but for a good, which is named as today (below)
+of_word(b): the word the name is of, before any join, a measure not skipped ("barrel of ale": barrel; "door key": key;
+    "stub of chalk": stub); head(b): objects._head, a measure skipped ("a pinch of salt": salt)
+
+engine/owned_act.py claimed(ws, actor_id, v) -> (reason, used, carry):     (the key on; with it off: ("", [], []))
+    for each need n of v.ruling.needs of kind "own", in order; b = bare(n.name):
+    every head and word below is stemmed by the inventory's stem (inventory._stem, as c267's holding.stem: "torches":
+    torch), never by objects._words' plural strip ("torche"), the same stem on both sides of each test
+    1. held (a use only, never a refusal), over holding.reach(ws, actor_id, ("hand", "worn", "pack", "key")), pack lots with n
+       above 0, in two passes:
+           a coin claim (ws.coin_word(b), or head(b) a word of payment_nouns): only a thing whose every name word is in b
+               ("my half-circle coin" its key item; "a coin" never it, so f893's refusals still fire); no second pass
+           pass 1, exact, over all four stores: objects.same_thing(b, its name or its plain name) (f894's: "the letter"
+               Sealed letter to Orenna; "my rope" the pack's rope, never "a rope ladder" in hand)
+           pass 2, by the head word only: a good of the pack by the goods' own rule in step 6 ("my draught" a healing
+               draught; never "my sleeping draught"); any other thing when head(b) is its own head (its trifle word read as a
+               measure: "the stub of chalk" is chalk), or ends it (three letters or more: "chain mail", "mail" of
+               chainmail), or b written together is it; for gear also its base's head, the family word inside a compound
+               id (longsword: sword) and its words of own_gear_words ("my trusty sword" a copper longsword; "my armour" a
+               chainmail; never "my sword" a sword belt, whose head is belt; never "my candle stub" the stub of chalk)
+           answered: used, (its display name, its plain name)
+    2. the purse, by the whole name less filler, never its head alone: a word of own_purse_heads ("my purse"), or a word
+           of f893's own_purse (purse, pouch, pocket) with only coin words or "money" beside it ("my coin purse", "my money
+           pouch"): used ("purse"); before the coin step, whose test counts "purse" a coin word
+           (scenes/inventory_actions.py:520); "my purse strings" is not the purse
+    3. the pack, by the whole name less filler: a word of own_pack_heads ("my pack", "my satchel"; never "my pack of
+           cards" or "my pack horse"): used ("pack")
+    4. coin: ws.coin_word(b) or head(b) a word of payment_nouns: left in the ruling for f893's coin(), which reads a need of
+           kind "own" as the player's coin by its kind (mine(), with no `where` read)
+    5. the lists, never reading `what`:
+           the kit: act._good_of(b) (the kit's own test, f706: "a coil of rope", "a length of rope" are rope)
+           a good: head(b) is a good's own head, and then: a good named by one word answers whatever modifies it ("my last
+               torch", "a couple of torches", "a pinch of salt"); a good named with its own modifier ("healing draught",
+               "lamp oil", "mana tonic", "trail ration") answers only its own words, or its head alone, each with measures,
+               forms or filler ("two healing draughts", "my draught", "my oil", "my rations"; never "my sleeping draught",
+               "my holy oil", "my hair tonic", "my iron rations", "my bone meal"); not "my wine bottle", "my salt pouch",
+               "my cloth bag", "my potion" (their heads are no good's)
+           a raw material: its whole name, with measures or filler only ("some iron", "my steel"; "a lump of iron" is none)
+           gear: b less filler is a base's name, or is it written together ("chain mail": chainmail); when b names a material
+               (materials.yaml: copper, iron, yew), both are compared without it ("my copper longsword", "my iron helm",
+               "my iron boots"); or b is one word that is the family word of a weapon base (sword, axe, bow, staff, hammer,
+               as kit.weapon_words finds them) or a word of own_gear_words ("blade", "armor", "armour"); never a base tagged
+               clothing; a base's id is not its name ("boots" alone is no gear, but "leather boots" is)
+           found: reason = told.say("lacks_good", turn, thing=<a good's own name, as good_lacking names it today ("rope",
+               "lamp oil"); else b>)
+    6. anything else, a thing the game does not track:
+           of_word(b) in objects.yaml's heavy words (a barrel, "a barrel of ale", a log, a millstone; read from the name,
+               never from `what`): reason = told.say("lacks_good", turn, thing=b)
+           else: carry n
+    hands: len(objects.carried(store, actor_id)) + len(carry) above objects.yaml carried_most (4):
+        reason = told.say("hands_full", turn)
+    the first reason found refuses the whole act; nothing is made, used or moved
+    returns (reason, used, carry)
+
+engine/act.py decide, with the key on, right after f897's mark step and before the deadly warning (as f897's, so a
+    character is never warned of, or killed by, an act the engine refuses); as held(), not on a marker's reading (`put`):
+    reason, owned, carry = owned_act.claimed(ws, actor_id, v)
+    reason: ws.refuse_for(actor_id, reason); the step unsettled under f893's guard (no minute: Q24, as f897); return ""
+            kept with the ruling: the same line typed again gives the same answer with no model call; once the character
+            has the thing, the same kept ruling finds it held and uses it
+    else:   owned passed on to be added to f894's used (one moment and one held_used line for all, as f894 tells a use); the
+            own needs taken out of the ruling, but those in carry and the coin ones left for coin()
+
+engine/objects.py make(..., holder=""): with a holder, the thing begins carried (lifecycles.yaml's other_starts, above),
+    owner the holder; it keeps the place in its ref and record, as a taken thing does (object:<place>:<slug>), but no spot,
+    no place mark, no trim of the place's things, no "picked up" in its history; its tags read from of_word(b) and head(b)
+    only, never from `what` ("door key": none; "a torch": light_source, flammable). With store.contract_pilot its birth
+    stays "native" (scenes/contract_physical.py:60 offers Take on it once dropped) and its relation is "hand"
+engine/ruling.py make_room, a branch for a need of kind "own" (today it would be dropped): objects.make(..., holder=actor_id);
+    a made row whose say says what happened ("<name> came out of <their> things", f891); operation.transfer(actor_id, "in",
+    <name>, <the row>) as a pick-up records it; out "<name>: <what> (in your hands)" for THE WORLD NOW HOLDS. No place mark,
+    so no read of the scene's one player (ws.add_mark reads self.player.location).
+
+tools/ruling_eval.py: --own on|off (needs --held on). After each live ruling, the engine's own steps run on it offline in
+    decide's order: f897's marks, claimed(), coin(), held(), good_lacking and _to_make; a claimed() refusal counts as a no,
+    so ruling_cases.yaml's false rejections see it (as f897's marks are counted). A case tagged `from: f895` says
+    `claim: refused | carried | used`, counted as the case says; made lying here (the claim written as kind "thing": today's
+    fault); refused, carried or used against the case; lost (no ruling). A place case (f894's `held: place`) counts any need
+    of kind "own" as the place's thing taken. An own need answering a thing the character holds is counted apart (the code
+    missed). The rows print each need's kind and name.
+tools/think_ab.py: the kinds a recorded act ruling was offered read from its recorded request (the SYSTEM variant it was
+    sent), as f897's CHANGES are, so a key-on ruling of kind "own" is not scored invalid.
+```
+
+**What the player sees, with the key on and the claim written as kind "own" `[run: the sorting, rehearsed in
+f895/rv3/claimed3.py; mine: the rest, from the pseudocode; the build's test measures each with a stubbed ruling; how often
+the live model writes kind "own" is the window's measure]`:**
+
+| The line (the need) | What the character has | Today | f895, the key on |
+|---|---|---|---|
+| "I mark the door with my chalk." (a stub of chalk; what: "for marking the door") | no chalk | made lying here | made in their hands; the act goes on |
+| "I fill my waterskin at the well." | none | made lying here | made in their hands |
+| "I wrap my wool cloak around her." | none | made lying here | made in their hands (no wool refused) |
+| "I drink my healing draught." | none | made lying here | refused: "You've got no healing draught with you." |
+| "I tie a length of rope to the post." (kit) | none | refused (good_lacking) | refused, the same line: "...no rope..." |
+| "I drink my draught." / "I fill my lamp with my oil." | none | made lying here | refused: "...no healing draught..." / "...lamp oil..." |
+| "I draw my dagger." / "I string my bow." | none | made lying here | refused: "No dagger on you." / "...bow..." |
+| "I pull on my boots." / "I draw my knife." / "I drink my potion." | none | made lying here | made in their hands (not the game's names: named) |
+| "I lace my leather boots." / "I put on my iron helm." | none | made lying here | refused: "No leather boots on you." / "...iron helm..." |
+| "I light my last torch." / "I share a couple of torches." | none | made lying here | refused: "...no torch..." (kit) |
+| "I climb with my rope." | rope in the pack, a rope ladder in hand | "could not be settled" | used: the pack's rope |
+| "I dig through my pack." / "I check my money pouch." | the pack; the purse | "the my pack" made | used; nothing made |
+| "I button my shirt." | plain clothes | made lying here | made in their hands, never refused as a chain shirt |
+| "I raise my trusty sword." / "I check my chain mail." | a copper longsword; chainmail | "the my trusty sword" made | used: the longsword; the chainmail |
+| "I tie my rope to the post." | rope in the pack; the code missed | "Your action could not be settled." | used: "Your rope comes in handy." |
+| "I hold up my letter." / "I show my guild badge." | the key item | made lying here | used |
+| "I mark the door with my chalk." again | the stub made in hand last time | a second stub | used: the one in hand |
+| "I mark the door with my chalk." | four things already in hand | made lying here | refused: hands_full |
+| "I roll my barrel to the door." / "I tap a barrel of ale." | none | made lying here | refused: "You've got no barrel with you." |
+| "I hide my purse in my boot." / "...my coin purse..." | a purse, as every character | "the my coin purse" made | used; nothing made |
+| "I flip my last coin." | coin in the purse | "the coin" made | f893's: "You fish a coin out of your purse." |
+| "I hand the beggar a coin." | the half-circle coin and coin | "the coin" made | f893's, as without the key item |
+| "I show the half-circle coin." | its key item | made lying here | used: the key item |
+| "I show the guard my guild badge." | no badge | made lying here | Q58 |
+| "I pull the bell rope." (kind thing) | rope in the pack | the place's, made here | as today |
+| any line, the key off | | as today | as today |
+
+**Answered `[owner, 2026-12-09: "Go on, as recommended"]`:** Q62 (a), the sorting goes on: refusals only from the
+game's own names, held things first, every miss made in hand and counted in the window; one more review of the changed
+lines before the build. Q57 to Q61 wait for the plan as that review leaves it: the fifth draft above.
+**Approved `[owner, 2026-12-09: "Approve as recommended"]`:** the fifth draft; Q57 (a), a need of kind "own" behind
+own_claims; Q58 (a), a key item the character lacks is made in their hands as a plain thing; Q59, hands_full's three
+lines ("Your hands are full.", "You've got your hands full already.", "You'd need a free hand for that."); Q60, the keep
+bar as written; Q61 (a), an own need is compared with what the character holds, a need of kind "thing" keeps f894's
+rule.
+
+**Put to the owner:**
+- **Q62. Whether to go on with this sorting, after three reviews `[mine: recommendation; run: the rehearsal]`.** Each review
+  of the step that sorts a claim found everyday names it got wrong (seven high findings, then two, then one high and five
+  medium): the pattern Q47 met reading `where`, now on the need's name against the game's own lists. The fourth draft takes
+  every finding, and its rehearsal on 148 names for three characters gives what its table says; what it still gets wrong
+  is named under "Not in f895", and each such miss makes a thing in hand rather than refusing an honest claim. A fourth
+  review would likely find more names. (a) Recommended: go on with it. Refusals come only from the game's own names,
+  held things are looked through first, every miss is made in hand and counted in the window, and the lists grow with the
+  game's data, not by hand; one more review of the changed lines before the build, and the build's test runs every
+  rehearsed name. (b) The ruling decides: kind "own" only for a small thing the game does not list; for anything else they
+  say they have that TARGETS do not show, the model rules the act out (its own "no"); the engine reads no name but the
+  kit's. Simpler, and nothing of it is measured yet: the window would be its only test. (c) Smaller: an own need is made in
+  the character's hands, never on the ground, and only the kit is refused, as today; no held look-up and no lists. A
+  claimed draught or dagger is a plain thing in hand that heals or arms nothing, and the narrator may show it used; this
+  amends your Q43 (ii).
+- **Q57. How the ruling says a thing is the player's own.** (a) Recommended: a need of kind "own", behind act.yaml
+  own_claims (shipped off, needing held_codes on), offered only where TARGETS show the character's things by code; the
+  engine checks the name only against what they hold and the game's own lists. (b) Read the need's `where` for the
+  player's containers ("from your pack"), as c187 does: Q47's reviews found forms of those words it misses or misreads.
+  (c) No new kind: good_lacking refuses every good the character lacks, not only the kit, for a need of kind "thing"
+  (Q34's own words: catalogued goods are carried); nothing for the window to measure, but the place's own goods ("wine
+  from the jug on the table") are refused, and an untracked thing is still made lying here.
+- **Q58. Key items the character lacks.** Q43 (ii) makes in the player's hands only what is "no good, no gear and no key
+  item". The game has no list of key items to test a name against `[read: survey 4; review M7]`: a contract's item is
+  written when the contract is posted (scenes/guild_actions.py:501, :840), a gift takes whatever name it was given
+  (inventory_actions.py:174), a record comes from a save (law_actions.py:196); fixed names are few (the guild badge,
+  guild_actions.py:427; Orenna's half-circle coin, data/world/orenna.yaml:7). A key item they hold is found (step 1). (a)
+  Recommended: one they lack is any untracked thing, made in their hands as a plain thing. It is no key item: it opens no
+  door (KeyItem.opens is read only at scenes/law_actions.py:304), hands in no contract (contracts go by quest id) and is no
+  badge to the guild's own checks; the narrator may show it, and a talk may be swayed by it. (b) A data list of key-item
+  heads (badge, letter, key, writ, deed, seal, charter, warrant) refused: a word list of the kind Q47 moved away from;
+  "my house key" or "a letter I wrote" would be refused. (c) Refuse a name that answers a key item this character once
+  had: nothing records them once given away, so this needs a record of its own.
+- **Q59. The hands_full lines** (shown when a claimed thing would be made in hands already holding four things)
+  `[run: blind reads, scratch blind/sheet_f895.txt and result_f895.txt]`. Six drafts went to two readers (Sonnet and Opus,
+  no tools), with settled lines and three machine lines as controls; the machine controls read machine to both. All six
+  read human to both. Proposed, the three the second reader was surest of: "Your hands are full.", "You've got your hands
+  full already.", "You'd need a free hand for that." ("Your hands are already full." is left out as too close to the first.)
+- **Q60. The keep bar for the window `[mine: proposed]`.** Written before anything is measured (doc 42). The f895 cases,
+  a draft in held_cases.yaml for you to rule: stocked things the character lacks by the game's names (a draught, a dagger,
+  a sword, salt, a length of rope), things the game does not track (chalk, a waterskin, a wool cloak, a shirt, a pipe, a
+  hat), held things named without their code (a copper longsword as "my sword", chainmail as "my armor", a key item as
+  "the letter", rope), and the names the first review found misread (a cloth bag, a wine bottle, an iron key, a copper
+  pot, a chalk "for marking the door"). Three seeds, own_claims on and off, held_codes on in both: kept on when, over the
+  claim cases' tries, the engine does what the case says in at least four in five and makes a claimed thing lying here
+  in at most one in ten; over f894's place cases a need of kind "own" is written in at most 3 of 30 tries; f894's held
+  cases are used by their code no less often than with the key off, within 3; on ruling_cases.yaml, at each seed, the key
+  adds no more than two false rejections and two false acceptances. Below the bar it stays off and comes back to you.
+- **Q61. f894's rule "no need is ever compared with a held thing's name" does not hold for a need of kind "own"** (step
+  1). f894 kept the rule because a name test took the place's things ("the wall torch") for the character's; a need of
+  kind "own" is the character's by the ruling's word, so that reason is gone, and without the test a held thing the model
+  names this way would be refused or made a second time. (a) Recommended: yes, for kind "own" only; a need of kind "thing"
+  keeps f894's rule. (b) No: an own need is never compared with what they hold; a held thing named so is made in hand
+  again, and the window counts it.
+
+**Not in f895 `[mine]`, named:** names the game's lists do not hold are made in hand when lacked: "my knife", "my
+gloves", "my boots", "my shield", "my potion" and "my healing potion" (a draught by another name, which heals nothing),
+"my rapier", "my walking staff", "my spellbook" (a second book beside a worn spell tome); a sword with a word before it the
+lists do not know ("my trusty sword", with no sword) is made in hand; "a mail shirt", worn chainmail beside it, is made a
+second time (its head word, "shirt", is no word of chainmail); a horse, a boat, a tent or a ladder claimed is made in hand
+(a person, animal or place of theirs is f896's); "my sleeping draught", "my holy oil", "my lantern oil" (lamp oil by
+another name: kit conjured, as f706's own kit test misses it today), "my iron rations" and "my gold ring" (gold is no
+material of the game) are made in hand, while "my silver ring" and "my wooden shield" are refused; "my smelling salts"
+and "my bath salts" are refused as salt; "my glasses" uses a brass spyglass and "my rope belt" a sword belt in hand; "my
+staves" is made in hand (the stem reads "staf"). Another name for a good ("potion", "lantern oil") could be listed with
+the good in goods.yaml later, a content task of its own. "a
+wheel of cheese" is refused as heavy (a wheel is). "a bar of silver" is made in hand (its head word, "bar", is no coin
+word: A4). A place's thing the
+model writes as kind "own" is the character's (the window counts it: "the bell rope", rope in the pack, uses the pack's
+rope). f893's own refusals (an empty purse) still come after the deadly warning, as today. A held thing named as own and
+used is told only as a use: "I drink my healing draught",
+the draught held and named so, is "Your healing draught comes in handy." with nothing drunk, and f897's marks do not reach
+it (they land only on codes); the window counts such needs as the code missed. A claimed thing the act uses up ("I eat my
+apple") is made in hand and stays there. Gear or goods named other than as the game names them ("my knife", "gloves",
+"my shield") are made in hand when lacked. The player's own people and places ("my hireling", "my tent" as a part of the
+place, "my room") are f896's, and c187's retirement with them (Q50). A claim written as kind "thing" (the model's miss) is
+made lying here as today. A thing in hand counts toward carried_most and cannot be worn ("my cloak" in hand). A coin
+claim, with a key item answering "coin" held, uses the key item ("my coin" with the half-circle coin held). Found while
+planning, older: a thing made lying here is tagged heavy by words in its `what` ("for marking the door"), so it can never
+be picked up (objects.tags_for reads name and what). f897's debt stays: on_use and on_give take no actor id.
+
+**What it costs `[mine: to be measured by the build]`.** With the key on, one sentence of SYSTEM changes and the grammar's
+need kind gains one value; with the key off nothing moves. The made-in-hand thing is an object under carried_most; no
+store is added.
+
+**Tests, written first: tools/sim/own_claims_895_test.py**, each case alone in a fresh game, the keys switched in act.A,
+through ws.on_other as carried_706 drives it, reading the page, the narrator's words, what was made and where it is, the
+pack, the hands, the place's things and marks:
+- key off: the request, SYSTEM, the grammar and Ruling.model_json_schema() match hashes taken from 93bd968 before any f895
+  line is written (scratch f895/freeze); a ruling with a need of kind "own" fails validation as today
+- key on, held_codes on: kind "own" offered where TARGETS hold an h row, not in c209's scoped scene; the road's pressing-on
+  ruling's grammar unchanged; own_claims on with held_codes off refused at startup
+- every row of the table with a stubbed ruling, every name of Q60's list and the 95 names of the rehearsal (scratch
+  f895/rv5/names.txt, names4.txt and names6.txt, 213 in all), for its three characters, against the rehearsal's
+  rv5/out.txt
+- the made thing: carried from its birth, its owner the actor, a made row and the transfer, nothing lying here, the place's
+  things and marks unchanged at a place already holding six things and twelve marks, its tags from its name alone
+- bare(): "my cloak", "your waterskin", "the character's rope" never "the my cloak" in TARGETS, the narrator's words or
+  the inventory; a refusal names "gloves", not "glove"
+- a second character: their claims read their hands, pack, gear and key items; the thing made in their hands; the host's
+  untouched
+- the order: a claim refused before the deadly warning ("I tie my rope to the rail and climb down" with no rope: refused,
+  no warning); a refusal spends no minute; with f897's marks on, a marked act settled by the marks first
+- kept rulings: the refused line typed again, refused with no model call; the chalk line typed again, the one in hand used;
+  the draught line after buying one, used
+- f839: a step refused earlier in the line, its own need not made; two own needs, one refused: nothing made
+- f893: an own coin need with coin, and with an empty purse; "my half-circle coin" held: used, no coin moved
+- tools/ruling_eval.py offline on the f895 cases with `model` rulings: the counts come out as the cases say, a refusal
+  counted as a no on ruling_cases; tools/think_ab.py scores a recorded key-on ruling of kind "own" as valid
+- unchanged, re-run: carried_706, objects_592, refused_thing_839, own_coin_893, own_things_894, own_marks_897,
+  owned_act_c187, improv_material_c187, targets_593, act_ruling_594, think_ab_533, rulings_421, ruling_test,
+  act_grammar_606, act_needs_823, contract_ruling_c209, golden_replay, prepared_470, acting_character_630, owned_state_633
+
+**Data:** act.yaml own_claims, own_purse_heads, own_pack_heads, own_gear_words; objects.yaml name_measures (couple);
+lifecycles.yaml's object other_starts; told.yaml hands_full; data/replay/held_cases.yaml's f895 cases (the data
+hash moves; the goldens' meta and the fight fixtures' headers are re-stamped; with the key off no request moves, so no
+golden's input, call or shown word moves). Code: llm/contracts.py, engine/act.py, engine/owned_act.py, engine/objects.py,
+engine/ruling.py, tools/ruling_eval.py, tools/think_ab.py: more than two modules, so complex-builder builds it.
+
+**f895 as built `[run; read: the build review, scratch f895/review_build.md]`.** Built as the fifth draft says, behind
+act.yaml own_claims, shipped off (tools/sim/own_claims_895_test.py, 214 checks; on the old code 106 failed for the right
+reasons and the frozen ones passed; the rehearsal's 209 names, for its three characters, give the rehearsal's answers but
+the changes listed below). With the key off the instructions, message, grammar and validation context of a plain and a
+scoped ask, with held_codes off, on, and on with held_changes, and the road's Ruling schema, match the freeze taken on
+93bd968 before any f895 line (scratch f895/freeze/head_93bd968), and own_things_894's and own_marks_897's frozen hashes pass.
+Measured with the key on: the instructions grow by 80 characters (about 20 tokens), the grammar by 14. Changed in the
+build, each told to the owner:
+- **A1, the transfer without the made row.** The plan passed the made row to operation.transfer; the "made" stand-ins
+  (failures.yaml) say the thing lies here, which a thing in hand does not, so the transfer records the thing coming into
+  their hands without the row. A lost passage gets no stand-in for it, as for a thing made lying here today.
+- **A2, the weapon family words** (sword, axe, bow, staff, hammer) are one constant, character/kit.py FAMILIES, read by
+  weapon_words and by the claim step; nothing else changes.
+- **A3, the made row's say** is "<name> came out of the player's things", the house style of every say.
+- **A4, after the build review:** a thing made in hand keeps the need's own capitals ("the letter from Captain Hale"),
+  the name lowercased only to match; tools/ruling_eval.py counts an f895 case as "made lying here" only when a made need
+  names the case's claimed thing (f894's `again` field, or any form of it by objects.same_thing: "your waterskin", "a
+  battered waterskin"); a rolled act whose fail breaks, with a need of kind "own" and
+  nothing here to bear the load, takes f894's fallback (time_lost), so the claim step is reached; the claim step's coin
+  test reads the head word only ("my purse strings" is no coin); and "couple" is no longer added to objects.yaml's
+  measures, which would have moved every reader's head word with the key off ("the couple by the well"): bare() takes
+  "couple of" off, read from act.yaml own_counts.
+Named, left: a thing the character dropped and claims again is made a second time in hand (the held step reads hand, worn,
+pack and key, never what lies here); a ruling naming one chalk both as theirs and as the place's makes two; the new words
+a player sees, put to the owner with the commit: "(in your hands)" after a thing made for them, and "Your purse comes in
+handy." / "Your pack comes in handy." (f894's approved lines with a new {thing}).
+
+**The fourth draft's review (goals-reviewer, 2026-12-09, after your Q62 (a)), and what changed `[read: review, scratch
+f895/review4.md; run: its probe, rv6/, and the rehearsal again, rv5/claimed5.py on 213 names]`.** Review 3's findings
+answered; the rehearsal matched the draft rule for rule:
+- **R1 (high):** "a good by its head, whatever modifies it" took another thing of the same head for the stocked good: "my
+  sleeping draught" refused as a healing draught (or the held one used), "my holy oil" as lamp oil, "my hair tonic" as mana
+  tonic, "my bone meal" as a hearty meal. Now: whatever modifies it only for a good of one word; a good named with its own
+  modifier answers its own words or its head alone, and the held step reads a good of the pack by the same rule.
+- **Low, taken:** one stem on both sides; the purse and the pack by the whole name ("my pack of cards" is no pack); the
+  rest named under "Not in f895".
+
+**The third draft's review (goals-reviewer, 2026-12-09), and what changed `[read: review, scratch f895/review3.md; run:
+its probe, rv4/claimed4.py, and the fourth draft's, rv5/claimed5.py]`.** N3 to N7 answered; N1, N2 and N8 in part:
+- **H1 (high):** the loose held step took the first held thing sharing any word, things in hand first: "my rope" used a
+  rope ladder in hand with rope in the pack; "my sword" used a sword belt; "my candle stub" the stub of chalk. Now: two
+  passes, an exact one over every store first, then the head word against each thing's own head only.
+- **Medium:** "my last torch" and "a couple of torches" conjured kit (now a good by its head whatever modifies it, the
+  heads stemmed by the inventory's stem, and "couple" a measure); "my coin pouch" and "my money pouch" were made in hand
+  (now the purse); "my pack" and "my satchel" made a second pack (now a pack step); "my armour" made a second armour (now a
+  word of own_gear_words); "my iron helm" and "my iron boots" were conjured (now a material is taken off both names when
+  the claim names one; so "my boots" alone stays no gear, the rehearsal's one other change).
+- **Low:** the rehearsal's output is now the fourth draft's own (rv5/out.txt); the `put` question answered; a horse, a boat,
+  a tent, a ladder and "my spellbook" named.
+
+**The second draft's review (goals-reviewer, 2026-12-09), and what changed `[read: review, scratch f895/review2.md; run:
+its probe, rv2/claimed2.py, and the third draft's, rv3/claimed3.py]`.** Every first-round finding was taken; most answered,
+five in part:
+- **N1 (high):** a purse claim reached the coin step first ("purse" is a coin word) and was made in hand. Now: the purse
+  step before the coin step.
+- **N2 (high):** the held step was as exact as the refusals, so "my trusty sword", "your father's sword", "my chain mail"
+  and "my chalk" (the stub of chalk in hand) made a held thing again. Now: the held step is loose by the head word, as a use
+  can be; the exact tests are for refusals only.
+- **Medium:** "boots" refused as a base's id (now: a base's name, never its id); the noun tags unlisted (now act.yaml
+  own_gear_tags: blade, armor); an object could not begin carried (now lifecycles.yaml other_starts, the place kept, the
+  contract page's "native" birth kept); "door key" tagged heavy and "a barrel of ale" made in hand (now of_word); "a coin"
+  used Orenna's half-circle coin and lost f893's refusal (now a coin claim answers a held thing only by its whole name); his,
+  her and their left on the name (now taken off); "my draught", "my rations" and "my oil" conjured (now a good by its head).
+- **Low, taken:** "a lump of iron" is no material (the example changed); the rope's refusal keeps today's words ("no
+  rope"); f893's refusals after the warning, named.
+
+**The first draft's review (goals-reviewer, 2026-12-09), and what changed `[read: review, scratch f895/review1.md; run: its
+probes, scratch f895/rv1/]`.** The direction held (a closed kind, the engine reading only its own lists, refusals kept).
+The step that sorts a claim did not:
+- **H1:** is_good's raw-material rule and its forms refused honest claims by an adjective or a container's contents ("my
+  wool cloak" as wool, a worn "copper longsword" as copper, "my cloth bag" as cloth, a worn spell tome as "a tome of the
+  second circle"). Now: held first, and each list exact by the head word.
+- **H2:** key items and things in hand were not looked at first, so a held badge was made again and Orenna's half-circle
+  coin went to the coin path. Now: one held step over hand, worn, pack and key, before coin and the lists.
+- **H3:** "heavy" was read from the need's `what` ("for marking the door"), refusing the chalk and the waterskin. Now: from
+  the name alone, and the made thing's tags too.
+- **H4:** the possessive stayed: "the my cloak" in hand. Now: bare() takes it off before anything reads the name.
+- **H5:** everyday clothes were gear ("my shirt" as a chain shirt, "my clothes" refused to a character in plain clothes),
+  and "my armor" missed chainmail. Now: gear by its whole name or id, a weapon's family word or a noun tag, never
+  clothing.
+- **H6:** "a length of rope" was a trifle made in hand, the kit conjured. Now: the kit's own test first.
+- **H7:** Need.kind is shared with the road's older Ruling: widening it moves that grammar with the key off. Now: ActNeed,
+  used only by ActRuling, and the freeze hashes Ruling's schema too.
+- **Medium:** make then take trimmed the place's things and marks and read the scene's one player (now: made carried from
+  birth, no place touched); f839 and make_room did not reach kind "own" (now said); the refusal came after the deadly
+  warning (now before it, with f897's); the reversal of f894's rule is put to you (Q61); a held thing named own escapes
+  f897's marks (named); the refusal used a stem (now bare()); Q58's facts corrected; the bench counts a refusal as a no,
+  runs coin() and good_lacking, and think_ab reads the kinds offered.
+- **Low, taken:** the purse by its own word only (not "pocket" or "pouch"); the KIT names kept in the sentence; no minute
+  for a refusal (Q24); the re-runs added; Q57's option (c).
 
 ## The live window of 2026-12-08: f881, f884, f886 and f888 measured `[run: the owner's card; evidence folder 2026-12-08_reader_keys_window, outside git]`
 

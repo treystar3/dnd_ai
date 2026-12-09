@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from typing import NamedTuple
 
 from engine import markers, objects, told
 
@@ -147,8 +148,11 @@ def _verbs(words: str) -> set[str]:
 
 def mine(ws, n, words: str) -> bool:
     """A thing need is the player's coin: coin (f420's one test) or a payment by its head (act.yaml payment_nouns), never the purse
-    itself, and either from their own purse or said to be theirs in the step's own words."""
+    itself, and either from their own purse or said to be theirs in the step's own words. (f895) A need of kind "own" is theirs by its
+    kind, no `where` read: their coin when claimed() leaves it for coin() (coin_claim), with act.yaml own_claims on only."""
     A = _rules()
+    if n.kind == OWN:
+        return bool(A.get("own_claims")) and coin_claim(ws, bare(n.name))
     stem = lambda w: next(iter(objects._words(w)), "")
     head = objects._head(n.name)
     coin = ws.coin_word(n.name) or head in {stem(w) for w in A["payment_nouns"]}
@@ -179,7 +183,7 @@ def coin(ws, actor_id: str, T, v, words: str, continuing: str = "", giver: str =
     the act; a handoff (target, item) is the give path's to pay; else the ruling, a new one only when the player's coin is used (the
     claimed needs taken out, never made). Who is paid is what the ruling says, never a reading of the words again (Q44 a)."""
     A = _rules()
-    claimed = [n for n in v.ruling.needs if n.kind == "thing" and mine(ws, n, words)]
+    claimed = [n for n in v.ruling.needs if n.kind in ("thing", OWN) and mine(ws, n, words)]
     paid = coin_changes(v)
     if not claimed and not paid:
         return v.ruling, "", None
@@ -357,3 +361,267 @@ def kept_names(ws, actor_id, T, marked) -> str:
         if name not in names:
             names.append(name)
     return " and ".join(names)
+
+
+# ---------- (f895) a thing the player says is theirs and does not hold is never made lying at the place
+
+
+OWN = "own"                          # (f895) the need kind of a thing the character says they have on them (llm/contracts.py ActNeed)
+
+
+class Claim(NamedTuple):
+    """(f895) How one need of kind "own" is sorted: `how` held (a thing they hold), purse, pack, coin (left for f893's coin()), refused
+    or carry (made in their hands); `kind` the held thing's store or the list that refuses it (kit, good, material, gear, heavy); `name`
+    the held thing's own name, the refusal's {thing}, or the name it is made under; `pair` (display name, plain name) of a use."""
+    how: str
+    kind: str = ""
+    name: str = ""
+    pair: tuple = ()
+
+
+def _one(w: str) -> str:
+    """A word as objects._words keeps it (a plural's s off)."""
+    return next(iter(objects._words(w)), "")
+
+
+def _stem(w: str) -> str:
+    from engine import inventory as inv
+    return inv._stem(w)
+
+
+def bare(name: str, keep_case: bool = False) -> str:
+    """(f895) A need's name with a possessive taken off (act.yaml own_possessives, own_first, others_possessives: a need of kind "own" is
+    the actor's whatever the word), an article and a count, and a count of act.yaml own_counts with its "of" ("a couple of torches"):
+    "my cloak" is cloak, "your two healing draughts" healing draughts. Lower case, for matching; `keep_case`: all that taken off case
+    blind and the rest as the need wrote it, for the name a thing is made under or refused by ("my letter from Captain Hale")."""
+    A = _rules()
+    poss = sorted(set(A["own_possessives"]) | set(A["own_first"]) | set(A["others_possessives"]), key=lambda p: (-len(p), p))
+    kept = " ".join((name or "").split())
+    s = kept.lower()
+    while True:
+        was = s
+        for p in poss:
+            if s.startswith(p + " "):
+                s = s[len(p) + 1:]
+        s = re.sub(rf"^(?:{objects._COUNTS})\s+", "", s)
+        for c in A["own_counts"]:
+            if s.startswith(c + " of "):
+                s = s[len(c) + 4:]
+        if s == was:
+            break
+    if keep_case and len(kept) == len(kept.lower()):     # (f895) only prefixes went: the rest is the tail of the need's own words
+        return kept[len(kept) - len(s):] if s else ""
+    return s
+
+
+def of_word(b: str) -> str:
+    """(f895) The word a name is of, before any join, a measure not skipped ("barrel of ale": barrel; "door key": key)."""
+    joins, first = set(objects.O["name_joins"]), []
+    for w in re.findall(r"[a-z]+", objects._own_words(b)):
+        if w in joins and first:
+            break
+        if w not in objects._STOP:
+            first.append(w)
+    return _one(first[-1]) if first else ""
+
+
+def head(b: str) -> str:
+    """(f895) objects._head's word, a measure skipped ("a pinch of salt": salt), stemmed by the inventory's stem ("torches": torch)."""
+    h = objects._head(b)
+    raw = [w for w in re.findall(r"[a-z]+", objects._own_words(b)) if _one(w) == h]
+    return _stem(raw[-1]) if raw else h
+
+
+def _lists() -> dict:
+    """(f895) The game's own words a claim is read by, from its data: measures, forms, filler, trifles, heavy words, gear words, the
+    purse's and the pack's heads, payment nouns, the raw materials' names, and the weapon families (character/kit.py FAMILIES)."""
+    from character import kit
+    from engine import inventory as inv, items
+    A = _rules()
+    measures = {w for m in objects.O["name_measures"] for w in objects._words(m)}
+    forms = {w for f in inv.RULES["good_forms"] for w in objects._words(f)}
+    filler = {w for f in A["good_filler"] for w in objects._words(f)}
+    return {"measures": measures, "filler": filler, "loose": {_stem(w) for s in (measures, forms, filler) for w in s},
+            "trifles": {_one(t) for t in inv.RULES["trifles"]}, "heavy": {_one(w) for w in objects.O["tags"]["heavy"]},
+            "gear": dict(A["own_gear_words"]), "purse": {_one(w) for w in A["own_purse_heads"]},
+            "pouches": {_one(w) for w in A["own_purse"]}, "pack": {_one(w) for w in A["own_pack_heads"]},
+            "pay": {_one(w) for w in A["payment_nouns"]}, "families": tuple(kit.FAMILIES), "words": list(A["good_filler"]),
+            "materials": sorted((m.name.lower() for m in items.MATERIALS.values()), key=lambda m: (-len(m), m))}
+
+
+def _thing_head(name: str, L: dict) -> str:
+    """(f895) A held thing's own head, its trifle word read as a measure ("the stub of chalk": chalk)."""
+    parts = re.split(r"\s+(?:" + "|".join(objects.O["name_joins"]) + r")\s+", objects._own_words(name))
+    h = head(name)
+    return head(parts[1]) if h in L["trifles"] and len(parts) > 1 else h
+
+
+def _unmaterial(s: str, L: dict) -> str:
+    """(f895) A name with the raw materials' names and the filler words taken off ("my copper longsword": longsword)."""
+    s = " " + s + " "
+    for m in L["materials"]:
+        s = s.replace(" " + m + " ", " ")
+    return " ".join(w for w in s.split() if w not in L["words"])
+
+
+def _stems(s: str) -> set[str]:
+    return {_stem(w) for w in re.findall(r"[a-z]+", objects._own_words(s)) if w not in objects._STOP}
+
+
+def _goods_of(b: str, L: dict) -> list[str]:
+    """(f895) The goods a claim names by its head: a good of one word whatever modifies it ("my last torch"); a good named with a
+    modifier of its own ("healing draught", "lamp oil") only by its own words or its head alone, each with measures, forms or filler
+    ("two healing draughts", "my draught"; never "my sleeping draught" or "my holy oil"). One stem on both sides."""
+    from engine import inventory as inv
+    h, bw = head(b), _stems(b)
+    out = []
+    for gid, g in inv.GOODS.items():
+        gw, gh = _stems(g.name), head(g.name)
+        if h and h == gh and (len(gw) == 1 or (gw <= bw and bw - gw <= L["loose"]) or bw - {gh} <= L["loose"]):
+            out.append(gid)
+    return out
+
+
+def _material_of(b: str, L: dict) -> str:
+    """(f895) A raw material a claim names whole, with measures or filler only ("some iron"; "a lump of iron" is none)."""
+    from engine import items
+    h, bw = head(b), objects._words(b)
+    for m in items.MATERIALS.values():
+        mw = objects._words(m.name)
+        if h == objects._head(m.name) and mw <= bw and bw - mw <= L["measures"] | L["filler"]:
+            return m.id
+    return ""
+
+
+def _gear_of(b: str, L: dict) -> list[str]:
+    """(f895) The gear bases a claim names: a base's name, or written together ("chain mail": chainmail), both without a material when
+    the claim names one ("my iron helm"); or one word, a weapon's family word inside a compound id (sword: longsword) or a word of act.yaml
+    own_gear_words by its base's tag. Never a base tagged clothing; a base's id is no name of it ("boots" alone is no gear)."""
+    from engine import items
+    rest = _unmaterial(b, L)
+    named = rest != " ".join(w for w in b.split() if w not in L["words"])
+    words = rest.split()
+    out = []
+    for bid, base in items.CATALOG.items():
+        if bid in ("raw_material", "goods") or "clothing" in base.tags:
+            continue
+        name = _unmaterial(base.name.lower(), L) if named else " ".join(w for w in base.name.lower().split() if w not in L["words"])
+        hit = bool(rest) and (rest == name or rest.replace(" ", "") == name.replace(" ", ""))
+        if len(words) == 1:
+            w = _one(words[0])
+            hit = hit or (w in L["families"] and bid.endswith(w) and bid != w) or L["gear"].get(words[0]) in base.tags
+        if hit:
+            out.append(bid)
+    return out
+
+
+def _item_words(r, L: dict) -> set[str]:
+    """(f895) What an item of the pack or worn answers to by its head: its base's head, the family word in a compound id, its gear words."""
+    from core.models import Item
+    from engine import items
+    out = set()
+    if isinstance(r.thing, Item):
+        base = items.base_of(r.thing)
+        out |= {head(base.name)} | {t for t in L["families"] if base.id.endswith(t) and base.id != t}
+        out |= {w for w, tag in L["gear"].items() if tag in base.tags}
+    return {x for x in out if x}
+
+
+def coin_claim(ws, b: str, L: dict | None = None) -> bool:
+    """(f895) A claim of coin by its head word: f420's one coin test on it, or a payment noun (act.yaml payment_nouns). "my purse strings"
+    is strings, no coin, though "purse" is a coin word; "five silver coins" and "my last coin" are coin."""
+    h = head(b)
+    return bool(ws.coin_word(h)) or h in (L or _lists())["pay"]
+
+
+def _held(ws, actor_id: str, b: str, L: dict):
+    """(f895) The thing this character holds that a claim names, as holding.reach lists hand, worn, pack and key (pack lots with any
+    left), or None: a coin claim only by a thing's whole name; else an exact pass over all four stores (f894's same_thing), then a pass
+    by the head word against each thing's own head, a good of the pack by the goods' own rule (Q61 a)."""
+    from core.models import Item
+    from engine import holding
+    refs = [r for r in holding.reach(ws, actor_id, ("hand", "worn", "pack", "key")) if not (r.store == "pack" and r.n <= 0)]
+    W = objects._words
+    if coin_claim(ws, b, L):
+        return next((r for r in refs if W(r.name) <= W(b)), None)
+    for r in refs:
+        if objects.same_thing(b, r.name) or objects.same_thing(b, plain(r.thing)):
+            return r
+    h, joined = head(b), "".join(re.findall(r"[a-z]+", b))
+    for r in refs:
+        if isinstance(r.thing, Item) and r.thing.good:
+            if r.thing.good in _goods_of(b, L):
+                return r
+            continue
+        own = {x for x in ({_thing_head(r.name, L), _thing_head(plain(r.thing), L)} | _item_words(r, L)) if x}
+        if h and (h in own or any(len(h) >= 3 and o.endswith(h) for o in own) or joined in own or L["gear"].get(h) in own):
+            return r
+    return None
+
+
+def claim(ws, actor_id: str, name: str) -> Claim:
+    """(f895) One need of kind "own" sorted by its name alone, never by its `where` or `what` (docs/design/77 "f895"): held first (a use,
+    never a refusal); the purse and the pack by their whole names; coin, left for f893's coin(); then the game's own lists, exactly (the
+    kit, a good, a raw material, gear, a heavy thing: refused); anything else is a thing the game does not track, made in their hands."""
+    from core.models import Item
+    from engine import act, inventory as inv, items
+    A, L = _rules(), _lists()
+    b, shown = bare(name), bare(name, keep_case=True)                            # (f895) matched lower case, named as written
+    r = _held(ws, actor_id, b, L)
+    if r is not None:
+        return Claim("held", r.store, r.name, (items.display_name(r.thing) if isinstance(r.thing, Item) else r.thing.name, plain(r.thing)))
+    rest = [w for w in re.findall(r"[a-z]+", b) if w not in L["words"]]          # (f895) the whole name, never its head alone
+    plain_ = [w for w in rest if _one(w) in L["pouches"] | L["purse"] or not ws.coin_word(w)]
+    purses = L["pouches"] | L["purse"]
+    if (len(rest) == 1 and _one(rest[0]) in L["purse"]) or (len(plain_) == 1 and len(rest) > 1 and _one(plain_[0]) in purses):
+        purse = A["own_purse_heads"][0]
+        return Claim("purse", pair=(purse, purse))
+    if len(rest) == 1 and _one(rest[0]) in L["pack"]:
+        pack = A["own_pack_heads"][0]
+        return Claim("pack", pair=(pack, pack))
+    if coin_claim(ws, b, L):
+        return Claim("coin")
+    kit = act._good_of(b)
+    if kit:
+        return Claim("refused", "kit", inv.GOODS[kit].name)
+    goods = _goods_of(b, L)
+    if goods:
+        return Claim("refused", "good", inv.GOODS[goods[0]].name if len(goods) == 1 else shown)
+    if _material_of(b, L):
+        return Claim("refused", "material", shown)
+    if _gear_of(b, L):
+        return Claim("refused", "gear", shown)
+    if of_word(b) in L["heavy"]:
+        return Claim("refused", "heavy", shown)
+    return Claim("carry", name=shown)
+
+
+def claimed(ws, actor_id: str, v) -> tuple[str, list[tuple[str, str]], list]:
+    """(f895) A checked ruling's (v) needs of kind "own", each sorted by claim(), in order: (reason, used, carry). The first reason found
+    refuses the whole act (a lacks_good line, or hands_full when what is made would pass objects.yaml carried_most), nothing made, used or
+    moved; else `used`, the pairs of what they hold, the purse or the pack, each once, and `carry`, the needs made in their hands. The coin
+    claims are neither: they are left for f893's coin(). Nothing with act.yaml own_claims off."""
+    if not _rules().get("own_claims"):
+        return "", [], []
+    turn = ws.store.meta.turn
+    used: list[tuple[str, str]] = []
+    carry = []
+    for n in v.ruling.needs:
+        if n.kind != OWN:
+            continue
+        c = claim(ws, actor_id, n.name)
+        if c.how == "refused":
+            return told.say("lacks_good", turn, thing=c.name), [], []
+        if c.how == "carry":
+            carry.append(n)
+        elif c.pair and c.pair not in used:
+            used.append(c.pair)
+    if len(objects.carried(ws.store, actor_id)) + len(carry) > int(objects.O["carried_most"]):
+        return told.say("hands_full", turn), [], []
+    return "", used, carry
+
+
+def left(ws, actor_id: str, needs, carry) -> list:
+    """(f895) A ruling's needs once its claims are settled: every need not of kind "own", and of those only the ones made in their hands
+    (carry) and the coin claims left for f893's coin()."""
+    return [n for n in needs if n.kind != OWN or n in carry or claim(ws, actor_id, n.name).how == "coin"]

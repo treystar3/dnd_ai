@@ -550,6 +550,16 @@ class Need(BaseModel):
     role: str = ""
 
 
+class ActNeed(Need):
+    """(f895) A need of the act's ruling (ActRuling) alone: Need's fields, and one more kind, "own", a thing the character says they have on
+    them that TARGETS do not show. Offered only where the validation context names it among `need_kinds`; the road's older Ruling keeps
+    Need and its grammar."""
+    kind: Literal["feature", "person", "thing", "way", "own"] = "feature"
+
+
+NEED_KINDS = list(Need.model_fields["kind"].annotation.__args__)   # (f895) the kinds a ruling is offered when its context names none
+
+
 class Stakes(BaseModel):
     check: str = ""
     hard: Literal["", "easy", "fair", "hard"] = ""
@@ -2009,7 +2019,7 @@ class ActRuling(BaseModel):
     works: str = ""
     instead: list[str] = []
     uses: list[str] = []
-    needs: list[Need] = []
+    needs: list[ActNeed] = []
     requires: list[str] = []
     stakes: ActStakes = ActStakes()
     changes: list[ActChange] = []
@@ -2043,6 +2053,10 @@ class ActRuling(BaseModel):
             raise ValueError("at most two needs: only what the attempt cannot happen without")
         if any(not n.name.strip() for n in self.needs):
             raise ValueError("every need has a short name ('the high ledge', 'the hermit')")
+        kinds = ctx.get("need_kinds") or NEED_KINDS
+        wrong = [n.kind for n in self.needs if n.kind not in kinds]
+        if wrong:                                      # (f895) "own" only where the request offered it
+            raise ValueError(f"needs: kind is one of {', '.join(kinds)}, not {', '.join(wrong)}")
         if self.stakes.check and checks and self.stakes.check not in checks:
             self.stakes.check = ""
         roles = ctx.get("roles") or []

@@ -50,12 +50,15 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
+FAMILIES = ("sword", "axe", "bow", "staff", "hammer")      # (f895) the plain words inside a compound id, read by owned_act too
+
+
 def weapon_words(b: items.BaseItem) -> set[str]:
     """The words a weapon answers to: its id, the words of its name and label, its tags, and the plain word inside a compound id
     (longsword: sword)."""
     out = {b.id} | set(b.tags) | set(re.findall(r"[a-z]+", f"{b.name} {b.label}".lower()))
     for w in list(out):
-        for tail in ("sword", "axe", "bow", "staff", "hammer"):
+        for tail in FAMILIES:
             if w.endswith(tail) and w != tail:
                 out.add(tail)
     return {w for w in out if len(w) >= 3}

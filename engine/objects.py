@@ -99,9 +99,11 @@ def _slug(name: str) -> str:
 
 
 def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", minute: int = 0, part: str = "", owner: str = "",
-         mark: str = "") -> Entity:
+         mark: str = "", holder: str = "") -> Entity:
     """A thing, kept where it lies; a second of the same name at the same place gets its own ref. Unowned ones past the place's cap go,
-    the oldest untouched first. `mark`: the words the place keeps of it (its marks), taken off when it leaves."""
+    the oldest untouched first. `mark`: the words the place keeps of it (its marks), taken off when it leaves. (f895) `holder`: a
+    character's id, the thing made in their hands: carried from its birth, theirs, its place kept in its ref and record as a taken
+    thing's is, but no spot, no mark and no trim of the place's things, and its tags read from its name alone (held_tags)."""
     with store.transaction() if getattr(store, "contract_pilot", False) else nullcontext():
         base = f"object:{place}:{_slug(name_of(name))}"
         ref, n = base, 1
@@ -109,9 +111,14 @@ def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", m
             n += 1
             ref = f"{base}:{n}"
         name = name_of(name)
-        e = entities.begin(store, "object", ref, name, minute, place=place, owner=owner,
-                           data={"what": (what or "").strip(), "tags": tags_for(name, what), "made_by": made_by, "part": part,
-                                 "touched": minute, "how": made_by, "mark": mark})
+        if holder:
+            e = entities.begin(store, "object", ref, name, minute, initial="carried", place=place, owner=holder,
+                               data={"what": (what or "").strip(), "tags": held_tags(name), "made_by": made_by, "part": "",
+                                     "touched": minute, "how": made_by, "mark": ""})
+        else:
+            e = entities.begin(store, "object", ref, name, minute, place=place, owner=owner,
+                               data={"what": (what or "").strip(), "tags": tags_for(name, what), "made_by": made_by, "part": part,
+                                     "touched": minute, "how": made_by, "mark": mark})
         if getattr(store, "contract_pilot", False):
             from engine import physical_placement
             physical_placement.initialize_item(store, e)
@@ -120,8 +127,18 @@ def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", m
                 # (c209) A room-wide mark would disclose a loose object's position outside the viewer's reach.
                 _unmark(store, e)
                 store.save_entity(e)
-        trim(store, place, minute)
+        if not holder:
+            trim(store, place, minute)
         return store.load_entity(ref) or e
+
+
+def held_tags(name: str) -> list[str]:
+    """(f895) A thing made in a character's hands is tagged by the word its name is of and its head (engine/owned_act.py of_word,
+    head) alone, never by what it is said to be or for ("a stub of chalk, for marking the door" is no door, so never heavy)."""
+    from engine import owned_act
+    b = owned_act.bare(name)
+    got = set(tags_for(owned_act.of_word(b))) | set(tags_for(owned_act.head(b)))
+    return [t for t in (O.get("tags") or {}) if t in got]
 
 
 def station_offcut(store, place, minute, stock):

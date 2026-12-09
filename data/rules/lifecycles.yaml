@@ -75,6 +75,7 @@ obligation:
 object:
   states: [here, carried, hidden, broken, destroyed, gone]
   start: here
+  other_starts: [carried]                           # (f895) a thing of theirs the game does not track, made in their own hands
   final: [destroyed, gone]
   moves:
     here: [carried, hidden, broken, destroyed, gone]

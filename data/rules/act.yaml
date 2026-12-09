@@ -98,6 +98,13 @@ held_fallback_fail: time_lost   # a rolled act whose fail breaks, with nothing l
 # Shipped off until the window measures it against held_codes alone. Spent marks alone on goods of these kinds go to the use path.
 held_changes: false
 held_spent_kinds: [food, consumable]
+# (f895) A thing the ruling says the character has on them, that TARGETS do not show, is a need of kind "own" (docs/design/77 "f895"):
+# used when they hold it, refused when the game's own lists name it, else made in their own hands. Needs held_codes; shipped off.
+own_claims: false
+own_purse_heads: [purse]                                     # (f895) the purse itself, which every character has: used, never made
+own_pack_heads: [pack, backpack, satchel, knapsack, rucksack]   # (f895) and the pack, by its whole name ("my pack of cards" is none)
+own_gear_words: {blade: blade, armor: armor, armour: armor}  # (f895) a word that names gear by its base's tag
+own_counts: [couple]                                         # (f895) a count a claim's name begins with, its "of" taken off too
 # (f893) Coin a ruling needs is the player's by these words, never made; a step pays someone by a pay word (engine/owned_act.py coin).
 own_possessives: [my, your, "the player's", "the character's", their own]
 own_reach: 2              # words between an own possessive and the purse it owns, or the coin after it

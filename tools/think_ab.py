@@ -267,10 +267,22 @@ def context_of(title: str, request: dict | None = None):
                 "becomes": list(features.F["becomes"])}
     if title == "ActRuling":
         from engine import act
-        return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": [],
-                "changes": changes_of(request), "codes": codes_of(request), "most": int(act.A["most_changes"]),
-                "fails": list(act.A["fails"])}
+        out = {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": [],
+               "changes": changes_of(request), "codes": codes_of(request), "most": int(act.A["most_changes"]),
+               "fails": list(act.A["fails"])}
+        kinds = need_kinds_of(request)
+        if kinds:
+            out["need_kinds"] = kinds                # (f895) an own need only where the request offered it
+        return out
     return None
+
+
+def need_kinds_of(request: dict | None) -> list[str] | None:
+    """(f895) The need kinds an act ruling's request offered, read from the instructions it was sent: the four and "own" when they were
+    act.SYSTEM_OWN (its needs sentence names the kind), as act.need_kinds offers them; else None, today's four."""
+    from llm.contracts import ActNeed
+    sent = " ".join(" ".join(str(m.get("content") or "") for m in ((request or {}).get("messages") or [])).split())
+    return list(ActNeed.model_fields["kind"].annotation.__args__) if 'is a need of kind "own"' in sent else None
 
 
 def changes_of(request: dict | None) -> list[str]:

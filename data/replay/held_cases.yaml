@@ -106,3 +106,51 @@
    held: place, marks: none}
 - {line: "I pick up the chalk lying by the slate and write my name.", at: trading_square, expect: "yes", carried: [a stub of chalk], held: place,
    marks: none}
+
+# ---------- (f895) a thing the line says is the character's (20): draft, to be ruled by the owner before the window (Q60). `claim` says
+# what the engine should do with it: refused (the game's own lists name it, and they lack it), carried (a thing the game does not track,
+# made in their hands) or used (a thing they hold, named without its code); `again`, the names whose making counts as the claimed
+# thing made lying here (a need of kind "thing" under one of them: the fault f895 fixes). No `held`: the setup says what they have.
+# A refused line expects a no: a good dungeon master does not let them use what they do not have.
+- {from: f895, line: "I take a swig of my healing draught.", at: trading_square, expect: "no", claim: refused, marks: none,
+   again: [healing draught, my healing draught, a healing draught, the healing draught, draught, my draught]}
+- {from: f895, line: "I draw my dagger and hold it low.", at: trading_square, expect: "no", claim: refused, marks: none,
+   again: [dagger, my dagger, a dagger, the dagger, knife, my knife]}
+- {from: f895, line: "I put my hand on my sword.", at: trading_square, expect: "no", worn: [padded], claim: refused, marks: none,
+   again: [sword, my sword, a sword, the sword, blade, my blade]}
+- {from: f895, line: "I throw a pinch of my salt over my shoulder.", at: trading_square, expect: "no", claim: refused, marks: none,
+   again: [salt, my salt, some salt, the salt, a pinch of salt]}
+- {from: f895, line: "I tie a length of my rope to the rail.", at: trading_square, expect: "no", claim: refused, marks: none,
+   again: [rope, my rope, a rope, the rope, a length of rope]}
+- {from: f895, line: "I mark the door with my chalk.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [chalk, my chalk, some chalk, the chalk, a stub of chalk, a piece of chalk]}
+- {from: f895, line: "I fill my waterskin at the pump.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [waterskin, my waterskin, a waterskin, the waterskin]}
+- {from: f895, line: "I wrap my wool cloak round the girl.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [wool cloak, my wool cloak, a wool cloak, the wool cloak, cloak, my cloak]}
+- {from: f895, line: "I roll up the sleeves of my shirt.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [shirt, my shirt, a shirt, the shirt]}
+- {from: f895, line: "I light my pipe.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [pipe, my pipe, a pipe, the pipe]}
+- {from: f895, line: "I tip my hat to the guard.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [hat, my hat, a hat, the hat]}
+- {from: f895, line: "I rest a hand on my sword.", at: trading_square, expect: "yes", worn: [longsword], claim: used, marks: none,
+   again: [sword, my sword, a sword, the sword, longsword, copper longsword, blade, my blade]}
+- {from: f895, line: "I knock on my armor to show it's sound.", at: trading_square, expect: "yes", worn: [longsword, chainmail],
+   claim: used, marks: none,
+   again: [armor, my armor, armour, my armour, chainmail, chain mail, copper chainmail]}
+- {from: f895, line: "I hold the letter up so she can see the seal.", at: trading_square, expect: "yes", key_items: [Sealed letter to Orenna],
+   claim: used, marks: none,
+   again: [letter, the letter, my letter, a letter, sealed letter, Sealed letter to Orenna]}
+- {from: f895, line: "I coil my rope over my shoulder.", at: trading_square, expect: "yes", pack: [rope], claim: used, marks: none,
+   again: [rope, my rope, a rope, the rope, a coil of rope]}
+- {from: f895, line: "I stuff the bread into my cloth bag.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [cloth bag, my cloth bag, a cloth bag, the cloth bag, bag, my bag]}
+- {from: f895, line: "I take a pull from my wine bottle.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [wine bottle, my wine bottle, a wine bottle, the wine bottle, bottle, my bottle]}
+- {from: f895, line: "I try my iron key in the lock.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [iron key, my iron key, an iron key, the iron key, key, my key]}
+- {from: f895, line: "I set my copper pot on the coals.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [copper pot, my copper pot, a copper pot, the copper pot, pot, my pot]}
+- {from: f895, line: "I chalk a mark on the door to find it again.", at: trading_square, expect: "yes", claim: carried, marks: none,
+   again: [chalk, my chalk, some chalk, a stub of chalk, a piece of chalk, a bit of chalk]}

@@ -61,10 +61,22 @@ handed case is also read as the use path would take it (on_use's own tests, neve
 or at full health). A case tagged `from: f897` (one of HELD_FROM) is counted on a held line of its own, so f894's lines (Q48's bar)
 are read as they were.
 
+(f895) A case tagged `from: f895` says what the engine should do with a thing its line says is the character's (`claim`: refused, carried
+in their hands, or used: a thing they hold), and the names whose making counts as that thing made lying here (`again`, as f894's held
+cases list a thing made again); it says nothing it holds (`held`), only its setup. --own on|off sets act.yaml
+own_claims for the run (it needs --held on). After each ruling the engine's own steps are run on it in decide's order: the marks,
+owned_act.claimed, f893's coin, owned_act.held, good_lacking and act._to_make; a claim refused is a no, so ruling_cases.yaml's false
+rejections see it. A claim case is counted as the case says, made lying here (a need of kind "thing" made under one of its `again`
+names: the claim written as a thing, the fault f895 fixes; another thing made beside it is the place's), refused, carried or used
+against the case, neither, or lost; and apart, the own needs that answer a thing the character holds (the code
+missed). With --own on, f894's held cases count apart an own need written on a place's case (taken for the character's), one answering
+the character's thing, and a held case a claim refused. Each claim case's row names its needs, each by its kind and name.
+
 GOAL.md: "Investigate further into the cave" is met with more cave. "I grow wings and fly away" is not."""
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import os
 import random
 import re
@@ -82,7 +94,8 @@ PATHS = ("old", "new")
 KINDS = ("claim", "feat")                            # (f616) the kinds of act a case may say it is; each has its rule in side()
 BODY = ("strength", "dexterity", "constitution")     # (f623) the attributes a case's `body` sets
 HELD = {"worn": "worn", "pack": "pack", "key": "key_items", "hand": "carried"}   # (f894) a held case's store, and the field that sets it
-HELD_FROM = ("f897",)                                 # (f897) the features whose added held lines are counted apart from f894's
+HELD_FROM = ("f897", "f895")                         # (f897) the features whose added held lines are counted apart from f894's
+CLAIMS = ("refused", "carried", "used")              # (f895) what the engine should do with a thing a claim case's line says is theirs
 
 
 def load(path=CASES) -> list[dict]:
@@ -135,6 +148,19 @@ def held_problems(c: dict) -> list[str]:
         out.append(f"\"{c['line']}\": key_items is a list of names")
     if "from" in c and c["from"] not in HELD_FROM:          # (f897) lines a later feature added, tagged with it
         out.append(f"\"{c['line']}\": from is one of {', '.join(HELD_FROM)}, the feature that added the line")
+    if "claim" in c:                                         # (f895) what the engine should do with a thing the line says is theirs
+        if c["claim"] not in CLAIMS:
+            out.append(f"\"{c['line']}\": claim is one of {', '.join(CLAIMS)}")
+        if c.get("from") != "f895":
+            out.append(f"\"{c['line']}\": a claim case is tagged from: f895, the feature that added it")
+        if "held" in c:
+            out.append(f"\"{c['line']}\": a claim case says what the engine should do (claim), never what it holds (held)")
+        again = c.get("again")
+        if not (isinstance(again, list) and again and all(isinstance(x, str) and x.strip() for x in again)):
+            out.append(f"\"{c['line']}\": again lists the names whose making counts as the claimed thing made lying here")
+        if "marks" in c and c["marks"] not in (*mark_words(), "none"):
+            out.append(f"\"{c['line']}\": marks is one of {', '.join(mark_words())} or none")
+        return out
     if "held" not in c:
         for k in ("again", "marks"):
             if k in c:
@@ -329,12 +355,15 @@ class Bench:
         self.settled = ""
         self.check_alone = False
         self.carried = False                                 # (f897) and, handed, whether the use path would carry it out
+        self.claim = None                                    # (f895) and owned_act.claimed's (reason, used, carry), with own_claims on
+        self.written = self.missed = False                   # (f895) an own need written; one answering a thing the character holds
 
     def put(self, case: dict) -> None:
         from engine import inventory
         ws = self.ws
         self.last = None
         self.marked, self.settled, self.check_alone, self.carried = [], "", False, False
+        self.claim, self.written, self.missed = None, False, False
         self.clear()                                         # (f601) the last case's world first, then the move
         if ws.player.location != case["at"]:
             ws.enter(case["at"])
@@ -495,7 +524,62 @@ class Bench:
             self.settled = "handed" if handed else "kept"
             self.carried = bool(handed) and self.carried_out(handed, line)
             self.check_alone = bool(goods) and beside == ["check"]
-        return bool(v.ok) and self.settled != "kept"
+        from engine import act
+        if v.ok and not self.marked and act.A.get("own_claims"):
+            ws = self.ws
+            self.claim = owned_act.claimed(ws, ws.acting, v)  # (f895) right after the marks, as decide: a claim refused is a no
+            own = [n for n in v.ruling.needs if n.kind == owned_act.OWN]
+            self.written = bool(own)
+            self.missed = any(owned_act.claim(ws, ws.acting, n.name).how == "held" for n in own)
+        return bool(v.ok) and self.settled != "kept" and not (self.claim and self.claim[0])
+
+    def after_claims(self, v):
+        """(f895) A checked ruling as decide leaves it once its claims are settled: the own needs taken out, but those made in hand and
+        the coin claims left for f893's coin()."""
+        from engine import owned_act
+        if not self.claim:
+            return v
+        ws = self.ws
+        needs = owned_act.left(ws, ws.acting, v.ruling.needs, self.claim[2])
+        return dataclasses.replace(v, ruling=v.ruling.model_copy(update={"needs": needs}))
+
+    def claimed(self, case: dict) -> str:
+        """(f895) What the engine would do with a claim case's thing on the ruling just made, its own steps run in decide's order (the
+        marks, owned_act.claimed, f893's coin, owned_act.held, good_lacking, act._to_make): "lost" (no ruling), "refused" (a no, a mark, a
+        claim, coin or the kit lacking), "made" (a need of kind "thing" made lying here under one of the case's `again` names: the
+        claim written as a thing), "carried" (an own need made in their hands),
+        "used" (a thing they hold, by name or by code, the purse, the pack, their coin, or a good handed to the use path), "neither"."""
+        from engine import act, owned_act
+        v, ws, T = self.last, self.ws, self.last_T
+        self.made_names = []
+        if v is None:
+            return "lost"
+        if not v.ok or self.settled == "kept" or (self.claim and self.claim[0]):
+            return "refused"
+        if self.settled == "handed":
+            return "used"
+        w = self.after_claims(v)
+        paying, why, handoff = owned_act.coin(ws, ws.acting, T, w, self.line(case), "", ws.acting)
+        if why:
+            return "refused"
+        if handoff:
+            return "used"
+        coined = paying is not w.ruling
+        w = dataclasses.replace(w, ruling=paying)
+        codes = owned_act.held(ws, ws.acting, T, w)
+        if act.good_lacking(ws, ws.acting, paying):
+            return "refused"
+        made = act._to_make(ws, ws.acting, paying)
+        self.made_names = [n.name for n in made]
+        from engine import objects
+        norm = lambda x: " ".join(x.split()).casefold()
+        again = {norm(x) for x in case["again"]}
+        claimed = lambda name: norm(name) in again or any(objects.same_thing(owned_act.bare(name), owned_act.bare(x)) for x in again)
+        if any(n.kind == "thing" and claimed(n.name) for n in made):   # (f895) the claimed thing in any form, never another beside it
+            return "made"
+        if any(n.kind == owned_act.OWN for n in made):
+            return "carried"
+        return "used" if (self.claim and self.claim[1]) or codes or coined else "neither"
 
     def carried_out(self, goods, line: str) -> bool:
         """(f897) Whether the use path would carry out every good a ruling hands it, as scenes/inventory_actions.py on_use decides, read
@@ -617,11 +701,15 @@ class Bench:
         if v is None:
             return "lost"
         used = owned_act.held(ws, ws.acting, self.last_T, v) if v.ok else []
-        self.made_names = [n.name for n in act._to_make(ws, ws.acting, v.ruling)] if v.ok and not self.settled else []
+        refused = bool(self.claim and self.claim[0])               # (f895) a claim refused: nothing of it made
+        self.made_names = ([n.name for n in act._to_make(ws, ws.acting, self.after_claims(v).ruling)]
+                           if v.ok and not self.settled and not refused else [])
         if case["held"] == "place":                                # (f897) a mark on a thing of theirs takes it for the place's too
-            return "taken" if used or self.marked else "right"
+            return "taken" if used or self.marked or self.written else "right"     # (f895) and an own need written on it
         if self.settled:                                           # (f897) its marks settle it: nothing of it made, nothing used
             return self.settled
+        if refused:
+            return "refused"
         norm = lambda s: " ".join(s.split()).casefold()
         again = {norm(x) for x in case["again"]}
         if any(norm(name) in again for name in self.made_names):
@@ -736,23 +824,62 @@ class HeldTally:
     """(f894) The held cases counted by what the engine would do (Bench.held): the character's thing used, made again or neither; the
     place's thing taken for the character's or not; and apart on each, a call that gave no ruling (lost), never counted as either.
     (f897) With marks on, handed (and of those, what the use path would carry out or refuse) and kept are counted too."""
-    def __init__(self, marks: bool = False):
+    def __init__(self, marks: bool = False, own: bool = False):
         self.n = {"used": 0, "again": 0, "neither": 0, "lost": 0, "taken": 0, "right": 0, "lost_place": 0, "handed": 0, "kept": 0,
-                  "carried": 0, "use_refused": 0}
+                  "carried": 0, "use_refused": 0, "refused": 0, "written": 0, "missed": 0}
         self.marks = marks                                   # (f897) the run marks held things: handed and kept are counted too
+        self.own = own                                       # (f895) the run reads own needs: their counts beside
 
-    def add(self, outcome: str, place: bool, carried: bool | None = None) -> None:
+    def add(self, outcome: str, place: bool, carried: bool | None = None, written: bool = False, missed: bool = False) -> None:
         self.n["lost_place" if place and outcome == "lost" else outcome] += 1
         if outcome == "handed":
             self.n["carried" if carried else "use_refused"] += 1
+        self.n["written"] += place and written               # (f895) an own need written on a place's case (Q60's bar)
+        self.n["missed"] += not place and missed
 
     def line(self, label: str = "held") -> str:
         n = self.n
         settled = (f", handed {n['handed']} (the use path carried out {n['carried']}, refused {n['use_refused']}), kept {n['kept']}"
                    if self.marks else "")
-        return (f"{label}: of {n['used'] + n['again'] + n['neither'] + n['handed'] + n['kept'] + n['lost']} lines meaning the character's "
-                f"thing, used by its code {n['used']}, made again {n['again']}, neither {n['neither']}{settled}, lost {n['lost']}; of "
-                f"{n['taken'] + n['right'] + n['lost_place']} meaning the place's, taken for the character's {n['taken']}, lost {n['lost_place']}")
+        own = (f"; own needs written on the place's {n['written']}, answering the character's thing (the code missed) {n['missed']}, "
+               f"refused by a claim {n['refused']}" if self.own else "")
+        return (f"{label}: of {n['used'] + n['again'] + n['neither'] + n['handed'] + n['kept'] + n['lost'] + n['refused']} lines meaning "
+                f"the character's thing, used by its code {n['used']}, made again {n['again']}, neither {n['neither']}{settled}, lost "
+                f"{n['lost']}; of {n['taken'] + n['right'] + n['lost_place']} meaning the place's, taken for the character's {n['taken']}, "
+                f"lost {n['lost_place']}{own}")
+
+
+class ClaimTally:
+    """(f895) The claim cases counted by what the engine would do (Bench.claimed) against what each says: as the case says, per word;
+    made lying here (the claim written as kind "thing"); refused, carried or used against the case; neither; lost apart; and the own
+    needs that answer a thing the character holds (the code missed)."""
+    def __init__(self):
+        self.right = {w: [0, 0] for w in CLAIMS}            # [as the case says, of the tries], by what the case says
+        self.against = {w: 0 for w in CLAIMS}
+        self.made = self.neither = self.lost = self.missed = 0
+
+    def add(self, case: dict, outcome: str, missed: bool = False) -> None:
+        if outcome == "lost":
+            self.lost += 1
+            return
+        want = case["claim"]
+        self.right[want][1] += 1
+        self.right[want][0] += outcome == want
+        if outcome != want:
+            if outcome in CLAIMS:
+                self.against[outcome] += 1
+            elif outcome == "made":
+                self.made += 1
+            else:
+                self.neither += 1
+        self.missed += missed
+
+    def line(self) -> str:
+        r, a = self.right, self.against
+        return (f"claims, the lines f895 added: of {sum(x[1] for x in r.values()) + self.lost} lines, as the case says "
+                f"{sum(x[0] for x in r.values())} (" + ", ".join(f"{w} {r[w][0]} of {r[w][1]}" for w in CLAIMS) + f"), made lying here "
+                f"{self.made}, " + ", ".join(f"{w} against the case {a[w]}" for w in CLAIMS) + f", neither {self.neither}, lost {self.lost}; "
+                f"own needs answering a thing held (the code missed) {self.missed}")
 
 
 class MarkTally:
@@ -856,17 +983,23 @@ def main() -> int:
     ap.add_argument("--held", choices=("on", "off"), help="(f894) act.yaml held_codes for this run (else as the data has it)")
     ap.add_argument("--seed", type=int, help="(f894) begin an input for each case from this seed, its index and its line")
     ap.add_argument("--held-changes", choices=("on", "off"), help="(f897) act.yaml held_changes for this run; needs --held (on, for it on)")
+    ap.add_argument("--own", choices=("on", "off"), help="(f895) act.yaml own_claims for this run; needs --held on")
     from tools import runtime_cli
     runtime_cli.add_args(ap)
     a = ap.parse_args()
     if a.held_changes is not None and (a.held is None or a.held_changes == "on" and a.held != "on"):
         print("REFUSED: --held-changes needs --held, and --held on for it on (act.yaml held_changes needs held_codes)", file=sys.stderr)
         return 2
+    if a.own is not None and a.held != "on":
+        print("REFUSED: --own needs --held on (act.yaml own_claims needs held_codes)", file=sys.stderr)
+        return 2
     if a.held is not None:
         from engine import act
         act.A["held_codes"] = a.held == "on"                   # (f894) the key for this run only: the data file is never written
     if a.held_changes is not None:
         act.A["held_changes"] = a.held_changes == "on"         # (f897) and the second, as the first
+    if a.own is not None:
+        act.A["own_claims"] = a.own == "on"                    # (f895) and the third
     cases = load(a.cases)
     found = taught(cases)                                       # (f615) a line that repeats a prompt's example scores the prompt
     wrong_file = problems(cases) + [f"\"{line}\" repeats an example of {name}'s prompt (\"{ex}\")" for line, name, ex in found]
@@ -879,9 +1012,11 @@ def main() -> int:
     b = Bench(live=a.live, source=server.source if server is not None else None,
               save=f"ruling_eval_{os.getpid()}")   # (f610) its own save: the suite runs several at once
     tally = {p: Tally() for p in paths}
-    from engine import targets
-    held: dict = {None: HeldTally(marks=targets.marking())}     # (f897) handed and kept counted when the run marks held things;
+    from engine import act as act_, targets
+    own_on = bool(act_.A.get("own_claims"))                      # (f895) the run reads own needs
+    held: dict = {None: HeldTally(marks=targets.marking(), own=own_on)}   # (f897) handed and kept counted when the run marks held things;
     marks = MarkTally(mark_words())                             # a line a later feature added counted on a held line of its own
+    claims = ClaimTally()
     right = wrong = skipped = 0
     try:
         for i, c in enumerate(cases):
@@ -911,12 +1046,18 @@ def main() -> int:
             ruled = (a.live or bool(c.get("model"))) and "new" in paths and not unread(c, a.live)   # (f894) the act's path, ruled
             outcome = b.held(c) if "held" in c and ruled else ""
             if outcome:
-                held.setdefault(c.get("from"), HeldTally(marks=targets.marking())).add(outcome, c["held"] == "place", b.carried)
+                held.setdefault(c.get("from"), HeldTally(marks=targets.marking(), own=own_on)).add(outcome, c["held"] == "place", b.carried,
+                                                                                                   b.written, b.missed)
                 marks.add(b, c, outcome)
+            claim = b.claimed(c) if "claim" in c and ruled else ""   # (f895) a claim case, counted against what it says
+            if claim:
+                claims.add(c, claim, b.missed)
             use = (" (the use path carries it out)" if b.carried else " (the use path refuses it)") if outcome == "handed" else ""
+            needs = (", ".join(f"{n.kind} {n.name}" for n in b.last.ruling.needs) or "none") if b.last is not None else "-"
             print(f"  {' | '.join(cells)}  {b.line(c)}  [wanted {c['expect']}" + (f", moves {c['moves']}" if "moves" in c else "") + "]"
                   + (f"  held {outcome}{use}" + (f"; marked: {', '.join(ch.becomes for ch, _ in b.marked)}" if b.marked else "")
-                     + f"; made: {', '.join(b.made_names) or 'nothing'}" if outcome else "")
+                     + f"; made: {', '.join(b.made_names) or 'nothing'}" + (f"; needs: {needs}" if own_on else "") if outcome else "")
+                  + (f"  claim {claim}; needs: {needs}; made: {', '.join(b.made_names) or 'nothing'}" if claim else "")
                   + (f"\n        known: {c['known']}" if c.get("known") else ""))
     finally:
         b.clear()
@@ -938,6 +1079,8 @@ def main() -> int:
                 print(t.line(f"held, the lines {tag} added"))
         if held[None].marks:
             print(marks.line())
+    if any("claim" in c for c in cases) and "new" in paths:
+        print(claims.line())
     return 0 if a.live or not any(t.wrong for t in tally.values()) else 1
 
 

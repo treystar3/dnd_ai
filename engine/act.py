@@ -73,6 +73,11 @@ SYSTEM_HELD = SYSTEM.replace(
     "A thing they have is never a need: name its code in uses. One of the KIT (<KIT>) they do not have, by its own\n"
     "            name, and the game looks for it;").replace("<KIT>", _kit_names())
 SYSTEM = SYSTEM.replace("<KIT>", _kit_names())
+# (f895) With act.yaml own_claims on as well: a thing they say they have on them that TARGETS do not show is a need of kind "own".
+SYSTEM_OWN = SYSTEM_HELD.replace(
+    f"One of the KIT ({_kit_names()}) they do not have, by its own\n            name, and the game looks for it;",
+    f"A thing they say they have on them that TARGETS do not\n            show is a need of kind \"own\", by its own name, and the game "
+    f"looks for it (one of the KIT ({_kit_names()}) among them);")
 
 
 # ---------- the request
@@ -166,10 +171,24 @@ def own_body(ws, actor_id: str):
     return body.of_character(ws.player_of(actor_id).character)
 
 
+def need_kinds(T) -> list[str] | None:
+    """(f895) The need kinds a ruling on these targets is offered: with act.yaml own_claims on and TARGETS holding an h row (as the held
+    instructions are chosen, f894 A5), today's four and "own" (llm/contracts.py ActNeed); else None, today's four, so c209's scoped
+    scene and the key off are asked as before."""
+    from llm.contracts import ActNeed
+    if A.get("own_claims") and any(t.kind == "held" for t in T.rows):
+        return list(ActNeed.model_fields["kind"].annotation.__args__)
+    return None
+
+
 def context(ws, T) -> dict:
     from engine import checks, ruling, targets
-    return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": ws.world.invented_roles(),
-            "changes": targets.offered(T), "codes": T.codes(), "most": int(A["most_changes"]), "fails": list(A["fails"])}   # (f897)
+    out = {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": ws.world.invented_roles(),
+           "changes": targets.offered(T), "codes": T.codes(), "most": int(A["most_changes"]), "fails": list(A["fails"])}   # (f897)
+    kinds = need_kinds(T)
+    if kinds:
+        out["need_kinds"] = kinds                    # (f895) "own" only where it is offered; no entry, today's four
+    return out
 
 
 def shape(ws, T, *, condition=""):
@@ -179,7 +198,7 @@ def shape(ws, T, *, condition=""):
     the check and the capabilities from their lists, a no that says what happens instead, and short free text."""
     import copy
     from engine import checks, features, ruling, situation_parts, targets
-    from llm.contracts import ActRuling
+    from llm.contracts import NEED_KINDS, ActRuling
     L = A["grammar"]
     defs = ActRuling.model_json_schema()["$defs"]
     actor = {w: r.get("actor") for w, r in situation_parts.S["rulings"]["changes"].items()}
@@ -220,9 +239,10 @@ def shape(ws, T, *, condition=""):
                 how = w if w in states else ("person" if actor.get(w) == "person" else actor.get(w) or "either")
                 groups.setdefault(how if how in ("self", "person", "act", *states) else "either", []).append(w)
         changes += [variant(cs, group, how) for how, group in groups.items() if not (how in ("self", "person") and not people)]
+    offered = need_kinds(T) or NEED_KINDS                        # (f895) "own" only where it is offered
     need = {"type": "object", "required": ["kind", "name"], "properties": {
-        "kind": {"enum": defs["Need"]["properties"]["kind"]["enum"]}, "name": text("need_name"), "what": text("need_what"),
-        "where": text("need_where"), "role": enum(ws.world.invented_roles())}}
+        "kind": {"enum": [k for k in defs["ActNeed"]["properties"]["kind"]["enum"] if k in offered]}, "name": text("need_name"),
+        "what": text("need_what"), "where": text("need_where"), "role": enum(ws.world.invented_roles())}}
     common = {
         "why": text("why"),
         "uses": {"type": "array", "items": enum(codes, empty=False), "maxItems": int(L["uses"])} if codes else {"type": "array", "maxItems": 0},
@@ -301,6 +321,7 @@ def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None,
     from ui import console
     try:
         instructions = SYSTEM_HELD if any(t.kind == "held" for t in T.rows) else SYSTEM   # (f894) as the CHARACTER line: h rows say it
+        instructions = SYSTEM_OWN if need_kinds(T) else instructions                       # (f895) and an own need, with the key
         if RULING_PROTOCOL >= 2 and config.IMPROVISED_EFFECT_CHOICES:
             instructions += ("\nplace_effect is optional. Propose a lasting local effect only if your successful ruling establishes it as"
                              " the consequence of this character's own action now. Copy their entire original clause to source and the"
@@ -354,6 +375,8 @@ def ruled_key(ws, actor_id: str, text: str, *, nth=0, road=None, offered=None) -
     from engine import targets
     if targets.marking():
         key += "|marks"                              # (f897) nor one kept without marks reused with them
+    if A.get("own_claims"):
+        key += "|own"                                # (f895) nor one kept without own needs reused with them
     return key
 
 
@@ -806,6 +829,23 @@ def problems() -> list[str]:
     from engine import owned_act
     if not targets.held_only(owned_act.SPENT):                                  # (f897) the word that hands a good on is data's
         bad.append(f"engine/owned_act.py SPENT: '{owned_act.SPENT}' must be a change of changes.yaml that lands on held alone")
+    own = A.get("own_claims")                                                   # (f895) a thing they say is theirs (Q57 a)
+    if not isinstance(own, bool):
+        bad.append("act.yaml own_claims: needs true or false")
+    elif own and not A.get("held_codes"):
+        bad.append("act.yaml own_claims: true only with held_codes true (an own need is offered only where TARGETS show h rows)")
+    for k in ("own_purse_heads", "own_pack_heads", "own_counts"):
+        v = A.get(k)
+        if not (isinstance(v, list) and v and all(isinstance(w, str) and re.fullmatch("[a-z]+", w) for w in v) and len(set(v)) == len(v)):
+            bad.append(f"act.yaml {k}: needs a list of lower case words, none twice")
+    from engine import items
+    tags = {t for b in items.CATALOG.values() for t in b.tags}
+    gear = A.get("own_gear_words")
+    if not (isinstance(gear, dict) and gear and all(isinstance(w, str) and re.fullmatch("[a-z]+", w) and t in tags for w, t in gear.items())):
+        bad.append("act.yaml own_gear_words: needs lower case words, each naming gear by a tag a base of data/world/items.yaml has")
+    said = " ".join(SYSTEM_OWN.split())
+    if 'is a need of kind "own", by its own name' not in said or "they do not have, by its own" in said:
+        bad.append("engine/act.py SYSTEM_OWN: its needs sentence must be the f895 one (the text it replaces has moved)")
     return bad
 
 
@@ -900,7 +940,9 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
     if v.ok and not put:
         if A["fails"].get(v.ruling.fail, {}).get("breaks") and (v.ruling.sense == "cost" or v.ruling.stakes.check):
             bearing, projection = act_object_scope.load_bearing(ws, T, v.ruling, text, A["object_methods"])
-            if A.get("held_codes") and owned_act.holds(ws, actor_id, T, v.ruling.uses) and not _lying(ws, T, bearing):
+            ours = (A.get("held_codes") and owned_act.holds(ws, actor_id, T, v.ruling.uses)
+                    or A.get("own_claims") and any(n.kind == owned_act.OWN for n in v.ruling.needs))   # (f895) or a thing they claim
+            if ours and not _lying(ws, T, bearing):
                 # (f894) nothing lying here bears it, and an act never breaks what they hold: it fails as time lost
                 v.ruling = v.ruling.model_copy(update={"fail": A["held_fallback_fail"]})
             elif not bearing:
@@ -963,6 +1005,17 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if ws.step is not None and not operation.stood():
             ws.step._improv_unsettled = True         # (f897) refused here or by the use path: no minute (Q24), as f893's hand-off
         return ""
+    owned = []
+    if A.get("own_claims") and not put:              # (f895) a thing they say is theirs: used, refused before any warning, or carried
+        reason, owned, carry = owned_act.claimed(ws, actor_id, v)
+        if reason:
+            from engine import operation
+            ws.refuse_for(actor_id, reason)
+            if ws.step is not None and not operation.stood():
+                ws.step._improv_unsettled = True     # (f895) no minute (Q24), as f897
+            return ""
+        if any(n.kind == owned_act.OWN for n in v.ruling.needs):
+            v.ruling = v.ruling.model_copy(update={"needs": owned_act.left(ws, actor_id, v.ruling.needs, carry)})
     if v.deadly:                                     # (f623) warned first; tried again at this place, it is made
         if warned(ws, actor_id, v.body.size):
             died(ws, actor_id, v)
@@ -986,6 +1039,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if paying is not v.ruling:
             v.ruling, coin_used = paying, world_improv.what_of(said)
     used = owned_act.held(ws, actor_id, T, v) if not put else []   # (f894) what they hold, used by its code, is never made again
+    used += [pair for pair in owned if pair not in used]          # (f895) and what they said is theirs and hold: one use for all
     good = good_lacking(ws, actor_id, v.ruling)
     if good:                                         # (f706) a catalogued good is carried, never conjured (Q34)
         from engine import told
@@ -1192,11 +1246,11 @@ def denied(ws, actor_id: str, n) -> bool:
     """(f839) Whether a need (a thing or a person) is what a step of this line was refused or failed to get, by the game's own test
     that two names are one thing (engine/objects.py same_thing): a person's own name by its words alone, a look or a trade and a
     thing by their head word too."""
-    if n.kind not in ("thing", "person"):
+    if n.kind not in ("thing", "person", "own"):
         return False
     from engine import objects
     for x in earlier(ws, actor_id):
-        if n.kind == "thing" and any(objects.needs_failed_item(w, n.name) for w in x["things"]):
+        if n.kind in ("thing", "own") and any(objects.needs_failed_item(w, n.name) for w in x["things"]):   # (f895) as a thing is
             return True
         if n.kind == "person" and (any(objects.same_thing(w, n.name, head=False) for w in x["names"])
                                    or any(objects.same_thing(w, n.name) for w in x["looks"])):

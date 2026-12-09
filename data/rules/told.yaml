@@ -67,6 +67,10 @@ held_kept:           # (f897) an act whose ruling would use up, give away or cha
   - "No, you'd rather keep your {thing}."
   - "You'd sooner keep your {thing}."
   - "You leave your {thing} alone."
+hands_full:          # (f895) a thing they say is theirs, to be made in hands already full (objects.yaml carried_most): refused (Q59)
+  - "Your hands are full."
+  - "You've got your hands full already."
+  - "You'd need a free hand for that."
 act_done:            # (f703) an improvised act that works with no roll and nothing changed: the player reads what it came to
   - "It works: {what}."
   - "Done, and this is what it comes to: {what}."
