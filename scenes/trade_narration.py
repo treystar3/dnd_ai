@@ -385,6 +385,8 @@ def receipt_with_rows(event, rows, rng):
     from engine import failures
     lines = [event.public]
     for row in rows:
+        if row.get("shown"):
+            continue
         if row["kind"] in {"gained", "left"} and any(row.get("item") in t.stock_ids for t in event.terms):
             row["told"] = True
         elif row["kind"] == "paid" and any(t.kind == "purchase" and row.get("amount") in t.amounts
