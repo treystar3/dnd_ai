@@ -6,15 +6,15 @@ of the owner's is still missing.
 
 **The rewrite is under way.** Its method is holds and freeing holds. A hold is a fact that no existing rule owns,
 kept on a person or a thing. Freeing a hold is the player's attempt, judged, rolled and checked. That method is
-built so far in trial 62 (feature c210), on the branch this file is on; its hold, its check and its roll sit behind
+built so far in trial 62 (feature c210). Its hold, its check and its roll sit behind
 a switch that ships off, and its gate is not passed (doc 71, section 2). This document is how the rest of the
-engine is brought onto shared pieces that the method can stand on. None of the builds it specifies (B1 to B6,
-stage 4) is built yet.
+engine is brought onto shared pieces that the method can stand on. The first build, B1 (c267), is implemented
+on `main`. Game actions still use their existing item lookups.
 
 **Status.** Third draft, 2026-12-03, with the owner's three rulings of 2026-12-04 recorded (8.15) and the
-corrections of a blind evaluation and a review of the same day made (12). A proposal. The owner's decisions are listed in 11.1
+corrections of a blind evaluation and a review of the same day made (12). B1 is the first approved build. The owner's decisions are listed in 11.1
 and marked `[owner]` where they are used. Everything else is the author's proposal, and the choices in it that
-change what a player sees are gathered for the owner in 11.3. It changes no code.
+change what a player sees are gathered for the owner in 11.3.
 
 **Which document governs.** This one. Docs 72a, 72b, 72c and 73, and the files in their folders (`CHECKS.md`,
 `RUN.md`, `RUN_CODE.md`, `SUITE.md`, `FACTS.md`), are evidence: what was run, checked and read on the way here.
@@ -28,14 +28,11 @@ document stands, and the difference is a fault to report.
 
 ### 0.1 Where to start
 
-1. **The tree is chosen. Do not ask which.** The work stands on the branch `codex/trial-62` of this repository.
-   The owner chose it on 2026-12-03, after its whole suite had run on a scratch copy and each failure was
-   explained, and said: "Yes, tree is final" `[owner]`. This file is on that branch.
-2. **Whether you may build is a separate question, and this document does not answer it.** No build here is
-   approved. The owner approves a build by name (D1). Before you start one, check three things: the owner has said
-   yes to that build; the builds before it in the order are built; and every decision its row of 0.2 names has
-   been ruled (11.3), but for one the row says holds nothing (D16, D41). A row lists only what its build adds: the
-   builds before it bring their own rows. If anything is missing, stop and ask the owner that one thing.
+1. **Start each task branch from `main`.** The owner chose the `codex/trial-62` engine on 2026-12-03. That line
+   is now in `main` under the owner's one-line setup (see `00_start_here.md`, section 2).
+2. **The owner approves each build by name (D1).** B1 received approval on 2026-12-08. Before starting another,
+   check its named approval, its predecessors in the build order and the decisions listed for it in 0.2 and 11.3.
+   Earlier builds bring their own decisions. D16 and D41 do not hold a build. Ask the owner about any missing ruling.
 3. **Do not merge the branch and do not push it** without the owner's word. The project's rule is that the whole
    suite passes before a push (`CLAUDE.md`).
 4. **Take a baseline first.** Install what the branch asks for (`pip install -r requirements.txt`; the trial branch
@@ -76,7 +73,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 
 | Milestone | Specified in | State | The owner's decisions it waits on (11.3) |
 |---|---|---|---|
-| **B1** one way to reduce a word, one list, one resolver | 4.2 | Ready. Run in a scratch copy; read blind as doc 72a | D1 |
+| **B1 (c267)** one way to reduce a word, one list, one resolver | 4.2 | Integrated into `main` on 2026-12-08 from `codex/doc72-b1` (base `fd9f6cc`) | D1 approved 2026-12-08 |
 | **B2** a result is declared | 4.3 | Ready. Run; read blind as doc 72b | D1, D2, D3 |
 | **B3** one mover | 4.4 | Ready. Run; read blind as doc 72b. It changes one thing a player can see (the cap for loose things, 4.4). Two checks were added on 2026-12-04: a loose thing's instance number, run in the build of 4a only (`s4a_4`, E), and the exact count of each lot, a test to write `[not run]` | D1, D4 to D8 |
 | **B4** binding | 4.5 | Ready. Run; read blind as doc 72b | D1, D9, D10 |
@@ -189,7 +186,7 @@ Section 4 builds the first four. This table is the whole set.
 | | The commitment | What it grows from | How it is held in place |
 |---|---|---|---|
 | 1 | **A step is bound before it acts.** Every name in it becomes a reference the engine holds. A handler binds when it starts, inside its operation, and hands a choice on as an argument (4.5) | `prepare_step`, run before each operation and outside it, under the write fence `[read]` | A moved handler that calls a finder fails a test (4.6) |
-| 2 | **One list of what a character can reach, and one resolver** (4.2). | Two lists built today: the reader's request and an improvised act's targets `[read]` | A count of finder calls that may only fall (57 today, 4.2) |
+| 2 | **One list of what a character can reach, and one resolver** (4.2). | Two lists built today: the reader's request and an improvised act's targets `[read]` | A count of finder calls that may only fall (59 on the B1 base, 4.2) |
 | 3 | **One mover** (4.4). Only it changes who holds a thing, and it writes the row. | `purse.move` for coin; `to_pack` into a pack; `move_lots` `[read]` | A write-path rule, as `tools/purity.py` has for a fight's effects (4.4) |
 | 4 | **A result is declared** (4.3). One call writes the row and holds the engine's line ahead of the prose. | `ledger.add`; `console.action_result` (c138); the stood lines of `failures.yaml` `[read]` | Notes and ledger lines printed inside a moved handler: none (4.6) |
 | 5 | **One view of what holds on a person or thing.** Its first form is a tool (5.2); its first use in play is the view of a part's states (8.4) | The registry of entities; a fight's effect rows `[read]` | A cause on a part is written by `holding.sustain` and taken off by `holding.released` alone (8.6, 8.8). A test that holds every lasting fact to two such functions is stage 6's |
@@ -272,8 +269,7 @@ B1 to B5 typed into the real code and played with the project's harness and its 
 today's code, with the path. `[owner]` the owner's decision, with its date. `[mine]` the author's judgment.
 Evidence is cited as "(evidence: <file>, <part>)".
 
-**Status.** A proposal. None of these five builds is built. What waits on the owner is in 11.3; 4.8 lists its
-rows by build.
+**Status.** B1 (c267) is implemented. B2 through B5 remain proposals. Section 4.8 lists the decisions for each build.
 
 ### 4.1 The records
 
@@ -352,8 +348,8 @@ kinds are moved; no kind of B1 to B5 uses `unambiguous` today.
 ### 4.2 Build B1: one way to reduce a word, one list, one resolver
 
 **What it is.** One new module, `engine/holding.py`, with a way to reduce a word to the key it is matched by, a list
-of what a character holds or can reach, and a rule that picks the thing a phrase means. Two test files. It edits no
-existing file, and nothing in the game calls it.
+of what a character holds or can reach, and a rule that picks the thing a phrase means. Two test files exercise it.
+Game actions continue to use their existing item lookups.
 
 **Why.** Today a typed name is matched to a thing by whichever function the handler calls, and they disagree
 `[read]`:
@@ -506,9 +502,9 @@ whole line would close that and costs ordinary lines; it is put to the owner wit
 - **New:** `engine/holding.py` with `SMALL`, `STORES`, `stem`, `words`, `Ref`, `Found`, `reach`, `item_ref`,
   `same_lot`, `resolve`. `SMALL` and `STORES` are constants; the module keeps no cache (`owned_state_633_test` fails a
   module-level name written after import).
-- **New:** a test file in `tools/sim` for the rule, and one for the finder fence, each named with the feature's number
-  when the build starts (`<name>_<number>_test.py`, as the newer test files are named).
-- **Edited:** none.
+- **New:** `tools/sim/holding_c267_test.py` exercises the resolver and all six stores.
+  `tools/sim/finder_census_c267_test.py` counts the existing finder calls.
+- **Design status updated:** this plan and `00_start_here.md`.
 - **Existing functions it calls, all reads:** `inventory._stem`, `inventory.ground_items`,
   `inventory.interchangeable_lots`, `inventory.alike`, `items.base_of`, `objects.carried`, `objects.here`,
   `ws.player_of`, `ws.minutes`, `ws.store.load_place`.
@@ -582,12 +578,14 @@ finder_census_<number>_test  (NEW)
             find, take or pick_up of engine/inventory.py, find of engine/equipment.py, find of engine/objects.py,
                 under whatever name the file imports the module,
             and of any method named find_key, carried_named or ware_asked
-    assert count == CENSUS                              # 57 when B1 lands. Lowered, in the test, by each kind moved.
+    assert count == CENSUS                              # 59 on the B1 base, lowered in the test by each kind moved.
 ```
 
-The count is held equal, not capped: it fails when a call is added, and when one goes and the number is not lowered,
-so a new call cannot hide in the room an old one left. Today it is 57 calls in 13 files, 38 of them in
-`scenes/inventory_actions.py` `[run]` (evidence: 72a FACTS.md, section 2, which lists every call by file and line).
+The test requires an exact total. An addition or removal on its own fails it. Replacing one call with another
+in the same change preserves the total.
+B1 counted 59 calls in 13 files on `fd9f6cc`, including
+37 in `scenes/inventory_actions.py` and 6 in `scenes/shop_actions.py`. The archived trial counted 57 in 13 files
+(72a FACTS.md, section 2).
 Not counted: a store module's calls inside itself (`take` calls `find`). A finder imported by its bare name (`from
 engine.inventory import find`) would not be seen; no file does that today. B1 does not lower the count.
 
@@ -597,8 +595,8 @@ Nothing. No handler, model call or save calls the new module; only its tests do.
 
 #### What waits on the owner
 
-Whether B1 is built. It needs no other ruling first. The rulings on which thing a phrase means (the "differs" rows of
-4.6) and on how a whole line is matched are needed before the first handler uses the rule (B4 and B5), not before B1.
+The owner approved B1 on 2026-12-08. The rulings on which thing a phrase means (the "differs" rows of 4.6)
+and on how a whole line is matched are still needed for B4 and B5.
 
 ### 4.3 Build B2: a result is declared
 
@@ -1658,7 +1656,7 @@ moved_kinds_<number>_test
 |---|---|---|
 | `actor_632_test` | It holds the count of `self.player` in `scenes/` equal to a number. Today's `on_drop` and `drop_object` read `self.player`; the new code does not. Lower 792 to 789 | `[run]`: fails until lowered |
 | `line_patterns_648_test` | Add one line to its `RAISED` table for `engine/holding.py` (the search in `words`, now handed the typed line by `bind`), beginning with the feature's number. No file's number is lowered: the searches today's `on_drop` reached are in files other handlers still reach | `[run]`: fails until the line is added |
-| The finder census of B1 | Falls by the finder calls that leave with `on_drop` (2), `on_discard` (4; its `find_key` stays), `carried_named` (1) and `drop_object` (2): 9, so 57 becomes 48. The builder lowers the number to what the test counts | `[mine]`, from the census's own list of lines (evidence: 72a FACTS.md, section 2: `scenes/inventory_actions.py` lines 242, 242, 244, 244, 434, 442, 442, 457, 460) |
+| The finder census of B1 | The trial projected nine removals from `on_drop` (2), `on_discard` (4, with its `find_key` retained), `carried_named` (1) and `drop_object` (2), taking its 57 to 48. B1 counted 59 on its base. The B5 builder checks the actual removals and lowers the test by that count. | `[mine]`, from the census's own list of lines (evidence: 72a FACTS.md, section 2: `scenes/inventory_actions.py` lines 242, 242, 244, 244, 434, 442, 442, 457, 460) |
 | The fence's `THING_EXEMPT` (B3) | Remove the entries for `on_drop` (`inventory.leave_on_ground`, `inventory.take`) and `drop_object` (`objects.drop`), or `thing_exempt_missing()` fails | `[run]` on the scratch scan: 50 exemptions before, 48 after |
 | `intent_fields_646_test` | None: the new `on_drop` reads `intent.item` and `intent.count` in its own body | `[run]`: passes |
 | `objects_592`, `questions_460`, `outcome_prose_c102` | None | `[run]`: pass unchanged. These three play a drop or a discard; the builder makes the full list by a search for the actions and reads each hit |
@@ -1750,7 +1748,7 @@ The questions are rows of the one list in 11.3, each with what a player would se
 
 | Build | Waits on |
 |---|---|
-| B1 | D1 (may building start). The rulings on which thing a phrase means (D11) and on a whole line (D9) are needed before the first handler uses the rule, not before B1 |
+| B1 | The owner approved B1 under D1 on 2026-12-08. D9 and D11 first affect handlers that use the resolver. |
 | B2 | D2 (does the receipt stand alone when a passage is lost), D3 (the order of a line that mixes a moved kind and an unmoved one) |
 | B3 | D4 (the cap for loose things), D5 (the three new lines), D6 (a line for a loose good taken into the pack), D7 (gear whose quantity is not one), D8 (a fresh id for every ground entry) |
 | B4 | D9 (a whole typed line, strictly or loosely), D10 (whether the handed-on rule lands with `pick_up`) |
@@ -1758,7 +1756,7 @@ The questions are rows of the one list in 11.3, each with what a player would se
 
 **Already decided** `[owner]`: a reference carries its owner and its place (2026-12-03); in a line of several steps
 an engine line that names a protected row comes before the line's one passage (2026-12-02); the builds stand on the
-trial branch, and that choice is final (2026-12-03).
+trial engine (2026-12-03), now in `main`, where each task branch starts (0.1).
 
 **Two things earlier documents left in conflict, as this document settles them.**
 
@@ -1778,7 +1776,7 @@ Each fence is specified with the build that adds it. This table is where to find
 
 | Fence | Commitment | Added by | Specified in | What it holds |
 |---|---|---|---|---|
-| `finder_census_<number>_test` | 2 | B1 | 4.2, "The finder fence" | The count of finder calls outside `engine/holding.py` equals a number (57 when B1 lands), lowered in the test by each kind moved |
+| `finder_census_c267_test` | 2 | B1 | 4.2, "The finder fence" | The count of finder calls outside `engine/holding.py` equals the baseline (59 for B1), lowered in the test by each kind moved |
 | `thing_writes_<number>_test` | 3 | B3 | 4.4, "The fence on where a thing may be written" | No writer of a thing outside the mover but the exempt list, which may only shrink |
 | `moved_kinds_<number>_test` | 1 and 4 | B5 | 4.6, "Tests" | A moved handler holds no finder call, no `console.ledger(` and no `console.note(` |
 | No caller of `placing.place` in play | The release boundary of stage 4 | 4a | 8.13 | Nothing in the game's own folders calls the placing until 4b |
@@ -3950,7 +3948,8 @@ of stranding a player visible before release." Both are in 8.15.
 
 ### 11.2 Proposed by the author, not approved
 
-Everything in sections 4, 8 and 9 that is not in 11.1 is the author's proposal. The proposals that change what a
+The owner approved the passive B1 build on 2026-12-08. For later builds the choices outside 11.1 remain proposals.
+The proposals in sections 4, 8 and 9 that change what a
 player sees are the rows of 11.3, each with what a player would see either way. The rest are choices of
 engineering, set out where they are used: the rank rule of `resolve` (4.2); `Transfer`, its debits and credits
 (4.1, 4.4); the two fields on an operation (4.3); the shape of a moved handler (4.5); the records `Position` and
@@ -3981,7 +3980,7 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |
 |---|---|---|---|---|---|
-| D1 | May building start, and with which build? | Yes, B1 first: a player sees nothing change (B1 edits no existing file) | Not yet: nothing changes | Yes, B1 | Every build |
+| D1 | May work begin on this build? | The owner approved B1 on 2026-12-08. Its resolver has no game caller. | A later build waits until the owner names it. | B1 first | Each later build needs its own approval |
 
 **Builds B2 to B5.**
 
