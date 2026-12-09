@@ -74,8 +74,22 @@ For Codex on a `codex/<topic>` branch, the following rules take precedence over 
   and the worktree are deleted. No long-lived parallel lines: an experiment goes behind a switch on main.
 - One merger at a time: bring the branch up to date with main, run the full suite on the merged tree, re-stamp the goldens if
   data changed (the `rebless` skill), ask the owner, merge. Push main after each batch of merges; never force-push.
-- Run results and studies live outside git, in `C:/Users/tstil/Projects/meravia-evidence/<run>`. Design docs worth keeping
-  are committed through their task's branch.
+- Everything written for the owner or the other agent that is not in git goes in one shared folder,
+  `C:/Users/tstil/Projects/meravia-evidence/<date>_<topic>/` (for example `2026-12-08_doc72_b2`), one folder per task, never
+  Codex's own visualizations folder: run results and studies, reviews, hand-offs, and proposals and design-doc drafts until the
+  owner approves them. A note meant for the other agent says so in its name (`CLAUDE-REVIEW`, `CODEX-HANDOFF`). A
+  proposal the owner approves becomes a design doc in `docs/design/`, committed through its task's branch. The thought-log
+  entry names the folder.
+- Every change says when, who and why. Outside git, a document (Markdown, or a script such as the log's) keeps a `Changes`
+  list, at its end (at its top in a script), one line per change, newest last:
+  `2026-12-08 18:40 -0800 | codex | <why, in one line>`. Its writing is the first line; each later edit, by either agent, adds
+  one. Output a tool wrote and nobody edits (suite consoles, test output, JSON) needs none. Inside git the commit is the
+  record: its time, its message, and its last line naming the agent: Codex's commits end with the line `Co-Authored-By: Codex`.
+  The log's script lists, at each session's start and after each entry written, any Markdown file or Python script there
+  changed after its last stamp or written with none (`python C:/Users/tstil/Projects/meravia-log/log.py stamps` lists them
+  all). Stamp only your own change, or one the thought log or the task's notes show was another's (in their name, ending the
+  why with "stamped by <you>"); name any other in a thought-log entry. A folder a tool wrote, and nobody edits, holds an empty
+  file named `TOOL-OUTPUT`.
 
 ## The thought log (owner, 2026-12-07)
 Claude and Codex sessions share one log of reasons, outside git: `C:/Users/tstil/Projects/meravia-log/thought-log.md`.
