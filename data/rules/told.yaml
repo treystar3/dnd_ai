@@ -55,6 +55,14 @@ coin_bought:         # (f893) what a ruling would buy with coin no one was paid:
   - "Pay first, then try that."
   - "That costs coin. Hand it over first."
   - "Not without paying. Give the coin first."
+held_used:           # (f894) an act that stood on a thing the character holds, named by its code, and on nothing else
+  - "Your {thing} comes in handy."
+  - "You put your {thing} to work."
+  - "You turn to your {thing}."
+held_used_many:      # (f894) the same with two or more things ("healing draught and rope"): the approved lines, the verb plural
+  - "Your {thing} come in handy."
+  - "You put your {thing} to work."
+  - "You turn to your {thing}."
 act_done:            # (f703) an improvised act that works with no roll and nothing changed: the player reads what it came to
   - "It works: {what}."
   - "Done, and this is what it comes to: {what}."

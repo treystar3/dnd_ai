@@ -88,6 +88,12 @@ carried_goods: [rope, torch, candles, bandage, lamp_oil]
 # (f706) The words that may stand beside a kit good's own name and leave it that good ("a coil of rope", "some spare candles"); any
 # other word makes it a thing of the place ("the bell rope", "the torch in the wall bracket").
 good_filler: [a, an, the, some, my, your, own, spare, coil, length, bundle, roll, stick, few, pair, piece, bit, of, little, short, long, good, new, old, fresh]
+# (f894) What the acting character wears, packs and keeps is a TARGETS row of its own (h1, kind held), named in a ruling's uses by its
+# code and used, never made again (docs/design/77 "f894 alone"). Shipped off until the window measures it against a control.
+held_codes: false
+held_pack_most: 12          # the pack's things the request lists: THE CHARACTER line with the key off, the h rows with it on
+held_keys_most: 6           # the key items listed as h rows
+held_fallback_fail: time_lost   # a rolled act whose fail breaks, with nothing lying here to bear it, fails this way instead
 # (f893) Coin a ruling needs is the player's by these words, never made; a step pays someone by a pay word (engine/owned_act.py coin).
 own_possessives: [my, your, "the player's", "the character's", their own]
 own_reach: 2              # words between an own possessive and the purse it owns, or the coin after it

@@ -7,6 +7,7 @@ code, so a ruling never names a thing by words the engine has to guess at:
     c1  a companion with the character    (hire id)
     f1  a part of this place              (feature ref)
     o1  a thing lying here, or carried    (object ref)
+    h1  a thing worn, packed or kept      ("<store>:<id>"; f894, only with act.yaml held_codes on)
     r1  a road out                        (road id)
     s1  a situation whose trouble is here, and s1.2 its second part, numbered as engine/situation_parts.py parts_lines numbers them
 
@@ -96,6 +97,9 @@ def targets_for(ws, actor_id: str) -> Targets:
         instance = e.data.get("incarnation") if config.LODGING_AGREEMENTS else None
         out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner, instance),
                           tags=tuple(e.data.get("tags") or ())))
+    from engine import act
+    if act.A.get("held_codes"):                                        # (f894) what they hold, by code: used, never made again
+        out += held_rows(ws, actor_id)
     town = pulse.town_of(world, place) if place in world.places else ""
     ways = sorted(rid for rid, r in world.roads.items() if {r.from_, r.to} & {place, town} or roads.on_road(world, place, rid))
     shut = pulse.shut_roads(store.load_world_state() or {}, world, ws.minutes)
@@ -121,6 +125,38 @@ def targets_for(ws, actor_id: str) -> Targets:
             out.append(Target(f"s{k}.{j}", a.get("kind", ""), f"{th['id']}#{j - 1}", text + (f" ({codes[who]})" if who in codes else ""),
                               state=_state(a.get("now"), (a.get("willing") or {}).get(actor_id)), who=who))
     return Targets(out)
+
+
+def held_rows(ws, actor_id: str) -> list[Target]:
+    """(f894) What this character wears (in the slots' order), packs (with any left, the first held_pack_most) and keeps (the first
+    held_keys_most), as h rows of kind "held", read through holding.reach alone (c267). A row's ref is "<store>:<id>"; a second of
+    theirs under one ref (a split stack, two loot keys of one id) is "<ref>#2", by position."""
+    from engine import act, holding, items
+    refs = holding.reach(ws, actor_id, ("worn", "pack", "key"))
+    worn = in_slot_order(r for r in refs if r.store == "worn")
+    packed = [r for r in refs if r.store == "pack" and r.n > 0][:int(act.A["held_pack_most"])]
+    kept = [r for r in refs if r.store == "key"][:int(act.A["held_keys_most"])]
+    out: list[Target] = []
+    seen: dict[str, int] = {}
+    for r in worn + packed + kept:
+        ref = f"{r.store}:{r.id}"
+        seen[ref] = seen.get(ref, 0) + 1
+        ref += f"#{seen[ref]}" if seen[ref] > 1 else ""
+        if r.store == "worn":
+            line, state = f"{items.display_name(r.thing)} (worn: {r.slot.replace('_', ' ')})", f"worn:{r.slot}"
+        elif r.store == "pack":
+            line, state = f"{items.display_name(r.thing)} (in your pack{f', {r.n} of them' if r.n > 1 else ''})", f"packed:{r.n}"
+        else:
+            line, state = f"{r.name} (yours)", "key"
+        out.append(Target(f"h{len(out) + 1}", "held", ref, line, state=state))
+    return out
+
+
+def in_slot_order(refs) -> list:
+    """(f894) Worn refs in items.SLOTS order by Ref.slot: the one order the h rows and their lookup (owned_act.held) share."""
+    from engine import items
+    order = {slot: i for i, slot in enumerate(items.SLOTS)}
+    return sorted(refs, key=lambda r: order.get(r.slot, len(order)))
 
 
 def lands_on(change: str, kind: str) -> bool:

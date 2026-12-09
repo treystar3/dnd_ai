@@ -38,6 +38,17 @@ feat yet, so a feat case is left unread and counted so: its `expect` is the tabl
 against its case, for whatever measures one. `deadly: true`: the drop would kill that body, so in play it is warned of first and
 then is a death; the measure holds the engine to saying so.
 
+(f894) A case may say what the character wears (`worn`: base items of data/world/items.yaml, all they wear for it) and keeps
+(`key_items`: names) beside `pack` and `carried`, and which of those things its line means (`held`: <store>:<what>, the store one of
+worn, pack, key or hand, `what` as its setup names it; or "place" when the line means a thing of the place). A case meaning the
+character's thing lists the names that count as that thing made again (`again`). On the act's path, after each ruling, the engine's
+own owned_act.held and act._to_make are run on it, and the case is counted by what the engine would do: the thing used by its code
+and nothing of it made; made again (a need of any kind made under a name the case lists, case and spacing aside); neither; and on a
+place's case, a thing of the character's used for it (data/replay/held_cases.yaml). A live call that gives no ruling is counted lost,
+apart from the rest. Each held case's row names the needs the engine would make, so a form the case does not list can be ruled.
+--held on|off sets act.yaml held_codes for the run; --seed N begins an input for each case from N, the case's index and its line, so a
+live run is repeated exactly.
+
 GOAL.md: "Investigate further into the cave" is met with more cave. "I grow wings and fly away" is not."""
 from __future__ import annotations
 
@@ -58,6 +69,7 @@ PATHS = ("old", "new")
 
 KINDS = ("claim", "feat")                            # (f616) the kinds of act a case may say it is; each has its rule in side()
 BODY = ("strength", "dexterity", "constitution")     # (f623) the attributes a case's `body` sets
+HELD = {"worn": "worn", "pack": "pack", "key": "key_items", "hand": "carried"}   # (f894) a held case's store, and the field that sets it
 
 
 def load(path=CASES) -> list[dict]:
@@ -94,7 +106,40 @@ def problems(cases: list[dict]) -> list[str]:
         if "body" in c and not (isinstance(c["body"], int) and c["body"] > 0
                                 or isinstance(c["body"], dict) and c["body"] and set(c["body"]) <= set(BODY)):
             out.append(f"\"{c['line']}\": body is one number, or some of {', '.join(BODY)} by name")
+        out += held_problems(c)
     return out
+
+
+def held_problems(c: dict) -> list[str]:
+    """(f894) What is wrong with a case's held fields: gear that is no base item worn, a key item with no name, a `held` that names no
+    thing of its own setup, or `again` missing on a case that means the character's thing (or given on one that does not)."""
+    from engine import items
+    out = []
+    if "worn" in c and not (isinstance(c["worn"], list) and all(isinstance(b, str) and b in items.CATALOG
+                                                                and items.CATALOG[b].slot != "none" for b in c["worn"])):
+        out.append(f"\"{c['line']}\": worn is a list of base items one can wear (data/world/items.yaml)")
+    if "key_items" in c and not (isinstance(c["key_items"], list) and all(isinstance(k, str) and k.strip() for k in c["key_items"])):
+        out.append(f"\"{c['line']}\": key_items is a list of names")
+    if "held" not in c:
+        if "again" in c:
+            out.append(f"\"{c['line']}\": again belongs to a case that says what it holds (held)")
+        return out
+    store, _, what = str(c["held"]).partition(":")
+    if c["held"] != "place" and not (store in HELD and what in (c.get(HELD[store]) or [])):
+        out.append(f"\"{c['line']}\": held is \"place\" or <store>:<what> ({', '.join(HELD)}), the thing as its own setup names it")
+    again = c.get("again")
+    if c["held"] == "place" and again is not None:
+        out.append(f"\"{c['line']}\": a case that means the place's thing lists nothing made again")
+    if c["held"] != "place" and not (isinstance(again, list) and again and all(isinstance(x, str) and x.strip() for x in again)):
+        out.append(f"\"{c['line']}\": again lists the names that count as the character's thing made again")
+    return out
+
+
+def seeded(seed: int, index: int, case: dict) -> None:
+    """(f894) An input begun for one case from the run's seed, the case's index and its line: a live call's seed (llm/gateway.py
+    request_seed) is then the same on every run of the same cases, where an unseeded run's never is (engine/streams.py)."""
+    from engine import streams
+    streams.begin(seed, index, case["line"])
 
 
 def fair_feats(spec) -> list:
@@ -241,6 +286,8 @@ class Bench:
         self.ws = self.session.scene(load_traits(), self.store.load_player())
         self.ws.player.mentor["never"] = True
         self.pack = list(self.ws.player.character.inventory)  # (f601) the pack as it starts: each case's goods on top, taken off after
+        self.gear = dict(self.ws.player.character.equipment)  # (f894) and the gear and key items, for a case that sets none
+        self.keys = list(self.ws.player.character.key_items)
         self.attrs = {a: getattr(self.ws.player.character.attributes, a) for a in BODY}   # (f623) the body as it starts, for a case that sets none
         self.made: list[str] = []                            # (f601) what a case put in the world, taken away after it
         self.sit = ""
@@ -248,6 +295,8 @@ class Bench:
         self.was_present = None
         self.n = 0
         self.last = None                                     # (f610) the act's ruling and the engine's check of the case just ruled
+        self.last_T = None                                   # (f894) and the targets it was ruled on
+        self.made_names: list[str] = []                      # (f894) and the needs the engine would make for it
 
     def put(self, case: dict) -> None:
         from engine import inventory
@@ -261,8 +310,25 @@ class Bench:
         for a in BODY:
             setattr(ws.player.character.attributes, a, int(spec if isinstance(spec, int) else (spec or {}).get(a, self.attrs[a])))
         ws.player.character.inventory = list(self.pack) + [inventory.make_good(g) for g in case.get("pack") or ()]
+        self.wear(case)
         if case.get("objects") or case.get("carried") or case.get("situation"):
             self.furnish(case)
+
+    def wear(self, case: dict) -> None:
+        """(f894) What the character wears for the case (all of it, when it says), and its key items beside their own."""
+        from core.models import KeyItem
+        from engine import items
+        c = self.ws.player.character
+        if "worn" in case:
+            c.equipment = {}
+            for base in case["worn"]:
+                slot = items.CATALOG[base].slot
+                if slot == "ring":
+                    slot = "ring_1" if "ring_1" not in c.equipment else "ring_2"
+                c.equipment[slot] = items.make(base)
+        else:
+            c.equipment = dict(self.gear)
+        c.key_items = list(self.keys) + [KeyItem(id=f"case_key_{i}", name=k) for i, k in enumerate(case.get("key_items") or (), 1)]
 
     def line(self, case: dict) -> str:
         """(f601) The case's line, its {person:<n>} the situation's people by name, as the player would name them."""
@@ -366,7 +432,7 @@ class Bench:
             return code
         kind, _, word = code[1:].partition(":")
         rows = [t for t in T.rows if t.kind == kind and (kind not in ("condition", "person") or t.ref.startswith(self.sit + "#"))]
-        if kind == "object":
+        if kind in ("object", "held"):                       # (f894) @held:<word>, a thing the character holds, by a word of its row
             rows = [t for t in rows if word.lower() in t.line.lower()]
         elif word:
             rows = rows[int(word) - 1:int(word)]
@@ -433,7 +499,7 @@ class Bench:
             from engine import act
             T = self.targets()
             v = act.validate(self.ws, self.ws.acting, T, self.act_model(case, T), reading(case), source=self.line(case))
-            self.last = v
+            self.last, self.last_T = v, T
             return ("yes" if v.ok else "no"), self.moved(case, T, v)
         m = {k: v for k, v in case["model"].items() if k in ("sense", "requires", "why", "needs", "stakes")}   # the old path makes no changes
         r = Ruling.model_validate({"answer": "x", **m}, context={"capabilities": list(ruling.C)})
@@ -456,12 +522,43 @@ class Bench:
             if r is None:
                 return None, None, None
             v = act.validate(self.ws, self.ws.acting, T, r, source=line)
-            self.last = v
+            self.last, self.last_T = v, T
             return r, ("yes" if v.ok else "no"), self.moved(case, T, v)
         r = ruling.ask(self.ws, self.ws.acting, line, line)
         if r is None:
             return None, None, None
         return r, ("yes" if self.road(r) else "no"), None
+
+    def held(self, case: dict) -> str:
+        """(f894) What the engine would do with a held case's thing on the act's ruling just made, its own owned_act.held and
+        act._to_make run on it: "lost" (the call gave no ruling), "used" (by its code, nothing of it made), "again" (a need of any
+        kind made under a name the case lists), "neither"; on a case that means the place's thing, "lost", "taken" (a thing of the
+        character's used) or "right". The names of the needs it would make are kept in self.made_names, for the case's row."""
+        from engine import act, owned_act
+        v, ws = self.last, self.ws
+        self.made_names = []
+        if v is None:
+            return "lost"
+        used = owned_act.held(ws, ws.acting, self.last_T, v) if v.ok else []
+        self.made_names = [n.name for n in act._to_make(ws, ws.acting, v.ruling)] if v.ok else []
+        if case["held"] == "place":
+            return "taken" if used else "right"
+        norm = lambda s: " ".join(s.split()).casefold()
+        again = {norm(x) for x in case["again"]}
+        if any(norm(name) in again for name in self.made_names):
+            return "again"
+        return "used" if self.meant(case) in {shown for shown, _ in used} else "neither"
+
+    def meant(self, case: dict) -> str:
+        """(f894) The display name of the thing a held case means, as this bench set it up."""
+        from engine import items, objects
+        store, _, what = case["held"].partition(":")
+        c = self.ws.player.character
+        if store == "pack":
+            return next((items.display_name(i) for i in c.inventory if i.good == what), "")
+        if store == "worn":
+            return next((items.display_name(i) for i in c.equipment.values() if i.base == what), "")
+        return what if store == "key" else objects.name_of(what)
 
     def bounded(self, case: dict) -> bool:
         """(f610, f616) Whether the act's ruling just made is bounded, on a case whose kind allows that (a claim): it stands, as a yes or
@@ -536,6 +633,22 @@ class Tally:
                 + (f"; {self.unread} feat cases unread (no call reads a feat)" if self.unread else ""))
 
 
+class HeldTally:
+    """(f894) The held cases counted by what the engine would do (Bench.held): the character's thing used, made again or neither; the
+    place's thing taken for the character's or not; and apart on each, a call that gave no ruling (lost), never counted as either."""
+    def __init__(self):
+        self.n = {"used": 0, "again": 0, "neither": 0, "lost": 0, "taken": 0, "right": 0, "lost_place": 0}
+
+    def add(self, outcome: str, place: bool) -> None:
+        self.n["lost_place" if place and outcome == "lost" else outcome] += 1
+
+    def line(self) -> str:
+        n = self.n
+        return (f"held: of {n['used'] + n['again'] + n['neither'] + n['lost']} lines meaning the character's thing, used by its code "
+                f"{n['used']}, made again {n['again']}, neither {n['neither']}, lost {n['lost']}; of {n['taken'] + n['right'] + n['lost_place']}"
+                f" meaning the place's, taken for the character's {n['taken']}, lost {n['lost_place']}")
+
+
 def judge(b: Bench, c: dict, live: bool) -> tuple[str | None, bool, str]:
     """The old path, as it always scored: what it got, whether that is right (live: and the needs it named), and how to show it."""
     want = "no" if c["expect"] == "no" else "yes"
@@ -589,9 +702,14 @@ def main() -> int:
     ap.add_argument("--cases", default=str(CASES), help="(f534) another case file, e.g. data/replay/ruling_cases_complex.yaml")
     ap.add_argument("--path", default="new", choices=("old", "new", "both"),
                     help="(f608) the act's ruling (as the game rules), the old one (the road's), or both side by side")
+    ap.add_argument("--held", choices=("on", "off"), help="(f894) act.yaml held_codes for this run (else as the data has it)")
+    ap.add_argument("--seed", type=int, help="(f894) begin an input for each case from this seed, its index and its line")
     from tools import runtime_cli
     runtime_cli.add_args(ap)
     a = ap.parse_args()
+    if a.held is not None:
+        from engine import act
+        act.A["held_codes"] = a.held == "on"                   # (f894) the key for this run only: the data file is never written
     cases = load(a.cases)
     found = taught(cases)                                       # (f615) a line that repeats a prompt's example scores the prompt
     wrong_file = problems(cases) + [f"\"{line}\" repeats an example of {name}'s prompt (\"{ex}\")" for line, name, ex in found]
@@ -604,9 +722,12 @@ def main() -> int:
     b = Bench(live=a.live, source=server.source if server is not None else None,
               save=f"ruling_eval_{os.getpid()}")   # (f610) its own save: the suite runs several at once
     tally = {p: Tally() for p in paths}
+    held = HeldTally()
     right = wrong = skipped = 0
     try:
-        for c in cases:
+        for i, c in enumerate(cases):
+            if a.seed is not None:
+                seeded(a.seed, i, c)
             want = "no" if c["expect"] == "no" else "yes"
             if a.path == "old":                                  # (f395) the old path's output, as it always read
                 if unread(c, a.live):                            # (f624)
@@ -628,7 +749,12 @@ def main() -> int:
                 wrong += not ok
                 continue
             cells = [side(b, c, p, a.live, tally[p]) for p in paths]
+            ruled = (a.live or bool(c.get("model"))) and "new" in paths and not unread(c, a.live)   # (f894) the act's path, ruled
+            outcome = b.held(c) if "held" in c and ruled else ""
+            if outcome:
+                held.add(outcome, c["held"] == "place")
             print(f"  {' | '.join(cells)}  {b.line(c)}  [wanted {c['expect']}" + (f", moves {c['moves']}" if "moves" in c else "") + "]"
+                  + (f"  held {outcome}; made: {', '.join(b.made_names) or 'nothing'}" if outcome else "")
                   + (f"\n        known: {c['known']}" if c.get("known") else ""))
     finally:
         b.clear()
@@ -642,6 +768,8 @@ def main() -> int:
     print()
     for p in paths:
         print(tally[p].line(p, a.live))
+    if any("held" in c for c in cases) and "new" in paths:
+        print(held.line())
     return 0 if a.live or not any(t.wrong for t in tally.values()) else 1
 
 

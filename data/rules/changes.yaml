@@ -5,7 +5,7 @@
 # there; the startup check holds the two lists together. The fight's changes (hindered, blocked, held, opened, harmed, their tiers and
 # a target's resistance) come with the fight (phase 4).
 
-kinds: [person, part, object, road, condition, resource, tie, evidence]
+kinds: [person, part, object, road, condition, resource, tie, evidence, held]   # (f894) held: what the character holds; no change lands on it
 
 changes:
   # on a person: what they believe, feel, are willing to do, or do (the situation ruling's layers)

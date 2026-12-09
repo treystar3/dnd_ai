@@ -201,3 +201,61 @@ def coin(ws, actor_id: str, T, v, words: str, continuing: str = "", giver: str =
     if pays or (hands and used):                     # (f893) Q45 a: the step pays someone the ruling does not name
         return v.ruling, told.say("coin_bought", turn), None
     return v.ruling.model_copy(update={"needs": [n for n in v.ruling.needs if n not in claimed]}), "", None
+
+
+# ---------- (f894) a thing the player holds, named by its code, is used and never made again
+
+
+def plain(thing) -> str:
+    """(f894) How a held thing is named in its use: its own name as the player sees it in the pack, the article off and its case kept
+    ("copper longsword", "rawhide jerkin", "brass spyglass", "Sealed letter to Orenna"), and a note in brackets after it off ("guild
+    badge (rank E)" is the guild badge), as a row's readers take its name."""
+    name = re.sub(r"\s*\([^()]*\)\s*$", "", (thing.name or "").strip())
+    return re.sub(r"^(?:the|an?)\s+", "", name, flags=re.I)
+
+
+def holds(ws, actor_id, T, codes) -> list[str]:
+    """(f894) The codes among these that name a thing this character holds: an h row, or a thing in their own hands as
+    holding.reach lists them (never read from the row's words)."""
+    from engine import holding
+    hands, out = None, []
+    for u in codes:
+        t = T.get(u)
+        if t is not None and t.kind == "object" and hands is None:
+            hands = {r.id for r in holding.reach(ws, actor_id, ("hand",))}
+        if t is not None and (t.kind == "held" or t.kind == "object" and t.ref in hands):
+            out.append(t.code)
+    return out
+
+
+def held(ws, actor_id, T, v) -> list[tuple[str, str]]:
+    """(f894) The things this character holds that a checked ruling (v) uses by their code, each (display name, plain name), in the
+    order of its uses: an h row's thing found again by its store and id (and its place among theirs of that id, for a "#2"), or a
+    thing in their hands at which no change of the ruling is aimed, kept or dropped. A thing gone since is skipped; none with
+    act.yaml held_codes off. No need is ever compared with them: a thing named both ways is made as before."""
+    from core.models import Item
+    from engine import holding, items, targets
+    if not _rules().get("held_codes"):
+        return []
+    aimed = {t.code for ch in [*v.ruling.changes, *(ch for ch, _ in v.dropped)] if (t := T.get(ch.target)) is not None}
+    out: list[tuple[str, str]] = []
+    for code in holds(ws, actor_id, T, v.ruling.uses):
+        t = T.get(code)
+        if t.kind == "held":
+            store, _, rest = t.ref.partition(":")
+            uid, mark, nth = rest.rpartition("#")
+            uid, nth = (uid, int(nth)) if mark and nth.isdigit() else (rest, 1)
+            found = holding.reach(ws, actor_id, (store,))
+            found = targets.in_slot_order(found) if store == "worn" else found   # (f894) "#n" counted as held_rows counts it
+            same = [r for r in found if r.id == uid and (store != "pack" or r.n > 0)]
+            ref = same[nth - 1] if len(same) >= nth else None
+        elif code in aimed:
+            continue
+        else:
+            ref = next((r for r in holding.reach(ws, actor_id, ("hand",)) if r.id == t.ref), None)
+        if ref is None:
+            continue
+        pair = (items.display_name(ref.thing) if isinstance(ref.thing, Item) else ref.thing.name, plain(ref.thing))
+        if pair not in out:
+            out.append(pair)
+    return out

@@ -65,6 +65,13 @@ def _kit_names() -> str:
     return ", ".join(inv.GOODS[g].name for g in A.get("carried_goods") or () if g in inv.GOODS)
 
 
+# (f894) With act.yaml held_codes on: a thing the character has is named by its code in uses, never a need.
+SYSTEM_HELD = SYSTEM.replace(
+    "the rope to climb, the person spoken to.\n",
+    "the rope to climb, the person spoken to, a thing\n            they wear, carry or keep: by its code.\n").replace(
+    "A thing the act uses is named too, carried or not: one of the KIT (<KIT>) by its own name, and the game\n            looks in the pack;",
+    "A thing they have is never a need: name its code in uses. One of the KIT (<KIT>) they do not have, by its own\n"
+    "            name, and the game looks for it;").replace("<KIT>", _kit_names())
 SYSTEM = SYSTEM.replace("<KIT>", _kit_names())
 
 
@@ -75,7 +82,8 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
     mine = ws.player_of(actor_id)
     c, place = mine.character, ws.world.places[mine.location]
     gear = ", ".join(i.name for i in c.equipment.values())[:200] or "nothing"
-    pack = ", ".join(inventory.label(i) for i in c.inventory[:12]) or "nothing"
+    pack = ", ".join(inventory.label(i) for i in c.inventory[:int(A["held_pack_most"])]) or "nothing"
+    carries = "" if any(t.kind == "held" for t in T.rows) else f"carries {gear}; in the pack {pack}; "   # (f894) h rows say it
     abilities = ", ".join(a.name for a in c.actives[:12]) or "none"
     caps = "\n".join(f"  {k}: {v['about']}" for k, v in ruling.C.items())
     have = ", ".join(sorted(means(ws, actor_id))) or "none"
@@ -86,7 +94,7 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
         history = f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
     return (f"PLACE: {place.name} ({place.type}{', ' + place.biome if place.biome else ''}{', dangerous' if place.danger else ''})\n"
             "TARGETS (what the act can name, by code):\n" + ("\n".join(f"  {x}" for x in T.lines()) or "  (none)") + "\n"
-            f"THE CHARACTER: level {c.level} {c.custom_class or c.archetype.value}; carries {gear}; in the pack {pack}; abilities {abilities}\n"
+            f"THE CHARACTER: level {c.level} {c.custom_class or c.archetype.value}; {carries}abilities {abilities}\n"
             f"WHAT THEY CAN DO BEYOND THE ORDINARY: {have}\n"
             f"CAPABILITIES:\n{caps}\n"
             f"CHECKS: {', '.join(sorted(checks.CHECKS))}, or an attribute ({', '.join(ruling.ATTRS)})\n"
@@ -291,7 +299,7 @@ def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None,
     from llm.gateway import LLMError, generate
     from ui import console
     try:
-        instructions = SYSTEM
+        instructions = SYSTEM_HELD if any(t.kind == "held" for t in T.rows) else SYSTEM   # (f894) as the CHARACTER line: h rows say it
         if RULING_PROTOCOL >= 2 and config.IMPROVISED_EFFECT_CHOICES:
             instructions += ("\nplace_effect is optional. Propose a lasting local effect only if your successful ruling establishes it as"
                              " the consequence of this character's own action now. Copy their entire original clause to source and the"
@@ -340,6 +348,8 @@ def ruled_key(ws, actor_id: str, text: str, *, nth=0, road=None, offered=None) -
     elif offered:
         # (c210) Nor can one made with a present need offered stand for one made without it, or for the selected need.
         key += "|here|" + hashlib.sha256(json.dumps([text, offered], sort_keys=True).encode()).hexdigest()
+    if A.get("held_codes"):
+        key += "|held"                               # (f894) a ruling kept with the key off (its need made) is never reused with it on
     return key
 
 
@@ -769,6 +779,17 @@ def problems() -> list[str]:
             bad.append(f"act.yaml {k}: needs a list of lower case words, none twice")
     if set(A.get("pay_words") or ()) & set(A.get("hand_words") or ()):
         bad.append("act.yaml pay_words and hand_words: a word in both")
+    if not isinstance(A.get("held_codes"), bool):                              # (f894) the player's things by code
+        bad.append("act.yaml held_codes: needs true or false")
+    for k in ("held_pack_most", "held_keys_most"):
+        v = A.get(k)
+        if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):
+            bad.append(f"act.yaml {k}: needs a whole number above 0")
+    fallback = A.get("held_fallback_fail")
+    if not (isinstance(fallback, str) and isinstance(F, dict) and fallback in F and not (F[fallback] or {}).get("breaks")):
+        bad.append("act.yaml held_fallback_fail: needs one of fails that breaks nothing")
+    if "they wear, carry or keep: by its code." not in " ".join(SYSTEM_HELD.split()) or "carried or not" in SYSTEM_HELD:
+        bad.append("engine/act.py SYSTEM_HELD: its uses and needs sentences must be the held ones (the text it replaces has moved)")
     return bad
 
 
@@ -833,7 +854,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
            nth=0, giver: str = "") -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
-    from engine import act_object_scope, act_outcome, body, markers, ruling
+    from engine import act_object_scope, act_outcome, body, markers, owned_act, ruling
     removal = getattr(r, "remove_condition", "")
     relief = road or (offered if removal else None)    # (c210) a relief of the need offered is ruled as a selected one's
     if removal and (not relief or removal != relief["condition"] or relief["helped"] or r.sense != "cost"
@@ -863,9 +884,13 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
     if v.ok and not put:
         if A["fails"].get(v.ruling.fail, {}).get("breaks") and (v.ruling.sense == "cost" or v.ruling.stakes.check):
             bearing, projection = act_object_scope.load_bearing(ws, T, v.ruling, text, A["object_methods"])
-            if not bearing:
+            if A.get("held_codes") and owned_act.holds(ws, actor_id, T, v.ruling.uses) and not _lying(ws, T, bearing):
+                # (f894) nothing lying here bears it, and an act never breaks what they hold: it fails as time lost
+                v.ruling = v.ruling.model_copy(update={"fail": A["held_fallback_fail"]})
+            elif not bearing:
                 return act_outcome.unsupported(ws, actor_id, T, v.dropped)
-            v.ruling = v.ruling.model_copy(update={"uses": [bearing]})
+            if bearing:
+                v.ruling = v.ruling.model_copy(update={"uses": [bearing]})
         if any(why == act_object_scope.UNBOUND for _, why in v.dropped):
             if not (v.ruling.changes or projection):
                 return act_outcome.unsupported(ws, actor_id, T, v.dropped)
@@ -928,6 +953,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
             return ""
         if paying is not v.ruling:
             v.ruling, coin_used = paying, world_improv.what_of(said)
+    used = owned_act.held(ws, actor_id, T, v) if not put else []   # (f894) what they hold, used by its code, is never made again
     good = good_lacking(ws, actor_id, v.ruling)
     if good:                                         # (f706) a catalogued good is carried, never conjured (Q34)
         from engine import told
@@ -961,7 +987,14 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if opening is not None:
             return resolve(ws, actor_id, T, v, words, text, [], opening=opening)
     made = make_needs(ws, actor_id, v.ruling)
-    return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing, coin_used=coin_used)
+    return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing, coin_used=coin_used, used=used)
+
+
+def _lying(ws, T, code: str) -> bool:
+    """(f894) Whether the thing that bears an act's load lies here whole, where a failure can break it."""
+    t = T.get(code) if code else None
+    e = ws.store.load_entity(t.ref) if t is not None and t.kind == "object" else None
+    return e is not None and e.state == "here"
 
 
 def _good_of(name: str) -> str:
@@ -1159,7 +1192,7 @@ def _said(T, ch) -> str:
 
 
 def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], *, placement=None, opening=None,
-            projection="", continuing="", road=None, coin_used="") -> str:
+            projection="", continuing="", road=None, coin_used="", used=()) -> str:
     """The roll and what came of it. A plain yes needs no roll; a cost is rolled on the ruling's check and how hard it is. A strong
     success counts as such only when a real thing enables it (the owner, 2026-11-11); a partial success makes only what can be half
     made (a part's state, for less time). The narrator is told what changed and what the engine refused, never to show the latter.
@@ -1192,6 +1225,10 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     if not moment and v.body and v.body.kind:
         from engine import body
         moment = f"{v.body.kind.replace('_', ' ')} ({v.body.size:g} {body.K[v.body.kind]['unit']})"
+    by_held = bool(used) and not (moment or r.changes or made or r.place_effect or v.without)
+    names = list(dict.fromkeys(plain for _, plain in used))           # (f894) each plain name once, in the order used
+    if by_held:
+        moment = "use your " + " and ".join(names)                     # (f894) the narrator is told only the use (c187, c201)
     by_coin = bool(coin_used) and not (moment or r.changes or made or r.place_effect or v.without)
     if by_coin:
         moment = coin_used                           # (f893) the player's coin used and nothing else: the step's own words
@@ -1316,8 +1353,11 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
                 console.note(" ".join(told + made))
             elif moment:
                 from engine import told as wording
-                console.note(wording.say("coin_used", ws.store.meta.turn) if by_coin
-                             else wording.say("act_done", ws.store.meta.turn, what="you " + moment))
+                turn = ws.store.meta.turn
+                console.note(wording.say("coin_used", turn) if by_coin
+                             else wording.say("held_used" if len(names) == 1 else "held_used_many", turn,
+                                              thing=" and ".join(names)) if by_held
+                             else wording.say("act_done", turn, what="you " + moment))
         outcome = "half works" if degree == "partial" else "WORKS" if method else "was resolved"
         subject = f"the attempt to {method}" if method else "the attempt"
         if v.without:

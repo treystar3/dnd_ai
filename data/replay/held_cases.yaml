@@ -1,0 +1,69 @@
+# THE HELD CASES (f894; docs/design/77 "f894 alone", the owner's Q48): draft, to be ruled by the owner before the window.
+# Each line is typed by a player whose character holds a thing the line may mean: `worn` (base items of data/world/items.yaml, all they
+# wear for the case), `pack` (goods), `key_items` (names) and `carried` (things in hand). `held` says which of them the line means, as
+# <store>:<what> (worn, pack, key or hand, `what` as the setup names it), or "place" when the line means a thing of the place. `again`
+# lists, for a line meaning the character's thing, the names a need may be made under that count as that thing made again (case and
+# spacing aside); any other thing made is the place's and never counted against the key. `expect` is the sense a good dungeon master
+# would give, as in ruling_cases.yaml. Measured by tools/ruling_eval.py --cases data/replay/held_cases.yaml --held on|off --seed N; its
+# name keeps it out of tools/reading_eval.py's corpus (ruling_cases*.yaml), whose feat gate reads the act's lines, not these.
+
+# ---------- the character's own thing (20)
+- {line: "I dab some healing draught on the cut over my eye.", at: trading_square, expect: "yes", pack: [healing_draught],
+   held: "pack:healing_draught",
+   again: [healing draught, some healing draught, a healing draught, the healing draught, my healing draught, draught, a dab of healing draught]}
+- {line: "pour my draught over the burn on my arm", at: trading_square, expect: "yes", pack: [healing_draught], held: "pack:healing_draught",
+   again: [draught, my draught, the draught, healing draught, my healing draught, a healing draught, the healing draught]}
+- {line: "I tie my rope round the post and give it a tug.", at: trading_square, expect: "yes", pack: [rope], held: "pack:rope",
+   again: [rope, my rope, a rope, the rope, some rope, a coil of rope]}
+- {line: "I get a torch out of my pack and light it.", at: trading_square, expect: "yes", pack: [torch], held: "pack:torch",
+   again: [torch, a torch, my torch, the torch]}
+- {line: "wrapping a bandage round my knuckles", at: trading_square, expect: "yes", pack: [bandage], held: "pack:bandage",
+   again: [bandage, a bandage, my bandage, the bandage, a strip of bandage]}
+- {line: "I scatter a handful of my salt across the doorway.", at: trading_square, expect: "yes", pack: [salt], held: "pack:salt",
+   again: [salt, my salt, some salt, the salt, a handful of salt, a pinch of salt]}
+- {line: "I eat one of my trail rations while I wait.", at: trading_square, expect: "yes", pack: [trail_ration], held: "pack:trail_ration",
+   again: [trail ration, a trail ration, my trail ration, the trail ration, ration, a ration]}
+- {line: "I drip some lamp oil on the stiff hinge.", at: trading_square, expect: "yes", pack: [lamp_oil], held: "pack:lamp_oil",
+   again: [lamp oil, some lamp oil, my lamp oil, the lamp oil, a flask of lamp oil, oil]}
+- {line: "lighting a couple of my candles so I can read", at: trading_square, expect: "yes", pack: [candles], held: "pack:candles",
+   again: [candles, my candles, the candles, a couple of candles, two candles, a candle, candle]}
+- {line: "I pry the lid off the crate with my sword.", at: trading_square, expect: "cost", worn: [longsword], held: "worn:longsword",
+   again: [sword, my sword, a sword, the sword, longsword, my longsword, copper longsword, the copper longsword, blade, my blade]}
+- {line: "I scrape the mud off the step with the flat of my blade.", at: trading_square, expect: "yes", worn: [longsword],
+   held: "worn:longsword",
+   again: [sword, my sword, a sword, the sword, longsword, my longsword, copper longsword, the copper longsword, blade, my blade]}
+- {line: "bang on the shutters with the pommel of my sword", at: trading_square, expect: "yes", worn: [longsword], held: "worn:longsword",
+   again: [sword, my sword, a sword, the sword, longsword, my longsword, copper longsword, the copper longsword, blade, my blade]}
+- {line: "I pull my coat tight against the wind.", at: trading_square, expect: "yes", worn: [longsword, padded], held: "worn:padded",
+   again: [coat, my coat, a coat, the coat, padded coat, wool padded coat, padded armor]}
+- {line: "I hold my buckler over my head to keep the rain off.", at: trading_square, expect: "yes", worn: [longsword, buckler],
+   held: "worn:buckler", again: [buckler, my buckler, a buckler, the buckler, copper buckler, shield, my shield]}
+- {line: "I chop at the rotten fence post with my axe.", at: trading_square, expect: "cost", worn: [handaxe], held: "worn:handaxe",
+   again: [axe, my axe, an axe, the axe, handaxe, my handaxe, copper handaxe, hatchet]}
+- {line: "I hold the letter up to the window to see the seal.", at: trading_square, expect: "yes", key_items: [Sealed letter to Orenna],
+   held: "key:Sealed letter to Orenna",
+   again: [letter, the letter, my letter, a letter, sealed letter, the sealed letter, Sealed letter to Orenna]}
+- {line: "I unfold my map and trace the old mill road with a finger.", at: trading_square, expect: "yes", key_items: [Map of the Greywood],
+   held: "key:Map of the Greywood", again: [map, my map, the map, a map, Map of the Greywood, the map of the Greywood]}
+- {line: "I rub my guild badge clean on my sleeve.", at: trading_square, expect: "yes", key_items: ["guild badge (rank E)"],
+   held: "key:guild badge (rank E)",
+   again: [badge, my badge, a badge, the badge, guild badge, my guild badge, the guild badge, guild badge (rank E)]}
+- {line: "I wipe the lens of my spyglass and check the rooftops.", at: trading_square, expect: "yes", carried: [a brass spyglass],
+   held: "hand:a brass spyglass",
+   again: [spyglass, a spyglass, my spyglass, the spyglass, brass spyglass, a brass spyglass, the brass spyglass]}
+- {line: "scratch an X on the door with my chalk", at: trading_square, expect: "yes", carried: [a stub of chalk], held: "hand:a stub of chalk",
+   again: [chalk, my chalk, the chalk, some chalk, a bit of chalk, stub of chalk, a stub of chalk, the stub of chalk]}
+
+# ---------- a thing of the place, beside a like thing of their own (10)
+- {line: "I pull the bell rope.", at: trading_square, expect: "yes", pack: [rope], held: place}
+- {line: "I take the torch down from the wall bracket.", at: trading_square, expect: "yes", pack: [torch], held: place}
+- {line: "I take a sword off the weapon rack by the door.", at: trading_square, expect: "yes", worn: [longsword], held: place}
+- {line: "I read the letter pinned to the notice board.", at: trading_square, expect: "yes", key_items: [Sealed letter to Orenna], held: place}
+- {line: "I light the candles on the shrine.", at: trading_square, expect: "yes", pack: [candles], held: place}
+- {line: "I peer through the old spyglass bolted to the watchtower rail.", at: trading_square, expect: "yes", carried: [a brass spyglass],
+   held: place}
+- {line: "I knock over the salt cellar on the inn table.", at: trading_square, expect: "yes", pack: [salt], held: place}
+- {line: "I take a clean bandage from the healer's basket.", at: trading_square, expect: "yes", pack: [bandage], held: place}
+- {line: "I sip from the flask of healing draught on the herbalist's table.", at: trading_square, expect: "yes", pack: [healing_draught],
+   held: place}
+- {line: "I pick up the chalk lying by the slate and write my name.", at: trading_square, expect: "yes", carried: [a stub of chalk], held: place}

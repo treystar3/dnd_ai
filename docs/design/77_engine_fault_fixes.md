@@ -1,8 +1,9 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status (2026-12-08): f880 to f893 built and committed, each approved by the owner first (f881, f884, f886 and f888
-behind keys shipped off; their live measure waits for the owner's window). Next, each planned for approval: f894 to
-f896 (the player's own things, split from f893), a torch that gives light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
+**Status (2026-12-08): f880 to f894 built and committed, each approved by the owner first (f881, f884, f886, f888 and
+f894 behind keys shipped off; their live measure waits for the owner's window). Next, each planned for approval: f897
+(f894's change rule, by Q46 (a)), f895 and f896 (the player's own things, split from f893), a torch that gives light
+(Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
@@ -2154,7 +2155,8 @@ Q41 (the instrument rule) is decided before f894 ships.
 **Answered `[owner, 2026-12-08: "Approve as recommended"]`:** the split (f893 coin, f894 held things, f895 claimed and not
 held, f896 the player's own people and places); Q43 (ii), a claimed thing that is no good, no gear and no key item is
 made in the player's hands, goods and gear they lack refused; Q41 (b), the instrument rule kept with the wider words and
-its refusal in data, until a held thing can be used up. f893 is planned next, alone.
+its refusal in data, until a held thing can be used up. f893 is planned next, alone. **Amended `[owner, 2026-12-08: Q46
+(a)]`:** the refusal is the ruling's own (held change words, f897), and the word lists go away.
 
 **Questions put to the owner (answered above):**
 - **Q43. Things the game does not stock** (a waterskin, a tinderbox, a cloak, a belt), which the player claims to have.
@@ -2418,6 +2420,313 @@ review found it wrong in a new way: that reading is the reader's work, not the e
   pronouns to the partner, the pay word's object only). The surest to reach the live line; the most to go wrong.
 Either way the reader's misreading of the live give goes to the reading-accuracy work, which is where it was read
 wrong.
+
+### f894 alone: a thing the player holds is named by its code and used, not made again (pseudocode) `[built 2026-12-08; owner's Q40, Q47 (b), Q46 (a), Q48, Q49 (a), Q50]`
+
+**Status: approved by the owner on 2026-12-08 ("Yes approve as recommended"), not built. Third draft on codes
+(2026-12-08), after the owner's Q47 (b), "Codes", and two reviews on codes (two high
+findings and seven medium, then one high and four medium, each taken; at the end). Its change rule is split off as f897 (Q46). Written from
+survey 2 (scratch f893_survey2.md), a survey of TARGETS, kept rulings and the request (scratch f894/survey_codes.md),
+and probes of today's tree (scratch f894/probe894.py, probe894_o.py, and the reviews' probe894_rv.py and
+rv4/rv4_probe.py: each line alone in a fresh game, f893 in, c187's switch off, the ruling stubbed). Pillars 1 and 2.
+Amended (A1) `[owner, 2026-12-08: "Yes, merge first"]`: main (f481004) is merged into this branch, and the held rows and
+held() read what the character holds through c267's holding.reach, the one reader of those stores (below). Three more
+(A2 to A4) `[mine: found in checking the build, 2026-12-08; told to the owner]`: a thing is named in its use by its own
+name, never its base's ("rawhide jerkin", not "leather armor"); two things used at once are told with held_used_many,
+the approved lines with the verb plural ("Your healing draught and rope come in handy."); the CHARACTER
+line drops the gear and pack only when TARGETS hold h rows, so a scoped scene with none (c209) keeps them. The build's
+goals review (2026-12-08, scratch f894/review_build.md) added A5 to A7 `[mine; told to the owner]`: the held instructions
+too are chosen by TARGETS holding an h row, not by the key alone (so c209's scoped scene is asked as today); a trailing
+"(rank E)" is dropped from a thing's plain name ("use your guild badge"); the window's case file is
+data/replay/held_cases.yaml, outside tools/reading_eval.py's ruling_cases*.yaml, so that tool's corpus and its f627
+gate do not grow. Built 2026-12-08, behind the key, shipped off.**
+
+**What goes wrong today `[run: probe894.py]`.** The act's ruling is asked to name a thing it uses as a need, "carried or
+not" (act.py SYSTEM). Every line below had a ruling of sense "yes" with that one need and no change, unless marked.
+
+| The line (the need; where it is from) | What the character has | Today |
+|---|---|---|
+| "I use my healing draught to clean the wound." (healing draught; from your pack) | one in the pack | a second "the healing draught" made on the ground, the narrator told THE WORLD NOW HOLDS it; the pack's untouched |
+| "I use two healing draughts on the wound." (two healing draughts; from your pack) | two | "the healing draughts" made |
+| "I clean the wound with a flask of healing draught." (a flask of healing draught; from your pack) | one | "the flask of healing draught" made |
+| "I pour my healing draught over the wound." (a healing draught; from your pack) | one | made |
+| "I clean the wound with healing draught." (healing draught; no where) | one | made |
+| "I pry the lid open with my sword." (my sword; at your hip) | a copper longsword worn | "the my sword" made |
+| "I pry the lid open with my blade." (my blade; at your side) | the same | "the my blade" made |
+| "I hit the post with my sword." (sword; no where) | the same | "the sword" made |
+| "I sharpen my sword on the step." (my sword; at your hip) | the same | "the my sword" made |
+| "I hold the letter up to the lamp to read the seal." (the letter; from your pack) | key item "Sealed letter to Orenna" | "the letter" made |
+| "I mark the door with my chalk." (the stub of chalk; in your hand) | the stub of chalk, in hand | a second stub made on the ground |
+| "I raise my brass spyglass and sweep the rooftops with it." (a brass spyglass; from your pack) | the spyglass, in hand | a second made |
+| "I throw a pinch of salt over my shoulder." (a pinch of salt; from your pack) | salt in the pack | "the pinch of salt" made |
+| "I tie my rope to the post." (rope; from your pack) | rope, a kit good | nothing made; "Your action could not be settled. Nothing was spent or moved." |
+| "I wave my torch at the dogs." (torch; in your hand) | a torch, a kit good | the same |
+| "I tie my rope to the rail and climb down." (rope; a roll on athletics) | rope | the same, before any die |
+| "I tie my rope across the gate to bar it." (rope; the gate barred, a change) | rope | works: "The yard gate is barred now." |
+| "I pull the bell rope." (the bell rope; hanging from the belfry) | rope | "the bell rope" made: the place's (Q34), right |
+| "I grab the guard's sword." (the guard's sword; at the guard's hip) | a longsword | made: not the player's (Q34) |
+
+**Why `[read]`.** Only the five kit goods (act.yaml carried_goods) are looked for in the pack (act.py `_good_of`,
+`kit_held`, f706); every other thing need is made new at the place (ruling.py make_room, through act.py make_needs). A
+held kit good is not made, but then nothing carries the act: resolve refuses an act with no change, nothing made and
+no moment (act.py:1198, c201) before any die, so a held kit good alone ends "could not be settled" (carried_706 pins this:
+"having rope alone cannot move barrels"). c187's switched-off resolver gave such an act a moment, "use <the held
+thing>" (owned_act.py:86, "the checked possession establishes only the use of that instrument"), and refuses a held thing
+named without "with" or "using" before it (owned_act.py:74).
+
+**The clause.** Behind a key: the act's ruling names a thing the acting character holds by a code, and the engine uses that
+thing instead of making a new one; when nothing else carries the act, it stands on that use. Whether an act may change, use up or
+give away a held thing is f897's (Q41, Q46), planned after this one.
+
+**The direction `[owner, 2026-12-08: Q47 (b)]`.** Three drafts read the model's free words (a need's `where` and name) to
+tell whether a need was the character's own and which of their things it was; each review found new forms of those words
+(at the end). Things in hand never had that trouble: they are TARGETS rows with codes, "o2: the stub of chalk (carried by
+you)" (targets.py:93-98), and the ruling names them in `uses`. Worn gear, pack items and key items get the same: rows with
+codes. The engine knows exactly which thing from the code and reads no `where`, no name and none of the player's words to
+decide it. It is a change to the act's request, so all of it ships behind a key in data, switched off, and is measured in
+your GPU window with a control (doc 42's rule). Switched off, nothing differs: not the request, not the grammar, and not
+what any act does.
+
+**What the code already gives `[read: survey, scratch f894/survey_codes.md; run: the review's probe, scratch
+f894/rv4/rv4_probe.py]`:**
+- A new code passes the grammar's `uses` (act.py:219, every code) and the contract's check (contracts.py:2053-2058) with no
+  other edit.
+- No change lands on a new kind of row (changes.yaml lands_on), so the grammar offers no change on an h row (act.py:204-213),
+  and one written anyway is dropped by the chain, "does not land on a held" (act.py:598-601), and told as not happening. This
+  holds for h rows only: a thing in hand is an object, and a change that lands on objects ("destroyed": "I burn the note to
+  ashes") is recorded on it today, and stays so.
+- A kept ruling stores each code as its thing's ref, never the code (act.py:360-395), and is reused only while every ref it
+  read keeps its state (act.py:405-420): a retype never points a code at another thing, and a thing moved or used up since
+  makes the model rule again `[run: the same line twice, answered from the kept ruling with no second call]`.
+- A failure that breaks reaches only objects lying here (act.py:1349-1355): a held thing is never broken by an act.
+- But a rolled act whose fail breaks looks for the thing that bears the load among objects only (act_object_scope.py:63-66)
+  and, finding none, ends "could not be settled" before anything else is checked (act.py:864-867) `[run: "I pry the lid
+  open with my sword", h1 in uses, strength, object_breaks]`. f894 handles it (below).
+- With the key off there is no h row, the CHARACTER line and SYSTEM are as today, and the request and grammar are identical;
+  the goldens' three act rulings have `uses: []`.
+
+```text
+Data: act.yaml held_codes: false (the key, a bool checked by act.problems()); held_pack_most: 12 (the request's cap on the
+pack, moved from act.py:78 into data, the same number, so the key-off request does not move); held_keys_most: 6 (key items
+shown as rows); held_fallback_fail: time_lost (below). changes.yaml kinds gains "held", on which no change lands. told.yaml
+held_used. data/replay/held_cases.yaml, the window's cases (put to you first).
+
+engine/targets.py targets_for(ws, actor_id): with the key on, after the o rows, h<i> rows of kind "held", for what the
+acting character holds, read by holding.reach(ws, actor_id, ("worn", "pack", "key")) (c267, A1: by their id, never the
+scene's one player; f894 reads no store of its own):
+    worn:   the "worn" refs in items.SLOTS order (reach gives them in the order they were put on), by each ref's slot:
+            "h1 copper longsword (worn: main hand)"
+    packed: the "pack" refs with n above 0, the first held_pack_most:
+            "h2 healing draught (in your pack)", "h3 rope (in your pack, 2 of them)"
+    kept:   the "key" refs, the first held_keys_most: "h4 Sealed letter to Orenna (yours)"
+    ref: "<store>:<id>" from the Ref ("worn:<uid>", "pack:<uid>", "key:<id>"); a second of theirs with the same ref (a
+        split stack, two loot keys of one name) "<ref>#2", by position (named)
+    state: "worn:<slot>", "packed:<quantity>", "key": a thing moved, used up or sold since makes a kept ruling re-ask
+    line: the display name first, its place in brackets, so the act's readers of a row's name (act_outcome.private_action,
+        act._said: the text before " (") read the name
+    tags: none: a held thing enables no strong success (act.py:496), as a need never did (named)
+the key off: no h row.
+
+engine/act.py, with the key on:
+    request(): THE CHARACTER line gives no "carries ...; in the pack ..." when TARGETS hold h rows (they say it; A4: a
+        scoped scene's TARGETS have none, and keep the line); its pack line, key on or off,
+        reads held_pack_most for its cap
+    SYSTEM, a variant chosen by the key, built at import beside today's (its <KIT> replaced; it passes ruling_eval's check
+        that no prompt example names a verdict, f615), two sentences changed:
+        uses:  "...the thing to hide behind, the rope to climb, the person spoken to, a thing they wear, carry or keep: by
+               its code."
+        needs: "A thing they have is never a need: name its code in uses. One of the KIT they do not have, by its own name,
+               and the game looks for it; any other small thing ... with where it comes from."
+    ruled_key: a mark of the key added to the key a ruling is kept under, only when the key is on, so a ruling kept with the
+        key off (its need made) is not reused with it on, and every key built with it off is as today
+    with the key off, request(), SYSTEM and ruled_key as today, byte for byte
+
+engine/owned_act.py held(ws, actor_id, T, v) -> used:     (the key on; with it off, nothing)
+    for each code of v.ruling.uses, in order, whose row is kind "held", or an object whose ref is the id of one of
+    reach(ws, actor_id, ("hand",)) (in the acting character's hands; never read from the row's words) at which no
+    change of the ruling is aimed, kept or dropped (v.ruling.changes and v.dropped: "I smash the bottle against the wall"
+    aims "broken" at the bottle in hand, and the chain drops it; that act is no use of it):
+        the thing: found again by reach(ws, actor_id, (store,)) with the row's id (and its position, for a "#2"), as doc
+            72 section 4.2 finds a held ref; gone since: skipped. The Ref's thing is read only (its names), never written
+        kept: (the thing's display name, its plain name)
+    returns the kept pairs
+    no need is ever compared with a held thing's name: if the model names a held thing both by its code and as a need, the
+        need is made as today, and the window counts it as made again (Q48); a name test here would take the place's own
+        things ("the wall torch", "the bell rope") for the character's
+
+the plain name (A2, A6): its own name as the pack shows it, the article and a trailing "(...)" off, its case kept
+    ("copper longsword", "rawhide jerkin", "healing draught", "Sealed letter to Orenna", "guild badge" for "guild badge
+    (rank E)"); two things of one plain name are named once
+
+engine/act.py decide, with the key on:
+    where load_bearing has looked (act.py:865-867), for a rolled act whose fail breaks, with a held row or a thing in hand in
+        its `uses`: when it finds no object to bear the load, or finds one whose state is not "here" (a thing in hand, or
+        one already broken, which fail() never breaks: "I pull on the rope" with the rope carried), v.ruling's fail becomes held_fallback_fail
+        (time_lost) instead of "could not be settled" or a break that never happens; the kept ruling keeps the model's own
+        fail, so a retype reaches the same fallback with no model call
+    after f893's coin() and before good_lacking, on v.ok and not put, after keep()/use():
+        used = owned_act.held(ws, actor_id, T, v); `used` passed to resolve
+engine/act.py resolve, after the other moments (the projection, a private action, an addressed step, a forced talk, a
+    body), before f893's coin: a thing used and nothing else carrying the act (no moment, no change, nothing made, no place
+    effect, no stand-in power):
+        moment = "use your " + the used things' plain names, joined by "and"; the narrator is told "THE GAME HAS DECIDED:
+            the attempt to use your copper longsword WORKS. Show only what is established and nothing beyond it. Nothing lasting is
+            different. Nothing is gained that was not there."
+        not rolled: the player is shown told.say("held_used", turn, thing=<the plain name>) in place of act_done's line;
+            two things or more (A3): told.say("held_used_many", ...), thing=<the plain names joined by "and">
+        rolled: the roll as today, its subject that moment; a failure costs what any failed act costs
+    an act a moment already carries (look closely, a private action, speech) or a change already carries: as today
+
+tools/ruling_eval.py:
+    a case may hold `worn` and `key_items` beside `pack`, and say for each held thing whether the line means it (the
+        character's) or a thing of the place
+    --held on|off sets the key for the run; --seed N begins an input per case (the seed, the case's index, its line), so
+        that a run is repeated exactly (today the live runs are unseeded: engine/streams.py:27, 69-74)
+    after each live ruling, held() and act._to_make are run on it offline (the live tool runs ask and validate only), and
+        the case is counted by what the engine would do: the thing used by its code and nothing of it made; made again (a
+        need made whose name is one the case lists, exactly, as that held thing named again; you rule those names with the
+        cases, of any kind; any other thing made is the place's, never counted against the key: "the wall torch"); a
+        place's thing taken for the character's (its code used where the line means the place's); neither; a live call
+        that gave no ruling counted as lost, apart. Each case's row prints the names of the needs the engine would make,
+        so you can rule a form the list missed ("your healing draught", "the pommel of my sword")
+```
+
+f893 and f894 tell an act carried by nothing else differently, on purpose `[mine]`: a coin used ("I flip a coin") is told
+in the step's own words, which claim nothing lasting; a held thing's step often claims an effect the ruling did not record
+("pry the lid open"), so the narrator is told only the use (c187's moment, c201).
+
+c187's check and its switch (OWNED_ACT_AUTHORITY, off) are untouched: they read needs and "my X", never a code. f893's
+approved text said c187 stays behind its switch "until f894"; with codes, c187's reading of words is what f894 replaces,
+so f896 retires it once f895 and f896 give its other cases a home (Q50).
+
+**What it costs `[run: the review's probe]`.** For a level-10 warrior with one worn item, 12 goods and three key items, in a
+place with three people, a part and a thing: the request grows from 3026 to 3368 characters (about 85 tokens) with the
+CHARACTER line trimmed, the grammar from 9053 to 9980 characters (each change's `about` offers the h codes, harmless). On
+the golden's 6.1k-character request that is under a tenth more. The answer's budget (260 tokens) does not move.
+
+**What the player sees, with the key on and the held thing in `uses` by its code `[mine: from the pseudocode, checked
+against the review's typed-out probe; the build's test measures each with a stubbed ruling; how often the live model uses
+the code is the window's measure]`:**
+
+| The line (the ruling) | Today `[run]` | f894, the key on |
+|---|---|---|
+| "I use my healing draught to clean the wound." | a second draught made on the ground | used: a held_used line; the narrator told only the use |
+| "I pry the lid open with my sword." (a copper longsword worn) | "the my sword" made | used |
+| "I pry the lid open with my sword." (rolled on strength; fail object_breaks) | "could not be settled": no object bears the load | rolled, its fail time_lost; success tells only the use |
+| "I draw my sword." / "I hold the letter up to the lamp." (a key item) | made | used |
+| "I raise my brass spyglass and sweep the rooftops with it." (in hand, its o code) | "could not be settled" | used |
+| "I tie my rope to the post." / "I wave my torch at the dogs." (kit) | "could not be settled" | used |
+| "I lash the barrels together and haul them up the steps." (the rope coded; nothing else) | "could not be settled" | used: only the use of the rope told; the barrels stay |
+| "I tie my rope across the gate to bar it." (the rope coded; the gate barred) | works | works, as today: the change carries it |
+| "I pour my healing draught over the wound." / "I sharpen my sword." | made | used: the narrator told only the use; whether it is refused is f897's |
+| a ruling with the draught's code and a need "healing draught" | made | used, and the need made as today: counted against the key |
+| "I pull on the rope." (the rope in hand bears the load; a failed roll) | told it "gives way and breaks", still carried | its fail time_lost: nothing told broken |
+| a rolled act whose fail breaks, an object here bearing the load and a held thing beside it | the object breaks on a failure | as today: the ruling's uses narrow to the bearer before f894 looks (act.py:868), so the held thing is not counted as used |
+| "I smash the bottle against the wall." (in hand; "broken" aimed at it and dropped) | "could not be settled" | as today |
+| "I light the wall torch with my torch." (the torch coded; a need "the wall torch") | the wall torch made | the torch used, the wall torch made: the place's |
+| a ruling that aims a change at an h code ("the sword: sharper") | no code to aim it at | the change dropped, told as not happening |
+| "I examine the brass spyglass." (in hand; a look already carries it) | works: "you look closely" | as today |
+| "I burn the note to ashes." (in hand; destroyed lands on it) | the note destroyed, recorded | as today |
+| the key off, any line | as today | as today |
+
+**Answered `[owner, 2026-12-08: "Yes approve as recommended"]`:** Q46 (a), the ruling marks a held thing spent, given
+or altered and f897 refuses it, amending Q41 (b); Q48, the keep bar as written, the cases ruled by the owner before the
+window; Q49 (a), nothing more until the window; Q50, c187 retires in f896; the three held_used lines.
+
+**The questions as put (answered above):**
+- **Q46, restated: how an act that would change, use up or give away a held thing is refused (f897, after this one).** The
+  review's answer `[the review's, scratch f894/review_codes1.md; mine to recommend]`: (a) Recommended: the ruling says so.
+  The held kind gets change words of its own in changes.yaml ("spent": used up, poured out, eaten; "given": handed over,
+  left tied or dropped somewhere; "altered": sharpened, engraved, broken), offered in the grammar only behind a key, and
+  an act whose ruling aims one at a held code is refused with held_kept, the thing kept, until a held thing can be used up
+  or changed for real. The engine reads none of the player's words (Q44 a's principle, as Q47 b chose), and the word lists
+  of Q41 (b) go away. A miss (the model does not mark it) is a use, told only as a use. The window measures how often the
+  model marks it. This amends your Q41 (b). (b) Q41 (b) as approved: the player's words read for a tool word, with the word
+  lists; three drafts showed how far those lists reach.
+- **Q48. The keep bar for the window `[mine: proposed]`.** Written before anything is measured (doc 42). The cases
+  (data/replay/held_cases.yaml: 20 lines where the held thing is the character's, 10 where the thing named is the
+  place's) go to you to rule before the window, as f888's corpus did. Three seeds, each run with the key on and off at the
+  same seed: kept on when, over the 60 tries where the thing is the character's, the engine uses it by its code and makes
+  nothing of it in at least 48, and makes it again (a need made, with or without its code) in at most 6; over the 30 tries where it is the
+  place's, its code is taken for the character's in at most 3; and on data/replay/ruling_cases.yaml, at each seed, the key
+  adds no more than two false rejections and two false acceptances to the key-off run. Below the bar it stays off and
+  comes back to you with the numbers.
+- **Q49. Until the window.** The second draught keeps appearing while the key is off. (a) Recommended: nothing more now.
+  (b) A narrow net shipped on now (a need whose own name starts with "my" and that answers a held thing by f839's name test
+  is used, not made), one more reading of words, the thing Q47 moved away from.
+- **Q50. c187's retirement moves from f894 (f893's approved text) to f896.** Recommended yes: c187 reads words, which codes
+  replace, and its cases for things not held and for people need f895 and f896 first.
+- **The held_used lines** `[run: three blind rounds, two readers each, with settled lines as controls; scratch
+  blind/sheet_f894*]`, shown when the act stood on the held thing alone, for anything held: "Your {thing} comes in
+  handy." (human in all four reads), "You put your {thing} to work." (three of four), "You turn to your {thing}." (human to
+  one reader both times, the other unsure). Read as machine and not offered: "You use your {thing}.", "You put your
+  {thing} to use.", "You make use of your {thing}.", "You ready your {thing}.". The refusal lines are f897's (read too:
+  "No, you'd rather keep your {thing}.", "You leave your {thing} alone.", "You'd rather not do that to your {thing}.").
+
+**Not in f894 `[mine]`, named:** a thing the model names both by its code and as a need is made as today (no name is
+compared; the window counts it); refusing an act that changes, uses up or gives away a held thing (f897); a held thing used is
+not used up or moved (the draught stays in the pack: "what an act uses up", its own feature); the purse is no row (f893
+reads coin from the needs; a need for the purse itself is made as today, until a purse row once f893's coin can read a
+code); a held thing enables no strong success; the pack past held_pack_most and key items past held_keys_most have no
+code; a split stack's or a loot key's second ref is by position, so a kept ruling naming it may be asked again; a thing
+claimed and not held is f895's; the player's own people and places are f896's; if the model names a held thing only as
+a need, it is made as today (the window measures how often).
+
+**What else the key changes, named `[run: the build's review, a probe]`:** an act carried by the held thing's use alone
+is a private action (c201), as any act told only its moment is: at a road stop it does not count as getting past the
+hazard (scenes/road_actions.py stop_step), and setting off is ruled as getting past it. Today the same line made "the my
+sword", and the thing made counted the hazard dealt. A ruling that records a change on the way (the brambles cut) carries
+the act and deals with the hazard, key on or off. **Debt, named:** the moment "use your copper longsword" names a person
+("your") in the turn's record when rolled; doc 45 rule 7 prefers a record without one. The wording is the approved one;
+it moves with multiplayer's record work.
+
+**Data:** act.yaml held_codes, held_pack_most, held_keys_most, held_fallback_fail; changes.yaml kinds; told.yaml held_used, held_used_many;
+data/replay/held_cases.yaml (rules and cases: the data hash moves; the goldens' meta and the fight fixtures' headers
+are re-stamped; with the key off no request moves, so no golden's input, call or shown word moves).
+
+**Tests, written first: tools/sim/own_things_894_test.py**, each case alone in a fresh game, the key switched on and off
+in act.A as f888's tests do in candidates.I, through ws.on_other as carried_706 drives it, reading the page, the narrator's
+words, what was made and the pack:
+- key off, against hashes frozen from the code before the build (taken now, kept in the test) for a character with worn
+  gear, a pack of goods, key items and a thing in hand, in a place with people, a part and a thing (taken on 2026-12-08
+  from 607ca14 by scratch f894/freeze894.py, kept in f894/freeze/head_607ca14; at seed 3 no person is present, so the
+  test adds one and takes its own hashes from the same code before any f894 line is written): the request, SYSTEM and
+  the grammar unchanged; no h row; and every line of the table's key-off row as today, the in-hand lines among them
+  ("I examine the brass spyglass", "I burn the note to ashes", "I raise my brass spyglass": as today)
+- key on: the rows for worn, packed and key things, by the acting character's id (a second character's are theirs, never
+  the host's); refs, states and the caps; the uses grammar holds the h codes and no change variant names one
+- key on, a stubbed ruling with the code in `uses`: every row of the table; nothing made; the moment with the plain name
+  ("use your brass spyglass", never "your the brass spyglass"; "Sealed letter to Orenna" keeps its capitals); the held_used
+  line; the narrator's words; a change aimed at an h code dropped and told as not happening; the code and a need of the
+  same name: the need made as today; "I light the wall torch with my torch": the wall torch made; a thing in hand with a
+  change aimed at it, kept or dropped: as today
+- the rolled act whose fail breaks, with no bearer and with a bearer in hand: rolled with time_lost, a failed roll tells
+  the narrator nothing broke, and the kept ruling still holds the model's fail
+- kept rulings: the same line typed again, the same answer with no model call; the thing used up or moved between, the
+  model asked again; a ruling kept with the key off not reused with it on; an act taken up from waiting
+- a relief ruling on the road (c210) that uses a held thing: used, the relief as today
+- one held case through ws.play (the act ruling asked outside the operation, which runs again): used, nothing made
+- held_used is the approved line; act.yaml's key, caps and fallback fail, and changes.yaml's kind, checked at startup
+- tools/ruling_eval.py offline on held_cases.yaml with `model` rulings: the counts come out as the cases say; --seed
+  repeats a run exactly
+- unchanged, re-run: targets_593, act_ruling_594, think_ab_533 (they pin TARGETS text: key off), carried_706, own_coin_893,
+  objects_592, refused_thing_839, owned_act_c187, improv_material_c187, acting_character_630, golden_replay, prepared_470
+
+**How it got here `[read: reviews; run: their probes, scratch f894/]`.** The first three drafts (2026-12-08; saved in scratch
+f894/doc77_draft1.md to doc77_draft3.md) read the ruling's free words. Their reviews found, in turn: "from the pack", "from
+their pack" and "at the hip" left the draught made again, and "at your feet" made a place's thing the character's; "my
+knife" missed a dagger and "my armor" every worn piece; "the pack on the cart" taken for the character's; "their swords
+from the rack" claimed; an adjective inside the `where` ("in your right hand") and another's possessive in a name with no
+`where` ("the guard's sword"). Q47 put the direction to you, and you chose codes. The first draft on codes was reviewed
+the same day: it changed things in hand with the key off (refusing "I examine the brass spyglass", which works today),
+missed the rolled act whose fail breaks, made a thing named both by code and as a need, bundled the change rule into the
+same feature, and proposed a keep bar the tool could not measure (unseeded, and never running the engine's half). Each is
+taken above; the change rule is now f897, and the review's own answer to it is Q46 (a). The second draft on codes was
+re-checked the same day: its drop of a need of the same name as a coded thing took the place's own things ("the wall
+torch", "the bell rope") for the character's, and missed gear named two ways; so no need is compared with a held thing's
+name at all, and the window counts a thing named both ways as made again. A thing in hand that bears the load was still
+told it broke; a change aimed at a thing in hand and dropped by the chain was taken for a use; the measure counted the
+ruling, not what the engine makes. Each is taken above.
 
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 
