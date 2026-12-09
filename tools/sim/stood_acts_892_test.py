@@ -45,6 +45,7 @@ KINDS = sorted(FACT_KINDS + DIRECT_KINDS)
 # calls the scan cannot read: a ** splat of a name or an attribute may carry `facts`; each is read by hand and carries none
 UNREADABLE = {
     ("engine/observation_answers.py", "happened"): "**beat.sighting: a sighting's own fields, no facts",
+    ("engine/results.py", "?"): "(c268) the declared result's own helper: its kind is its caller's, read where results.result is called",
     ("scenes/inventory_actions.py", "gained"): "**fields: the lots of a gain, no facts (its stand-in comes by the transfer's row)",
     ("scenes/inventory_actions.py", "given"): "**receipt: the item and its count, no facts",
     ("scenes/part_actions.py", "found"): "**audience: who may see a clue, no facts",
@@ -90,7 +91,7 @@ def scan(sources):
             if not isinstance(n, ast.Call):
                 continue
             callee, kw = ast.unparse(n.func), {k.arg: k.value for k in n.keywords if k.arg}
-            if callee.endswith("ledger.add") and n.args:
+            if (callee.endswith("ledger.add") or callee.endswith("results.result")) and n.args:
                 kind = const(n.args[0])
                 if len(n.args) > 1 or "facts" in kw:
                     if kind:
@@ -132,10 +133,11 @@ def f(ledger, purse, operation, x):
     row = ledger.add("e_kind", say="s")
     operation.transfer(x, "in", "y", row)
     failures.stood_lines([{"kind": "f_kind", "facts": {"what": x}}])
+    results.result("g_kind", {"what": x}, of=x)
 '''
 ex_kinds, ex_unread, ex_direct = scan({"ex.py": EXAMPLE})
-check("the scan reads a facts argument (positional or keyword), a purse.move's kind from the whys, a transfer's row and a row written in place; "
-      "and names a splat it cannot read", ex_kinds == {"a_kind", "b_kind", "paid", "e_kind"} and ex_unread == {("ex.py", "c_kind")}
+check("the scan reads a facts argument (positional or keyword), a purse.move's kind from the whys, a transfer's row, a row written in place and a declared result's kind (c268); "
+      "and names a splat it cannot read", ex_kinds == {"a_kind", "b_kind", "paid", "e_kind", "g_kind"} and ex_unread == {("ex.py", "c_kind")}
       and ex_direct == {("ex.py", "f_kind")}, (ex_kinds, ex_unread, ex_direct))
 
 GAME = {p.as_posix(): p.read_text(encoding="utf-8") for p in game_files()}

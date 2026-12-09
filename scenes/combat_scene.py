@@ -1761,6 +1761,7 @@ class CombatScene:
         lying = [self.final_name(i, copies) for i in left]
         end_habits = self.ws.habits_due("fight_end")             # (f412) the companions' habits as it ends, folded into this passage
         earlier = self.ws.earlier_for_passage()                  # (f875) what no passage told yet
+        receipts = []
         aftermath = fresh(
             "combat_aftermath", cp.AFTERMATH_SYSTEM,
             self.aftermath_opening() +
@@ -1777,7 +1778,7 @@ class CombatScene:
                f"{'; '.join(feet)}\n" if (feet := self.on_their_feet()) else "")
             + (f"{entities.WHO_HEAD}: {'; '.join(who)}\n" if (who := entities.who_is_who(self.ws)) else "")
             + (("WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): " + " ".join(done) + "\n")
-               if (done := ledger.told(but=("gained", "left"))) else "") +            # (f416) the finds are told below, under their own heads
+               if (done := ledger.told(but=("gained", "left"), receipts=receipts)) else "") +
             wp.earlier_block([say for _, say, _ in earlier]) +
             f"THE PLAYER FINDS: {'; '.join(noticed) or 'nothing'}\n"                  # (f417) '; ': a name can hold a comma
             + (f"LEFT LYING HERE (no room in the player's pack: they see it and leave it; never taken, pocketed or carried): "
@@ -1792,7 +1793,7 @@ class CombatScene:
         telling.noted(self.ws)                                       # (f761) kept in the save's telling row
         after_text = self.ws.unnamed(aftermath.text)                 # (f419) a name the player was never told stays hidden here too
         console.narrate(after_text)
-        self.ws.told_earlier(earlier)
+        self.ws.told_earlier(earlier, receipts)
         self.ws.remember_narration(after_text)
 
     def aftermath_opening(self) -> str:

@@ -230,7 +230,7 @@ LISTED = {
     ("scenes/shop_actions.py", "ShopActions.lapse_deal", "ledger.add", "not_done",
      "DEAL['lapse_fact'].format(Buyer=cap_first(label), buyer=label, goods=goods)"):
         ("data", [("data/rules/deal.yaml", "lapse_fact")]),
-    ("scenes/world.py", "WorldScene.carry_plan", "{}", "", "r['say']"):
+    ("scenes/world.py", "WorldScene.carry_plan", "{}", "", "row['say']"):
         ("passed", "a row's own say carried to the next input (f875): its words checked where the row was written"),
 }
 

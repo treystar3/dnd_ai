@@ -8,11 +8,11 @@ of the owner's is still missing.
 kept on a person or a thing. Freeing a hold is the player's attempt, judged, rolled and checked. That method is
 built so far in trial 62 (feature c210). Its hold, its check and its roll sit behind
 a switch that ships off, and its gate is not passed (doc 71, section 2). This document is how the rest of the
-engine is brought onto shared pieces that the method can stand on. The first build, B1 (c267), is implemented
-on `main`. Game actions still use their existing item lookups.
+engine is brought onto shared pieces that the method can stand on. B1 (c267) and B2 (c268) are on `main`.
+Game actions still use their existing item lookups and receipts.
 
 **Status.** Third draft, 2026-12-03, with the owner's three rulings of 2026-12-04 recorded (8.15) and the
-corrections of a blind evaluation and a review of the same day made (12). B1 is the first approved build. The owner's decisions are listed in 11.1
+corrections of a blind evaluation and a review of the same day made (12). The owner has approved B1 and B2. The owner's decisions are listed in 11.1
 and marked `[owner]` where they are used. Everything else is the author's proposal, and the choices in it that
 change what a player sees are gathered for the owner in 11.3.
 
@@ -30,7 +30,7 @@ document stands, and the difference is a fault to report.
 
 1. **Start each task branch from `main`.** The owner chose the `codex/trial-62` engine on 2026-12-03. That line
    is now in `main` under the owner's one-line setup (see `00_start_here.md`, section 2).
-2. **The owner approves each build by name (D1).** B1 received approval on 2026-12-08. Before starting another,
+2. **The owner approves each build by name (D1).** The owner approved B1 and then B2 on 2026-12-08. Before starting another,
    check its named approval, its predecessors in the build order and the decisions listed for it in 0.2 and 11.3.
    Earlier builds bring their own decisions. D16 and D41 do not hold a build. Ask the owner about any missing ruling.
 3. **Do not merge the branch and do not push it** without the owner's word. The project's rule is that the whole
@@ -74,7 +74,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | Milestone | Specified in | State | The owner's decisions it waits on (11.3) |
 |---|---|---|---|
 | **B1 (c267)** one way to reduce a word, one list, one resolver | 4.2 | Integrated into `main` on 2026-12-08 from `codex/doc72-b1` (base `fd9f6cc`) | D1 approved 2026-12-08 |
-| **B2** a result is declared | 4.3 | Ready. Run; read blind as doc 72b | D1, D2, D3 |
+| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08 | D1, D2 and D3 approved 2026-12-08 |
 | **B3** one mover | 4.4 | Ready. Run; read blind as doc 72b. It changes one thing a player can see (the cap for loose things, 4.4). Two checks were added on 2026-12-04: a loose thing's instance number, run in the build of 4a only (`s4a_4`, E), and the exact count of each lot, a test to write `[not run]` | D1, D4 to D8 |
 | **B4** binding | 4.5 | Ready. Run; read blind as doc 72b | D1, D9, D10 |
 | **B5** `drop` and `discard` moved | 4.6 | Ready. Run on forty scenarios beside today's code; read blind as doc 72b | D1, D11 to D14 |
@@ -94,8 +94,8 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 2. **None of the seven is new machinery.** Each grows from something the code already does in one corner.
 3. **Each is held in place by a fence:** a test that names the one module allowed to write, or a count that may
    only fall. The project already fences a fight this way.
-4. **What a player sees change, build by build.** B1, B2 and B4 change nothing a player can see: no handler, model
-   call or save reaches their code until B5. **B3 changes one thing:** when a place already holds its cap of loose
+4. **What a player sees change, build by build.** B1 and B2 leave existing item lookup and receipts in place. B2 also preserves
+   an explicitly empty NPC audience when a fact is saved (4.3). The first commands to use the result and binding APIs are in B5. **B3 changes one thing:** when a place already holds its cap of loose
    things, the thing just set down or just made there is no longer the one that vanishes; another goes in its
    stead (4.4, "The cap for loose things"). That waits on the owner (D4). B5 changes what `drop` and `discard` do
    in thirty-six listed ways (4.6). Stage 4a changes what picking a thing up shows, and makes the lists a
@@ -269,7 +269,7 @@ B1 to B5 typed into the real code and played with the project's harness and its 
 today's code, with the path. `[owner]` the owner's decision, with its date. `[mine]` the author's judgment.
 Evidence is cited as "(evidence: <file>, <part>)".
 
-**Status.** B1 (c267) is implemented. B2 through B5 remain proposals. Section 4.8 lists the decisions for each build.
+**Status.** B1 (c267) and B2 (c268) are on `main`. B3 through B5 remain proposals. Section 4.8 lists the decisions for each build.
 
 ### 4.1 The records
 
@@ -694,22 +694,31 @@ in step order: ["A1 ...", "(passage)", "A2 ...", "Left here: torch. Items left b
 nothing late:  both orders read ["Left here: torch. ...", "(passage)"]
 ```
 
-The scratch run used a switch (`in_step_order`) to show both; a build takes one rule and no switch. Which one is the
-owner's (D3).
+The scratch run used a switch (`in_step_order`) to show both. Under D3 the owner approved the first order for B2 on
+2026-12-08. Older handlers keep their placement until the separate change recorded in doc 76a, section 12.
 
 #### The readers that skip a row already shown
 
-Five readers turn untold rows into plain lines for the player. Each gains the condition `and not row.get("shown")` in
-the place given. `told` is not touched: it is the narrator's mark, set by `ledger.told()` as it hands a row's `say`
-to the narrator, and a shown row is still handed to the narrator. A shown row is passed over by these readers and not
-marked told by them, so if a later passage of the same turn is written, the narrator is handed the row then.
+Five readers turn untold rows into plain lines for the player. They skip a result whose receipt has already appeared.
+The row's `say` remains available to the narrator. A request collects the receipt rows it includes. The operation
+that shows the accepted passage marks those rows told. A fallback can still report other outcomes in the same turn.
+
+**Carry across an interruption (c268, owner, 2026-12-08).** A receipt with a narrator fact eligible for f875 is
+saved in its character's existing bounded `carried` list when the action commits. Its entry uses the existing
+operation ID and row index and adds `receipt: true`. A narration that actually uses the fact clears it when that
+narration commits. Preparing a passage, rejecting its draft or rolling it back leaves the fact owed. The current
+input can still offer all the earlier facts it began with and reports a new receipt as a fact of this turn. After
+an interruption, the next eligible passage reads the outstanding fact from the saved character. The existing
+town, audience and cap rules apply. An explicit empty audience stays empty across a save. Omitting the audience
+allows any NPC to receive the fact. This also corrects the shared carry writer for an older row with an empty audience.
+Walking within a town keeps its outstanding receipt. Leaving the town drops it. Returning leaves it discharged.
 
 | Reader | File and line today | What it does today | Where the condition goes |
 |---|---|---|---|
 | `stood_standin` | `scenes/world.py:2066` | When a passage cannot be written: one line for each row of the turn with facts not told; with none, one line that the deed stands | The filter of `rows` (`:2069`), and the change below |
 | `line_standin` | `scenes/world.py:2545` | The same for a line's passage; returns nothing when a step failed and no such row is left, so the part-done line speaks alone | The filter in its first `if` (`:2548`) |
 | `recover_unshown` | `scenes/world.py:1175` | At load, makes the saved calls again, then one line per saved row with facts when the passage was never written | The filter of `rows` (`:1259`) |
-| `receipt_with_rows` | `scenes/trade_narration.py:383` | When a purchase's written draft failed: one line for each row with facts that is not the purchase's own | The last branch only, `elif row.get("facts") and not row.get("shown"):` (`:397`). Its first three branches mark rows told and are unchanged |
+| `receipt_with_rows` | `scenes/trade_narration.py:383` | When a purchase's written draft failed: one line for each row with facts that is not the purchase's own | Skip a shown row before handling a refusal or accounting for a purchase. The trade receipt still accounts for its ordinary stock and payment rows. |
 | `read` | `engine/outcome_prose.py:121` | Collects untold rows at two places, said plainly when a draft contradicted the engine | Both places: the `passage_only` branch (`:143`), and `if row and not row.get("told") and not row.get("shown")` (`:156`), which tests the transfer's own row, not the dict built from it |
 
 #### `stood_standin`, and what the page shows when the passage cannot be written
@@ -727,9 +736,8 @@ stood_standin(self, rng) -> list of str                    # scenes/world.py:206
 
 So when the passage is lost: a row with facts and no line still gets its own stand-in line; a step with no row at all
 still gets one plain line that the deed stands; and a step whose only rows with facts are already shown gets no added
-line, so the page is the engine's line alone `[run]` (evidence: 72b RUN.md, scripts 9 and 10). The last branch is
-the owner's to rule (D2). The other way named for it is a line that says how much was done, which needs new words
-that nobody has written.
+line, so the page is the engine's line alone `[run]` (evidence: 72b RUN.md, scripts 9 and 10). The owner approved
+this last branch under D2 on 2026-12-08.
 
 **A line of two steps, one standing and one refused, with its passage lost** `[run: s4a_5, R8, on the build of B1
 to B5 with 4a]`. "I pick up the silverleaf, then drop the brooch", no brooch held: the page is "Now in the pack:
@@ -740,9 +748,10 @@ came to nothing.
 #### Files
 
 - **New:** `engine/results.py`.
-- **Edited:** `engine/operation.py` (two fields); `scenes/world.py` (the closure in `hold`, `first_marker`,
-  `lines_before`, and the conditions in `stood_standin`, `line_standin`, `recover_unshown`);
-  `scenes/trade_narration.py` (one branch); `engine/outcome_prose.py` (two places). B2 adds no data file.
+- **Edited files.** `engine/operation.py` holds the output flag, the mover's list and the original carry list for
+  this input in memory. `scenes/world.py` orders held output, recovers it, and saves the narrator obligation with
+  its action. `engine/ledger.py` and `scenes/combat_scene.py` distinguish preparing narration from showing it.
+  `scenes/trade_narration.py` and `engine/outcome_prose.py` account for which results the player has already seen.
 
 #### Tests, each named by the fault it catches
 
@@ -768,16 +777,21 @@ Existing tests that pin this machinery, to copy from: `executor_463_test`, `page
 
 #### What a player sees change after B2 alone
 
-Nothing. The closure's new branch runs only when `op.first_next` is true, which only `result` sets, and nothing calls
+Ordinary commands keep their existing receipts. The closure's new branch runs only when `op.first_next` is true, which only `result` sets, and nothing calls
 `result` until B5 calls the mover. The five readers and the new branch of `stood_standin` act only on a row with a
 `shown` key, which only `result` writes; no existing code writes a row key named `shown` `[read: a search of engine/,
 scenes/, services/, npc/, storage/, core/, ui/, llm/, character/ and world/ for "shown"]`. `to_pack` is not touched
-by B2. The first pages a player can see change from B2's code are in B5 (4.6, rows 1, 5 and 6).
+by B2. The first commands to use the new receipts are scheduled for B5 (4.6, rows 1, 5 and 6). The shared carry
+writer also preserves an explicitly empty audience on reopening, as described above.
 
-#### What waits on the owner
+#### B2 build and verification
 
-Whether the receipt stands alone when a passage is lost and its row is already shown (the last branch of
-`stood_standin`), D2; and the order of a line that mixes a moved kind and an unmoved one, D3.
+Codex implements B2 as **c268**. `tools/sim/declared_result_c268_test.py` exercises the output order, rollback and
+recovery on reopening. `tools/sim/result_narration_c268_test.py` covers a misleading draft after a mixed result,
+the wholly unsuccessful control, and a sale receipt whose fact still belongs in the correct character's next eligible
+narration after failure and reopening. The interruption cases stop after the action, after the passage and at the
+end of the turn. They include discarded place and fight requests, empty and named audiences, a full carried list,
+and travel within a town, to another town and back. Production actions first use the result declaration in B5.
 
 ### 4.4 Build B3: one mover
 
@@ -1565,7 +1579,7 @@ RUN.md, "The forty scenarios").
 | 2 | Set a thing in hand down and see no engine line (S07, S09, S12a, S12c, S20a) | "Left lying here: <name>." | A new line; its words are the owner's to read |
 | 3 | With the salvage perk, see "Salvaged: ..." then "Left here: ..." (S18) | "Left here: ..." then "Salvaged: ...". In a later step, "Left here" goes ahead of the passage and "Salvaged" still waits behind it (S18b) | Follows from the move coming first; the perk's own line is not moved. Owner open |
 | 4 | Drop five of a thing from two lots of different origin and see one line, "Left here: <thing> x5" (S03) | Two lines, one for each origin | Follows from lots lying apart. Owner open, with how far a drop reaches |
-| 5 | Drop from the pack on a turn whose passage cannot be written and see "Left here" then a plain line such as "You get it done." (S13a) | "Left here" alone | With B2's last stand-in branch. Owner open (D2) |
+| 5 | Drop from the pack on a turn whose passage cannot be written and see "Left here" then a plain line such as "You get it done." (S13a) | "Left here" alone | B2's last stand-in branch. The owner approved D2 on 2026-12-08. |
 | 6 | Set a thing in hand down on a turn whose passage cannot be written and see a line made from its row, e.g. "You leave the rope ladder where it is." (S13b) | "Left lying here: the rope ladder." alone | The same; and row 2 |
 | 7 | Have a thing marked by a trial path that is not carried, with no pack match and a key item of a like name, and be told "<Name> is a key item. You can't drop it." (S20b); otherwise nothing is said | Nothing is said either way | Owner open: should the silence stay |
 
@@ -1665,10 +1679,8 @@ No kept recording holds a drop or a `left` row today, so none is re-stamped for 
 
 #### What waits on the owner
 
-Each difference above, fix or fault (row 1 is decided); the silence of row 7; and, inherited, the whole-line question
-and the stand-in's last branch. B5's own rows are D11 to D14. The two
-inherited ones are D9 and D2, which B4 and B2 already wait on (0.2: B5 needs B1 to B4 built, and so every decision in
-their rows).
+B5's own decisions are D11 to D14, including the silence of row 7. Row 1 was already decided. B5 inherits the
+whole-line question from B4 (D9) and the stand-in's last branch from B2 (D2). The owner approved D2 on 2026-12-08.
 
 ### 4.7 One turn written out: five torches asked for, three held
 
@@ -1749,10 +1761,10 @@ The questions are rows of the one list in 11.3, each with what a player would se
 | Build | Waits on |
 |---|---|
 | B1 | The owner approved B1 under D1 on 2026-12-08. D9 and D11 first affect handlers that use the resolver. |
-| B2 | D2 (does the receipt stand alone when a passage is lost), D3 (the order of a line that mixes a moved kind and an unmoved one) |
+| B2 | Approved 2026-12-08. D2 lets a complete receipt stand alone. D3 puts a new protected receipt before pending shared narration. |
 | B3 | D4 (the cap for loose things), D5 (the three new lines), D6 (a line for a loose good taken into the pack), D7 (gear whose quantity is not one), D8 (a fresh id for every ground entry) |
 | B4 | D9 (a whole typed line, strictly or loosely), D10 (whether the handed-on rule lands with `pick_up`) |
-| B5 | D11 (which thing is meant: rows 8 to 25 of 4.6), D12 (the other differences of 4.6), D13 (how far a drop reaches), D14 (the silence of row 7). Four of its rows show a ruling that an earlier build waits on: D2 (row 5), D5 (row 2), D8 (row 31) and D9 (rows 19 and 20). B5 needs B1 to B4 built, and so every decision in their rows |
+| B5 | D11 (which thing is meant: rows 8 to 25 of 4.6), D12 (the other differences of 4.6), D13 (how far a drop reaches), D14 (the silence of row 7). Four of its rows inherit earlier rulings. D2 (row 5) is approved. D5 (row 2), D8 (row 31) and D9 (rows 19 and 20) remain open. B5 needs B1 to B4 built. |
 
 **Already decided** `[owner]`: a reference carries its owner and its place (2026-12-03); in a line of several steps
 an engine line that names a protected row comes before the line's one passage (2026-12-02); the builds stand on the
@@ -3980,14 +3992,14 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |
 |---|---|---|---|---|---|
-| D1 | May work begin on this build? | The owner approved B1 on 2026-12-08. Its resolver has no game caller. | A later build waits until the owner names it. | B1 first | Each later build needs its own approval |
+| D1 | May work begin on this build? | The owner approved B1 and then B2 on 2026-12-08. Neither has a game caller yet. | A later build waits until the owner names it. | B1 first | Each later build needs its own approval |
 
 **Builds B2 to B5.**
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |
 |---|---|---|---|---|---|
-| D2 | When a passage cannot be written and the result's line is already on the page, does that line stand alone? | Alone (as specified): after "I drop five torches" with three held, the page is "Left here: torch x3. Items left behind vanish after 3 days." and no more | With a plain line, as today: that line, then one such as "You get it done." | Alone: the plain line reads as if all five were dropped | B2 |
-| D3 | In a line of several steps that mixes a kind already moved and one not yet moved, where does a receipt stand? | As specified: always ahead of the line's one passage, so a later step's receipt can stand above an earlier step's late line | In step order: ahead only when no earlier step still has a line waiting behind the passage. This amends the owner's ruling 11.1 item 3, which puts such a line before the passage | Step order, put to the owner as that amendment with the two pages side by side | B2 |
+| D2 | When a passage cannot be written and the result's line is already on the page, does that line stand alone? | Alone (as specified): after "I drop five torches" with three held, the page is "Left here: torch x3. Items left behind vanish after 3 days." and no more | With a plain line, as today: that line, then one such as "You get it done." | Approved 2026-12-08. The accurate receipt stands alone. | B2 |
+| D3 | In a line of several steps that mixes a kind already moved and one not yet moved, where does a receipt stand? | As specified: always ahead of the line's one passage, so a later step's receipt can stand above an earlier step's late line | In step order: ahead only when no earlier step still has a line waiting behind the passage. This amends the owner's ruling 11.1 item 3, which puts such a line before the passage | Approved 2026-12-08. New receipts precede the passage. Older handlers keep their current placement. | B2 |
 | D4 | The cap for loose things, at a place that already holds its six | As specified: the thing just set down or made stays, and another unowned thing there vanishes instead | Today's: the thing just placed can vanish at once though its line says it lies there. Or: a thing a character set down is never capped, and a place can fill without limit | As specified | B3 |
 | D5 | The three new receipts: "Left lying here: {what}.", "Now in hand: {what}.", "Now in the pack: {what}." | These words | Other words, or no line for some | These | B3 (first seen in B5 and 4a) |
 | D6 | A loose good taken into the pack: a receipt? | None, as today | A line, with new words | None given | B3 |
