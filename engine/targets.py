@@ -160,8 +160,27 @@ def in_slot_order(refs) -> list:
 
 
 def lands_on(change: str, kind: str) -> bool:
-    """Whether a change of changes.yaml may land on this kind of target."""
-    return kind in ((CH.get("changes") or {}).get(change) or {}).get("lands_on", [])
+    """Whether a change of changes.yaml may land on this kind of target. (f897) On a held thing only with both of act.yaml's keys on."""
+    on = kind in ((CH.get("changes") or {}).get(change) or {}).get("lands_on", [])
+    return on and (kind != "held" or marking())
+
+
+def marking() -> bool:
+    """(f897) Whether a ruling may mark what the character holds: act.yaml held_codes and held_changes both on."""
+    from engine import act
+    return bool(act.A.get("held_codes")) and bool(act.A.get("held_changes"))
+
+
+def held_only(change: str) -> bool:
+    """(f897) A mark: a change of changes.yaml that lands on what the character holds and on nothing else (read from the data)."""
+    return ((CH.get("changes") or {}).get(change) or {}).get("lands_on") == ["held"]
+
+
+def offered(T: Targets) -> list[str]:
+    """(f897) The change words a ruling on these targets is offered, in changes.yaml's order: every one, the marks left out unless both
+    keys are on and the targets hold a thing of the character's (an h row), so c209's scoped scene is asked as before."""
+    marks = marking() and any(t.kind == "held" for t in T.rows)
+    return [w for w in (CH.get("changes") or {}) if marks or not held_only(w)]
 
 
 def problems(C: dict | None = None, S: dict | None = None, becomes: set | None = None) -> list[str]:
@@ -196,6 +215,14 @@ def problems(C: dict | None = None, S: dict | None = None, becomes: set | None =
     for word, row in changes.items():
         if set((row or {}).get("lands_on") or ()) & part_kinds and word not in theirs_all:
             bad.append(f"changes.yaml changes.{word}: lands on a person or a situation's part, but the situation ruling has no such word")
+    for word, row in changes.items():                                             # (f897) a mark lands on held alone, told by its about
+        on, about = list((row or {}).get("lands_on") or ()), (row or {}).get("about")
+        if "held" in on and on != ["held"]:
+            bad.append(f"changes.yaml changes.{word}: a change that lands on held lands on nothing else (apply() has no writer for a mark)")
+        elif on == ["held"] and not (isinstance(about, str) and about.strip()):
+            bad.append(f"changes.yaml changes.{word}: a change that lands on held needs its `about`, the words the request prints beside it")
+        if about is not None and on != ["held"]:
+            bad.append(f"changes.yaml changes.{word}: only a change that lands on held alone has an `about`")
     if "situation" in kinds:
         bad.append("changes.yaml kinds: no change lands on a whole situation, only on its parts")
     if "state" in changes and not becomes:

@@ -228,13 +228,26 @@ def holds(ws, actor_id, T, codes) -> list[str]:
     return out
 
 
+def held_ref(ws, actor_id, t):
+    """(f894) An h row's thing found again by its store and id (and its place among theirs of that id, for a "#2"), as holding.reach
+    lists it for this character; None when it is gone since."""
+    from engine import holding, targets
+    store, _, rest = t.ref.partition(":")
+    uid, mark, nth = rest.rpartition("#")
+    uid, nth = (uid, int(nth)) if mark and nth.isdigit() else (rest, 1)
+    found = holding.reach(ws, actor_id, (store,))
+    found = targets.in_slot_order(found) if store == "worn" else found   # (f894) "#n" counted as held_rows counts it
+    same = [r for r in found if r.id == uid and (store != "pack" or r.n > 0)]
+    return same[nth - 1] if len(same) >= nth else None
+
+
 def held(ws, actor_id, T, v) -> list[tuple[str, str]]:
     """(f894) The things this character holds that a checked ruling (v) uses by their code, each (display name, plain name), in the
     order of its uses: an h row's thing found again by its store and id (and its place among theirs of that id, for a "#2"), or a
     thing in their hands at which no change of the ruling is aimed, kept or dropped. A thing gone since is skipped; none with
     act.yaml held_codes off. No need is ever compared with them: a thing named both ways is made as before."""
     from core.models import Item
-    from engine import holding, items, targets
+    from engine import holding, items
     if not _rules().get("held_codes"):
         return []
     aimed = {t.code for ch in [*v.ruling.changes, *(ch for ch, _ in v.dropped)] if (t := T.get(ch.target)) is not None}
@@ -242,13 +255,7 @@ def held(ws, actor_id, T, v) -> list[tuple[str, str]]:
     for code in holds(ws, actor_id, T, v.ruling.uses):
         t = T.get(code)
         if t.kind == "held":
-            store, _, rest = t.ref.partition(":")
-            uid, mark, nth = rest.rpartition("#")
-            uid, nth = (uid, int(nth)) if mark and nth.isdigit() else (rest, 1)
-            found = holding.reach(ws, actor_id, (store,))
-            found = targets.in_slot_order(found) if store == "worn" else found   # (f894) "#n" counted as held_rows counts it
-            same = [r for r in found if r.id == uid and (store != "pack" or r.n > 0)]
-            ref = same[nth - 1] if len(same) >= nth else None
+            ref = held_ref(ws, actor_id, t)
         elif code in aimed:
             continue
         else:
@@ -259,3 +266,94 @@ def held(ws, actor_id, T, v) -> list[tuple[str, str]]:
         if pair not in out:
             out.append(pair)
     return out
+
+
+# ---------- (f897) a held thing marked spent, given or altered: never made by the act; a good used up goes to the use path
+
+
+SPENT = "spent"                                  # (f897) the one mark a good of the pack may be handed to the use path on (Q54 a)
+
+
+def marks(T, v) -> list[tuple]:
+    """(f897) A checked ruling's (v) marks, each (change, its row): every change, kept or dropped by the chain, whose word lands on held
+    alone (targets.held_only) and whose target is an h row, whether or not the code is also in its uses; none unless both keys are on."""
+    from engine import targets
+    if not targets.marking():
+        return []
+    out = []
+    for ch in [*v.ruling.changes, *(ch for ch, _ in v.dropped)]:
+        t = T.get(ch.target)
+        if t is not None and t.kind == "held" and targets.held_only(ch.becomes):
+            out.append((ch, t))
+    return out
+
+
+def whom(ws, actor_id, T, ch) -> str | None:
+    """(f897) Whom a mark's good is used on, in the form the use path reads (used_on): "" when the mark names no one and nothing (the
+    user's own); else the first of its `who` and `about` the use path can take: a person here (a p row) by their id, a permanent hire
+    with the character (a c row) as "hire:<id>", a situation's part whose person is here as that person's id. None when it names codes
+    and none is one of those (a part, a thing, a held thing, a companion who is no hire, someone not here): nothing is handed."""
+    from engine import party
+    named = [x for x in (ch.who, ch.about) if x]
+    if not named:
+        return ""
+    here = {t.ref for t in T.rows if t.kind == "person" and t.code.startswith("p")}
+    mine = ws.player_of(actor_id)
+    hires = {str(m.get("id")) for m in mine.party if m.get("permanent") and party.stationed_here(mine, m.get("station"))}
+    for x in named:
+        t = T.get(x)
+        if t is None:
+            continue
+        if t.kind == "person" and t.code.startswith("p"):
+            return t.ref
+        if t.kind == "person" and t.code.startswith("c") and t.ref in hires:
+            return "hire:" + t.ref
+        if t.code.startswith("s") and t.who in here:
+            return t.who
+    return None
+
+
+def spent(ws, actor_id, T, v, marked) -> tuple[list[tuple[str, str]], list[str]]:
+    """(f897) A ruling's marks as the use path would take them: when every mark is spent on a good of the pack of a kind of act.yaml
+    held_spent_kinds, naming no one or someone the use path takes (whom), each such good once, in order, as (its name, whom it is used
+    on); else none. And what else the ruling holds beside its marks: "change" (another, kept or dropped by the chain), "check", "need",
+    "place effect"."""
+    from core.models import Item
+    from engine import inventory as inv
+    kinds = set(_rules().get("held_spent_kinds") or ())
+    goods: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for ch, t in marked:
+        ref = held_ref(ws, actor_id, t) if ch.becomes == SPENT and t.ref.startswith("pack:") else None
+        it = ref.thing if ref is not None and isinstance(ref.thing, Item) else None
+        g = inv.GOODS.get(it.good) if it is not None and it.good else None
+        to = whom(ws, actor_id, T, ch)
+        if g is None or g.kind not in kinds or to is None:      # (f897) a recipient the use path cannot take is never the user
+            goods = []
+            break
+        if it.good not in seen:
+            seen.add(it.good)
+            goods.append((g.name, to))
+    r = v.ruling
+    beside = [x for x, there in (("change", len(r.changes) + len(v.dropped) > len(marked)), ("check", bool(r.stakes.check)),
+                                 ("need", bool(r.needs)), ("place effect", bool(getattr(r, "place_effect", None)))) if there]
+    return goods, beside
+
+
+def handed(ws, actor_id, T, v, marked) -> list[tuple[str, str]]:
+    """(f897) The goods a marked act hands to the use path, each (name, whom): its ruling nothing but spent marks on goods the use path
+    takes, and nothing beside them (Q54 a, Q55 a); else none."""
+    goods, beside = spent(ws, actor_id, T, v, marked)
+    return goods if goods and not beside else []
+
+
+def kept_names(ws, actor_id, T, marked) -> str:
+    """(f897) The things a refused act's marks name, each by its plain name once, in order, joined by "and" (held_kept's {thing})."""
+    import types
+    names: list[str] = []
+    for _, t in marked:
+        ref = held_ref(ws, actor_id, t)
+        name = plain(ref.thing if ref is not None else types.SimpleNamespace(name=re.sub(r"\s*\([^()]*\)\s*$", "", t.line)))
+        if name not in names:
+            names.append(name)
+    return " and ".join(names)

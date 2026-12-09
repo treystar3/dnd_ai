@@ -63,6 +63,10 @@ held_used_many:      # (f894) the same with two or more things ("healing draught
   - "Your {thing} come in handy."
   - "You put your {thing} to work."
   - "You turn to your {thing}."
+held_kept:           # (f897) an act whose ruling would use up, give away or change a thing the character holds: refused, the thing kept
+  - "No, you'd rather keep your {thing}."
+  - "You'd sooner keep your {thing}."
+  - "You leave your {thing} alone."
 act_done:            # (f703) an improvised act that works with no roll and nothing changed: the player reads what it came to
   - "It works: {what}."
   - "Done, and this is what it comes to: {what}."

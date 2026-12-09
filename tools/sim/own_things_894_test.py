@@ -709,8 +709,9 @@ def data():
             if had is not None:
                 act.A[key] = had
         check(f"act.yaml {key}: refused at startup when missing", bool(found))
-    check("changes.yaml has the kind 'held', and no change lands on it", "held" in targets.CH["kinds"]
-          and not any(targets.lands_on(w, "held") for w in targets.CH["changes"]) and targets.problems() == [], targets.CH["kinds"])
+    check("changes.yaml has the kind 'held', and with the keys off no change lands on it (f897's marks only with both on)",
+          "held" in targets.CH["kinds"] and not any(targets.lands_on(w, "held") for w in targets.CH["changes"])
+          and targets.problems() == [], targets.CH["kinds"])
     C = game("held_off", people=False)
     with keyed(False):
         T = targets.targets_for(C.ws, C.ws.acting)
@@ -730,7 +731,8 @@ def evaluation():
     badge = next((c for c in cases if "badge" in c["line"]), {})
     check("...the badge case holds the key item as the guild names it, its rank and all", badge.get("key_items") == ["guild badge (rank E)"]
           and badge.get("held") == "key:guild badge (rank E)", badge)
-    mine, place = [c for c in cases if c.get("held") not in (None, "place")], [c for c in cases if c.get("held") == "place"]
+    mine = [c for c in cases if c.get("held") not in (None, "place") and "from" not in c]      # (f897) its lines are tagged apart
+    place = [c for c in cases if c.get("held") == "place"]
     check("the window's case file: 20 lines where the held thing is the character's and 10 where the thing named is the place's, "
           "each with its setup, and a list of names that count as made again on each of the character's",
           len(mine) == 20 and len(place) == 10 and all(c.get("again") for c in mine) and not any(c.get("again") for c in place)

@@ -1,9 +1,10 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status (2026-12-08): f880 to f894 built and committed, each approved by the owner first (f881, f884, f886, f888 and
-f894 behind keys shipped off; their live measure waits for the owner's window). Next, each planned for approval: f897
-(f894's change rule, by Q46 (a)), f895 and f896 (the player's own things, split from f893), a torch that gives light
-(Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
+**Status (2026-12-08): f880 to f894 and f897 built and committed, each approved by the owner first (f881, f884, f886,
+f888, f894 and f897 behind keys shipped off). The owner's GPU window of 2026-12-08 measured f881, f884 and f886, which
+pass, and f888, which does not (Q56, at the end of the f897 section); f894's and f897's measure waits for the owner's
+ruling of their cases. Next: f895 and f896 (the player's own things, split from f893), a torch that gives light (Q28),
+then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
@@ -2423,7 +2424,8 @@ wrong.
 
 ### f894 alone: a thing the player holds is named by its code and used, not made again (pseudocode) `[built 2026-12-08; owner's Q40, Q47 (b), Q46 (a), Q48, Q49 (a), Q50]`
 
-**Status: approved by the owner on 2026-12-08 ("Yes approve as recommended"), not built. Third draft on codes
+**Status: approved by the owner on 2026-12-08 ("Yes approve as recommended"); built and committed the same day (337079f),
+behind act.yaml held_codes, shipped off; its live measure waits for the owner's ruling of its cases. Third draft on codes
 (2026-12-08), after the owner's Q47 (b), "Codes", and two reviews on codes (two high
 findings and seven medium, then one high and four medium, each taken; at the end). Its change rule is split off as f897 (Q46). Written from
 survey 2 (scratch f893_survey2.md), a survey of TARGETS, kept rulings and the request (scratch f894/survey_codes.md),
@@ -2727,6 +2729,286 @@ torch", "the bell rope") for the character's, and missed gear named two ways; so
 name at all, and the window counts a thing named both ways as made again. A thing in hand that bears the load was still
 told it broke; a change aimed at a thing in hand and dropped by the chain was taken for a use; the measure counted the
 ruling, not what the engine makes. Each is taken above.
+
+### f897: an act that would use up, give away or change a thing the player holds is refused, and the thing kept; a good used up goes to the use path (pseudocode) `[approved 2026-12-08: fourth draft; owner's Q24, Q34, Q41, Q46 (a), Q54 (a), Q52 (a), Q53, Q55 (a)]`
+
+**Status: approved by the owner on 2026-12-08 ("approve as recommended"); built 2026-12-08 behind act.yaml held_changes, shipped
+off, and committed (as built: below the tests). Fourth draft (2026-12-08), after three reviews (scratch f897/review1.md: five must-fix and nine should-fix, then on
+the second draft two must-fix and four should-fix in the hand-off, each taken below) and the owner's Q54 (a). Written from
+a survey of the code at 337079f (scratch f897/survey.md) and f894's build. Pillars 1 and 2.**
+
+**What goes wrong with f894's key on `[read: f894's table and its test]`.** A thing the character holds is used by its code
+and never made again. But an act that would use it up, give it away or change it ("I pour my healing draught over the
+wound", "I sharpen my sword", "I tie my rope to the post and leave it") is told only as a use: the act stands, the narrator
+is told only that the thing was used, and the draught stays in the pack. Nothing false is claimed, but the act did not
+happen as said, and no rule says so. Your Q41 (b) refused such acts by reading the player's words for a tool word; your
+Q46 (a) moved the rule into the ruling: the ruling says the thing is spent, given or altered, and the engine acts on that,
+reading none of the player's words.
+
+**Why there is no way to say it today `[read: survey 1, 2]`.** No change of changes.yaml lands on kind "held"
+(changes.yaml:9 already lists the kind), so the grammar offers none on an h code (act.py:196-218 builds each kind's changes
+from lands_on), and a change aimed at one anyway is dropped by the chain (act.py:610) and told as not happening.
+
+**The clause.** Behind a second key, needing f894's: the ruling can mark a thing the acting character holds spent, given
+or altered, by its code. A mark is never made by the act. When the ruling holds nothing but "spent" marks on goods of the pack
+that the use path takes (food and consumables), the step goes to the use path, as "use my ration" does; any other mark
+refuses the act, and the thing is kept.
+
+**The answers it follows.** Q46 (a): the ruling says it, the engine reads no words. Q51 (b), taken from the review and
+your Q46 (a)'s own words: any mark settles the act, whatever else the ruling holds; dropping a mark and keeping the rest
+granted what the thing paid for, unpaid (a ruling [given on the dagger; the chief won over because of goods] would win the
+chief and keep the dagger), the class f893 forbids for coin. Q54 (a) `[owner, 2026-12-08: "Yes, the use path (a)"]`: a good
+from the pack marked spent goes to the use path, so eating is never refused (Q34) and a draught poured over a wound heals,
+or gets f890's line when it would change nothing. Q24: a refusal spends no minute.
+
+**What the code already gives `[read: survey; review1]`:**
+- changes.yaml entries carry only `lands_on` (and `args` for state and access); a word's actor comes from situations.yaml,
+  and a word absent there is offered with an optional `who` (act.py:206-213), harmless here.
+- Five places read every change of changes.yaml. Three would move the key-off request or contract: the request's CHANGES
+  block (act.py:90, printed at :101), the contract's list of change names (context(), act.py:171, checked at
+  contracts.py:2064), and the grammar's per-kind variants (act.py:216-218, through targets.lands_on). tools/think_ab.py:271
+  builds its own context from every change and would score a key-off ruling naming "spent" valid (think_ab_533 pins its
+  scoring). world_improv.py:135 reads them for a data check of its own words (harmless). law.py:322 reads person changes only.
+- A change that passes the chain but has no branch in apply() (act.py:1403) is skipped silently, yet counts in r.changes:
+  the act would pass as "WORKS" with no effect. So f897 settles marks in decide, before anything is applied or rolled.
+- f893 already hands a step to another handler from decide: a payment to the give path (act.py:947-953), and sets
+  `_improv_unsettled` only when there is a step and its operation has not stood (act.py:951), so the act's own minutes
+  are not charged and a stood line still records the clause it finished (world.py:3970, 3988-3990).
+- on_use (scenes/inventory_actions.py:299-320) reads a book or a codex first (it teaches, and passes hours) and refuses a
+  good of kind trade or herb with a fixed line ("salt can't be used like that."): only food and consumables are
+  used by it `[read: review1, second draft]`. It finds the good by name, the first lot that matches, as a typed "use my
+  boar meat" does. Whose the use is, used_on decides (:352-370) `[read]`: a target the line also names is used on them;
+  a target the line does not name, or a name with no target, is asked about, never guessed; no target and no name is
+  the user's own. It reads a hire as "hire:<id>" and a person here by their id; a companion row's ref is a bare hire id,
+  and the chain turns a situation person's code into the situation part's (act.py:601-604), whose row keeps the person
+  in `who` `[read: review1, third draft]`.
+- decide's refusals call ws.refuse_for and return "": the page shows the told line, the narrator gets a NOT DONE row, and
+  the ruling was kept by keep() first (act.py:927-930), so a retype gets the same answer with no model call.
+
+```text
+Data: act.yaml held_changes: false (the key; act.problems() requires it false whenever held_codes is false);
+held_spent_kinds: [food, consumable] (the goods' kinds a spent mark hands to the use path; checked against goods.yaml).
+changes.yaml: three changes that land only on "held", each with an `about` the request prints (N7: data, not a prompt line):
+    spent:   {lands_on: [held], about: "used up: eaten, drunk, poured out, burned"}
+    given:   {lands_on: [held], about: "handed over, or left somewhere: tied, dropped, thrown"}
+    altered: {lands_on: [held], about: "changed: sharpened, engraved, bent, broken, painted"}
+    targets.problems(): a change that lands on held lands on nothing else and has an `about`, and a change with an
+    `about` lands only on held (so no other word's printed line moves, and apply() never meets a mark)
+told.yaml held_kept: "No, you'd rather keep your {thing}.", "You'd sooner keep your {thing}.", "You leave your {thing}
+    alone." (blind-read; below)
+data/replay/held_cases.yaml: each case gains `marks:` (spent, given, altered or none), ruled by you; 10 lines are added
+    whose act spends, gives or alters the thing, at least three for each word, a worn thing and a key item among them.
+
+engine/targets.py:
+    held_only(change): its lands_on is exactly ["held"] (the marks are these, read from data: a fourth is a data edit)
+    lands_on(change, kind): for kind "held", true only when act.yaml held_codes and held_changes are both on
+    offered(T): every change of changes.yaml, those held_only left out unless both keys are on and T holds a row of kind
+        "held" (as f894's A4 and A5 choose the CHARACTER line and the instructions: c209's scoped request, with no h row,
+        stays as it is)
+engine/act.py:
+    request(): the CHANGES block lists offered(T), a change with `about` printed "spent: on held (used up: ...)";
+        key off, or no h row: byte for byte today's
+    context(ws, T): "changes" is offered(T); key off a ruling naming "spent" fails validation as an unknown word does today
+    shape(): unchanged; it reads lands_on, so h codes get the three words only with both keys on
+    ruled_key: a second mark when held_changes is on, so a ruling kept without marks is not reused with them
+    problems(): held_changes a bool, false when held_codes is false
+tools/think_ab.py: the change names it scores against read from the recorded request's own CHANGES block, as codes_of
+    reads TARGETS (it scores offline, with no game and no TARGETS: S6), so a key-off request never admits "spent"
+
+engine/owned_act.py marks(T, v) -> list of (change, row):    (both keys on; otherwise nothing)
+    the changes of v.ruling.changes, kept or dropped by the chain (v.dropped too), whose word is held_only and whose target's
+    row is kind "held"; whether or not the code is also in uses
+
+engine/act.py decide, both keys on, right after `if not v.ok: refuse` (act.py:931) and before the deadly-drop warning (M4),
+put or not:
+    marked = owned_act.marks(T, v)
+    if marked:                                                       # any mark settles the act (Q51 b)
+        handed = every mark is "spent", on a row of store "pack" whose thing is a good of a kind in held_spent_kinds,
+            and the ruling holds nothing else: no other change (kept or dropped by the chain), no check, no need, no place
+            effect (B3; a check beside the marks is refused, not rolled, and the bench counts it apart: Q55)
+        if handed:                                                   # Q54 (a)
+            for each such good, in order, once:
+                whom = the first of the mark's `who` and `about` that is a person's: a companion row "hire:" + its ref, a
+                    person row its ref, a situation part row its `who`; else ""
+                ws.on_use(ActionIntent(kind="use", item=<the good's name>, target=whom, summary=said), said)
+            return ""            # the step goes on as any other step: its minutes, its beats, its clause recorded
+        ws.refuse_for(actor_id, told.say("held_kept", turn, thing=<the marked things' plain names, once each, by "and">))
+        if ws.step is not None and not operation.stood(): ws.step._improv_unsettled = True   # Q24: no minute, as f893
+        return ""                # (act.py:951) guards it; a taken-up act has no step
+    nothing of the act is made, applied or rolled either way: no needs made, no change, no place effect, no die
+
+tools/ruling_eval.py (M5): --held-changes on|off sets the key for the run (needs --held on); after each live ruling,
+    owned_act.marks on it offline; the verdict counts an act the marks refuse as a no, so ruling_cases.yaml's false
+    rejections see it; a held case is counted handed (to the use path), kept (refused by a mark), used, made again,
+    neither or lost; a case's `marks` is right when the meant code carries a mark (any of the three; spent on a pack good
+    must be spent to be handed), wrong when a use-only line's thing is marked, and used up wrongly when that wrong mark is
+    a hand-off (the thing really used up); the counts printed per word
+```
+
+**What the player sees, with both keys on and the ruling as given `[mine: from the pseudocode; the build's test measures
+each with a stubbed ruling; how often the live model marks is the window's measure]`:**
+
+| The line (the ruling) | f894 alone | f897 |
+|---|---|---|
+| "I eat one of my trail rations." (spent on the ration) | used: a held_used line, the ration kept | the use path: eaten, as "use my trail ration" does, the step's five minutes passing as an improvised step's do |
+| "I pour my healing draught over the wound." (spent on the draught), hurt | used, the draught kept | the use path: healed, one draught gone |
+| the same, at full health | used | the use path: f890's line, nothing spent |
+| "I scatter my salt across the doorway." (spent on the salt, a trade good) | used | refused: held_kept, the salt kept, no minute |
+| "I pour my healing draught over Bram's gash." (spent, `about` Bram's row) | used | the use path on Bram: he is healed |
+| "I pour my draught over his gash." (spent, `about` Bram's row) | used | the use path asks whose it is for (the line names no one), never guessing |
+| "I pour my healing draught over Bram's gash." (spent, no person on the mark) | used | the use path asks whose it is for (a name with no target) |
+| "I carefully drip my draught into the cut." (spent; a check on medicine) | used | refused: held_kept (Q55) |
+| "I burn my tome of the second circle." (spent on a book) | used | refused: held_kept (the use path would read it) |
+| "I gulp my draught and keep climbing." (spent; a check on athletics) | used | refused: held_kept, nothing rolled (B3) |
+| "I sharpen my sword on the step." (altered on the sword) | used | refused: "You'd sooner keep your copper longsword.", no minute |
+| "I tie my rope to the post and walk off." (given on the rope) | used | refused |
+| "I tie my rope across the gate to bar it." (the gate barred; given on the rope) | works: the gate barred | refused (Q51 b): the gate not barred, the rope kept |
+| the same, no mark | works | works, as today |
+| "I hand the chief my dagger as a token." (given on it; the chief won over) | the chief won over, the dagger kept | refused |
+| "I scratch my name into my guild badge." (altered on a key item) | used | refused: "You leave your guild badge alone." |
+| "I tie my rope to the rail and climb down." (given on the rope; a deadly drop) | the deadly warning | refused, before any warning (M4) |
+| "I use my healing draught to clean the wound." (used, no mark) | used | used, as f894 |
+| a retype of a refused line | | refused again, no model call (the ruling kept) |
+| held_changes off, held_codes on, any line | as f894 | as f894 |
+| both keys off, any line | as today | as today |
+
+**Answered `[owner, 2026-12-08: "approve as recommended"]`:** Q52 (a), two keys (held_changes needs held_codes); Q53,
+the keep bar as written, every case's `marks` ruled by the owner first; Q55 (a), a spent mark beside a check refused and
+counted apart; the three held_kept lines.
+
+**The questions as put (answered above):**
+- **Q52. One key or two.** (a) Recommended: f897 has its own key, held_changes, needing f894's, so the window measures f894
+  alone and f894 with f897, and f894 can stay on if the model marks badly. (b) f897 rides on held_codes. `[mine]`
+- **Q53. The keep bar for f897's key `[mine: proposed]`.** You rule every case's `marks` first. Three seeds, both keys on
+  against held_codes alone at the same seed: kept on when the meant thing is marked in at least 80 in 100 of the tries
+  whose line changes it (and a good used up is handed, not refused, in at least 80 in 100 of its own), marked wrongly in at
+  most 10 in 100 of the tries whose line only uses it (each such try refuses an honest act), f894's Q48 counts no worse
+  than with held_codes alone (the new words may pull codes back into needs), and on data/replay/ruling_cases.yaml no more
+  than two false rejections and two false acceptances added per seed, a refusal by marks counted as a no. Below the bar it
+  stays off and comes back to you with the numbers. One more count, because a wrong "spent" now uses the thing up ("I
+  hold my draught up to the light", marked spent, drinks it): used up wrongly in at most 5 in 100 of the tries whose
+  line only uses a food or consumable of the pack (the only things a hand-off can use up).
+- **Q55. A spent mark beside a check.** "I carefully drip my draught into the cut", ruled a cost with a medicine check:
+  (a) recommended: refused, as any mark with something else beside it, and the bench counts how often a check alone
+  causes it, so the window shows the cost; (c) roll the check first, hand off on a success and keep the thing at the
+  fail's cost (more machinery, and "gulp my draught and keep climbing" has its climb carried only by that check). A
+  typed use is never rolled. `[the review's; mine to recommend]`
+- **The held_kept lines** `[run: two blind rounds, two readers each (sonnet and opus), every candidate with two things,
+  settled lines and machine-made lines as controls, which every reader placed right; scratch blind/sheet_f897.txt and
+  sheet_f897b.txt]`: "No, you'd rather keep your {thing}." (human in 7 of 8 reads), "You'd sooner keep your {thing}."
+  (4 of 4), "You leave your {thing} alone." (6 of 8). Read as machine and not offered: "You decide to hang on to your
+  {thing}.", "Your {thing} stays as it is.", "You keep your {thing} as it is." (0 of 4 each); split, and not offered: "On
+  second thought, you hang on to your {thing}." (4 of 4, then 0 of 4), "You think better of it and keep your {thing}." (4
+  of 8), "You'd rather not do that to your {thing}." (it misfits a badge); "Not your {thing}. You keep it." breaks on a
+  plural. Two things read "You leave your rope and torch alone."
+- **A concern, raised unasked `[read: survey 5; mine]`.** With f897 on, ordinary acts the model marks "given" or "altered"
+  are refused: "I sharpen my sword", "I tie my rope to the post", and a line that works today, "I tie my rope across the
+  gate to bar it", when the model marks the rope left there. Q41 (b) refused these on purpose until a held thing can be
+  given away or changed for real; the window's wrongly-marked count measures the cost. A "given" handed to the give or drop
+  path, as Q54 (a) does for "spent", was not recommended: a wrong mark would cost the player the thing (a letter shown,
+  marked given, handed over). The torch ("I light my torch") is Q28's, next after f896.
+
+**Not in f897 `[mine]`, named:** a mark on a thing in hand (an o row: its own object changes land on it, as today, and it
+is never marked); a good of the pack that is no food and no consumable marked spent (refused: salt, lamp oil, candles,
+rope, cloth, herbs, books; and dried fish and wine, which are trade goods that feed nothing in goods.yaml, so eating them
+is refused here as the use path refuses it today, a gap in the data against Q34's words, named for you); a held thing
+really given away, left or changed; gear or a key item marked spent (refused: the use path is for goods); which handler
+the reader chooses (Codex's reading work). **Debt, named (B5):** the use path takes the first lot of the good's name, not
+the lot the code named (two lots of boar meat, one bought and one hunted: either may be eaten), as a typed "use my boar
+meat" does today; on_use already takes an exact lot when a step hands it one, so it can follow. **Debt, named (S7):** the
+refused row's reason is the player's second-person line, and it holds no ref of the thing kept, so a later step of the
+same line is not told the draught was kept (f839's earlier() reads the row); f706's and f893's refusals have the same
+shape; it moves with multiplayer's record work. A mark lets road_rescue.native_effect_fits pass a part change it would
+refuse (S5, road_rescue.py:96-101), harmless only because every mark then settles the act before anything is applied.
+
+**What it costs `[mine: to be measured by the build as f894's was]`.** Both keys on, the request grows by three CHANGES
+lines (about 45 tokens); the grammar gains, on each h row, a variant for the three words with its own `about` and `to`
+enums.
+
+**Data:** act.yaml held_changes; changes.yaml spent, given, altered with their `about`; told.yaml held_kept;
+data/replay/held_cases.yaml's marks and ten lines (the data hash moves; the goldens' meta and the fight fixtures' headers
+are re-stamped; key off, no request moves).
+
+**Tests, written first: tools/sim/own_marks_897_test.py**, each case alone in a fresh game, the keys switched in act.A:
+- both keys off, and held_codes on with held_changes off: the request, the instructions, the contract's change names and
+  the grammar byte for byte the hashes taken from the code before the build (f894's frozen hashes for keys off re-checked,
+  new ones taken for held_codes on alone); a ruling naming "spent" fails validation; think_ab's scoring unchanged
+- both on: the CHANGES block lists the three with their `about`; the grammar offers them on h codes and on no other kind;
+  a scoped c209 ask (no h row) byte for byte as with held_codes alone; ruled_key's second mark
+- both on, stubbed rulings: every row of the table, and: the pack, gear and hands unchanged on a refusal; no needs made, no
+  die drawn and no "Attempt:" line on a rolled act with a mark; a mark with a moment (a look), a body feat, a need, a place
+  effect: refused, nothing of it made; a mark on an h code not in uses; two marks (both named); a worn thing and a key item
+  marked; the NOT DONE row; no minute on a refusal; a handed use with the use path's own outcome (eaten, healed, f890's
+  line), the step's five minutes, its beats told and its finished clause recorded; a tome and the codex marked spent
+  (refused, nothing read); salt and lamp oil marked spent (held_kept, never "can't be used like that"); a draught poured on
+  Bram named with his row on the mark (healed), on "his gash" (asked), and with no person on the mark (asked), and on a
+  situation's person (her part row's `who` as the target); two lots of one good (the first by name, as typed); a spent mark
+  beside a check, a need or another change, kept or dropped (refused); a mark in a road option (returns "", no minute) and
+  at a road stop through on_other; a taken-up waiting act (f596) with a spent mark and with a refused mark (no step, nothing
+  raised); c210's relief with both keys on (its changes are empty, so no mark); a retype with no model call; a second
+  character's things by their id
+- act.problems(): held_changes true with held_codes false refused at startup, held_spent_kinds kinds of goods.yaml;
+  targets.problems(): a change landing on held and elsewhere, a held word with no `about`, and a change with `about`
+  landing elsewhere, each refused; held_kept the approved lines
+- tools/ruling_eval.py offline on held cases with `marks` and `model` rulings: handed, kept and the marks counts as the
+  cases say; --held-changes needs --held; a refusal by marks counted a no on ruling_cases
+- unchanged, re-run: own_things_894 (its frozen hashes; its check that no change lands on held, true with the keys off,
+  reworded), targets_593, act_ruling_594, act_grammar_606, carried_706, own_coin_893, owned_act_c187, refused_thing_839,
+  change_numbers_625, act_needs_823, contract_ruling_c209, think_ab_533, act_switch_603, the c210 road relief tests,
+  prepared_470, owned_state_633, line_patterns_648, said_happened_891, told_661, golden_replay
+
+**f897 as built `[run: its test; read: the build's review, scratch f897/review_build.md]`.** After the build, two changes
+in decide's mark step: a handed use marks the step private, so it gets no one past a road hazard (a typed use never
+does), and the unsettled flag is set under f893's guard after a hand-off too, so a hand-off the use path refuses spends
+no minute (Q24); a handed use the use path carries out costs the step's five minutes, as the table says. The review of
+the build then found: a spent mark naming something the use path cannot take (a gate, a plank lying here, a held thing,
+a companion it does not read as a hire) healed the player in its place, so such a mark now hands nothing and is
+refused with held_kept; and the use path acts for the scene's acting character, not the act's, so a second
+character's hand-off would use the host's things. That is named as debt: every caller of decide passes the acting
+character today, f893's hand-off to the give path has the same shape, and passing the character's id to on_use and
+on_give touches the scenes, a plan of its own. The plan's table named checks on medicine and athletics, which the game
+has none of (an unknown check is cleared by the contract, llm/contracts.py:2047-2048); the tests use dexterity and
+strength. A hand-off inside a road option returns before the step's minutes and its finished clause, as f893's does.
+**For the window:** with the bench's character at full health, most correctly handed spent lines end in the use
+path's own refusal: a draught or a bandage changes nothing at full health (f890), and the torch has no use the game
+knows, so "I light my torch", rightly marked spent, is refused (Q28's torch is next after f896). The measure prints
+the handed cases the use path carried out apart from those it refused.
+
+**How it got here `[read: review1]`.** The first draft (2026-12-08, saved in scratch f897/section.md) dropped a mark and
+kept the rest of the act (Q51 a), refused only acts whose changes were all marks, checked marks after the deadly-drop
+warning, charged a refusal five minutes, and could not be measured by the tool. The review found each, and that refusing
+"spent" refused eating against your Q34; Q54 put that to you, and you chose the use path. The second draft (scratch
+f897/section2.md) handed every spent good to the use path: its review found that a tome burned would be read and its
+rank taught, that salt, lamp oil and candles would get a parser's line ("salt can't be used like that."), that the rest
+of a ruling would be dropped untold, that the minutes flag would skip a stood line's record, that a draught poured on
+someone else would ask whose it is, and that think_ab could not take a context with no game. Each is taken above. The
+third draft passed the ruling's person row's ref as the use's target; its review found the use path cannot read a
+companion's ref or a situation person's code, so the target is now passed in the form the use path reads; and that a
+handed use costs the improvised step's five minutes, which the table now says.
+
+## The live window of 2026-12-08: f881, f884, f886 and f888 measured `[run: the owner's card; evidence folder 2026-12-08_reader_keys_window, outside git]`
+
+The owner gave a GPU window on 2026-12-08. Each arm is one live run of the whole reading corpus (343 cases) on the bench's
+own seed, from a clean copy of this branch at 337079f, every key named on the command line; each took about four and a
+half minutes. The bars are the ones each section above set (doc 39's: the cases the key is for gain beyond the noise
+floor, and no kind falls by more than two cases).
+
+| Arm | Right | Against the off runs |
+|---|---|---|
+| off, twice | 250 and 251 of 336 | the noise floor: 3 cases flip |
+| f881 (the ways out shown) | 263 of 336 | +15, -2; all 8 way-out cases gained |
+| f881 and f884 (the exit shortcut aside) | 266 of 340 | the 4 lines the shortcut took today all read right; the 6 it and the hire's late row took still right, read by the reader; +1, -2 against f881 alone, on cases that wobble |
+| f886 (a forage's seek), twice | 254 and 253 of 336 | forage +3, -1 both times (moss, dry wood, wild garlic gained; "forage a while" now seeks "herbs"); other kinds within the bar |
+| f888 (put away) | 253 of 336 | put_away 0 of 8 to 7 of 8; buy -3 (renting a room read as a "room" ware with no inn), release -2 (a talk step added), talk -2, hand_over -1, accept_quest -1 |
+| f881, f884 and f886 together | 265 of 340 | +17, -6; ways out +8, -1; forage +3, -1; one case with no usable reading |
+
+**Result:** f881, f884 and f886 pass their bars, alone and together. f888 does not: buy falls by three, all three the
+same misreading of renting a room, so it stays off and comes back with these numbers (Q56).
+
+**Q56, put to the owner `[mine to recommend]`.** (a) Recommended: switch f881, f884 and f886 on by default (interpret.yaml
+ways_out_shown, exit_shortcut_aside, forage_seek_told), re-bless the goldens that record the reader's request as each
+section says (never re-recorded to pass), and leave f888's put_away_read off until its effect on renting a room is
+understood. (b) Leave all four off. What it does not measure: the game's whole turn after a reading, the 3060, and timing.
 
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 

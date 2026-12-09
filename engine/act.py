@@ -87,7 +87,8 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
     abilities = ", ".join(a.name for a in c.actives[:12]) or "none"
     caps = "\n".join(f"  {k}: {v['about']}" for k, v in ruling.C.items())
     have = ", ".join(sorted(means(ws, actor_id))) or "none"
-    changes = "\n".join(f"  {k}: on {', '.join(v['lands_on'])}" for k, v in targets.CH["changes"].items())
+    changes = "\n".join(f"  {k}: on {', '.join(v['lands_on'])}" + (f" ({v['about']})" if v.get("about") else "")
+                        for k in targets.offered(T) for v in (targets.CH["changes"][k],))   # (f897) a mark only with both keys and an h row
     history = ""
     if not scoped:
         last = ws.recent_narration[-1] if ws.recent_narration else "(none)"
@@ -168,7 +169,7 @@ def own_body(ws, actor_id: str):
 def context(ws, T) -> dict:
     from engine import checks, ruling, targets
     return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": ws.world.invented_roles(),
-            "changes": list(targets.CH["changes"]), "codes": T.codes(), "most": int(A["most_changes"]), "fails": list(A["fails"])}
+            "changes": targets.offered(T), "codes": T.codes(), "most": int(A["most_changes"]), "fails": list(A["fails"])}   # (f897)
 
 
 def shape(ws, T, *, condition=""):
@@ -350,6 +351,9 @@ def ruled_key(ws, actor_id: str, text: str, *, nth=0, road=None, offered=None) -
         key += "|here|" + hashlib.sha256(json.dumps([text, offered], sort_keys=True).encode()).hexdigest()
     if A.get("held_codes"):
         key += "|held"                               # (f894) a ruling kept with the key off (its need made) is never reused with it on
+    from engine import targets
+    if targets.marking():
+        key += "|marks"                              # (f897) nor one kept without marks reused with them
     return key
 
 
@@ -790,6 +794,18 @@ def problems() -> list[str]:
         bad.append("act.yaml held_fallback_fail: needs one of fails that breaks nothing")
     if "they wear, carry or keep: by its code." not in " ".join(SYSTEM_HELD.split()) or "carried or not" in SYSTEM_HELD:
         bad.append("engine/act.py SYSTEM_HELD: its uses and needs sentences must be the held ones (the text it replaces has moved)")
+    marks = A.get("held_changes")                                               # (f897) a held thing marked by the ruling (Q52 a)
+    if not isinstance(marks, bool):
+        bad.append("act.yaml held_changes: needs true or false")
+    elif marks and not A.get("held_codes"):
+        bad.append("act.yaml held_changes: true only with held_codes true (a mark lands on an h row, which only held_codes makes)")
+    spent = A.get("held_spent_kinds")
+    good_kinds = {g.kind for g in inv.GOODS.values()}
+    if not (isinstance(spent, list) and spent and all(isinstance(k, str) and k in good_kinds for k in spent) and len(set(spent)) == len(spent)):
+        bad.append(f"act.yaml held_spent_kinds: needs a list of the goods' kinds ({', '.join(sorted(good_kinds))}), none twice")
+    from engine import owned_act
+    if not targets.held_only(owned_act.SPENT):                                  # (f897) the word that hands a good on is data's
+        bad.append(f"engine/owned_act.py SPENT: '{owned_act.SPENT}' must be a change of changes.yaml that lands on held alone")
     return bad
 
 
@@ -930,6 +946,22 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         use(ws, actor_id, text, key=ruled_key(ws, actor_id, text, nth=nth, road=road, offered=offered), step=step)
     if not v.ok:
         ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text)
+        return ""
+    marked = owned_act.marks(T, v)
+    if marked:                                       # (f897) any mark settles the act (Q51 b): nothing of it made, applied or rolled
+        from engine import operation
+        goods = owned_act.handed(ws, actor_id, T, v, marked)
+        if goods:
+            from llm.contracts import ActionIntent
+            for name, whom in goods:                 # (f897) Q54 a: a good used up goes to the use path, on the step's own words
+                ws.on_use(ActionIntent(kind="use", item=name, target=whom, summary=said), said)
+            if ws.step is not None:
+                ws.step._improv_personal = True      # (f897) a use gets no one past a road hazard, as a typed use does not
+        else:
+            from engine import told
+            ws.refuse_for(actor_id, told.say("held_kept", ws.store.meta.turn, thing=owned_act.kept_names(ws, actor_id, T, marked)))
+        if ws.step is not None and not operation.stood():
+            ws.step._improv_unsettled = True         # (f897) refused here or by the use path: no minute (Q24), as f893's hand-off
         return ""
     if v.deadly:                                     # (f623) warned first; tried again at this place, it is made
         if warned(ws, actor_id, v.body.size):

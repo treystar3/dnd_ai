@@ -5,7 +5,7 @@
 # there; the startup check holds the two lists together. The fight's changes (hindered, blocked, held, opened, harmed, their tiers and
 # a target's resistance) come with the fight (phase 4).
 
-kinds: [person, part, object, road, condition, resource, tie, evidence, held]   # (f894) held: what the character holds; no change lands on it
+kinds: [person, part, object, road, condition, resource, tie, evidence, held]   # (f894) held: what the character holds; only f897's marks land on it
 
 changes:
   # on a person: what they believe, feel, are willing to do, or do (the situation ruling's layers)
@@ -43,3 +43,8 @@ changes:
   access:     {lands_on: [part], args: [open, closed]}   # a road is shut or opened by a situation's own condition, never by hand
   # on a thing: put out of sight where it lies
   hidden_here: {lands_on: [object]}
+  # (f897) on what the character holds, only with act.yaml held_codes and held_changes on: a mark the act never makes, which settles it;
+  # `about` is printed in the request beside the word, and only these words have one
+  spent:      {lands_on: [held], about: "used up: eaten, drunk, poured out, burned"}
+  given:      {lands_on: [held], about: "handed over, or left somewhere: tied, dropped, thrown"}
+  altered:    {lands_on: [held], about: "changed: sharpened, engraved, bent, broken, painted"}

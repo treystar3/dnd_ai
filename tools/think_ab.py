@@ -266,11 +266,29 @@ def context_of(title: str, request: dict | None = None):
         return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": [],
                 "becomes": list(features.F["becomes"])}
     if title == "ActRuling":
-        from engine import act, targets
+        from engine import act
         return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": [],
-                "changes": list(targets.CH["changes"]), "codes": codes_of(request), "most": int(act.A["most_changes"]),
+                "changes": changes_of(request), "codes": codes_of(request), "most": int(act.A["most_changes"]),
                 "fails": list(act.A["fails"])}
     return None
+
+
+def changes_of(request: dict | None) -> list[str]:
+    """(f897) The change words an act ruling's request listed under CHANGES, one a line, the word first ("spent: on held (used up: ...)"
+    is spent): what that call was offered, so a key-off request never admits a mark. A request with no such block is scored by the
+    words a key-off request is offered."""
+    from engine import targets
+    text = "\n".join(str(m.get("content") or "") for m in ((request or {}).get("messages") or []))
+    lines = text.split("\n")
+    start = next((i for i, line in enumerate(lines) if line.startswith("CHANGES")), None)
+    if start is None:
+        return [w for w in targets.CH["changes"] if not targets.held_only(w)]
+    words = []
+    for line in lines[start + 1:]:
+        if not line.startswith("  "):
+            break
+        words.append(line.split(":", 1)[0].strip())
+    return words
 
 
 def codes_of(request: dict | None) -> list[str]:
