@@ -77,6 +77,9 @@ class Operation:
     purchase_authority: dict | None = None
     relief: dict = field(default_factory=dict, repr=False)  # (c210) relief checks given to this attempt, (actor, condition, words) -> verdict; not saved
     earlier: list = field(default_factory=list)     # (f875) ids of carried facts the passage it showed told; not saved
+    first_next: bool = False                       # (c268) only a declared ledger receipt precedes a pending passage
+    moved: list = field(default_factory=list, repr=False)  # (c268) the mover's transfers belong to this operation
+    carry_before: dict = field(default_factory=dict, repr=False)  # (c268) this input still sees the facts it began with
 
     def record(self) -> dict:
         """What the save keeps of it: no lines (they are the presentation entry's) and no state (a record is a commit)."""

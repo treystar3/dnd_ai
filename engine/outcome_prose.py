@@ -44,6 +44,15 @@ class Facts:
     encounter: encounter_prose.Observation | None = None
     encounter_rows: list[dict] = field(default_factory=list)
     arrived: str = ""
+    receipt_passage: list[dict] = field(default_factory=list)
+
+    def untell_rejected(self) -> None:
+        # (c268) A rejected draft cannot consume facts still owed alongside a receipt.
+        for row in self.receipt_passage:
+            row.pop("told", None)
+
+    def shown_success(self) -> bool:
+        return any(row.get("shown") and row["kind"] not in ("failed", "refused", "not_done") for row in self.receipt_passage)
 
     def mark_encounter_told(self):
         # (c111) Later passages in the same input need not announce this sighting a second time.
@@ -125,6 +134,8 @@ def read(ws, actor_id: str, site) -> Facts:
     closed = {lock["name"] for lock in site.locks if not locks.is_open(lock)}
     failed_locks, transfers, untold, succeeded = set(), set(), [], set()
     rows = ledger.this_turn()
+    receipt_passage = [r for r in rows if r.get("shown") and not r.get("told") and r.get("of") == actor_id]
+    represented = set()
     for row in rows:
         if row.get("kind") in ("failed", "refused") and row.get("of") == actor_id:
             after = row.get("after") or {}
@@ -140,8 +151,10 @@ def read(ws, actor_id: str, site) -> Facts:
             step = row.get("step")
             if item and step in _IN | _OUT:
                 transfers.add(("in" if step in _IN else "out", item))
-        elif row.get("passage_only") and row.get("facts") and not row.get("told") and row.get("of", actor_id) == actor_id:
+        elif (row.get("passage_only") and row.get("facts") and not row.get("told") and not row.get("shown")
+              and row.get("of", actor_id) == actor_id):
             untold.append(row)
+            represented.add(id(row))
     for op in [*ws.line_ops, operation.current()]:
         if op is None:
             continue
@@ -153,8 +166,17 @@ def read(ws, actor_id: str, site) -> Facts:
                 transfers.add(("in", name))
             else:
                 succeeded.add((flow, name))
-                if row and not row.get("told"):
+                if row and not row.get("told") and not row.get("shown"):
                     untold.append({"kind": row["kind"], "facts": {"what": what}})
+                    represented.add(id(row))
+    if receipt_passage:
+        for row in rows:
+            if (row.get("of") == actor_id and not row.get("shown") and not row.get("told") and id(row) not in represented
+                    and row["kind"] not in ("failed", "refused", "not_done")):
+                if row.get("facts"):
+                    untold.append(row)
+                if row.get("say"):
+                    receipt_passage.append(row)
     transfers = {(flow, item) for flow, item in transfers if not any(
         flow == actual and objects.same_thing(item, name) for actual, name in succeeded)}
     aliases = {}
@@ -173,4 +195,4 @@ def read(ws, actor_id: str, site) -> Facts:
     spoken = [r for r in rows if r.get("of") == actor_id and (r.get("quarry_stage") or r.get("observation"))] if encounter else []
     arrived = next((r["name"] for r in reversed(rows) if r.get("kind") == "moved" and not r.get("told")
                     and r.get("of", actor_id) == actor_id and r.get("name") and r.get("ref") == actor.spot), "") if encounter else ""
-    return Facts(closed, failed_locks, transfers, held, untold, aliases, encounter, spoken, arrived)
+    return Facts(closed, failed_locks, transfers, held, untold, aliases, encounter, spoken, arrived, receipt_passage)
