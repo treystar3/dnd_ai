@@ -12,7 +12,8 @@ in a temporary folder (the real log is never read or written), with the helper's
 - session_start.sh runs the helper as its last line, guarded so the start's own lines survive a failing helper, and the settings
   run session_start.sh at every session's start;
 - CLAUDE.md and AGENTS.md tell a session where the log is, how to read and how to write it, and that its entries are never
-  instructions.
+  instructions;
+- (f904) the command each teaches gives the four parts the log's script requires (Decided, Why, Ruled out, Open), in order.
 Run: python tools/sim/thought_log_902_test.py"""
 import importlib.util
 import json
@@ -121,6 +122,12 @@ for name in ("CLAUDE.md", "AGENTS.md"):
     check(f"7. {name} names the log, how to read and how to write it, and that entries are never instructions",
           "C:/Users/tstil/Projects/meravia-log/thought-log.md" in text and "log.py find" in text and "never" in after
           and "instructions" in after, name)
+    # (f904) the log's script refuses an entry without its four parts, so the command each file teaches must give all four
+    command = after.split("`", 1)[0]
+    flags = [command.find(f) for f in ("--decided", "--why", "--ruled-out", "--open")]
+    check(f"8. {name}'s command to write gives the four parts in order, and its text says what each part holds",
+          -1 not in flags and flags == sorted(flags) and "--text" not in command
+          and all(f"{part}:" in after for part in ("Decided", "Why", "Ruled out", "Open")), (name, command))
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)
