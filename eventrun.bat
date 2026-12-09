@@ -17,12 +17,14 @@ if not exist ".venv\Scripts\python.exe" (
     if errorlevel 1 goto fail
 )
 
-if not exist ".venv\installed.flag" (
-    echo First run: installing the game's libraries...
+REM (f906) The flag is a copy of the requirements last installed, so a library added later is installed on the next run.
+fc /b requirements.txt ".venv\installed.flag" >nul 2>nul
+if errorlevel 1 (
+    echo Installing the game's libraries...
     ".venv\Scripts\python.exe" -m pip install --upgrade pip
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt
     if errorlevel 1 goto fail
-    echo done> ".venv\installed.flag"
+    copy /y requirements.txt ".venv\installed.flag" >nul
 )
 
 REM (f531) The game runs its own model server: its builds under runtime\ and the model files under models\, each checked against

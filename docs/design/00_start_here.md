@@ -146,7 +146,7 @@ no branch.
 | 30 | Engaging talk | report | "A thinking paper"; it builds nothing. Kept out of git by an ignore rule | M |
 | 31 | No with yes | proposal | "Nothing is built until the owner approves." Kept out of git by an ignore rule | M |
 | 32 | Code audit: 584 findings | report | | W |
-| 33 | Audit fix plan: 341 features in 22 phases | part built | Phases 1, 2, 3 and 6 built. The rest is not approved and rests on plans since replaced | W |
+| 33 | Audit fix plan: 341 features in 22 phases | part built | Phases 1, 2, 3 and 6 built, and SHIPPING-15's launcher flag (f906). The rest is not approved and rests on plans since replaced | W |
 | 34 | One fall step for deaths in a fight | built | f768 to f774 | W |
 | 35 | Play first: putting fun into how the game is built | superseded | By doc 42, which says it replaces it. A draft of 2026-11-21, never approved | M |
 | 36 | Narration as plain text | part built | One of three features; its switch ships off | W |
