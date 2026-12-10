@@ -47,7 +47,7 @@ def pane(round_, hits, over=""):
            "elevated": False, "stamina": 30, "max_stamina": 45, "mana": 80, "max_mana": 105, "buffs": []}
     wolf = {"id": "e1", "name": "wolf 1", "level": 1, "hp": 0 if over else 12, "max_hp": 28, "where": "at the front", "zone": "", "row": "front",
             "engaged": [], "statuses": [], "elevated": False, "stamina": 0, "max_stamina": 0, "mana": 0, "max_mana": 0}
-    return {"round": round_, "danger": "TRIVIAL", "enemies": [] if over else [wolf], "reserves": 0, "allies": [], "you": you,
+    return {"round": round_, "rounds_fought": round_ if over else round_ - 1, "danger": "TRIVIAL", "enemies": [] if over else [wolf], "reserves": 0, "allies": [], "you": you,
             "moves": [{"id": "inferno", "name": "Inferno Release", "resource": "mana", "cost": 22, "stamina_cost": 0, "effect": "damage",
                        "tier": "light", "cooldown": 3, "left": 0, "ready": True, "reason": "",
                        "tip": [["h", "Inferno Release"], ["dim", "Spell · Ranged reach · 22 mana"], ["", "You gather raw fire and release it."]]}],

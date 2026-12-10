@@ -37,7 +37,7 @@ web = ROOT / "ui" / "gui" / "web"
 page = Assets()
 page.feed((web / "phone.html").read_text(encoding="utf-8"))
 check("the phone loads its own gameplay page and local assets",
-      set(page.links) == {"/phone.css", "/phone_outcomes.js", "/phone.js"}
+      set(page.links) == {"/phone.css", "/combat_hit.js", "/phone_outcomes.js", "/phone.js"}
       and all((web / f[1:]).is_file() for f in page.links))
 
 def check_receipt_labels(page):
@@ -243,10 +243,12 @@ def exercise(work, playwright):
             client.locator("#line").fill("I look at the lamp")
             client.locator("#send").click()
             expect(client.locator("#story")).to_contain_text("The keeper lifts the lamp.")
+            client.get_by_role("button", name="Combat", exact=True).click()
             expect(client.locator("#fighters")).to_be_visible()
             expect(client.locator("#fighters")).to_contain_text("Round 1")
             expect(client.locator("#fighters")).to_contain_text("Lamp keeper · HP 5/8")
             check("a new fight shows its opponent and health before the first hit", client.locator("#hits details").count() == 0)
+            client.get_by_role("button", name="Close", exact=True).click()
             check("the phone sends exactly one line to the game", delivered == ["I look at the lamp"])
             client.locator("#line").fill("#quit")
             client.locator("#send").click()
@@ -273,7 +275,8 @@ def exercise(work, playwright):
             check("reconnecting after desktop reclaim leaves the phone parked", client.locator("#game").is_hidden())
             take.click()
             expect(client.locator("#line")).to_be_enabled()
-            client.locator("#fight details > summary").first.click()
+            client.get_by_role("button", name="Combat", exact=True).click()
+            client.get_by_text("Combat log", exact=True).click()
             client.locator("#hits summary").filter(has_text="Lamp keeper").click()
             expect(client.locator("#hits")).to_contain_text("Lamp keeper advances.")
             expect(client.locator("#hits")).not_to_contain_text("Spear guard")
@@ -285,6 +288,8 @@ def exercise(work, playwright):
                   pc.locator('#sidebody [data-hit="Lamp keeper-1"]').count() == 1 and
                   pc.locator('#sidebody [data-hit="Spear guard-1"]').count() == 0 and
                   not pc.evaluate('"Spear guard-1" in hitsMap'))
+            expect(take).to_be_visible()
+            expect(client.get_by_role("dialog")).to_have_count(0)
             client.close()
             again = phone.new_page()
             again.goto(origin)

@@ -464,7 +464,18 @@ class CombatScene:
         svc = self.service
         mine = svc.fighter_of(f, getattr(self.ws, "acting", ""))
         p = mine or f.player
-        tick = 0 if p.counters.get("acting_again") else 1
+        from engine import combat_perks
+        ahead = svc.turn_ahead(f, mine.id) if mine is not None and not f.over else None
+        # (c141) Quote moves from the same turn-start preview used to judge an action.
+        if ahead and ahead.fight is not None:
+            offered_fight = ahead.fight
+            offered = offered_fight.get(p.id)
+        else:
+            # (c141) A finished pane still reports the next cooldown tick for terminal readers.
+            tick = 0 if p.counters.get("acting_again") else 1
+            offered_fight = f
+            offered = p.model_copy(deep=True)
+            offered.cooldowns = {key: max(0, left - tick) for key, left in p.cooldowns.items()}
         def fighter(x):
             return {"id": x.id, "name": x.name, "level": x.level, "hp": round(x.hp), "max_hp": x.max_hp, "where": self.spot(x),
                     "zone": f.battlefield.zones[x.zone_id].name if f.battlefield and x.zone_id in f.battlefield.zones else "",
@@ -473,23 +484,16 @@ class CombatScene:
                     "stamina": round(x.stamina), "max_stamina": x.max_stamina, "mana": round(x.mana), "max_mana": x.max_mana}
         moves = []
         for m in p.moves:
-            left = p.cooldowns.get(m.id, 0)
-            if m.id in p.cooldowns:                     # your turn starts by ticking cooldowns down, so judge it as it will be then
-                p.cooldowns[m.id] = max(0, left - tick)
-            problem = combat.can_use(p, m, f)
-            if m.id in p.cooldowns:
-                p.cooldowns[m.id] = left
-            cooling = left > tick
-            if problem and not cooling:
-                reason = problem
-            elif cooling:
-                reason = f"ready in {left - tick} turn{'s' if left - tick != 1 else ''}"
-            else:
-                reason = ""
-            moves.append({"id": m.id, "name": m.name, "resource": m.resource, "cost": combat.cost_of(p, m, f),
-                          "stamina_cost": combat.stamina_part(p, m, f), "effect": m.effect,
-                          "tier": m.tier, "cooldown": m.cooldown, "left": max(0, left - tick), "ready": not reason, "reason": reason,
-                          "tip": self.move_tip(m, p)})
+            left = offered.cooldowns.get(m.id, 0)
+            reason = combat.can_use(offered, m, offered_fight) or ""
+            if reason and left and not combat_perks.may_overcast(offered_fight, offered, m):
+                reason = f"ready in {left} turn{'s' if left != 1 else ''}"
+            price = combat.cost_of(offered, m, offered_fight)
+            stamina = combat.stamina_part(offered, m, offered_fight)
+            moves.append({"id": m.id, "name": m.name, "resource": m.resource, "cost": price,
+                          "stamina_cost": stamina, "effect": m.effect,
+                          "tier": m.tier, "cooldown": m.cooldown, "left": left, "ready": not reason, "reason": reason,
+                          "tip": self.move_tip(m, p, fight_cost=(price, stamina))})
         items_now = []
         for it in self.ws.player.character.inventory:
             if not it.good or not inventory.GOODS[it.good].combat:
@@ -501,7 +505,6 @@ class CombatScene:
         you = fighter(p)
         you["buffs"] = [[b.get("name", k), b.get("rounds", 0)] for k, b in p.buffs.items()]
         from engine import ground
-        ahead = svc.turn_ahead(f, mine.id) if mine is not None and not f.over else None    # (f815) the turn as the round will judge it
         from engine import crashlog, facts, ground_words
         enemies = []
         for e in f.enemies():
@@ -519,12 +522,12 @@ class CombatScene:
             out["no_flight"] = ground_words.say("no_flight")        # (f847) a way out the fight forbids, told before it is tried
         return out
 
-    def move_tip(self, m, by=None) -> list:
+    def move_tip(self, m, by=None, *, fight_cost: tuple[int, int] | None = None) -> list:
         """(f405) An ability's full card on hover, as the character pane shows it; a relic's power by what it does."""
         c = self.ws.player.character
         a = next((x for x in c.actives if x.id == m.id), None)
         if a is not None:
-            tip = console.ability_tip(a, c.level)
+            tip = console.ability_tip(a, c.level, fight_cost=fight_cost)
             from engine import martial
             if martial.ground_aim(m) and by is not None and self.fight.battlefield:
                 places = [z.name for z in self.fight.battlefield.zones.values() if martial.in_bowshot(self.fight, by, z.id)]

@@ -159,7 +159,7 @@ no branch.
 | 42 gate | Report on doc 42's phase 1 gate | report | Written 2026-11-24 | M |
 | 43 | Combat on the one ruling | proposal | Not yet read by the owner | W |
 | 44 | Phone play from a paired browser | proposal | Planning only; "until later" | T |
-| 44a | Handing a character between PC and phone | part built | Says "built through c140" | T |
+| 44a | Handing a character between PC and phone | part built | c137–c140 support home Wi-Fi play. The first c141 increment adds portrait reading and touch combat inspection. A physical handset trial is pending. | T |
 | 45 | Multiplayer revised | **in force** | Its eight rules bind every feature; its staged work is unbuilt | W |
 | 46 | What six blind plays found | report | The rows the owner approved are doc 42's H rows | W |
 | 47 | Brief for the Maren design | report | Doc 48 followed it | W |

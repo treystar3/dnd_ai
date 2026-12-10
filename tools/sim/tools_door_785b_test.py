@@ -106,12 +106,13 @@ tree = scratch / "tree"
 try:
     tracked = subprocess.run(["git", "ls-files", "-z", "--cached"], capture_output=True, text=True, encoding="utf-8",
                              check=True).stdout.split("\0")
-    untracked = subprocess.run(["git", "ls-files", "-z", "--others", "--exclude-standard", "--", "data/"], capture_output=True,
+    untracked = subprocess.run(["git", "ls-files", "-z", "--others", "--exclude-standard", "--", "data/", "ui/gui/web/"], capture_output=True,
                                text=True, encoding="utf-8", check=True).stdout.split("\0")
-    # (c199) The copied modules need their working-tree game data before either is staged.
-    new_data = {Path(rel) for rel in untracked if rel}
+    # (c141) The source check reads Git-visible game data and window assets before they are staged.
+    new_files = {Path(rel) for rel in untracked if rel}
     sources = {Path(rel) for rel in tracked if rel} | set(game_files(ROOT))
-    sources.update(new_data.intersection(f.relative_to(ROOT) for f in game_data(ROOT)))
+    sources.update(new_files.intersection(f.relative_to(ROOT) for f in game_data(ROOT)))
+    sources.update(rel for rel in new_files if rel.is_relative_to(Path("ui/gui/web")))
     for rel in sources:
         if (ROOT / rel).is_file():
             (tree / rel).parent.mkdir(parents=True, exist_ok=True)

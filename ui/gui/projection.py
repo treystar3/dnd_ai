@@ -76,7 +76,10 @@ class CharacterView:
 
     def passage(self, events):
         if events:
-            self.passages.append(self._publish(events))
+            rows = self._publish(events)
+            for row in rows:
+                row["passage"] = rows[0]["id"]  # (c141) A phone enters a long telling at its first paragraph.
+            self.passages.append(rows)
 
     def pane(self, cmd, events):
         self.panes.pop(cmd, None)
