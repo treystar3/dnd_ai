@@ -23,6 +23,7 @@ from ui.gui.desktop import DesktopScreens
 WEB = paths.BUNDLE / "ui" / "gui" / "web"          # (f777) where the code is unpacked, said by core.paths (the project from source)
 STATIC = {"/app.js": "text/javascript; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/map.jpg": "image/jpeg",
           "/desktop_phone.js": "text/javascript; charset=utf-8", "/phone_outcomes.js": "text/javascript; charset=utf-8",
+          "/combat_hit.js": "text/javascript; charset=utf-8",
           "/home_bg.jpg": "image/jpeg"}     # (f345) the home page's backdrop: the map without its names, cropped past the west coast
 for _f in ("literata-latin-400-normal", "literata-latin-400-italic", "literata-latin-600-normal", "literata-latin-700-normal"):
     STATIC[f"/fonts/{_f}.woff2"] = "font/woff2"                       # (f326) the reading face for the story column

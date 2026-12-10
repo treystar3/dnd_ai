@@ -17,7 +17,7 @@ class PhoneError(Exception):
 
 
 FILES = {"/": ("phone.html", "text/html"), "/phone.js": ("phone.js", "text/javascript"), "/phone.css": ("phone.css", "text/css"),
-         "/phone_outcomes.js": ("phone_outcomes.js", "text/javascript")}
+         "/phone_outcomes.js": ("phone_outcomes.js", "text/javascript"), "/combat_hit.js": ("combat_hit.js", "text/javascript")}
 API = {"/pair", "/challenge", "/open", "/state", "/claim", "/view", "/input", "/detach", "/resume"}
 
 

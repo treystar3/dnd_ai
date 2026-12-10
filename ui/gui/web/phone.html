@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
 <title>Meravia</title>
 <link rel="stylesheet" href="/phone.css">
+<script defer src="/combat_hit.js"></script>
 <script defer src="/phone_outcomes.js"></script>
 <script defer src="/phone.js"></script>
 </head>
@@ -17,14 +18,17 @@
   <button id="claim" hidden>Take control</button>
 </main>
 <main id="game" hidden>
-  <div id="reading" tabindex="0" aria-label="Campaign">
+  <div class="game-bar">
     <p id="status"></p>
-    <section id="story" aria-label="Story"></section>
-    <section id="panes" aria-label="Character information"></section>
-    <section id="fight" hidden aria-label="Combat"><p id="fighters"></p>
-      <details><summary>Combat log</summary><p id="fight-note" hidden></p><div id="hits"></div></details>
-    </section>
-    <details id="outcomes" hidden><summary>Recent actions</summary><div id="results"></div></details>
+    <button id="combat-open" type="button" aria-haspopup="dialog" aria-controls="fight" hidden>Combat</button>
+  </div>
+  <div class="reading-frame">
+    <div id="reading" tabindex="0" aria-label="Campaign">
+      <section id="story" aria-label="Story"></section>
+      <section id="panes" aria-label="Character information"></section>
+      <details id="outcomes" hidden><summary>Recent actions</summary><div id="results"></div></details>
+    </div>
+    <button id="more" type="button" title="New text below" aria-label="New text below" hidden>↓</button>
   </div>
   <output id="feedback" role="status" hidden></output>
   <form id="form" autocomplete="off">
@@ -33,5 +37,13 @@
     <button id="send" type="submit" disabled>Send</button>
   </form>
 </main>
+<dialog id="fight" aria-labelledby="fight-title">
+  <div class="sheet-head"><h2 id="fight-title">Combat</h2><button id="fight-close" type="button" autofocus>Close</button></div>
+  <div class="sheet-body">
+    <div id="fighters"></div>
+    <section id="abilities" hidden><h3>Abilities</h3><div id="moves"></div></section>
+    <details id="combat-log"><summary>Combat log</summary><p id="fight-note" hidden></p><div id="hits"></div></details>
+  </div>
+</dialog>
 </body>
 </html>

@@ -675,7 +675,7 @@ check("...and one planted without it is caught", not reads_told("show_planted", 
 # can be told from the source: a field read in a command it sends (a "#..." / "home:" / "create:" string, crSend, homeSend), an index
 # ([x.f]), a template it fills (x.f.replace("{...")) or a match of two fields (x.f === y.g) is sent; a field read in el()'s text, named()'s
 # text or a textContent is shown. A page's render functions are named here by the seam or panel whose data they draw.
-JS = (ROOT / "ui/gui/web/app.js").read_text(encoding="utf-8")
+JS = "\n".join((ROOT / "ui/gui/web" / name).read_text(encoding="utf-8") for name in ("app.js", "combat_hit.js"))
 PAGES = {"renderShop": "panel:shop", "renderGear": "panel:gear", "renderMap": "panel:map", "renderBoard": "panel:board",
          "renderPlaces": "panel:places", "renderParty": "panel:party", "renderAttrs": "panel:character", "renderQuests": "panel:quests",
          "renderDungeon": "panel:dungeon", "renderStanding": "panel:standing", "itemRow": "panel:inventory panel:stash",

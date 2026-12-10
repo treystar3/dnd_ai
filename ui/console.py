@@ -542,9 +542,7 @@ def ability_kind(a) -> str:
     return KIND_WORD.get(a.effect.value, a.effect.value.capitalize())
 
 
-def _ability_facts(a, level: int, rank: bool = True) -> list[str]:
-    """What an ability is and costs, as the short facts that head its card. rank=False leaves a spell's rank unsaid: at character creation
-    every spell is rank I, so it says nothing (f401)."""
+def _reference_ability_price(a, level: int) -> tuple[int, int]:
     from engine import ability_traits as at, pools
     from engine.combat import RULES as COMBAT
     table = "ability_cost_percent" if a.resource.value == "mana" else "stamina_cost_percent"
@@ -563,6 +561,15 @@ def _ability_facts(a, level: int, rank: bool = True) -> list[str]:
     if a.channel:                                     # (f260) a technique's stamina plus half a spell's mana
         price = max(1, round(price * COMBAT["channel"]["cost"]))
         body = max(1, round(pools.reference_pool("stamina", level) * COMBAT["stamina_cost_percent"][a.tier.value] / 100 * COMBAT["channel"]["stamina"]))
+    return price, body
+
+
+def _ability_facts(a, level: int, rank: bool = True, fight_cost: tuple[int, int] | None = None) -> list[str]:
+    """The short facts that head an ability card. Character creation leaves rank I unsaid (f401)."""
+    from engine import ability_traits as at
+    from engine.combat import RULES as COMBAT
+    # (c141) A card for an offered move quotes the acting fighter's current cost.
+    price, body = fight_cost if fight_cost is not None else _reference_ability_price(a, level)
     if a.reach.value != "self":
         where = f"{a.reach.value.capitalize()} reach"
     elif a.effect.value == "buff":                    # (f253) Mana Shield is your own; the rest can go on an ally
@@ -597,10 +604,10 @@ def _ability_facts(a, level: int, rank: bool = True) -> list[str]:
     return facts
 
 
-def ability_tip(a, level: int = 1, rank: bool = True) -> list[list[str]]:
+def ability_tip(a, level: int = 1, rank: bool = True, *, fight_cost: tuple[int, int] | None = None) -> list[list[str]]:
     """An ability as hover lines [class, text]: its name, what it is and costs, what it looks like, what makes it special, and what it does."""
     from engine import ability_traits as at, field
-    out = [["h", a.name], ["dim", " · ".join(_ability_facts(a, level, rank))], ["", a.description]]
+    out = [["h", a.name], ["dim", " · ".join(_ability_facts(a, level, rank, fight_cost))], ["", a.description]]
     out += [["", f"✦ {label}: {text}"] for label, text in at.parts(a, rank)]
     fight = field.fight_text(a)
     if fight:
