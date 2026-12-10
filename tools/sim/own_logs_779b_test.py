@@ -131,6 +131,7 @@ OLDER = BASE + HOOK + f"NAMED = {NAMED!r}\n" + r'''
 import config
 config.AUDIT_LOG = True                    # an older test: the audit on, as play has it, and no simlib.install
 config.REFUSALS_LOG = True
+config.KEEP_FULL_LOGS = False              # (f907) the shipped game's trims and prune, so the fence is held against them
 from core import selfcheck
 from engine import crashlog, pulselog, recording, refusals, turnlog
 from llm import backend, gateway, runtime
@@ -465,7 +466,7 @@ try:
 
     # ---- (f781) each setting of the logs has one home, config.py: the game reads it off config, never with a fallback of its own
     import re
-    LOG_SETTING = re.compile(r"^LOG_|_LOG$|_PATH$|_KEEP$")            # where a log lies, whether it is written, how much it keeps
+    LOG_SETTING = re.compile(r"^LOG_|_LOG$|_LOGS$|_PATH$|_KEEP$")     # where a log lies, whether it is written, how much it keeps (f907: KEEP_FULL_LOGS)
 
     def two_homes(text: str) -> list[str]:
         """Each read of a log setting with a fallback (getattr(config, NAME, default): the default is a second home, free to drift from

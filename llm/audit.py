@@ -6,7 +6,8 @@ each call: which turn it belongs to and what the player typed, why the game made
 then by reference while it is unchanged), the user prompt in full - with the typed parts marked when the prompt was built from them
 (engine/prompt.py: what is an instruction, what is a fact, what is history) - the model's answer, and the verdict: accepted, or rejected
 with the reason it was sent back. Nothing is trimmed; a file that grows past the limit says so and stops. (f779) The folder keeps the
-newest keep_sessions session files: the older ones go when a session's file is named.
+newest keep_sessions session files: the older ones go when a session's file is named. (f907) Under config.KEEP_FULL_LOGS no file
+stops and none goes.
 
 The gateway (llm/gateway.py) reports every attempt here; the world scene reports the turn (note_turn)."""
 from __future__ import annotations
@@ -69,9 +70,9 @@ def prune(folder: Path, keep: Path | None = None) -> None:
     kept and counts as one of them, whatever its name: a clock set back, or a folder copied from another machine, can name it before
     files already there. The others kept are the latest by name, which is the time each was named on the clock that named it. Only files
     of a session's own dated name are touched. Never raises: with no number for keep_sessions every file stays, and a file that cannot
-    be removed now is left for the next session."""
+    be removed now is left for the next session. (f907) None is removed under config.KEEP_FULL_LOGS."""
     window = number("keep_sessions")
-    if window is None:
+    if window is None or config.KEEP_FULL_LOGS:                      # (f907) playtesting keeps every session's file for training
         return
     try:
         others = sorted(p for p in Path(folder).iterdir() if p.is_file() and SESSION_FILE.fullmatch(p.name)
@@ -130,7 +131,7 @@ def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: 
         if _full:
             return
         ceiling = number("max_mb")                                     # (f779) none in the table: nothing more is written, nothing raised
-        if ceiling is None or p.stat().st_size > ceiling * 1024 * 1024:
+        if not config.KEEP_FULL_LOGS and (ceiling is None or p.stat().st_size > ceiling * 1024 * 1024):   # (f907) no ceiling while playtesting
             with p.open("a", encoding="utf-8", errors="backslashreplace") as f:
                 f.write("\n---\n\n**The log has reached its size limit for this session; later calls are not recorded.**\n")
             _full = True

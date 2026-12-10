@@ -50,6 +50,7 @@ def check(n, ok, x=""):
 scratch = Path(tempfile.mkdtemp(prefix="call_log_566_"))
 config.CRASH_LOG_PATH = str(scratch / "crash.log")          # the faults this test makes stay out of logs/crash.log
 config.LOG_PATH = str(scratch / "calls.jsonl")
+config.KEEP_FULL_LOGS = False                                # (f907) the trims held here are the shipped game's, full logs off
 
 # ---- a trim whose replace the system refuses
 log = scratch / "trim.jsonl"
@@ -85,6 +86,7 @@ import json, sys
 sys.path[:0] = ["."]
 import config
 config.LOG_MAX_MB, config.LOG_KEEP_ENTRIES, config.LOG_PATH = 0.001, 5, sys.argv[1]
+config.KEEP_FULL_LOGS = False                                # (f907) each process trims, as the shipped game does
 from llm import gateway
 errors = []
 for i in range(300):

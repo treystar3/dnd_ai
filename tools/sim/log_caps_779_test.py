@@ -76,6 +76,7 @@ scratch = Path(tempfile.mkdtemp(prefix="f779_")).resolve()
 KEEP, TINY = 20, 0.001                    # the entries a trim keeps; a megabyte cap of about a kilobyte
 CADENCE = 50                              # a writer that trims every fiftieth write holds at most KEEP + CADENCE - 1 rows
 SMALL = dict(LOG_MAX_MB=TINY, LOG_KEEP_ENTRIES=KEEP)
+config.KEEP_FULL_LOGS = False             # (f907) the caps held here are the shipped game's, with playtesting's full logs off
 for key in [n for n in dir(config) if n.endswith("_PATH")]:         # any write not asked for lands here, never in the project's logs/
     setattr(config, key, str(scratch / "stray" / Path(getattr(config, key)).name))
 held_audit = (dict(audit.A), audit._path, audit._full, audit._count, audit.FOLDER)

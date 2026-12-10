@@ -11,7 +11,8 @@ The session summary (logs/sessions.jsonl, one line per session): how many lines 
 failures and attempts (llm/gateway.py TALLY), the written fallbacks used, and the refusals by kind. A change to the interpreter is
 measured against these over real play, not against a feeling.
 
-Both files are trimmed like the others (config.LOG_MAX_MB, LOG_KEEP_ENTRIES), so a long campaign never grows them without bound.
+Both files are trimmed like the others (config.LOG_MAX_MB, LOG_KEEP_ENTRIES), so a long campaign never grows them without bound,
+unless config.KEEP_FULL_LOGS (f907).
 
 (f385) A row is written when its turn ends, with what the turn showed the player (`shown`: every passage, speech, note, ledger line
 and question asked back, in order, with its kind), when the turn began (`started`) and how long it took (`turn_seconds`), and any

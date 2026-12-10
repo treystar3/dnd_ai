@@ -11,7 +11,7 @@ actions that ran are kept, so the handler that went quiet can be given its own r
 the scene's refuse(), so every refusal the page shows is here), request_refused (f516: the server refused the request before it read
 it, too big for the model's context or invalid, and a written fallback was used: the request's fault, counted apart from an outage),
 ruling_failed (f559: an improvised act's ruling could not be made, so it was asked back instead of rolled unruled). The file is trimmed like the other logs (config.LOG_MAX_MB,
-LOG_KEEP_ENTRIES), so a long campaign never grows it without bound."""
+LOG_KEEP_ENTRIES), so a long campaign never grows it without bound, unless config.KEEP_FULL_LOGS (f907)."""
 from __future__ import annotations
 
 import json

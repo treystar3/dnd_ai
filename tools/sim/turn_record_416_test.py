@@ -167,6 +167,7 @@ for p in list(pathlib.Path("scenes").glob("*.py")) + list(pathlib.Path("services
 check("every refusal in the scenes goes through refuse(), not a note and a halt", not pairs, pairs)
 
 # ---- the log stays bounded
+config.KEEP_FULL_LOGS = False      # (f907) the cap held here is the shipped game's, with playtesting's full logs off
 config.LOG_MAX_MB, keep = 0.0001, config.LOG_KEEP_ENTRIES
 config.LOG_KEEP_ENTRIES = 5
 for i in range(40):
