@@ -73,6 +73,7 @@ CLOSE_WAIT_SECONDS = 2      # (f453) how long a closing campaign waits for its b
 LOG_MAX_MB = float(__import__("os").environ.get("DND_LOG_MAX_MB", "5") or 5)   # past this, logs/llm_calls.jsonl is trimmed; (f575) a measuring run raises it
 LOG_KEEP_ENTRIES = 300    # how many of the most recent entries survive a trim
 LOG_FULL_PROMPTS = False  # True stores every system prompt in full (large); False keeps the first part
+KEEP_FULL_LOGS = __import__("os").environ.get("DND_KEEP_FULL_LOGS", "1") != "0"   # (f907) playtesting keeps every log whole for training (owner 2026-12-10); default it to "0" before release
 
 AUDIT_ENABLED = True       # a second opinion on risky action plans (several steps, money words, an unmatched verb...); costs two quick model calls on those turns only
 #                            (f778) not the audit log, whose one switch is AUDIT_LOG below

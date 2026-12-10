@@ -321,7 +321,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             failure = "too_big"
             last_error = Failure("too_big", "the request and its answer filled the model's context")
             what = "the request was too big: it and its answer filled the model's context"
-            _log(task, attempt, elapsed, messages, raw[:2000], what, usage, shape=form)
+            _log(task, attempt, elapsed, messages, _cut_answer(raw), what, usage, shape=form)
             audit.record(task, attempt, elapsed, messages, raw, what, typed, config.MODEL)
             break
         if reply.finish == "length" and thinking and not raw.strip():
@@ -336,7 +336,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
         if reply.finish == "length":
             last_error = LLMError("cut off at the length limit")
             reason = cut_off_reason(task, schema, max_tokens)
-            _log(task, attempt, elapsed, messages, raw[:2000], reason, usage, shape=form)
+            _log(task, attempt, elapsed, messages, _cut_answer(raw), reason, usage, shape=form)
             audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL)
             if said and said[-1] == reason:
                 break
@@ -505,8 +505,9 @@ def _summarize(e: ValidationError) -> str:
 
 
 def _compact(messages: list[dict]) -> list[dict]:
-    """Shorten system prompts for the log; they are the same on every call and make up most of its size."""
-    if config.LOG_FULL_PROMPTS:
+    """Shorten system prompts for the log; they are the same on every call and make up most of its size. Kept whole under
+    config.LOG_FULL_PROMPTS or config.KEEP_FULL_LOGS (f907)."""
+    if config.LOG_FULL_PROMPTS or config.KEEP_FULL_LOGS:
         return messages
     out = []
     for m in messages:
@@ -519,9 +520,17 @@ def _compact(messages: list[dict]) -> list[dict]:
     return out
 
 
+def _cut_answer(raw: str) -> str:
+    """A cut-off answer as the call log keeps it: whole under config.KEEP_FULL_LOGS (f907), else its first 2000 characters."""
+    return raw if config.KEEP_FULL_LOGS else raw[:2000]
+
+
 def trim_log(path: Path | None = None) -> None:
-    """Keep the log small: past LOG_MAX_MB, keep only the most recent LOG_KEEP_ENTRIES entries. (f566) Never raises: a trim the system
-    refuses (another process holding the log, or trimming it too) is left for the next one, the log whole and no temp behind."""
+    """Keep the log small: past LOG_MAX_MB, keep only the most recent LOG_KEEP_ENTRIES entries; none is cut under
+    config.KEEP_FULL_LOGS (f907). (f566) Never raises: a trim the system refuses (another process holding the log, or trimming it too)
+    is left for the next one, the log whole and no temp behind."""
+    if config.KEEP_FULL_LOGS:
+        return                                                        # (f907) playtesting keeps every log whole for training
     path = path or paths.written(config.LOG_PATH)                     # (f779) in the one logs folder
     tmp = path.with_name(f"{path.stem}.{os.getpid()}.{threading.get_ident()}.tmp")   # (f566) its own temp, never another trim's
     try:

@@ -1,7 +1,8 @@
 """A record of what the world did: when the pulse fired and what it changed, and (f355) what of it the player met - a moment, a scene, a
 summons, a line about the room changing, people met on their routine. Shown by #pulse when the game runs with --debug, and appended as
 one JSON row per event to config.PULSE_LOG_PATH (tools/world_report.py reads it, per game day). Nothing reads it back into the game.
-(f779) The file is trimmed as the turn log is: every fiftieth write, past config.LOG_MAX_MB, to the last LOG_KEEP_ENTRIES rows."""
+(f779) The file is trimmed as the turn log is: every fiftieth write, past config.LOG_MAX_MB, to the last LOG_KEEP_ENTRIES rows, unless
+config.KEEP_FULL_LOGS (f907)."""
 import json
 from collections import deque
 from pathlib import Path
