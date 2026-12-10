@@ -62,8 +62,9 @@ the rest.
   design docs and the commits.
 
 ## Facts that save time
-- Python 3.12+ (nested f-strings). Tests: plain scripts in tools/sim against simlib's stub; `python tools/run_suite.py -j 4`,
-  `--only a,b`, `--changed DIR`. Goldens: data/replay/sessions, replayed by tools/rerun.py; see the `rebless` skill.
+- Python 3.12+ (nested f-strings). Tests: plain scripts in tools/sim against simlib's stub; `python tools/run_suite.py` (the default
+  runs two short of the processors, up to 16), `--only a,b`, `--changed DIR`. Goldens: data/replay/sessions, replayed by
+  tools/rerun.py; see the `rebless` skill.
 - Numbers and content live in data/ (YAML), checked at startup by engine/data_check.py. data/measured is written by tools only.
 - The turn: scenes/world.py turn() -> operations (engine/operation.py). A new model call goes before its transaction, never
   inside (f470); the older ones allowed inside are listed in tools/sim/prepared_470_test.py (RECORDED), and that list only
