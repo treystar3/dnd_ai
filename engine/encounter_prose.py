@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from engine import combat, encounters, quests
+from engine import arcs, combat, encounters, quests
 from engine.names import cap_first
 
 _NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
@@ -42,6 +42,11 @@ def _condition(clause, subject, animal, condition, opposite):
     return re.search(rf"\b{condition}\s+{animal}\b|{subject}\s+{_COPULA}(?:{condition}|{_NEG}{opposite})\b", clause)
 
 
+def lost_line(count, person):
+    """(f917) One animal is "it"; a person or several are "them"."""
+    return encounters.CREATURE_RULES["observation"]["lost_one" if count == 1 and not person else "lost_many"]
+
+
 @dataclass(frozen=True)
 class Observation:
     stage: str
@@ -54,6 +59,7 @@ class Observation:
     names: tuple[str, ...] = ()
     introducing: bool = False
     wounds: tuple[str, ...] = ()
+    person: bool = False
 
     @property
     def species(self):
@@ -63,6 +69,8 @@ class Observation:
 
     def summary(self, already=""):
         lines = encounters.CREATURE_RULES["observation"]
+        if self.stage == "lost":
+            return lost_line(self.count, self.person)
         if self.stage != "sight":
             return lines[self.stage]
         parts = list(self.names)
@@ -185,7 +193,8 @@ def read(ws, who: str, rows: list[dict]):
     if not lead:
         if latest.get("quarry_stage") not in ("lost", "lost_tracks"):
             return None
-        return Observation(latest["quarry_stage"], latest["species"], latest["count"], False, False, False, not latest.get("told"))
+        return Observation(latest["quarry_stage"], latest["species"], latest["count"], False, False, False, not latest.get("told"),
+                           person=bool(latest.get("person")))
     creature = ws.world.bestiary.get(lead.get("creature"))
     foes = lead.get("foes") or []
     if not creature or not foes or lead.get("place") != me.location or lead.get("stage") not in ("tracks", "sight"):

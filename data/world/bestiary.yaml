@@ -15,6 +15,7 @@
 # group:       [min, max] how many appear together. Missing means alone.
 # colonies:    monstrous races that can form camps and settlements of their own. Never friendly.
 # unique:      at most one in the world; never rolled for a zone, only placed deliberately
+# kept:        true for animals people keep (a horse, a goat, a dog): approached and touched without a Stealth roll
 # roster:      false means it never appears as wildlife (person templates)
 # attacks:     attack names from the SRD, for flavor; the engine decides damage
 # profile:     the SRD's six ability scores, used only as PROPORTIONS for how this creature's stats are split
@@ -135,6 +136,7 @@
   biomes: [farmland, urban]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Claws]
   profile: {strength: 3, dexterity: 15, constitution: 10, intelligence: 3, wisdom: 12, charisma: 7}
   source: SRD 5.1
@@ -214,6 +216,7 @@
   biomes: [hills, mountains]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Ram]
   profile: {strength: 12, dexterity: 10, constitution: 11, intelligence: 2, wisdom: 10, charisma: 5}
   source: SRD 5.1
@@ -426,6 +429,7 @@
   biomes: [desert]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Bite]
   profile: {strength: 16, dexterity: 8, constitution: 14, intelligence: 2, wisdom: 8, charisma: 5}
   source: SRD 5.1
@@ -506,6 +510,7 @@
   biomes: [farmland, urban]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Bite]
   profile: {strength: 13, dexterity: 14, constitution: 12, intelligence: 3, wisdom: 12, charisma: 7}
   source: SRD 5.1
@@ -519,6 +524,7 @@
   biomes: [farmland]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Hooves]
   profile: {strength: 14, dexterity: 10, constitution: 13, intelligence: 2, wisdom: 10, charisma: 5}
   source: SRD 5.1
@@ -545,6 +551,7 @@
   biomes: [farmland, grassland]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Hooves]
   profile: {strength: 15, dexterity: 10, constitution: 13, intelligence: 2, wisdom: 11, charisma: 7}
   source: SRD 5.1
@@ -611,6 +618,7 @@
   biomes: [farmland]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Hooves]
   profile: {strength: 18, dexterity: 10, constitution: 12, intelligence: 2, wisdom: 11, charisma: 7}
   source: SRD 5.1
@@ -756,6 +764,7 @@
   biomes: [farmland, grassland]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Hooves]
   profile: {strength: 16, dexterity: 10, constitution: 12, intelligence: 2, wisdom: 11, charisma: 7}
   source: SRD 5.1
@@ -875,6 +884,7 @@
   biomes: [farmland, grassland]
   rarity: common
   temperament: passive
+  kept: true
   attacks: [Hooves]
   profile: {strength: 18, dexterity: 12, constitution: 13, intelligence: 2, wisdom: 12, charisma: 7}
   source: SRD 5.1

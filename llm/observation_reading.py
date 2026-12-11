@@ -129,6 +129,7 @@ class AttentiveStep(ObservedEncounterStep):
     _place: str = PrivateAttr(default="")
     _subjects: tuple[str, ...] = PrivateAttr(default=())
     _trail: bool = PrivateAttr(default=False)
+    _person: bool = PrivateAttr(default=False)
 
 
 def repeated_watch(watch, line, subjects):

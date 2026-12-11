@@ -623,7 +623,7 @@ def check() -> list[str]:
     from engine import observation_answers
     bad.extend(observation_answers.problems(_load("data/rules/voice.yaml").get("observation_answers")))
     observation = _load("data/rules/creatures.yaml").get("observation", {})
-    for key in ("tracks", "lost_tracks", "lost", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
+    for key in ("tracks", "lost_tracks", "lost_one", "lost_many", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
         template = observation.get(key) if isinstance(observation, dict) else None
         try:
             fields = {name for _, name, _, _ in Formatter().parse(template or "") if name is not None}

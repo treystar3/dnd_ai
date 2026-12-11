@@ -27,7 +27,8 @@ rest:
 observation:
   tracks: "You can still follow the tracks."
   lost_tracks: "You lose the trail."
-  lost: "You lose sight of them."
+  lost_one: "You lose sight of it."
+  lost_many: "You lose sight of them."
   close: "You see {group} close by."
   distant: "You see {group} at a distance."
   asleep_one: "It is asleep."

@@ -219,6 +219,7 @@ the character is self.acting, not ws.player (matters.py:394 reads ws.player)
 - A `kept: true` mark in `data/world/bestiary.yaml` for animals people keep (D3). `close_in` on a kept animal succeeds without a roll.
 - The line becomes `lost_one` / `lost_many`, as `asleep_one` / `asleep_many` already are.
 - `review` does not append a lost line when the step succeeded.
+- The raven case is NOT built: a lost line standing as the whole passage, or added after narration of touching a wild animal after a failed roll (`engine/encounter_prose.py` review, and the capture in `observation_answers`), stays as before, because changing how the encounter check replaces a contradicting passage is a design of its own (not built; left for the owner, 2026-12-10).
 
 - **Test:** a kept animal is approached without a roll. Cases: a goat and a dog. A deer and a wolf still roll.
 - **Data:** yes, so re-stamp the goldens and fight fixtures last.
