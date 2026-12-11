@@ -416,9 +416,9 @@ class RoadActions:
                 must = (f"an ambush at an outlaw camp by the roadside: {len(hit[1])} fighters ({names}) with a captain, "
                         "defending a camp full of stolen goods")
             if scouted:
-                must = (f"KIND: sight. The scout sees {len(hit[1])} foes ({names}) ahead on the road without being seen."
+                must = (f"KIND: sight. {len(hit[1])} foes ({names}) in sight ahead on the road; they have not seen the player."
                         + (" They are at a camp of outlaws with stolen goods." if camp else "")
-                        + " The walk stops before anyone engages or the scout chooses a course.")
+                        + " The walk stops before anyone engages or the player chooses a course.")
         elif deterred:
             must = ("outlaws watching from cover: the player looks far too dangerous, so they hold back and let them pass. "
                     "Not a fight; kind sight. Describe the unseen watchers and the tension, as the player senses it")

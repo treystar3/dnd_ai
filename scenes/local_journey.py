@@ -328,6 +328,6 @@ def answer_brief(ws, actor, npc, destination):
     place, goal = (ws.world.places[pid].name for pid in (start, destination))
     minutes = ws.world.travel_minutes(start, destination)
     region = (f" Both are in {ws.world.places[district].name}." if mapview.top_of(ws.world, destination) == district else "")
-    return (f"The listener knows the direct local way from {place} to {goal}.{region} Normal walking time is {minutes} minutes. "
+    return (f"The speaker knows the direct local way from {place} to {goal}.{region} Normal walking time is {minutes} minutes. "
             "Answer the route question using those facts. Only give a compass bearing or named intermediate landmark "
-            "if supplied here. The traveler has not set out by asking.")
+            "if supplied here. Nobody has set out by asking.")

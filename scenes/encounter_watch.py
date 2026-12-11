@@ -76,7 +76,7 @@ class EncounterWatch:
         if hunt and hunt.get("place") == me.location:
             creature = self.world.bestiary[hunt["creature"]]
             ledger.add("found", of=who, place=me.location, quarry_stage=hunt["stage"], species=creature.name, count=len(hunt["foes"]))
-        self.narrate("The hunter stays where they are. Describe only the current evidence and position, without any new action.", text)
+        self.narrate("Position unchanged. Describe only the current evidence and position, without any new action.", text)
 
     def approach_to(self, who, group):
         me = self.player_of(who)
@@ -179,7 +179,7 @@ class EncounterWatch:
             if creature.temperament == "territorial" or self.sees_far():
                 for foe in enemies:
                     foe.starts_far = True
-            self.combat = CombatScene.begin(self, creature, enemies, "The observer's watch is interrupted by", wait_row=row)
+            self.combat = CombatScene.begin(self, creature, enemies, "Watch interrupted by", wait_row=row)
             return
         if lost:
             self.halted = True
@@ -209,7 +209,7 @@ class EncounterWatch:
             if observed:
                 observed(None)
             else:
-                self.narrate("The observer withdraws from the group without engaging.", text)
+                self.narrate("Withdrawn from the group without engaging.", text)
             return "success"
         earlier = self.approach_to(who, group)
         close = earlier.get("close", False)
@@ -254,10 +254,10 @@ class EncounterWatch:
         if observed:
             observed(row)  # (c125) The listening passage captures this viewer's successful watch before any later remark.
         else:
-            self.narrate(("The group responds to the call by moving within reach of the observer, who stayed in place. " if called else "")
-                         + f"The observer remains unseen. Those off watch are {'asleep' if asleep else 'awake'}. "
-                         f"The observer is {'close to the group' if close else 'watching at a distance'}. "
-                         + (f"The observer is at {spot.name}. " if spot else "")
+            self.narrate(("The group responds to the call by moving within reach of where the player stayed. " if called else "")
+                         + f"Still unseen. Those off watch are {'asleep' if asleep else 'awake'}. "
+                         f"{'Close to the group' if close else 'Watching at a distance'}. "
+                         + (f"At {spot.name}. " if spot else "")
                          + ("Lookouts are still watching. " if guarded else "")
                          + (listen(close, asleep) + " " if listen else "")
                          + "Describe only the observed activity and position. No one has attacked.", text)
@@ -267,7 +267,7 @@ class EncounterWatch:
 
     def watch_quarry(self, who, mode, text, destination, duration=None):
         if not self.wildlife:
-            self.narrate("The observer has lost sight of the group and cannot follow its activity.", text)
+            self.narrate("Sight of the group is lost, and its activity cannot be followed.", text)
             self.halted = True
             return
         creature, foes = self.wildlife
@@ -289,7 +289,7 @@ class EncounterWatch:
         temper = self.temperament(creature)
         if degree == "failure" and (temper == "aggressive" or (temper == "territorial" and mode == "close_in")):
             from scenes.combat_scene import CombatScene
-            self.combat = CombatScene.begin(self, creature, foes, "The group notices the observer and attacks", initiated=False)
+            self.combat = CombatScene.begin(self, creature, foes, "The group notices the player and attacks", initiated=False)
         else:
             self.forget_quarry(who)
-            self.narrate("The group stirs and moves out of sight. The observer loses contact.", text)
+            self.narrate("The group stirs and moves out of sight. Contact lost.", text)

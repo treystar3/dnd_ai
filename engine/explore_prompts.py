@@ -15,7 +15,7 @@ Two kinds of find:
   track - a shorter way between where they are and one of REACHABLE: a game trail, a ford, a smugglers' path, a
           shepherds' steps. Give it a name, a description of what the way is like, and `to`. It must make sense on the
           ground - do not link places on opposite sides of a mountain range with a footpath.
-Follow the LEAD if there is one (it is what the world has been saying); otherwise follow what the traveler SEEKS,
+Follow the LEAD if there is one (it is what the world has been saying); otherwise follow what the player SEEKS,
 but never give them exactly what they ask for just because they asked - the land decides.
 news: one sentence of what locals would say about it. Never decide what the player does or feels.
 Respond only with JSON matching the schema."""

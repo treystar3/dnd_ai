@@ -36,10 +36,10 @@ CHECK = (
     "to in_sight, and a passage saying nothing about seeing animals to not_mentioned. Give named species or empty string. "
     "Copy the exact duration spent observing at the same position into watch_time and the duration spent actively "
     "following an existing trail into follow_time. Independently of duration, copy the words asserting that the "
-    "observer actually sets out, follows or pursues into pursuit_action, and an actual new discovery of tracks "
+    "player actually sets out, follows or pursues into pursuit_action, and an actual new discovery of tracks "
     "into finding_action. Leave these empty for possibilities, questions, conditions and reminders of old events. "
     "Copy the exact duration since "
-    "the observer personally discovered the tracks into discovery_time. If the passage says you have only just "
+    "the player personally discovered the tracks into discovery_time. If the passage says you have only just "
     "discovered them, set discovery_immediate true and copy its exact words describing that immediate discovery "
     "into discovery_time, including the finding itself. Otherwise set discovery_immediate false. "
     "For an absent duration use an empty string. In other_claims list only remaining material assertions, including any "
@@ -145,7 +145,7 @@ def render(facts: dict, fallback: str) -> str:
                 discovery_age = 0
             finding = review.finding_action or (discovery_quote if review.discovery_immediate else "")
             if not match and (not finding or finding.casefold() not in page.casefold()):
-                problems.append("new discovery by the observer")
+                problems.append("new discovery by the player")
         elif discovery_age != 0 and review.finding_action:
             problems.append("no new sign was discovered")
         if not _elapsed_matches(page, discovery_quote, discovery_age,

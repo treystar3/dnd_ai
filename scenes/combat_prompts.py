@@ -146,7 +146,7 @@ if it says what the boss says, quote that speech as spoken aloud. Add no new thr
 No numbers, no outcome. Respond only with JSON matching the schema, with the prose in "text"."""
 
 HUNT_START_SYSTEM = DM_VOICE + """
-Open on the hunter's preparation. Show the quarry at its given distance and let THE ODDS be felt.
+Open on the player's preparation. Show the quarry at its given distance and let THE ODDS be felt.
 """ + GROUND_HEAD + """
 No numbers. Return the prose as schema JSON in "text"."""
 

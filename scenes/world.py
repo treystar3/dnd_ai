@@ -6809,7 +6809,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 lead = self.keep_quarry(self.acting, "tracks", creature, encounters.group(self.place, creature, self.rng, me.quests))
                 lead["sought"] = seek.lower()
         if scope and not pick:
-            self.narrate("The hunter searches the area and finds no signs of the quarry they sought.", text)
+            self.narrate("A search of the area finds no signs of the quarry sought.", text)
             return
         clue = self.world.bestiary[pick].name.lower() if pick else ""
         self.narrate(f"The player spends {clue and 'a while '}searching but finds no creature this time. They do find "
