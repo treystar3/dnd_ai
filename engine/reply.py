@@ -292,6 +292,9 @@ TELLS = {"name": (), "yours": (), "gift": ("name", "description"), "work": ("tas
          "deliver": ("item", "to")}                                          # each telling, and the figures its words must have a place for
 STANDING = {"round": ("round",), "them": ("condition",), "beside": ("list",), "against": ("list",), "out": ("list",), "yielded": ("name",),
             "fled": ("name",), "unnamed": (), "only_speak": (), "floor": ()}             # (f863) what someone standing by a fight is told, and each line's places
+OWED = {"carried": ("item",), "open": ("title",), "ready": ("title",), "delivered": ("name", "item")}   # (f910) what a speaker is told is owed
+NOT_DONE = ("handed", "finished", "treated")                                                        # (f910) and what this turn did not do
+NOT_DONE_TO = ("anyone", "settles", "heals")                                                        # (f910) ...said to one who could be its party
 
 
 def problems(rules: dict | None = None) -> list[str]:
@@ -353,18 +356,41 @@ def problems(rules: dict | None = None) -> list[str]:
             bad.append(f"reply.yaml tells.{k}: its words, with a place for each of {', '.join(fields) or 'nothing'}")
     import re
     from engine.data_check import DASHED
+
+    def told_words(where: str, v, fields) -> str:
+        """A line a speaker is told: its words, a place for each of `fields` and nothing else, no dash, never one they must say."""
+        if not isinstance(v, str) or not v.strip():
+            return f"reply.yaml {where}: its words, not empty"
+        if sorted(set(re.findall(r"\{([^{}]*)\}", v))) != sorted(fields):
+            return f"reply.yaml {where}: a place for each of {', '.join(fields) or 'nothing'}, and for nothing else"
+        if DASHED.search(v):
+            return f"reply.yaml {where}: a dash in its words (owner's rule)"
+        return f"reply.yaml {where}: never a line of what they must say ({DECIDED}...)" if DECIDED in v else ""
+
     SB = D.get("standing_by") if isinstance(D.get("standing_by"), dict) else {}
     bad += [f"reply.yaml standing_by.{k}: no such line (one of {', '.join(STANDING)})" for k in SB if k not in STANDING]
-    for k, fields in STANDING.items():                                      # (f863) what someone standing by a fight is told
-        v = SB.get(k)
-        if not isinstance(v, str) or not v.strip():
-            bad.append(f"reply.yaml standing_by.{k}: its words, not empty")
-        elif sorted(set(re.findall(r"\{([^{}]*)\}", v))) != sorted(fields):
-            bad.append(f"reply.yaml standing_by.{k}: a place for each of {', '.join(fields) or 'nothing'}, and for nothing else")
-        elif DASHED.search(v):
-            bad.append(f"reply.yaml standing_by.{k}: a dash in its words (owner's rule)")
-        elif DECIDED in v:
-            bad.append(f"reply.yaml standing_by.{k}: never a line of what they must say ({DECIDED}...)")
+    bad += [p for k, fields in STANDING.items() if (p := told_words(f"standing_by.{k}", SB.get(k), fields))]   # (f863) by a fight
+    OW = D.get("owed") if isinstance(D.get("owed"), dict) else {}            # (f910) what is owed between them, and not done
+    ND = OW.get("not_done") if isinstance(OW.get("not_done"), dict) else {}
+    bad += [f"reply.yaml owed.{k}: no such line (one of {', '.join([*OWED, 'not_done'])})" for k in OW if k not in [*OWED, "not_done"]]
+    bad += [f"reply.yaml owed.not_done.{k}: no such line (one of {', '.join(NOT_DONE)})" for k in ND if k not in NOT_DONE]
+    bad += [p for k, fields in OWED.items() if (p := told_words(f"owed.{k}", OW.get(k), fields))]
+    from engine import ledger
+    from engine.purse import P as PURSE
+
+    def written(row) -> bool:
+        kind, _, why = str(row).partition(".")
+        return kind in ledger.KINDS and (not why or kind in ((PURSE.get("whys") or {}).get(why) or {}).values())
+
+    for k in NOT_DONE:
+        s = ND.get(k) if isinstance(ND.get(k), dict) else {}
+        if p := told_words(f"owed.not_done.{k}.says", s.get("says"), ()):
+            bad.append(p)
+        if not isinstance(s.get("rows"), list) or not s["rows"] or not all(isinstance(r, str) and written(r) for r in s["rows"]):
+            bad.append(f"reply.yaml owed.not_done.{k}.rows: kinds of the turn's record (engine/ledger.py), or kind.why for a coin's "
+                       "reason that writes that kind (purse.yaml whys)")
+        if s.get("to") not in NOT_DONE_TO:
+            bad.append(f"reply.yaml owed.not_done.{k}.to: who it is said to, one of {', '.join(NOT_DONE_TO)}")
     if not isinstance(G.get("temperature"), (int, float)) or isinstance(G.get("temperature"), bool) or not 0 <= G["temperature"] <= 2:
         bad.append("reply.yaml decide.temperature: a number from 0 to 2")
     if not isinstance(M.get("forced"), str) or M["forced"] not in kinds or (kinds.get(M["forced"]) or {}).get("needs"):

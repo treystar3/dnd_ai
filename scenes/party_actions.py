@@ -816,7 +816,9 @@ class PartyActions:
         called = quirks.nickname(m) or player
         from engine import canon, context, convo
         before = convo.find(m, text)
+        from engine import owed
         now = self.hire_now(m, text)
+        between = owed.lines(self, self.acting, m)             # (f910) what this turn did not do with them: beside what presses, not in its place
         if page_review:
             now.append(page_review.brief)
         day = self.minutes // 1440
@@ -831,7 +833,7 @@ class PartyActions:
                                                          relation=voice_profile.relation_kind(bond_tier=rules.bond_tier(m)), toward="the player")
         answer_to = None
         if feeling in quirks.Q["answer_told"]["when"]:          # they told them something that matters: it is answered first, whatever is felt
-            answer_to = {"said": text, "scene": list(now)}
+            answer_to = {"said": text, "scene": list(now) + between}
             now = [quirks.Q["answer_told"]["rule"]] + now
         view = self.hire_view(m, text, brief_of=True)
         from engine import brief
@@ -847,6 +849,7 @@ class PartyActions:
             try:
                 r = generate("hire_chat", ppr.TALK_SYSTEM,
                              ppr.talk_prompt(how, core, self.hire_relation(m), now, rules.pick_memories(m, text, day=self.minutes // 1440), list(recent), called, text,
+                                             owed=between,
                                              unsaid=banter.unsaid_rule(m.get("said", []), text) if not before else "",
                                              notes=quirks.voice_notes(m, solo=True), props=quirks.scene_props(m, self.place, where_given="here" in view.facets() and bool(view.lines("here"))),
                                              leaned=quirks.leaned_on(m), subtext=self.hire_subtext(m, text), offers=self.material_for(m),

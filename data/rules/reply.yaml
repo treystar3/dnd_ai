@@ -120,6 +120,29 @@ standing_by:
   only_speak: "You are not fighting in it. What the game has decided you do in the fight: you speak, and nothing else. You strike no one, shield no one, tend no one and lead no one away."
   floor: "You are not fighting in it. What the game has decided you do in the fight: you speak, and you catch a blow that would kill the one you are speaking with. You strike no one and lead no one away."
 
+# (f910) what someone about to speak with a character is told of what is still owed between them, and of what this turn did not do
+# between them (engine/owed.py lines): lines of their request only, never on the page and never kept
+#   carried     a key item the character holds that is meant for them (the delivery's own test); {item} its name
+#   open        a job of the character's that they settle (the guild's clerk for a guild job, the one who asked for another, the
+#               one a delivery goes to), not done; {title}
+#   ready       such a job done, and not yet handed in; {title}
+#   delivered   the turn's row when a key item reaches the one it is meant for; {name} as the character knows them, {item}
+#   not_done    each said only to one who could be its row's other party (`to`: anyone; settles, one who settles a job of the
+#               character's; heals, one whose role has a heal, party.yaml kits), and unless a row of this turn between that character
+#               and them is one of its `rows` (a kind of the turn's record, engine/ledger.py, or kind.why for coin's reasons, purse.yaml
+#               whys); none in a turn a fight is on or ran, whose acts are no rows yet
+owed:
+  carried: "The one you are speaking with carries something meant for you: {item}. It has not been handed to you."
+  open: "The one you are speaking with has taken on a job: {title}. It is not finished."
+  ready: "The one you are speaking with has taken on a job: {title}. The work is done, and it has not been handed in yet."
+  delivered: "The player handed {name} the thing meant for them: {item}."
+  not_done:
+    handed: {says: "The one you are speaking with has handed you nothing this turn.", to: anyone,
+             rows: [given, paid, received.sale, received.reward]}
+    finished: {says: "The one you are speaking with has finished no job with you this turn.", to: settles,
+               rows: [received.reward, received.wage]}
+    treated: {says: "You have not treated the one you are speaking with this turn.", to: heals, rows: [tended]}
+
 # WHAT THEY WOULD SHARE. Each thing they could say in this reply is of a kind; a kind under `trust` is told only to someone they
 # trust that far ("refusal": voice.yaml exemplars refusal_trust, the line under which their examples are refusals). What anyone
 # standing there can see (a happening in the street, a posting on the wall) is told to anyone. A clue is what the talk is for.
