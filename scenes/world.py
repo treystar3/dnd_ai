@@ -4132,10 +4132,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def scrub_markup(self, text: str, plan: list) -> list | None:
         if not markup.has_markup(text):
             return None
+        emptied = set()
         for a in plan:
             if a.speech:
+                had = a.speech.strip()
                 a.speech = markup.scrub_speech(a.speech, text)
-        return [a for a in plan if not (a.kind == "talk" and not a.speech)] or plan
+                if had and not a.speech and a.kind == "talk":
+                    emptied.add(id(a))          # (f915) only a talk the scrub emptied goes; one read wordless is markup.spoken's to word
+        return [a for a in plan if id(a) not in emptied] or plan
 
     @staticmethod
     def wordless_talk(text: str, plan: list) -> list:
@@ -5654,14 +5658,18 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f825) The words said aloud in this step (markup.spoken, decided once), "" when none, kept on the step's operation for what
         the talk writes after it (engine/operation.py wordless)."""
         from engine import operation
-        return operation.spoke(markup.spoken(intent, text))
+        return operation.spoke(self.words_said(intent, text))
+
+    def words_said(self, intent, text: str) -> str:
+        """(f915) markup.spoken for the step being done (rest_of_plan): a quoted span another step of the line says is that step's."""
+        return markup.spoken(intent, text, [getattr(s, "speech", "") or "" for s in self.rest_of_plan()])
 
     def forced_talk(self, intent, text: str) -> None:
         """(f824) A talk that lays hands on someone is a deed: the act rules it and the law judges it from what the ruling did, before
         anyone answers; the words said, if any, are answered after, only when the deed was done (a partial is done, roughly: its telling
         lets them speak, a failure's does not) and did not halt the line, and the person is still here."""
         from engine import act, operation
-        said = markup.spoken(intent, text)
+        said = self.words_said(intent, text)
         here = any(n.id == intent.target for n in self.present)
         degree = act.act(self, self.acting, intent.summary or text, text)
         fought = self.after_force(intent, text)

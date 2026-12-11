@@ -183,6 +183,7 @@ the character is self.acting, not ws.player (matters.py:394 reads ws.player)
   - `approaches_826_test.py:478`.
 - **Test:** a repair drops only what it emptied. Two lines, each speaking to two people, one in straight quotes and one in curly.
 - **Builder:** complex (plan repairs).
+- **Since f915** doc 42's 942-947 ("the game keeps no talk that said nothing" on a marked line) no longer holds: a talk read wordless beside another step is kept, and `markup.spoken` gives it the quoted spans no other step of the line says.
 
 ### B3 · f916 · An attack that names an ability opens with it
 
@@ -293,6 +294,7 @@ Each of these is a reading case, never a repair of its own (the owner's rows of 
 - The shout at the invented hunters went to Thyrun through the plan audit (turn 101).
 - "Can I mark this quest as complete?", asked of the game, is taken as in-world speech (turns 61 to 68). The owner's key check of 2026-12-06 rules this kind of question.
 - Unarmed acts (a leg sweep, a punch) are played as wand attacks without saying so (morning, turns 21 and 28).
+- "I lean in so only the guild master can hear me “has morm always had a stick up his butt?”" was read as a talk marked `force: true`, its words in the summary (morning, turn 46). Since f915 that talk is kept, so it is ruled as a deed, and when the ruling changes nothing it shows "Your action could not be settled." and the guild master never answers.
 
 **For doc 43** (combat on the one ruling, unread): "attacking before they’re ready" had no effect. Only a Stealth success sets the foes unaware.
 

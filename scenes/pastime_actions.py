@@ -149,12 +149,11 @@ class PastimeActions:
         sellers = [n for n in self.present if self.wares_of(n) or self.world.roles[n.role].stock]
         chosen = self.seller_of(self.acting, intent.ware, intent.target, intent.item, text, self.target_hint(intent))   # (f845) the purchase's
         if self.only_asks(text):                         # (f660) asking what is sold, or what it costs, buys nothing: it is a word with them
-            from scenes import markup                    # (f824) what was said, decided once
             to = chosen.npc or next((n for n in sellers if n.id == intent.target), sellers[0] if sellers else None)
             if to is None:
                 self.refuse("No one here is selling anything.")
                 return
-            self.on_talk(intent.model_copy(update={"kind": "talk", "target": to.id, "speech": markup.spoken(intent, text)}), text)
+            self.on_talk(intent.model_copy(update={"kind": "talk", "target": to.id, "speech": self.words_said(intent, text)}), text)   # (f824) decided once
             return
         if chosen.npc is None:                           # (f845) no one here sells it: refused before any roll, at no cost
             self.refuse(chosen.why)

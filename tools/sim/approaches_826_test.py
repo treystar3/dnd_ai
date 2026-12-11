@@ -475,7 +475,7 @@ check_that("...and the same deed in plain words, which the rule alone would call
            lambda: (h4.get("said"), cls(h4), h4.get("claims_made"), h4.get("memory_written")))
 s5 = pick("mill_fire", "steady", "approach", 5)
 check_that("a line of a talk all in asterisks and a deed that changes a belief: the game's repair takes the wordless talk out "
-           "(scenes/world.py scrub_markup), R4's count 0, and (f832) the ruling's belief leaves no claim, only the person's own row",
+           "(scenes/world.py wordless_talk, beside a deed for the same person; f915), R4's count 0, and (f832) the ruling's belief leaves no claim, only the person's own row",
            lambda: [s["kind"] for s in s5["read"]] == ["talk", "other"] and [s["kind"] for s in s5["plan"]] == ["other"]
            and s5["claims_by_character"] == 0 and cls(s5)["wordless"] == 0 and lived_belief(s5, "bram_cotter", "act:bram_cotter"),
            lambda: (s5.get("said"), cls(s5), s5.get("claims_made"), s5.get("read"), s5.get("plan"), s5.get("memory_written")))
