@@ -382,6 +382,7 @@ class PlayerTurn(BaseModel):
 
 
 class GoddessLine(BaseModel):
+    SPEECH: ClassVar[bool] = True         # (f913)
     speech: str
 
     @model_validator(mode="after")
@@ -903,6 +904,7 @@ class MentorReply(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -943,6 +945,7 @@ class CompanionReply(BaseModel):
 
     _blank = blank_placeholders("speech", "gesture", "remember", "impression", "they_promised")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)] if self.speech else []
 
@@ -1263,6 +1266,7 @@ class NPCReply(BaseModel):
     _promise = promise_field()
     _note = note_field()
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1294,6 +1298,7 @@ class NPCSpeech(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1318,6 +1323,7 @@ class NPCRemark(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1357,6 +1363,7 @@ class Parting(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -2239,6 +2246,7 @@ class Exchange(BaseModel):
     SPEAKS: ClassVar[bool] = True        # (f714) people talking: checked for stiff speech, as every REPLY is
     lines: list[ExchangeLine]
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [(l.speaker, l.text) for l in self.lines]
 
@@ -2507,6 +2515,7 @@ class NPCReplyManyBase(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 

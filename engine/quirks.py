@@ -667,10 +667,10 @@ def shown_lines(text: str, speaker: str = "", quoted: bool = True) -> list[tuple
     return out
 
 
-def acts_in(speech: str) -> bool:
+def acts_in(speech: str, spans: bool = True) -> bool:
     """(f913) Spoken words the page would show, even in part, as what someone does (a bracketed paragraph, or a span leading or trailing
     the words): never a speech's, so it is sent back once and the second answer stands (doc 37)."""
-    return any(kind == "narration" for p in (speech or "").split("\n") for kind, _ in stage_parts(p))
+    return any(acted(p) if not spans else any(kind == "narration" for kind, _ in stage_parts(p)) for p in (speech or "").split("\n"))
 
 
 NOT_A_GESTURE = re.compile(r"[()\[\]{}<>:\u201c\u201d\u2018]|(?<![A-Za-z])['\u2019]")
