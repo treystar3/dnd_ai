@@ -47,11 +47,11 @@ def scrub_speech(speech: str, text: str) -> str:
     return re.sub(r"\s{2,}", " ", speech).strip(" .,;") or ""
 
 
-def spoken(intent, text: str) -> str:
+def spoken(intent, text: str, others=()) -> str:
     """(f824) The words the character said aloud in this step, decided once for the turn; "" when nothing was said. The reader's
     speech (as the plan's repair scrubbed it); else a marked line's quoted words, or, with none quoted, its plain words read as usual;
     else the whole line (indirect speech is something said). A step that lays hands on someone says only what it quotes: the rest is
-    the deed."""
+    the deed. `others`: the words the line's other steps say (scenes/world.py words_said)."""
     if (getattr(intent, "speech", "") or "").strip():
         return intent.speech
     forced = bool(getattr(intent, "force", False))
@@ -59,9 +59,19 @@ def spoken(intent, text: str) -> str:
         parts = segments(text)
         quoted = [p for k, p in parts if k == "speech"]
         if quoted or forced:
-            return " ".join(quoted)
+            return " ".join(p for p in quoted if not carried(p, others))   # (f915) each quoted span said once, by the step that says it
         return " ".join(p for k, p in parts if k == "plain")
     return "" if forced else (text or "")
+
+
+def _words(s: str) -> str:
+    return " ".join(re.findall(r"[\w']+", (s or "").lower()))
+
+
+def carried(span: str, others) -> bool:
+    """(f915) Whether another step of the line says this quoted span, whole, in its own words (its stops and case aside)."""
+    mine = f" {_words(span)} "
+    return mine.strip() != "" and any(mine in f" {_words(w)} " for w in others)
 
 
 _NAME_SKIP = {"the", "of", "von", "van", "de", "del", "la", "le", "and"}
