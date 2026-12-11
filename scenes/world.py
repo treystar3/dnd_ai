@@ -24,7 +24,7 @@ from scenes.mentor_actions import MentorActions
 from scenes.stats_actions import StatsActions
 from scenes.banter_actions import BanterActions
 from scenes.quirk_actions import QuirkActions
-from engine import encounters
+from engine import arcs, encounter_prose, encounters
 from engine import regard                                   # (f480) what each person makes of each character
 from core.interrupts import Interrupt                      # (f449) stopped on purpose: let through, never rolled back as a fault
 
@@ -4004,7 +4004,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 hunt = me.hunt or {}
                 if (intent._viewer != self.acting or me.location != intent._place or
                         choice.quarry and intent._subjects != self.watch_subjects(hunt)):
-                    self.refuse(encounters.CREATURE_RULES["observation"]["lost_tracks" if intent._trail else "lost"], needed_by_rest=True)
+                    self.refuse(encounters.CREATURE_RULES["observation"]["lost_tracks"] if intent._trail else encounter_prose.lost_line(len(intent._subjects), intent._person), needed_by_rest=True)
                     return
                 duration = getattr(intent, "_repeat_minutes", None)
                 if duration is None:
@@ -5217,6 +5217,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                         step._place = me.location
                         step._subjects = self.watch_subjects(me.hunt or {})
                         step._trail = bool(sign)
+                        step._person = getattr(self.world.bestiary.get((me.hunt or {}).get("creature")), "category", "") in arcs.A["people_categories"]  # (f917)
                         duration = step.choice.duration_source
                         if duration and clock.sourced_wait(duration, duration, self.minutes) is None:
                             actions = []

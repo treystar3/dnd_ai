@@ -231,7 +231,8 @@ class EncounterWatch:
             duration = encounters.watch_minutes(mode, creature, self.minutes, disturbed)
         edge = self.watch_edges(creature, self.minutes, duration, mode != "draw_closer" and not guarded,
                                 disturbed or earlier.get("called", False))
-        degree = roll(edge)
+        tame = mode == "close_in" and creature.kept  # (f917) a kept animal is not stalked
+        degree = "success" if tame else roll(edge)
         success = degree in ("success", "strong success")
         self.advance(duration if success else min(duration, encounters.E["search_minutes"]), observing=mobile)
         if not success:
@@ -249,10 +250,14 @@ class EncounterWatch:
         me.field["approach"] = {"group": group, "place": me.location, "minutes": self.minutes, "close": close}
         if called:
             me.field["approach"]["called"] = True
-        row = ledger.add("found", of=who, ref=group, observation=mode, degree=degree, concealed=True, close=close, asleep=asleep,
+        row = ledger.add("found", of=who, ref=group, observation=mode, degree=degree, concealed=not tame, close=close, asleep=asleep,
                          guarded=guarded, spot=me.spot, facts={"what": creature.name})
         if observed:
             observed(row)  # (c125) The listening passage captures this viewer's successful watch before any later remark.
+        elif tame:
+            self.narrate(f"The animal lets whoever comes near get within reach, and does not mind. It is {'asleep' if asleep else 'awake'}. "
+                         + (f"At {spot.name}. " if spot else "")
+                         + "Describe only what is seen and how the animal behaves. No one has attacked.", text)
         else:
             self.narrate(("The group responds to the call by moving within reach of where the player stayed. " if called else "")
                          + f"Still unseen. Those off watch are {'asleep' if asleep else 'awake'}. "
