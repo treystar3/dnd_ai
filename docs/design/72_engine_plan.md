@@ -4012,6 +4012,8 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 | D13 | How far a drop reaches past the lot that was chosen | Any stack the pack would stack it with (as specified, today's reach): "drop five venison" takes from two hunts, and they lie as three and two with a line each | Only lots that can stand for the chosen one: three are dropped | The first | B5 |
 | D14 | A thing a trial path marked that is not carried | Nothing is said (as specified) | A line is said | None given. It falls away if stage 0 comes first | B5 |
 
+*(2026-12-10, doc 84 C3, f919)* Ahead of D11, for key items only: `find_key` keeps a key item when every word of the reader's item phrase is a word of its name, then ranks by `holding.resolve`. D11's ruling replaces it.
+
 **Stage 4a.**
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |

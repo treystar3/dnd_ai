@@ -256,6 +256,8 @@ the character is self.acting, not ws.player (matters.py:394 reads ws.player)
 
 **The change.** `find_key` asks doc 72 B1's resolver, already on main (`holding.resolve`), over the character's key items. A miss refuses through `refuse_key`.
 
+- **Scope:** the stricter match applies to the item phrase the reader gives only; a match on the whole typed line (no item read) is left as it is, to doc 72's D9.
+- **The rule as built (f919):** every word of the reader's item phrase, reduced by `holding.words`, is a word of the key item's name; the matches are ranked by `holding.resolve`. `resolve` alone would still match on one shared word, so this filter runs ahead of doc 72's open D11 (which thing a typed name means) for key items only, and is replaced by D11's ruling when it is made. Proposed to the owner, not built: a match also when the phrase's head word is a whole word of the name (it finds "the rusty key", "the guild letter" and "my adventurer badge" again and still refuses the wrong items), and in `on_give` the tied item that `delivers()` to the person preferred.
 - **Touch list:** B1's finder census (it may only fall).
 - **Test:** a key item is matched by its name. A held "iron key" and "give the old iron lantern"; and the badge case.
 - **Builder:** complex (doc 72's lookup).
