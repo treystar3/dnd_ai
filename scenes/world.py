@@ -6148,6 +6148,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from engine import purse                                     # (f875) what no passage told `who` yet, as decided() filters, once
             ctx = ctx + [purse.P["earlier_heard"] + " ".join(heard)]
             bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
+        from engine import owed
+        between = owed.lines(self, who, npc)                             # (f910) what is still owed between them, and what this turn did not do
+        ctx, bearing, knows = ctx + between, bearing + between, knows + between
         town = pulse.town_of(self.world, self.player.location)
         view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked
         town_lines = view.lines("town")                                 # (f486) the town's list and the board in full only when the line is

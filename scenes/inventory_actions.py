@@ -943,6 +943,9 @@ class InventoryActions:
             c = self.player.character
             c.key_items.remove(key)
             operation.transfer(self.acting, "out", key.name)
+            from engine import reply as reply_rules
+            ledger.add("given", of=self.acting, to=npc.id, item=key.id, count=1, told=True,   # (f910) the one it was meant for reads it as decided
+                       say=reply_rules.R["owed"]["delivered"].format(name=npc.label(self.acting), item=key.name))
             day = clock.day(self.minutes)
             regard.step(npc, self.acting, R["gift_trust"] + 1, cause="a gift", minute=self.minutes)   # (f480) (f845) only ever delivered
             c.item_history.append(f"Delivered {key.name} to {npc.name}, as {key.source} asked (day {day}).")
@@ -1074,9 +1077,8 @@ class InventoryActions:
         operation.transfer(who, "out", inv.label(item))
         self.notice(Gift(minute=self.minutes, place=player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(who),
                          item=self.counted(item, n), count=n), npc)
-        if getattr(intent, "_compound", None):
-            ledger.add("given", of=who, to=npc.id, item=item.uid, count=n, lots=[i.uid for i in moved],
-                       say=f"The player gave {self.counted(item, n)} to {npc.label(who)}.", told=True)
+        ledger.add("given", of=who, to=npc.id, item=item.uid, count=n, lots=[i.uid for i in moved],    # (f910) every gift that stands, any route
+                   say=f"The player gave {self.counted(item, n)} to {npc.label(who)}.", told=True)
         console.ledger(f"Gave {inv.label(item)} to {npc.label(who)}.")
         intent.target = npc.id
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They hand you {self.counted(item, n)}, asking nothing for it.]"

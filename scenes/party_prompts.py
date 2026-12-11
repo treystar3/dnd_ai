@@ -43,7 +43,7 @@ Respond only with JSON matching the schema: {"speech": "...", "gesture": "", "re
 def talk_prompt(how: str, core: str, relation: str, now: list[str], memories: list[str], recent: list, player: str, text: str, unsaid: str = "",
                 notes: str = "", props: str = "", leaned: str = "", subtext: str = "", offers: list[str] | None = None, again: str = "",
                 again_how: str = "", fix: str = "", truth_text: str = "", worn: list[str] = (), others: list[str] = (), recalled: str = "",
-                open_: list[str] = (), pronoun: str = "", exemplars: str = "", move: str = ""):
+                open_: list[str] = (), pronoun: str = "", exemplars: str = "", move: str = "", owed: list[str] = ()):
     """A hire's request, built from typed parts (engine/prompt.py) so the gateway knows instruction from fact. (f488) In the brief's order:
     first what holds through a talk (who they are, what presses on them, the moment as they know it from the truth layer, the one who hired
     them and what is open between them); then the talk so far; then this line's tail (what it brings to mind, the checks' notes, how they
@@ -51,7 +51,7 @@ def talk_prompt(how: str, core: str, relation: str, now: list[str], memories: li
     from engine.prompt import Prompt
     talk = "\n".join(f"  {who}: {said}" for who, said in recent) or "  (nothing yet)"
     mem = "\n".join(f"  - {m}" for m in memories) or "  (nothing in particular)"
-    right_now = "\n".join(f"  - {x}" for x in now) or "  - nothing presses"
+    right_now = ("\n".join(f"  - {x}" for x in now) or "  - nothing presses") + "".join(f"\n  - {x}" for x in owed)   # (f910) beside, never in place of
     p = Prompt()
     p.fact(core, "WHO YOU ARE")
     p.fact(right_now, "RIGHT NOW")

@@ -67,27 +67,36 @@ until then, and the replay decides the two questions under "Measured after, then
 - Nobody is told of an item carried for them, or that a job is unfinished.
 - Nothing says what the step did not do.
 
+As built (f910; the words are `data/rules/reply.yaml` `owed`):
+
 ```
-pending_with(ws, who, npc) -> [line]                  # one function, read by talk_request and by the companion's line
-  for each key item the character `who` holds (read through doc 72 B1's reach(ws, who, ("key",))):
-      if meant_for(npc, key, who):                    # scenes/inventory_actions.py:216, the delivery's own test
-          "<who> carries <key.name> meant for you. It has not been handed to you."
-  for each job of `who` whose issuer or to_id is npc, not done:
-      "<title>: not finished."                        # never repeats stakes.talk_lines' "taken / not taken"
-withheld_for_talk(ws, who, npc) -> line               # D2; doc 40 part 3's rule, for a talk step
-  the row kinds a talk can write and that the ledger declares (given, tended, worked, ended, paid, received),
-  less those this turn wrote for npc and `who`:
-  "This turn nothing was handed to you, no job was marked finished, and no one was treated."   # words from data
-talk_request (both callers: on_talk and the remark, world.py:5955, 6230) and hire_now (party_actions.py:819)
-  add both under the decided heading
+owed.lines(ws, who, listener) -> [line]               # engine/owed.py: one function, for talk_request and hire_talk
+  if listener is a townsperson and the scene holds a record for `who`:
+    for each key item `who` holds (holding.reach(ws, who, ("key",))):
+        if meant_for(listener, key, who): carried     # the delivery's own test; "...meant for you: <item>. It has not been handed to you."
+    for each job of `who`'s that listener settles:    # the clerk a guild job, the issuer any other (as turn_in pays), the to_id
+        ready if quests.done else open                # beside stakes.talk_lines' own line for an issuer, never in its place
+  unless a fight is on, or ended this turn (combat_scene.ended marks the turn's `ran`):   # a fight's acts are no rows yet
+    each not_done line, said only to one who could be its row's party and unless a row of this turn between `who` and
+    listener is one of its rows (a row naming no character or no party counts):
+      handed (to anyone; given, paid, received.sale, received.reward)
+      finished (to one who settles a job of who's; received.reward, received.wage)
+      treated (to one whose role has a heal, party.yaml kits; tended)
+talk_request (on_talk and the remark): after the decided and earlier blocks, into the lines, the bearing and the knows
+hire_talk: beside a companion's "now" (RIGHT NOW), so "nothing presses" still stands; companion_line is not told them
+every give that stands writes `given` (of, to, item, count): give_goods on any route, and a key item's delivery
 ```
+
+Maren's reply (mentor_talk) reads neither the decided rows nor these lines: she is left out of f910.
 
 - **Test:** a speaker owed something is told it, and is told what did not happen. Cases unlike the dispatch:
-  - a gatherer's delivery carried to a healer;
-  - an unfinished hunt talked of with its clerk;
-  - a companion asked about a job.
+  - a gatherer's delivery carried to a healer, before and on the turn it is handed over, and its issuer;
+  - an unfinished hunt talked of with its clerk, a finished one, and one handed in;
+  - a plain gift;
+  - companions asked something (a priest and a fighter; a companion settles no job);
+  - a remark after a fight won in the same turn.
 
-  A bystander, and a second character's item, are never mentioned.
+  A bystander, and a second character's item, are never mentioned (`tools/sim/speaker_facts_910_test.py`).
 - **Multiplayer.** Keyed by `who` throughout.
 - **Builder:** complex (the turn's requests).
 
