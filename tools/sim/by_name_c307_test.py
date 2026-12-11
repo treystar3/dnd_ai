@@ -238,6 +238,136 @@ class ByName(unittest.TestCase):
             with self.subTest(line=line):
                 self.expect(self.play([good("torch", "light")], line, [dict(kind="drop", item="torch")]), "", "withheld")
 
+    def test_removing_a_sibling_cannot_authorize_an_explicitly_negated_drop(self):
+        drop = dict(kind="drop", item="torch")
+        fish = dict(kind="move", destination="river")
+        pack = [good("torch", "light"), good("rope", "coil")]
+        for line, plan, old, how, uid in (
+                ("I fish; don't drop the torch.", [fish, drop], "", "none", None),
+                ("Don't drop the torch; I fish.", [drop, fish], "", "none", None),
+                ("Don't drop the torch.", [drop], "", "withheld", None),
+                ("I fish; don't drop it.", [fish, drop], "", "none", None),
+                ("Don't drop the rope; I fish.", [drop, fish], "", "none", "light"),
+                ("I fish; I drop the torch if Marek returns.", [fish, drop], "", "none", "light"),
+                ("I fish; I consider dropping the torch.", [fish, drop], "", "none", "light"),
+                ("I don't fish; I drop the torch.", [fish, drop], "I drop the torch", "none", "light"),
+                ("I fish; I drop the torch.", [fish, drop], "I drop the torch", "none", "light"),
+                ("I drop the torch.", [drop], "I drop the torch.", "own", "light")):
+            with self.subTest(line=line):
+                seen = self.play(pack, line, plan)
+                self.assertEqual(seen[3], 1)
+                self.expect(seen, old, how, uid)
+
+    def test_an_own_typed_item_cannot_authorize_a_different_reader_item(self):
+        rope = good("rope", "coil")
+        lamp = good("torch", "light", name="lamp")
+        for pack, words, read, uid in (
+                ([rope], "the lamp", "rope", None),
+                ([rope, lamp], "the lamp", "rope", None),
+                ([rope, lamp], "the lamp", "lamp", "light"),
+                ([rope], "the rope", "rope", "coil"),
+                ([rope], "it", "rope", "coil"),
+                ([rope], "it", "", None),
+                ([staff("staff"), rope], "the quarterstaves", "rope", None),
+                ([staff("staff"), rope], "the staves", "ash quarterstaff", "staff"),
+                ([good("silverleaf", "herb"), rope], "the leaves", "silverleaf", "herb")):
+            line = f"I drop {words}."
+            with self.subTest(stock=[it.name for it in pack], words=words, reader=read):
+                self.expect(self.play(pack, line, [dict(kind="drop", item=read)]), line, "own", uid)
+
+    def test_a_specific_reader_family_or_title_cannot_spend_a_different_lot_of_the_same_kind(self):
+        pack = [good("hearty_meal", "deer", origin="prey_animal", title="Reed Supper"),
+                good("hearty_meal", "boar", origin="brute_beast", title="Ash Supper")]
+        for words, read, uid in (("the boar meal", "deer meal", None), ("Ash Supper", "Reed Supper", None),
+                                 ("the boar meal", "hearty meal", "boar"), ("Ash Supper", "Ash Supper", "boar"),
+                                 ("the hearty meal from the boar", "hearty meal", "boar"),
+                                 ("the hearty meal from the boar", "deer meal", None)):
+            line = f"I drop {words}."
+            with self.subTest(words=words, reader=read):
+                self.expect(self.play(pack, line, [dict(kind="drop", item=read)]), line, "own", uid)
+
+    def test_an_action_verb_cannot_supply_the_missing_name_of_an_item(self):
+        pack = [good("rope", "coil"), good("torch", "dew", name="Dewdrop")]
+        for line, uid in (("I drop it.", "coil"), ("I drop.", "coil"), ("I drop it near the lamp.", "coil"),
+                          ("I drop Dewdrop.", None)):
+            with self.subTest(line=line):
+                self.expect(self.play(pack, line, [dict(kind="drop", item="rope")]), line, "own", uid)
+
+    def test_a_known_absent_name_can_veto_but_cannot_supply_a_physical_reference(self):
+        pack = [good("rope", "coil")]
+        for words, reader, uid in (("the cauldron", "rope", None), ("the cauldrons", "rope", None),
+                                   ("the cauldron", "", None), ("the cauldron", "cauldron", None),
+                                   ("the zephorune", "rope", "coil")):
+            line = f"I drop {words}."
+            with self.subTest(words=words, reader=reader):
+                self.expect(self.play(pack, line, [dict(kind="drop", item=reader)]), line, "own", uid)
+
+    def test_the_place_a_drop_is_made_cannot_become_its_typed_item(self):
+        rope = good("rope", "coil")
+        lamp = good("torch", "light", name="silver lamp")
+        for pack, words, reader, uid in (
+                ([rope], "the lamp near the rope", "rope", None),
+                ([rope, lamp], "the rope near the silver lamp", "silver lamp", None),
+                ([rope, lamp], "the rope near the silver lamp", "rope", "coil"),
+                ([rope], "it beside the lamp", "rope", "coil"), ([rope], "it under the lamp", "rope", "coil"),
+                ([rope], "it on the chest", "rope", "coil"), ([rope], "it into the barrel", "rope", "coil")):
+            line = f"I drop {words}."
+            with self.subTest(words=words, reader=reader):
+                self.expect(self.play(pack, line, [dict(kind="drop", item=reader)]), line, "own", uid)
+        line = "I lay it down beside the lamp."
+        self.expect(self.play([rope], line, [dict(kind="drop", item="rope")]), line, "own", "coil")
+        seen = self.play([rope], "I fish; don't lay it down beside the lamp.",
+                         [dict(kind="move", destination="river"), dict(kind="drop", item="rope")])
+        self.assertIsNone(seen[2].ref)
+
+    def test_a_repaired_negative_keeps_its_coordinated_deeds_and_objects(self):
+        pack = [good("rope", "coil"), good("torch", "light"), good("hearty_meal", "meal")]
+        plan = [dict(kind="move", destination="river"), dict(kind="drop", item="rope")]
+        for clause, uid in (("don't drop the torch and the rope", None),
+                            ("don't drop the torch or the rope", None),
+                            ("don't drop the torch and drop the rope", None),
+                            ("don't eat the meal and drop the rope", None),
+                            ("don't drop the torch and I drop the rope", "coil"),
+                            ("don't drop the torch and eat the meal", "coil")):
+            with self.subTest(clause=clause):
+                seen = self.play(pack, "I fish; " + clause + ".", plan)
+                self.assertEqual(seen[3], 1)
+                self.assertEqual(seen[2].ref.id if seen[2].ref else None, uid)
+
+    def test_a_split_verb_particle_cannot_name_a_raw_material(self):
+        pack = [good("rope", "coil"), items.make_raw("griffon_down").model_copy(update={"uid": "feathers"})]
+        fish = dict(kind="move", destination="river")
+        for line, read, repaired, uid in (
+                ("I lay the lamp down beside the rope.", "griffon down", False, None),
+                ("I set the lamp down with care.", "griffon down", False, None),
+                ("I set the lamp down carefully.", "griffon down", False, None),
+                ("I set the lamp down for the porter.", "griffon down", False, None),
+                ("I set it down for the porter.", "rope", False, "coil"),
+                ("I lay the zephorune down beside the lamp.", "rope", False, "coil"),
+                ("I drop the griffon down beside the lamp.", "griffon down", False, "feathers"),
+                ("I set down the griffon down beside the lamp.", "griffon down", False, "feathers"),
+                ("I lay the griffon down down beside the lamp.", "griffon down", False, "feathers"),
+                ("I lay the griffon down down.", "griffon down", False, "feathers"),
+                ("I fish; don't lay the lamp down beside the rope.", "griffon down", True, "feathers"),
+                ("I fish; don't set the lamp down with care.", "griffon down", True, "feathers"),
+                ("I fish; I'm not setting the griffon down down beside the rope.", "griffon down", True, None)):
+            with self.subTest(line=line, reader=read):
+                drop = dict(kind="drop", item=read)
+                seen = self.play(pack, line, [fish, drop] if repaired else [drop])
+                self.assertEqual(seen[2].ref.id if seen[2].ref else None, uid)
+
+    def test_politeness_or_an_adverb_cannot_reverse_a_direct_denial(self):
+        drop = dict(kind="drop", item="torch")
+        fish = dict(kind="move", destination="river")
+        for words in ("please don't drop the torch", "I definitely do not drop the torch",
+                      "I do not actually drop the torch", "I decide not to drop the torch", "I refuse to drop the torch",
+                      "I am not dropping the torch", "I'm not setting the torch down"):
+            for line, plan in ((words + ".", [drop]), ("I fish; " + words + ".", [fish, drop])):
+                with self.subTest(line=line):
+                    seen = self.play([good("torch", "light")], line, plan)
+                    self.assertIsNone(seen[2].ref)
+                    self.assertEqual(seen[2].refusal, "")
+
     def test_lot_choice_cannot_cross_stores_or_erase_other_tied_kinds(self):
         with closing(simlib.campaign("by_name_c307_ties", seed=7, location="willowmead")) as game:
             ws = game.scene

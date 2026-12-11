@@ -1122,17 +1122,41 @@ When the reader's step order puts an action verb in a different clause, position
 blank item's name. A uniquely identifiable conditional deed still withholds its item on an unaligned split.
 The sibling check recognizes B1's word forms, including a reader's “staves” for a sibling's “ash quarterstaff.”
 
-`InventoryActions.step_words(intent, text, *, with_recipient=False, stock=None)` returns a frozen `Said(text, how)`.
+`InventoryActions.step_words(intent, text, *, with_recipient=False, stock=None)` returns a frozen
+`Said(text, how, negated=(), split_object=None)`.
 `"own"` means the words belong to the step, `"none"` means no clause can be tied to it, and `"withheld"` means
 the step withholds the deed or its words conflict with the reading. Its `text` preserves B3's existing
 `lot_clause` result, including recipient handling. For example, B3 still gets its former string for a repaired
 singleton. The binder consults `text` only for `"own"`.
 
-Two limits follow from this interface. For “I fish; don't drop the torch,” if repair removes the first step
-and leaves the drop with no declared clause, its `how` is `"none"` even when B3's string is empty from the
-negation. An explicit reader item can therefore bind. On a standalone “I drop the lamp,” a reader-supplied
-“rope” can also bind when only rope is reachable. The sibling veto applies when another clause supplies
-the conflicting name. B5 will be the first ordinary action to consume these results.
+**Owner ruling A, 2026-12-11.** “I fish; don't drop the torch” and the reverse clause order both bind nothing.
+A directly negated deed survives the loss of its source during repair. The step still has no affirmative
+clause of its own. Its `negated` field carries the object words after the negated action verb, including
+objects and verbs coordinated under the same negative subject. A fresh explicit subject ends that scope.
+The binder accepts direct negatives, refusals and decisions against an action at the beginning of a
+masked clause. It recognizes an optional first-person subject, “please,” adverbs ending in “ly,” and the
+action table's verb or its progressive form. A match against the reader's B1 candidates vetoes that
+binding. A bare or pronominal object in such a prohibition also vetoes it. An affirmative survivor still
+accepts the reader's torch. A conditional, a contemplated deed or a negative about fishing or a different
+item keeps its previous treatment. This recognition does not infer an unstated refusal from narrative
+context or an unregistered paraphrase.
+
+**Owner ruling B, 2026-12-11.** A step's own words that identify a different item through B1 veto the
+reader's choice. B1 checks the object words after the action verb, so the verb in “drop it” cannot name
+gear called “Dewdrop.” With “put,” “set” and “lay down,” `split_object` preserves the object before B3
+shortens its clause. A particle after the object closes its name before a location, recipient or manner
+such as “with care.” The action's “down” cannot name griffon down. The object's own “down” survives in
+“set down the griffon down.” The object ends before its location. A family, title or supplier can narrow its
+B1 candidates. A general reading can agree through a tied B1 candidate. For example, “boar meal” agrees
+with a reading of “hearty meal” that includes both families. It conflicts with a reading of “deer meal”.
+Plurals use B1's existing ranking and a missing object or “it” keeps its ordinary fallback.
+The standalone “I drop the lamp” read as “rope” binds nothing even when only rope is reachable. The game
+already names “lamp” among the loose light sources in `data/rules/objects.yaml`. When the typed object
+has no reachable B1 candidate, B4 checks the existing names of goods, equipment, materials, gems and
+loose-object tag terms. Over names alone B1 finds a candidate exactly when its normalized word comparison
+succeeds for at least one label. Such evidence can veto the reader's choice. Every physical binding still
+comes from the actor's requested stores. Words unknown both in reach and among the public names keep the
+previous reader fallback. B5 supplies the first ordinary caller.
 
 #### The pseudocode
 
@@ -1140,7 +1164,7 @@ the conflicting name. B5 will be the first ordinary action to consume these resu
 # engine/holding.py (c307)
 key(x) = (x.owner, x.store, x.place, x.id)        # Ref, Debit or Credit
 Bound(ref=None, also=(), how="nothing", refusal="")  # frozen
-Said(text, how)                                     # frozen
+Said(text, how, negated=(), split_object=None)      # frozen
 by_name(refs, item, clause) -> Found
     if strip(item or ""): return resolve(refs, item)             # B1's ordinary named-item ranking
     if there are no eligible words for this step: return Found(none)
@@ -1153,13 +1177,18 @@ bind(ws, actor_id, kind, item, said, among) -> Bound
     refs = reach(ws, actor_id, among)
     ref, also = by_name(refs, item, clause)'s winner and ties
     if ref is None: return Bound()
+    if a directly negated object is unnamed or resolves to a reader candidate: return Bound()
+    typed = B1's winning and tied reachable object candidates for an own clause with a nonblank reader item
+    if the typed object has a public B1 name but no reachable candidate: return Bound()
     if ref.thing is an inventory Item:
         lots = reachable inventory refs in ref.store with the same inventory.kind_key as ref.thing
+        if typed finds an item but shares no reader candidate in these lots: return Bound()
         choice = inventory.select_lot([lot.thing for lot in lots], ref.thing.name, clause=clause, world=ws.world)
         if choice.refusal: return Bound(refusal=choice.refusal)
         if choice.unavailable or choice.item is None: return Bound()
         ref = the ref in lots whose thing is choice.item
         also = by_name's equally ranked alternatives of other kinds, in their original order
+    if typed finds an item and the resulting lot agrees with none of its candidates: return Bound()
     return Bound(ref, also, "by name")
 ```
 

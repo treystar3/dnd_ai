@@ -4,14 +4,19 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from itertools import chain
 from string import Formatter
 
 from core import paths, yamlio
 from core.models import Entity, Item, KeyItem
-from engine import actor, inventory, items, objects, operation, results, streams
+from engine import actions, actor, inventory, items, objects, operation, results, streams
 
 
 SMALL = frozenset(objects._STOP | {"leave"})
+DOWN_VERBS = ("put", "set", "lay")
+_SITE_TERMS = (frozenset(objects.O["marker_words"]["relations"]) | set(objects.O["name_joins"])
+               | {"into", "onto", "inside", "outside", "underneath"}) - {"of", "from", "for", "to", "with", "without"}
+_AT_SITE = re.compile(r"\b(?:" + "|".join(re.escape(term) for term in sorted(_SITE_TERMS, key=len, reverse=True)) + r")\b", re.I)
 STORES = ("hand", "pack", "worn", "key", "ground", "lying")
 PAIRS = {("hand", "lying"): {"what"}, ("pack", "ground"): {"what", "days"}, ("lying", "hand"): {"what"},
          ("lying", "pack"): {"what"}, ("ground", "pack"): {"what"}}
@@ -75,9 +80,11 @@ class Bound:
 
 @dataclass(frozen=True)
 class Said:
-    """(c307) Only own words may qualify a lot; withheld words also veto a reader name."""
+    """(c307) Only own words qualify a lot. A scoped prohibition can still veto a repaired reading."""
     text: str
     how: str
+    negated: tuple[str, ...] = ()
+    split_object: str | None = None
 
 
 @dataclass(frozen=True)
@@ -220,6 +227,48 @@ def by_name(refs: Iterable[Ref], item: str | None, clause: str | None) -> Found:
     return resolve(eligible, clause, whole_words=True)
 
 
+def deed_verb(kind: str) -> re.Pattern | None:
+    """(c307) The action separates its object words from the deed, including split 'put down'."""
+    action = actions.BY_KIND.get(kind)
+    if action is None:
+        return None
+    forms = [re.escape(v) for v in (kind, *action.verbs, *action.words)]
+    if kind == "drop":
+        forms.append(r"(?P<down_verb>" + "|".join(DOWN_VERBS) + r")(?=\b.*\bdown\b)")
+    return re.compile(r"(?<!\w)(?:" + "|".join(forms) + r")(?!\w)", re.I)
+
+
+def split_verb_object(object_words: str, mask: str | None = None) -> str:
+    """(c307) A leading particle opens the object. A trailing particle closes it before any modifiers."""
+    syntax = object_words if mask is None else mask
+    if leading := re.match(r"\s*down\b", syntax, re.I):
+        return object_words[leading.end():].strip()
+    # Names are masked by the scene. With bare words, the second 'down' in 'griffon down down' is the verb's.
+    if trailing := re.search(r"\bdown\b(?:\s+down\b)*", syntax, re.I):
+        return object_words[:trailing.end() - len("down")].strip()
+    return object_words.strip()
+
+
+def _known_item_name(asked: set[str]) -> bool:
+    """(c307) B1 recognizes these public names even when there is no physical reference in reach."""
+    stock = chain(inventory.GOODS.values(), items.CATALOG.values(), items.MATERIALS.values(), items.GEMS.values())
+    names = chain((entry.name for entry in stock), *objects.O["tags"].values())
+    return any(shared_words(asked, words(name)) for name in names)
+
+
+def _object_candidates(refs: list[Ref], object_words: str) -> tuple[set[Ref], set[str]]:
+    """(c307) A location cannot supply an object; a source or family can refine its name."""
+    qualified = _AT_SITE.split(object_words, maxsplit=1)[0]
+    noun = inventory.asked_part(qualified)
+    asked = words(noun) - {"them"}
+    found = resolve(refs, noun) if asked else Found(None)
+    if found.ref is None:
+        return set(), asked
+    if found.also:
+        found = resolve((found.ref, *found.also), qualified)
+    return {found.ref, *found.also}, asked
+
+
 def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iterable[str]) -> Bound:
     if said.how == "withheld":
         return Bound()
@@ -229,6 +278,23 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
     ref, also = found.ref, found.also
     if ref is None:
         return Bound()
+    read = {ref, *also}
+    for object_words in said.negated:
+        denied, named_words = _object_candidates(refs, object_words)
+        if not named_words or not read.isdisjoint(denied):
+            return Bound()
+    typed = set()
+    if clause and (item or "").strip():
+        object_words = said.split_object
+        if object_words is None:
+            verb = deed_verb(kind)
+            operative = verb.search(clause) if verb else None
+            object_words = clause[operative.end():] if operative else clause
+            if operative and operative.lastgroup == "down_verb":
+                object_words = split_verb_object(object_words)
+        typed, named_words = _object_candidates(refs, object_words)
+        if named_words and not typed and _known_item_name(named_words):
+            return Bound()
     if isinstance(ref.thing, Item):
         matched_kind = inventory.kind_key(ref.thing)
 
@@ -236,6 +302,8 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
             return isinstance(other.thing, Item) and inventory.kind_key(other.thing) == matched_kind
 
         lots = [other for other in refs if other.store == ref.store and same_kind(other)]
+        if typed and read.isdisjoint(typed.intersection(lots)):
+            return Bound()
         # (c307) B1 understands irregular plurals; B3 chooses between lots of its match.
         selection = inventory.select_lot([lot.thing for lot in lots], ref.thing.name, clause=clause, world=ws.world)
         if selection.refusal:
@@ -244,6 +312,8 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
             return Bound()
         ref = next(lot for lot in lots if lot.thing is selection.item)
         also = tuple(other for other in also if not same_kind(other))
+    if typed and ref not in typed and not any(same_lot(ref, other) for other in typed):
+        return Bound()
     return Bound(ref, also, "by name")
 
 

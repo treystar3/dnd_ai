@@ -23,13 +23,33 @@ STEP_BREAK = re.compile(r"\s*(?:[,:;.!?]+\s*(?:(?:and\s+)?then\s+|(?:and|so|but)
                         r"\b(?:and\s+then|then|and)\b|\b(?:so|but)\s+(?=(?:i|we)\b))\s*", re.I)
 SENTENCE_BREAK = re.compile(r"[.!?;]")
 CONDITION = re.compile(r"\b(?:if|unless)\b", re.I)
-DOWN_VERBS = ("put", "set", "lay")
 TRAILING_CONDITION = re.compile(r"\b(?:unless\b|if\s+(?!(?:for|to|because)\b)[\w'’]+\s+(?!to\b)[\w'’]+)", re.I)
 WITHHELD = re.compile(r"(?:nor|neither|rather than|instead of|(?:(?:i|we)\s+)?"
                       r"(?:never|do not|will not|don['’]t|won['’]t|consider(?:ing)?))\b", re.I)
+BIND_DENIAL = re.compile(r"(?:(?:please|i|we|[a-z]+ly)\s+)*(?:nor|neither|rather than|instead of|never|do not|will not|"
+                         r"don['’]t|won['’]t|(?:choose|decide) not to|(?:refuse|decline) to|"
+                         r"(?:am|are|i['’]m|we['’]re) not)\b(?:\s+(?:please|[a-z]+ly)\b)*", re.I)
 UNSPECIFIED_FOOD = re.compile(r"(?:please\s+)?(?:I(?:['’](?:d|ll)| would| will)?(?: (?:like|want) to)?\s+)?"
                               r"(?:eat|have|consume)(?:\s+(?:(?:some|any|my|the)\s+)?(?:food|something|it))?"
                               r"(?:\s+from\s+(?:my|the)\s+(?:pack|bag))?(?:,?\s+please)?[.!]?", re.I)
+
+
+def _denied_verb(verb, deed):
+    """(c307) Check the action table's verb after a denial, including 'giving', 'dropping' and 'picking up'."""
+    if direct := verb.match(deed):
+        return direct.end(), direct.lastgroup == "down_verb"
+    ongoing = re.match(r"([a-z]+)ing\b", deed, re.I)
+    if ongoing:
+        root = ongoing[1].casefold()
+        bases = [root, root + "e"]
+        if len(root) > 1 and root[-1] == root[-2]:
+            bases.append(root[:-1])
+        if root.endswith("y"):
+            bases.append(root[:-1] + "ie")
+        for base in bases:
+            if direct := verb.match(base + deed[ongoing.end():]):
+                return ongoing.end() + direct.end() - len(base), direct.lastgroup == "down_verb"
+    return None
 
 
 def key_item_receipt(key):
@@ -93,8 +113,9 @@ class InventoryActions:
                      and not part and (not declared or declared == raw))
         if part and declared not in raw:
             raw = declared  # (c307) A resumed compound still owns its original source.
+        negated = []
 
-        def said(clause, how):
+        def said(clause, how, span=None):
             if part:
                 clause = declared
                 if part.guard or part.terms:
@@ -103,7 +124,16 @@ class InventoryActions:
                 how = "none"
             if not with_recipient and clause:
                 clause = self.lot_address(intent, clause)[0]
-            return holding.Said(clause, how)
+            denied = tuple(obj for start, end, obj in negated
+                           if shortened or (how == "own" and span and start < span[1] and span[0] < end))
+            split_object = None
+            if how == "own" and span and verb:
+                start, end = span
+                matched = verb.search(mask[start:end])
+                if matched and matched.lastgroup == "down_verb":
+                    obj_start = start + matched.end()
+                    split_object = holding.split_verb_object(clean[obj_start:end], mask[obj_start:end])
+            return holding.Said(clause, how, denied, split_object)
 
         player = self.player_of(self.acting)
         if stock is None:
@@ -123,13 +153,34 @@ class InventoryActions:
         pieces = [(a, b) for a, b in zip([0, *(m.end() for m in cuts)], [*(m.start() for m in cuts), len(mask)])
                   if mask[a:b].strip()]
         declined = set()
+        verb = holding.deed_verb(kind)
+        negative_group = same_deed = False
         for i, (a, b) in enumerate(pieces):
             clause = mask[a:b].lstrip()
             # (c273) Coordinated verbs can share a negative subject; an explicit new subject starts its own deed.
-            if WITHHELD.match(clause) or (i and pieces[i - 1][0] in declined
-                    and mask[pieces[i - 1][1]:a].strip().lower() in {"and", ":"}
-                    and not re.match(r"(?:i|we)\b", clause, re.I)):
+            coordinated = (i and mask[pieces[i - 1][1]:a].strip().lower() in {"and", ":"}
+                           and not re.match(r"(?:i|we)\b", clause, re.I))
+            if WITHHELD.match(clause) or (coordinated and pieces[i - 1][0] in declined):
                 declined.add(a)
+            if verb is None:
+                continue
+            marker = BIND_DENIAL.match(clause)
+            if marker or not coordinated:
+                negative_group = bool(marker)
+                same_deed = False
+            if negative_group:
+                deed = clause[marker.end():].lstrip() if marker else clause
+                operative = _denied_verb(verb, deed)
+                if operative is not None:
+                    same_deed = True
+                    operative_end, split_down = operative
+                    start = b - len(deed) + operative_end
+                    obj = clean[start:b]
+                    negated.append((a, b, holding.split_verb_object(obj, mask[start:b]) if split_down else obj.strip()))
+                elif same_deed and not actions.ACTION_RE.match(deed.casefold()):
+                    negated.append((a, b, clean[a:b].strip()))
+                else:
+                    same_deed = False
 
         def withheld(a, b):
             clause = mask[a:b].strip()
@@ -150,13 +201,8 @@ class InventoryActions:
         explicit = bool(declared and (part or declared != raw))
         # (c307) A positional split can put the only mention of this action in a different step.
         verb_spans = []
-        if compound and not explicit and sum(step.kind == kind for step in plan) == 1:
-            forms = [re.escape(v) for v in verbs]
-            if kind == "drop":
-                forms.append(r"(?:" + "|".join(DOWN_VERBS) + r")\b.*\bdown")
-            if forms:
-                verb = re.compile(r"(?<!\w)(?:" + "|".join(forms) + r")(?!\w)", re.I)
-                verb_spans = [(a, b) for a, b in pieces if verb.search(mask[a:b])]
+        if verb and compound and not explicit and sum(step.kind == kind for step in plan) == 1:
+            verb_spans = [(a, b) for a, b in pieces if verb.search(mask[a:b])]
         repeated_verb = False
         if explicit:
             spans = [m.span() for m in re.finditer(re.escape(declared), raw) if clean[m.start():m.end()].strip()]
@@ -210,7 +256,7 @@ class InventoryActions:
         clause = clean[a:b].strip()
         if kind == "drop":
             words = clause.casefold().removeprefix("i ").split()
-            if len(words) > 2 and words[0] in DOWN_VERBS and words[1] != "down" and words[-1].rstrip(".!?") == "down":
+            if len(words) > 2 and words[0] in holding.DOWN_VERBS and words[1] != "down" and words[-1].rstrip(".!?") == "down":
                 clause = clause.rsplit(None, 1)[0]
         misplaced = bool(verb_spans and (a, b) not in verb_spans)
         if compound and intent.item:
@@ -252,7 +298,7 @@ class InventoryActions:
                 return said(clause, "withheld")
         if misplaced:
             return said(clause, "none")
-        return said(clause, "withheld" if held else "own")
+        return said(clause, "withheld" if held else "own", (a, b))
 
     def lot_address(self, intent, clause):
         """(c273) A recipient's name can also be the title of a different lot."""
