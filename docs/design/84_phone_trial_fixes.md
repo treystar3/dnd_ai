@@ -5,7 +5,7 @@ stops bounties on kept animals. The bugs, traced to main `d2f2b3b`, are in
 `C:/Users/tstil/Projects/meravia-evidence/2026-12-10_phone_trial_bugs/BUGS.md`. The draft this was made from, and its fact
 check and goals review, are in the same folder. Code lines are at `d2f2b3b`.
 
-**State:** none built. Features f909 to f920, on `claude/phone-trial-fixes`.
+**State:** part built on `claude/phone-trial-fixes`: f909 (A4), f911 (A2), f913 (A7), f915 (B2) and f918 (C1). f916 (B3) is built and waits on the owner (an attack naming an ability the character does not have: go ahead, or refuse as B3 says). The rest are not built.
 
 Every feature is one feature with its own test in tools/sim, named by the fault it catches and run on a case other than the one
 that found it. Before each build: a touch list made by search, then the builder's brief is frozen and fact checked (doc 70, 0.2).
