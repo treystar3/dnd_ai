@@ -9,7 +9,6 @@ import simlib
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 simlib.quiet_console()
-from world.loader import load_world
 from engine import quests, stakes, encounters
 
 bad = []
@@ -17,7 +16,8 @@ def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x, file=sys.__stdout__)
     if not ok: bad.append(n)
 
-world = load_world()
+ws = simlib.campaign("bounty_kind_918_test", seed=4, location="guild_house").scene
+world = ws.world
 place = next(p for p in world.places.values() if p.danger and p.type != "road")
 passive = [c.id for c in world.bestiary.values() if c.temperament == "passive"]
 fierce = [c.id for c in world.bestiary.values() if c.temperament != "passive"]
@@ -47,7 +47,6 @@ def answer(u, k):
 stub.a_BoardStakes = answer
 who = types.SimpleNamespace(id="npc1", name="Orla", role="watch_captain")
 stakes.issuer_for = lambda *a, **k: who
-ws = simlib.campaign("bounty_kind_918_test", seed=4, location="guild_house").scene
 posts = [{"id": f"p{i}", "kind": k, "letter": "F", "title": f"T {k}", "issuer": "guild"} for i, k in enumerate(["bounty", "gather", "hunt", "materials"])]
 stakes.plan(ws, "guild_house", posts)
 lines = (asked[0].split("POSTINGS:")[1].strip().splitlines()) if asked else []
