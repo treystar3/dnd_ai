@@ -58,9 +58,9 @@ QUARRY_ACTIONS = {
     "follow_the_groups_tracks": ("search", "", "follow the signs to see what made them; stop at the first sighting"),
     "observe_the_group_from_here": ("look", "inspect_quarry", "check what can be seen from here, including simply considering a future action"),
     "shadow_the_group": ("look", "shadow", "remain concealed and keep watching or following over time; fill stop with what ends the watch"),
-    "approach_the_group": ("other", "close_in", "the hunter tries to get within reach of the group"),
-    "draw_the_group_toward_me": ("other", "draw_closer", "the hunter tries now to attract the quarry to them, by an imitation, a signal or a named power; include a named power's id in ability"),
-    "withdraw_from_the_group": ("other", "withdraw", "the hunter leaves the group without engaging"),
+    "approach_the_group": ("other", "close_in", "the player tries to get within reach of the group"),
+    "draw_the_group_toward_me": ("other", "draw_closer", "the player tries now to attract the quarry to them, by an imitation, a signal or a named power; include a named power's id in ability"),
+    "withdraw_from_the_group": ("other", "withdraw", "the player leaves the group without engaging"),
     "attack_the_group_from_cover": ("attack", "from_cover", "strike or shoot from hiding, trying to catch the group unaware"),
     "attack_the_group": ("attack", "", "attack openly"),
     "use_another_ability_on_the_group": ("ability", "", "use a named ability for a purpose OTHER than attracting the group; fill ability"),
@@ -68,7 +68,7 @@ QUARRY_ACTIONS = {
 QUARRY_STOPS = {
     "check_now": "one immediate look from here",
     "on_first_sight": "the maker of the tracks is seen",
-    "when_the_group_rests": "the quarry beds down or falls asleep; the hunter stays awake",
+    "when_the_group_rests": "the quarry beds down or falls asleep; the player stays awake",
     "after_the_stated_time": "a duration or time of day given by the player; fill wait_minutes or wait_until",
     "after_a_short_watch": "the player sets no end condition or duration",
 }

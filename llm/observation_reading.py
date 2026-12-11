@@ -30,13 +30,13 @@ A general examination with no particular detail requested uses [] and reports th
 Use [] for an ordinary deed. Copy the question or inspection goal exactly into source; subject quotes the thing
 being examined, empty if implicit. referent names THAT THING: quarry = hunted animals or people, trail = their
 physical signs, camp = occupants/activity/features of this camp, self = a property of the player's own character,
-other = unrelated subject. The "I" doing the seeing or hearing is the viewer, not the thing being examined.
+other = unrelated subject. The "I" doing the seeing or hearing is the player, not the thing being examined.
 property: visibility = whether the subjects themselves can be seen, including a choice between seeing them and
 seeing only their traces. group_size = how many make up the whole group in view. A count conditional on an
 unobserved detail is other. tracks = whether physical signs are present or usable; range = how far;
 rest = awake or asleep; wounds = current injury; appearance = bodily markings, color, old scars; event = what
 happened or caused it; identity = who/what; attention = alertness or being noticed; speech = spoken words;
-time_since_finding = elapsed since the observer found the sign; elapsed = other time passed;
+time_since_finding = elapsed since the player found the sign; elapsed = other time passed;
 the age of marks left by an animal concerns their maker's past event. Other covers remaining details.
 sense is the sense actually used, time is current/earlier/change, scope is current_group/individual/
 previous_group/another_group/unspecified. Separate two requested properties even if asked in one sentence."""

@@ -60,10 +60,10 @@ ENCOUNTER_SYSTEM = INTERPRET_SYSTEM.replace("kind:\n" + _ac.prompt_block(),
     "summary: name the player's present goal and whom or what it concerns. "
     "subject: current_quarry for the group in sight or the maker of its tracks, including referring to it indirectly. "
     "wider_world for independent deeds that concern other things.\n"
-    "kind for current_quarry (choose the hunter's actual purpose, including when they name a power):\n"
+    "kind for current_quarry (choose the player's actual purpose, including when they name a power):\n"
     + "\n".join(f"  {kind}: {desc}" for kind, (_, _, desc) in _ac.QUARRY_ACTIONS.items())
     + "\nFor looking, tracking or shadowing, stop names the player's END condition: " + ", ".join(_ac.QUARRY_STOPS) + ".\n"
-    + "The caller, their sound or power, their stance, and the hoped-for response form ONE draw_the_group_toward_me step. "
+    + "The player's call, their sound or power, their stance, and the hoped-for response form ONE draw_the_group_toward_me step. "
     "A named power fills that step's ability. A declined or future action is not attempted. "
     "For wait, purpose is deliberately_pass_time or hold_position_during_another_deed.\nkind for wider_world:\n"
     + _ac.prompt_block(("move", "explore", "look", "search", "ability", "wait", "other", "join_guild", "accept_quest", "train")))

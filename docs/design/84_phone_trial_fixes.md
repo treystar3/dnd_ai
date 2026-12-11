@@ -49,9 +49,9 @@ until then, and the replay decides the two questions under "Measured after, then
 - `scenes/combat_prompts.py:149`: "Open on the hunter's preparation".
 - The reader's mode text in `engine/actions.py:61-71`.
 
-**The change.** Each takes a form without a person where one exists ("Draft horse seen at a distance"), as doc 45 rule 7 prefers. Otherwise it says "you".
+**The change.** Each takes a form without a person where one exists ("Draft horse seen at a distance"), as doc 45 rule 7 prefers. Otherwise it says "the player", the narrator's own word for the player (the narrator's system prompt calls the model "you").
 
-**The fence.** A scan of every string literal and f-string in `scenes/` and `engine/` that is passed to `narrate`, `CombatScene.begin` or a request's event. The case that started this was an f-string held in a variable before it was passed. The scan fails on a role noun as the subject for the player: hunter, observer, the group's observer. It works as an allow-list of subject forms.
+**The fence.** A scan of every string literal and f-string in `scenes/` and `engine/` that is passed to `narrate`, `CombatScene.begin` or a request's event. The case that started this was an f-string held in a variable before it was passed. The scan fails on a role noun as the subject for the player: hunter, observer, the group's observer; the role list is widened to hunter, observer, scout, listener, traveller, traveler, caller, viewer, watcher as the subject for the player (amended at review, 2026-12-10). It works as an allow-list of subject forms.
 
 - **Test:** the player is never a third person in text for the model. The scan has one planted line, and the sighting event is rendered for a creature other than the horse.
 - **Recordings:** the prompt text changes, so check that the goldens still replay; rebless only through the rebless skill.
