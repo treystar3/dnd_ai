@@ -31,7 +31,8 @@ for base in ("dagger", "crossbow", "wand", "studded", "scrying_orb"):
           and (items.base_of(item).is_weapon or "your" in text))
     worn = with_ignite(base, 7)
     character = SimpleNamespace(equipment={items.base_of(item).slot: worn})
-    pane = SimpleNamespace(player=SimpleNamespace(character=character))
+    members = {"wearer": SimpleNamespace(character=character)}
+    pane = SimpleNamespace(acting="wearer", player_of=members.__getitem__)
     comparison = " ".join(line for _, line in GearActions.gear_compare(pane, item))
     check(base + " comparison uses both items' actual eligibility and chances", text in comparison
           and forge.prop_text(worn, worn.properties[0]) in comparison and "a 7% chance" in comparison)

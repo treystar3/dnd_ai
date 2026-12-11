@@ -213,7 +213,7 @@ COUNTED = STORY + ("note", "wait", "ledger")     # (f848) the outputs whose mend
 # (f848) A field the page sends back, looks a thing up by, or carries unshown as the engine's id, by the page whose data holds it: kept.
 HANDLES_OF = {
     "panel:shop": frozenset({"id", "key", "kind", "buyer", "uid", "rarity", "qty", "total", "price"}),   # (f873) qty, total: sent back by Sell; (f874) price, by Buy
-    "panel:gear": frozenset({"slot", "uid", "rarity"}),
+    "panel:gear": frozenset({"slot", "uid", "rarity", "equip_command", "unequip_command"}),  # (c141) Gear sends its comparison back verbatim.
     "panel:inventory": frozenset({"use", "rarity"}),
     "panel:stash": frozenset({"use", "rarity"}),
     "panel:character": frozenset({"key", "rarity", "token"}),
@@ -222,7 +222,7 @@ HANDLES_OF = {
     "panel:places": frozenset({"id", "here"}),
     "panel:party": frozenset({"id"}),
     "panel:quests": frozenset({"id"}),
-    "panel:standing": frozenset({"n"}),
+    "panel:standing": frozenset({"n", "deed"}),
     "combat_state": frozenset({"id", "over", "outcome", "ask", "toward", "held_by", "followers"}),
     "home": frozenset({"name"}),
     "creation": frozenset({"step", "send", "say", "with", "people", "pronoun", "word", "after_people", "noun", "id", "group", "cast"}),

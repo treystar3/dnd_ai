@@ -15,7 +15,7 @@ def check(n, ok, x=""):
     if not ok: bad.append(n)
 
 
-js = open("ui/gui/web/app.js", encoding="utf-8").read()
+js = "\n".join(open("ui/gui/web/" + name, encoding="utf-8").read() for name in ("app.js", "game_panes.js"))
 sent = set(re.findall(r"""crSend\(\s*["']([a-z]+:[a-z]+)""", js)) | set(re.findall(r"""["'](#[a-z]+)\s*["']?\s*\+""", js))
 creation = sorted(s for s in sent if s.startswith("create:"))
 check("(the page sends creation choices)", len(creation) >= 4, creation)

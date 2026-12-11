@@ -4,6 +4,7 @@ import math
 import queue
 import sqlite3
 import time
+from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import dataclass, replace
 from uuid import uuid4
@@ -40,6 +41,7 @@ class _Proposal:
     text: str | dict
     request_id: str
     admitted: Future
+    pane_check: Callable[[], bool] | None
 
 
 _RESERVE = object()
@@ -159,12 +161,14 @@ class ScreenGate:
         return (self._holder is screen and self._granted(screen) and self._resume_until is None
                 and self._ticket.prompt is not None and observed == self._ticket)
 
-    def submit(self, screen: Screen, observed: Ticket, text: str | dict, *, request_id: str | None = None) -> bool:
+    def submit(self, screen: Screen, observed: Ticket, text: str | dict, *, request_id: str | None = None, pane_check=None) -> bool:
         from core.typed import help_question, is_pane_action
         with self._lock:
             if not self._can_answer(screen, observed):
                 return False
-            if not isinstance(text, str) and not (screen is self.desktop and self.at_main and is_pane_action(text)):
+            if pane_check is not None and (not self.at_main or not pane_check()):
+                return False
+            if not isinstance(text, str) and not ((screen is self.desktop or pane_check is not None) and self.at_main and is_pane_action(text)):
                 return False
             tracked = self._outcomes is not None and self.at_main
             if tracked and (self._proposal is not None or request_id is None or request_id != self._ticket.request_id):
@@ -177,7 +181,7 @@ class ScreenGate:
                 # (c207) Only the requesting desktop can see the answer, and the campaign needs no receipt.
                 self.inbox.put_nowait(DesktopHelp(text, observed) if private_help else text)
                 return True
-            proposal = _Proposal(screen, observed, text, request_id, Future())
+            proposal = _Proposal(screen, observed, text, request_id, Future(), pane_check)
             self._proposal = proposal
             if not self._wake_queued:
                 self._wake_queued = True
@@ -197,7 +201,7 @@ class ScreenGate:
                 accepted = False
                 try:
                     # (c138) Only the waiting game thread writes the reservation, ordered against takeover.
-                    if self._can_answer(item.screen, item.ticket):
+                    if self._can_answer(item.screen, item.ticket) and (item.pane_check is None or item.pane_check()):
                         from core.typed import gameplay
                         audience = {} if gameplay(item.text) else {"local_only": True}
                         accepted = self._outcomes.reserve(item.ticket.character_id, item.request_id, item.text, **audience) == "accepted"

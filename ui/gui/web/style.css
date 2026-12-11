@@ -285,32 +285,6 @@ button.locked:disabled { opacity: .25; }
 .renamebox { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 .renamebox .jsearch { margin: 0; flex: 1; }
 .party .slotname { margin-left: 10px; }
-.mapsvg { width: 100%; background: #cdbd94; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: grab; }
-.mapsvg .mapfog { fill: #cdbd94; opacity: 0.55; }
-.mapsvg .maproad { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: stroke; }
-.mapsvg .maproad.main { stroke: #141414; stroke-width: 2.2px; }
-.mapsvg .maproad.minor { stroke: #5a2e14; stroke-width: 1.3px; stroke-dasharray: 5 4; }
-.mapsvg .maproad.under { stroke: #5a2e14; stroke-width: 1px; stroke-dasharray: 1 5; }
-.mapsvg .mapstub { fill: none; stroke: #5a2e14; stroke-width: 1.8px; stroke-dasharray: 2 4; stroke-linecap: round; opacity: 0.85; pointer-events: none; }
-.mapsvg .stubhit { fill: none; stroke: transparent; stroke-width: 14px; cursor: pointer; }
-.mapsvg .maproad.dim { opacity: 0.5; }
-.mapsvg .ico { fill: #e6cf9a; stroke: #3b2412; stroke-width: 0.9; }
-.mapsvg .wild { stroke: #8a1a0a; stroke-width: 2.2; fill: none; stroke-linecap: round; }
-.mapsvg .mapnode.heard .icons { opacity: 0.6; }
-.mapsvg .mapnode.heard .lbl { opacity: 0.7; font-style: italic; }
-.mapsvg .mapnode.pick .ico { fill: #f3e2a8; }
-.mapsvg .youare { fill: #b3261e; stroke: #f6e6c0; stroke-width: 1.5; }
-.mapsvg .pulse { fill: none; stroke: #b3261e; stroke-width: 2; opacity: 0.7; animation: mappulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes mappulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
-.mapsvg .lbl { font-size: 11px; fill: #2a1808; paint-order: stroke; stroke: #ecdcb4; stroke-width: 3px; pointer-events: none; font-family: Georgia, "Times New Roman", serif; }
-.mapsvg .wildlbl { font-size: 9px; font-style: italic; }
-.mapsvg .hit { fill: transparent; cursor: pointer; }
-.mapbar { display: flex; gap: 6px; margin: 4px 0 6px; }
-.mapbar button { font-size: 11px; padding: 2px 8px; }
-.mapinfo { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); min-height: 62px; }
-.mapinfo .nm { font-weight: 600; }
-.mapinfo .lv { color: var(--accent); font-weight: 600; }
-.mapinfo .shopbtn { margin-top: 6px; }
 .pulsebar { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
 .pulsebar button { font-size: 11px; padding: 2px 8px; }
 .pulsebar button.on { background: var(--accent); color: var(--bg); }

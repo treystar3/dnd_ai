@@ -22,6 +22,7 @@ from ui.gui.desktop import DesktopScreens
 
 WEB = paths.BUNDLE / "ui" / "gui" / "web"          # (f777) where the code is unpacked, said by core.paths (the project from source)
 STATIC = {"/app.js": "text/javascript; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/map.jpg": "image/jpeg",
+          "/game_panes.js": "text/javascript; charset=utf-8", "/map.css": "text/css; charset=utf-8",
           "/desktop_phone.js": "text/javascript; charset=utf-8", "/phone_outcomes.js": "text/javascript; charset=utf-8",
           "/combat_hit.js": "text/javascript; charset=utf-8",
           "/home_bg.jpg": "image/jpeg"}     # (f345) the home page's backdrop: the map without its names, cropped past the west coast

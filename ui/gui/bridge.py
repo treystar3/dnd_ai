@@ -15,7 +15,7 @@ import threading
 from dataclasses import asdict, dataclass
 from uuid import uuid4
 
-from core.typed import GAME_VIEWS, LINE_MAX, gameplay, help_question, is_pane_action, whole
+from core.typed import GAME_VIEWS, LINE_MAX, disguise_choice, gameplay, help_question, is_pane_action, whole
 from ui import console
 from ui.gui.handoff import AcceptedInput, AcceptedPaneAction, DesktopHelp, ScreenGate, Ticket
 from ui.gui.projection import CharacterView, public_receipts
@@ -25,7 +25,7 @@ VIEWS = GAME_VIEWS | {"help", "h", "?", "world", "pulse"}
 DEFAULT_PIN = "#character"
 PINNABLE = {"#character", "#stats", "#inventory", "#gear", "#journal", "#quests", "#map", "#places", "#exits", "#party", "#standing", "#arc",
             "#dungeon", "#home", "#shop", "#stash", "#board", "#help", "#pulse", "#book"}     # read-only views: a pin runs again after every turn
-HIDDEN = ("#shopbuy", "#shopsell", "#deal", "#gearequip", "#gearunequip", "#attradd", "#compname", "#boardaccept", "#boardabandon", "#boardrequest", "#boardjoin", "#boardhire", "#goto", "#mapgo",
+HIDDEN = ("#shopbuy", "#shopsell", "#deal", "#gearequip", "#gearunequip", "#attradd", "#compname", "#boardaccept", "#boardabandon", "#boardrequest", "#boardjoin", "#boardhire", "#goto", "#mapgo", "#goroad", "#maproad",
           "#useitem", "#correct", "#questabandon", "home:")      # the panes' buttons and the home page's: run like commands, never echoed
 MENU = ("#menu", "#mainmenu", "#saves")     # back to the main menu: taken at the game loop, and at a prompt that allows it (ask(menu=True))
 WRAP_WIDTH = 2000
@@ -45,6 +45,8 @@ def echoed(text: str) -> str:
     head = next((s for s in SAID if low.startswith(s)), "")
     if head:
         return text[len(head):].strip()
+    if low.startswith("#disguise ") and (choice := disguise_choice(text)) and choice[2]:
+        return ""
     if is_view(text) or help_question(text) is not None or low.startswith(HIDDEN) or low.startswith("create:"):
         return ""
     return text

@@ -183,6 +183,49 @@ def run(profile):
                     line.update(control=current, ready=view["ready"])
                     check("a gameplay line reaches the actual durable game prompt once", call("/input", line, token)[0] == 200
                           and str(question.result(3)) == line["text"] and call("/input", line, token)[0] == 409)
+                    receipts = store.input_outcomes
+                    assert receipts.start("first", current["request_id"], line["text"])
+                    receipts.finish("first", current["request_id"], "complete")
+                    choice = {"pane": "character", "action": "use_ability", "choice": "1" * 24}
+                    drawing = bridge._views["first"]
+                    def show_choice(token):
+                        drawing.pane("#character", [{"k": "side_begin", "cmd": "#character"},
+                                     {"k": "panel", "name": "character", "data": {"actions": [{"token": token}]}},
+                                     {"k": "side_end"}])
+                    show_choice("2" * 24)
+                    old = drawing.panes["#character"][0]["version"]
+                    show_choice(choice["choice"])
+                    question = pool.submit(bridge.ask, main=True, character_id="first")
+                    await_prompt()
+                    _, renewed = call("/view", {"control": current}, token)
+                    ticket = renewed["control"]
+                    source = {"cmd": "#character", "version": renewed["fresh_panes"]["#character"]}
+                    tap = {"control": ticket, "ready": renewed["ready"], "request_id": ticket["request_id"], "text": choice}
+                    check("a current phone prompt refuses an unoffered or replaced pane button",
+                          call("/input", tap, token)[0] == 403
+                          and call("/input", {**tap, "pane": {**source, "version": old}}, token)[0] == 409
+                          and call("/input", {**tap, "pane": source, "text": {**choice, "choice": "2" * 24}}, token)[0] == 409
+                          and not question.done())
+                    check("only the offered Character action reaches its game thread exactly once",
+                          call("/input", {**tap, "pane": source}, token)[0] == 200
+                          and question.result(3) == choice and call("/input", {**tap, "pane": source}, token)[0] == 409)
+                    assert receipts.start("first", ticket["request_id"], choice)
+                    receipts.finish("first", ticket["request_id"], "complete")
+                    worn = {"slot": "head", "item": {"uid": "first-hood"}, "can_disguise": True}
+                    drawing.pane("#gear", [{"k": "side_begin", "cmd": "#gear"},
+                                 {"k": "panel", "name": "gear", "data": {"slots": [worn]}}, {"k": "side_end"}])
+                    question = pool.submit(bridge.ask, main=True, character_id="first")
+                    await_prompt()
+                    _, renewed = call("/view", {"control": ticket}, token)
+                    ticket = renewed["control"]
+                    source = {"cmd": "#gear", "version": renewed["fresh_panes"]["#gear"]}
+                    mask = {"control": ticket, "ready": renewed["ready"], "request_id": ticket["request_id"],
+                            "text": "  #disguise head@first-hood as Blue Rook "}
+                    check("the disguise form needs the current eligible garment even when the input has whitespace",
+                          call("/input", mask, token)[0] == 403
+                          and call("/input", {**mask, "pane": source, "text": "  #disguise head@previous as Blue Rook "}, token)[0] == 409
+                          and call("/input", {**mask, "pane": source}, token)[0] == 200
+                          and str(question.result(3)) == mask["text"].strip())
                     host.reclaim(host.status()["control"], "desktop")
                     check("desktop reclaim parks the phone immediately", not call("/state", {}, token)[1]["active"])
                 finally:

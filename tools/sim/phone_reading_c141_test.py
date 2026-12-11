@@ -19,10 +19,10 @@ def passage(view, text, kind="narration"):
     view.passage([{"k": "text", "pane": "main", "kind": kind, "text": text}])
 
 
-def present(page, view, after=None, who="ranger"):
+def present(page, view, after=None, who="ranger", main=True, prompt=7):
     data = view.read(after)
-    data.update(control={"campaign_id": "home", "character_id": who, "epoch": "game", "prompt": 7},
-                ready="view", prompt={"main": True}, max_hits=LIMITS["fight_hits"])
+    data.update(control={"campaign_id": "home", "character_id": who, "epoch": "game", "prompt": prompt},
+                ready="view", prompt={"main": main}, max_hits=LIMITS["fight_hits"])
     page.evaluate("(view) => show(view)", data)
     return view.cursor
 
@@ -48,7 +48,7 @@ def open_page(browser, width=390):
             return
         path = urlsplit(route.request.url).path
         asset = WEB / (path.removeprefix("/") or "phone.html")
-        types = {".html": "text/html", ".js": "application/javascript", ".css": "text/css"}
+        types = {".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".jpg": "image/jpeg"}
         if asset.parent != WEB or asset.suffix not in types:
             route.fulfill(status=404)
             return
@@ -185,9 +185,11 @@ def character_reading(browser):
     view.pane("#character", [{"k": "side_begin", "cmd": "#character"}, {"k": "panel", "name": "character", "data": card},
                             {"k": "text", "pane": "side", "text": "\n".join(("Ranger", ATTR_MARK, EQUIP_MARK, ABIL_MARK))},
                             {"k": "side_end"}])
+    view.record({"k": "prompt", "main": True})
     present(page, view)
     panel = page.locator("#panes")
-    panel.get_by_text("Character", exact=True).click()
+    page.get_by_role("button", name="Character information", exact=True).click()
+    page.get_by_role("button", name="Character", exact=True).click()
     assert "@@" not in panel.inner_text()
     expect(panel).to_contain_text("14")
     expect(panel).to_contain_text("Reed cloak")
@@ -223,7 +225,10 @@ def long_reading(browser):
     assert abs(scroll_position(page) - before) <= 2
     more = page.get_by_role("button", name="New text below")
     expect(more).to_be_visible()
-    page.locator("#panes details").evaluate("(node) => node.open = true")
+    page.get_by_role("button", name="Character information", exact=True).click()
+    page.get_by_role("button", name="Inventory", exact=True).click()
+    expect(page.locator("#panes")).to_contain_text("A long inventory.")
+    page.get_by_role("button", name="Close", exact=True).click()
     page.evaluate("""() => {
         Object.defineProperty(visualViewport, 'height', {value: 410, configurable: true});
         visualViewport.dispatchEvent(new Event('resize'));
@@ -296,8 +301,7 @@ def reading_position(browser):
     page.close()
 
 
-def main():
-    fight_prices()
+def with_phone_browser(check):
     try:
         from playwright.sync_api import Error, sync_playwright
     except ImportError:
@@ -315,13 +319,22 @@ def main():
             print("SKIP phone rendering requires a browser")
             return
         try:
-            combat_reading(browser)
-            character_reading(browser)
-            long_reading(browser)
-            reading_position(browser)
+            check(browser)
         finally:
             browser.close()
     print("ALL PASS")
+
+
+def main():
+    fight_prices()
+
+    def reading(browser):
+        combat_reading(browser)
+        character_reading(browser)
+        long_reading(browser)
+        reading_position(browser)
+
+    with_phone_browser(reading)
 
 
 if __name__ == "__main__":

@@ -54,20 +54,23 @@ def check(c: Character, item: Item) -> str | None:
     return None
 
 
+def displaced_slots(c: Character, item: Item) -> list[str]:
+    """(c141) The worn slots equipping this piece empties, its own first; a Gear row's guard names the same ones."""
+    slots = [_target_slot(c, item)]
+    if items.base_of(item).hands == 2:
+        slots.append("off_hand")
+    return slots
+
+
 def equip(c: Character, item: Item) -> str:
     """Equip an item from the inventory. Returns a message. Displaced items go back to the inventory."""
     error = check(c, item)
     if error:
         return error
-    b = items.base_of(item)
-    slot = _target_slot(c, item)
-    displaced = []
-    if slot in c.equipment:
-        displaced.append(c.equipment.pop(slot))
-    if b.hands == 2 and "off_hand" in c.equipment:
-        displaced.append(c.equipment.pop("off_hand"))
+    slots = displaced_slots(c, item)
+    displaced = [c.equipment.pop(slot) for slot in slots if slot in c.equipment]
     c.inventory = [i for i in c.inventory if i.uid != item.uid] + displaced
-    c.equipment[slot] = item
+    c.equipment[slots[0]] = item
     put_away = f" You put away the {', '.join(d.name for d in displaced)}." if displaced else ""
     return f"You equip the {item.name}.{put_away}"
 
