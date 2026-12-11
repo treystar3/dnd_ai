@@ -5,6 +5,9 @@ code, so a ruling never names a thing by words the engine has to guess at:
 
     p1  a person here                     (npc id)
     c1  a companion with the character    (hire id)
+    a1  an animal of theirs with them     ("companion:<actor>/<id>", "summon:<ability id>", "mount:<id>"; f896, only with act.yaml
+                                          own_rows on)
+    y1  a place of theirs, here           ("room:<place>", "camp:<place>", "home:<place>"; f896, the same)
     f1  a part of this place              (feature ref)
     o1  a thing lying here, or carried    (object ref)
     h1  a thing worn, packed or kept      ("<store>:<id>"; f894, only with act.yaml held_codes on)
@@ -18,6 +21,7 @@ gone, or carried by someone else, is not listed. No change lands on a whole situ
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,12 +29,13 @@ import config
 from core import yamlio
 
 CH = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "changes.yaml").read_text(encoding="utf-8"))
+OWN_KINDS = ("animal", "own_place")      # (f896) the kinds of what is the character's and here: no change lands on them
 
 
 @dataclass(frozen=True)
 class Target:
     code: str            # p1, f2, o1, r3, s1.2
-    kind: str            # a kind of changes.yaml: person, part, object, road, condition, resource, tie, evidence (a situation: "situation")
+    kind: str            # a kind of changes.yaml: person, part, object, road, condition, resource, tie, evidence, held, animal, own_place (a situation: "situation")
     ref: str             # the record: an npc id, a feature or object ref, a road id, a thread id (for s1.2: "<thread id>#<index>")
     line: str            # how the prompt shows it
     state: str = ""      # what a ruling on it read of it: a changed state is a changed circumstance (the reuse rule)
@@ -84,6 +89,9 @@ def targets_for(ws, actor_id: str) -> Targets:
             continue
         out.append(Target(f"c{i}", "person", str(m.get("id", "")), f"{m.get('name', 'a companion')} ({m.get('role', 'companion')}), "
                           "your companion", state=_state(getattr(mine, "party_mode", ""))))
+    from engine import act
+    if act.A.get("own_rows"):                                          # (f896) what is theirs and here, by code: never made new
+        out += own_rows(ws, actor_id)
     known = [e for e in sorted(features.here(store, place), key=lambda e: (features.depth(e), e.ref))
              if e.state != "unseen" and features.in_sight(ws, e, actor_id)]
     for i, e in enumerate(known, 1):
@@ -97,7 +105,6 @@ def targets_for(ws, actor_id: str) -> Targets:
         instance = e.data.get("incarnation") if config.LODGING_AGREEMENTS else None
         out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner, instance),
                           tags=tuple(e.data.get("tags") or ())))
-    from engine import act
     if act.A.get("held_codes"):                                        # (f894) what they hold, by code: used, never made again
         out += held_rows(ws, actor_id)
     town = pulse.town_of(world, place) if place in world.places else ""
@@ -150,6 +157,48 @@ def held_rows(ws, actor_id: str) -> list[Target]:
             line, state = f"{r.name} (yours)", "key"
         out.append(Target(f"h{len(out) + 1}", "held", ref, line, state=state))
     return out
+
+
+def own_rows(ws, actor_id: str) -> list[Target]:
+    """(f896) What is this character's and here, read from their own record by their id (never the scene's one player), each line led
+    by the thing's own name, every other word in brackets. Kind "animal" (a rows): each animal of theirs active and with them (c177's
+    companions_here), their bound summon while it stands, and the mount they ride at a place a horse can stand at (act.yaml
+    own_mount_places, less own_mount_not_at), never in a delve. Kind "own_place" (y rows): the room they rent here, their camp standing here (made in this
+    chamber, in a delve) and their home when they are at it. No change lands on either kind."""
+    from engine import act, presence, property as prop, quarry
+    mine = ws.player_of(actor_id)
+    c, place = mine.character, mine.location
+    animals: list[tuple[str, str, str]] = []
+    for comp in presence.companions_here(mine):
+        beast = ws.world.bestiary.get(comp.creature) if comp.creature else None
+        kind = (beast.name if beast is not None else comp.creature.replace("_", " ")).lower()
+        about = f"your {kind}" if kind and kind not in comp.name.lower() else "your animal companion"   # (f896) a tamed one bears its kind's name
+        animals.append((quarry.companion_ref(comp, actor_id), f"{comp.name} ({about})", "here"))
+    bound = next((a for a in c.actives if a.id == c.bound_summon), None) if c.bound_summon and not c.bound_broken else None
+    if bound is not None:                                               # (f896) by the summon's own name, as the card and the fight show it
+        animals.append((f"summon:{bound.id}", f"{bound.summoned.name if bound.summoned else bound.name} (your bound summon)", "bound"))
+    ridden = next((m for m in mine.mounts if m.get("id") == mine.mount), None) if mine.mount else None
+    here = ws.world.places.get(place)
+    if (ridden is not None and not mine.delve and here is not None and here.type in (act.A.get("own_mount_places") or ())
+            and place not in (act.A.get("own_mount_not_at") or ())):         # (f896) a cave or a hall of an open type
+        name = re.sub(r"^(?:an?|the)\s+", "the ", ridden.get("name") or "your mount", flags=re.I)   # (f896) "a gentle palfrey": the one ridden
+        animals.append((f"mount:{ridden['id']}", f"{name} (the mount you ride)", "ridden"))
+    places: list[tuple[str, str, str]] = []
+    if mine.room == place and int(mine.room_until) > ws.minutes:
+        places.append((f"room:{place}", "your rented room", f"until:{int(mine.room_until)}"))
+    camp = (mine.field or {}).get("camp")
+    pos = [mine.delve.get("floor"), mine.delve.get("chamber")] if mine.delve else None      # (f896) what camp_active compares
+    if camp and camp.get("loc") == place and int(camp.get("until", 0)) > ws.minutes and camp.get("pos") == pos:
+        places.append((f"camp:{place}", "your camp (standing)", f"until:{int(camp['until'])}"))
+    if any(prop.home_id(town) == place and not h.get("ruined") for town, h in (mine.homes or {}).items()):
+        places.append((f"home:{place}", "your home", "home"))
+    return ([Target(f"a{i}", "animal", ref, line, state=state) for i, (ref, line, state) in enumerate(animals, 1)]
+            + [Target(f"y{i}", "own_place", ref, line, state=state) for i, (ref, line, state) in enumerate(places, 1)])
+
+
+def own_codes(T: Targets, codes) -> list[str]:
+    """(f896) The codes among these that name a row of what is the character's and here (an a or y row)."""
+    return [t.code for u in codes if (t := T.get(u)) is not None and t.kind in OWN_KINDS]
 
 
 def in_slot_order(refs) -> list:

@@ -33,7 +33,7 @@ def restore(ws):
     near = round(site["fraction"] * span)
     for side, distance in (("near", near), ("far", near + 1)):
         anchor = world.places[road.from_ if side == "near" else road.to]
-        world.add_place(Place(id=site[side], name=site[side + "_name"], type="road", region=anchor.region,
+        world.add_place(Place(id=site[side], name=site[side + "_name"], type=roads.STOP_TYPE, region=anchor.region,
                               biome=anchor.biome, connects={road.from_: distance, road.to: span - distance}))
     world.link(site["near"], site["far"], 1)
     for record in ws.store.characters():

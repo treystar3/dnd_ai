@@ -16,6 +16,7 @@ from engine import quests
 ROOT = Path(__file__).resolve().parent.parent
 D = yamlio.safe_load((ROOT / "data" / "rules" / "dungeons.yaml").read_text(encoding="utf-8"))
 FIXED_PLACES = {"first_hall"}      # places whose dungeon is written by a quest, never generated or remade
+ENTRANCE_TYPE = "dungeon"         # (f896) the type of a dungeon's own place: act.yaml own_mount_places is checked against it
 
 
 def theme_for(place, world, rng: random.Random) -> str | None:
@@ -105,7 +106,7 @@ def letters(d: dict) -> str:
 def entrance_place(d: dict, world):
     from world.loader import Place
     above = world.places[d["place"]]
-    return Place(id=d["entrance"], name=f"{d['name']} (beneath {above.name})", type="dungeon", region=above.region,
+    return Place(id=d["entrance"], name=f"{d['name']} (beneath {above.name})", type=ENTRANCE_TYPE, region=above.region,
                  connects={above.id: 10}, biome=above.biome,
                  visible=[f"The entrance to {d['name']}, a {d['theme']} beneath {above.name}.",
                           "Steps lead down into the dark."])

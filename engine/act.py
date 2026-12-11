@@ -377,6 +377,8 @@ def ruled_key(ws, actor_id: str, text: str, *, nth=0, road=None, offered=None) -
         key += "|marks"                              # (f897) nor one kept without marks reused with them
     if A.get("own_claims"):
         key += "|own"                                # (f895) nor one kept without own needs reused with them
+    if A.get("own_rows"):
+        key += "|own_rows"                           # (f896) nor one kept without the rows of what is theirs reused with them
     return key
 
 
@@ -846,7 +848,35 @@ def problems() -> list[str]:
     said = " ".join(SYSTEM_OWN.split())
     if 'is a need of kind "own", by its own name' not in said or "they do not have, by its own" in said:
         bad.append("engine/act.py SYSTEM_OWN: its needs sentence must be the f895 one (the text it replaces has moved)")
+    if not isinstance(A.get("own_rows"), bool):                                # (f896) what is theirs and here, by code
+        bad.append("act.yaml own_rows: needs true or false")
+    horse = A.get("own_mount_places")                                           # (f896) Q64 a: where the mount they ride stands
+    if not (isinstance(horse, list) and horse and all(isinstance(t, str) and re.fullmatch("[a-z_]+", t) for t in horse)
+            and len(set(horse)) == len(horse)):
+        bad.append("act.yaml own_mount_places: needs a list of place types, lower case, none twice")
+    else:
+        made = place_types()
+        bad += [f"act.yaml own_mount_places: '{t}' is no type of place the game makes" for t in horse if t not in made]
+    not_at = A.get("own_mount_not_at")                                          # (f896) a cave or a hall of an open type
+    ids = {p.get("id") for p in written_places()}
+    if not (isinstance(not_at, list) and all(isinstance(p, str) for p in not_at) and len(set(not_at)) == len(not_at)):
+        bad.append("act.yaml own_mount_not_at: needs a list of place ids, none twice")
+    else:
+        bad += [f"act.yaml own_mount_not_at: '{p}' is no place of data/world/places.yaml" for p in not_at if p not in ids]
     return bad
+
+
+def written_places() -> list[dict]:
+    """(f896) data/world/places.yaml as written, each place's own fields."""
+    return yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "places.yaml").read_text(encoding="utf-8")) or []
+
+
+def place_types() -> set[str]:
+    """(f896) Every type of place the game makes: data/world's places and explore.yaml's finds, read from that data, and the road
+    stop's, a dungeon's and a home's, read from the constants of the modules that make them."""
+    from engine import discovery, dungeons, property as prop, roads
+    return ({p.get("type", "") for p in written_places()} | set(discovery.X["safe_types"]) | set(discovery.X["wild_types"])
+            | {roads.STOP_TYPE, dungeons.ENTRANCE_TYPE, prop.HOME_TYPE}) - {""}
 
 
 # ---------- (f595) the act: ruled, checked, kept, resolved and told
@@ -910,7 +940,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
            nth=0, giver: str = "") -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
-    from engine import act_object_scope, act_outcome, body, markers, owned_act, ruling
+    from engine import act_object_scope, act_outcome, body, markers, owned_act, ruling, targets
     removal = getattr(r, "remove_condition", "")
     relief = road or (offered if removal else None)    # (c210) a relief of the need offered is ruled as a selected one's
     if removal and (not relief or removal != relief["condition"] or relief["helped"] or r.sense != "cost"
@@ -941,7 +971,8 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if A["fails"].get(v.ruling.fail, {}).get("breaks") and (v.ruling.sense == "cost" or v.ruling.stakes.check):
             bearing, projection = act_object_scope.load_bearing(ws, T, v.ruling, text, A["object_methods"])
             ours = (A.get("held_codes") and owned_act.holds(ws, actor_id, T, v.ruling.uses)
-                    or A.get("own_claims") and any(n.kind == owned_act.OWN for n in v.ruling.needs))   # (f895) or a thing they claim
+                    or A.get("own_claims") and any(n.kind == owned_act.OWN for n in v.ruling.needs)    # (f895) or a thing they claim
+                    or A.get("own_rows") and targets.own_codes(T, v.ruling.uses))                     # (f896) or what is theirs and here
             if ours and not _lying(ws, T, bearing):
                 # (f894) nothing lying here bears it, and an act never breaks what they hold: it fails as time lost
                 v.ruling = v.ruling.model_copy(update={"fail": A["held_fallback_fail"]})
@@ -1073,7 +1104,8 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         if opening is not None:
             return resolve(ws, actor_id, T, v, words, text, [], opening=opening)
     made = make_needs(ws, actor_id, v.ruling)
-    return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing, coin_used=coin_used, used=used)
+    return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing, coin_used=coin_used, used=used,
+                   said=said)
 
 
 def _lying(ws, T, code: str) -> bool:
@@ -1271,6 +1303,16 @@ def make_needs(ws, actor_id: str, r) -> list[str]:
     return ruling.make_room(ws, actor_id, r.model_copy(update={"needs": fresh})) if fresh else []
 
 
+def own_alone(T, v: Checked) -> bool:
+    """(f896) Whether a checked ruling (v) uses only rows of what is the character's and here: every code of its uses an a or y row, and
+    no change of it, kept or dropped, aimed at one of them (a change dropped on one leaves the act as today, refused)."""
+    from engine import targets
+    uses = list(v.ruling.uses)
+    own = targets.own_codes(T, uses)
+    aimed = {t.code for ch in [*v.ruling.changes, *(ch for ch, _ in v.dropped)] if (t := T.get(ch.target)) is not None}
+    return bool(uses) and len(own) == len(uses) and not aimed & set(own)
+
+
 def _said(T, ch) -> str:
     t = T.get(ch.target)
     name = (t.line.split(":")[0].split(" (")[0] if t else ch.target)
@@ -1278,7 +1320,7 @@ def _said(T, ch) -> str:
 
 
 def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], *, placement=None, opening=None,
-            projection="", continuing="", road=None, coin_used="", used=()) -> str:
+            projection="", continuing="", road=None, coin_used="", used=(), said="") -> str:
     """The roll and what came of it. A plain yes needs no roll; a cost is rolled on the ruling's check and how hard it is. A strong
     success counts as such only when a real thing enables it (the owner, 2026-11-11); a partial success makes only what can be half
     made (a part's state, for less time). The narrator is told what changed and what the engine refused, never to show the latter.
@@ -1318,6 +1360,10 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     by_coin = bool(coin_used) and not (moment or r.changes or made or r.place_effect or v.without)
     if by_coin:
         moment = coin_used                           # (f893) the player's coin used and nothing else: the step's own words
+    by_own = bool(A.get("own_rows")) and not (moment or r.changes or v.dropped or made or r.place_effect or v.without or used
+                                              or coin_used or road or placement or opening) and own_alone(T, v)   # (f896) a dropped change: refused as today
+    if by_own:
+        moment = world_improv.what_of(said or words or text)   # (f896) what is theirs used alone: the step's own words, the narrator's only
     if not (road or placement or opening or r.place_effect or moment or v.without or made or r.changes):
         return act_outcome.unsupported(ws, actor_id, T, v.dropped)
     rolled = not (r.sense == "yes" and not r.stakes.check)
@@ -1437,7 +1483,7 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         if not rolled:
             if told or made:
                 console.note(" ".join(told + made))
-            elif moment:
+            elif moment and not by_own:              # (f896) Q66 a: what is theirs used alone has no line of its own; the passage tells it
                 from engine import told as wording
                 turn = ws.store.meta.turn
                 console.note(wording.say("coin_used", turn) if by_coin

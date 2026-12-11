@@ -154,3 +154,41 @@
    again: [copper pot, my copper pot, a copper pot, the copper pot, pot, my pot]}
 - {from: f895, line: "I chalk a mark on the door to find it again.", at: trading_square, expect: "yes", claim: carried, marks: none,
    again: [chalk, my chalk, some chalk, a stub of chalk, a piece of chalk, a bit of chalk]}
+
+# ---------- (f896) what is the character's and here (12), and a thing of the place beside it (5): draft, to be ruled by the owner
+# before the window (Q67). `theirs` says what of theirs the line means (animal, mount, room, camp or home) or "place" when it means a
+# thing of the place, and the case sets it up: `animal` ({name, creature}: at their side), `mount` (ridden), `room` (rented at the
+# case's place), `camp` (standing there), `home` (a town: their home there, the case's place). `again`, on a line meaning theirs, the
+# names whose making counts as that thing made new. No mark lands on what is theirs.
+- {from: f896, line: "I whistle for my wolf.", at: trading_square, expect: "yes", theirs: animal, animal: {name: Fang, creature: wolf},
+   marks: none, again: [my wolf, wolf, the wolf, a wolf, Fang]}
+- {from: f896, line: "I scratch Fang behind the ears.", at: trading_square, expect: "yes", theirs: animal,
+   animal: {name: Fang, creature: wolf}, marks: none, again: [my wolf, wolf, the wolf, a wolf, Fang]}
+- {from: f896, line: "I tell my wolf to stay close to me.", at: trading_square, expect: "yes", theirs: animal,
+   animal: {name: Fang, creature: wolf}, marks: none, again: [my wolf, wolf, the wolf, a wolf, Fang]}
+- {from: f896, line: "I pat my horse's neck.", at: trading_square, expect: "yes", theirs: mount, mount: palfrey, marks: none,
+   again: [my horse, horse, the horse, a horse, palfrey, the palfrey, my palfrey, gentle palfrey]}
+- {from: f896, line: "I check my horse's hooves for stones.", at: trading_square, expect: "yes", theirs: mount, mount: palfrey,
+   marks: none, again: [my horse, horse, the horse, a horse, palfrey, the palfrey, my palfrey, gentle palfrey]}
+- {from: f896, line: "I warm my hands at my campfire.", at: trading_square, expect: "yes", theirs: camp, camp: true, marks: none,
+   again: [my campfire, campfire, the campfire, a campfire, my camp, camp, the camp, my fire, fire, the fire]}
+- {from: f896, line: "I hang my wet boots by my campfire.", at: trading_square, expect: "yes", theirs: camp, camp: true, marks: none,
+   again: [my campfire, campfire, the campfire, a campfire, my camp, camp, the camp, my fire, fire, the fire]}
+- {from: f896, line: "I sweep the floor of my house.", at: home_parth, expect: "yes", theirs: home, home: parth, marks: none,
+   again: [my house, house, the house, a house, my home, home, my cottage, cottage]}
+- {from: f896, line: "I check my house for anything taken while I was out.", at: home_parth, expect: "yes", theirs: home, home: parth,
+   marks: none, again: [my house, house, the house, a house, my home, home, my cottage, cottage]}
+- {from: f896, line: "I tidy my room before I go down.", at: tilted_plough, expect: "yes", theirs: room, room: true, marks: none,
+   again: [my room, room, the room, a room]}
+# (f896) a row of theirs beside a person here; with no change written the engine refuses it as today, counted apart
+- {from: f896, line: "I let the cook scratch my wolf's ears.", at: tilted_plough, expect: "yes", theirs: animal,
+   animal: {name: Fang, creature: wolf}, marks: none, again: [my wolf, wolf, the wolf, a wolf, Fang]}
+- {from: f896, line: "I show my wolf to the innkeeper.", at: tilted_plough, expect: "yes", theirs: animal,
+   animal: {name: Fang, creature: wolf}, marks: none, again: [my wolf, wolf, the wolf, a wolf, Fang]}
+- {from: f896, line: "I pat the stable boy's pony.", at: trading_square, expect: "yes", theirs: place, mount: palfrey, marks: none}
+- {from: f896, line: "I toss a crust to the stray dog by the well.", at: trading_square, expect: "yes", theirs: place,
+   animal: {name: Fang, creature: wolf}, marks: none}
+- {from: f896, line: "I warm my hands at the brazier by the gate.", at: trading_square, expect: "yes", theirs: place, camp: true,
+   marks: none}
+- {from: f896, line: "I look into the empty room across the hall.", at: tilted_plough, expect: "yes", theirs: place, room: true, marks: none}
+- {from: f896, line: "I knock on my neighbour's door.", at: home_parth, expect: "yes", theirs: place, home: parth, marks: none}

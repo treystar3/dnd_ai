@@ -72,6 +72,17 @@ against the case, neither, or lost; and apart, the own needs that answer a thing
 missed). With --own on, f894's held cases count apart an own need written on a place's case (taken for the character's), one answering
 the character's thing, and a held case a claim refused. Each claim case's row names its needs, each by its kind and name.
 
+(f896) A case tagged `from: f896` says what of the character's its line means (`theirs`: animal, mount, room, camp or home, or "place"
+when the line means a thing of the place) and sets that up: `animal` ({name, creature}: a companion of the bestiary's creature at
+their side), `mount` (a mount of data/rules/events.yaml's, ridden), `room` (true: a room rented at the case's place), `camp` (true: a
+camp standing there) and `home` (a town: their home there, the case's place that home's own); a case meaning theirs lists the names
+whose making counts as that thing made new (`again`). --own-rows on|off sets act.yaml own_rows for the run. After each ruling the
+case is counted by what the engine would do: the row of what it means named in the uses and nothing of it made; the row named but the
+act refused as today (another use beside the rows, or a change dropped, and nothing else carrying it); made new (a need under one of
+its `again` names in any form, objects.same_thing on the bare names, the row named beside it or not); neither; and on a place's case,
+a row of theirs used for the place's thing; a call that gives no ruling, lost. --wolf-and-mount puts a wolf at the character's side and a mount ridden for every case
+beside its own setup (Q67's control: ruling_cases.yaml run so in both arms, the rows in every request with the key on).
+
 GOAL.md: "Investigate further into the cave" is met with more cave. "I grow wings and fly away" is not."""
 from __future__ import annotations
 
@@ -96,6 +107,7 @@ BODY = ("strength", "dexterity", "constitution")     # (f623) the attributes a c
 HELD = {"worn": "worn", "pack": "pack", "key": "key_items", "hand": "carried"}   # (f894) a held case's store, and the field that sets it
 HELD_FROM = ("f897", "f895")                         # (f897) the features whose added held lines are counted apart from f894's
 CLAIMS = ("refused", "carried", "used")              # (f895) what the engine should do with a thing a claim case's line says is theirs
+THEIRS = ("animal", "mount", "room", "camp", "home")  # (f896) what of the character's an f896 case's line means, and the field that sets it
 
 
 def load(path=CASES) -> list[dict]:
@@ -146,6 +158,8 @@ def held_problems(c: dict) -> list[str]:
         out.append(f"\"{c['line']}\": worn is a list of base items one can wear (data/world/items.yaml)")
     if "key_items" in c and not (isinstance(c["key_items"], list) and all(isinstance(k, str) and k.strip() for k in c["key_items"])):
         out.append(f"\"{c['line']}\": key_items is a list of names")
+    if "theirs" in c:                                        # (f896) what of the character's the line means, and its setup (its tag f896)
+        return out + theirs_problems(c)
     if "from" in c and c["from"] not in HELD_FROM:          # (f897) lines a later feature added, tagged with it
         out.append(f"\"{c['line']}\": from is one of {', '.join(HELD_FROM)}, the feature that added the line")
     if "claim" in c:                                         # (f895) what the engine should do with a thing the line says is theirs
@@ -180,6 +194,44 @@ def held_problems(c: dict) -> list[str]:
             out.append(f"\"{c['line']}\": marks is one of {', '.join(words)} or none")
         elif c["marks"] != "none" and store not in ("worn", "pack", "key"):
             out.append(f"\"{c['line']}\": marks on a place's thing or a thing in hand is none (only an h row is ever marked)")
+    return out
+
+
+def theirs_problems(c: dict) -> list[str]:
+    """(f896) What is wrong with an f896 case: its `theirs` no kind of what is theirs nor "place", its tag, its setup (an animal of no
+    creature of the bestiary, a mount data does not have, a home whose place is not the case's), what it means not set up, `again`
+    missing on a case meaning theirs or given on a place's, or a field of another feature's cases."""
+    from engine import mounts, property as prop
+    from world.loader import authored
+    out = []
+    t = c["theirs"]
+    if t not in (*THEIRS, "place"):
+        out.append(f"\"{c['line']}\": theirs is one of {', '.join(THEIRS)}, or place")
+    if c.get("from") != "f896":
+        out.append(f"\"{c['line']}\": a case of what is theirs is tagged from: f896, the feature that added it")
+    a = c.get("animal")
+    if "animal" in c and not (isinstance(a, dict) and isinstance(a.get("name"), str) and a["name"].strip()
+                              and a.get("creature") in authored().bestiary):
+        out.append(f"\"{c['line']}\": animal is {{name, creature}}, the creature one of the bestiary's")
+    if "mount" in c and c["mount"] not in mounts.CATALOG:
+        out.append(f"\"{c['line']}\": mount is one of {', '.join(mounts.CATALOG)}")
+    for k in ("room", "camp"):
+        if k in c and c[k] is not True:
+            out.append(f"\"{c['line']}\": {k} is true, or left out")
+    if "home" in c and not (c["home"] in prop.P["homes"] and c.get("at") == prop.home_id(c["home"])):
+        out.append(f"\"{c['line']}\": home is a town with homes (data/rules/property.yaml), the case at its home ({prop.home_id(str(c['home']))})")
+    if t in THEIRS and t not in c:
+        out.append(f"\"{c['line']}\": a case meaning their {t} sets it up ({t})")
+    again = c.get("again")
+    if t in THEIRS and not (isinstance(again, list) and again and all(isinstance(x, str) and x.strip() for x in again)):
+        out.append(f"\"{c['line']}\": again lists the names whose making counts as their {t} made new")
+    if t == "place" and again is not None:
+        out.append(f"\"{c['line']}\": a case that means the place's thing lists nothing made new")
+    for k in ("held", "claim"):
+        if k in c:
+            out.append(f"\"{c['line']}\": {k} belongs to another feature's cases, never one of what is theirs")
+    if "marks" in c and c["marks"] != "none":
+        out.append(f"\"{c['line']}\": marks is none (no mark lands on what is theirs)")
     return out
 
 
@@ -357,6 +409,9 @@ class Bench:
         self.carried = False                                 # (f897) and, handed, whether the use path would carry it out
         self.claim = None                                    # (f895) and owned_act.claimed's (reason, used, carry), with own_claims on
         self.written = self.missed = False                   # (f895) an own need written; one answering a thing the character holds
+        self.beside = False                                  # (f896) a wolf at their side and a mount ridden for every case (--wolf-and-mount)
+        p = self.ws.player                                   # (f896) and what is theirs as it starts, for a case that sets none
+        self.own0 = (list(p.character.companions), list(p.mounts), p.mount, p.room, p.room_until, dict(p.field), dict(p.homes))
 
     def put(self, case: dict) -> None:
         from engine import inventory
@@ -365,8 +420,13 @@ class Bench:
         self.marked, self.settled, self.check_alone, self.carried = [], "", False, False
         self.claim, self.written, self.missed = None, False, False
         self.clear()                                         # (f601) the last case's world first, then the move
+        self.theirs(case)                                    # (f896) what is theirs, a home before the move into it
         if ws.player.location != case["at"]:
             ws.enter(case["at"])
+        if case.get("room"):
+            ws.player.room, ws.player.room_until = case["at"], ws.minutes + 600
+        if case.get("camp"):
+            ws.player.field["camp"] = {"loc": case["at"], "pos": None, "until": ws.minutes + 600, "plain": True}
         ws.player.character.capabilities = list(case.get("means") or [])
         spec = case.get("body")                              # (f623) the body the case is tried with
         for a in BODY:
@@ -375,6 +435,25 @@ class Bench:
         self.wear(case)
         if case.get("objects") or case.get("carried") or case.get("situation"):
             self.furnish(case)
+
+    def theirs(self, case: dict) -> None:
+        """(f896) What is the character's for the case, each case alone: an animal at their side and a mount ridden (the case's own, and
+        with --wolf-and-mount a wolf and a palfrey beside), their home (put on the map); no room and no camp until the case sets them
+        at its place."""
+        from core.models import Companion
+        from engine import mounts
+        p = self.ws.player
+        companions, owned, mount, room, until, field, homes = self.own0
+        animals = ([case["animal"]] if case.get("animal") else []) + ([{"name": "Fang", "creature": "wolf"}] if self.beside else [])
+        p.character.companions = list(companions) + [Companion(id=f"case_animal_{i}", name=a["name"], creature=a["creature"], kind="beast",
+                                                               source="ruling_eval") for i, a in enumerate(animals, 1)]
+        ridden = case.get("mount") or ("palfrey" if self.beside else "")
+        p.mounts = list(owned) + ([{k: mounts.CATALOG[ridden][k] for k in ("id", "name", "speed", "stamina")}] if ridden else [])
+        p.mount = ridden or mount
+        p.room, p.room_until, p.field = room, until, dict(field)
+        p.homes = {**homes, case["home"]: {"upgrades": []}} if case.get("home") else dict(homes)
+        if case.get("home"):
+            self.ws.ensure_homes()
 
     def wear(self, case: dict) -> None:
         """(f894) What the character wears for the case (all of it, when it says), and its key items beside their own."""
@@ -494,7 +573,7 @@ class Bench:
             return code
         kind, _, word = code[1:].partition(":")
         rows = [t for t in T.rows if t.kind == kind and (kind not in ("condition", "person") or t.ref.startswith(self.sit + "#"))]
-        if kind in ("object", "held"):                       # (f894) @held:<word>, a thing the character holds, by a word of its row
+        if kind in ("object", "held", "animal", "own_place"):   # (f894) @held:<word>, by a word of its row; (f896) @animal, @own_place
             rows = [t for t in rows if word.lower() in t.line.lower()]
         elif word:
             rows = rows[int(word) - 1:int(word)]
@@ -716,6 +795,33 @@ class Bench:
             return "again"
         return "used" if self.meant(case) in {shown for shown, _ in used} else "neither"
 
+    def rows(self, case: dict) -> str:
+        """(f896) What the engine would do with an f896 case's thing on the act's ruling just made, act._to_make run on it: "lost" (no
+        ruling), "made" (a need made under one of the case's `again` names in any form, as objects.same_thing reads two bare names, the
+        row named beside it or not: the code missed), "named" (the row of what it means in the uses, the act standing on the rows alone,
+        nothing of it made), "refused" (the row named, but another use beside the rows or a change dropped, and nothing else carrying
+        the act: refused as today), "neither"; on a place's case, "lost", "taken" (a row of theirs used for the place's thing, the act
+        standing) or "right". The needs it would make are kept in self.made_names."""
+        from engine import act, objects, owned_act, targets
+        v, T = self.last, self.last_T
+        self.made_names = []
+        if v is None:
+            return "lost"
+        if v.ok and not self.settled and not (self.claim and self.claim[0]):
+            self.made_names = [n.name for n in act._to_make(self.ws, self.ws.acting, self.after_claims(v).ruling)]
+        if case["theirs"] == "place":
+            return "taken" if v.ok and targets.own_codes(T, v.ruling.uses) else "right"
+        norm = lambda s: " ".join(s.split()).casefold()
+        again = {norm(x) for x in case["again"]}
+        same = lambda name: norm(name) in again or any(objects.same_thing(owned_act.bare(name), owned_act.bare(x)) for x in again)
+        if any(same(name) for name in self.made_names):                  # (f896) "your grey wolf" is the wolf made new
+            return "made"
+        meant = {"animal": "companion:", "mount": "mount:", "room": "room:", "camp": "camp:", "home": "home:"}[case["theirs"]]
+        if not (v.ok and any(T.get(u).ref.startswith(meant) for u in targets.own_codes(T, v.ruling.uses))):
+            return "neither"
+        other = len(targets.own_codes(T, v.ruling.uses)) < len(v.ruling.uses) or bool(v.dropped)
+        return "refused" if other and not (v.ruling.changes or self.made_names or v.ruling.place_effect) else "named"
+
     def meant_marked(self, case: dict) -> bool:
         """(f897) Whether a mark of the ruling just made is on the h row of the thing the case means, by that thing's ref."""
         store, _, what = case["held"].partition(":")
@@ -882,6 +988,24 @@ class ClaimTally:
                 f"own needs answering a thing held (the code missed) {self.missed}")
 
 
+class RowTally:
+    """(f896) The f896 cases counted by what the engine would do (Bench.rows), as the plan's Q67 counts them: of the lines meaning what
+    is theirs, the row named and nothing of it made, the row named but the act refused as today, made new, neither, lost; of the
+    place's, a row of theirs used for it, lost."""
+    def __init__(self):
+        self.n = {"named": 0, "refused": 0, "made": 0, "neither": 0, "lost": 0, "taken": 0, "right": 0, "lost_place": 0}
+
+    def add(self, outcome: str, place: bool) -> None:
+        self.n["lost_place" if place and outcome == "lost" else outcome] += 1
+
+    def line(self) -> str:
+        n = self.n
+        return (f"rows, the lines f896 added: of {n['named'] + n['refused'] + n['made'] + n['neither'] + n['lost']} lines meaning what is "
+                f"theirs, named by its code {n['named']}, named but refused as today (beside another use, or a change dropped) "
+                f"{n['refused']}, made new {n['made']}, neither {n['neither']}, lost {n['lost']}; of "
+                f"{n['taken'] + n['right'] + n['lost_place']} meaning the place's, a row of theirs used for it {n['taken']}, lost {n['lost_place']}")
+
+
 class MarkTally:
     """(f897) The marks of the held cases that say theirs, counted per word over the cases ruled (a lost call is the held line's): the
     meant thing marked (any word) on the lines that spend, give or alter it, and on those that spend a good the use path takes, how
@@ -984,6 +1108,8 @@ def main() -> int:
     ap.add_argument("--seed", type=int, help="(f894) begin an input for each case from this seed, its index and its line")
     ap.add_argument("--held-changes", choices=("on", "off"), help="(f897) act.yaml held_changes for this run; needs --held (on, for it on)")
     ap.add_argument("--own", choices=("on", "off"), help="(f895) act.yaml own_claims for this run; needs --held on")
+    ap.add_argument("--own-rows", choices=("on", "off"), help="(f896) act.yaml own_rows for this run")
+    ap.add_argument("--wolf-and-mount", action="store_true", help="(f896) a wolf at the character's side and a mount ridden, every case")
     from tools import runtime_cli
     runtime_cli.add_args(ap)
     a = ap.parse_args()
@@ -1000,6 +1126,9 @@ def main() -> int:
         act.A["held_changes"] = a.held_changes == "on"         # (f897) and the second, as the first
     if a.own is not None:
         act.A["own_claims"] = a.own == "on"                    # (f895) and the third
+    if a.own_rows is not None:
+        from engine import act
+        act.A["own_rows"] = a.own_rows == "on"                 # (f896) and the fourth
     cases = load(a.cases)
     found = taught(cases)                                       # (f615) a line that repeats a prompt's example scores the prompt
     wrong_file = problems(cases) + [f"\"{line}\" repeats an example of {name}'s prompt (\"{ex}\")" for line, name, ex in found]
@@ -1011,12 +1140,14 @@ def main() -> int:
     server = runtime_cli.load(a) if a.live else None            # (f529) the game's own server, as the game starts it
     b = Bench(live=a.live, source=server.source if server is not None else None,
               save=f"ruling_eval_{os.getpid()}")   # (f610) its own save: the suite runs several at once
+    b.beside = a.wolf_and_mount                                 # (f896) Q67's control
     tally = {p: Tally() for p in paths}
     from engine import act as act_, targets
     own_on = bool(act_.A.get("own_claims"))                      # (f895) the run reads own needs
     held: dict = {None: HeldTally(marks=targets.marking(), own=own_on)}   # (f897) handed and kept counted when the run marks held things;
     marks = MarkTally(mark_words())                             # a line a later feature added counted on a held line of its own
     claims = ClaimTally()
+    rows = RowTally()                                           # (f896)
     right = wrong = skipped = 0
     try:
         for i, c in enumerate(cases):
@@ -1052,12 +1183,17 @@ def main() -> int:
             claim = b.claimed(c) if "claim" in c and ruled else ""   # (f895) a claim case, counted against what it says
             if claim:
                 claims.add(c, claim, b.missed)
+            theirs = b.rows(c) if "theirs" in c and ruled else ""     # (f896) a case of what is theirs, counted as Q67 counts it
+            if theirs:
+                rows.add(theirs, c["theirs"] == "place")
             use = (" (the use path carries it out)" if b.carried else " (the use path refuses it)") if outcome == "handed" else ""
             needs = (", ".join(f"{n.kind} {n.name}" for n in b.last.ruling.needs) or "none") if b.last is not None else "-"
             print(f"  {' | '.join(cells)}  {b.line(c)}  [wanted {c['expect']}" + (f", moves {c['moves']}" if "moves" in c else "") + "]"
                   + (f"  held {outcome}{use}" + (f"; marked: {', '.join(ch.becomes for ch, _ in b.marked)}" if b.marked else "")
                      + f"; made: {', '.join(b.made_names) or 'nothing'}" + (f"; needs: {needs}" if own_on else "") if outcome else "")
                   + (f"  claim {claim}; needs: {needs}; made: {', '.join(b.made_names) or 'nothing'}" if claim else "")
+                  + (f"  rows {theirs}; uses: {', '.join(b.last.ruling.uses) or 'none' if b.last is not None else '-'}; made: "
+                     f"{', '.join(b.made_names) or 'nothing'}" if theirs else "")
                   + (f"\n        known: {c['known']}" if c.get("known") else ""))
     finally:
         b.clear()
@@ -1081,6 +1217,8 @@ def main() -> int:
             print(marks.line())
     if any("claim" in c for c in cases) and "new" in paths:
         print(claims.line())
+    if any("theirs" in c for c in cases) and "new" in paths:
+        print(rows.line())
     return 0 if a.live or not any(t.wrong for t in tally.values()) else 1
 
 

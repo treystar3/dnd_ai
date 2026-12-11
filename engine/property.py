@@ -13,6 +13,7 @@ from world.loader import Place
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 P = yamlio.safe_load(open(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "rules" / "property.yaml", encoding="utf-8"))
+HOME_TYPE = "home"                 # (f896) the type of a home's place: act.yaml own_mount_places is checked against it
 RELICS = {r["id"]: r for r in yamlio.safe_load(open(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "world" / "relics.yaml", encoding="utf-8"))}
 
 
@@ -42,7 +43,7 @@ def register(world, player) -> None:
                     "A bed, a table, a hearth that is yours to light, and a door that locks from the inside."]
                    + [f"A {P['upgrades'][u]['name']}, built to your orders." for u in h["upgrades"]])
         world.add_place(Place(                                    # (f451) rebuilt from the deed each time: through the campaign's world
-            id=pid, name=f"your {'ruined ' if ruined else ''}house in {t.name}", type="home", region=t.region, parent=town,
+            id=pid, name=f"your {'ruined ' if ruined else ''}house in {t.name}", type=HOME_TYPE, region=t.region, parent=town,
             exterior_wall=not ruined,
             visible=visible,
             storage=True, biome=t.biome, trade_level=t.trade_level, stations=stations, locals_group=t.locals_group), replace=True)

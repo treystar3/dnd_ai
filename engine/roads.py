@@ -11,6 +11,7 @@ from engine import streams
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "road.yaml").read_text(encoding="utf-8"))
 TIER_ORDER = ["normal", "uncommon", "rare"]
+STOP_TYPE = "road"           # (f896) the type of a stop on the road: act.yaml own_mount_places is checked against it
 
 
 def is_stop(world, place_id: str) -> bool:
@@ -218,7 +219,7 @@ def make_stop(world, a: str, b: str, frac: float, minutes: int, scene: str, role
     name = name or f"{r.name if r else 'the way'} between {world.places[aa].name} and {world.places[bb].name}"
     pid = f"road_{streams.new_id(8)}"
     behind, ahead, connects = real_ends(world, a, b, ta, tb)
-    place = Place(id=pid, name=name, type="road", region=world.places[a].region, biome=world.places[near].biome,
+    place = Place(id=pid, name=name, type=STOP_TYPE, region=world.places[a].region, biome=world.places[near].biome,
                   connects=connects, peoples=dict(world.places[near].peoples), residents={role: 1} if role else {},
                   visible=[scene] if scene else [], origin=detail.strip() if role else "")
     return {"id": pid, "from": behind, "to": ahead, "title": title, "place": place.model_dump(mode="json")}

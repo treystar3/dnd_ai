@@ -105,6 +105,20 @@ own_purse_heads: [purse]                                     # (f895) the purse 
 own_pack_heads: [pack, backpack, satchel, knapsack, rucksack]   # (f895) and the pack, by its whole name ("my pack of cards" is none)
 own_gear_words: {blade: blade, armor: armor, armour: armor}  # (f895) a word that names gear by its base's tag
 own_counts: [couple]                                         # (f895) a count a claim's name begins with, its "of" taken off too
+# (f896) What is the acting character's and here is a TARGETS row of its own, named by its code and never made new (docs/design/77
+# "f896 alone"): an animal of theirs with them, their bound summon and the mount they ride (a1, kind animal); the room they rent here,
+# their camp standing here and their home when they are at it (y1, kind own_place). No change lands on them. Shipped off until the
+# feature after f898 settles an act that would send away, end, part with or change one of them for good (Q65).
+own_rows: false
+# (f896) The place types a horse can stand at (Q64 a): the mount they ride has a row only at one of these, never in a delve. The open
+# ones of every place the game makes (data/world's places, explore.yaml's finds, the road stop); the roofed and underground ones left
+# out (an inn, a shop, a smithy, a workshop, a temple, a guild hall, the palace, a guard tower, underground, a hut, a cabin, a cave, a
+# dungeon, a home). A draft for the owner to rule; every type is checked at startup against the makers' own.
+own_mount_places: [badlands, city, coast, desert, fields, forest, hills, jungle, mountains, river, ruins, square, town, tundra, village,
+                   wasteland, wetland, yard, road, camp, spring, shrine, ford, grove, ruin, hollow, overlook]
+# (f896) The places of data/world of a type above that are a cave, a hall or roofed all the same, by their own descriptions: no row for
+# the mount there. A draft for the owner to rule with the type list; each is checked at startup to be a place of data/world.
+own_mount_not_at: [tidepool_caves, leviathan_trench, heartroot_sanctum, tempest_throne]
 # (f893) Coin a ruling needs is the player's by these words, never made; a step pays someone by a pay word (engine/owned_act.py coin).
 own_possessives: [my, your, "the player's", "the character's", their own]
 own_reach: 2              # words between an own possessive and the purse it owns, or the coin after it

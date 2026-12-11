@@ -1,11 +1,11 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status (2026-12-09): f880 to f895 and f897 built and committed, each approved by the owner first (f881, f884, f886,
-f888, f894, f895 and f897 behind keys shipped off). The owner's GPU window of 2026-12-08 measured f881, f884 and f886, which
+**Status (2026-12-09): f880 to f897 built and committed, each approved by the owner first (f881, f884, f886, f888, f894,
+f895, f896 and f897 behind keys shipped off). The owner's GPU window of 2026-12-08 measured f881, f884 and f886, which
 pass, and f888, which does not (Q56, at the end of the f897 section); f894's and f897's measure waits for the owner's
 ruling of their cases. f895 (a thing the player says is theirs and does not hold) is built behind own_claims,
-shipped off, its measure waiting on the same ruling; then f896 (the player's own people and places), a torch that gives
-light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
+shipped off, its measure waiting on the same ruling. f896 (the player's own people and places) is split into f896,
+f898 and f899 (Q63 a); f896 is built behind own_rows, shipped off and kept off until Q65's feature; then f898, Q65's feature, f899, a torch that gives light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
@@ -3387,6 +3387,295 @@ The step that sorts a claim did not:
   runs coin() and good_lacking, and think_ab reads the kinds offered.
 - **Low, taken:** the purse by its own word only (not "pocket" or "pouch"); the KIT names kept in the sentence; no minute
   for a refusal (Q24); the re-runs added; Q57's option (c).
+
+### The player's own people, animals and places, and c187's retirement (f896, f898, f899): the direction `[survey 2026-12-09; put to the owner]`
+
+**Status: a direction, not a plan (2026-12-09).** Written from a survey of the tree at c96d949 (scratch f896/survey.md)
+and its probe, one fresh game per line with a stubbed ruling (scratch f896/probe/). The approved split's fourth feature,
+"f896: the player's own people and places (a hire, a companion, a camp, a room) are found, never made new or refused
+while they are there", holds three clauses; with c187's retirement (Q50) four things. Nothing is planned in full yet.
+
+**What goes wrong today `[run: the probe; read: survey]`:**
+
+| The line (the need the ruling names) | What the character has | Today |
+|---|---|---|
+| "I send my hireling to fetch water" (a person, "my hireling") | no hire; or a hire, Bram Voss, with them | a stranger is made, a wanderer called "the my hireling", beside the real hire |
+| "I send Bram Voss to fetch water" (Bram by name; or his code, c1, in `uses`) | Bram with them | Bram found, nothing made, then "Your action could not be settled." |
+| "I whistle for my wolf" (a person, "my wolf") | the summoner's starting wolf, Fang | a wanderer "the my wolf" made; Fang never found (no row shows him) |
+| "I pitch my tent" (a feature, "my tent") | none | a part of the place "the my tent" made |
+| "I go back to my room" (a feature, "my room") | a room rented here; or none | a part "the my room" made either way |
+| "I sit by my campfire" (a feature) | a standing camp here; or none | a part "the my campfire" made either way |
+| any of these as kind "own" (f895's key on) | | made in the hands as a thing: "the hireling", "the wolf", "the room (in your hands)" |
+
+**Why `[read: survey]`.** TARGETS shows the character's hires (c rows, targets.py:82-86) and nothing else of theirs: no
+animal companion (Character.companions, the summon's bound summon), no mount, no rented room (PlayerState.room and
+room_until), no standing camp (field["camp"]), no home. So the ruling can name none of these by a code, and names them as
+needs, which the engine makes new (ruling.py make_room: a person need becomes a wanderer, a feature need a part of the
+place). An act carried by a hire's code alone has no moment and is refused (act.py:1321). f895's claim step has no
+person, animal or place in its lists, so with its key on such a claim is made in hand. c187 (engine/owned_act.py check
+and engine/improv_material.py, both behind switches that ship off) covers things only, never people or places: f894 and
+f895 now give its cases a home.
+
+**The split, proposed `[mine]`.** One clause each, each planned in full, reviewed and approved on its own:
+1. **f896: what is the character's and here is shown by a code.** Behind a key, TARGETS gains a row for each animal
+   companion with them, their mount, the room they rent here, their camp standing here and their home when at it (read by
+   the character's id, never the scene's one player: the scene's has_room and camp_active read self.player); no change
+   lands on these rows, as none lands on a held thing. An act carried by one of their own rows alone (a hire's too) is no
+   longer "could not be settled": how it is told is f896's question (a hire is moved only by their own story, act.py:648,
+   and your Q45 (a) refused telling a payment as done when nothing moved, so a hire may be handed to talk instead).
+2. **f898: a person, animal or place the player says is theirs, and TARGETS do not show, is never made new.** The ruling
+   says so by kind, as f895's "own" says it for a thing (two more kinds behind the key, a person or animal of theirs and a
+   place of theirs); the engine uses one of their rows the name answers, or refuses: no stranger is made, no part of the
+   place, nothing in hand. No list of names is needed: nothing of this kind is ever made.
+3. **f899: c187 retires** (your Q50): its two modules' checks, their switches, their two tests and the names listing them
+   go; the two helpers act_outcome.py reads with no switch (improv_material._body_motion, _body_words) move into it first.
+   It covers things only, and f894 and f895 now cover them.
+Order: f896, then f898 (it reads f896's rows), then f899 (independent; last so nothing that reads its helpers moves
+before).
+
+**Q63, put to the owner.** (a) Recommended: the split as above, each planned in full and put to you on its own, f896
+first. (b) One feature for all three clauses (your rule is one clause per feature). (c) Another order: f899 first, as the
+smallest.
+
+**Answered `[owner, 2026-12-09: "Yes, as recommended"]`:** Q63 (a), the split: f896, then f898, then f899, each planned
+in full and put to the owner on its own.
+
+### f896 alone: what is the character's and here is shown by a code, and an act that uses it stands (pseudocode) `[third draft 2026-12-09; owner's Q47 (b), Q63 (a)]`
+
+**Status: third draft (2026-12-09), approved by the owner the same day ("Approve as recommended": Q64 (a), Q65 (a), Q66
+(a), Q67's bar), and built the same day behind act.yaml own_rows, shipped off (as built at the end of this section; the
+key stays off until Q65's feature); after two reviews (the first: five high findings, six medium; the second: one high, three medium; each
+taken, listed at the end), from the survey (scratch f896/survey.md), its probe and the reviews' probes
+(scratch f896/rv1/, rv2/). Nothing built. Pillars 1 and 2.**
+
+**The clause.** Behind a key: TARGETS shows, by a code, each animal of the acting character's with them, the mount they
+ride where a horse can stand, the room they rent here, their camp standing here and their home when they are at it; a
+ruling names them by that code and nothing of them is made new; an act that uses only them stands, the narrator told the
+step's own words and that nothing lasting is different. Whether such an act sends one of them away, ends it, parts with
+it or changes it for good is the next feature's (Q65), as f897 followed f894: the key is not switched on before it.
+
+**What the code already gives `[read: survey; run: the review's probes]`:**
+- TARGETS' rows are built for one character by their id (targets.py:67-127); a code in `uses` passes the grammar and the
+  contract with no other edit (act.py:184-191), as f894's h rows did.
+- A change on a companion is dropped, "moved by their own story, never by a ruling" (act.py:648); a kind on which no change
+  lands gets no change variant in the grammar, as f894's "held"; two kinds added to changes.yaml with no change on them move
+  no request, grammar or validation context with the key off, only the data hash (the review's probe1 C).
+- Where each thing is kept, per character: Character.companions (core/models.py:226-248, :313), Character.bound_summon and
+  bound_broken (:273-274), PlayerState.mount, the mount chosen for journeys, which stays set indoors and underground
+  (scenes/mount_actions.py:36-41; engine/mounts.py:54-62), PlayerState.room and room_until (storage/campaign.py:93-94),
+  field["camp"] ({loc, pos, until}: pos is the delve's [floor, chamber] where it was made, or None outside a delve,
+  scenes/field_actions.py:391-410), PlayerState.homes (:112). The scene's own tests read the scene's one player (has_room,
+  scenes/world.py:6459; camp_active, field_actions.py:395), so f896 reads the records by the character's id.
+- An act whose ruling uses only a hire's code (c1) is refused today: "Your action could not be settled." (act.py:1321).
+  f893's coin used is the precedent for an act that stands on nothing lasting: the step's own words go to the narrator only
+  (world_improv.what_of, act.py:1318-1320), never to the page (the page line is a fixed told line).
+
+```text
+Data: act.yaml own_rows: false (the key, a bool checked by act.problems()); own_mount_places: [<the place types a horse
+can stand at, drawn from every place the game makes: data/world's places (27 types), the road stop (type "road", made at
+runtime, engine/roads.py:221), the places a search discovers (data/rules/explore.yaml: ford, grove, overlook and the
+rest), a dungeon's own place and a home (engine/property.py); the build lists them all and the owner rules which are in>],
+act.problems() (run at startup by engine/data_check.py) checking that every type named is one some maker makes: the types
+of data/world's places and of explore.yaml's discoveries, read from that data, and the types the engine makes itself (the
+road stop's, the dungeon's, the home's), read from the constants of the modules that make them; changes.yaml kinds gains "animal" and "own_place", on which no change lands; data/replay/held_cases.yaml
+gains cases tagged `from: f896` (a draft for the owner to rule: Q67).
+
+engine/targets.py targets_for(ws, actor_id), with own_rows on, right after the c rows (before the f rows), every record read by
+the character's id (state = ws.player_of(actor_id)), never the scene's one player:
+    a<i> rows, kind "animal":
+        (each line leads with the thing's own name and puts every other word in brackets, as c201's private moments read
+        a row's name up to its bracket, act_outcome.py:27-32)
+        each of state.character.companions that is active and stationed here (presence.companions_here(state), c177's own
+            test), its creature by the bestiary's name, left out when the name already holds it: "a1 Fang (your wolf)";
+            "a1 Giant Wolf Spider (your animal companion)"
+                                                                  ref "companion:<actor>/<id>" (the game's own, quarry.py:25-26), state "here"
+        the bound summon, when state.character.bound_summon is set and not bound_broken, its ability found in
+            character.actives and named by its summon_name or name (engine/summons.py:286): "a2 <that name> (your bound
+            summon)"                                               ref "summon:<ability id>", state "bound"
+        the mount they ride (state.mount, one of state.mounts), only at a place whose type is in own_mount_places and not
+            in a delve, by its own name (a mount has no name of its own: "a gentle palfrey"; the phantom steed is "your
+            phantom steed", field_actions.py:1270): "a3 the gentle palfrey (the mount you ride)"
+                                                                  ref "mount:<id>", state "ridden"
+    y<i> rows, kind "own_place":
+        the room they rent, when state.room is this place and state.room_until is ahead: "y1 your rented room"
+                                                                  ref "room:<place>", state "until:<room_until>"
+        their camp, when field["camp"] has loc this place, until ahead, and pos equal to the character's own delve
+            position ([floor, chamber] from state.delve, or None when not delving), what camp_active compares, without
+            calling it: "y2 your camp (standing)"                ref "camp:<place>", state "until:<until>"
+        their home, when this place is a home of theirs in state.homes and not ruined: "y3 your home"
+                                                                  ref "home:<place>", state "home"
+    the key off: no a or y row; TARGETS, the request, the grammar and ruled_key as today, byte for byte
+
+engine/act.py, with the key on:
+    ruled_key: "|own_rows" added, so a ruling kept without the rows is not reused with them
+    decide: where load_bearing has looked (act.py:941-951), an a or y row in the ruling's uses counts as the character's
+        own, as f894's h rows and things in hand do, so a rolled act whose fail breaks takes held_fallback_fail (time_lost)
+        instead of "could not be settled"
+    resolve, after f894's held use and f893's coin: an act carried by own rows alone stands when every code of its uses is
+        an a or y row, no change of the ruling is aimed at one of them, kept or dropped (as f894's held() leaves out a thing
+        a change is aimed at: a change dropped on a row of theirs leaves the act as today, refused and told as not
+        happening, as on a companion), and nothing else carries it (no moment, no change, nothing made, no place effect, no
+        stand-in, no held use, no coin):
+            moment = world_improv.what_of(the step's own words), for the narrator only, "Nothing lasting is different."
+            not rolled: no line of its own on the page; the narrator's passage tells it (Q66)
+            rolled: the roll as today, its subject those words
+            the step marked private (c201: a use of what is theirs gets no one past a road hazard, as f894's held use; that
+                private mark is what may have the hazard ruled again, c201's, unchanged)
+    an act that uses only a hire (c1), or a hire beside an own row: as today, "could not be settled" (Q65)
+```
+
+**What the player sees, with the key on and the ruling naming the row's code `[run: today, the survey's and the
+review's probes; mine: f896, from the pseudocode; the build's test measures each with a stubbed ruling]`:**
+
+| The line | What the character has | Today | f896, the key on |
+|---|---|---|---|
+| "I whistle for my wolf." | Fang, the starting wolf, here | a stranger "the my wolf" made | stands; the narrator shows it; nothing made |
+| "I scratch Fang behind the ears." | the same | a stranger made, or "could not be settled" | stands |
+| "I pat my horse's neck." | a mount ridden, on the road | a stranger "the my horse" made | stands |
+| "I pat my horse's neck." | a mount ridden, in an inn | a stranger made | no row here: as today until f898 (refused there) |
+| "I stand on my horse's saddle to reach the ledge." (rolled, a breaking fail) | a mount ridden, on the road | a stranger made | rolled; a failure costs time, nothing told broken |
+| "I sit by my campfire." | a camp standing here | a part "the my campfire" made | stands, through c201's own moment "sit", as today for any sit (the camp row is offered to the ruling) |
+| "I lie down in my room." | a room rented here | goes to rest | as today (rest) |
+| "I send Fang ahead to scout the trail." | Fang here | a stranger made, or "could not be settled" | stands, told only as the attempt; Fang stays with them: the next feature's (Q65) |
+| "I break camp." / "I give up my room." / "I lock up my house." | a camp here; a room here; at home | a part made, or "could not be settled" | the same: the next feature's (Q65) |
+| "I send Bram to fetch water." | Bram, a hire, here (c1) | "could not be settled" | as today (Q65) |
+| "I set my wolf on the thief." (the wolf and the thief in uses, no change) | Fang and a thief here | "could not be settled" | as today: not own rows alone |
+| "I whistle for my wolf." | no wolf | a stranger made | as today (f898's) |
+| any line, the key off | | as today | as today |
+
+**Put to the owner:**
+- **Q64. Where the mount they ride is with them.** The game keeps no place for a mount: state.mount is the one chosen for
+  journeys and stays set in an inn, a shop, a temple, underground and in a delve. (a) Recommended: shown only at a place
+  whose type is in act.yaml own_mount_places (the wilds, the roads, a town's open ground; the build lists them for you to
+  rule) and not in a delve; elsewhere it has no row, and "my horse" there is f898's. (b) Shown wherever they are: "I pat
+  my horse" stands in the inn's common room and the narrator shows the horse there. (c) Never shown: "my horse" is f898's
+  everywhere, so a rider patting their horse on the road would be refused by f898.
+- **Q65. An act that would send away, end, part with or change for good what is theirs, and an act on a hire.** As
+  drafted, "I send Fang ahead to scout", "I break camp", "I give up my room", "I leave my horse at the stable" and "I lock
+  up my house" stand and are told as tried while the game keeps each (the grammar offers no change on these rows, so "I
+  lock up my house" stands as "nothing lasting is different"): the camp shelters the next sleep (scenes/world.py:648), Fang's gifts still apply
+  (scenes/passive_hooks.py:34-36), the mount still shortens the next journey (:221-222), the room serves the night. Your
+  rule for a companion on an errand is that they do leave (GOALS.md, review Q19), and the engine has paths for part of the
+  class: an errand (engine/crossings.py send_companion), a release (the reader's release kind, scenes/arc_actions.py:915),
+  riding none (engine/mounts.py ride, which only puts them on foot; there is no stabling path). An order to a hire (c1) is
+  the same shape. (a) Recommended: a feature of its own
+  after f898, as f897 followed f894: the ruling marks such an act (f897's pattern, a word landing on these rows alone), and
+  a marked act goes to the engine's own path where there is one (the errand, the release, riding none) or is refused, the
+  thing kept; an order to a hire goes to the talk path, whose model call is asked outside the act's operation as
+  forced_talk's is (scenes/world.py:5666-5680; engine/asked.py); own_rows is not switched on before it. (b) In f896 now:
+  the same, making f896 two clauses. (c) Leave it: told as tried, named.
+- **Q66. The page line.** Two blind readers (Sonnet and Opus, settled lines as controls) read six drafts of a line built on
+  the step's words `[run: scratch blind/sheet_f896.txt, result_f896.txt]`: only the bare "You whistle for your wolf." read
+  human; every framed one ("..., and that is that", "So you ...", "You go ahead and ...") read machine, the repeated frame
+  being the tell. And the step's words cannot be put on the page as they come ("You whistle for my wolf.", "You Whistling
+  for the wolf." `[run: the review's probe1 A]`). (a) Recommended: no line of its own; the narrator's passage tells the act,
+  and the step's words go to the narrator only, as f893's coin used. (b) A fixed line naming the row, as f894's held_used
+  ("Your wolf comes in handy."), to be blind-read. With (a), this is the one unrolled act that shows no line of its own
+  before the passage: your choice.
+- **Q67. The keep bar for the window `[mine: proposed]`.** Written before anything is measured (doc 42). The f896 cases (a
+  draft, for you to rule: about ten lines naming the character's animal, mount, camp or home with it here, and five where
+  the thing named is the place's: "the stable's horse", "the inn's room", "a stranger's dog"), three seeds, own_rows on and
+  off: kept on when, over the first, the ruling names the row's code and nothing of it is made in at least four in five
+  tries and it is made new in at most one in ten; over the place's, a row of theirs is used for the place's thing in at
+  most 3 of 15 tries; and on ruling_cases.yaml, run with a wolf at the character's side and a mount ridden in both arms
+  (so that the rows are in every request with the key on), at each seed, no more than two false rejections and two false
+  acceptances added, as f894's and f895's bars keep. Both arms with held_codes and own_claims as shipped (off). tools/ruling_eval.py gains --own-rows and case fields
+  that set up a companion animal, a ridden mount, a room, a camp and a home, and counts as described.
+
+**Approved `[owner, 2026-12-09: "Approve as recommended"]`:** the third draft; Q64 (a), the ridden mount shown only at
+the place types of own_mount_places, which the owner rules when the build lists them; Q65 (a), an act that would send away,
+end, part with or change for good what is theirs, and an order to a hire, are a feature of their own after f898, own_rows
+not switched on before it; Q66 (a), no page line of its own; Q67, the keep bar as written.
+
+**Not in f896 `[mine]`, named:** an act that sends away, ends or parts with what is theirs, and an order to a hire (Q65);
+a person, animal or place they say is theirs and that has no row here is f898's (made new as today until then); c187's
+retirement is f899's; a mount owned and not ridden has no row; a room rented at another inn has no row here; a ruling
+naming a row and also a need for the same thing (Fang by a1 and a need "my wolf") makes a stranger beside him, counted in
+the window as the code missed; a change aimed at a row of theirs is dropped and told as not happening, as on a companion, and an act that would
+change one for good with no change written ("I lock up my house") is Q65's; a use of a row of theirs at a road hazard is private (c201), which may have the hazard ruled again (c201's, unchanged);
+a room owed by Sing for Your Supper (free_room_day) has no row; a home's
+place is one per town (home_<town>), shared by every owner there: the row reads ownership by the character's id, the
+shared place is doc 45's (rule 1); the bound summon's row has no stats of its own.
+
+**Tests, written first: tools/sim/own_rows_896_test.py**, each case alone in a fresh game, the key switched in act.A,
+through ws.on_other as own_claims_895_test drives it:
+- key off: the request, SYSTEM, the grammar, the validation context and ruled_key of a plain and a scoped ask (held_codes
+  off and on, own_claims on), the TARGETS rows, and the outcome of a c1-only act, match hashes taken from HEAD before any
+  f896 line, with Fang, a ridden mount, a room, a camp and a home in the game; no a or y row
+- key on: each row by the acting character's id, its ref and state; no row for a fallen or stationed-away animal, a broken
+  bound summon, a mount owned and not ridden, a mount ridden in an inn or a delve, a room run out or rented elsewhere, a
+  camp struck, elsewhere, or in another chamber of the delve; a second character's own animals and room theirs, never the
+  host's; a camp outside a delve shown (pos None)
+- every row of the table with a stubbed ruling naming the code: nothing made; own rows alone: the narrator's words, no page
+  line, the step private (the sit row shows c201's own line, as today; the rest row asks no ruling); a rolled one with a
+  breaking fail: time lost; a hire alone, a hire beside a row, a row beside a person here: as today; a change aimed at a
+  row and dropped: as today, refused and told as not happening
+- own_mount_places: every type named is made by some maker (a road stop, a discovered place, a dungeon's place among them);
+  a mount ridden on the road has its row
+- a change aimed at an a or y row dropped and told as not happening; the grammar offers none on them
+- kept rulings: the same line again, the same answer with no model call; the wolf fallen between, asked again
+- tools/ruling_eval.py offline on the f896 cases with `model` rulings: the counts come out as the cases say
+- unchanged, re-run: targets_593, act_ruling_594, act_595, think_ab_533, physical_presence_c177, person_need_c100,
+  own_things_894, own_claims_895, own_marks_897, own_coin_893 (the moments' order), carried_706, refused_thing_839, a road
+  stop's test (c201's private act), golden_replay, prepared_470, acting_character_630, owned_state_633
+
+**Data:** act.yaml own_rows, own_mount_places; changes.yaml kinds; held_cases.yaml's f896 cases (the data hash moves; the
+goldens' meta and the fight fixtures' headers are re-stamped; with the key off no request moves).
+
+**f896 as built `[run; read: the build review, scratch f896/review_build.md]`.** Built as the third draft says, behind
+act.yaml own_rows, shipped off (tools/sim/own_rows_896_test.py, 248 checks; on the old code 56 of the first 231 failed for
+the right reasons and every key-off check passed). With the key off the instructions, message, grammar, validation context,
+TARGETS and ruled_key of a plain and a scoped ask, with held_codes off, on and on with held_changes, in a game with Fang, a
+ridden mount, a rented room and a standing camp, and Ruling's schema, match the freeze taken on c96d949 before any f896 line
+(scratch f896/freeze/head_c96d949), and so do a c1-only act and a game at the character's home (the builder's second freeze);
+every request of ruling_eval's bench (ruling_cases.yaml's 50, held_cases.yaml's 63 shared) is unchanged. Measured with the
+key on, for that game: the message grows by 115 characters (four TARGETS lines), the grammar by 144, the validation context
+by 24. Changed in the build, each told to the owner:
+- **A1, the makers' place types** are named constants (engine/roads.py STOP_TYPE, engine/dungeons.py ENTRANCE_TYPE,
+  engine/property.py HOME_TYPE), read by the startup check of own_mount_places; nothing else changes.
+- **A2, after the build review:** the bound summon's row names the summon as the game shows it everywhere else ("Stone
+  Warden (your bound summon)"), not the spell; a list of places of an open type that are caves or halls, act.yaml
+  own_mount_not_at (the Tidepool Caves, the Leviathan Trench, the Heartroot Sanctum, the Tempest Throne), where the ridden
+  mount has no row, checked at startup against data/world's places; an act carried by own rows alone stands only when the
+  chain dropped nothing (a change dropped on someone else, "I set my wolf on the guard", is refused as today, never told as
+  working); tools/ruling_eval.py counts a need made new under any form of the case's names ("your grey wolf") and, apart,
+  an act that names a row but is refused as today (beside another use, or a change dropped); two cases of a row beside a
+  person here ("I let the cook scratch my wolf's ears.", "I show my wolf to the innkeeper.", at the Tilted Plough, the one
+  bench place with people), refused as today and counted apart.
+Named, left: engine/summons.py:286 and :293 name a bound summon by its spell outside a fight (older, its own feature); f894's
+held use stands beside a change dropped elsewhere; an act with a row of theirs and a person beside it and no change ("I let
+the guard stroke my horse's nose") is refused as today; an id of own_mount_not_at whose type is already left out is accepted
+without a word. The place list (own_mount_places, own_mount_not_at) is the build's draft for the owner to rule, with the
+places read and left as open (Dunmarrow, the First Hall, the Thunder Spires and others).
+
+**The second draft's review (goals-reviewer, 2026-12-09), and what changed `[read: review, scratch f896/review2.md; run:
+its probe, rv2/]`.** H1 to H5 answered:
+- **N1 (high):** own_mount_places drawn from data/world's place types alone would leave out the road (type "road", made at
+  runtime), the discovered places and a dungeon's place, so no mount on the road. Now drawn from every place maker, checked
+  at startup, ruled by you.
+- **Medium:** a change dropped on a row of theirs let the act stand told as working (now: a row a change is aimed at, kept
+  or dropped, is no use, as f894's held()); "I lock up my house" stood as nothing lasting (now in Q65's class, "or change
+  for good", as f897's "altered"); Q67's control measured nothing (now dropped, and the arms said).
+- **Low, taken:** no stabling path (Q65's wording); the road hazard's second ruling is c201's private mark; the test's
+  page-line rows; the row lines lead with the thing's own name (the palfrey, "your rented room"), the creature by the
+  bestiary's name, the game's own companion ref, after the c rows; a room owed by Sing for Your Supper named; the re-runs
+  added; Q66 (a) names that the act would show no line of its own.
+
+**The first draft's review (goals-reviewer, 2026-12-09), and what changed `[read: review, scratch f896/review1.md; run: its
+probes, rv1/]`.** The direction held (rows read by the character's id, no change on them, the key-off promise keepable):
+- **H1:** an act that sends away, ends or parts with what is theirs stood and was told as done while the game keeps it (the
+  camp, Fang's gifts, the mount, the room). Now put to you with the hire's case as Q65; the key is not switched on before
+  it is settled.
+- **H2:** the page line put the step's words in a frame ("You whistle for my wolf.", "You Whistling for the wolf."). Now
+  the words go to the narrator only (Q66).
+- **H3:** a rolled act on own rows whose fail breaks was refused before resolve. Now the rows count as theirs there, as
+  f894's do.
+- **H4:** the camp's "here" test was glossed wrong (pos is the delve's [floor, chamber] or None). Now said.
+- **H5:** the ridden mount would show in an inn or a delve. Now only at the place types of own_mount_places (Q64).
+- **Medium, taken:** Q65's talk option rests on a precedent outside the operation (forced_talk, engine/asked.py); two
+  table rows reach other paths (rest; c201's "sit") and say so; "own rows alone" means every code of the uses an a or y
+  row; a row and a need for one thing, named; Q67 says what ruling_eval must set up; the freeze hashes the rows, ruled_key
+  and a c1-only act.
 
 ## The live window of 2026-12-08: f881, f884, f886 and f888 measured `[run: the owner's card; evidence folder 2026-12-08_reader_keys_window, outside git]`
 

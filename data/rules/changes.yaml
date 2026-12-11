@@ -5,7 +5,8 @@
 # there; the startup check holds the two lists together. The fight's changes (hindered, blocked, held, opened, harmed, their tiers and
 # a target's resistance) come with the fight (phase 4).
 
-kinds: [person, part, object, road, condition, resource, tie, evidence, held]   # (f894) held: what the character holds; only f897's marks land on it
+kinds: [person, part, object, road, condition, resource, tie, evidence, held, animal, own_place]   # (f894) held: what the character holds; only f897's marks land on it
+# (f896) animal and own_place: what is the character's and here (act.yaml own_rows); no change lands on either
 
 changes:
   # on a person: what they believe, feel, are willing to do, or do (the situation ruling's layers)
