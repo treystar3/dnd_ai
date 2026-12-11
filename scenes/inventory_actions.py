@@ -6,6 +6,7 @@ Mixed into WorldScene, so every method can use the scene's state (player, place,
 import random
 import re
 from dataclasses import dataclass
+from itertools import chain
 
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
@@ -18,8 +19,13 @@ from engine.names import cap_first                      # (f422) a capital first
 R = inv.RULES
 
 
-STEP_BREAK = re.compile(r"\s*(?:[,;.!]+\s*(?:(?:and\s+)?then\s+|and\s+)?|\b(?:and\s+then|then|and)\b)\s*", re.I)
-WITHHELD = re.compile(r"^(?:(?:if|unless)\b|(?:i\s+|we\s+)?(?:never|do not|don['’]t|won['’]t|consider(?:ing)?)\b)", re.I)
+STEP_BREAK = re.compile(r"\s*(?:[,:;.!?]+\s*(?:(?:and\s+)?then\s+|(?:and|so|but)\s+)?|"
+                        r"\b(?:and\s+then|then|and)\b|\b(?:so|but)\s+(?=(?:i|we)\b))\s*", re.I)
+SENTENCE_BREAK = re.compile(r"[.!?;]")
+CONDITION = re.compile(r"\b(?:if|unless)\b", re.I)
+TRAILING_CONDITION = re.compile(r"\b(?:unless\b|if\s+(?!(?:for|to|because)\b)[\w'’]+\s+(?!to\b)[\w'’]+)", re.I)
+WITHHELD = re.compile(r"(?:nor|neither|rather than|instead of|(?:(?:i|we)\s+)?"
+                      r"(?:never|do not|will not|don['’]t|won['’]t|consider(?:ing)?))\b", re.I)
 UNSPECIFIED_FOOD = re.compile(r"(?:please\s+)?(?:I(?:['’](?:d|ll)| would| will)?(?: (?:like|want) to)?\s+)?"
                               r"(?:eat|have|consume)(?:\s+(?:(?:some|any|my|the)\s+)?(?:food|something|it))?"
                               r"(?:\s+from\s+(?:my|the)\s+(?:pack|bag))?(?:,?\s+please)?[.!]?", re.I)
@@ -93,17 +99,43 @@ class InventoryActions:
             return match[0] if named or words.casefold() in title_words else " " * len(match[0])
         clean = hygiene.QUOTED.sub(unquote, raw)
         mask = hygiene.QUOTED.sub(lambda m: "x" * len(m[0]), clean)
-        for title in titles:
+        for title in titles | {it.name for it in stock if it.name}:
             mask = re.sub(r"(?:,\s*)?(?<!\w)" + re.escape(title) + r"(?!\w)", lambda m: "x" * len(m[0]), mask, flags=re.I)
         cuts = list(STEP_BREAK.finditer(mask))
         pieces = [(a, b) for a, b in zip([0, *(m.end() for m in cuts)], [*(m.start() for m in cuts), len(mask)])
                   if mask[a:b].strip()]
+        declined = set()
+        for i, (a, b) in enumerate(pieces):
+            clause = mask[a:b].lstrip()
+            # (c273) Coordinated verbs can share a negative subject; an explicit new subject starts its own deed.
+            if WITHHELD.match(clause) or (i and pieces[i - 1][0] in declined
+                    and mask[pieces[i - 1][1]:a].strip().lower() in {"and", ":"}
+                    and not re.match(r"(?:i|we)\b", clause, re.I)):
+                declined.add(a)
+
+        def withheld(a, b):
+            clause = mask[a:b].strip()
+            sentence_before = SENTENCE_BREAK.split(mask[:a])[-1].lstrip()
+            if (a in declined or WITHHELD.match(clause) or CONDITION.match(sentence_before) or CONDITION.match(clause)
+                    or TRAILING_CONDITION.match(mask[b:].lstrip(" ,"))):
+                return True
+            # (c273) An if attached to the deed or its object qualifies it; a purpose such as "to see if" does not.
+            for marker in TRAILING_CONDITION.finditer(mask, a, b):
+                before = clean[a:marker.start()].strip().casefold().removesuffix(" only").rstrip("\"'”’")
+                endings = (label.casefold() for it in stock for label in inv.lot_names(it, self.world, plurals=True))
+                tails = chain(verbs, ("it", "them", "one", "another"), endings)
+                if any(before == word or before.endswith(" " + word) for word in tails):
+                    return True
+            return False
+
+        compound = index is not None and len(plan) > 1
+        repeated_verb = False
         if declared and declared != raw:
             spans = [m.span() for m in re.finditer(re.escape(declared), raw) if clean[m.start():m.end()].strip()]
             if index is not None and len(pieces) == len(plan):
                 a, b = pieces[index]
                 spans = [(max(start, a), min(end, b)) for start, end in spans if max(start, a) < min(end, b)]
-        elif index is not None and len(plan) > 1:
+        elif compound:
             spans = pieces[index:index + 1] if len(pieces) == len(plan) else []
             if len(pieces) > len(plan) and index in (0, len(plan) - 1):
                 # (c273) An inner conjunction in a different step ("go and find") leaves the line's named end intact.
@@ -113,14 +145,29 @@ class InventoryActions:
             spans = [(0, len(raw))]
         else:
             spans = [(a, b) for a, b in pieces if any(v in mask[a:b].casefold().split() for v in verbs)]
-            if not spans and intent.item:
+            if len(spans) > 1 and kind != "give":
+                spans = [span for span in spans if not withheld(*span)]
+                repeated_verb = len(spans) > 1
+            elif not spans and intent.item:
                 named = re.compile(r"(?<!\w)" + re.escape(intent.item) + r"(?!\w)", re.I)
                 spans = [(a, b) for a, b in pieces if named.search(clean[a:b])]
+        if intent.item and (compound or repeated_verb):
+            read_stock = [it for it in stock if inv.select_lot([it], intent.item, world=self.world).item]
+            named = re.compile(r"(?<!\w)" + re.escape(intent.item.replace("_", " ").strip()) + r"(?!\w)", re.I)
+            def names_stock(words):
+                # (c273) A reader's shorter name can be spoken literally, as in "a dagger" for a copper dagger.
+                object_words = re.split(r"\b(?:for|to)\b", words, maxsplit=1, flags=re.I)[0] if kind == "sell" else words
+                if named.search(object_words):
+                    return True
+                found = inv.select_lot(read_stock, "", clause=words, world=self.world)
+                return bool(found.item or found.choices)
+            if repeated_verb:
+                # (c273) In "eat the meal, then eat another", only one clause independently names the read stock.
+                spans = [(a, b) for a, b in spans if names_stock(clean[a:b])]
         if len(spans) != 1:
             return ""
         a, b = spans[0]
-        if kind != "give" and (WITHHELD.match(mask[a:b].strip()) or
-                               (len(plan) < 2 or index is None) and WITHHELD.match(mask.strip())):
+        if kind != "give" and withheld(a, b):
             return ""
         if kind != "give" and clean[a:b] != raw[a:b]:
             if not any(v in mask[a:b].casefold().split() for v in verbs):
@@ -130,18 +177,8 @@ class InventoryActions:
             words = clause.casefold().removeprefix("i ").split()
             if len(words) > 2 and words[0] in {"put", "set", "lay"} and words[1] != "down" and words[-1].rstrip(".!?") == "down":
                 clause = clause.rsplit(None, 1)[0]
-        if index is not None and len(plan) > 1 and intent.item:
-            stock = [it for it in stock
-                     if inv.select_lot([it], intent.item, world=self.world).item]
-            named = re.compile(r"(?<!\w)" + re.escape(intent.item.replace("_", " ").strip()) + r"(?!\w)", re.I)
-            def names_stock(words):
-                # (c273) A reader's shorter name can be spoken literally, as in "a dagger" for a copper dagger.
-                object_words = re.split(r"\b(?:for|to)\b", words, maxsplit=1, flags=re.I)[0] if kind == "sell" else words
-                if named.search(object_words):
-                    return True
-                found = inv.select_lot(stock, "", clause=words, world=self.world)
-                return bool(found.item or found.choices)
-            if stock and not names_stock(clause):
+        if compound and intent.item:
+            if read_stock and not names_stock(clause):
                 preceding = [clean[start:end] for start, end in pieces if end <= a]
                 before = any(names_stock(words) for words in preceding)
                 after = any(names_stock(clean[start:end]) for start, end in pieces if start >= b)
