@@ -1696,7 +1696,8 @@ NOT_GATES = {"_deed_key": "the deed's key (execute_deed), on every step of a dee
              "_source_clause": "the step's own words", "_replaces_question": "set only on a step carrying _deed_first",
              "_improv_outcome_checked": "set after on_<kind> has run (c201)", "_improv_unsettled": "read after on_<kind> has run (c201)",
              "_repeat_minutes": "a watch's length", "approach": "a watch's (run_step reads it for look, wait, other, search, move)",
-             "choice": "a watch's", "_viewer": "a watch's", "_place": "a watch's", "_subjects": "a watch's", "_trail": "a watch's"}
+             "choice": "a watch's", "_viewer": "a watch's", "_place": "a watch's", "_subjects": "a watch's", "_trail": "a watch's",
+             "_person": "a watch's (f917)"}
 
 
 def step_marks(root) -> set:
