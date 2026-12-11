@@ -5796,7 +5796,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.hire_talk(hire, words, audience=part.audience if part else (private.listener,),
                                recipients=part.recipients if part else (private.listener,), page_review=custody_page)
             else:
-                self.hire_talk(hire, words)
+                heal = self.tend_asked_page(hire, words)   # (f911) a heal asked through the talk step is tended and checked the same way
+                self.hire_talk(hire, words, **({"page_review": heal} if heal else {}))
             if part and len(part.audience) > 1 and not getattr(intent, "_compound_heard_without_reply", False):
                 from scenes import compound_turn
                 compound_turn.heard(self, part, intent.target, words)
