@@ -1184,7 +1184,7 @@ def _clean_note(note: str) -> str:
 
 
 SPEECH_IS_WORDS = "say something: speech is the words they say aloud; for an answer with no words, put what they do in gesture"
-BRACKETED = "speech is only the words said aloud, with no paragraph wholly in brackets"     # (f848) the page reads one as a deed
+BRACKETED = "speech is only the words said aloud, with no stage direction in brackets at the head or the end of a line"     # (f848, f913) the page reads one as a deed
 
 
 def bracket_reason(contract) -> str:

@@ -430,7 +430,7 @@ class QuirkActions:
             if "cost" in E:
                 if c.coins < E["cost"]:
                     console.note(f"You cannot cover {money.fmt(E['cost'])}.")
-                    console.say(quirks.errand_text(m, "no_line", **extra).replace(m["name"].split()[0] + " ", "", 1), m["name"])
+                    console.narrate(quirks.errand_text(m, "no_line", **extra))       # (f913) what they do, not what they say
                     m["quirks"]["errand"] = "no"
                     end("released", "cannot_pay")
                     rules.remember(m, day, quirks.errand_text(m, "memory_no", **extra), 2)
