@@ -5,7 +5,7 @@ import random
 import re
 import config
 
-from core.models import KeyItem
+from core.models import Item, KeyItem
 from engine import public_identity, regard
 from engine import clock, combat, inventory as inv, leveling, money, purse, quests
 from ui import console
@@ -422,11 +422,23 @@ class GuildActions:
                      "rank-F guild badge.", text)
 
     def give_badge(self, letter: str) -> None:
-        c = self.player.character
-        c.key_items = [k for k in c.key_items if k.id != "guild_badge"]
-        c.key_items.append(KeyItem(id="guild_badge", name=f"guild badge (rank {letter})",
+        c = self.player_of(self.acting).character
+        guild = "the adventurers' guild"
+        previous = next((k for k in c.key_items if k.source == guild and k.name.startswith("guild badge (rank ")
+                         and (k.id == "guild_badge" or k.id.startswith("guild_badge-"))), None)
+        if previous:
+            c.key_items.remove(previous)
+        badge_id = self.free_key_id(self.acting, previous.id if previous else "guild_badge")
+        c.key_items.append(KeyItem(id=badge_id, name=f"guild badge (rank {letter})",
                                    description=f"A stamped tin badge marking a rank-{letter} member of the adventurers' guild.",
-                                   source="the adventurers' guild", day=clock.day(self.minutes)))
+                                   source=guild, day=clock.day(self.minutes)))
+
+    def new_parcel_id(self, q: dict) -> str:
+        usual = f"quest_{q['id']}"
+        physical = self.free_key_id(self.acting, usual)
+        if physical != usual:
+            q["parcel_id"] = physical
+        return physical
 
     def pick_posting(self, board: list[dict], words: str) -> dict | None:
         """The posting the words mean: by its title's words first ("the ogres one", "hunt 4 ogres in the badlands"), and by a bare number
@@ -498,8 +510,8 @@ class GuildActions:
             state.board = board
             self.store.save_place(state)
         if q["kind"] == "deliver":
-            self.player.character.key_items.append(KeyItem(
-                id=f"quest_{q['id']}", name=q["item"], description=q["item_description"], kind="quest",
+            self.player_of(self.acting).character.key_items.append(KeyItem(
+                id=self.new_parcel_id(q), name=q["item"], description=q["item_description"], kind="quest",
                 source="the adventurers' guild", day=clock.day(self.minutes), for_whom=q["to_role"].replace("_", " ")))
         self.player.quests.append(q)
         from engine import obligations                                      # (f481) the contract held, until handed in, walked away from or let go
@@ -535,7 +547,8 @@ class GuildActions:
         if q.get("part"):                                                   # (f545's review) a situation's job given up: free for
             from engine import situation_parts                             # another, never asked of this one again
             situation_parts.decline(self.store, q["part"], self.acting)
-        self.player.character.key_items = [k for k in self.player.character.key_items if k.id != f"quest_{q['id']}"]
+        character = self.player_of(self.acting).character
+        character.key_items = quests.keys_after_release(character.key_items, q)
         self.store.save_player(self.player)
         console.ledger(f"Abandoned: {q['title']}.")
         console.action_result(facts={"quest": q["id"], "abandoned": True})
@@ -681,7 +694,36 @@ class GuildActions:
                    and quests.done(q, player.character.inventory, player.quests)]
         return matches[0] if len(matches) == 1 else None
 
-    def turn_in(self, to: str | None = None, *, delivery=None, selection=None) -> list[str]:
+    def handin_stock(self, pack, jobs, clause):
+        """(c273) An out-of-stock contract good can still be named instead of another job's goods."""
+        stock = list(pack)
+        for job in jobs:
+            if job["kind"] == "gather" and not any(quests.wants(job, it) for it in stock):
+                good = job["good"]
+                stock.append(Item(uid="", base="goods", good=good, name=inv.good_name(good)))
+            elif job["kind"] == "materials" and not any(quests.wants(job, it) for it in stock):
+                material = job["material"]
+                stock.append(Item(uid="", base="raw_material", material=material, name=inv.good_name("material:" + material)))
+        return inv.select_lot(stock, "", clause=clause, world=self.world)
+
+    def spoken_turn_in(self, payer, intent, text, *, work_only=False):
+        """(c273) Ground the payer and stock in the same step before settling a spoken hand-in."""
+        words = self.lot_clause(intent, text, with_recipient=True)
+        clause, addressed = self.lot_address(intent, words)
+        if addressed and addressed != {payer}:
+            return []
+        if not addressed:
+            offered, sep, _ = words.casefold().rpartition(" to ")
+            if sep:
+                player = self.player_of(self.acting)
+                named = self.handin_stock(player.character.inventory, player.quests, offered)
+                if named.item or named.choices or named.unavailable:
+                    return []
+        if work_only:
+            return self.turn_in(payer, clause=clause, work_only=True)
+        return self.turn_in(payer, clause=clause)
+
+    def turn_in(self, to: str | None = None, *, delivery=None, selection=None, clause=None, work_only=False) -> list[str]:
         """Pay out finished contracts to the clerk (a guild contract) or the one who asked (a personal request). (f378) `to` is the person
         the player is speaking to or handing the work to, and only what they pay for is handed in: walking into the hall no longer does
         it. None pays everything whose payer is present (tests and tools). Returns what was handed in, for the payer's reply."""
@@ -694,7 +736,7 @@ class GuildActions:
         present = {n.id: n for n in self.present}
         player = self.player_of(self.acting)
         c = player.character
-        jobs = list(player.quests)
+        jobs = [q for q in player.quests if not work_only or q["kind"] not in ("gather", "materials")]
         if selection is not None:
             jobs = [q for q in jobs if str(q["id"]) == delivery.contract]
             if len(jobs) != 1:
@@ -706,31 +748,58 @@ class GuildActions:
                     (delivery.actor, delivery.place, delivery.recipient) != (self.acting, player.location, to)):
                 return []
             jobs = [job]
+        # (c273) Speaking to the payer must surrender the named stock just as an explicit gift does.
+        named_item = None
+        if clause and delivery is None and any(q["kind"] in ("gather", "materials") for q in jobs):
+            named = self.handin_stock(c.inventory, jobs, clause)
+            named_item = named.item
+            if named.unavailable or named.choices or (named_item is not None and not named_item.uid):
+                self.refuse_lot_choice(named.refusal, "You aren't carrying that.", needed_by_rest=False)
+                return []
+            if named_item is not None:
+                matches = [q for q in jobs if quests.wants(q, named_item)
+                           and (to is None or to == (clerk.id if q["guild"] and clerk else q.get("issuer")))]
+                count = inv.lot_quantity(named_item, clause, self.world)
+                if count is not None or len(matches) > 1:
+                    matches = [q for q in matches if q["count"] == (count or 1)]
+                if len(matches) != 1:
+                    return []
+                jobs = matches
+        shown = set()
         handed = []
         for q in jobs:
             payer = clerk if q["guild"] else present.get(q["issuer"])
             if not payer or not self.recognizes_contract(payer, q) or not quests.done(q, self.pack, self.player_of(self.acting).quests) or (to is not None and payer.id != to):
                 continue
-            if delivery is not None and delivery.uid:
-                # (c170) Only this contract's authorized lots are surrendered before the existing owner pays.
-                moved = inv.move_lots(c.inventory, [], delivery.uid, delivery.count, len(c.inventory))
+            moved = []
+            if q["kind"] in ("gather", "materials"):
+                if delivery is not None:
+                    uid = delivery.uid
+                elif named_item is not None:
+                    uid = named_item.uid
+                else:
+                    stock = [it for it in c.inventory if quests.wants(q, it)]
+                    name = inv.good_name(q["good"] if q["kind"] == "gather" else "material:" + q["material"])
+                    choice = inv.select_lot(stock, name, clause=clause, world=self.world)
+                    if choice.item is None:
+                        if choice.refusal and choice.refusal not in shown:
+                            self.refuse_lot_choice(choice.refusal, needed_by_rest=False)
+                            shown.add(choice.refusal)
+                        continue
+                    uid = choice.item.uid
+                moved = inv.move_lots(c.inventory, [], uid, q["count"], len(c.inventory))
                 if not moved:
                     continue
-            elif q["kind"] == "gather":
-                inv.remove_goods(self.pack, q["good"], "", q["count"])
-            elif q["kind"] == "materials":
-                from engine import crafting
-                crafting.use_material(self.pack, q["material"], q["count"])
             coins, xp = self.handin_reward(q)
             contract = {"contract": str(q["id"]), "offer_op": selection.offer_op} if selection is not None else {}
             purse.move(c, coins, "reward", say="", by=payer.id, **contract)
-            if delivery is not None and delivery.uid:
+            if moved:
                 from engine import ledger, operation
-                what = self.counted(moved[0], delivery.count)
+                what = self.counted(moved[0], q["count"])
                 fact = f"The player handed {what} to {payer.label(self.acting)} to complete '{q['title']}'."
                 if coins > 0:
                     fact += f" {payer.label(self.acting)} paid the player {money.words(coins)}."
-                ledger.add("given", of=self.acting, to=payer.id, item=moved[0].uid, count=delivery.count,
+                ledger.add("given", of=self.acting, to=payer.id, item=moved[0].uid, count=q["count"],
                            lots=[i.uid for i in moved], contract=str(q["id"]), say=fact, told=True)
                 if op := operation.current():
                     op.compound_effect = "handin"
@@ -831,14 +900,16 @@ class GuildActions:
             to_npc = self.store.load_npc(q["to_id"]) if q.get("to_id") and self.store.npc_exists(q["to_id"]) else None
             mine = lambda k: not k.for_whom or (quests.names_person(to_npc, k.for_whom) if to_npc is not None
                                                else bare(k.for_whom) in (bare(q.get("to_name")), bare(q.get("to_role"))))
-            held = next((k for k in self.player.character.key_items if k.kind == "quest" and k.source == npc.name
-                         and bare(k.name) == bare(q["item"]) and not k.id.startswith("quest_") and mine(k)), None)   # (f545's
+            character = self.player_of(self.acting).character
+            held = next((k for k in character.key_items if k.kind == "quest" and k.source == npc.name
+                         and bare(k.name) == bare(q["item"]) and not self.delivery_for(k, self.acting) and mine(k)), None)   # (f545's
                                                                                          # review) never a letter meant for another
+            parcel_id = self.new_parcel_id(q)
             if held is not None:                                            # (f545's review) the very thing they already handed over
-                held.id, held.description, held.for_whom = f"quest_{q['id']}", q["item_description"], for_whom   # is the one carried
+                held.id, held.description, held.for_whom = parcel_id, q["item_description"], for_whom   # is the one carried
             else:
-                self.player.character.key_items.append(KeyItem(
-                    id=f"quest_{q['id']}", name=q["item"], description=q["item_description"], kind="quest",
+                character.key_items.append(KeyItem(
+                    id=parcel_id, name=q["item"], description=q["item_description"], kind="quest",
                     source=npc.name, day=clock.day(self.minutes), for_whom=for_whom))
         self.player.quests.append(q)
         self.store.save_player(self.player)

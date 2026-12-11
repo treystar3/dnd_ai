@@ -220,7 +220,7 @@ def refused(name, goods, what, count, buyer_id, *, exact=False, line=None):
               len(r) == 1 and r[0]["kind"] == "refused" and r[0].get("of") == ws.acting and len(t.lines) == 1 and not t.changed
               and t.writes == 0 and t.question is None, (r, t.lines, t.changed, t.question))
         if line is not None:
-            check(f"{name}: {who_}'s line is f822's", t.lines and line(t.lines[0]), t.lines)
+            check(f"{name}: {who_}'s line names the reason", t.lines and line(t.lines[0]), t.lines)
     print(f"      [{name}] {t_bind.lines}")
 
 
@@ -256,7 +256,9 @@ refused("five offered of three held", (H3,), "raw", 5, hunter.id, line=lambda s:
 refused("two shirts offered, one held (a lot short)", (S1,), "iron chain shirt", 2, smith.id,
         line=lambda s: s == told.say("sale_short", turn, held=1, count=2))
 gem = next(iter(items.GEMS))
-refused("two of one make that differ in what can be seen", (S1, shirt().model_copy(update={"title": "Gift of Bram", "gem": gem})),
+refused("two shirts with different titles offer the actual choices", (S1, shirt().model_copy(update={"title": "Gift of Bram", "gem": gem})),
+        "iron chain shirt", 2, smith.id, line=lambda s: s == "Which one: iron chain shirt or iron chain shirt, Gift of Bram?")
+refused("two of one make differing in their gem still cannot be sold as alike", (S1, shirt().model_copy(update={"gem": gem})),
         "iron chain shirt", 2, smith.id, line=lambda s: s == told.say("sale_unlike", turn))
 
 # two checks failing at once: the one said is the first in f822's order (item, buyer, count, question); f877 and f878 call bind_sale
@@ -401,7 +403,7 @@ MOVES = {"remove", "take", "take_item", "take_stack", "finish_sale", "move", "tr
          "known_work_sold", "notice"}
 check("bind_sale moves nothing: no pack.remove, take, take_item, purse.move, finish_sale, transfer, save or payment", bind_fn is not None
       and not MOVES & set(called(bind_fn)), sorted(MOVES & set(called(bind_fn or settle_fn))))
-CHECKS = {"refuse", "refuse_for", "ask_next", "say", "find", "settle_target", "load_npc", "or_list", "buys"}
+CHECKS = {"refuse", "refuse_for", "ask_next", "say", "select_lot", "settle_target", "load_npc", "or_list", "buys"}
 check("bind_sale holds f822's checks: the refusals, the question, the lines, the item and the buyer found", bind_fn is not None
       and CHECKS - {"refuse"} <= set(called(bind_fn)), sorted(CHECKS - {"refuse"} - set(called(bind_fn))) if bind_fn else None)
 refusing = [n for n in ast.walk(bind_fn) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") in ("refuse", "refuse_for")] if bind_fn else []

@@ -58,6 +58,7 @@ class MerchantGift:
     uid: str = ""
     count: int = 0
     coins: int = 0
+    refusal: str = ""
 
 
 _BUY = re.compile(r"(?:(?:i |i will |i'll |i would like to |i'd like to )?(?P<purchase>buy|purchase)|(?:i'll|i will) take|(?:i )?order) (?P<item>.+)")
@@ -159,7 +160,7 @@ def _order(words: str, listings, bare: bool, speaker: str = ""):
     return row, count
 
 
-def read_gift(text: str, recipients, held) -> MerchantGift | None:
+def read_gift(text: str, recipients, held, *, world=None) -> MerchantGift | None:
     """Bind the whole gift to one addressed recipient and one actual lot or explicit cash gift."""
     words = _words(text)
     match = _GIVE.fullmatch(words.removesuffix(".").removesuffix("!"))
@@ -191,9 +192,12 @@ def read_gift(text: str, recipients, held) -> MerchantGift | None:
     if verb == "tip" or lot is None:
         return None
     count, noun = lot
-    matches = [(uid, available) for uid, names, available in held if _names_lot(noun, names, count)]
-    if len(matches) == 1 and matches[0][1] >= count:
-        return MerchantGift(recipient, uid=matches[0][0], count=count)
+    matches = [it for it in held if _names_lot(noun, inventory.lot_names(it, world, plurals=count > 1), count)]
+    choice = inventory.select_lot(matches, noun, clause=noun, world=world, unambiguous=True)
+    if choice.refusal:
+        return MerchantGift(recipient, refusal=choice.refusal)
+    if choice.item is not None and inventory.stacked_count(held, choice.item) >= count:
+        return MerchantGift(recipient, uid=choice.item.uid, count=count)
     return None
 
 

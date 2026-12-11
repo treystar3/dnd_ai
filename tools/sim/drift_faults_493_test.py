@@ -62,7 +62,7 @@ ws.player.quests = ws.player.quests + [{"id": "q493", "title": "Find the lamb", 
 store.save_player(ws.player)
 
 
-def handin(nid):
+def handin(nid, *, clause=None):
     ws.narrate("THE JOB IS DONE AND PAID. What is different now, seen or heard of: the lamb is home.")
     ws.player.quests = [q for q in ws.player.quests if q.get("id") != "q493"]
     return ["the finished request 'Find the lamb', paid ten copper"]

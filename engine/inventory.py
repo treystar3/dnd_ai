@@ -4,6 +4,7 @@ Goods (herbs, food, consumables) and raw materials stack; gear takes a slot per 
 """
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
@@ -181,12 +182,8 @@ def stack_size(item: Item) -> int:
     return 1
 
 
-def same_stack(a: Item, b: Item) -> bool:
-    return stack_size(a) > 1 and (a.base, a.good, a.material, a.rarity) == (b.base, b.good, b.material, b.rarity)
-
-
-def label(item: Item) -> str:
-    name = items.display_name(item)
+def label(item: Item, *, origin: bool = False) -> str:
+    name = items.display_name(item, origin=origin)
     return f"{name} x{item.quantity}" if item.quantity > 1 else name
 
 
@@ -206,34 +203,54 @@ def category(item: Item) -> str:
     return "jewelry" if b.slot in ("neck", "ring") else "armor"
 
 
-def add(bag: list[Item], item: Item, capacity: int, *, credited: dict[str, int] | None = None) -> Item | None:
-    """Put an item (or stack) into a bag. Returns whatever did not fit, or None."""
+def plan_add(bag: list[Item], item: Item, capacity: int) -> tuple[list[tuple[Item | None, int]], int]:
+    """(c270) Plan the actual receiving slots without changing a lot or drawing an ID."""
+    plan = []
     left = item.quantity
-    if stack_size(item) > 1:
+    size = stack_size(item)
+    if size > 1:
         for have in bag:
-            if left and same_stack(have, item) and have.quantity < stack_size(have):
-                room = stack_size(have) - have.quantity
-                moved = min(room, left)
-                have.quantity += moved
-                if credited is not None:
-                    credited[have.uid] = moved
+            if left <= 0:
+                break
+            if have.quantity < size and interchangeable_lots(have, item):
+                moved = min(size - have.quantity, left)
+                plan.append((have, moved))
                 left -= moved
-    while left and len(bag) < capacity:
-        moved = min(stack_size(item), left)
-        stack = item.model_copy(update={"uid": streams.new_id(10), "quantity": moved})
-        bag.append(stack)
+    for _ in range(capacity - len(bag)):
+        if left <= 0:
+            break
+        moved = min(size, left)
+        plan.append((None, moved))
+        left -= moved
+    return plan, left
+
+
+def add(bag: list[Item], item: Item, capacity: int, *, credited: dict[str, int] | None = None,
+        keep_uid: bool = False, reserved_ids=()) -> Item | None:
+    """Apply the receiving plan and return the part that did not fit."""
+    plan, left = plan_add(bag, item, capacity)
+    occupied = {it.uid for it in bag} | set(reserved_ids)
+    for stack, moved in plan:
+        if stack is None:
+            uid = item.uid if keep_uid and len(plan) == 1 and not left and item.uid not in occupied else ""
+            while not uid or uid in occupied:
+                uid = streams.new_id(10)
+                if uid == item.uid:
+                    uid = ""
+            occupied.add(uid)
+            stack = item.model_copy(deep=True, update={"uid": uid, "quantity": moved})
+            bag.append(stack)
+        else:
+            stack.quantity += moved
         if credited is not None:
             credited[stack.uid] = moved
-        left -= moved
     return item.model_copy(update={"quantity": left}) if left else None
 
 
 def fits(bag: list[Item], item: Item, capacity: int) -> bool:
     """(f417) Whether all of it would go in, without putting it there: a road find is told as taken only when it will be."""
-    left = item.quantity
-    if stack_size(item) > 1:
-        left -= sum(max(0, stack_size(have) - have.quantity) for have in bag if same_stack(have, item))
-    return left <= 0 or (capacity - len(bag)) * stack_size(item) >= left
+    _, left = plan_add(bag, item, capacity)
+    return left == 0
 
 
 def interchangeable_lots(first: Item, other: Item) -> bool:
@@ -243,20 +260,317 @@ def interchangeable_lots(first: Item, other: Item) -> bool:
             and first.model_dump(exclude=ignored) == other.model_dump(exclude=ignored))
 
 
+same_stack = interchangeable_lots   # (c270) Counting, spending and receiving use the same physical stacks.
+
+
+def by_uid(bag: list[Item], uid: str) -> Item | None:
+    matches = [it for it in bag if it.uid == uid]
+    return matches[0] if len(matches) == 1 and matches[0].quantity > 0 else None
+
+
+@dataclass(frozen=True)
+class LotSelection:
+    item: Item | None = None
+    choices: tuple[str, ...] = ()
+    unavailable: bool = False
+    qualified: bool = False
+
+    @property
+    def refusal(self) -> str:
+        if len(self.choices) < 2:
+            return ""
+        return "Which one: " + ", ".join(self.choices[:-1]) + " or " + self.choices[-1] + "?"
+
+
+def _family_names(world):
+    if world is None:
+        from world.loader import authored
+        world = authored()
+    families = world.cache("lot_origins") if hasattr(world, "cache") else {}
+    if families:
+        return families
+    from engine import behaviors
+    terms = {f: [f.replace("_", " ")] for f in behaviors.FAMILIES}
+    for good in GOODS.values():
+        for creature in good.drops_from:
+            beast = world.bestiary.get(creature)
+            if beast:
+                terms.setdefault(beast.family, [beast.family.replace("_", " ")]).extend(
+                    (creature.replace("_", " "), beast.name.casefold(), good.name))
+    families.update((family, tuple(dict.fromkeys(names))) for family, names in terms.items())
+    return families
+
+
+def origin_terms(item: Item, world=None) -> tuple[str, ...]:
+    """(c270) A saved family also answers to the creatures and ingredients that yield it."""
+    return _family_names(world).get(item.origin, (item.origin.replace("_", " "),)) if item.origin else ()
+
+
+def _own_names(item):
+    catalog = items.material_of(item) if item.base == "raw_material" else GOODS.get(item.good)
+    return tuple(dict.fromkeys((item.name, catalog.name if catalog else item.name)))
+
+
+def _plural_noun(name):
+    from engine.quests import plural
+    end = min((i for prep in (" of ", " for ") if (i := name.find(prep)) >= 0), default=len(name))
+    return plural(name[:end]) + name[end:]
+
+
+def _noun_forms(names, plurals):
+    return tuple(dict.fromkeys((*names, *(_plural_noun(n) for n in names)))) if plurals else tuple(names)
+
+
+def _from_origins(own, origins, plurals):
+    nouns = dict.fromkeys((*own, *(_head(noun) for noun in own), "one"))
+    nouns = _noun_forms(nouns, plurals)
+    for term in origins:
+        for noun in nouns:
+            yield from (f"{term} {noun}", f"{noun} ({term})", f"{noun} from {term}", f"{noun} from the {term}")
+
+
+def lot_names(item: Item, world=None, *, plurals=False) -> tuple[str, ...]:
+    """(c270) Complete references to this stock, also used by the merchant's whole-gift check."""
+    own = _own_names(item)
+    nouns = _noun_forms(own, plurals)
+    names = [*nouns, items.origin_name(item), items.display_name(item, origin=True)]
+    good = GOODS.get(item.good)
+    if good and good.kind == "food":
+        names.extend(_noun_forms((_head(good.name),), plurals))
+    if item.title:
+        names.append(item.title)
+        for noun in nouns:
+            names.extend((f"{noun} called {item.title}", f"{noun} named {item.title}"))
+    if item.source:
+        for noun in nouns:
+            names.extend((f"{noun} from {item.source}", f"{noun} ({item.source})"))
+    if item.origin:
+        names.extend(_from_origins(own, origin_terms(item, world), plurals))
+    return tuple(dict.fromkeys(name for name in names if name))
+
+
+def _tokens(text: str) -> tuple[str, ...]:
+    return tuple(re.findall(r"[^\W_]+", text.casefold()))
+
+
+def _spans(words, term):
+    size = len(term)
+    return ((i, i + size) for i in range(len(words) - size + 1) if size and words[i:i + size] == term)
+
+
+def lot_quantity(item: Item, clause: str, world=None) -> int | None:
+    """(c270) Only a quantity immediately before a complete reference counts toward this transfer."""
+    from engine import mentor
+    words = _tokens(clause)
+    starts = {start for label in lot_names(item, world, plurals=True)
+              for start, _ in _spans(words, _tokens(label)) if start}
+    for start in sorted(starts):
+        word = words[start - 1]
+        if word in mentor.WORD_NUM:
+            return mentor.WORD_NUM[word]
+        if word.isdecimal():
+            try:
+                return int(word)
+            except ValueError:
+                return None
+    return None
+
+
+def _family_spans(words, own_names, world):
+    mentioned = {term for terms in _family_names(world).values() for term in terms if any(_spans(words, _tokens(term)))}
+    if not mentioned:
+        return
+    for names in own_names:
+        own_spans = {span for name in _noun_forms(names, True) for span in _spans(words, _tokens(name))}
+        for label in _from_origins(names, mentioned, True):
+            for start, end in _spans(words, _tokens(label)):
+                # (c270) The wolf in raw wolf hide is part of the material's name.
+                if not any(a <= start and end <= b for a, b in own_spans):
+                    yield start, end
+
+
+def _kind_key(item):
+    if item.good or item.base == "raw_material":
+        return item.base, item.good, item.material
+    return item.base, item.material, item.name.casefold()
+
+
+def _named_kinds(stock, phrase, *, full_only):
+    words = _tokens(phrase)
+    if not words:
+        return [], 0
+    partial = [w.rstrip("s") for w in words if w not in ("the", "my", "a", "an", "some", "of")]
+    best, kinds = (0, 0), []
+    for item, names in stock:
+        if full_only:
+            terms = names
+        else:
+            ordinary_names = {_tokens(label) for label in _noun_forms(_own_names(item), True)}
+            terms = (term for term in names if term not in ordinary_names)
+        full = max((len(term) for term in terms if any(_spans(words, term))), default=0)
+        score = 0
+        if not full_only:
+            ordinary = f"{items.display_name(item)} {item.good} {item.material} {items.base_of(item).name}".lower().replace("_", " ")
+            score = sum(1 for w in partial if w and w in ordinary)
+        rank = (full, score)
+        if rank > best:
+            best, kinds = rank, [_kind_key(item)]
+        elif rank == best and rank != (0, 0) and _kind_key(item) not in kinds:
+            kinds.append(_kind_key(item))
+    return kinds, best[0]
+
+
+LOT_QUALIFIER = re.compile(r"\b(called|named|from|with)\s+|\(", re.I)
+LABEL_END = re.compile(r"\s+(?:" + AFTER_HEAD + r"|\b(?:I|before|after|while)\b)", re.I)
+PACK_NAMES = frozenset({"pack", "bag"})
+STASH_NAMES = frozenset({"box", "item box", "stash"})
+
+
+def _qualifiers(phrase, own_names, holder, world):
+    """(c270) A title or supplier is a constraint even after its last lot has gone."""
+    marks = list(LOT_QUALIFIER.finditer(phrase))
+    if not marks:
+        return
+    heads = {word for names in own_names for noun in names if noun
+             for word in (_head(noun), _tokens(noun)[-1])} | {"one"}
+    ends = {form for head in heads for form in _noun_forms((head,), True)}
+    for match in marks:
+        before = _tokens(phrase[:match.start()])
+        noun = next((i for i in range(len(before) - 1, -1, -1) if before[i] in ends), None)
+        if noun is None:
+            continue
+        between = before[noun + 1:]
+        prepared = bool(between and between[-1] in {"made", "cooked", "prepared"})
+        if between and not prepared and between[0] not in {"i", "we", "you", "he", "she", "they", "that", "which"}:
+            continue
+        marker = (match[1] or "(").lower()
+        value = _said(phrase[match.end():])
+        closer = ")" if marker == "(" else {'"': '"', "“": "”", "'": "'", "‘": "’"}.get(value[:1])
+        if closer:
+            value = (value if marker == "(" else value[1:]).partition(closer)[0]
+        bare = value.removeprefix("the ").removeprefix("my ").rstrip(".!?")
+        if marker == "from" and bare.removesuffix(" here") in holder:
+            continue
+        if marker == "from" and bare.endswith(" hunt"):
+            yield "hunt", bare.removesuffix(" hunt").removeprefix("our "), True
+            continue
+        if marker == "with" and not prepared and not any(_matches_label(bare, term, False)
+                for family in _family_names(world).values() for term in family):
+            continue
+        yield marker, value, bool(closer)
+
+
+def _matches_label(value, label, exact):
+    text = _said(label)
+    if not text or not value.startswith(text):
+        return False
+    rest = value[len(text):]
+    return not rest or (not exact and (rest[0] in ".,;!?)" or bool(LABEL_END.match(rest))))
+
+
+def _qualified_lots(candidates, phrase, world, holder):
+    eligible = set(range(len(candidates)))
+    qualifiers = list(_qualifiers(phrase, (_own_names(it) for it, _ in candidates), holder, world))
+    for marker, value, exact in qualifiers:
+        matching = set()
+        for index, (it, _) in enumerate(candidates):
+            if marker in {"called", "named"}:
+                labels = (it.title,)
+            elif marker in {"hunt", "with"}:
+                labels = origin_terms(it, world)
+            else:
+                labels = (it.source, *origin_terms(it, world))
+            if any(_matches_label(value, label, exact) or
+                   (marker in {"from", "with"} and _matches_label(value.removeprefix("the "), label, exact))
+                   for label in labels):
+                matching.add(index)
+        eligible &= matching
+    return eligible, bool(qualifiers)
+
+
+def _narrow_lots(candidates, phrase, world, holder, first_kind=None):
+    words = _tokens(phrase)
+    family_spans = list(_family_spans(words, {_own_names(it) for it, _ in candidates}, world))
+    eligible, qualified = _qualified_lots(candidates, phrase, world, holder)
+    qualified = qualified or bool(family_spans) or any(it.title and any(_spans(words, _tokens(it.title))) for it, _ in candidates)
+    if first_kind and not qualified:
+        eligible = {i for i in eligible if _kind_key(candidates[i][0]) == first_kind}
+    own = {}
+    for it, names in candidates:
+        own.setdefault(_kind_key(it), set()).add(names[0])
+    hits = {}
+    for i, (it, names) in enumerate(candidates):
+        if i not in eligible:
+            continue
+        terms = names if len(own[_kind_key(it)]) > 1 else names[1:]
+        for term in terms:
+            for span in _spans(words, term):
+                hits.setdefault(span, set()).add(i)
+    # (c270) A named family may already be gone; a remaining serving cannot stand in for it.
+    for span in family_spans:
+        hits.setdefault(span, set())
+    if not eligible:
+        return [], True, qualified
+    for (start, end), lots in hits.items():
+        if not any((a, b) != (start, end) and a <= start and end <= b for a, b in hits):
+            if not lots:
+                return [], True, qualified
+            eligible &= lots
+    return [it for i, (it, _) in enumerate(candidates) if i in eligible], False, qualified
+
+
+def choose_lot(lots, *, unambiguous=False, qualified=False) -> LotSelection:
+    if not lots:
+        return LotSelection()
+    first = lots[0]
+    if unambiguous:
+        same = all(interchangeable_lots(first, it) or alike(first, it) for it in lots[1:])
+    else:
+        same = all((first.name, first.origin, first.title, first.source) == (it.name, it.origin, it.title, it.source)
+                   for it in lots[1:])
+    if same:
+        return LotSelection(first, qualified=qualified)
+    labels = (items.display_name(it, origin=True) + (f" ({it.source})" if it.source else "") for it in lots)
+    return LotSelection(choices=tuple(dict.fromkeys(labels)), qualified=qualified)
+
+
+def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=None,
+               unambiguous: bool = False, holder=PACK_NAMES) -> LotSelection:
+    """(c270) The reader can name the good; only the step's own words can distinguish its lots."""
+    if clause == "" or (not bag and clause is None):
+        return LotSelection()
+    said = name if clause is None else clause
+    stock = [(it, tuple(dict.fromkeys(_tokens(label) for label in lot_names(it, world, plurals=True)))) for it in bag]
+    read, _ = _named_kinds(stock, name, full_only=False)
+    heard, heard_length = _named_kinds(stock, said, full_only=True) if clause is not None or not read else ([], 0)
+    kinds = read or heard
+    if not kinds:
+        if clause:
+            possible = {_own_names(it) for it in bag}
+            possible.update((good.name,) for good in GOODS.values())
+            possible.update((base.name,) for base in items.CATALOG.values())
+            return LotSelection(unavailable=any(_qualifiers(clause, possible, holder, world)) or
+                                any(_family_spans(_tokens(clause), possible, world)))
+        return LotSelection()
+    if read and heard:
+        common = [kind for kind in read if kind in heard]
+        if not common:
+            return LotSelection()
+        # (c270) A more specific name in this clause settles a tied reading.
+        if len(read) > 1:
+            named, named_length = _named_kinds(stock, name, full_only=True)
+            if heard != named or heard_length > named_length:
+                kinds = common
+    candidates = [(it, labels) for it, labels in stock if _kind_key(it) in kinds]
+    narrowed, unavailable, qualified = _narrow_lots(candidates, said, world, holder, None if unambiguous else kinds[0])
+    if unavailable or not narrowed:
+        return LotSelection(unavailable=True)
+    return choose_lot(narrowed, unambiguous=unambiguous, qualified=qualified)
+
+
 def find(bag: list[Item], name: str, *, unambiguous: bool = False) -> Item | None:
     """The best match for something the player named: 'the draught', 'wolf hides', 'my old sword'."""
-    words = [w.rstrip("s") for w in name.lower().replace("-", " ").split() if w not in ("the", "my", "a", "an", "some", "of")]
-    best, best_score = None, 0
-    ambiguous = False
-    for it in bag:
-        text = f"{items.display_name(it)} {it.good} {it.material} {items.base_of(it).name}".lower().replace("_", " ")
-        score = sum(1 for w in words if w and w in text)
-        if score > best_score:
-            best, best_score, ambiguous = it, score, False
-        elif unambiguous and score == best_score and best is not None:
-            if not interchangeable_lots(best, it):
-                ambiguous = True
-    return None if ambiguous else best
+    return select_lot(bag, name, unambiguous=unambiguous).item
 
 
 def fight_healer(bag: list[Item]) -> Item | None:
@@ -349,19 +663,34 @@ def take_item(bag: list[Item], first: Item, count: int = 1, *, exact=False) -> I
     if exact:
         moved = move_lots(bag, [], first.uid, count, 1, eligible_uids={first.uid})
         return moved[0] if moved else None
+    first = by_uid(bag, first.uid)
+    if first is None:
+        return None
     if stack_size(first) == 1:
         bag.remove(first)
         return first
-    wanted, got = max(1, count), 0
-    for have in [b for b in bag if same_stack(b, first)]:
+    wanted = max(1, count)
+    if wanted < first.quantity:
+        occupied = {it.uid for it in bag}
+        uid = streams.new_id(10, stream="lot_splits")
+        while uid in occupied:
+            uid = streams.new_id(10, stream="lot_splits")
+        piece = first.model_copy(deep=True, update={"uid": uid, "quantity": wanted})
+        first.quantity -= wanted
+        return piece
+    bag.remove(first)
+    got = first.quantity
+    for have in list(bag):
+        if got == wanted:
+            break
+        if not interchangeable_lots(first, have):
+            continue
         moved = min(have.quantity, wanted - got)
         have.quantity -= moved
         got += moved
         if have.quantity <= 0:
             bag.remove(have)
-        if got >= wanted:
-            break
-    return first.model_copy(update={"quantity": got}) if got else None
+    return first if got == first.quantity else first.model_copy(update={"quantity": got})
 
 
 def matches(item: Item, good: str = "", kind: str = "", meat: bool = False) -> bool:
@@ -422,17 +751,24 @@ def leave_on_ground(state, item: Item, now: int) -> None:
     state.ground.append({"item": item.model_dump(), "minute": now})
 
 
-def pick_up(state, name: str, now: int) -> Item | None:
-    ground_items(state, now)
-    bag = [Item.model_validate(g["item"]) for g in state.ground]
-    found = find(bag, name)
-    if not found:
-        return None
-    for g in state.ground:
-        if g["item"]["uid"] == found.uid:
-            state.ground.remove(g)
-            break
-    return found
+def take_from_ground(state, uid: str, count: int) -> None:
+    """(c269) Debit one stored pile in place so a remainder keeps its age and identity."""
+    matches = [row for row in state.ground if row["item"]["uid"] == uid]
+    available = Item.model_validate(matches[0]["item"]).quantity if len(matches) == 1 else 0
+    if not 0 < count <= available:
+        raise ValueError("ground debit no longer matches the receiving credits")
+    row = matches[0]
+    if count == available:
+        state.ground.remove(row)
+    else:
+        row["item"]["quantity"] = available - count
+
+
+def ground_names(place):
+    surfaces = {"ground", "floor"}
+    location = {f"{surface} of the {name.casefold().removeprefix('the ')}"
+                for surface in surfaces for name in (place.name, place.type)} if place else set()
+    return surfaces | location
 
 
 WORD_LISTS = ("gift_words", "no_price_words", "answer_gives", "answer_fillers", "negations")

@@ -584,7 +584,7 @@ const rarityOf = (x) => (x && (RARE[x.rarity] || (x.legendary ? "leg" : ""))) ||
 const named = (x, text) => el("span", rarityOf(x), (rarityOf(x) === "leg" && !/^★/.test(text) ? "★ " : "") + text);
 const tidy = (t) => (t || "").replace(/^(consumable|food|herb|material|gear|key|trade good) - /, "").replace(/^lv (\d+) (?=\S)/, "lv $1 · ");
 const cap1 = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
-function itemRow(x, withUse) {
+function itemRow(x, actor) {
   const row = el("div", "row2"), info = el("div", "info"), nm = el("div", "nm");
   if (x.n) nm.appendChild(el("span", "idx", String(x.n)));
   nm.appendChild(named(x, x.name));
@@ -595,7 +595,7 @@ function itemRow(x, withUse) {
   row.appendChild(info);
   const act = el("div", "act");
   if (x.value) { const v = el("div", "val", x.value); if (x.qty > 1) v.appendChild(el("span", "ea", "each")); act.appendChild(v); }
-  if (withUse && x.use) act.appendChild(shopButton("Use", `#useitem ${x.use}`, true));
+  if (actor && x.use) act.appendChild(shopButton("Use", `#useitem @lot ${encodeURIComponent(actor)} ${encodeURIComponent(x.uid)}`, true));
   if (act.children.length) row.appendChild(act);
   return row;
 }
@@ -611,7 +611,7 @@ function renderInventory(d, side) {
     const rows = d.items.filter((x) => x.group === g);
     if (!rows.length) continue;
     side.appendChild(h2(g.toUpperCase()));
-    for (const x of rows) side.appendChild(itemRow(x, true));
+    for (const x of rows) side.appendChild(itemRow(x, d.actor));
   }
   if (!d.items.length) side.appendChild(el("div", "dimrow", "Your pack is empty."));
   if (d.equipped?.length) {

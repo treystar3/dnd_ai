@@ -1500,6 +1500,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     MENU_COMMANDS = ("menu", "mainmenu", "saves")
 
     def customer_rows(self, actor_id: str, command: str):
+        if command == "useitem":
+            return self.store.character_rows(actor_id)
         if self.store.versioned_actor_rows or config.LODGING_AGREEMENTS or config.INVESTIGATION_EVIDENCE or (actor_id != FIRST and self.store.player_text(actor_id) is not None):
             return self.store.character_rows(actor_id)
         if inv.RULES["verify_purchase_authority"] or inv.RULES["bind_typed_trades"] or (inv.RULES["bind_shop_clicks"] and
@@ -1566,7 +1568,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.stood = False
                     console.note(self.STALE_OFFER)
                     return name not in self.MENU_COMMANDS
-                if self.store.versioned_actor_rows:
+                if self.store.versioned_actor_rows or name == "useitem":
                     self.store.refresh_player(self.player_of(self.acting))
                 if config.LODGING_AGREEMENTS:
                     self.recent_narration = self.store.load_story()[0][-6:]
@@ -1787,6 +1789,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if _op.current() is not None:
                     _op.end("rolled_back")                      # one left open by an Interrupt that passed through: closed, never joined
                 op = _op.begin(kind, self.store.meta.steps, index, self.store.revision(), text, op_id=op_id)
+                op.move_origin = (id(self), self.store.active_player_slot)
                 if watch_aid:
                     op.road_permissions = road_aid_writes.Permissions()
                 if watching or contract is not None:
@@ -1800,6 +1803,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     op.deed = dict(actor=mover, submission=submission, occurrence=occurrence, role=role)
                     if not any(prior.deed_plan for prior in self.line_ops):
                         op.deed_plan = self.accepted_deeds
+                op.pack_row_current = self.store.player_row_current(self.player_of(mover))
                 self.store.flush_later()                       # (f470) what a read filled in outside any operation is saved first
                 real = self.hold(op)
                 try:
@@ -1815,6 +1819,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     ferry_order.depart(self.store, mover, place0, here, spot=spot)
                 if not op.did and not world and here != place0:           # (f644) it moved its character and said nothing else: the walk
                     op.did.append(failures.walked(self.world.places[here].name if here in self.world.places else here.replace("_", " ")))
+                if op.verify_move_row:
+                    from engine import holding
+                    holding.verify_move_row(self, op)
                 self.save_talk()                               # (f485) the conversation, with the operation that moved it
                 self.save_visitors()                           # (f759) who came looking, with the operation that changed them
                 self.save_fight()                              # (f760) and the fight: memory and row never part at a commit
@@ -2256,7 +2263,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         after it run all the same, each apart."""
         if op is not None:
             (self.line_world_failed if world else self.line_failed).append(op)
-        self.give_back(op, pending0, fight0)
+        # (c269) Reload the acting seat if an attempted transfer was opened in another character's row.
+        owner = self.acting if op and (op.verify_move_row or op.actor == self.acting) else ""
+        with self.store.character_rows(owner) if owner and owner != self.store.active_player_slot else nullcontext():
+            self.give_back(op, pending0, fight0)
         if not world:
             self.halted = True
 
@@ -2479,7 +2489,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         def _handin(op):
             was, self.buffering = self.buffering, True                  # (f384) two jobs handed in are told in one passage
             try:
-                handed = self.turn_in(npc.id)
+                handed = self.spoken_turn_in(npc.id, intent, text)
             finally:
                 self.buffering = was
             self._handed_in = (npc.id, handed)
@@ -2828,6 +2838,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         first did not (the line is not taken: nothing happened, nothing is lost, as before); "part" when some stood and a later one did
         not: what stood stands, nothing after it is done, and the player reads which part (run()). The write fence is armed for the life
         of the line; no question is read inside it (f461)."""
+        with self.store.character_rows(self.acting) as saved:
+            if saved:
+                self.store.refresh_player(self.player_of(self.acting))
         self.name_ids()
         turnlog.tap()
         shown = turnlog.shown_count()
@@ -3033,7 +3046,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         it are not done only when they rest on this one (engine/actions.py needed_by_rest), unless the handler says otherwise."""
         self.refuse_for(self.acting, say, needed_by_rest)
 
-    def refuse_for(self, actor_id: str, say: str, needed_by_rest: bool | None = None, shown: bool = True, *, private: bool = False) -> None:
+    def refuse_for(self, actor_id: str, say: str, needed_by_rest: bool | None = None, shown: bool = True, *,
+                   private: bool = False, narrator_reason: str = "") -> None:
         """(f839) refuse() for this character's step: its row keeps what the step was after and whose it was (engine/act.py reads them);
         `shown` False when the page has already been told why, so the reason is not read twice: a ledger row alone, never the refusal log
         (which keeps the refusals the page shows)."""
@@ -3042,9 +3056,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         kind = getattr(st, "kind", "") if st is not None else ""
         what = (getattr(st, "summary", "") or "").strip() if st is not None else ""
         reason = hygiene.undash(" ".join(say.split())).rstrip(".")
+        # (c273) A list of choices on the page can report the single unresolved action to the narrator.
+        fact = narrator_reason or reason
         ledger.add("refused", step=kind, what=what, why=reason, after=self.after_of(st), of=actor_id,
                    **({"visible_to": [f"character:{actor_id}"]} if private or getattr(st, "_compound", None) else {}),
-                   say=(f"NOT DONE, never show it done: {what} ({reason})." if what else f"NOT DONE, never show it done: {reason}."))
+                   say=(f"NOT DONE, never show it done: {what} ({fact})." if what else f"NOT DONE, never show it done: {fact}."))
         if shown:
             console.note(say)
             refusals.note("refused", self.last_text or "", f"{kind or 'outside a plan'}: {reason}", self.player_of(actor_id).location,
@@ -4053,9 +4069,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.add_mark(intent.mark.strip())
         if self.player.commissions:
             self.collect_commissions()
-        if self.player.quests and not config.deed_rules_enabled():           # (c204) Showing an item cannot settle a second, unrelated contract.
+        # (c273) A pack gift has already settled or refused its own exact delivery.
+        if self.player_of(self.acting).quests and not config.deed_rules_enabled() and not getattr(intent, "_stock_gift", False):
             if intent.kind in ("give", "show") and intent.target:        # (f378) handing the work over is handing it in; talk does it in on_talk
-                self.turn_in(intent.target)
+                self.spoken_turn_in(intent.target, intent, text)
         if not watching and step_minutes is not None and not getattr(focused, "settles_time", False):
             self.advance(step_minutes)
         from engine import operation as _op
@@ -4453,16 +4470,30 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif name == "party":
             self.show_party()
         elif name.split()[0] == "useitem":
-            if not self.combat:                                  # (f327) the pack's Use button: the same as saying 'drink a draught'
-                from types import SimpleNamespace
-                what = text.strip().split(maxsplit=1)[1] if " " in text.strip() else ""
-                self.on_use(SimpleNamespace(item=what), what)
+            from llm.contracts import ActionIntent
+            from urllib.parse import unquote
+            words = text.strip().split(maxsplit=1)
+            what = words[1] if len(words) == 2 else ""
+            parts = what.split()
+            selected = None
+            if parts and parts[0].casefold() == "@lot":
+                # (c273) Resolve the button's original holder and opaque lot inside this action.
+                player = self.player_of(self.acting)
+                self.store.refresh_player(player)
+                selected = unquote(parts[2]) if len(parts) == 3 and unquote(parts[1]) == self.acting else ""
+                if not selected or inv.by_uid(player.character.inventory, selected) is None:
+                    with console.scope("#inventory"):
+                        console.show_inventory(player.character, self.carried_things())
+                    return
+                what = ""
+            intent = ActionIntent(kind="use", item=what)
+            if not self.combat:
+                self.on_use(intent, what, lot_uid=selected, item_words=True)
                 with console.scope("#inventory"):
-                    console.show_inventory(self.player.character, self.carried_things())
+                    console.show_inventory(self.player_of(self.acting).character, self.carried_things())
                 self.show_header()
             else:
-                from types import SimpleNamespace
-                self.combat.free_item(SimpleNamespace(item=text[1:].strip().split(maxsplit=1)[1] if " " in text.strip() else ""), "")
+                self.combat.free_item(intent, "", lot_uid=selected)
         elif name.split()[0] in ("compname", "name"):
             self.rename_companion(text)
         elif name in ("journal", "j"):
@@ -5883,7 +5914,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             handed = pre[1]
         else:
             was, self.buffering = self.buffering, True                          # (f384) two jobs handed in are told in one passage
-            handed = self.turn_in(npc.id) if self.player.quests else []         # (f378) finished work is handed in by speaking to who pays
+            handed = self.spoken_turn_in(npc.id, intent, text) if self.player_of(self.acting).quests else []
             self.buffering = was
         if handed:
             check_note = (check_note + " [THE GAME HAS DECIDED: the stranger has handed in " + "; ".join(handed)

@@ -34,7 +34,7 @@ norvald, asker = store.load_npc("n691"), store.load_npc("a691")
 ws.present = [norvald, asker, store.load_npc("c691")] + [n for n in ws.present if n.role != "guild_clerk"]
 clerk = ws.clerk_here()
 check("(the hall has its clerk)", clerk is not None and clerk.id == "c691", [(n.id, n.role) for n in ws.present])
-ws.turn_in = lambda to=None: []                     # what is handed in is f378's; the listener is what is held here
+ws.turn_in = lambda to=None, *, clause=None: []      # what is handed in is f378's; the listener is what is held here
 
 
 def ready(guild=True, issuer="guild"):

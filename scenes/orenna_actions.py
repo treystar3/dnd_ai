@@ -137,10 +137,12 @@ class OrennaActions:
         self.orenna_order()
 
     def give_order_coin(self) -> None:
-        c = self.player.character
+        c = self.player_of(self.acting).character
         coin = O["coin"]
-        if not any(k.id == coin["id"] for k in c.key_items):
-            c.key_items.append(KeyItem(id=coin["id"], name=coin["name"], description=coin["description"], kind="key",
+        if not any(k.name == coin["name"] and k.source == O["contact_name"]
+                   and (k.id == coin["id"] or k.id.startswith(coin["id"] + "-")) for k in c.key_items):
+            coin_id = self.free_key_id(self.acting, coin["id"])
+            c.key_items.append(KeyItem(id=coin_id, name=coin["name"], description=coin["description"], kind="key",
                                        source=O["contact_name"], day=clock.day(self.minutes)))
 
     # ---------- the order and the three trails ----------

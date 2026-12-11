@@ -14,6 +14,66 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+THING_FUNCTIONS = {"inventory": {"add", "take", "take_item", "move_lots", "remove_goods", "leave_on_ground",
+                                 "take_from_ground"},
+                   "objects": {"take", "drop", "change", "make"}, "equipment": {"equip", "unequip"}}
+THING_STORES = {"engine/holding.py", *(f"engine/{name}.py" for name in THING_FUNCTIONS)}
+THING_FIELDS = {"inventory", "pack", "stash", "key_items", "equipment"}
+THING_MUTATORS = {"append", "remove", "pop", "insert", "extend", "clear"}
+THING_EXEMPT = {
+    ("character/kit.py", "give_starting_kit"): 2,
+    ("engine/act.py", "apply"): 1,
+    ("engine/act.py", "fail"): 1,
+    ("engine/deed_marks.py", "execute"): 1,
+    ("engine/folio_seal.py", "execute"): 1,
+    ("engine/folio_seal.py", "stock"): 2,
+    ("engine/markers.py", "place_marker"): 2,
+    ("engine/physical_placement.py", "enroll_fixture"): 1,
+    ("engine/physical_placement.py", "execute"): 2,
+    ("engine/pulse.py", "apply_one"): 1,
+    ("engine/pulse.py", "remove_npc"): 1,
+    ("engine/purchase_writes.py", "Purchase.__init__"): 3,
+    ("engine/ruling.py", "make_room"): 1,
+    ("engine/shared_support.py", "_reinforce"): 1,
+    ("engine/shared_support.py", "bind_carrier"): 3,
+    ("scenes/contract_ruling.py", "apply"): 1,
+    ("scenes/custody_return.py", "execute"): 1,
+    ("scenes/field_actions.py", "FieldActionsBase.ensure_light"): 1,
+    ("scenes/field_actions.py", "FieldFunctions.field_salvage"): 1,
+    ("scenes/gear_actions.py", "GearActions.gear_click"): 2,
+    ("scenes/goddess.py", "ThresholdScene.body"): 1,
+    ("scenes/guild_actions.py", "GuildActions.give_badge"): 2,
+    ("scenes/guild_actions.py", "GuildActions.on_abandon_quest"): 1,
+    ("scenes/guild_actions.py", "GuildActions.on_accept_quest"): 1,
+    ("scenes/guild_actions.py", "GuildActions.take_personal"): 1,
+    ("scenes/guild_actions.py", "GuildActions.turn_in"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.drop_object"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.give_goods"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.give_to_hire"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.on_answer_discard"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.on_craft"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.on_drop"): 2,
+    ("scenes/inventory_actions.py", "InventoryActions.on_give"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.on_pick_up"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.on_retrieve"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.on_store"): 3,
+    ("scenes/inventory_actions.py", "InventoryActions.on_use"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.receive_key_item"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.take_object"): 2,
+    ("scenes/inventory_actions.py", "InventoryActions.tend_fallen"): 1,
+    ("scenes/inventory_actions.py", "InventoryActions.to_pack"): 2,
+    ("scenes/law_actions.py", "LawActions.take_loot"): 1,
+    ("scenes/lodging_agreement.py", "lapse"): 1,
+    ("scenes/orenna_actions.py", "OrennaActions.give_order_coin"): 1,
+    ("scenes/road_actions.py", "RoadActions.loot_camp"): 1,
+    ("scenes/road_actions.py", "RoadActions.stop_waits"): 1,
+    ("scenes/shop_actions.py", "ShopActions.settle_sale"): 2,
+    ("scenes/spell_actions.py", "SpellActions.read_codex"): 1,
+    ("scenes/spell_actions.py", "SpellActions.read_spell_book"): 1,
+    ("scenes/world.py", "WorldScene.equip_command"): 1,
+    ("scenes/world.py", "WorldScene.unequip_command"): 1,
+    ("services/fight.py", "FightService.use_item"): 1,
+}
 PURE = ["engine/brief.py", "engine/recall.py", "engine/conversation.py", "engine/time_words.py",   # grows as Bundle D writes them
         "engine/damage.py", "engine/effects.py", "engine/stacking.py", "engine/afflictions.py",     # (f510) Bundle E's rule modules:
         "engine/healing.py", "engine/relics.py", "engine/bosses.py", "engine/behaviors.py"]         # no store, scene, model or clock
@@ -508,3 +568,77 @@ def effect_writes() -> list[str]:
             rel = py.relative_to(ROOT).as_posix()
             out += effect_writes_in(py.read_text(encoding="utf-8"), rel)
     return out
+
+
+def thing_writes_in(source: str, rel: str) -> dict[str, list[int]]:
+    """(c269) Count each named writer in its defining function, resolving imports in that scope."""
+    if rel in THING_STORES:
+        return {}
+    writers = {f"engine.{module}.{name}" for module, names in THING_FUNCTIONS.items() for name in names}
+    scopes = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    found = {}
+
+    def members(scope):
+        for node in ast.iter_child_nodes(scope):
+            yield node
+            if not isinstance(node, scopes):
+                yield from members(node)
+
+    def scan(scope, name, outer):
+        nodes = list(members(scope))
+        imports = outer.copy()
+        if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for arg in (*scope.args.posonlyargs, *scope.args.args, *scope.args.kwonlyargs):
+                imports.pop(arg.arg, None)
+        for node in nodes:
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    root = alias.name.split(".")[0]
+                    imports[alias.asname or root] = alias.name if alias.asname else root
+            elif isinstance(node, ast.ImportFrom):
+                package = Path(rel).parts[:-node.level] if node.level else ()
+                module = ".".join((*package, node.module)) if node.module else ".".join(package)
+                for alias in node.names:
+                    imports[alias.asname or alias.name] = f"{module}.{alias.name}"
+        for node in nodes:
+            if isinstance(node, scopes):
+                scan(node, f"{name}.{node.name}" if name else node.name, imports)
+                continue
+            if isinstance(node, ast.Call):
+                func, attrs = node.func, []
+                while isinstance(func, ast.Attribute):
+                    attrs.append(func.attr)
+                    func = func.value
+                qualified = ".".join([imports.get(func.id, ""), *reversed(attrs)]) if isinstance(func, ast.Name) else ""
+                method = node.func
+                writes = (qualified in writers or isinstance(method, ast.Attribute) and method.attr in THING_MUTATORS
+                          and isinstance(method.value, ast.Attribute) and method.value.attr in THING_FIELDS)
+            elif isinstance(node, (ast.Attribute, ast.Subscript)) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                target = node.value if isinstance(node, ast.Subscript) else node
+                writes = isinstance(target, ast.Attribute) and target.attr in THING_FIELDS
+            else:
+                continue
+            if writes:
+                found.setdefault(name or "<module>", []).append(node.lineno)
+
+    scan(ast.parse(source), "", {})
+    return found
+
+
+def thing_counts() -> dict[tuple[str, str], int]:
+    counts = {}
+    for directory in (*WRITE_SCAN_DIRS, "character"):
+        for path in sorted((ROOT / directory).rglob("*.py")):
+            rel = path.relative_to(ROOT).as_posix()
+            for name, lines in thing_writes_in(path.read_text(encoding="utf-8"), rel).items():
+                counts[rel, name] = len(lines)
+    return counts
+
+
+def thing_count_problems(actual, allowed):
+    return [f"{file}::{name} has {actual.get((file, name), 0)} item writes, expected {allowed.get((file, name), 0)}"
+            for file, name in sorted(actual.keys() | allowed.keys()) if actual.get((file, name), 0) != allowed.get((file, name), 0)]
+
+
+def thing_writes() -> list[str]:
+    return thing_count_problems(thing_counts(), THING_EXEMPT)

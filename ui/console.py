@@ -214,7 +214,7 @@ COUNTED = STORY + ("note", "wait", "ledger")     # (f848) the outputs whose mend
 HANDLES_OF = {
     "panel:shop": frozenset({"id", "key", "kind", "buyer", "uid", "rarity", "qty", "total", "price"}),   # (f873) qty, total: sent back by Sell; (f874) price, by Buy
     "panel:gear": frozenset({"slot", "uid", "rarity", "equip_command", "unequip_command"}),  # (c141) Gear sends its comparison back verbatim.
-    "panel:inventory": frozenset({"use", "rarity"}),
+    "panel:inventory": frozenset({"actor", "uid", "use", "rarity"}),
     "panel:stash": frozenset({"use", "rarity"}),
     "panel:character": frozenset({"key", "rarity", "token"}),
     "panel:map": frozenset({"id", "a", "b", "here"}),
@@ -858,15 +858,19 @@ PACK_GROUPS = (("Gear", ("weapon", "armor", "jewelry")), ("Consumables", ("consu
                ("Trade goods", ("trade",)))                                   # (f545's review) salt and cloth are no materials
 
 
-def item_rows(bag: list, usable: bool = False) -> list[dict]:
+def item_rows(bag: list, usable: bool = False, viewer=None) -> list[dict]:
     """(f327) The things in a bag as rows for a window's pane: what it is, what it does, what it is worth; grouped like the pack."""
     from engine import inventory as inv
+    from engine import world_perks
     rows = []
     for n, item in enumerate(bag, 1):
         cat = inv.category(item)
         group = next((g for g, kinds in PACK_GROUPS if cat in kinds), "Materials")
         good = inv.GOODS[item.good] if item.good else None
-        rows.append({"n": n, "uid": item.uid, "name": items.display_name(item), "qty": item.quantity, "detail": items.summary(item),
+        detail = items.summary(item)
+        if gift := world_perks.meal_gift(viewer, item):
+            detail += " · Symbiosis: " + ", ".join(k.replace("_", " ") for k in gift) + " until you sleep"
+        rows.append({"n": n, "uid": item.uid, "name": items.display_name(item, origin=True), "qty": item.quantity, "detail": detail,
                      "value": money.short(inv.unit_value(item)), "rarity": item.rarity, "legendary": item.rarity == "legendary", "group": group,
                      "flavour": item.description if item.rarity == "legendary" and item.description else "",
                      "use": good.name if usable and good and good.kind not in ("herb", "trade") else ""})   # (f545's review) carried, never used
@@ -920,8 +924,9 @@ def show_inventory(c, carried=()) -> None:
     """The pack and what is worn; (f592) `carried`: the things in the world the character carries in hand (engine/objects.py)."""
     from engine import inventory as inv
     held = [{"name": o.name, "detail": o.data.get("what", "")} for o in carried]
-    if panel("inventory", {"purse": money.fmt(c.coins), "count": len(c.inventory), "cap": inv.RULES["pack_slots"],
-                           "items": item_rows(c.inventory, usable=True), "keys": key_item_rows(c), "carried": held,
+    rows = item_rows(c.inventory, usable=True, viewer=c)
+    if panel("inventory", {"actor": c.id, "purse": money.fmt(c.coins), "count": len(c.inventory), "cap": inv.RULES["pack_slots"],
+                           "items": rows, "keys": key_item_rows(c), "carried": held,
                            "groups": [g for g, _ in PACK_GROUPS] + ["Materials"]}):
         return                                        # (f327) the window draws the pack itself; worn gear has its own pane
     print("\n" + "═" * min(width(), 92))
@@ -940,7 +945,7 @@ def show_inventory(c, carried=()) -> None:
     for n, item in enumerate(c.inventory, 1):
         star = "★ " if item.rarity == "legendary" else ""
         each = " each" if item.quantity > 1 else ""
-        print(f"  {n:>2}. {star}{told(inv.label(item))} - {told(items.summary(item))} · worth {money.fmt(inv.unit_value(item))}{each}")
+        print(f"  {n:>2}. {star}{told(inv.label(item, origin=True))} - {told(rows[n - 1]['detail'])} · worth {money.fmt(inv.unit_value(item))}{each}")
         if item.rarity == "legendary" and item.description:
             print(textwrap.fill(f'"{told(item.description)}"', width(), initial_indent="      ", subsequent_indent="       "))
     if not c.inventory:

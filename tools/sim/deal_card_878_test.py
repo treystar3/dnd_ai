@@ -1692,6 +1692,7 @@ case("the answer and the line's claims", answer_claims)
 # c182), or with a social check, is not one the look ahead takes in; AHEAD_GATES is pinned to the marks run_step, prepare_step,
 # material_declaration.blocked and execute_deed read, less those named here as no gate, so a mark added there fails here
 NOT_GATES = {"_deed_key": "the deed's key (execute_deed), on every step of a deed's plan",
+             "_stock_gift": "a give has already handled its stock before the final contract check (c273)",
              "_named": "the target the reader named (f824), kept before a handler fills one in",
              "_source_clause": "the step's own words", "_replaces_question": "set only on a step carrying _deed_first",
              "_improv_outcome_checked": "set after on_<kind> has run (c201)", "_improv_unsettled": "read after on_<kind> has run (c201)",

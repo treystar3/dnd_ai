@@ -1,16 +1,48 @@
-"""(c267) Resolve a name against the lots reachable by one character."""
+"""Resolve the lots reachable by one character and move the one selected."""
 from __future__ import annotations
 
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from string import Formatter
 
+from core import paths, yamlio
 from core.models import Entity, Item, KeyItem
-from engine import inventory, items, objects
+from engine import actor, inventory, items, objects, operation, results, streams
 
 
 SMALL = frozenset(objects._STOP | {"leave"})
 STORES = ("hand", "pack", "worn", "key", "ground", "lying")
+PAIRS = {("hand", "lying"): {"what"}, ("pack", "ground"): {"what", "days"}, ("lying", "hand"): {"what"},
+         ("lying", "pack"): {"what"}, ("ground", "pack"): {"what"}}
+REACHES = ("none", "same", "like")
+_TABLE = yamlio.safe_load((paths.BUNDLE / "data/rules/moves.yaml").read_text(encoding="utf-8"))
+_ROWS = _TABLE.get("moves") if isinstance(_TABLE, dict) else None
+if not isinstance(_ROWS, list):
+    _ROWS = []  # (c269) The startup check reports missing routes even when the table is absent.
+MOVES = {(r["from"], r["to"]): r for r in _ROWS if isinstance(r, dict)
+         and isinstance(r.get("from"), str) and isinstance(r.get("to"), str)}
+
+
+def problems(rows=None) -> list[str]:
+    bad, seen = [], set()
+    for row in _ROWS if rows is None else rows:
+        if not isinstance(row, dict) or not all(isinstance(row.get(k), str) for k in ("from", "to", "line")):
+            bad.append("moves.yaml needs from, to and line as text")
+            continue
+        pair, line = (row["from"], row["to"]), row["line"]
+        if pair not in PAIRS or pair in seen:
+            bad.append(f"moves.yaml unknown or repeated route {pair}")
+            continue
+        seen.add(pair)
+        try:
+            fields = [(key, spec, conversion) for _, key, spec, conversion in Formatter().parse(line) if key is not None]
+            if ({key for key, _, _ in fields} != PAIRS[pair] or any(spec or conv for _, spec, conv in fields)
+                    or "—" in line or "–" in line):
+                raise ValueError
+        except ValueError:
+            bad.append(f"moves.yaml invalid receipt for {pair}, expected {sorted(PAIRS[pair])}")
+    return bad + [f"moves.yaml missing route {pair}" for pair in sorted(PAIRS.keys() - seen)]
 
 
 @dataclass(frozen=True)
@@ -31,6 +63,37 @@ class Ref:
 class Found:
     ref: Ref | None
     also: tuple[Ref, ...] = ()
+
+
+@dataclass(frozen=True)
+class Debit:
+    owner: str
+    store: str
+    place: str
+    id: str
+    n: int
+
+
+@dataclass(frozen=True)
+class Credit(Debit):
+    """The ID and increment at the destination."""
+
+
+@dataclass(frozen=True)
+class Transfer:
+    asked: int
+    delivered: int = 0
+    debits: tuple[Debit, ...] = ()
+    credits: tuple[Credit, ...] = ()
+    things: tuple[Item | Entity, ...] = field(default=(), compare=False)
+    why: str = ""
+    rows: tuple[dict, ...] = field(default=(), compare=False)
+
+    @property
+    def status(self) -> str:
+        if not self.delivered:
+            return "none"
+        return "all" if self.delivered == self.asked else "part"
 
 
 def stem(word: str) -> str:
@@ -54,8 +117,9 @@ def words(text: str | None) -> set[str]:
     return keys
 
 
-def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "") -> Ref:
-    extra = " ".join(part for part in (it.title, it.good, it.material, items.base_of(it).name) if part)
+def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "", *, world=None) -> Ref:
+    extra = " ".join(part for part in (it.title, it.good, it.material, it.source, *inventory.origin_terms(it, world),
+                                       items.base_of(it).name) if part)
     return Ref(owner, store, place, it.uid, it.name, extra, it.quantity, it, slot)
 
 
@@ -70,14 +134,14 @@ def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
             refs.extend(Ref(actor_id, store, "", e.ref, e.name, "", 1, e)
                         for e in objects.carried(ws.store, actor_id))
         elif store == "pack":
-            refs.extend(item_ref(actor_id, store, "", it) for it in character.inventory)
+            refs.extend(item_ref(actor_id, store, "", it, world=ws.world) for it in character.inventory)
         elif store == "worn":
-            refs.extend(item_ref(actor_id, store, "", it, slot) for slot, it in character.equipment.items())
+            refs.extend(item_ref(actor_id, store, "", it, slot, world=ws.world) for slot, it in character.equipment.items())
         elif store == "key":
             refs.extend(Ref(actor_id, store, "", k.id, k.name, "", 1, k) for k in character.key_items)
         elif store == "ground":
             ground = inventory.ground_items(ws.store.load_place(place), ws.minutes)
-            refs.extend(item_ref("", store, place, it) for it in ground)
+            refs.extend(item_ref("", store, place, it, world=ws.world) for it in ground)
         elif store == "lying":
             refs.extend(Ref("", store, place, e.ref, e.name, "", 1, e)
                         for e in objects.here(ws.store, place, ws.minutes))
@@ -119,3 +183,201 @@ def resolve(refs: Iterable[Ref], phrase: str | None, whole_words: bool = False) 
     if not leaders:
         return Found(None)
     return Found(leaders[0], tuple(leaders[1:]))
+
+
+def _identity(entity: Entity) -> tuple[str, int] | None:
+    # (c269) Pre-enrolled objects have the pilot's birth tag, in a different namespace.
+    key = "instance" if "instance" in entity.data else "incarnation"
+    value = entity.data.get(key)
+    return (key, value) if type(value) is int and value > 0 else None
+
+
+def _drop_pack(ws, who, first, n, reach_to, template):
+    player = ws.player_of(who)
+    bag, place = player.character.inventory, player.location
+    state = ws.store.load_place(place)
+    occupied = {it.uid for it in inventory.ground_items(state, ws.minutes)}
+    reserved = occupied | {lot.uid for lot in bag}
+    if first.good and first.good not in inventory.GOODS:
+        raise ValueError(f"unknown good {first.good!r}")
+    candidates = [first]
+    if n > first.quantity and reach_to != "none":
+        candidates.extend(lot for lot in bag if lot is not first and inventory.interchangeable_lots(first, lot))
+
+    plan = []
+    left = n
+    for lot in candidates:
+        if (not lot.uid or type(lot.quantity) is not int or lot.quantity < 1
+                or inventory.stack_size(lot) == 1 and lot.quantity != 1):
+            raise ValueError(f"invalid stock for pack lot {lot.uid!r}")
+        amount = min(left, lot.quantity)
+        plan.append((lot, amount))
+        left -= amount
+        if not left:
+            break
+
+    operation.current().unfinished_move = True
+    groups, debits = [], []
+    for lot, amount in plan:
+        piece = inventory.take_item(bag, lot, amount, exact=True)
+        if piece is None:
+            raise ValueError(f"invalid stock for pack lot {lot.uid!r}")
+        debits.append(Debit(who, "pack", "", lot.uid, amount))
+        group = next((g for g in groups if inventory.interchangeable_lots(g, piece)), None)
+        if group is None:
+            uid = piece.uid
+            if uid in occupied or (uid != lot.uid and uid in reserved):
+                uid = streams.new_id(10)
+                while uid in reserved:
+                    uid = streams.new_id(10)
+            reserved.add(uid)
+            occupied.add(uid)
+            groups.append(piece.model_copy(update={"uid": uid}))
+        else:
+            group.quantity += amount
+
+    credits, rows = [], []
+    for piece in groups:
+        inventory.leave_on_ground(state, piece, ws.minutes)
+        credits.append(Credit("", "ground", place, piece.uid, piece.quantity))
+    ws.store.save_place(state)
+    ws.store.save_player(player)
+    for piece in groups:
+        what = inventory.label(piece)
+        operation.transfer(who, "out", what)
+        rows.append(results.result("left", {"what": what}, of=who, item=piece.uid, count=piece.quantity,
+                                   cause="set_down", line=template.format(what=what, days=inventory.RULES["ground_days"]),
+                                   say=f"The player set down {what}.", carry=True))
+    return Transfer(n, n - left, tuple(debits), tuple(credits), tuple(groups), "short" if left else "", tuple(rows))
+
+
+def _move_object(ws, who, held, to, n, template):
+    entity, place = held.thing, ws.player_of(who).location
+    what = entity.name
+    operation.current().unfinished_move = True
+    if to == "hand":
+        why = objects.take(ws.store, entity, who, ws.minutes)
+        if why:
+            return Transfer(n, why=why)
+        credit = Credit(who, to, "", held.id, 1)
+        row = results.result("carried", {"what": what}, of=who, ref=held.id, line=template.format(what=what),
+                             say=f"The player picked up {what}.", carry=True)
+        operation.transfer(who, "in", what, row)
+    else:
+        objects.drop(ws.store, entity, place, ws.minutes)
+        credit = Credit("", to, place, held.id, 1)
+        operation.transfer(who, "out", what)
+        row = results.result("left", {"what": what}, of=who, cause="set_down", ref=held.id,
+                             line=template.format(what=what), say=f"The player set down {what}.", carry=True)
+    debit = Debit(held.owner, held.store, held.place, held.id, 1)
+    return Transfer(n, 1, (debit,), (credit,), (entity,), "" if n == 1 else "short", (row,))
+
+
+def _into_pack(ws, who, held, n, room, template):
+    player = ws.player_of(who)
+    bag = player.character.inventory
+    state = ws.store.load_place(player.location)
+    ground = inventory.ground_items(state, ws.minutes)
+    occupied = {it.uid for it in ground}
+    if any(not it.uid for it in bag) or len({it.uid for it in bag}) != len(bag):
+        raise ValueError("missing or duplicate receiving pack lot ID")
+    pile = held.store == "ground"
+    if pile:
+        if sum(it.uid == held.id for it in ground) != 1:
+            raise ValueError("duplicate selected ground lot ID")
+        source = held.thing
+        if (not source.uid or source.good and source.good not in inventory.GOODS or source.quantity < 1
+                or inventory.stack_size(source) == 1 and source.quantity != 1):
+            raise ValueError(f"invalid stock for ground lot {source.uid!r}")
+        offered = min(n, source.quantity)
+        whole = offered == source.quantity and inventory.stack_size(source) > 1
+        if whole:
+            occupied.discard(source.uid)
+    else:
+        good = inventory.is_good(held.thing.name)
+        if good not in inventory.GOODS:
+            raise ValueError("only a loose catalogue good can enter the pack")
+        source = inventory.make_good(good)
+        offered, whole = 1, False
+    increments = {}
+    op = operation.current()
+    op.unfinished_move = True
+    leftover = inventory.add(bag, source.model_copy(update={"quantity": offered}), room,
+                             credited=increments, keep_uid=whole, reserved_ids=occupied)
+    delivered = sum(increments.values())
+    debits, rows = (), []
+    if delivered:
+        if pile:
+            inventory.take_from_ground(state, held.id, delivered)
+            ws.store.save_place(state)
+        else:
+            objects.change(ws.store, held.thing, "gone", ws.minutes, "taken into the pack")
+        ws.store.save_player(player)
+        debits = (Debit(held.owner, held.store, held.place, held.id, delivered),)
+        what = inventory.label(source.model_copy(update={"quantity": delivered}))
+        row = results.result("gained", {"what": what}, of=who, item=next(iter(increments)), count=delivered,
+                             lots=list(increments), quantities=increments, line=template.format(what=what),
+                             say=f"The player picked up {what}.", carry=True)
+        operation.transfer(who, "in", what, row)
+        rows.append(row)
+    if leftover and pile:
+        what = inventory.label(leftover)
+        rows.append(results.result("left", {"what": what}, of=who, item=held.id, count=leftover.quantity,
+                                   cause="no_room", note=f"No room in your pack, so you leave {what} on the ground here.",
+                                   say=f"The player left {what} on the ground for lack of room.", carry=True))
+    credits = tuple(Credit(who, "pack", "", uid, amount) for uid, amount in increments.items())
+    by_id = {it.uid: it for it in bag}
+    why = "no_room" if leftover else "short" if delivered < n else ""
+    return Transfer(n, delivered, debits, credits, tuple(by_id[uid] for uid in increments), why, tuple(rows))
+
+
+def verify_move_row(ws, op) -> None:
+    """(c269) A caught stale or unsaved-seat error must still prevent the outer player save."""
+    slot = ws.store.active_player_slot
+    who = ws.acting
+    with ws.store.character_rows(who) as saved:
+        if (not saved or ws.store.active_player_slot != slot or op.move_origin != (id(ws), slot)
+                or op.actor and (op.actor != who or actor.current() is not ws.actor) or operation.current() is not op):
+            raise ValueError("the operation must own the character's save row")
+    if op.unfinished_move:
+        raise ValueError("incomplete inventory transfer")
+    ws.store.require_current_pack(ws.player_of(who))
+
+
+def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like", room: int | None = None) -> Transfer:
+    """(c269) Recheck a selected lot in its actor's save operation before giving credit for moving it."""
+    op = operation.current()
+    if op is not None and op.move_origin is not None:
+        op.verify_move_row = True
+    pair = (ref.store, to)
+    if pair not in PAIRS or reach_to not in REACHES or type(n) is not int or n <= 0:
+        raise ValueError("invalid route, reach or quantity")
+    if to == "pack" and (type(room) is not int or room < 0):
+        raise ValueError("pack entry requires a nonnegative slot limit")
+    if (not actor_id or op is None or op.actor != actor_id
+            or op.move_origin is None or op.move_origin[0] != id(ws)):
+        raise ValueError("a transfer requires the character's bound operation")
+    verify_move_row(ws, op)
+    if ref.owner != (actor_id if ref.store in ("hand", "pack") else ""):
+        raise ValueError("the selected store belongs to another character")
+    live = reach(ws, actor_id, (ref.store,))
+    if ref.store == "pack" and len({r.id for r in live}) != len(live):
+        raise ValueError("duplicate pack lot ID")
+    held = next((r for r in live if r == ref), None)
+    if held is None:
+        return Transfer(n, why="gone")
+    template = MOVES[pair]["line"]
+    if ref.store == "pack":
+        transfer = _drop_pack(ws, actor_id, held.thing, n, reach_to, template)
+    elif ref.store in ("hand", "lying"):
+        identity = _identity(held.thing)
+        if identity is None or _identity(ref.thing) != identity:
+            return Transfer(n, why="gone")
+        transfer = (_into_pack(ws, actor_id, held, n, room, template) if to == "pack"
+                    else _move_object(ws, actor_id, held, to, n, template))
+    else:
+        transfer = _into_pack(ws, actor_id, held, n, room, template)
+    if transfer.credits:
+        op.moved.append(transfer)
+    op.unfinished_move = False
+    return transfer

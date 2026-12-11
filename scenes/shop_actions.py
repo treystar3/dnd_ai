@@ -191,9 +191,10 @@ class ShopActions:
 
     @staticmethod
     def sold_together(first, other) -> bool:
-        """(f877) Whether a plain sale takes two things as one lot: a stack with the stacks it stacks with (take_item), a piece of gear
-        with the pieces alike in all but the uid (f822's lot)."""
-        return inv.same_stack(first, other) if inv.stack_size(first) > 1 else inv.stack_size(other) == 1 and inv.alike(first, other)
+        """(c270) Price named goods of the same make together, even when their provenance keeps their debits apart."""
+        if inv.stack_size(first) > 1:
+            return (first.base, first.good, first.material, first.rarity) == (other.base, other.good, other.material, other.rarity)
+        return inv.stack_size(other) == 1 and inv.alike(first, other)
 
     def priced_groups(self, pieces, buyer) -> list:
         """(f877) Things to be sold, as (item, count) pairs, grouped as a plain sale takes them (sold_together) and each group priced once,
@@ -227,10 +228,12 @@ class ShopActions:
             pieces.append((item, int(n)))
         return self.priced_groups(pieces, buyer)
 
-    def group_words(self, group) -> str:
+    def group_words(self, group, *, origin=False) -> str:
         """(f877) A group of goods in words, as a plain sale of them says them: "rope", "lamp oil x2", "three iron chain shirts"."""
         first, n = group[0][0], sum(k for _, k in group)
-        return self.counted(first, n) if inv.stack_size(first) == 1 and n > 1 else inv.label(first.model_copy(update={"quantity": n}))
+        if len({items.display_name(i, origin=origin) for i, _ in group}) > 1 and inv.stack_size(first) > 1:
+            return self.and_list([inv.label(i.model_copy(update={"quantity": k}), origin=origin) for i, k in group])
+        return self.counted(first, n) if inv.stack_size(first) == 1 and n > 1 else inv.label(first.model_copy(update={"quantity": n}), origin=origin)
 
     def buys(self, npc, cat: str) -> bool:
         """(f822) Whether this person trades in goods of this kind."""
@@ -532,11 +535,13 @@ class ShopActions:
         me = self.player_of(seller_id)
         pack = me.character.inventory
         item = next((i for i in pack if i.uid == what), None)
+        reason = ""
         if item is None and not exact:                                 # (f872) a row names its lot by uid; a name is a typed sale's
-            item = inv.find(pack, what)
+            choice = inv.select_lot(pack, what, world=self.world)
+            item, reason = choice.item, choice.refusal
         if item is None:
             if not silent:
-                self.refuse_for(seller_id, "You aren't carrying that.")    # (f876) doc 45 rule 2: a refusal is the seller's, by id
+                self.refuse_for(seller_id, reason or "You aren't carrying that.", narrator_reason=self.LOT_UNCLEAR if reason else "")
             return None
         count, cat, turn = max(1, int(count or 1)), inv.category(item), self.store.meta.turn
         if buyer_id == seller_id:
@@ -666,7 +671,7 @@ class ShopActions:
             if sum(t for _, t in groups) != terms.total:
                 raise RuntimeError("a sale's price moved as it settled")  # (f877) the pieces taken, priced as price_lots priced their lots
             self.finish_sale(pieces[0], buyer, text, quiet, self.and_list([self.group_words(gr) for gr, _ in groups]),
-                             paid=terms.total, pieces=pieces)
+                             paid=terms.total, pieces=pieces, shown=self.and_list([self.group_words(gr, origin=True) for gr, _ in groups]))
             return True
         if terms is not None and (item.quantity != terms.qty or count != terms.qty or self.sell_total(item, buyer) != terms.total):
             self.stale_offer(seller_id)                                # (f873) the row no longer matches the pack or the price: nothing moves
@@ -690,7 +695,8 @@ class ShopActions:
         self.finish_sale(sold, buyer, text, quiet, said)
         return True
 
-    def finish_sale(self, sold, buyer, text: str = "", quiet: bool = False, said: str = "", *, paid: int | None = None, pieces=()) -> int:
+    def finish_sale(self, sold, buyer, text: str = "", quiet: bool = False, said: str = "", *, paid: int | None = None,
+                    pieces=(), shown: str = "") -> int:
         """Pay for an item already taken out of the pack. Returns what was paid. (f822) `said` is the goods in words when they are a lot.
         (f877) `paid`: a deal's total, which settle_sale checked against the pieces taken, not priced again; `pieces`: every piece of a
         deal, `sold` the first, each recorded and salvaged, all paid as one sale."""
@@ -715,7 +721,8 @@ class ShopActions:
         purse.move(self.player_of(self.acting).character, paid, "sale", by=buyer.id,                       # (f417)
                    say=f"{buyer.label(self.acting)} has bought {what} from the player and paid for {them}; it is settled.")
         self.store.save_player(self.player)
-        console.action_result(f"Sold {what} to {buyer.label(self.acting)} for {money.fmt(paid)}. Purse: {money.fmt(self.player_of(self.acting).character.coins)}",
+        shown = shown or said or inv.label(sold, origin=True)
+        console.action_result(f"Sold {shown} to {buyer.label(self.acting)} for {money.fmt(paid)}. Purse: {money.fmt(self.player_of(self.acting).character.coins)}",
                               facts={"sold": sold.uid, "quantity": count, "paid": paid, "buyer": buyer.id,
                                      **({"lots": [{"uid": p.uid, "qty": p.quantity} for p in every]} if pieces else {})})
         if not quiet:
@@ -760,7 +767,7 @@ class ShopActions:
         groups = self.price_lots(seller_id, lots, buyer)
         rare = {i.uid for i in self.player_of(seller_id).character.inventory if i.rarity == "legendary"}
         return {"lots": [{"uid": uid, "qty": n} for uid, n in lots],
-                "rows": [{"name": self.group_words(g), "total": t, "uids": [i.uid for i, _ in g]} for g, t in groups],
+                "rows": [{"name": self.group_words(g, origin=True), "total": t, "uids": [i.uid for i, _ in g]} for g, t in groups],
                 "total": sum(t for _, t in groups), "sure": any(uid in rare for uid, _ in lots)}
 
     def set_deal(self, seller_id: str, deal, lots, buyer) -> None:
@@ -772,8 +779,8 @@ class ShopActions:
         self.store.save_entity(deal)
 
     def sale_lots(self, seller_id: str, bound, claimed: dict | None = None) -> list:
-        """(f878) The exact lots ((uid, count), ...) a bound sale would take, in settle_sale's order (a gear lot's pieces at one each, a
-        stack's stacks in pack order up to the count), once the goods `claimed` ({uid: count}) by the line's deals and the earlier steps
+        """(f878) The exact lots ((uid, count), ...) a bound sale would take, in settle_sale's order (a gear lot's pieces at one each,
+        the selected stack followed by interchangeable stacks in pack order), once the goods `claimed` ({uid: count}) by the line's deals and the earlier steps
         of this one had gone: the next alike piece, the rest of a stack, the next stack. A step that asks for more than is left gets what
         is left; one left nothing gets none (propose_sale then refuses it, or says nothing again)."""
         self.deal_seller(seller_id)
@@ -781,7 +788,9 @@ class ShopActions:
         if bound.lot is not None:
             return [(piece.uid, 1) for piece in [p for p in bound.lot if claimed.get(p.uid, 0) < 1][:bound.count]]
         lots, left = [], bound.count
-        for b in [b for b in self.player_of(seller_id).character.inventory if inv.same_stack(b, bound.item)]:
+        pack = self.player_of(seller_id).character.inventory
+        stacks = [bound.item] + [lot for lot in pack if lot is not bound.item and inv.interchangeable_lots(lot, bound.item)]
+        for b in stacks:
             free = b.quantity - claimed.get(b.uid, 0)
             if left > 0 and free > 0:
                 lots.append((b.uid, min(free, left)))
@@ -793,21 +802,24 @@ class ShopActions:
         from engine import obligations
         return [e for e in obligations.open_ones(self.store, "deal", who=seller_id) if joins is not None and e.data["terms"].get("input") == joins]
 
-    def sale_item(self, seller_id: str, words: str, claimed: dict | None = None):
+    def sale_selection(self, seller_id: str, words: str, claimed: dict | None = None, *, clause=None):
         """(f878) The piece a sale step's words name, as inv.find picks it, passing over a single piece the line's cards hold (`claimed`;
         by default what this input's deals hold) when a single piece no card holds, or a stack with some left after the claims, answers
         the words as well: by the owner's ruling (6) two pieces of one name that are not alike are each offered. A stack is left to the
         claims (sale_lots). None when nothing answers."""
         pack = self.player_of(seller_id).character.inventory
-        best = inv.find(pack, words)
-        if best is None or inv.stack_size(best) > 1:
+        best = inv.select_lot(pack, words, clause=clause, world=self.world)
+        if best.item is None or inv.stack_size(best.item) > 1:
             return best
         if claimed is None:
             claimed = self.line_claims(self.line_deals(seller_id, self.input_count[0] if self.input_count else None))
-        if claimed.get(best.uid, 0) < 1:
+        if claimed.get(best.item.uid, 0) < 1:
             return best
-        free = inv.find([i for i in pack if claimed.get(i.uid, 0) < i.quantity], words)    # (f878) never a piece or stack the cards hold in full
-        return free if free is not None and inv.find([free, best], words) is free else best    # (f878) find keeps the first of equals
+        free = inv.select_lot([i for i in pack if claimed.get(i.uid, 0) < i.quantity], words,
+                              clause=clause, world=self.world)
+        if free.item is not None and inv.select_lot([free.item, best.item], words, clause=clause, world=self.world).item is free.item:
+            return free
+        return best
 
     @staticmethod
     def line_claims(deals, but=None) -> dict:
@@ -852,8 +864,8 @@ class ShopActions:
         for i, step in enumerate(self.plan_now[place + 1:], place + 1):
             if i in skip or not self.ordinary_sale(step):
                 continue
-            words = getattr(step, "_source_clause", "") or getattr(self, "line_text", "") or text
-            item = self.sale_item(seller_id, step.item or words, claimed)
+            words = self.lot_clause(step, getattr(self, "line_text", "") or text)
+            item = self.sale_selection(seller_id, step.item, claimed, clause=words).item
             bound = self.bind_sale(seller_id, item.uid, max(1, step.count), step.target or "", words, silent=True) if item else None
             if bound is not None and bound.buyer.id == buyer.id:
                 lots = self.sale_lots(seller_id, bound, claimed)
@@ -1296,7 +1308,7 @@ class ShopActions:
             if not buyer:
                 continue
             total = self.sell_total(it, buyer)
-            sell.append({"uid": it.uid, "name": inv.label(it), "detail": items.summary(it), "qty": it.quantity, "rarity": it.rarity,
+            sell.append({"uid": it.uid, "name": inv.label(it, origin=True), "detail": items.summary(it), "qty": it.quantity, "rarity": it.rarity,
                          "total": total, "total_text": money.fmt(total), "total_short": money.short(total), "buyer": buyer.id, "buyer_name": buyer.label(self.acting),
                          "legendary": it.rarity == "legendary"})
         return {"purse": money.fmt(c.coins), "sellers": sellers, "sell": sell, "deal": self.deal_cards(self.acting)}   # (f878) its cards

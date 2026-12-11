@@ -193,8 +193,8 @@ class LawActions:
             rec = loot["record"]
             rec["taken"] = True
             loot["save"]()
-            self.player.character.key_items.append(KeyItem(
-                id=re.sub(r"[^a-z0-9]+", "_", rec["name"].lower()).strip("_"), name=rec["name"], description=rec["description"],
+            self.player_of(self.acting).character.key_items.append(KeyItem(
+                id=self.named_key_id(self.acting, rec["name"]), name=rec["name"], description=rec["description"],
                 kind="key", source=owner.name if owner else self.place.name, day=clock.day(self.minutes), opens=rec.get("opens", "")))
             from engine import operation
             operation.transfer(self.acting, "in", rec["name"])

@@ -1421,10 +1421,10 @@ class CombatScene:
         found = [i for x in addressing.addressed(text, people) for i in x.who] + addressing.spoken_of(text, people)
         return next((a for i in found for a in allies if a.id == i), None)
 
-    def use_item(self, name: str, target: "combat.Fighter | None" = None) -> str | None:
+    def use_item(self, name: str, target: "combat.Fighter | None" = None, *, lot_uid=None, clause=None) -> str | None:
         """Use a consumable mid-fight, on yourself or on a party member. It does not use up the action: see free_item. Frugal Hands (the
         scene's roll, on its own die) may keep the draught; the service drinks it."""
-        item, problem = self.service.item_for(self.fight, name, target)
+        item, problem = self.service.item_for(self.fight, name, target, lot_uid=lot_uid, clause=clause)
         if problem:
             return problem
         g = inventory.GOODS[item.good]
@@ -1432,11 +1432,12 @@ class CombatScene:
         if frugal:
             console.note(f"Somehow there is still one {g.name} left (Frugal Hands).")
         result = {}
-        self.last_figures, self.last_item = self.service.use_item(self.fight, item, target, frugal, self.acting_fighter(), outcome=result)
+        self.last_figures, self.last_item = self.service.use_item(self.fight, item, target, frugal, self.acting_fighter(),
+                                                                 outcome=result, exact=lot_uid is not None)
         console.action_result(facts=result)
         return None
 
-    def free_item(self, intent, text: str, who: str = "") -> None:
+    def free_item(self, intent, text: str, who: str = "", *, lot_uid=None) -> None:
         """A draught or other consumable: one a turn, and it does not use up the action - the player is asked what they do next."""
         f = self.fight
         if f.duel:
@@ -1450,7 +1451,7 @@ class CombatScene:
                                   if used == 1 else "Two items is all even you can manage in a turn. Do something else.", facts={"consumed": False})
             return
         ally = self.ally_for_item(text, who)
-        problem = self.use_item(intent.item or text, ally)
+        problem = self.use_item(intent.item or text, ally, lot_uid=lot_uid, clause=text or None)
         if problem:
             console.action_result(problem, facts={"consumed": False})
             return
@@ -1635,9 +1636,9 @@ class CombatScene:
         coins = ws.flaws_on_loot(won.coins)
         stowed, copies = [], {}
         for item in found:
-            n0 = len(ws.pack)
-            stowed.append(ws.to_pack(item))
-            copies[item.uid] = [p.uid for p in ws.pack[n0:]]           # (f502) the pack's own copies of the find (engine/inventory.py add)
+            delivery = ws.to_pack(item)
+            stowed.append(delivery)
+            copies[item.uid] = delivery.packed_ids
         levels = svc.award(total_xp, coins)                           # the coin the player gets and the experience, once the finds are stowed
         kept = [st.kept for st in stowed if st.kept is not None]           # (f502) the finds: the aftermath names them as the save holds them
         lying = [st.left for st in stowed if st.left is not None]          # once the naming has run (f417: left here, never pocketed)
@@ -1682,12 +1683,14 @@ class CombatScene:
         """(f502) A find's name as the save holds it: the pack's copy (engine/inventory.py add gives the copy a uid of its own) once the
         naming has committed, the engine's name when it rolled back; a find left lying here, from the ground."""
         held = {p.uid: p for p in self.ws.pack}
-        for uid in copies.get(item.uid, []):
-            if uid in held:
-                return self.name_of(held[uid])
+        if item.uid in held:
+            return self.name_of(held[item.uid].model_copy(update={"quantity": item.quantity}))
         for g in self.ws.store.load_place(self.ws.player.location).ground:
             if (g.get("item") or {}).get("uid") == item.uid:
                 return self.name_of(Item.model_validate(g["item"]))
+        for uid in copies.get(item.uid, []):
+            if uid in held:
+                return self.name_of(held[uid].model_copy(update={"quantity": item.quantity}))
         return self.name_of(item)
 
     def name_finds(self, to_name: list, found: list, copies: dict, originals: dict) -> None:
@@ -1726,10 +1729,11 @@ class CombatScene:
                         if getattr(item, "spell", None):
                             held.spell = item.spell
         if renamed:
+            pack_names = {uid: item for source, (_, item) in renamed.items() for uid in copies.get(source, ())}
             for r in ledger.this_turn():                                     # the turn's record follows the name
-                hit = renamed.get(r.get("item"))
-                if hit is not None and r.get("kind") == "gained":
-                    r["say"] = f"{inventory.label(hit[1])} is in the player's pack now."
+                item = pack_names.get(r.get("item"))
+                if item is not None and r.get("kind") == "gained":
+                    r["say"] = f"{inventory.label(item)} is in the player's pack now."
             state = store.load_place(ws.player.location)
             changed = False
             for g in state.ground:                                        # a find left lying here, named all the same
@@ -1748,7 +1752,7 @@ class CombatScene:
             if item.rarity == "legendary":
                 console.legendary_reveal(item)
             else:
-                console.ledger(f"Found: {item.name} ({item.rarity}) - {items.summary(item)}")
+                console.ledger(f"Found: {items.origin_name(item)} ({item.rarity}) - {items.summary(item)}")
 
     def aftermath_now(self, dead: list, kept: list, left: list, skinnable: int, fallen: str, place: str = "", when: str = "",
                       coins: int = 0, copies: dict | None = None, died: tuple | list = ()) -> None:

@@ -1262,8 +1262,9 @@ def check() -> list[str]:
     bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
     bad += audit_log_problems()                                        # (f779) the audit folder's window, and a session file's ceiling
     bad += endings_problems()                                          # (f598) how a matter's ending is told and paid
-    from engine import told
+    from engine import holding, told
     bad += told.problems()                                             # (f661) what the engine decided, told to the player
+    bad += holding.problems()                                          # (c269) a shown move must name the facts its route supplies
     bad += deal_problems()                                             # (f878) the deal card's words
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words

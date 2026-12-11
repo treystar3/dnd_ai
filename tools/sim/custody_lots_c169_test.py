@@ -34,7 +34,8 @@ ring = Item(uid="a1", name="Silver ring", base="ring", rarity="rare",
             source="Mira", relic={"name": "Shale", "uses": 2}, reforged=True)
 twin = ring.model_copy(deep=True, update={"uid": "a2", "source": "Vera"})
 bag = [twin, ring]
-assert inv.find(bag, "silver ring") == twin
+assert inv.find(bag, "silver ring") is None
+assert inv.find(bag, "silver ring from Mira") == ring
 assert inv.find(bag, "silver ring", unambiguous=True) is None
 with patch.object(inv.streams, "new_id", side_effect=AssertionError("a whole lot changed identity")):
     assert inv.move_lots(bag, npc.possessions, ring.uid, 1, 1) == [ring]

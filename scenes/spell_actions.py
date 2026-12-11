@@ -41,15 +41,26 @@ class SpellActions:
         if getattr(self, "combat", None) or not BOOK_VERBS.search(text or ""):
             return False
         from engine import inventory as inv
+        from llm.contracts import ActionIntent
         low = (text or "").lower()
-        codex = next((i for i in self.pack if spells.is_codex(i) and re.search(r"\bcodex\b", low)), None)
-        if codex is not None:
-            self.read_codex(codex, text)
-            return True
-        book = next((i for i in self.pack if spells.book_rank(i) and (inv.GOODS[i.good].name in low or re.search(r"\b(tome|spell ?book|grimoire|codex)\b", low))), None)
-        if book is None:
+        pack = self.player_of(self.acting).character.inventory
+        books = [i for i in pack if spells.is_codex(i) and re.search(r"\bcodex\b", low)]
+        if not books:
+            books = [i for i in pack if spells.book_rank(i) and
+                     (inv.GOODS[i.good].name in low or re.search(r"\b(tome|spell ?book|grimoire|codex)\b", low))]
+        if not books:
             return False
-        self.read_spell_book(book, text)
+        named = next((i.name for i in books if i.name.casefold() in low), inv.GOODS[books[0].good].name)
+        intent = ActionIntent(kind="use", item=named)
+        choice = self.lot_for_action(books, intent, text)
+        if choice.refusal:
+            self.refuse_lot_choice(choice.refusal)
+        elif not choice.item:
+            return False
+        elif spells.is_codex(choice.item):
+            self.read_codex(choice.item, text)
+        else:
+            self.read_spell_book(choice.item, text)
         return True
 
     def rank_teacher(self):
@@ -91,9 +102,9 @@ class SpellActions:
         return new
 
     # ---- a spell book
-    def read_spell_book(self, item, text: str, *, exact=False) -> None:
+    def read_spell_book(self, item, text: str) -> None:
         from engine import inventory as inv
-        c = self.player.character
+        c = self.player_of(self.acting).character
         rank = spells.book_rank(item)
         good = inv.GOODS[item.good]
         reading = {"item": item.uid, "good": item.good, "reader": self.acting, "consumed": False}
@@ -116,7 +127,7 @@ class SpellActions:
             console.action_result(f"The {good.name} could deepen " + ", ".join(a.name for _, a, _r in ready) +
                                   ". Say which: 'I study the tome for " + ready[0][1].name + "'.", facts=reading)
             return
-        used = inv.take_item(self.pack, item, 1, exact=True) if exact else inv.take(self.pack, good.name, 1)
+        used = inv.take_item(c.inventory, item, 1, exact=True)
         if used is None:
             self.refuse("You have nothing like that you can use.")
             return

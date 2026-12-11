@@ -305,7 +305,10 @@ def purchase(crash):
               row["request_id"] == line.request_id and row["state"] == ("interrupted" if crash else "complete"))
         deeds = [op for op in row["operations"] if op["kind"] == "command:shopbuy" and not op["world"]]
         check("the stored purchase identifies the item and amount actually paid",
-              len(deeds) == 1 and any(r["kind"] == "gained" and r["item"] == uid for r in deeds[0]["rows"])
+              len(deeds) == 1 and deeds[0]["result_facts"]["bought"] == uid
+              and any(r["kind"] == "gained" and r["quantities"] == {r["item"]: 1}
+                      and any(i.uid == r["item"] and i.name == item_name for i in scene.player_of(who).character.inventory)
+                      for r in deeds[0]["rows"])
               and any(r["kind"] == "paid" and r["amount"] == offer["price"] for r in deeds[0]["rows"]))
         buyer = scene.player_of(who).character
         check("the saved purse and inventory agree with the receipt",
@@ -474,8 +477,9 @@ def using_items():
         char.inventory = [draught]
         char.health = 1
         used = use(draught)["result_facts"]
-        check("the inventory button records the actual consumed item, character and restored health",
-              used.get("item") == draught.uid and used.get("consumer") == who and used.get("consumed") is True
+        check("the inventory button records the actual split dose, its source, character and restored health",
+              used.get("source_item") == draught.uid and used.get("item") and used["item"] != draught.uid
+              and used.get("consumer") == who and used.get("consumed") is True
               and used.get("pools", {}).get("health") == {"before": 1, "after": char.health} and draught.quantity == 2)
         codex = spells.make_codex(1, random.Random(7))
         spells.plain_codex(codex)
@@ -498,12 +502,21 @@ def using_items():
         scene.combat = combat_scene.CombatScene(scene, fight, wolf.name)
         fight.player.hp = 1
         used = use(draught)["result_facts"]
-        check("in combat the receipt identifies the fighter and the healing the service applied",
-              used.get("item") == draught.uid and used.get("consumer") == fight.player.id and used.get("consumed") is True
+        check("in combat the receipt identifies the split dose, its source, fighter and healing",
+              used.get("source_item") == draught.uid and used.get("item") and used["item"] != draught.uid
+              and used.get("consumer") == fight.player.id and used.get("consumed") is True
               and used.get("pools", {}).get("health") == {"before": 1, "after": fight.player.hp} and draught.quantity == 1)
         refused = use(draught)
         check("the second use in a combat round preserves the refusal and spends no item",
               "already used" in refused["result"] and draught.quantity == 1)
+        east = inventory.make_good("healing_draught").model_copy(update={"uid": "east", "source": "East Mill"})
+        west = inventory.make_good("healing_draught").model_copy(update={"uid": "west", "source": "West Mill"})
+        char.inventory = [east, west]
+        picked, reason = service.item_for(fight, "healing draught", fight.player)
+        check("a named ally does not break a tie between differently sourced draughts",
+              picked is None and reason == "Which one: healing draught (East Mill) or healing draught (West Mill)?")
+        check("the named combat draught keeps its source",
+              service.item_for(fight, "healing draught from West Mill", fight.player)[0] is west)
 
 
 def retention_and_migration():

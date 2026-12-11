@@ -15,7 +15,7 @@ tags:
   light_source: [torch, lantern, candle, brazier, lamp]
   climbable: [rope, ladder, vine, chain, net, trellis]
 
-per_place: 6          # unowned things the world made at one place before the oldest unremarked goes
+per_place: 12         # unowned things the world made at one place before the oldest unremarked goes
 carried_most: 4       # things carried that are no item of the pack, per character
 fade_days: 30         # an unowned thing nobody touched lies this long, then is gone
 marker_relations: false   # (c151) Scoped placement and examination of a deliberate landmark.

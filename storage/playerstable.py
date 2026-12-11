@@ -56,10 +56,12 @@ class RowPlayers:
     def ids(self) -> list[str]:
         return [FIRST] if self.exists() else []
 
-    def put(self, body: dict, who: str = FIRST) -> None:
+    def put(self, body: dict, who: str = FIRST) -> str:
         if who != FIRST:
             raise ValueError(f"this save keeps one character's record: there is no row for '{who}'")
-        self._store._put(KEY, text_of(body))
+        written = text_of(body)
+        self._store._put(KEY, written)
+        return written
 
 
 class TablePlayers:
@@ -92,13 +94,15 @@ class TablePlayers:
         with self._store._lock:
             return [r[0] for r in self._store._db.execute(f'SELECT character_id FROM "{TABLE}" ORDER BY rowid')]
 
-    def put(self, body: dict, who: str = FIRST) -> None:
+    def put(self, body: dict, who: str = FIRST) -> str:
+        written = text_of(body)
         with self._store._lock:
             if body.get("public_persona") and any(r.get("issued") and r.get("open") for r in body.get("heat", {}).values()):
                 self._store._db.execute(WARRANT_INDEX)
             self._store._db.execute(f'INSERT INTO "{TABLE}" (character_id, place, json) VALUES (?, ?, ?) '
                                     "ON CONFLICT(character_id) DO UPDATE SET place = excluded.place, json = excluded.json",
-                                    (who, place_of(body), text_of(body)))
+                                    (who, place_of(body), written))
+        return written
 
 
 def ensure(store) -> None:
