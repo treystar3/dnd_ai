@@ -1,0 +1,186 @@
+# Changes
+# 2026-12-11 00:40 -0800 | codex | Preserve the independent player inputs and local-stub reproduction with fresh saves.
+# 2026-12-11 00:47 -0800 | codex | Include competing loose items, the discard caller, full-pack receipts and alternate food readings.
+"""Run from a Meravia checkout with python -B. Writes the turn records and reopen comparisons to a new temporary directory."""
+
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+scratch = Path(tempfile.mkdtemp(prefix="meravia-b3-independent-"))
+os.environ["MERAVIA_SAVES"] = str(scratch / "saves")
+os.environ["MERAVIA_LOGS"] = str(scratch / "logs")
+os.environ["MERAVIA_NO_SERVER"] = "1"
+sys.path.insert(0, str(Path.cwd()))
+
+from core.models import Passive, PowerTier
+from engine import inventory, items, objects
+from simlib import Stub, campaign, install, quiet_console
+from world.loader import authored
+
+
+class Reader(Stub):
+    def chat(self, **kwargs):
+        reply = super().chat(**kwargs)
+        task = kwargs["format"].get("title", "")
+        if task in ("ActionPlan", "Narration"):
+            request = kwargs["messages"][-1]["content"]
+            self.calls_this_turn.append({
+                "task": task,
+                "response": reply.message.content,
+                "facts": [line for line in request.splitlines() if line.startswith(("GAME EVENT:", "WHAT THE GAME DID THIS TURN"))],
+            })
+        return reply
+
+
+reader = Reader("warrior", 33)
+backend = install(reader)
+page = quiet_console()
+records = []
+reader.calls_this_turn = []
+
+
+def meal(creature):
+    serving = inventory.make_good("hearty_meal")
+    serving.origin = authored().bestiary[creature].family
+    return serving
+
+
+def blades():
+    result = []
+    for title, source in [("Northlight", "Reeve Marit"), ("Mothwing", "Sella's stall")]:
+        blade = items.make("shortsword", name="iron shortsword")
+        blade.title, blade.source = title, source
+        result.append(blade)
+    return result
+
+
+def snapshot(game):
+    actor = game.store.load_player()
+    ground = inventory.ground_items(game.store.load_place(actor.location), game.store.meta.minutes)
+    fields = {"uid", "name", "origin", "source", "title", "quantity"}
+    return {
+        "pack": [it.model_dump(include=fields) for it in actor.character.inventory],
+        "stash": [it.model_dump(include=fields) for it in actor.stash],
+        "ground": [it.model_dump(include=fields) for it in ground],
+        "loose": [(e.name, e.ref, e.state, e.owner) for e in game.store.find_entities(kind="object")],
+        "hunger": actor.character.hunger,
+        "gift": actor.character.gift,
+    }
+
+
+def scenario(case, stock, turns, loose="", carry=False, floor=None):
+    with contextlib.closing(campaign("sim_eb3_" + case, seed=33, location="greyhollow_inn")) as game:
+        actor = game.player
+        actor.character.inventory, actor.character.hunger = stock, 90
+        actor.character.passives = [Passive(id="gift", mechanic="symbiosis", value=1, name="Symbiosis",
+                                           description="gift", tier=PowerTier.LIGHT)]
+        game.store.save_player(actor)
+        if floor is not None:
+            state = game.store.load_place(actor.location)
+            inventory.leave_on_ground(state, floor, game.store.meta.minutes - 10)
+            game.store.save_place(state)
+        if loose:
+            entity = objects.make(game.store, actor.location, loose, minute=game.store.meta.minutes)
+            if carry:
+                objects.take(game.store, entity, "player", game.store.meta.minutes)
+        scene = game.scene
+        for words, action, reading in turns:
+            before = snapshot(game)
+            reader.plan = [{"kind": action, "item": reading}]
+            reader.calls_this_turn.clear()
+            page.clear()
+            with contextlib.redirect_stdout(io.StringIO()):
+                scene.play(words)
+            after = snapshot(game)
+            turn_path = Path(os.environ["MERAVIA_LOGS"]) / "turns.jsonl"
+            row = json.loads(turn_path.read_text(encoding="utf-8").splitlines()[-1])
+            records.append({
+                "case": case, "words": words, "plan": row["final"], "before": before, "after": after,
+                "shown": list(page), "deeds": row.get("deeds"), "calls": list(reader.calls_this_turn),
+                "receipts": [{"kind": op.kind, "rows": op.rows, "facts": op.result_facts} for op in scene.line_ops
+                             if op.rows or op.result_facts],
+            })
+        with contextlib.redirect_stdout(io.StringIO()):
+            game.reopen()
+        reopened = snapshot(game)
+        records.append({"case": case, "reopened_same": reopened == after, "reopened": reopened})
+
+
+def one(words, kind, item):
+    return [(words, kind, item)]
+
+
+two_blade_drops = [("Put the sword called Northlight down.", "drop", "Northlight"), ("Lay Mothwing beside it.", "drop", "Mothwing")]
+scenario("sella_present", blades(), two_blade_drops + [
+    ("Recover the shortsword I got from Sella's stall.", "pick_up", "shortsword"),
+    ("Take the shortsword I got from Sella's stall.", "pick_up", "shortsword")])
+scenario("sella_absent", blades(), two_blade_drops + [
+    ("Take the shortsword I laid down.", "pick_up", "shortsword"),
+    ("Pick up Mothwing.", "pick_up", "Mothwing"),
+    ("Take the shortsword I got from Sella's stall.", "pick_up", "shortsword")])
+for label, reading in (("generic", "shortsword"), ("precise", "shortsword called Northlight")):
+    scenario("gear_pick_" + label, [], one("I pick up the shortsword called Northlight.", "pick_up", reading),
+             loose="loose shortsword hilt")
+scenario("gear_drop_held", blades(), one("I drop the shortsword called Mothwing.", "drop", "shortsword"),
+         loose="loose shortsword hilt", carry=True)
+scenario("gear_drop_absent", blades()[:1], one("I drop the shortsword called Mothwing.", "drop", "shortsword"),
+         loose="loose shortsword hilt", carry=True)
+scenario("gear_drop_loose", blades(), one("I set down the loose shortsword hilt.", "drop", "loose shortsword hilt"),
+         loose="loose shortsword hilt", carry=True)
+for label, reading in (("generic", "hearty meal"), ("precise", "hearty meal (brute beast)")):
+    scenario("food_origin_gone_" + label, [meal("deer")], one("I eat the meal made with boar.", "use", reading))
+for label, words in (("made_with", "I eat the meal made with boar."), ("hunt", "I eat the meal from my boar hunt."),
+                     ("direct", "I eat the boar meal.")):
+    scenario("food_origin_" + label, [meal("deer"), meal("boar")], one(words, "use", "hearty meal"))
+scenario("loose_food", [], one("I pick up the meal made with boar.", "pick_up", "hearty meal"), loose="hearty meal")
+scenario("loose_food_direct", [], one("I pick up the boar meal.", "pick_up", "hearty meal"), loose="hearty meal")
+scenario("loose_rope", [], one("I pick up the rope ladder.", "pick_up", "rope ladder"), loose="knotted rope ladder")
+for label, words, reading in (
+    ("generic_words_generic_read", "I eat some food.", "food"),
+    ("generic_words_precise_read", "I eat some food.", "venison"),
+    ("generic_polite", "I'd like to eat something.", "food"),
+    ("generic_location", "Eat some food from my pack.", "food")):
+    scenario(label, [meal("boar"), inventory.make_good("venison")], one(words, "use", reading))
+for label, words, reading in (
+    ("absent_named_meal", "I eat the venison.", "hearty meal"),
+    ("absent_exact_read", "I eat the venison.", "venison"),
+    ("absent_oatcake", "I eat the oatcake.", "hearty meal"),
+    ("one_generic", "I'd like to eat something.", "food")):
+    scenario(label, [meal("boar")], one(words, "use", reading))
+for label, where in (("floor", "the floor"), ("floor_here", "the floor here"), ("floor_inn", "the floor of the inn")):
+    scenario(label, [inventory.make_good("torch")], [("I put my torch down.", "drop", "torch"),
+                                                     ("I pick up my torch from " + where + ".", "pick_up", "torch")])
+scenario("stash", blades(), [
+    ("I store my shortsword from Sella's stall.", "store", "shortsword"),
+    ("I store my shortsword from Reeve Marit.", "store", "shortsword"),
+    ("I retrieve the shortsword I got from Sella's stall.", "retrieve", "shortsword")])
+for label, read, pack in (("gone_precise", "shortsword called Mothwing", blades()[:1]),
+                         ("gone_generic", "shortsword", blades()[:1]),
+                         ("held_precise", "shortsword called Mothwing", blades()),
+                         ("held_generic", "shortsword", blades())):
+    scenario("discard_" + label, pack, one("I discard the shortsword called Mothwing.", "discard", read),
+             loose="loose shortsword hilt", carry=True)
+for label, count, words in (("single", 1, "I pick up the loose shortsword hilt."),
+                            ("multiple", 2, "I pick up the loose shortsword hilt."),
+                            ("short", 1, "I pick up the hilt.")):
+    drops = [("I drop the shortsword called Northlight.", "drop", "Northlight"),
+             ("I drop the shortsword called Mothwing.", "drop", "Mothwing")]
+    scenario("pickup_hilt_" + label, blades()[:count], drops[:count] + one(words, "pick_up", "loose shortsword hilt"),
+             loose="loose shortsword hilt")
+scenario("title_ending", blades(), one("Put the shortsword called Northlight down.", "drop", "Northlight"))
+for label, words in (("consume", "I consume the venison."), ("finish", "Finish the venison."),
+                     ("have", "I'll have the venison.")):
+    scenario("absent_food_" + label, [meal("boar")], one(words, "use", "hearty meal"))
+scenario("generic_have", [meal("boar"), inventory.make_good("venison")], one("I'll have some food.", "use", "venison"))
+for label, pack in (("full", [items.make("dagger") for _ in range(20)]),
+                    ("partial", [items.make("dagger") for _ in range(19)] + [inventory.make_good("torch", 9)])):
+    scenario(label + "_pack", pack, one("Pick up the torches.", "pick_up", "torch"), floor=inventory.make_good("torch", 4))
+backend()
+out = scratch / "B3-BLIND-RUN.json"
+out.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+print(f"{len(records)} turn and reopen records in {out}")

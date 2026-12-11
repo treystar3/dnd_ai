@@ -1,0 +1,158 @@
+
+  GROUND
+    Here: the cart road
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 97/97 · at the front
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard uses Cleaving Sweep on mastiff: miss · mastiff attacks (bite)
+    Ironbound Vanguard: miss
+
+  GROUND
+    Here: the cart road
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 97/97 · on you
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116  ST 68  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) mastiff: 16 damage, 1 absorbed · mastiff
+    attacks (bite) Ironbound Vanguard: 14 damage (critical) · Ironbound Vanguard is bleeding
+
+  GROUND
+    Here: the cart road
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▰▰▰▰▱▱⸥ 81/97 · on you
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▰▰▱⸥ 102/116  ST 73  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard uses Cleaving Sweep on mastiff: 23 damage, 2 absorbed · mastiff
+    attacks (bite) Ironbound Vanguard: 17 damage (critical) · Ironbound Vanguard's wound
+    tears: 3
+
+  GROUND
+    Here: the cart road
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▰▰▱▱▱▱⸥ 58/97 · on you
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▱▱▱⸥ 82/116  ST 68  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) mastiff: 17 damage, 1 absorbed · mastiff
+    attacks (bite) Ironbound Vanguard: 9 damage · Ironbound Vanguard's wound tears: 3
+
+  GROUND
+    Here: the cart road
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 41/97 · on you
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▱▱▱▱⸥ 70/116  ST 73  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard uses Cleaving Sweep on mastiff: miss · mastiff attacks (bite)
+    Ironbound Vanguard: 9 damage
+
+  GROUND
+    Here: the cart road
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 41/97 · on you
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▱▱▱▱▱⸥ 61/116  ST 68  MP 45
+
+  ⚔ Ironbound Vanguard takes the Shield Wall stance (20% less damage, 3 rounds) · mastiff
+    attacks (bite) Ironbound Vanguard: 7 damage, 2 absorbed
+
+  GROUND
+    Here: the cart road
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 41/97 · on you
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▱▱▱▱▱⸥ 54/116  ST 64  MP 45 · Shield Wall (3)
+
+  GROUND
+    Here: the cart road
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 41/97 · on you
+  ground: the cart road (open) · a ditch beside the road (cover, difficult) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 89/116  ST 64  MP 45 · Shield Wall (3)
+
+  ⚔ Ironbound Vanguard uses Cleaving Sweep on mastiff: miss · mastiff bolts and escapes
+
+  GROUND
+    Here: an open field
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 41/97 · at the front
+  ground: an open field (open) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 89/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) mastiff: miss · mastiff attacks (bite)
+    Ironbound Vanguard: miss
+
+  GROUND
+    Here: an open field
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 41/97 · on you
+  ground: an open field (open) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 89/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard uses Cleaving Sweep on mastiff: miss · mastiff attacks (bite)
+    Ironbound Vanguard: 11 damage · Ironbound Vanguard is bleeding
+
+  GROUND
+    Here: an open field
+      On you: mastiff.
+      Leaving: a blow from mastiff as you go.
+      Staying here:
+        Close in (mastiff): uses action
+        Fall back: a blow from mastiff as you go; followed by mastiff; uses action
+        Step back, with your action: free
+  mastiff (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 41/97 · on you
+  ground: an open field (open) · standing grain (concealed)
+  you ⸢▰▰▰▰▰▰▰▱▱▱⸥ 78/116  ST 68  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard uses Brutal Strike on mastiff: 41 damage, 3 absorbed · mastiff falls
+all 41 inputs matched (101 model calls served)

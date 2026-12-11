@@ -1,0 +1,46 @@
+CANDIDATE_CHECKOUT\engine\hygiene.py:370: PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0.
+  elif hasattr(x, "model_fields"):
+CANDIDATE_CHECKOUT\engine\names.py:123: PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0.
+  elif hasattr(y, "model_fields"):
+test_gear_choice_and_open_comparison_are_visible (__main__.PhonePaneClarity.test_gear_choice_and_open_comparison_are_visible) ... ERROR
+test_long_gear_card_reveals_the_comparison_at_large_type (__main__.PhonePaneClarity.test_long_gear_card_reveals_the_comparison_at_large_type) ... ERROR
+test_map_tap_selects_the_marker_under_the_finger (__main__.PhonePaneClarity.test_map_tap_selects_the_marker_under_the_finger) ... ERROR
+test_shop_preserves_equipment_and_quote_details (__main__.PhonePaneClarity.test_shop_preserves_equipment_and_quote_details) ... ok
+
+======================================================================
+ERROR: test_gear_choice_and_open_comparison_are_visible (__main__.PhonePaneClarity.test_gear_choice_and_open_comparison_are_visible)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_pane_clarity_c296_test.py", line 135, in test_gear_choice_and_open_comparison_are_visible
+    with_phone_browser(check)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 306, in with_phone_browser
+    from playwright.sync_api import Error, sync_playwright
+ModuleNotFoundError: No module named 'playwright'
+
+======================================================================
+ERROR: test_long_gear_card_reveals_the_comparison_at_large_type (__main__.PhonePaneClarity.test_long_gear_card_reveals_the_comparison_at_large_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_pane_clarity_c296_test.py", line 114, in test_long_gear_card_reveals_the_comparison_at_large_type
+    with_phone_browser(check)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 306, in with_phone_browser
+    from playwright.sync_api import Error, sync_playwright
+ModuleNotFoundError: No module named 'playwright'
+
+======================================================================
+ERROR: test_map_tap_selects_the_marker_under_the_finger (__main__.PhonePaneClarity.test_map_tap_selects_the_marker_under_the_finger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_pane_clarity_c296_test.py", line 101, in test_map_tap_selects_the_marker_under_the_finger
+    with_phone_browser(check)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 306, in with_phone_browser
+    from playwright.sync_api import Error, sync_playwright
+ModuleNotFoundError: No module named 'playwright'
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.236s
+
+FAILED (errors=3)

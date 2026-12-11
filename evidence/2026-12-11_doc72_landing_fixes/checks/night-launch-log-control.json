@@ -1,0 +1,8 @@
+{
+  "source": "unmodified main fake_runtime.Layout, fake --list-devices only",
+  "launches": 36,
+  "successful_replies": 36,
+  "recorded_rows": 36,
+  "missing_tags": [],
+  "duplicate_tags": 0
+}

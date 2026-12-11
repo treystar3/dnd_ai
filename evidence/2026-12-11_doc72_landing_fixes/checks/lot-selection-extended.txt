@@ -1,0 +1,14 @@
+..................F........
+======================================================================
+FAIL: test_material_catalogue_name_alone_does_not_break_a_tie_with_gear (__main__.Selection.test_material_catalogue_name_alone_does_not_break_a_tie_with_gear) (first='daggerA001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 204, in test_material_catalogue_name_alone_does_not_break_a_tie_with_gear
+    self.assertIs(inv.find(order, "the copper"), order[0])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Item(uid='copper0001', base='raw_material', name='raw copper', rarity='common', item_level=1, source='', material='copper', gem='', properties=[], description='', title='', legendary_effect='', trait={}, relic={}, enchantments=[], good='', origin='', quantity=3, reforged=False, spell={}) is not Item(uid='daggerA001', base='dagger', name='copper dagger', rarity='common', item_level=2, source='', material='copper', gem='', properties=[], description='', title='', legendary_effect='', trait={}, relic={}, enchantments=[], good='', origin='', quantity=1, reforged=False, spell={})
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.424s
+
+FAILED (failures=1)

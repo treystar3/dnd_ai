@@ -1,0 +1,18 @@
+ok   opening a second PC window leaves the first in control
+ok   an unstamped browser cannot answer for either window
+ok   both local windows park on a phone takeover
+ok   an older reclaim cannot take control
+ok   a parked window sees no prompt or submission id
+ok   an explicit PC reclaim selects just that window
+ok   the old desktop window has no live submission stamp
+ok   the local window caps typed input before admission
+ok   a second browser receives only availability
+ok   copying the selected browser's prompt cannot submit from its sibling
+ok   a fresh desktop claim waits for its game view
+ok   the snapshot contains the unanswered question and the old window is parked
+ok   only the window that received the view can answer
+ok   source --gui chooses its own save and log folders before opening a campaign
+ok   source --phone-trial chooses its own save and log folders before opening a campaign
+ok   built --gui chooses its own save and log folders before opening a campaign
+ok   built --phone-trial chooses its own save and log folders before opening a campaign
+ALL PASS

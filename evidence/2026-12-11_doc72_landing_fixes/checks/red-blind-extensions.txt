@@ -1,0 +1,75 @@
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL missing_gear_ground ('pick_up', ['object:tilted_plough:shortsword_hilt'])
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL missing_gear_hand ('drop', [])
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL named_gear_hand 
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL generic_overread ('I eat some food.', ['raw'])
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL misread_named_food ('I eat the venison.', ['brute'])
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL ingredient_missing ('I eat the meal made with boar.', ['prey'])
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL ingredient_present ('I eat the meal made with boar.', [])
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_actions_c273_test.py", line 464, in <module>
+    assert not failed, failed
+           ^^^^^^^^^^
+AssertionError: ['missing_gear_ground', 'missing_gear_hand', 'named_gear_hand', 'generic_overread', 'misread_named_food', 'ingredient_missing', 'ingredient_present']

@@ -1,0 +1,9 @@
+{
+  "tree": "4acb04a0e592795bc269670aaa51a71f3238926f",
+  "expected_changed_paths": 61,
+  "present_paths": 61,
+  "deleted_paths": [],
+  "mismatched_contents": [],
+  "unaccounted_worktree_paths": [],
+  "missing_worktree_changes": []
+}

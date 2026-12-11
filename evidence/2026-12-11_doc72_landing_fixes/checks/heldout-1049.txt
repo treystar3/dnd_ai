@@ -1,0 +1,64 @@
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok missing_discard_hand
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_actions_c273_test.py", line 501, in <module>
+    assert not failed, failed
+           ^^^^^^^^^^
+AssertionError: ['pickup_actual_hilt']
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL pickup_actual_hilt 
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok drop_actual_hilt
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok nonliteral_use
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok generic_have

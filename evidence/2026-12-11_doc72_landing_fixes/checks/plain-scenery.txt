@@ -1,0 +1,7 @@
+ok   a rock that is not an item the game keeps is narrated, not refused 
+ok   ...nothing is added to the pack 
+ok   ...and the rest of what the player typed still goes ahead 
+ok   ...the narrator is told to refuse anything of worth or use 
+ok   a real item lying here is still picked up into the pack 
+
+ALL PASS

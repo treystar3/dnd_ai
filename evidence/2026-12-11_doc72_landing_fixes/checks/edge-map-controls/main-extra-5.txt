@@ -1,0 +1,6 @@
+ok   old rows remain readable and only a new drawing can authorize actions at the next prompt
+ok   guarded gear, off-hand comparisons and disguise choices survive the display handoff
+ok   a touch user can discover a cached pane, read its real counts and prices, and return to their passage and draft
+ok   every phone pane displays an actual game drawing and local inspection spends no prompt
+ok   cached inspection is passive, drafts survive redraw and reconnect, and the current row authorizes one action
+ALL PASS

@@ -1,0 +1,27 @@
+{
+  "suite": {
+    "files": "6650fc6fbb357f0de1119db20a11900c9478de639e7fbcfeaa4bda9382baf344",
+    "tests": 986,
+    "at": "2026-12-11 01:27"
+  },
+  "verification_exit": 0,
+  "verification_output": "",
+  "script_results_in_log": 986,
+  "suite_summary": [
+    "ok   gui_test.py (7s)",
+    "ok   layers_517_test.py (43s)",
+    "ok   nights_529_test.py (21s)",
+    "ok   registration_545_test.py (6s)",
+    "",
+    "986/986 passed in 741s",
+    "slowest: unread_body_903_test.py 153s, corpus_834_test.py 122s, log_is_facts_817_test.py 102s, road_relief_routes_c210_test.py 100s, recap_816_test.py 91s",
+    "the project's own logs/ and recordings/: untouched by this run"
+  ],
+  "base": "d2f2b3bb6b54724de2da7e096885fb3c6b62d785",
+  "corrected_git_tree": "4acb04a0e592795bc269670aaa51a71f3238926f",
+  "main_checked": "d2f2b3bb6b54724de2da7e096885fb3c6b62d785",
+  "main_status": "## main...origin/main",
+  "candidate_branch": "codex/doc72-b3-landing-fixes",
+  "repair_patch_sha256": "5bcddbc9c3f3236ce581166189f1e1a516ef6d23c33fd5de184c72fde6814840",
+  "complete_patch_sha256": "7751d7726df57fb1d4b9cf95b60854d43c8efc440d6023971d8699ff28f2e169"
+}

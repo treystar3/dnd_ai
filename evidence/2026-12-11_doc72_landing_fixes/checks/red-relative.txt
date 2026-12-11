@@ -1,0 +1,14 @@
+......F....................
+======================================================================
+FAIL: test_a_relative_clause_keeps_the_named_supplier_when_stock_runs_out (__main__.Selection.test_a_relative_clause_keeps_the_named_supplier_when_stock_runs_out)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 146, in test_a_relative_clause_keeps_the_named_supplier_when_stock_runs_out
+    self.assertIs(self.pick("rope", clause).item, south)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None is not Item(uid='s', base='goods', name='rope', rarity='common', item_level=1, source='Salt Quay', material='', gem='', properties=[], description='', title='', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={})
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.402s
+
+FAILED (failures=1)

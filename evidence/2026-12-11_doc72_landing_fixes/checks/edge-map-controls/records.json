@@ -1,0 +1,38 @@
+[
+  {
+    "tree": "main",
+    "exit": 0,
+    "focus_error": false,
+    "log": "1-main.txt"
+  },
+  {
+    "tree": "candidate",
+    "exit": 0,
+    "focus_error": false,
+    "log": "2-candidate.txt"
+  },
+  {
+    "tree": "main",
+    "exit": 0,
+    "focus_error": false,
+    "log": "3-main.txt"
+  },
+  {
+    "tree": "candidate",
+    "exit": 0,
+    "focus_error": false,
+    "log": "4-candidate.txt"
+  },
+  {
+    "tree": "main",
+    "exit": 0,
+    "focus_error": false,
+    "log": "5-main.txt"
+  },
+  {
+    "tree": "candidate",
+    "exit": 1,
+    "focus_error": true,
+    "log": "6-candidate.txt"
+  }
+]

@@ -1,0 +1,418 @@
+
+  GROUND
+    Here: a drystone wall
+      With you: Bodnock Whoof, Ordel Wynden.
+      Staying here:
+        Fall back: uses action
+        Step back, with your action: free
+    Near:
+      the cart road  A step
+        Close in (Marrow Hask): uses action
+        Step in, with your action (Marrow Hask): free
+  Marrow Hask (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 437/437 · at a barn doorway
+  ally Bodnock Whoof ⸢▰▱▱▱▱▱▱▱▱▱⸥ 16/172
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▰▰▰⸥ 187/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 320/320  ST 216  MP 79
+
+  GROUND
+    Here: a drystone wall
+      With you: Bodnock Whoof, Ordel Wynden.
+      Staying here:
+        Fall back: uses action
+        Step back, with your action: free
+    Near:
+      the cart road  A step
+        Close in (Marrow Hask): uses action
+        Step in, with your action (Marrow Hask): free
+  Marrow Hask (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 437/437 · at a barn doorway
+  ally Bodnock Whoof ⸢▰▱▱▱▱▱▱▱▱▱⸥ 16/172
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▰▰▰⸥ 187/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 320/320  ST 216  MP 79
+
+  ⚔ Ironbound Vanguard: in another part of the field; crosses to the cart road · Marrow
+    Hask: Barked Order · Bodnock Whoof uses Blessing: the party strikes 15% harder until
+    round 4 · Marrow Hask: Riposte · Marrow Hask strikes Bodnock Whoof: 18 damage, 1
+    absorbed · Bodnock Whoof falls · Ordel Wynden crosses to the cart road · Marrow Hask:
+    Terrible Presence · Marrow Hask crosses to standing grain · Marrow Hask keeps coming ·
+    Marrow Hask: Cut Down the Weak · Marrow Hask smites Ironbound Vanguard: 16 damage, 20
+    absorbed
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      Staying here:
+        Close in (Marrow Hask)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back
+  Marrow Hask (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 437/437 · moving loose
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▰▰▰⸥ 187/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 304/320  ST 216  MP 79 · frightened
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) Marrow Hask: miss · Marrow Hask: Riposte ·
+    Marrow Hask strikes Ordel Wynden: 8 damage (graze) · Ordel Wynden uses Backstab on
+    Marrow Hask: 78 damage, 12 absorbed · Marrow Hask attacks (scimitar) Ironbound Vanguard:
+    11 damage, 16 absorbed · Marrow Hask follows through Ironbound Vanguard: 1 damage
+    (graze), 5 absorbed · Marrow Hask: Rallying Command · Marrow Hask: Cut Down the Weak ·
+    Marrow Hask smites Ironbound Vanguard: 16 damage, 21 absorbed
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask.
+      Ordel Wynden and Marrow Hask are tied up.
+      Leaving: a blow from Marrow Hask as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask as you go
+  Marrow Hask (lv 13) ⸢▰▰▰▰▰▰▰▰▱▱⸥ 359/437 · on you
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · at the front
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · at the front
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▰▰▰⸥ 179/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▰▱⸥ 276/320  ST 216  MP 79 · frightened
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask, one of Marrow Hask's guard.
+      Ordel Wynden and Marrow Hask are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from Marrow Hask, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask, one of Marrow Hask's guard as you go
+  Marrow Hask (lv 13) ⸢▰▰▰▰▰▰▰▱▱▱⸥ 326/437 · on you
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · tied up with Ordel
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▰▱▱⸥ 153/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▱▱▱⸥ 235/320  ST 216  MP 79
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask, one of Marrow Hask's guard.
+      Ordel Wynden and Marrow Hask are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from Marrow Hask, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask, one of Marrow Hask's guard as you go
+  Marrow Hask (lv 13) ⸢▰▰▰▰▰▰▰▱▱▱⸥ 326/437 · on you
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · tied up with Ordel
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▰▱▱⸥ 153/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 320/320  ST 216  MP 79
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) Marrow Hask: 50 damage, 6 absorbed · Marrow
+    Hask is burning (weapon) · Ordel Wynden attacks Marrow Hask: 42 damage, 5 absorbed ·
+    Marrow Hask attacks (scimitar) Ironbound Vanguard: 13 damage, 18 absorbed · Marrow Hask
+    follows through Ironbound Vanguard: miss · Marrow Hask: Rallying Command · Marrow Hask:
+    Cut Down the Weak · Marrow Hask smites Ordel Wynden: miss · one of Marrow Hask's guard
+    attacks (scimitar) Ironbound Vanguard: 9 damage, 14 absorbed · Marrow Hask: Terrible
+    Presence · one of Marrow Hask's guard attacks (scimitar) Ironbound Vanguard: miss
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard.
+      Ordel Wynden and Marrow Hask are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard as you go
+  Marrow Hask (lv 13) ⸢▰▰▰▰▰▱▱▱▱▱⸥ 222/437 · on you · burning
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · at the front
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · at the front
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▰▱▱⸥ 153/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▰▱⸥ 298/320  ST 216  MP 79
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) Marrow Hask: 53 damage (critical), 7
+    absorbed · Marrow Hask is bloodied · Marrow Hask wipes blood from their face and laughs.
+    'Good. Now I will stop holding back.' · Marrow Hask is burning (weapon) · Ordel Wynden
+    uses Backstab on Marrow Hask: 42 damage, 8 absorbed · Marrow Hask attacks (scimitar)
+    Ironbound Vanguard: 14 damage, 19 absorbed · Marrow Hask follows through Ironbound
+    Vanguard: 1 damage (graze), 6 absorbed · Marrow Hask: Rallying Command · Marrow Hask
+    strikes Ironbound Vanguard: miss · Marrow Hask: Riposte · Marrow Hask strikes Ironbound
+    Vanguard: 9 damage, 14 absorbed · one of Marrow Hask's guard attacks (scimitar)
+    Ironbound Vanguard: 9 damage, 14 absorbed · Marrow Hask: Riposte · Marrow Hask strikes
+    Ironbound Vanguard: 9 damage, 14 absorbed · one of Marrow Hask's guard attacks
+    (scimitar) Ironbound Vanguard: 3 damage (graze), 9 absorbed · Marrow Hask: Terrible
+    Presence · one of Marrow Hask's guard attacks (scimitar) Ironbound Vanguard: 5 damage
+    (graze), 10 absorbed · one of Marrow Hask's guard attacks (scimitar) Ordel Wynden: 22
+    damage, 2 absorbed
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard.
+      Ordel Wynden and Marrow Hask are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go
+  Marrow Hask (lv 13) ⸢▰▰▰▱▱▱▱▱▱▱⸥ 114/437 · on you · burning
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · tied up with Ordel
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▰▱▱▱⸥ 131/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 248/320  ST 216  MP 79 · frightened
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) Marrow Hask: 36 damage, 5 absorbed · Ordel
+    Wynden attacks Marrow Hask: miss · Marrow Hask attacks (scimitar) Ironbound Vanguard: 16
+    damage, 20 absorbed · Marrow Hask follows through Ironbound Vanguard: 4 damage, 9
+    absorbed · Marrow Hask: Rallying Command · Marrow Hask strikes Ironbound Vanguard: 15
+    damage, 19 absorbed · Marrow Hask: Cut Down the Weak · Marrow Hask smites Ironbound
+    Vanguard: miss · one of Marrow Hask's guard attacks (scimitar) Ironbound Vanguard: 11
+    damage, 16 absorbed · Marrow Hask: Terrible Presence · one of Marrow Hask's guard
+    attacks (scimitar) Ironbound Vanguard: 3 damage (graze), 9 absorbed · one of Marrow
+    Hask's guard attacks (scimitar) Ironbound Vanguard: miss · one of Marrow Hask's guard
+    attacks (scimitar) Ordel Wynden: 11 damage (graze)
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard.
+      Ordel Wynden and Marrow Hask are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go
+  Marrow Hask (lv 13) ⸢▰▱▱▱▱▱▱▱▱▱⸥ 65/437 · on you
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · tied up with Ordel
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▰▱▱▱▱⸥ 120/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▰▱▱▱▱⸥ 199/320  ST 216  MP 79 · frightened
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) Marrow Hask: 32 damage, 5 absorbed · Ordel
+    Wynden attacks Marrow Hask: 0 damage, 5 absorbed · Marrow Hask makes a last stand ·
+    Marrow Hask should have fallen, but staggers up, refusing the dark. 'Not yet. Not while
+    one of my people still stands.' · Marrow Hask: Riposte · Marrow Hask strikes Ironbound
+    Vanguard: 6 damage (graze), 11 absorbed · Marrow Hask attacks (scimitar) Ironbound
+    Vanguard: 11 damage (graze), 16 absorbed · Marrow Hask follows through Ironbound
+    Vanguard: miss · Marrow Hask: Rallying Command · Marrow Hask strikes Ironbound Vanguard:
+    miss · Marrow Hask: Cut Down the Weak · Marrow Hask smites Ironbound Vanguard: miss ·
+    one of Marrow Hask's guard attacks (scimitar) Ironbound Vanguard: 9 damage, 14 absorbed
+    · Marrow Hask: Terrible Presence · one of Marrow Hask's guard attacks (scimitar)
+    Ironbound Vanguard: miss · one of Marrow Hask's guard attacks (scimitar) Ironbound
+    Vanguard: miss · one of Marrow Hask's guard attacks (scimitar) Ordel Wynden: 25 damage,
+    2 absorbed
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard.
+      Ordel Wynden and Marrow Hask are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go
+  Marrow Hask (lv 13) ⸢▰▰▱▱▱▱▱▱▱▱⸥ 96/437 · on you
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · tied up with Ordel
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▱▱▱▱▱⸥ 95/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▰▰▰▱▱▱▱▱⸥ 173/320  ST 216  MP 79 · frightened
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) Marrow Hask: 11 damage (graze), 3 absorbed ·
+    Ordel Wynden uses Backstab on Marrow Hask: 41 damage (graze), 5 absorbed · Marrow Hask
+    attacks (scimitar) Ironbound Vanguard: 11 damage (graze), 16 absorbed · Marrow Hask
+    follows through Ironbound Vanguard: miss · Marrow Hask: Rallying Command · Marrow Hask
+    strikes Ironbound Vanguard: 22 damage, 26 absorbed · Marrow Hask: Riposte · Marrow Hask
+    strikes Ironbound Vanguard: 11 damage, 16 absorbed · one of Marrow Hask's guard attacks
+    (scimitar) Ordel Wynden: miss · Marrow Hask: Cut Down the Weak · Marrow Hask smites
+    Ironbound Vanguard: 24 damage, 28 absorbed · one of Marrow Hask's guard attacks
+    (scimitar) Ironbound Vanguard: 5 damage (graze), 10 absorbed · one of Marrow Hask's
+    guard attacks (scimitar) Ironbound Vanguard: 5 damage (graze), 10 absorbed · one of
+    Marrow Hask's guard attacks (scimitar) Ironbound Vanguard: 19 damage (critical), 23
+    absorbed
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard.
+      Ordel Wynden and Marrow Hask are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (Marrow Hask)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from Marrow Hask, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go
+  Marrow Hask (lv 13) ⸢▰▱▱▱▱▱▱▱▱▱⸥ 44/437 · on you
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▱▱▱▱▱⸥ 95/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▱▱▱▱▱▱▱▱⸥ 76/320  ST 216  MP 79 · frightened
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) Marrow Hask: 29 damage, 5 absorbed · Ordel
+    Wynden uses Hamstring on Marrow Hask: 31 damage, 4 absorbed · Marrow Hask falls · Marrow
+    Hask falls at last, and the fighting around you goes quiet. · one of Marrow Hask's guard
+    yields · one of Marrow Hask's guard attacks (scimitar) Ironbound Vanguard: 11 damage, 16
+    absorbed · one of Marrow Hask's guard attacks (scimitar) Ironbound Vanguard: 15 damage
+    (critical), 20 absorbed · one of Marrow Hask's guard attacks (scimitar) Ironbound
+    Vanguard: miss
+
+  GROUND
+    Here: the cart road
+      With you: Ordel Wynden.
+      On you: one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Ordel Wynden and one of Marrow Hask's guard are tied up.
+      Leaving: a blow from one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go.
+      Staying here:
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+        Close in (one of Marrow Hask's guard)
+    Near:
+      standing grain  A step, uses action  Hidden
+        Fall back: a blow from one of Marrow Hask's guard, one of Marrow Hask's guard, one of Marrow Hask's guard as you go
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  one of Marrow Hask's guard (lv 13) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 44/44 · on you
+      Pack: its blows are 20 percent stronger with company.
+  ally Ordel Wynden ⸢▰▰▰▰▰▱▱▱▱▱⸥ 95/187
+  ground: the cart road (open) · standing grain (concealed) · a drystone wall (cover) · a barn doorway (narrow)
+  you ⸢▰▰▱▱▱▱▱▱▱▱⸥ 50/320  ST 216  MP 79
+
+  ⚔ Ironbound Vanguard attacks (iron longsword) one of Marrow Hask's guard: miss · Ordel
+    Wynden attacks one of Marrow Hask's guard: 52 damage (critical), 6 absorbed · one of
+    Marrow Hask's guard falls · one of Marrow Hask's guard yields · one of Marrow Hask's
+    guard yields
+
+  ✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦
+  ★ LEGENDARY ★  Thargar, the Test of Ages
+  lv 13 3 armor, light
+  +4 stealth in wilderness (wolf hide)
+  +18 max stamina
+  +5 wisdom
+  +9% recovery
+  +9 evasion
+  ★ Last Stand: Below 25% health: +30% damage and +20% defense.
+  "Forged in a story the stand-in model made up."
+  ✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦
+
+  ✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦
+  ★ LEGENDARY ★  Braniel, the Test of Ages
+  lv 13 jewelry
+  +14 persuasion (pearl)
+  +5 charisma
+  +8 evasion
+  +1 poison damage
+  The first enemy strike against you each fight passes through you.
+  Once each round, when an enemy misses you in melee, strike back if you can reach them.
+    Your first hit on an enemy lays a curse on it.
+  Power - The Stand-in's Gift (2/fight): Every ability you have is ready again, and you
+    recover 49% of your stamina.
+  "Made in the story the stand-in model told."
+  ✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦
+
+  GROUND
+    Here: an open field
+      With you: Ordel Wynden.
+      Staying here:
+        Close in (swarm of ravens): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  swarm of ravens (lv 2) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 78/78 · at the front
+  ally Ordel Wynden ⸢▰▰▰▰▰▱▱▱▱▱⸥ 103/187
+  ground: an open field (open) · standing grain (concealed) · a drystone wall (cover)
+  you ⸢▰▰▱▱▱▱▱▱▱▱⸥ 55/325  ST 219  MP 81
+
+  ⚔ Ironbound Vanguard breaks away and escapes
+all 20 inputs matched (62 model calls served)

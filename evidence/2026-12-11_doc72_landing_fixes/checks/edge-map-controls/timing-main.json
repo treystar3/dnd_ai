@@ -1,0 +1,38 @@
+[
+  {
+    "timing": "same browser task",
+    "focus": "pane-open",
+    "closes": [
+      {
+        "focus": "line",
+        "visible": true
+      },
+      {
+        "focus": "pane-open",
+        "visible": true
+      }
+    ],
+    "submitted": [
+      "#maproad north"
+    ],
+    "paneOpen": false
+  },
+  {
+    "timing": "first close delivered before show",
+    "focus": "line",
+    "closes": [
+      {
+        "focus": "",
+        "visible": false
+      },
+      {
+        "focus": "line",
+        "visible": true
+      }
+    ],
+    "submitted": [
+      "#maproad north"
+    ],
+    "paneOpen": false
+  }
+]

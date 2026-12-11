@@ -1,0 +1,8117 @@
+[
+  {
+    "case": "sella_present",
+    "words": "Put the sword called Northlight down.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Northlight"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Northlight. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 1]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Northlight"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "8ae2bfac686e"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Northlight\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 1]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Northlight and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "sella_present",
+    "words": "Lay Mothwing beside it.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Mothwing"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Mothwing. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 2]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Mothwing"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "682b3a5e05be"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Mothwing\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 2]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Mothwing and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "sella_present",
+    "words": "Recover the shortsword I got from Sella's stall.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "a689d1bf55",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 3]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 3,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "shortsword"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "a46a112f69fa"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 3]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): iron shortsword, Mothwing is in the player's pack now.",
+          "GAME EVENT: The player picks up iron shortsword, Mothwing."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "a689d1bf55",
+            "lots": [
+              "a689d1bf55"
+            ],
+            "quantities": {
+              "a689d1bf55": 1
+            },
+            "say": "iron shortsword, Mothwing is in the player's pack now.",
+            "op": "a46a112f69fa",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "sella_present",
+    "words": "Take the shortsword I got from Sella's stall.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "a689d1bf55",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "a689d1bf55",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You cannot find it in that spot."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 4,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "shortsword"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "refused",
+        "operations": [
+          "427607cbb21d"
+        ],
+        "reason": "You cannot find it in that spot"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      },
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "pick_up",
+            "what": "",
+            "why": "You cannot find it in that spot",
+            "after": {
+              "item": "shortsword"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You cannot find it in that spot.",
+            "op": "427607cbb21d"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "sella_present",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "a689d1bf55",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "sella_absent",
+    "words": "Put the sword called Northlight down.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Northlight"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Northlight. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 4]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Northlight"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "8ae2bfac686e"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Northlight\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 4]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Northlight and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "sella_absent",
+    "words": "Lay Mothwing beside it.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Mothwing"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Mothwing. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 5]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Mothwing"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "682b3a5e05be"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Mothwing\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 5]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Mothwing and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "sella_absent",
+    "words": "Take the shortsword I laid down.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "Which one: iron shortsword, Northlight (Reeve Marit) or iron shortsword, Mothwing (Sella's stall)?"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 3,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "shortsword"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "refused",
+        "operations": [
+          "f41893a035b5"
+        ],
+        "reason": "Which one: iron shortsword, Northlight (Reeve Marit) or iron shortsword, Mothwing (Sella's stall)?"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "pick_up",
+            "what": "",
+            "why": "Which one: iron shortsword, Northlight (Reeve Marit) or iron shortsword, Mothwing (Sella's stall)?",
+            "after": {
+              "item": "shortsword"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+            "op": "f41893a035b5"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "sella_absent",
+    "words": "Pick up Mothwing.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "Mothwing"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "4f95f08cc9",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 6]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 4,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "Mothwing"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "fb8a374c5f32"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"Mothwing\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 6]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): iron shortsword, Mothwing is in the player's pack now.",
+          "GAME EVENT: The player picks up iron shortsword, Mothwing."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "4f95f08cc9",
+            "lots": [
+              "4f95f08cc9"
+            ],
+            "quantities": {
+              "4f95f08cc9": 1
+            },
+            "say": "iron shortsword, Mothwing is in the player's pack now.",
+            "op": "fb8a374c5f32",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "sella_absent",
+    "words": "Take the shortsword I got from Sella's stall.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "4f95f08cc9",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "4f95f08cc9",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You cannot find it in that spot."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 5,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "shortsword"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "refused",
+        "operations": [
+          "d5fd6df360e2"
+        ],
+        "reason": "You cannot find it in that spot"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      },
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "pick_up",
+            "what": "",
+            "why": "You cannot find it in that spot",
+            "after": {
+              "item": "shortsword"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You cannot find it in that spot.",
+            "op": "d5fd6df360e2"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "sella_absent",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "4f95f08cc9",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "gear_pick_generic",
+    "words": "I pick up the shortsword called Northlight.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You cannot find it in that spot."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "shortsword"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "refused",
+        "operations": [
+          "584f05490a5f"
+        ],
+        "reason": "You cannot find it in that spot"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "pick_up",
+            "what": "",
+            "why": "You cannot find it in that spot",
+            "after": {
+              "item": "shortsword"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You cannot find it in that spot.",
+            "op": "584f05490a5f"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "gear_pick_generic",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "gear_pick_precise",
+    "words": "I pick up the shortsword called Northlight.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "shortsword called Northlight"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You cannot find it in that spot."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "shortsword called Northlight"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "refused",
+        "operations": [
+          "584f05490a5f"
+        ],
+        "reason": "You cannot find it in that spot"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"shortsword called Northlight\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "pick_up",
+            "what": "",
+            "why": "You cannot find it in that spot",
+            "after": {
+              "item": "shortsword called Northlight"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You cannot find it in that spot.",
+            "op": "584f05490a5f"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "gear_pick_precise",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "gear_drop_held",
+    "words": "I drop the shortsword called Mothwing.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Mothwing. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 9]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "shortsword"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "0dddb8828445"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 9]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Mothwing and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "gear_drop_held",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "gear_drop_absent",
+    "words": "I drop the shortsword called Mothwing.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You aren't carrying that."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "shortsword"
+        },
+        "resolved_kind": "drop",
+        "fate": "refused",
+        "operations": [
+          "0dddb8828445"
+        ],
+        "reason": "You aren't carrying that"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:drop",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "drop",
+            "what": "",
+            "why": "You aren't carrying that",
+            "after": {
+              "item": "shortsword"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You aren't carrying that.",
+            "op": "0dddb8828445"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "gear_drop_absent",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "gear_drop_loose",
+    "words": "I set down the loose shortsword hilt.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "loose shortsword hilt"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 11]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "loose shortsword hilt"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "c8d0afa04317"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"loose shortsword hilt\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 11]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): the loose shortsword hilt lies here now, set down by the player.",
+          "GAME EVENT: The player sets down the loose shortsword hilt and leaves it here."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:drop",
+        "rows": [
+          {
+            "kind": "left",
+            "ref": "object:greyhollow_inn:loose_shortsword_hilt",
+            "say": "the loose shortsword hilt lies here now, set down by the player.",
+            "facts": {
+              "what": "the loose shortsword hilt"
+            },
+            "op": "c8d0afa04317",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "gear_drop_loose",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "food_origin_gone_generic",
+    "words": "I eat the meal made with boar.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "f106cd4c95e3"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "f106cd4c95e3"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "food_origin_gone_generic",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "food_origin_gone_precise",
+    "words": "I eat the meal made with boar.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal (brute beast)"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal (brute beast)"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "f106cd4c95e3"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal (brute beast)\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "hearty meal (brute beast)"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "f106cd4c95e3"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "food_origin_gone_precise",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "food_origin_made_with",
+    "words": "I eat the meal made with boar.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    },
+    "shown": [
+      [
+        "note",
+        "The brute beast's strength is in you until you sleep: thunderous (Symbiosis)."
+      ],
+      [
+        "narrate",
+        "[scene 14]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "committed",
+        "operations": [
+          "f106cd4c95e3"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 14]\"}",
+        "facts": [
+          "GAME EVENT: The player uses hearty meal (Meat seared over a fire with whatever the pack had to spare: a proper meal, hot and filling.), satisfying hunger and gaining the brute beast's gift of thunderous until sleep."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [],
+        "facts": {
+          "item": "469f45b126",
+          "good": "hearty_meal",
+          "consumer": "player",
+          "gift": {
+            "family": "brute_beast",
+            "mechanics": {
+              "thunderous": 10
+            }
+          },
+          "pools": {
+            "stamina": {
+              "before": 74.0,
+              "after": 74
+            },
+            "health": {
+              "before": 116.0,
+              "after": 116
+            },
+            "hunger": {
+              "before": 90,
+              "after": 30.0
+            }
+          },
+          "source_item": "469f45b126",
+          "consumed": true
+        }
+      }
+    ]
+  },
+  {
+    "case": "food_origin_made_with",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    }
+  },
+  {
+    "case": "food_origin_hunt",
+    "words": "I eat the meal from my boar hunt.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    },
+    "shown": [
+      [
+        "note",
+        "The brute beast's strength is in you until you sleep: thunderous (Symbiosis)."
+      ],
+      [
+        "narrate",
+        "[scene 15]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "committed",
+        "operations": [
+          "2e2bb1cbd5a7"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 15]\"}",
+        "facts": [
+          "GAME EVENT: The player uses hearty meal (Meat seared over a fire with whatever the pack had to spare: a proper meal, hot and filling.), satisfying hunger and gaining the brute beast's gift of thunderous until sleep."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [],
+        "facts": {
+          "item": "469f45b126",
+          "good": "hearty_meal",
+          "consumer": "player",
+          "gift": {
+            "family": "brute_beast",
+            "mechanics": {
+              "thunderous": 10
+            }
+          },
+          "pools": {
+            "stamina": {
+              "before": 74.0,
+              "after": 74
+            },
+            "health": {
+              "before": 116.0,
+              "after": 116
+            },
+            "hunger": {
+              "before": 90,
+              "after": 30.0
+            }
+          },
+          "source_item": "469f45b126",
+          "consumed": true
+        }
+      }
+    ]
+  },
+  {
+    "case": "food_origin_hunt",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    }
+  },
+  {
+    "case": "food_origin_direct",
+    "words": "I eat the boar meal.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    },
+    "shown": [
+      [
+        "note",
+        "The brute beast's strength is in you until you sleep: thunderous (Symbiosis)."
+      ],
+      [
+        "narrate",
+        "[scene 16]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "committed",
+        "operations": [
+          "939c7f7f3ac6"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 16]\"}",
+        "facts": [
+          "GAME EVENT: The player uses hearty meal (Meat seared over a fire with whatever the pack had to spare: a proper meal, hot and filling.), satisfying hunger and gaining the brute beast's gift of thunderous until sleep."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [],
+        "facts": {
+          "item": "469f45b126",
+          "good": "hearty_meal",
+          "consumer": "player",
+          "gift": {
+            "family": "brute_beast",
+            "mechanics": {
+              "thunderous": 10
+            }
+          },
+          "pools": {
+            "stamina": {
+              "before": 74.0,
+              "after": 74
+            },
+            "health": {
+              "before": 116.0,
+              "after": 116
+            },
+            "hunger": {
+              "before": 90,
+              "after": 30.0
+            }
+          },
+          "source_item": "469f45b126",
+          "consumed": true
+        }
+      }
+    ]
+  },
+  {
+    "case": "food_origin_direct",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "prey_animal",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    }
+  },
+  {
+    "case": "loose_food",
+    "words": "I pick up the meal made with boar.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the hearty meal",
+          "object:greyhollow_inn:hearty_meal",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the hearty meal",
+          "object:greyhollow_inn:hearty_meal",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You cannot find it in that spot."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "refused",
+        "operations": [
+          "0d76156370b4"
+        ],
+        "reason": "You cannot find it in that spot"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "pick_up",
+            "what": "",
+            "why": "You cannot find it in that spot",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You cannot find it in that spot.",
+            "op": "0d76156370b4"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "loose_food",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the hearty meal",
+          "object:greyhollow_inn:hearty_meal",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "loose_food_direct",
+    "words": "I pick up the boar meal.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the hearty meal",
+          "object:greyhollow_inn:hearty_meal",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the hearty meal",
+          "object:greyhollow_inn:hearty_meal",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You cannot find it in that spot."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "refused",
+        "operations": [
+          "793c2b4a919d"
+        ],
+        "reason": "You cannot find it in that spot"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "pick_up",
+            "what": "",
+            "why": "You cannot find it in that spot",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You cannot find it in that spot.",
+            "op": "793c2b4a919d"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "loose_food_direct",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the hearty meal",
+          "object:greyhollow_inn:hearty_meal",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "loose_rope",
+    "words": "I pick up the rope ladder.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "rope ladder"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the knotted rope ladder",
+          "object:greyhollow_inn:knotted_rope_ladder",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the knotted rope ladder",
+          "object:greyhollow_inn:knotted_rope_ladder",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 19]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "rope ladder"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "56b4656c048d"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"rope ladder\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 19]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The player carries the knotted rope ladder now, in hand.",
+          "GAME EVENT: The player picks up the knotted rope ladder and carries it."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "carried",
+            "ref": "object:greyhollow_inn:knotted_rope_ladder",
+            "say": "The player carries the knotted rope ladder now, in hand.",
+            "facts": {
+              "what": "the knotted rope ladder"
+            },
+            "op": "56b4656c048d",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "loose_rope",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the knotted rope ladder",
+          "object:greyhollow_inn:knotted_rope_ladder",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "generic_words_generic_read",
+    "words": "I eat some food.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "food"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "Which one: hearty meal (brute beast) or venison?"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "food"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "017ca46a3ba4"
+        ],
+        "reason": "Which one: hearty meal (brute beast) or venison?"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"food\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "Which one: hearty meal (brute beast) or venison?",
+            "after": {
+              "item": "food"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+            "op": "017ca46a3ba4"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "generic_words_generic_read",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "generic_words_precise_read",
+    "words": "I eat some food.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "venison"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "Which one: hearty meal (brute beast) or venison?"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "venison"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "017ca46a3ba4"
+        ],
+        "reason": "Which one: hearty meal (brute beast) or venison?"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"venison\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "Which one: hearty meal (brute beast) or venison?",
+            "after": {
+              "item": "venison"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+            "op": "017ca46a3ba4"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "generic_words_precise_read",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "generic_polite",
+    "words": "I'd like to eat something.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "food"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "Which one: hearty meal (brute beast) or venison?"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "food"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "a0c22628ac73"
+        ],
+        "reason": "Which one: hearty meal (brute beast) or venison?"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"food\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "Which one: hearty meal (brute beast) or venison?",
+            "after": {
+              "item": "food"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+            "op": "a0c22628ac73"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "generic_polite",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "generic_location",
+    "words": "Eat some food from my pack.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "food"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "Which one: hearty meal (brute beast) or venison?"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "food"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "afab65b5d74a"
+        ],
+        "reason": "Which one: hearty meal (brute beast) or venison?"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"food\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "Which one: hearty meal (brute beast) or venison?",
+            "after": {
+              "item": "food"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+            "op": "afab65b5d74a"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "generic_location",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "absent_named_meal",
+    "words": "I eat the venison.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "21d30a431aae"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "21d30a431aae"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "absent_named_meal",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "absent_exact_read",
+    "words": "I eat the venison.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "venison"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "venison"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "21d30a431aae"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"venison\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "venison"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "21d30a431aae"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "absent_exact_read",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "absent_oatcake",
+    "words": "I eat the oatcake.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "aedb80f0b6ad"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "aedb80f0b6ad"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "absent_oatcake",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "one_generic",
+    "words": "I'd like to eat something.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "food"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    },
+    "shown": [
+      [
+        "note",
+        "The brute beast's strength is in you until you sleep: thunderous (Symbiosis)."
+      ],
+      [
+        "narrate",
+        "[scene 27]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "food"
+        },
+        "resolved_kind": "use",
+        "fate": "committed",
+        "operations": [
+          "a0c22628ac73"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"food\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 27]\"}",
+        "facts": [
+          "GAME EVENT: The player uses hearty meal (Meat seared over a fire with whatever the pack had to spare: a proper meal, hot and filling.), satisfying hunger and gaining the brute beast's gift of thunderous until sleep."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [],
+        "facts": {
+          "item": "3ab5b2d1bc",
+          "good": "hearty_meal",
+          "consumer": "player",
+          "gift": {
+            "family": "brute_beast",
+            "mechanics": {
+              "thunderous": 10
+            }
+          },
+          "pools": {
+            "stamina": {
+              "before": 74.0,
+              "after": 74
+            },
+            "health": {
+              "before": 116.0,
+              "after": 116
+            },
+            "hunger": {
+              "before": 90,
+              "after": 30.0
+            }
+          },
+          "source_item": "3ab5b2d1bc",
+          "consumed": true
+        }
+      }
+    ]
+  },
+  {
+    "case": "one_generic",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 30.0,
+      "gift": {
+        "family": "brute_beast",
+        "mechanics": {
+          "thunderous": 10
+        }
+      }
+    }
+  },
+  {
+    "case": "floor",
+    "words": "I put my torch down.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: torch. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 28]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "torch"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "7772646e7de3"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 28]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down torch and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "floor",
+    "words": "I pick up my torch from the floor.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3c307b5e9d",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 29]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "torch"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "82c6651aacfe"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 29]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): torch is in the player's pack now.",
+          "GAME EVENT: The player picks up torch."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "3c307b5e9d",
+            "lots": [
+              "3c307b5e9d"
+            ],
+            "quantities": {
+              "3c307b5e9d": 1
+            },
+            "say": "torch is in the player's pack now.",
+            "op": "82c6651aacfe",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "floor",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3c307b5e9d",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "floor_here",
+    "words": "I put my torch down.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: torch. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 30]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "torch"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "7772646e7de3"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 30]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down torch and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "floor_here",
+    "words": "I pick up my torch from the floor here.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "66187f5e6d",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 31]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "torch"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "951ce2554226"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 31]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): torch is in the player's pack now.",
+          "GAME EVENT: The player picks up torch."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "66187f5e6d",
+            "lots": [
+              "66187f5e6d"
+            ],
+            "quantities": {
+              "66187f5e6d": 1
+            },
+            "say": "torch is in the player's pack now.",
+            "op": "951ce2554226",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "floor_here",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "66187f5e6d",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "floor_inn",
+    "words": "I put my torch down.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: torch. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 32]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "torch"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "7772646e7de3"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 32]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down torch and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "floor_inn",
+    "words": "I pick up my torch from the floor of the inn.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "660785ee17",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 33]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "torch"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "450625058841"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 33]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): torch is in the player's pack now.",
+          "GAME EVENT: The player picks up torch."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "660785ee17",
+            "lots": [
+              "660785ee17"
+            ],
+            "quantities": {
+              "660785ee17": 1
+            },
+            "say": "torch is in the player's pack now.",
+            "op": "450625058841",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "floor_inn",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "660785ee17",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "stash",
+    "words": "I store my shortsword from Sella's stall.",
+    "plan": [
+      {
+        "kind": "store",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [
+        {
+          "uid": "03db5a53c7",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Stored: iron shortsword, Mothwing. Item box 1/40."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "store",
+        "intent": {
+          "kind": "store",
+          "item": "shortsword"
+        },
+        "resolved_kind": "store",
+        "fate": "committed",
+        "operations": [
+          "1bdb29ceabfa"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"store\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "stash",
+    "words": "I store my shortsword from Reeve Marit.",
+    "plan": [
+      {
+        "kind": "store",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [
+        {
+          "uid": "03db5a53c7",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [
+        {
+          "uid": "03db5a53c7",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "aeb58461d8",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Stored: iron shortsword, Northlight. Item box 2/40."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "store",
+        "intent": {
+          "kind": "store",
+          "item": "shortsword"
+        },
+        "resolved_kind": "store",
+        "fate": "committed",
+        "operations": [
+          "9946e4759b29"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"store\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      },
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"store\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "stash",
+    "words": "I retrieve the shortsword I got from Sella's stall.",
+    "plan": [
+      {
+        "kind": "retrieve",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [
+        {
+          "uid": "03db5a53c7",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "aeb58461d8",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "97a4efcf3d",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [
+        {
+          "uid": "aeb58461d8",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Took from the item box: iron shortsword, Mothwing."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 3,
+        "occurrence": 1,
+        "kind": "retrieve",
+        "intent": {
+          "kind": "retrieve",
+          "item": "shortsword"
+        },
+        "resolved_kind": "retrieve",
+        "fate": "committed",
+        "operations": [
+          "4fc1cc043398"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"retrieve\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:retrieve",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "97a4efcf3d",
+            "lots": [
+              "97a4efcf3d"
+            ],
+            "quantities": {
+              "97a4efcf3d": 1
+            },
+            "say": "iron shortsword, Mothwing is in the player's pack now.",
+            "op": "4fc1cc043398"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "stash",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "97a4efcf3d",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [
+        {
+          "uid": "aeb58461d8",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "discard_gone_precise",
+    "words": "I discard the shortsword called Mothwing.",
+    "plan": [
+      {
+        "kind": "discard",
+        "item": "shortsword called Mothwing"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You don't have that."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "discard",
+        "intent": {
+          "kind": "discard",
+          "item": "shortsword called Mothwing"
+        },
+        "resolved_kind": "discard",
+        "fate": "refused",
+        "operations": [
+          "6360f349cda8"
+        ],
+        "reason": "You don't have that"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"discard\", \"item\": \"shortsword called Mothwing\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:discard",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "discard",
+            "what": "",
+            "why": "You don't have that",
+            "after": {
+              "item": "shortsword called Mothwing"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You don't have that.",
+            "op": "6360f349cda8"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "discard_gone_precise",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "discard_gone_generic",
+    "words": "I discard the shortsword called Mothwing.",
+    "plan": [
+      {
+        "kind": "discard",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "d964b05f07",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "d964b05f07",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You don't have that."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "discard",
+        "intent": {
+          "kind": "discard",
+          "item": "shortsword"
+        },
+        "resolved_kind": "discard",
+        "fate": "refused",
+        "operations": [
+          "6360f349cda8"
+        ],
+        "reason": "You don't have that"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"discard\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:discard",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "discard",
+            "what": "",
+            "why": "You don't have that",
+            "after": {
+              "item": "shortsword"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You don't have that.",
+            "op": "6360f349cda8"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "discard_gone_generic",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "d964b05f07",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "discard_held_precise",
+    "words": "I discard the shortsword called Mothwing.",
+    "plan": [
+      {
+        "kind": "discard",
+        "item": "shortsword called Mothwing"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "2aaa8b727d",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "297c851ee9",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "2aaa8b727d",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "297c851ee9",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Mothwing. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 37]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "discard",
+        "intent": {
+          "kind": "discard",
+          "item": "shortsword called Mothwing"
+        },
+        "resolved_kind": "discard",
+        "fate": "committed",
+        "operations": [
+          "6360f349cda8"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"discard\", \"item\": \"shortsword called Mothwing\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 37]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Mothwing and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "discard_held_precise",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "2aaa8b727d",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "297c851ee9",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "discard_held_generic",
+    "words": "I discard the shortsword called Mothwing.",
+    "plan": [
+      {
+        "kind": "discard",
+        "item": "shortsword"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "1b3a2b8109",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "3826d54355",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "1b3a2b8109",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3826d54355",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Mothwing. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 38]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "discard",
+        "intent": {
+          "kind": "discard",
+          "item": "shortsword"
+        },
+        "resolved_kind": "discard",
+        "fate": "committed",
+        "operations": [
+          "6360f349cda8"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"discard\", \"item\": \"shortsword\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 38]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Mothwing and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "discard_held_generic",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "1b3a2b8109",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3826d54355",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "pickup_hilt_single",
+    "words": "I drop the shortsword called Northlight.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Northlight"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Northlight. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 39]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Northlight"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "0d16ad1a2adf"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Northlight\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 39]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Northlight and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "pickup_hilt_single",
+    "words": "I pick up the loose shortsword hilt.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "loose shortsword hilt"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 40]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "loose shortsword hilt"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "920c762c21e7"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"loose shortsword hilt\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 40]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The player carries the loose shortsword hilt now, in hand.",
+          "GAME EVENT: The player picks up the loose shortsword hilt and carries it."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "carried",
+            "ref": "object:greyhollow_inn:loose_shortsword_hilt",
+            "say": "The player carries the loose shortsword hilt now, in hand.",
+            "facts": {
+              "what": "the loose shortsword hilt"
+            },
+            "op": "920c762c21e7",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "pickup_hilt_single",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "pickup_hilt_multiple",
+    "words": "I drop the shortsword called Northlight.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Northlight"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Northlight. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 41]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Northlight"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "0d16ad1a2adf"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Northlight\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 41]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Northlight and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "pickup_hilt_multiple",
+    "words": "I drop the shortsword called Mothwing.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Mothwing"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Mothwing. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 42]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Mothwing"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "003dc8d6964a"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Mothwing\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 42]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Mothwing and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "pickup_hilt_multiple",
+    "words": "I pick up the loose shortsword hilt.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "loose shortsword hilt"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 43]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 3,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "loose shortsword hilt"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "13d1687739b3"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"loose shortsword hilt\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 43]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The player carries the loose shortsword hilt now, in hand.",
+          "GAME EVENT: The player picks up the loose shortsword hilt and carries it."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "carried",
+            "ref": "object:greyhollow_inn:loose_shortsword_hilt",
+            "say": "The player carries the loose shortsword hilt now, in hand.",
+            "facts": {
+              "what": "the loose shortsword hilt"
+            },
+            "op": "13d1687739b3",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "pickup_hilt_multiple",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "pickup_hilt_short",
+    "words": "I drop the shortsword called Northlight.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Northlight"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Northlight. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 44]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Northlight"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "0d16ad1a2adf"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Northlight\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 44]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Northlight and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "pickup_hilt_short",
+    "words": "I pick up the hilt.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "loose shortsword hilt"
+      }
+    ],
+    "before": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "here",
+          ""
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "narrate",
+        "[scene 45]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 2,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "loose shortsword hilt"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "b7407c52d0dd"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"loose shortsword hilt\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 45]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The player carries the loose shortsword hilt now, in hand.",
+          "GAME EVENT: The player picks up the loose shortsword hilt and carries it."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "carried",
+            "ref": "object:greyhollow_inn:loose_shortsword_hilt",
+            "say": "The player carries the loose shortsword hilt now, in hand.",
+            "facts": {
+              "what": "the loose shortsword hilt"
+            },
+            "op": "b7407c52d0dd",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "pickup_hilt_short",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [
+        [
+          "the loose shortsword hilt",
+          "object:greyhollow_inn:loose_shortsword_hilt",
+          "carried",
+          "player"
+        ]
+      ],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "title_ending",
+    "words": "Put the shortsword called Northlight down.",
+    "plan": [
+      {
+        "kind": "drop",
+        "item": "Northlight"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "ledger",
+        "Left here: iron shortsword, Northlight. Items left behind vanish after 3 days."
+      ],
+      [
+        "narrate",
+        "[scene 46]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "drop",
+        "intent": {
+          "kind": "drop",
+          "item": "Northlight"
+        },
+        "resolved_kind": "drop",
+        "fate": "committed",
+        "operations": [
+          "55c59b71fa93"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"drop\", \"item\": \"Northlight\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 46]\"}",
+        "facts": [
+          "GAME EVENT: The player sets down iron shortsword, Northlight and leaves it here."
+        ]
+      }
+    ],
+    "receipts": []
+  },
+  {
+    "case": "title_ending",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "469f45b126",
+          "name": "iron shortsword",
+          "source": "Sella's stall",
+          "title": "Mothwing",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "iron shortsword",
+          "source": "Reeve Marit",
+          "title": "Northlight",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "absent_food_consume",
+    "words": "I consume the venison.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "d4d236280156"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "d4d236280156"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "absent_food_consume",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "absent_food_finish",
+    "words": "Finish the venison.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "4fb9f84a0048"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "4fb9f84a0048"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "absent_food_finish",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "absent_food_have",
+    "words": "I'll have the venison.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "hearty meal"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "You have nothing like that you can use."
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "hearty meal"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "04c954f9f99b"
+        ],
+        "reason": "You have nothing like that you can use"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"hearty meal\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "You have nothing like that you can use",
+            "after": {
+              "item": "hearty meal"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+            "op": "04c954f9f99b"
+          }
+        ],
+        "facts": {
+          "item": null,
+          "consumer": null,
+          "consumed": false
+        }
+      }
+    ]
+  },
+  {
+    "case": "absent_food_have",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "generic_have",
+    "words": "I'll have some food.",
+    "plan": [
+      {
+        "kind": "use",
+        "item": "venison"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "Which one: hearty meal (brute beast) or venison?"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "use",
+        "intent": {
+          "kind": "use",
+          "item": "venison"
+        },
+        "resolved_kind": "use",
+        "fate": "refused",
+        "operations": [
+          "1e2156207bb0"
+        ],
+        "reason": "Which one: hearty meal (brute beast) or venison?"
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"use\", \"item\": \"venison\"}]}",
+        "facts": []
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:use",
+        "rows": [
+          {
+            "kind": "refused",
+            "step": "use",
+            "what": "",
+            "why": "Which one: hearty meal (brute beast) or venison?",
+            "after": {
+              "item": "venison"
+            },
+            "of": "player",
+            "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+            "op": "1e2156207bb0"
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "generic_have",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "hearty meal",
+          "source": "",
+          "title": "",
+          "origin": "brute_beast",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "venison",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "full_pack",
+    "words": "Pick up the torches.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d964b05f07",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "c735c9c568",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2aaa8b727d",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "297c851ee9",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "1b3a2b8109",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "3826d54355",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "f0a0750951",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2e3ec10312",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "ae1ec33935",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "94eee63626",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "f74162695a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7084bf5d5e",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "86900f4d4e",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "250ca3e392",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d2e9a54afa",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "70af75d023",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7bacc7c936",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "db82acbdfb",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "142101f29e",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 4
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d964b05f07",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "c735c9c568",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2aaa8b727d",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "297c851ee9",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "1b3a2b8109",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "3826d54355",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "f0a0750951",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2e3ec10312",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "ae1ec33935",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "94eee63626",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "f74162695a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7084bf5d5e",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "86900f4d4e",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "250ca3e392",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d2e9a54afa",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "70af75d023",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7bacc7c936",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "db82acbdfb",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "142101f29e",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 4
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "No room in your pack, so you leave torch x4 on the ground here."
+      ],
+      [
+        "narrate",
+        "[scene 51]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "torch"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "d21a5269d542"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 51]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): torch x4 is LEFT LYING here: there was no room in the player's pack. Never show it taken, pocketed or carried.",
+          "GAME EVENT: The player picks up torch x4."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "left",
+            "item": "142101f29e",
+            "say": "torch x4 is LEFT LYING here: there was no room in the player's pack. Never show it taken, pocketed or carried.",
+            "op": "d21a5269d542",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "full_pack",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "469f45b126",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d964b05f07",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "c735c9c568",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2aaa8b727d",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "297c851ee9",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "1b3a2b8109",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "3826d54355",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "f0a0750951",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2e3ec10312",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "ae1ec33935",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "94eee63626",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "f74162695a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7084bf5d5e",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "86900f4d4e",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "250ca3e392",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d2e9a54afa",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "70af75d023",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7bacc7c936",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "db82acbdfb",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "142101f29e",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 4
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  },
+  {
+    "case": "partial_pack",
+    "words": "Pick up the torches.",
+    "plan": [
+      {
+        "kind": "pick_up",
+        "item": "torch"
+      }
+    ],
+    "before": {
+      "pack": [
+        {
+          "uid": "90d846cf2d",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "8f46538b96",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "501b153e60",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "3c100cab10",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "82c6a4572f",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2954837c3a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "e6555019ac",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "a1c2bec5dc",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "bceae04f1a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "e93ebf87f2",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "703ad69b90",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "fbfcca9bf7",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "6834de2468",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "0556440bf5",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d5da0d12f3",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "dc56109104",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2bcff50e3a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "49d3348d66",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "5864dedf00",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7c91938559",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 9
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 4
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "after": {
+      "pack": [
+        {
+          "uid": "90d846cf2d",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "8f46538b96",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "501b153e60",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "3c100cab10",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "82c6a4572f",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2954837c3a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "e6555019ac",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "a1c2bec5dc",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "bceae04f1a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "e93ebf87f2",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "703ad69b90",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "fbfcca9bf7",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "6834de2468",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "0556440bf5",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d5da0d12f3",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "dc56109104",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2bcff50e3a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "49d3348d66",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "5864dedf00",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7c91938559",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 10
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 3
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    },
+    "shown": [
+      [
+        "note",
+        "No room in your pack, so you leave torch x3 on the ground here."
+      ],
+      [
+        "narrate",
+        "[scene 52]"
+      ]
+    ],
+    "deeds": [
+      {
+        "actor": "player",
+        "submission": 1,
+        "occurrence": 1,
+        "kind": "pick_up",
+        "intent": {
+          "kind": "pick_up",
+          "item": "torch"
+        },
+        "resolved_kind": "pick_up",
+        "fate": "committed",
+        "operations": [
+          "d21a5269d542"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "task": "ActionPlan",
+        "response": "{\"actions\": [{\"kind\": \"pick_up\", \"item\": \"torch\"}]}",
+        "facts": []
+      },
+      {
+        "task": "Narration",
+        "response": "{\"text\": \"[scene 52]\"}",
+        "facts": [
+          "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): torch is in the player's pack now. torch x3 is LEFT LYING here: there was no room in the player's pack. Never show it taken, pocketed or carried.",
+          "GAME EVENT: The player picks up torch x4."
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "kind": "action:pick_up",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "7c91938559",
+            "lots": [
+              "7c91938559"
+            ],
+            "quantities": {
+              "7c91938559": 1
+            },
+            "say": "torch is in the player's pack now.",
+            "op": "d21a5269d542",
+            "told": true
+          },
+          {
+            "kind": "left",
+            "item": "3ab5b2d1bc",
+            "say": "torch x3 is LEFT LYING here: there was no room in the player's pack. Never show it taken, pocketed or carried.",
+            "op": "d21a5269d542",
+            "told": true
+          }
+        ],
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "case": "partial_pack",
+    "reopened_same": true,
+    "reopened": {
+      "pack": [
+        {
+          "uid": "90d846cf2d",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "8f46538b96",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "501b153e60",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "3c100cab10",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "82c6a4572f",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2954837c3a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "e6555019ac",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "a1c2bec5dc",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "bceae04f1a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "e93ebf87f2",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "703ad69b90",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "fbfcca9bf7",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "6834de2468",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "0556440bf5",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "d5da0d12f3",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "dc56109104",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "2bcff50e3a",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "49d3348d66",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "5864dedf00",
+          "name": "copper dagger",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 1
+        },
+        {
+          "uid": "7c91938559",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 10
+        }
+      ],
+      "stash": [],
+      "ground": [
+        {
+          "uid": "3ab5b2d1bc",
+          "name": "torch",
+          "source": "",
+          "title": "",
+          "origin": "",
+          "quantity": 3
+        }
+      ],
+      "loose": [],
+      "hunger": 90.0,
+      "gift": {}
+    }
+  }
+]

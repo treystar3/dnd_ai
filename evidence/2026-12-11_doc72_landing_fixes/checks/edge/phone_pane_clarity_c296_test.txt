@@ -1,0 +1,16 @@
+CANDIDATE_CHECKOUT\engine\hygiene.py:370: PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0.
+  elif hasattr(x, "model_fields"):
+CANDIDATE_CHECKOUT\engine\names.py:123: PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0.
+  elif hasattr(y, "model_fields"):
+test_gear_choice_and_open_comparison_are_visible (__main__.PhonePaneClarity.test_gear_choice_and_open_comparison_are_visible) ... ok
+test_long_gear_card_reveals_the_comparison_at_large_type (__main__.PhonePaneClarity.test_long_gear_card_reveals_the_comparison_at_large_type) ... ok
+test_map_tap_selects_the_marker_under_the_finger (__main__.PhonePaneClarity.test_map_tap_selects_the_marker_under_the_finger) ... ok
+test_shop_preserves_equipment_and_quote_details (__main__.PhonePaneClarity.test_shop_preserves_equipment_and_quote_details) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 20.546s
+
+OK
+ALL PASS
+ALL PASS
+ALL PASS

@@ -1,0 +1,35 @@
+CANDIDATE_CHECKOUT\engine\property.py:15: ResourceWarning: unclosed file <_io.TextIOWrapper name='CANDIDATE_CHECKOUT\\data\\rules\\property.yaml' mode='r' encoding='utf-8'>
+  P = yamlio.safe_load(open(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "rules" / "property.yaml", encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+CANDIDATE_CHECKOUT\engine\property.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name='CANDIDATE_CHECKOUT\\data\\world\\relics.yaml' mode='r' encoding='utf-8'>
+  RELICS = {r["id"]: r for r in yamlio.safe_load(open(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "world" / "relics.yaml", encoding="utf-8"))}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+CANDIDATE_CHECKOUT\engine\hygiene.py:370: PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0.
+  elif hasattr(x, "model_fields"):
+CANDIDATE_CHECKOUT\engine\names.py:123: PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0.
+  elif hasattr(y, "model_fields"):
+..
+
+----------------------------------------------------------------------
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the adventurers' guild house]
+Ran 2 tests in 5.257s
+  🔍 Parth — the adventurers' guild house
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+
+OK
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+    Bude Barwell: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the adventurers' guild house]
+  🔍 Parth — the adventurers' guild house
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵

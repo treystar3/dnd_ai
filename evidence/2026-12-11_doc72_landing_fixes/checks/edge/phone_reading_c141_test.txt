@@ -1,0 +1,22 @@
+
+[scene 1]
+
+[A fight is played in plain words, such as "attack the nearest wolf", "guard" or "step back". An ability is used by its name.]
+
+  GROUND
+    Here: a market yard
+      Staying here:
+        Close in (wolf): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  wolf (lv 3) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 37/37 · at the front
+  ground: a market yard (open) · an alley mouth (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 116/151  ST 74  MP 45
+ok   each ability in a real fight quotes the price the engine will charge
+ok   ability inspection returns to the same passage and draft
+ok   keyboard inspection opens the right hit; finished and replaced fights retain only available details
+ok   a different viewer receives no prior fight or draft; inspecting sends no action
+ok   character abilities, in-book moves and passives retain their own touch cards
+ok   large text, new story and a reduced visual viewport keep the reading line and composer within reach
+ok   a locked phone and an open sheet preserve the last line; the return control reaches the newest passage
+ALL PASS

@@ -1,0 +1,607 @@
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok pickup_named
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok pickup_choice
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok pickup_missing
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok pickup_missing_no_piles
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok absent_food
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok absent_venison
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok generic_food_choice
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok generic_food_reverse
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok generic_one_food
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok named_one_food
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok repeat_title
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok repeat_source
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok adverb
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok preamble
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok venison
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok purpose
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok before
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok aside
+
+  [1st Day 6:30 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok cook_then_eat
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok empty
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok gear
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok drop
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok store
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok retrieve
+
+  [1st Day 6:02 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok later_rope
+
+  [1st Day 6:02 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok later_rope_wrong_read
+
+  [1st Day 6:02 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok earlier_rope
+
+  [1st Day 6:02 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok later_ropes
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok titled_torch
+
+  [1st Day 9:00 PM (Night) | 🌙 Clear, cool — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok titled_codex
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok recipient_title
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok ambiguous_eat
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok ambiguous_drop
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok ambiguous_store
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok ambiguous_retrieve
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok ambiguous_give
+
+    Stask Durderrakk: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok gift
+
+    Stask Durderrakk: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok equivalent_gift
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok withheld_gift
+
+    Stask Durderrakk: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok merchant_gift
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok wrong_contract_recipient
+
+  [1st Day 6:02 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok refusal_handoff
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok absent_recipient
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok wrong_hire
+
+    Stask Durderrakk: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 121/121
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 47/47
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 77/77 (Fresh)
+  XP ⸢▰▰▱▱▱▱▱▱▱▱⸥ 55/255 (22%)
+  LV: 2 | PTS: 5
+  $: 0₲ 13Ş 75₵
+ok sized_contract
+
+    the innkeeper: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok counted_merchant
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok counted_hire_use
+
+    Stask Durderrakk: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok counted_npc_use
+
+    Stask Durderrakk: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 121/121
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 47/47
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 77/77 (Fresh)
+  XP ⸢▰▰▱▱▱▱▱▱▱▱⸥ 55/255 (22%)
+  LV: 2 | PTS: 5
+  $: 0₲ 13Ş 75₵
+ok contract_payer
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+    Wys Shepmere: "Quiet enough, most days."
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok contract_other
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 121/121
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 47/47
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 77/77 (Fresh)
+  XP ⸢▰▰▱▱▱▱▱▱▱▱⸥ 55/255 (22%)
+  LV: 2 | PTS: 5
+  $: 0₲ 13Ş 75₵
+ok contract_card

@@ -1,0 +1,46 @@
+ok   with no actor bound the process's own answers: its dice, the console's channel as it stands, no player 
+ok   a scene has one actor, the same each time: its player, the process's dice, the console's channel, a clock and the turn's context 
+ok   the scene's player is the actor's, and the scene keeps no record of its own 
+ok   the acting character is the actor's 
+ok   it sits under no name the session sweeps or rolls back 
+ok   (a failed operation reloads the player: a new record) 
+ok   the actor is the one it was, holding the new record 
+ok   a party's service and a fight's made before the reload stand on the new record, not the old one 
+ok   ...and who fights as a player is the new record's character 
+ok   a record put in the scene's place is the actor's, and the acting character is its 
+ok   ...and back 
+ok   a stand-in for a scene, with a record and no actor, gives the fight's service the record it has; one with neither, none 
+
+  [1st Day 6:04 PM (Evening) | 🌤️ Fair, mild — Parth]
+  🔍 the Wend Vale — Parth
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok   the actor is bound while open_world runs 
+ok   the actor is bound while run runs 
+ok   the actor is bound while turn runs 
+ok   the actor is bound while handle runs 
+ok   the actor is bound while command runs 
+ok   the actor is bound while run_pulse runs 
+ok   every entry says it binds 
+ok   after them no actor is bound 
+ok   the game goes into a scene by one of them alone (main.py): nothing of a scene runs there with no actor bound 
+ok   while an actor with dice and a page of its own is bound, the dice asked for are its and the console's text goes to its page 
+ok   ...and after it the process's again 
+ok   an entry run inside a bound one binds nothing again: a channel put over the actor's in between keeps the text 
+ok   a fault inside leaves no actor bound 
+ok   two scenes each see their own actor inside an entry, the one before after it, and none at the end 
+ok   each scene's actor is its own, with its own player, clock and turn 
+ok   the clock reads the save's time 
+ok   ...as a test sets it 
+ok   ...and when the meta is replaced whole (a reload, an asked restore) 
+ok   time passing in play moves it, the day with it 
+ok   a failed operation's reload takes its time back, and the clock reads the meta put in the old one's place 
+ok   the clock is the one writer of the save's time in the game's code 
+ok   code reads `self.player` in the recorded number of places and no more (new code takes an id and asks player_of) 
+ok   ...and a count that fell is lowered here 
+
+ALL PASS

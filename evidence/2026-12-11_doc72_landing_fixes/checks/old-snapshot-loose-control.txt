@@ -1,0 +1,53 @@
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+FAIL missing_discard_hand ('discard', [])
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok pickup_actual_hilt
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the Tilted Plough]
+  🔍 Parth — the Tilted Plough
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+ok drop_actual_hilt
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_actions_c273_test.py", line 503, in <module>
+    assert not failed, failed
+           ^^^^^^^^^^
+AssertionError: ['missing_discard_hand']

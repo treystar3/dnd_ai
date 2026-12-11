@@ -1,0 +1,301 @@
+# Changes
+# 2026-12-11 00:34 -0800 | codex | Preserve independent B2 request, page and reopen reproductions for both trees.
+"""Run with python -B from a Meravia checkout. Each case writes one JSON line beginning B2_RESULT."""
+import json
+import os
+import sys
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+scratch = tempfile.TemporaryDirectory(prefix="meravia-b2-blind-", ignore_cleanup_errors=True)
+os.environ["MERAVIA_SAVES"] = str(Path(scratch.name, "saves"))
+os.environ["MERAVIA_LOGS"] = str(Path(scratch.name, "logs"))
+sys.path.insert(0, str(Path.cwd()))
+
+import simlib
+from core.interrupts import Interrupt
+from engine import failures, inventory, ledger, purse
+from engine.results import result
+from scenes import trade_narration
+
+SEAL = "The seal bears a heron and a star."
+PAYMENT = "The potter paid eleven copper to settle the blue cord account."
+PEER_PAYMENT = "Kellan received an eleven copper workers allowance."
+DRAFT = "You give away your entire coin purse."
+
+
+class Reader(simlib.Stub):
+    def __init__(self):
+        super().__init__("warrior", 7)
+        self.requests = []
+        self.offline = False
+
+    def a_AuditVerdict(self, text, request):
+        return {"matches": True, "reason": "The fixture supplies the intended action."}
+
+    def a_Narration(self, text, request):
+        self.requests.append(("narration", text))
+        if self.offline:
+            raise ConnectionError("fixture narrator is offline")
+        if "FIRST_BEAT" in text and SEAL in text:
+            return {"text": "The seal shows a heron with a star above its head."}
+        if "SECOND_BEAT" in text and SEAL in text:
+            return {"text": "A wolf steps onto the path. A heron and a star stand out on the seal."}
+        return super().a_Narration(text, request)
+
+    def a_TradePassage(self, text, request):
+        self.requests.append(("trade", text))
+        return {"text": DRAFT, "gesture": None}
+
+
+@contextmanager
+def campaign(name, seed=7):
+    reader = Reader()
+    restore = simlib.install(reader)
+    page = simlib.quiet_console()
+    game = simlib.campaign("b2_blind_" + name, seed=seed, minutes=60 if seed == 5 else 1500, location="parth")
+    try:
+        scene = game.scene
+        scene.enter("parth")
+        simlib.notes_seen(scene)
+        page.clear()
+        reader.requests.clear()
+        yield game, scene, reader, page
+    finally:
+        game.close()
+        restore()
+
+
+def report(case, **fields):
+    print("B2_RESULT " + json.dumps({"case": case, **fields}, ensure_ascii=True))
+
+
+def declare(scene):
+    return result("found", {"what": "heron seal"}, of=scene.acting, line="Heron seal found.", say=SEAL, carry=True)
+
+
+def second_seat(game):
+    guest = game.store.load_player().model_copy(deep=True)
+    guest.character.id = "kellan"
+    game.store.save_player(guest, "kellan")
+    return game.session.scene(game.catalog, game.store.load_player("kellan"))
+
+
+def stop_after(scene, kind, words):
+    scene.crash_after_commit = kind
+    try:
+        scene.play(words)
+    except Interrupt:
+        return
+    raise AssertionError(f"Did not stop after {kind}: {scene.last_failure}")
+
+
+def next_request(scene, reader):
+    reader.plan, reader.offline = [{"kind": "look"}], False
+    reader.requests.clear()
+    scene.play("I look across the square.")
+    assert reader.requests, "A follow-up must actually ask the narrator"
+    return [line for _, text in reader.requests for line in text.splitlines() if line.startswith("EARLIER, ALREADY SETTLED")]
+
+
+def record(game, kind):
+    op = next(row for row in game.store.load_operations()["ops"] if row["kind"] == kind)
+    return {"kind": kind, "actor": op["actor"], "rows": op["rows"]}
+
+
+def fight_view():
+    return SimpleNamespace(note_fight_shown=lambda text: None, note_ground_told=lambda **options: None)
+
+
+def mixed_payment(lane, with_receipt):
+    case = f"{lane}_declared_{int(with_receipt)}"
+    with campaign(case) as (game, scene, reader, page):
+        start = scene.player.character.coins
+
+        def look(intent, words):
+            if with_receipt:
+                declare(scene)
+            purse.move(scene.player.character, 11, "sale", say=PAYMENT, facts={"amount": "eleven copper"})
+            scene.store.save_player(scene.player)
+            if lane == "opening":
+                tell = scene.opening_telling("A hungry wolf appears near the ford.", fight_view())
+                scene.mark_passage("opening", tell, lambda rng: failures.fight_begun({"foe": "wolf", "count": "one"}, rng))
+            elif lane == "trade":
+                scene.narrate(trade_narration.seller_quote("Ketta", "plaited flax", 23))
+            else:
+                scene.narrate("The fighter checks the counter.")
+
+        scene.on_look = look
+        reader.offline = True
+        scene.play("I examine the counter.")
+        detail = record(game, "action:look")
+        assert any(row.get("say") == PAYMENT for row in detail["rows"])
+        assert any(PAYMENT in text for _, text in reader.requests)
+        original = list(page)
+        offered = [(kind, PAYMENT in text, SEAL in text) for kind, text in reader.requests]
+        scene = game.reopen(opening=False)
+        owner = game.store.load_player()
+        assert owner.character.coins == start + 11
+        report(case, input="I examine the counter.", action=detail, coins_added=owner.character.coins - start,
+               offers_payment_seal=offered, page=original, carried=owner.carried, next=next_request(scene, reader),
+               following=next_request(scene, reader))
+
+
+def accepted_twice():
+    with campaign("delayed") as (game, scene, reader, page):
+        def look(intent, words):
+            declare(scene)
+            scene.mark_passage("passage", lambda: scene._narrate_now("FIRST_BEAT. The fighter studies the seal."))
+            opening = scene.opening_telling("SECOND_BEAT. A wolf steps from the hedge.", fight_view())
+            scene.mark_passage("opening", opening)
+
+        scene.on_look = look
+        scene.play("I examine the seal.")
+        requests = [(next((k for k in ("FIRST_BEAT", "SECOND_BEAT") if k in text), "other"),
+                     text.count(SEAL)) for _, text in reader.requests]
+        original = list(page)
+        ops = [op["kind"] for op in game.store.load_operations()["ops"]]
+        assert "opening" in ops and "passage" in ops
+        scene = game.reopen(opening=False)
+        report("two_accepted", offers=requests, committed=ops, page=original,
+               carried=game.store.load_player().carried, next=next_request(scene, reader))
+
+
+def player_scope(own_input):
+    case = "guest_input" if own_input else "host_input_for_guest"
+    with campaign(case) as (game, host, reader, page):
+        guest = second_seat(game)
+        acting = guest if own_input else host
+        previous = game.store.load_player("kellan").character.coins
+        actor_id = acting.acting
+
+        def award(intent, words):
+            other = guest.player if own_input else game.store.load_player("kellan")
+            add = ledger.add
+
+            def declared_paid(kind, facts, **fields):
+                with patch.object(ledger, "add", add):
+                    return result(kind, facts, line="Kellan receives eleven copper.", **fields)
+
+            with patch.object(ledger, "add", declared_paid):
+                purse.move(other.character, 11, "sale", say=PEER_PAYMENT, facts={"amount": "eleven copper", "who": "the clerk"})
+            game.store.save_player(other, "kellan")
+
+        acting.on_look = award
+        stop_after(acting, "action:look", "I inspect the account.")
+        detail = record(game, "action:look")
+        host = game.reopen(opening=False)
+        guest = game.session.scene(game.catalog, game.store.load_player("kellan"))
+        owner = game.store.load_player("kellan")
+        assert owner.character.coins == previous + 11
+        guest_pending = guest.recover_unshown()
+        page.clear()
+        host_pending = host.recover_unshown()
+        host_page = list(page)
+        report(case, actor=actor_id, action=detail, guest_coins_added=owner.character.coins - previous,
+               guest_carried=owner.carried, guest_recovered=guest_pending, host_recovered=host_pending, host_page=host_page,
+               guest_next=next_request(guest, reader), guest_following=next_request(guest, reader))
+
+
+def travel():
+    with campaign("journey", seed=5) as (game, scene, reader, page):
+        move = scene.on_move
+        def spot_at_departure(intent, words):
+            assert scene.player.location == "parth"
+            declare(scene)
+            return move(intent, words)
+
+        scene.on_move = spot_at_departure
+        reader.plan = [{"kind": "move", "destination": "greywood"}]
+        stop_after(scene, "action:move", "I walk to Greywood.")
+        detail = record(game, "action:move")
+        scene = game.reopen(opening=False)
+        owner = game.store.load_player()
+        assert owner.location == "greywood"
+        scene.recover_unshown()
+        report("receipt_then_travel_in_one_operation", action=detail, destination=owner.location,
+               carried=owner.carried, recovery=list(page), next=next_request(scene, reader))
+
+
+def shop(with_receipt, interrupt):
+    case = f"shop_declared_{int(with_receipt)}_interrupt_{int(interrupt)}"
+    with campaign(case, seed=5) as (game, scene, reader, page):
+        seller = next(npc for npc in scene.present if npc.role == "herbalist" and scene.wares_of(npc))
+        ware = scene.ware_asked(scene.wares_of(seller), "healing draught")
+        scene.player.character.coins = 2100
+        game.store.save_player(scene.player)
+        if with_receipt:
+            buy = scene.on_buy
+            def at_counter(intent, words):
+                declare(scene)
+                return buy(intent, words)
+            scene.on_buy = at_counter
+
+        reader.offline = True
+        reader.plan = [{"kind": "buy", "ware": "healing draught", "target": seller.id}]
+        words = "I buy a healing draught from the herbalist."
+        if interrupt:
+            stop_after(scene, "action:buy", words)
+        else:
+            scene.play(words)
+        detail = record(game, "action:buy")
+        requests = [line for _, text in reader.requests for line in text.splitlines() if line.startswith("WHAT THE GAME DID")]
+        original = list(page)
+        scene = game.reopen(opening=False)
+        owner = game.store.load_player()
+        assert owner.character.coins == 2100 - ware.price
+        page.clear()
+        scene.recover_unshown()
+        report(case, input=words, action=detail, actual_charge=2100-owner.character.coins,
+               pack=[(item.name, item.quantity) for item in owner.character.inventory], narrator_facts=requests,
+               page=original, recovery=list(page), carried=owner.carried, next=next_request(scene, reader))
+
+
+def plain_drop():
+    with campaign("drop", seed=5) as (game, scene, reader, page):
+        scene.player.character.inventory = [inventory.make_good("torch", 3)]
+        game.store.save_player(scene.player)
+        reader.plan = [{"kind": "drop", "item": "torch", "count": 5}]
+        reader.offline = True
+        words = "I drop five torches."
+        scene.play(words)
+        detail = record(game, "action:drop")
+        original = list(page)
+        requests = [line for _, text in reader.requests for line in text.splitlines() if line.startswith("GAME EVENT")]
+        scene = game.reopen(opening=False)
+        assert [(item.name, item.quantity) for item in scene.ground_here()] == [("torch", 3)]
+        report("native_drop", input=words, action=detail, narrator_events=requests, page=original,
+               pack=[(item.name, item.quantity) for item in scene.player.character.inventory],
+               ground=[(item.name, item.quantity) for item in scene.ground_here()])
+
+
+def empty_labels():
+    with campaign("empty_labels") as (game, scene, reader, page):
+        def look(intent, words):
+            result("found", {}, of=scene.acting, line="The gate was seen.", say="The gate is in sight.", carry=True)
+            scene.narrate("The fighter looks up at the gate.")
+        scene.on_look = look
+        reader.offline = True
+        scene.play("I look at the gate.")
+        detail = record(game, "action:look")
+        original = list(page)
+        scene = game.reopen(opening=False)
+        report("receipt_without_standin_labels", action=detail, page=original, carried=game.store.load_player().carried,
+               next=next_request(scene, reader))
+
+
+if __name__ == "__main__":
+    plain_drop()
+    for declared in (False, True):
+        for crash in (False, True):
+            shop(declared, crash)
+        for path in ("place", "opening", "trade"):
+            mixed_payment(path, declared)
+    accepted_twice()
+    player_scope(True)
+    player_scope(False)
+    travel()
+    empty_labels()

@@ -1,0 +1,12 @@
+ok   old rows remain readable and only a new drawing can authorize actions at the next prompt
+ok   guarded gear, off-hand comparisons and disguise choices survive the display handoff
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_panes_c141_test.py", line 347, in <module>
+    main()
+    ~~~~^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_panes_c141_test.py", line 343, in main
+    with_phone_browser(play)
+    ~~~~~~~~~~~~~~~~~~^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 306, in with_phone_browser
+    from playwright.sync_api import Error, sync_playwright
+ModuleNotFoundError: No module named 'playwright'

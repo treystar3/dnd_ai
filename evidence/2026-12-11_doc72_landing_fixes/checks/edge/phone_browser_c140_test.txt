@@ -1,0 +1,32 @@
+ok   the phone loads its own gameplay page and local assets
+ok   the running campaign shows a locally generated QR code
+ok   a camera decoder reads the configured HTTPS address from the QR
+ok   the phone and PC show the same approval code
+ok   the remembered device signs with a nonextractable P-256 private key
+ok   the phone removes the invitation from its address and all request URLs
+ok   takeover shows the current passage before accepting phone input and parks the PC
+ok   a second PC tab also opens parked and cannot see the character's passage
+ok   a second phone tab uses the remembered key and opens parked
+ok   a new fight shows its opponent and health before the first hit
+ok   the phone sends exactly one line to the game
+ok   a refused desktop command stays out of the campaign and leaves the phone playable
+ok   the current phone resumes its own view and draft without sending again
+ok   the reclaimed desktop can answer the current question
+ok   reconnecting after desktop reclaim leaves the phone parked
+ok   two reclaims preserve one copy of the old passage and only the current fight
+ok   opening the saved page needs no further scan or approval
+ok   reserve scratch drink
+ok   a real consumed item shows its actual HP change without the private item ID
+ok   reserve scratch points
+ok   a fact-only real stat increase shows the changed stat and remaining points
+ok   reserve scratch gear
+ok   a recovered gear change retains the item's display name
+ok   reserve scratch disguise
+ok   the reloaded receipt identifies a refused choice even when input processing finished
+ok   reserve scratch travel
+ok   a real travel result reports arrival without printing the internal location
+ok   reserve scratch fight
+ok   reserve scratch repeat
+ok   an in-fight draught displays the fighter's recorded healing and remains distinct from a refused repeat
+ok   neither page reported a JavaScript error
+ALL PASS

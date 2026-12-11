@@ -1,0 +1,119 @@
+{
+  "finder_branch": {
+    "detected": [],
+    "executed_inventory_find": 1
+  },
+  "source_words": {
+    "deer": "deer-serving",
+    "work": "my-work",
+    "copper longsword": "my-work",
+    "agate": null
+  },
+  "candidate_inventory_selection": {
+    "work": null,
+    "copper longsword from your own work": "my-work",
+    "venison from deer": "deer-serving"
+  },
+  "cold_reach": {
+    "save_and_character_equal": true,
+    "cache_before_size": 0,
+    "cache_after_size": 48,
+    "cache_was_absent": true,
+    "cache_is_absent": false,
+    "cache_equal": false
+  },
+  "two_actors": "Same UID in two packs stays distinct. The public object at a shared place compares equal. A guest elsewhere sees their own place.",
+  "factory_catalog": {
+    "names": 190,
+    "plurals": 173,
+    "misses": [],
+    "tied_alternatives": {}
+  },
+  "two_issued_keys": {
+    "names": [
+      "harbor seal",
+      "harbor-seal"
+    ],
+    "sources": [
+      "Issuer 0",
+      "Issuer 1"
+    ],
+    "ids": [
+      "harbor_seal",
+      "harbor_seal"
+    ],
+    "unique_refs": 1,
+    "also": 1,
+    "first_equals_alternative": true,
+    "receipt_lines": [
+      "Key item received: harbor seal. Admits passage at the gate.",
+      "Key item received: harbor-seal. Admits passage at the quay."
+    ]
+  },
+  "repeated_store": {
+    "first": "object:parth:pewter_whistle",
+    "also": [
+      "object:parth:pewter_whistle"
+    ]
+  },
+  "two_drops": {
+    "rows": [
+      [
+        "7898a946ae",
+        1
+      ],
+      [
+        "91c0863c37",
+        2
+      ]
+    ],
+    "distinct_ref_count": 2,
+    "pack_remaining": 3,
+    "receipt_lines": [
+      "Left here: torch. Items left behind vanish after 3 days.",
+      "Left here: torch x2. Items left behind vanish after 3 days."
+    ]
+  },
+  "reopened": {
+    "keys": [
+      [
+        "harbor_seal",
+        "harbor seal",
+        "Issuer 0",
+        "Admits passage at the gate."
+      ],
+      [
+        "harbor_seal",
+        "harbor-seal",
+        "Issuer 1",
+        "Admits passage at the quay."
+      ]
+    ],
+    "ground": [
+      [
+        "7898a946ae",
+        1
+      ],
+      [
+        "91c0863c37",
+        2
+      ]
+    ],
+    "guest": [
+      [
+        "guest",
+        "pack",
+        "",
+        "torch-stack",
+        1
+      ],
+      [
+        "",
+        "lying",
+        "redstone",
+        "object:redstone:lacquered_fan",
+        1
+      ]
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+.......FFFFFFFFFFFF..................
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope called "Last Light"', read='rope')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope called "Last Light"', read='rope called "Last Light"')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope named Ember', read='rope')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope named Ember', read='rope named Ember')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope from South Mill', read='rope')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope from South Mill', read='rope from South Mill')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope (South Mill)', read='rope')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope (South Mill)', read='rope (South Mill)')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope from North Mill Annex', read='rope')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope from North Mill Annex', read='rope from North Mill Annex')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope called First Light Keeper', read='rope')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+======================================================================
+FAIL: test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot (__main__.Selection.test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot) (request='rope called First Light Keeper', read='rope called First Light Keeper')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\lot_selection_c270_test.py", line 149, in test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot
+    self.assertIsNone(choice.item)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: Item(uid='n', base='goods', name='rope', rarity='common', item_level=1, source='North Mill', material='', gem='', properties=[], description='', title='First Light', legendary_effect='', trait={}, relic={}, enchantments=[], good='rope', origin='', quantity=1, reforged=False, spell={}) is not None
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.427s
+
+FAILED (failures=12)

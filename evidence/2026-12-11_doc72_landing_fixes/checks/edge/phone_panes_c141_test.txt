@@ -1,0 +1,51 @@
+ok   old rows remain readable and only a new drawing can authorize actions at the next prompt
+ok   guarded gear, off-hand comparisons and disguise choices survive the display handoff
+ok   a touch user can discover a cached pane, read its real counts and prices, and return to their passage and draft
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_panes_c141_test.py", line 347, in <module>
+    main()
+    ~~~~^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_panes_c141_test.py", line 343, in main
+    with_phone_browser(play)
+    ~~~~~~~~~~~~~~~~~~^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 322, in with_phone_browser
+    check(browser)
+    ~~~~~^^^^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_panes_c141_test.py", line 340, in play
+    all_panes(browser, drawings)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_panes_c141_test.py", line 267, in all_panes
+    expect(page.locator("#line")).to_be_focused()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "LOCAL_TEMP\doc72-edge-checks-f2c9cfaa5d9047cbadba9d1caa37d810\playwright\sync_api\_generated.py", line 14920, in to_be_focused
+    self._sync(self._impl_obj.to_be_focused(timeout=to_milliseconds(timeout)))
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "LOCAL_TEMP\doc72-edge-checks-f2c9cfaa5d9047cbadba9d1caa37d810\playwright\_impl\_sync_base.py", line 125, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "LOCAL_TEMP\doc72-edge-checks-f2c9cfaa5d9047cbadba9d1caa37d810\playwright\_impl\assertions.py", line 890, in to_be_focused
+    await self._expect_impl(
+    ...<5 lines>...
+    )
+  File "LOCAL_TEMP\doc72-edge-checks-f2c9cfaa5d9047cbadba9d1caa37d810\playwright\_impl\assertions.py", line 122, in _expect_impl
+    _record_soft_or_raise(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        AssertionError(
+        ^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._is_soft,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "LOCAL_TEMP\doc72-edge-checks-f2c9cfaa5d9047cbadba9d1caa37d810\playwright\_impl\_assertions.py", line 50, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to be focused
+Actual value: inactive 
+Call log:
+  - Expect "to_be_focused" locator("#line") with timeout 5000ms
+  - waiting for locator("#line")
+    14 × locator resolved to <input id="line" type="text" maxlength="2000" placeholder="What do you do?"/>
+       - unexpected value "inactive"
+
+Aria snapshot:
+- textbox "What do you do?"

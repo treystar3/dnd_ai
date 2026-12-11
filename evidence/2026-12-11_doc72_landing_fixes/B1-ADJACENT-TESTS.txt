@@ -1,0 +1,121 @@
+owned_state_633 exit=0
+ok   the scan sees every way a module-level name is written after import 
+ok   ...and takes none of what is not a write for one 
+ok   a module's names are what it binds itself, never what a class or a function binds inside 
+ok   (the scan read the game: its packages and the two modules at the root, never the tools or the tests) 
+ok   every module-level name the game writes after import is declared in the table 
+ok   the table holds no dead row: each names a module-level binding that is there, or one of the registers, the caches or the preferences 
+ok   every one of the turn's registers is a row, the turn's 
+ok   (f634, f636) every one of the actor's caches and of a player's preferences is a row, the actor's, and nothing else is the actor's 
+ok   every row says whose it is and what puts it back, and one the session puts back says how, when it is clean and what it holds 
+ok   each of the five scopes is used 
+ok   what nobody owned before this is in the table 
+ok   what the session puts back at a campaign's open and close is the table's rows, in its order 
+ok   ...and the session keeps no list of its own 
+ok   after a reset every row the session puts back is clean 
+ok   ...by its own word 
+ok   every place the game ties something to a thread is one of those listed, each with its reason 
+ok   ...none of them imported bare, where the list would not see it 
+
+ALL PASS
+
+determinism_439 exit=0
+ok   both sessions ran to the end 
+ok   a session of 40 inputs took them all, a rolled-back one included 
+ok   ...the sixth line's turn met the planted failure, in both, through the stand-in answering 
+ok   the same save and the same lines end in the same state, in two processes 
+ok   ...after every input, not only at the end 
+ok   ...and the player was shown the same words 
+ok   no unseeded generator, global roll, entropy draw or uuid in the game's code (use engine/streams.py) 
+
+ALL PASS
+
+channel_580 exit=0
+ok   there is a current channel, and by default it is the one that writes to stdout 
+ok   a stdout swapped in after the console loaded is the one written to (the window's way) 
+ok   ...in the pieces the built-in print wrote: the text, then the line's end 
+ok   ...a bare line as the line's end alone 
+ok   ...and the load bar's unfinished line with its flush 
+ok   (a channel in use is the current one, and the one before it is back after) 
+ok   a channel in use gets each function's text, the same text stdout got 
+ok   ...and stdout gets none of it 
+ok   channels nest: the one before is back when the inner one is done, even after a fault 
+ok   ...even after a fault inside 
+ok   the story's functions are still gated, found on the module by name (f848: at the console's door) 
+ok   ...and the gate still mends a story line on its way to a channel (no dash reaches it) 
+ok   a function put in an output's place (a test's mute, the night's harness) is the one called 
+ok   the console has a print of its own, and reaches the built-in one in one place only (the stdout channel) 
+ok   no game code prints for itself: the console is the one way to the page 
+ok   a line whose reading fails every try shows nothing of itself: no held line reaches the channel 
+ok   ...the player is told so, on the channel, in the one line that closes it 
+ok   ...and nothing of it goes round the channel to stdout 
+
+ALL PASS
+
+built_check_775 exit=0
+ok   a built game passes its whole startup check: a tree with data/ and no source answers [] 
+ok   ...and budget_problems alone on that tree answers [] (no task 'nothing calls', none 'the code calls') 
+ok   ...and in a build the whole check opens no .py and lists no folder of the code, in any module it calls 
+ok   the build fact is asked when the check runs (core.paths.FROZEN now), not a file being absent 
+ok   in a build every scan of the code answers None 
+ok   ...and from source each answers what the code holds, none empty 
+ok   the scans are exactly the functions that call the reader: a new one is listed here, or this fails 
+ok   budget: in a build the rules of the data still tell (a number, a task the audit log gives no reason for), the code's rows are skipped 
+ok   ...and from source both tell 
+ok   the tasks asked outside: in a build a name budget.yaml does not know is still told, held to the table 
+ok   ...and from source it is held to the code 
+ok   improvisations: in a build a row's own shape still tells, the resolver's rows are skipped 
+ok   ...and from source both tell 
+ok   triggers: the rule is all held to the code, skipped in a build and told from source 
+ok   the allow-lists: in a build a category, a placeholder and a status are still held, the code's names skipped 
+ok   ...and from source all six tell 
+ok   ...and the real tables pass in a build (nothing read by name stands in for the code) 
+ok   from source a tree without its modules still fails loudly: the whole check raises 
+ok   ...a file read by name raises, naming it 
+ok   ...a folder of modules listed raises, not an empty answer 
+ok   ...and a scan already kept for the process raises too 
+ok   the guard catches each way of reading source, planted 
+ok   in the forms this guard reads, no game module but data_check reads the code's source (the fence below holds every other form) 
+ok   ...and in data_check only the reader does, which the guard sees doing it 
+ok   the fence notes each way of reading the code in a build, planted: a module's __file__ read or opened, a path held in a name, tokenize, linecache, a folder listed by suffix or ending, a glob 
+ok   ...and not the import system, which reads a module's source when there is one to read 
+ok   the self-check passes from source on this tree: 0, and a log that says so 
+ok   ...it reads the data, the world as written, the traits and every file the window serves 
+ok   ...and takes no lock and starts no process (no model server) 
+ok   a built game passes its own self-check: 0, the window library loaded 
+ok   a planted data problem: 1, and the log names it 
+ok   a page file missing: 1, and the log names it 
+ok   ...and none of these self-checks as a build opens a .py or lists a folder of the code (a part that raises is left out: its trace reads the lines of source a build lacks, as traceback does anywhere) 
+ok   a built game without its window library: 1, and the log says so 
+ok   ...from source the window library is not asked (the browser stands in for it there) 
+ok   a part that raises is a problem told, not a crash with no log: 1, the error and its trace in the log 
+ok   the log is written anew each run, so it does not grow 
+ok   ...and what it wrote is handed whole to the way out its caller gives (it prints nothing itself) 
+ok   its log lies beside the exe: logs/selfcheck.log under core.paths.APP, asked at the call 
+ok   main.py --check runs the self-check and nothing of the game, tells it through the console, and exits with its answer 
+ok   build_exe.bat checks the tree from source before PyInstaller, and stops on a failed check 
+ok   ...then runs the built game's own check on the folder as handed over (after the server's builds are copied in, just before 'Built:'), failing the build on it 
+ok   ...and the built game ships no log of its own check 
+
+ALL PASS
+
+imports_514 exit=0
+PASS with the old packages refused, the budget, the recorder, the embedder, the runtime, the load screen, the adapter, the scene, main and the tools' helper all import
+PASS ...and the startup data check finds nothing
+PASS ...and neither package was loaded
+PASS importing the game starts no thread
+PASS ...and no process
+PASS under MERAVIA_NO_SERVER the default is the no-server source
+PASS ...a call fails as unreachable, its cause the NoServer (a ConnectionError) a missing server raises
+PASS ...a generate() with no stand-in gives up as an LLMError, the model unreachable
+PASS ...it has no embedder and is not started
+PASS ...and nothing was imported
+PASS without the switch the default is the game's own runtime, unstarted: a call is unreachable and says so
+PASS ...and nothing was imported
+PASS the kept recording replays whole with the old packages refused, importing neither
+PASS no tracked file imports the old client's packages
+PASS the old server is named nowhere in the project (but the owner's decisions, the kept recordings, the suite's own absence checks, the frozen sampling comment and the model files' source URLs)
+PASS requirements.txt lists neither package
+
+ALL PASS
+

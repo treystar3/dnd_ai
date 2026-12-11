@@ -1,0 +1,1735 @@
+{
+  "checkout": "CANDIDATE_CHECKOUT",
+  "games": {
+    "titled_repeat": [
+      {
+        "line": "I drop the torch called Rain and Fire.",
+        "supplied": "torch called Rain and Fire",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "torch called Rain and Fire",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "ledger",
+            "Left here: torch, Rain and Fire. Items left behind vanish after 3 days."
+          ],
+          [
+            "narrate",
+            "[scene 1]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE (the first the eye falls on, walking in):\n  - the innkeeper: (he, half-elf) A person. Manner: hospitable, brave, deceitful. Right now: wiping a table\n  - the cook: (he, human) A person. Manner: fickle, nosy, lazy. Right now: stirring a big pot\n  - and 1 other the player has not looked at yet: at most a word for them together, never one by one\n\nLYING ON THE GROUND HERE: torch, Rain and Fire\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nGAME EVENT: The player sets down torch, Rain and Fire and leaves it here.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I drop the torch called Rain and Fire.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - Low beams, black with smoke. Every table has a cloth and every cloth has a burn in it.\n  - A long table, benches, a fire at the far end doing its best. The cat on the hearth has taken the warmest place and means to keep it.\n  - The forge throws more heat than light. Tongs, hammers, a bucket gone black, and a horseshoe cooling on the anvil as if it is waiting to be asked."
+            ],
+            "reply": "{\"text\": \"[scene 1]\"}"
+          }
+        ],
+        "reopened_pack": [
+          {
+            "uid": "keep",
+            "kind": "torch",
+            "title": "Candlewick",
+            "source": "",
+            "origin": "",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "asked",
+            "kind": "torch",
+            "title": "Rain and Fire",
+            "source": "",
+            "origin": "",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "line": "I drop the torch called Rain and Fire.",
+        "supplied": "torch called Rain and Fire",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "torch called Rain and Fire",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "drop",
+                "what": "",
+                "why": "You aren't carrying that",
+                "after": {
+                  "item": "torch called Rain and Fire"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: You aren't carrying that.",
+                "op": "5758f8e8aa15"
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "You aren't carrying that."
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "keep",
+            "kind": "torch",
+            "title": "Candlewick",
+            "source": "",
+            "origin": "",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "asked",
+            "kind": "torch",
+            "title": "Rain and Fire",
+            "source": "",
+            "origin": "",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "supplier_repeat": [
+      {
+        "line": "I drop the rope from North Quay.",
+        "supplied": "rope from North Quay",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "rope from North Quay",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "ledger",
+            "Left here: rope. Items left behind vanish after 3 days."
+          ],
+          [
+            "narrate",
+            "[scene 2]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE (the first the eye falls on, walking in):\n  - the innkeeper: (he, half-elf) A person. Manner: hospitable, brave, deceitful. Right now: wiping a table\n  - the cook: (he, human) A person. Manner: fickle, nosy, lazy. Right now: stirring a big pot\n  - and 1 other the player has not looked at yet: at most a word for them together, never one by one\n\nLYING ON THE GROUND HERE: rope\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nGAME EVENT: The player sets down rope and leaves it here.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I drop the rope from North Quay.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - Low beams, black with smoke. Every table has a cloth and every cloth has a burn in it.\n  - Herbs hang from the rafters in bunches, labelled in a hand nobody else could read. It smells like a cupboard that has kept a secret for years.\n  - A long table, benches, a fire at the far end doing its best. The cat on the hearth has taken the warmest place and means to keep it."
+            ],
+            "reply": "{\"text\": \"[scene 2]\"}"
+          }
+        ],
+        "reopened_pack": [
+          {
+            "uid": "keep",
+            "kind": "rope",
+            "title": "",
+            "source": "South Mill",
+            "origin": "",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "asked",
+            "kind": "rope",
+            "title": "",
+            "source": "North Quay",
+            "origin": "",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "line": "I drop the rope from North Quay.",
+        "supplied": "rope from North Quay",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "rope from North Quay",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "drop",
+                "what": "",
+                "why": "You aren't carrying that",
+                "after": {
+                  "item": "rope from North Quay"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: You aren't carrying that.",
+                "op": "8e715201fde7"
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "You aren't carrying that."
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "keep",
+            "kind": "rope",
+            "title": "",
+            "source": "South Mill",
+            "origin": "",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "asked",
+            "kind": "rope",
+            "title": "",
+            "source": "North Quay",
+            "origin": "",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "plain_control": [
+      {
+        "line": "I drop the rope.",
+        "supplied": "rope",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "rope",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "ledger",
+            "Left here: rope. Items left behind vanish after 3 days."
+          ],
+          [
+            "narrate",
+            "[scene 3]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE (the first the eye falls on, walking in):\n  - the innkeeper: (he, half-elf) A person. Manner: hospitable, brave, deceitful. Right now: wiping a table\n  - the cook: (he, human) A person. Manner: fickle, nosy, lazy. Right now: stirring a big pot\n  - and 1 other the player has not looked at yet: at most a word for them together, never one by one\n\nLYING ON THE GROUND HERE: rope\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nGAME EVENT: The player sets down rope and leaves it here.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I drop the rope.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - The shop is one room and most of it is barrels. The owner is behind them somewhere; you can hear him counting.\n  - Herbs hang from the rafters in bunches, labelled in a hand nobody else could read. It smells like a cupboard that has kept a secret for years.\n  - The counting house is cold on purpose. Ledgers on every shelf, and a clerk who does not look up until you have stood there long enough."
+            ],
+            "reply": "{\"text\": \"[scene 3]\"}"
+          }
+        ],
+        "reopened_pack": [],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "ordinary",
+            "kind": "rope",
+            "title": "",
+            "source": "South Mill",
+            "origin": "",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "missing_family": [
+      {
+        "line": "I drop the boar meal.",
+        "supplied": "hearty meal",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "hearty meal",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "drop",
+                "what": "",
+                "why": "You aren't carrying that",
+                "after": {
+                  "item": "hearty meal"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: You aren't carrying that.",
+                "op": "510bb09e372d"
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "You aren't carrying that."
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": []
+      }
+    ],
+    "pickup_plain": [
+      {
+        "line": "I pick up the hearty meal.",
+        "supplied": "hearty meal",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "pick_up",
+            "item": "hearty meal",
+            "clause": null
+          }
+        ],
+        "ground_before": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          },
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:pick_up",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "pick_up",
+                "what": "",
+                "why": "Which one: hearty meal (prey animal) or hearty meal (brute beast)?",
+                "after": {
+                  "item": "hearty meal"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+                "op": "6ff1155acfeb"
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "Which one: hearty meal (prey animal) or hearty meal (brute beast)?"
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          },
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "pickup_family": [
+      {
+        "line": "I pick up the boar meal.",
+        "supplied": "hearty meal",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "pick_up",
+            "item": "hearty meal",
+            "clause": null
+          }
+        ],
+        "ground_before": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          },
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:pick_up",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "gained",
+                "item": "6a7ecd3834",
+                "lots": [
+                  "6a7ecd3834"
+                ],
+                "quantities": {
+                  "6a7ecd3834": 1
+                },
+                "say": "hearty meal is in the player's pack now.",
+                "op": "62c4d471c53f",
+                "told": true
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "narrate",
+            "[scene 4]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE:\n  (no one)\n\nLYING ON THE GROUND HERE: hearty meal\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nWHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): hearty meal is in the player's pack now.\nGAME EVENT: The player picks up hearty meal.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I pick up the boar meal.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - Low beams, black with smoke. Every table has a cloth and every cloth has a burn in it.\n  - A long table, benches, a fire at the far end doing its best. The cat on the hearth has taken the warmest place and means to keep it.\n  - The counting house is cold on purpose. Ledgers on every shelf, and a clerk who does not look up until you have stood there long enough."
+            ],
+            "reply": "{\"text\": \"[scene 4]\"}"
+          }
+        ],
+        "reopened_pack": [
+          {
+            "uid": "6a7ecd3834",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "pickup_loose": [
+      {
+        "line": "I pick up the boar meal.",
+        "supplied": "hearty meal",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "pick_up",
+            "item": "hearty meal",
+            "clause": null
+          }
+        ],
+        "loose_before": "object:tilted_plough:hearty_meal",
+        "ground_before": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          },
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:pick_up",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "gained",
+                "item": "6a7ecd3834",
+                "lots": [
+                  "6a7ecd3834"
+                ],
+                "quantities": {
+                  "6a7ecd3834": 1
+                },
+                "say": "hearty meal is in the player's pack now.",
+                "op": "62c4d471c53f",
+                "told": true
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "narrate",
+            "[scene 5]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE:\n  (no one)\n\nLYING ON THE GROUND HERE: hearty meal, the hearty meal\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nWHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): hearty meal is in the player's pack now.\nGAME EVENT: The player picks up hearty meal.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I pick up the boar meal.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - Low beams, black with smoke. Every table has a cloth and every cloth has a burn in it.\n  - A long table, benches, a fire at the far end doing its best. The cat on the hearth has taken the warmest place and means to keep it.\n  - The counting house is cold on purpose. Ledgers on every shelf, and a clerk who does not look up until you have stood there long enough."
+            ],
+            "reply": "{\"text\": \"[scene 5]\"}"
+          }
+        ],
+        "reopened_pack": [
+          {
+            "uid": "6a7ecd3834",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          }
+        ],
+        "loose_after": true
+      }
+    ],
+    "drop_drop_pick": [
+      {
+        "line": "I drop the deer meal.",
+        "supplied": "hearty meal",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "hearty meal",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "ledger",
+            "Left here: hearty meal (prey animal). Items left behind vanish after 3 days."
+          ],
+          [
+            "narrate",
+            "[scene 6]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE (the first the eye falls on, walking in):\n  - the innkeeper: (he, half-elf) A person. Manner: hospitable, brave, deceitful. Right now: wiping a table\n  - the cook: (he, human) A person. Manner: fickle, nosy, lazy. Right now: stirring a big pot\n  - and 1 other the player has not looked at yet: at most a word for them together, never one by one\n\nLYING ON THE GROUND HERE: hearty meal\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nGAME EVENT: The player sets down hearty meal and leaves it here.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I drop the deer meal.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - A long table, benches, a fire at the far end doing its best. The cat on the hearth has taken the warmest place and means to keep it.\n  - The counting house is cold on purpose. Ledgers on every shelf, and a clerk who does not look up until you have stood there long enough.\n  - Someone has swept the floor and stopped halfway. The broom is still leaning where they left it."
+            ],
+            "reply": "{\"text\": \"[scene 6]\"}"
+          }
+        ],
+        "reopened_pack": [
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "line": "I drop the boar meal.",
+        "supplied": "hearty meal",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "drop",
+            "item": "hearty meal",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:drop",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "ledger",
+            "Left here: hearty meal (brute beast). Items left behind vanish after 3 days."
+          ],
+          [
+            "narrate",
+            "[scene 7]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE:\n  (no one)\n\nLYING ON THE GROUND HERE: hearty meal, hearty meal\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nGAME EVENT: The player sets down hearty meal and leaves it here.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I drop the boar meal.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - Low beams, black with smoke. Every table has a cloth and every cloth has a burn in it.\n  - The shop is one room and most of it is barrels. The owner is behind them somewhere; you can hear him counting.\n  - A long table, benches, a fire at the far end doing its best. The cat on the hearth has taken the warmest place and means to keep it."
+            ],
+            "reply": "{\"text\": \"[scene 7]\"}"
+          }
+        ],
+        "reopened_pack": [],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          },
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "line": "I pick up the boar meal.",
+        "supplied": "hearty meal",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "pick_up",
+            "item": "hearty meal",
+            "clause": null
+          }
+        ],
+        "loose_before": "object:tilted_plough:hearty_meal",
+        "ground_before": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          },
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:pick_up",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "gained",
+                "item": "332200adcd",
+                "lots": [
+                  "332200adcd"
+                ],
+                "quantities": {
+                  "332200adcd": 1
+                },
+                "say": "hearty meal is in the player's pack now.",
+                "op": "f9b15f8807fa",
+                "told": true
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "passage",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "narrate",
+            "[scene 8]"
+          ]
+        ],
+        "narrator": [
+          {
+            "schema": "Narration",
+            "request": [
+              "GAME STATE\nTIME: evening, weather: windy, cool\nTHE PLAYER: no armor, only plain clothes; carrying copper longsword\nPLACE: the Tilted Plough (inn)\nTHE TOWN (its character; let it colour the scene, never recite it): A river-crossing market town that lives on the trade road and knows it: everyone has a cousin who drives a cart, and the innkeeper counts the season by who comes through. Plain-spoken, slow to take offence and slower to forgive, with a countryman's suspicion of magic that comes from watching the Seekers take children away. The Greywood, just northwest of the town, sits at the edge of every conversation.\nVISIBLE:\n  - A long, low inn with a crooked painted plough on its sign.\n  - A front room of locals at their usual tables; stairs up to rooms for travelers.\n  - Outside: The carts have gone on, the square is being swept, and the inn is filling up.\n  - The watch: a watchman or two, no more.\n  - Quarters of the town: the river market, the sheep hill, the wood end.\nPEOPLE HERE:\n  (no one)\n\nLYING ON THE GROUND HERE: hearty meal, the hearty meal\nWHAT'S GOING ON HERE LATELY (let it show in the scene when it would be noticed): Planting time: the fields around Parth are full of people and the roads full of mud.\nWHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): hearty meal is in the player's pack now.\nGAME EVENT: The player picks up hearty meal.\nPLAYER'S WORDS (what they typed; only what the game did happens): \"I pick up the boar meal.\"\nRECENT NARRATION:\n  (none)\n\nHOW NARRATION SOUNDS HERE (the register of this game; never lines to reuse, and nothing in them is a fact of this moment):\n  - The shop is one room and most of it is barrels. The owner is behind them somewhere; you can hear him counting.\n  - Herbs hang from the rafters in bunches, labelled in a hand nobody else could read. It smells like a cupboard that has kept a secret for years.\n  - The counting house is cold on purpose. Ledgers on every shelf, and a clerk who does not look up until you have stood there long enough."
+            ],
+            "reply": "{\"text\": \"[scene 8]\"}"
+          }
+        ],
+        "reopened_pack": [
+          {
+            "uid": "332200adcd",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": [
+          {
+            "uid": "prey",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "prey_animal",
+            "n": 1
+          }
+        ],
+        "loose_after": true
+      }
+    ],
+    "sweetroll_generic": [
+      {
+        "line": "I eat the sweetroll.",
+        "supplied": "food",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "use",
+            "item": "food",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:use",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "use",
+                "what": "",
+                "why": "You have nothing like that you can use",
+                "after": {
+                  "item": "food"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+                "op": "05fb8c7f871b"
+              }
+            ],
+            "facts": {
+              "item": null,
+              "consumer": null,
+              "consumed": false
+            }
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "You have nothing like that you can use."
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": []
+      }
+    ],
+    "sweetroll_specific": [
+      {
+        "line": "I eat the sweetroll.",
+        "supplied": "sweetroll",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "use",
+            "item": "sweetroll",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:use",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "use",
+                "what": "",
+                "why": "You have nothing like that you can use",
+                "after": {
+                  "item": "sweetroll"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+                "op": "05fb8c7f871b"
+              }
+            ],
+            "facts": {
+              "item": null,
+              "consumer": null,
+              "consumed": false
+            }
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "You have nothing like that you can use."
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": []
+      }
+    ],
+    "venison_generic": [
+      {
+        "line": "I eat the venison.",
+        "supplied": "food",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "use",
+            "item": "food",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:use",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "use",
+                "what": "",
+                "why": "You have nothing like that you can use",
+                "after": {
+                  "item": "food"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+                "op": "7c6e0654edfe"
+              }
+            ],
+            "facts": {
+              "item": null,
+              "consumer": null,
+              "consumed": false
+            }
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "You have nothing like that you can use."
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": []
+      }
+    ],
+    "venison_specific": [
+      {
+        "line": "I eat the venison.",
+        "supplied": "venison",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "use",
+            "item": "venison",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:use",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "use",
+                "what": "",
+                "why": "You have nothing like that you can use",
+                "after": {
+                  "item": "venison"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: You have nothing like that you can use.",
+                "op": "7c6e0654edfe"
+              }
+            ],
+            "facts": {
+              "item": null,
+              "consumer": null,
+              "consumed": false
+            }
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "You have nothing like that you can use."
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": []
+      }
+    ],
+    "meal_first": [
+      {
+        "line": "I eat some food.",
+        "supplied": "food",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "use",
+            "item": "food",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:use",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "use",
+                "what": "",
+                "why": "Which one: hearty meal (brute beast) or venison?",
+                "after": {
+                  "item": "food"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+                "op": "582a8e9520eb"
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "Which one: hearty meal (brute beast) or venison?"
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          },
+          {
+            "uid": "venison",
+            "kind": "venison",
+            "title": "",
+            "source": "",
+            "origin": "",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": []
+      }
+    ],
+    "venison_first": [
+      {
+        "line": "I eat some food.",
+        "supplied": "food",
+        "actor": "player",
+        "accepted": [
+          {
+            "kind": "use",
+            "item": "food",
+            "clause": null
+          }
+        ],
+        "error": "",
+        "operations": [
+          {
+            "kind": "action:use",
+            "state": "committed",
+            "rows": [
+              {
+                "kind": "refused",
+                "step": "use",
+                "what": "",
+                "why": "Which one: venison or hearty meal (brute beast)?",
+                "after": {
+                  "item": "food"
+                },
+                "of": "player",
+                "say": "NOT DONE, never show it done: It was unclear which item the player meant.",
+                "op": "582a8e9520eb"
+              }
+            ],
+            "facts": {}
+          },
+          {
+            "kind": "world",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "arrival",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "law",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          },
+          {
+            "kind": "tail",
+            "state": "committed",
+            "rows": [],
+            "facts": {}
+          }
+        ],
+        "seen": [
+          [
+            "note",
+            "Which one: venison or hearty meal (brute beast)?"
+          ]
+        ],
+        "narrator": [],
+        "reopened_pack": [
+          {
+            "uid": "venison",
+            "kind": "venison",
+            "title": "",
+            "source": "",
+            "origin": "",
+            "n": 1
+          },
+          {
+            "uid": "brute",
+            "kind": "hearty_meal",
+            "title": "",
+            "source": "",
+            "origin": "brute_beast",
+            "n": 1
+          }
+        ],
+        "reopened_gift": {},
+        "reopened_ground": []
+      }
+    ]
+  },
+  "b4_existing_functions": [
+    {
+      "name": "quarterstaff",
+      "own": "quarterstaff",
+      "clause": "I drop the quarterstaff.",
+      "B1": "quarterstaff",
+      "lot": "quarterstaff",
+      "refusal": ""
+    },
+    {
+      "name": "staves",
+      "own": "quarterstaff",
+      "clause": "I drop the staves.",
+      "B1": "quarterstaff",
+      "lot": null,
+      "refusal": ""
+    },
+    {
+      "name": "quarterstaves",
+      "own": "quarterstaff",
+      "clause": "I drop the quarterstaves.",
+      "B1": "quarterstaff",
+      "lot": null,
+      "refusal": ""
+    },
+    {
+      "name": "the leaves",
+      "own": "silverleaf",
+      "clause": "I drop the leaves.",
+      "B1": "silverleaf",
+      "lot": null,
+      "refusal": ""
+    },
+    {
+      "name": "torch",
+      "own": "torch",
+      "clause": "",
+      "B1": "torch",
+      "lot": null,
+      "refusal": ""
+    },
+    {
+      "name": "torch",
+      "own": "torch",
+      "clause": null,
+      "B1": "torch",
+      "lot": "torch",
+      "refusal": ""
+    }
+  ]
+}

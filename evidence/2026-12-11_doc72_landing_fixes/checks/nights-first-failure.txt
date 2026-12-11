@@ -1,0 +1,20 @@
+PASS three runs at once, on the game's own server, each to its turn limit
+FAIL three servers on three ports, one a run (and an embedder each)  (2, {'59080', '59082'})
+PASS each run's server log sits with its logs, and each server loaded
+PASS no child is left after the night: each run closed its own
+PASS --record reaches the first run alone; the measuring runs play unrecorded
+PASS run.json carries what the model ran on: the source, the build, the class, the model's sha, no warning at the minimum
+PASS ...and the sampling base and table as data has them
+PASS the recorded run replays exactly
+PASS no tool sends the old client's keywords (model=, format=, options=, keep_alive=) to anything
+PASS the night script names no Ollama
+PASS the bot's line is asked for on the input lane
+PASS an input-lane call never takes the card from a background call; a foreground call does, and the call is sent again unseen
+PASS --attach with no game open is refused in plain words
+PASS while the game is open a tool is told to use --attach, and starts no server
+PASS missing files are refused with the fetch to run
+PASS a load in this process: the source is the game's own server, its run files under the tool's folder, one line said
+PASS ...reported: the build, the class, the model's sha, the embedder, the threads
+PASS ...and closed whole: the child gone, the source taken away, the default back
+
+FAILED: three servers on three ports, one a run (and an embedder each)

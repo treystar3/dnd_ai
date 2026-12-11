@@ -1,0 +1,24 @@
+ok   the reader finds a search over the line, a plain and a reworded form of it, a clause of it, the line set in a longer string and handed to a function, and a method reached by name 
+ok   ...and nothing over what is not the line, and nothing in the prose it is told 
+ok   the census reaches every place the findings named, but those a fix took out of it, each named with its fix 
+ok   ...from the door each is reached by 
+FAIL no file searches the whole line more than it did (291 places in 51 files on the reader of f653, which also reads a list or a choice holding the line; re-based on the code before f653, whose repair file fell 25 to 21), but beside a raise named here {'engine/inventory.py': ['engine/inventory.py:88 _plain_words re (from turn)', 'engine/inventory.py:353 _tokens re (from turn)', 'engine/inventory.py:431 _qualifiers pattern (from turn)', 'engine/inventory.py:454 _qualifiers endswith (from turn)', 'engine/inventory.py:465 _matches_label startswith (from turn)', 'engine/inventory.py:468 _matches_label pattern (from turn)', 'engine/inventory.py:737 find_recipe in (from turn)', 'engine/inventory.py:788 _holds re (from turn)', 'engine/inventory.py:799 _unnegated re (from turn)'], 'scenes/inventory_actions.py': ['scenes/inventory_actions.py:103 InventoryActions.lot_clause re (from turn)', 'scenes/inventory_actions.py:458 InventoryActions.on_use pattern (from turn)', 'scenes/inventory_actions.py:460 InventoryActions.on_use re (from turn)', 'scenes/inventory_actions.py:493 InventoryActions.on_use re (from turn)', 'scenes/inventory_actions.py:550 InventoryActions.named_away re (from turn)', 'scenes/inventory_actions.py:715 InventoryActions.coin_word pattern (from turn)', 'scenes/inventory_actions.py:722 InventoryActions.coin_amount re (from turn)', 'scenes/inventory_actions.py:835 InventoryActions.on_answer_coin_for in (from turn)', 'scenes/inventory_actions.py:835 InventoryActions.on_answer_coin_for re (from turn)', 'scenes/inventory_actions.py:885 InventoryActions.fee_asked re (from turn)', 'scenes/inventory_actions.py:896 InventoryActions.is_bribe in (from turn)', 'scenes/inventory_actions.py:953 InventoryActions.tithe_box in (from turn)', 'scenes/inventory_actions.py:1201 InventoryActions.names_aid_recipient re (from turn)', 'scenes/inventory_actions.py:1202 InventoryActions.names_aid_recipient re (from turn)', 'scenes/inventory_actions.py:1602 InventoryActions.on_commission in (from turn)', 'scenes/inventory_actions.py:1603 InventoryActions.on_commission in (from turn)']}
+ok   ...and every raise names its feature and why 
+ok   ...and where one has gone, the table here is lowered to the count 
+ok   every intercept and repair that reads the line's words is seen acting on a case it gets right 
+ok   ...and is held off a case it gets right 
+ok   the rules the bench cannot stage (3 when this was built) and those held off only by an owed case (1, none after f650) only grow fewer, and each reads the line 
+ok   ...and one held off by an owed case is still held off by one 
+ok   every rule a case holds off is a rule the game has 
+ok   the corpus is right apart from what it owes 
+ok   the cases owed only grow fewer (8 when the corpus's other half was built, none after f654) 
+ok   ...each owed to a named fix of the plan, with what it does today 
+ok   ...and each says what must not take it, or what it should do instead 
+ok   a case marked owed that comes out right is wrong until the mark comes off; wrong as it is owed, owed; wrong another way, wrong 
+ok   ...and an owed case is counted wrong in the table by kind, not right 
+ok   a rule that acts or is held off only on a case it gets wrong is not seen acting or held off (the same rule acting, and held off, on the same line read right is seen) 
+ok   an intercept that takes an owed line is counted as taking a line not its own 
+ok   a repair named as one that must not change the line, and changing it, is wrong, though what ran is right 
+ok   a rule named as one that must not take the line, and taking it, is wrong 
+
+FAILED: no file searches the whole line more than it did (291 places in 51 files on the reader of f653, which also reads a list or a choice holding the line; re-based on the code before f653, whose repair file fell 25 to 21), but beside a raise named here

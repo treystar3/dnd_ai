@@ -1,0 +1,66 @@
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\finder_census_c267_test.py", line 145, in <module>
+    main()
+    ~~~~^^
+  File "CANDIDATE_CHECKOUT\tools\sim\finder_census_c267_test.py", line 139, in main
+    assert len(hits) == CENSUS, (f"Expected {CENSUS} finder calls, found {len(hits)}.\n"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: Expected 62 finder calls, found 58.
+engine/act.py:1090 engine.objects.find
+engine/typed_trade.py:196 engine.inventory.select_lot
+scenes/audit_actions.py:57 .ware_asked
+scenes/compound_turn.py:118 engine.inventory.find
+scenes/custody_give.py:123 .lot_for_action
+scenes/custody_return.py:294 engine.inventory.find
+scenes/field_actions.py:562 engine.inventory.take
+scenes/guild_actions.py:694 engine.inventory.select_lot
+scenes/guild_actions.py:706 .handin_stock
+scenes/guild_actions.py:741 .handin_stock
+scenes/guild_actions.py:770 engine.inventory.select_lot
+scenes/inventory_actions.py:131 engine.inventory.select_lot
+scenes/inventory_actions.py:138 engine.inventory.select_lot
+scenes/inventory_actions.py:192 engine.inventory.select_lot
+scenes/inventory_actions.py:295 engine.inventory.find
+scenes/inventory_actions.py:297 .find_key
+scenes/inventory_actions.py:390 .find_key
+scenes/inventory_actions.py:422 .find_key
+scenes/inventory_actions.py:424 engine.inventory.find
+scenes/inventory_actions.py:458 engine.inventory.select_lot
+scenes/inventory_actions.py:579 engine.objects.find
+scenes/inventory_actions.py:610 engine.objects.find
+scenes/inventory_actions.py:618 .carried_named
+scenes/inventory_actions.py:618 engine.objects.find
+scenes/inventory_actions.py:648 engine.inventory.select_lot
+scenes/inventory_actions.py:659 .carried_named
+scenes/inventory_actions.py:688 engine.inventory.select_lot
+scenes/inventory_actions.py:964 engine.inventory.find
+scenes/inventory_actions.py:993 engine.inventory.find
+scenes/inventory_actions.py:1008 .lot_for_action
+scenes/inventory_actions.py:1131 .lot_for_action
+scenes/inventory_actions.py:1149 .lot_for_action
+scenes/inventory_actions.py:1160 .find_key
+scenes/inventory_actions.py:1169 .lot_for_action
+scenes/inventory_actions.py:1178 .find_key
+scenes/inventory_actions.py:1332 .lot_for_action
+scenes/inventory_actions.py:1376 engine.inventory.select_lot
+scenes/inventory_actions.py:1402 engine.inventory.select_lot
+scenes/inventory_actions.py:1403 engine.inventory.select_lot
+scenes/inventory_actions.py:1746 .sale_selection
+scenes/inventory_actions.py:1754 engine.equipment.find
+scenes/plan_repairs.py:326 engine.inventory.find
+scenes/shop_actions.py:135 .ware_asked
+scenes/shop_actions.py:139 engine.inventory.find
+scenes/shop_actions.py:540 engine.inventory.select_lot
+scenes/shop_actions.py:811 engine.inventory.select_lot
+scenes/shop_actions.py:818 engine.inventory.select_lot
+scenes/shop_actions.py:820 engine.inventory.select_lot
+scenes/shop_actions.py:868 .sale_selection
+scenes/spell_actions.py:55 .lot_for_action
+scenes/work_actions.py:183 engine.inventory.find
+scenes/world.py:2773 .ware_asked
+scenes/world.py:2776 engine.inventory.find
+scenes/world.py:3228 engine.equipment.find
+scenes/world.py:3230 engine.equipment.find
+scenes/world.py:3246 engine.equipment.find
+services/fight.py:891 engine.inventory.select_lot
+services/fight.py:895 engine.inventory.select_lot

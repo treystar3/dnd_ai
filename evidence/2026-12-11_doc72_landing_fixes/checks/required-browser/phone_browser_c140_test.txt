@@ -1,0 +1,5 @@
+ok   the phone loads its own gameplay page and local assets
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_browser_c140_test.py", line 315, in <module>
+    from PIL import Image
+ImportError: cannot import name 'Image' from 'PIL' (unknown location)

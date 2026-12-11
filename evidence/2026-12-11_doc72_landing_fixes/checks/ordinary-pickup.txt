@@ -1,0 +1,7 @@
+ok   'bear hides' not lying here: refused, nothing narrated as taken, nothing in the pack 
+ok   'silverleaf' not lying here: refused, nothing narrated as taken, nothing in the pack 
+ok   (f680) the refusal names the good in its own words, never the line's 
+ok   one lying here is taken as before 
+ok   an ordinary bit of the place still goes to the scenery passage 
+
+ALL PASS

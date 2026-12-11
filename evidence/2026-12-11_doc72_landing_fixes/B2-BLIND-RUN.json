@@ -1,0 +1,1700 @@
+{
+  "basis": {
+    "main": "d2f2b3bb6b54724de2da7e096885fb3c6b62d785",
+    "pending_worktree_base": "e2a4c38782a914d3eb679c7b9aa8060bc245f142",
+    "pending_tracked_diff_sha256": "b4847259d822aa1437d77de427650fe6fa28561069c567f3945a7ea3c5969b87",
+    "pending_untracked_c272_test_sha256": "fbd6cedbb6664277e1b9f1679455993eeb7486f63ddfb4e0615c7dc53320699c",
+    "probe_sha256": "87933358420dae60fd65ddaf0cd80f10a88611bc94941e133c3b2637cf75bc9f"
+  },
+  "main": [
+    {
+      "case": "native_drop",
+      "input": "I drop five torches.",
+      "action": {
+        "kind": "action:drop",
+        "actor": "player",
+        "rows": []
+      },
+      "narrator_events": [
+        "GAME EVENT: The player sets down torch x3 and leaves it here.",
+        "GAME EVENT: The player sets down torch x3 and leaves it here.",
+        "GAME EVENT: The player sets down torch x3 and leaves it here."
+      ],
+      "page": [
+        [
+          "ledger",
+          "Left here: torch x3. Items left behind vanish after 3 days."
+        ],
+        [
+          "narrate",
+          "You manage it."
+        ]
+      ],
+      "pack": [],
+      "ground": [
+        [
+          "torch",
+          3
+        ]
+      ]
+    },
+    {
+      "case": "shop_declared_0_interrupt_0",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled."
+      ],
+      "page": [
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ],
+        [
+          "narrate",
+          "You pay the herbalist 0₲ 1Ş 50₵."
+        ]
+      ],
+      "recovery": [],
+      "carried": [],
+      "next": []
+    },
+    {
+      "case": "shop_declared_0_interrupt_1",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [],
+      "page": [],
+      "recovery": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ],
+        [
+          "narrate",
+          "You hand over 0₲ 1Ş 50₵ to the herbalist."
+        ]
+      ],
+      "carried": [],
+      "next": []
+    },
+    {
+      "case": "place_declared_0",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ]
+      ],
+      "page": [
+        [
+          "narrate",
+          "You get it done."
+        ]
+      ],
+      "carried": [],
+      "next": [],
+      "following": []
+    },
+    {
+      "case": "opening_declared_0",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134",
+            "told": true
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ]
+      ],
+      "page": [
+        [
+          "narrate",
+          "Trouble: wolf, one."
+        ]
+      ],
+      "carried": [],
+      "next": [],
+      "following": []
+    },
+    {
+      "case": "trade_declared_0",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "trade",
+          true,
+          false
+        ]
+      ],
+      "page": [
+        [
+          "narrate",
+          "Ketta asks 23 copper for plaited flax. You have yet to accept. No coin or goods change hands. You get it done."
+        ]
+      ],
+      "carried": [],
+      "next": [],
+      "following": []
+    },
+    {
+      "case": "shop_declared_1_interrupt_0",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "98668bc96a64",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The seal bears a heron and a star. healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The seal bears a heron and a star. healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The seal bears a heron and a star. healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled."
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ],
+        [
+          "narrate",
+          "You pay the herbalist 0₲ 1Ş 50₵."
+        ]
+      ],
+      "recovery": [],
+      "carried": [
+        {
+          "id": "98668bc96a64:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ]
+    },
+    {
+      "case": "shop_declared_1_interrupt_1",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "98668bc96a64",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [],
+      "page": [],
+      "recovery": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ],
+        [
+          "narrate",
+          "You hand over 0₲ 1Ş 50₵ to the herbalist."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "98668bc96a64:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ]
+    },
+    {
+      "case": "place_declared_1",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "c10dc4bbe134",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ]
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "You get it done."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "c10dc4bbe134:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ],
+      "following": []
+    },
+    {
+      "case": "opening_declared_1",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "c10dc4bbe134",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134",
+            "told": true
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ]
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "Trouble: wolf, one."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "c10dc4bbe134:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ],
+      "following": []
+    },
+    {
+      "case": "trade_declared_1",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "c10dc4bbe134",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "trade",
+          true,
+          true
+        ]
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "Ketta asks 23 copper for plaited flax. You have yet to accept. No coin or goods change hands. You get it done."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "c10dc4bbe134:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ],
+      "following": []
+    },
+    {
+      "case": "two_accepted",
+      "offers": [
+        [
+          "FIRST_BEAT",
+          1
+        ],
+        [
+          "SECOND_BEAT",
+          1
+        ]
+      ],
+      "committed": [
+        "action:look",
+        "passage",
+        "opening",
+        "world",
+        "arrival",
+        "law",
+        "tail"
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "The seal shows a heron with a star above its head."
+        ],
+        [
+          "narrate",
+          "A wolf steps onto the path. A heron and a star stand out on the seal."
+        ]
+      ],
+      "carried": [],
+      "next": []
+    },
+    {
+      "case": "guest_input",
+      "actor": "kellan",
+      "action": {
+        "kind": "action:look",
+        "actor": "kellan",
+        "rows": [
+          {
+            "kind": "received",
+            "of": "kellan",
+            "amount": 11,
+            "why": "sale",
+            "say": "Kellan received an eleven copper workers allowance.",
+            "facts": {
+              "amount": "eleven copper",
+              "who": "the clerk"
+            },
+            "op": "9f3d911ba868",
+            "shown": "Kellan receives eleven copper."
+          }
+        ]
+      },
+      "guest_coins_added": 11,
+      "guest_carried": [
+        {
+          "id": "9f3d911ba868:0",
+          "say": "Kellan received an eleven copper workers allowance.",
+          "town": "parth",
+          "receipt": true,
+          "coin": {
+            "why": "sale",
+            "amount": 11
+          }
+        }
+      ],
+      "guest_recovered": true,
+      "host_recovered": false,
+      "host_page": [],
+      "guest_next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): Kellan received an eleven copper workers allowance."
+      ],
+      "guest_following": []
+    },
+    {
+      "case": "host_input_for_guest",
+      "actor": "player",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "of": "kellan",
+            "amount": 11,
+            "why": "sale",
+            "say": "Kellan received an eleven copper workers allowance.",
+            "facts": {
+              "amount": "eleven copper",
+              "who": "the clerk"
+            },
+            "op": "9f3d911ba868",
+            "shown": "Kellan receives eleven copper."
+          }
+        ]
+      },
+      "guest_coins_added": 11,
+      "guest_carried": [],
+      "guest_recovered": false,
+      "host_recovered": true,
+      "host_page": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Kellan receives eleven copper."
+        ]
+      ],
+      "guest_next": [],
+      "guest_following": []
+    },
+    {
+      "case": "receipt_then_travel_in_one_operation",
+      "action": {
+        "kind": "action:move",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "36b8ae6c9fca",
+            "shown": "Heron seal found."
+          }
+        ]
+      },
+      "destination": "greywood",
+      "carried": [
+        {
+          "id": "36b8ae6c9fca:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "greywood",
+          "receipt": true
+        }
+      ],
+      "recovery": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Heron seal found."
+        ]
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ]
+    },
+    {
+      "case": "receipt_without_standin_labels",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The gate is in sight.",
+            "carry": true,
+            "op": "b3396c467b6e",
+            "shown": "The gate was seen."
+          }
+        ]
+      },
+      "page": [
+        [
+          "ledger",
+          "The gate was seen."
+        ],
+        [
+          "narrate",
+          "You see it through."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "b3396c467b6e:0",
+          "say": "The gate is in sight.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The gate is in sight."
+      ]
+    }
+  ],
+  "pending_c272": [
+    {
+      "case": "native_drop",
+      "input": "I drop five torches.",
+      "action": {
+        "kind": "action:drop",
+        "actor": "player",
+        "rows": []
+      },
+      "narrator_events": [
+        "GAME EVENT: The player sets down torch x3 and leaves it here.",
+        "GAME EVENT: The player sets down torch x3 and leaves it here.",
+        "GAME EVENT: The player sets down torch x3 and leaves it here."
+      ],
+      "page": [
+        [
+          "ledger",
+          "Left here: torch x3. Items left behind vanish after 3 days."
+        ],
+        [
+          "narrate",
+          "You manage it."
+        ]
+      ],
+      "pack": [],
+      "ground": [
+        [
+          "torch",
+          3
+        ]
+      ]
+    },
+    {
+      "case": "shop_declared_0_interrupt_0",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled."
+      ],
+      "page": [
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ],
+        [
+          "narrate",
+          "You pay the herbalist 0₲ 1Ş 50₵."
+        ]
+      ],
+      "recovery": [],
+      "carried": [],
+      "next": []
+    },
+    {
+      "case": "shop_declared_0_interrupt_1",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [],
+      "page": [],
+      "recovery": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ],
+        [
+          "narrate",
+          "You hand over 0₲ 1Ş 50₵ to the herbalist."
+        ]
+      ],
+      "carried": [],
+      "next": []
+    },
+    {
+      "case": "place_declared_0",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ]
+      ],
+      "page": [
+        [
+          "narrate",
+          "You get it done."
+        ]
+      ],
+      "carried": [],
+      "next": [],
+      "following": []
+    },
+    {
+      "case": "opening_declared_0",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134",
+            "told": true
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ],
+        [
+          "narration",
+          true,
+          false
+        ]
+      ],
+      "page": [
+        [
+          "narrate",
+          "Trouble: wolf, one."
+        ]
+      ],
+      "carried": [],
+      "next": [],
+      "following": []
+    },
+    {
+      "case": "trade_declared_0",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "trade",
+          true,
+          false
+        ]
+      ],
+      "page": [
+        [
+          "narrate",
+          "Ketta asks 23 copper for plaited flax. You have yet to accept. No coin or goods change hands. You get it done."
+        ]
+      ],
+      "carried": [],
+      "next": [],
+      "following": []
+    },
+    {
+      "case": "shop_declared_1_interrupt_0",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "98668bc96a64",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The seal bears a heron and a star. healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The seal bears a heron and a star. healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.",
+        "WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The seal bears a heron and a star. healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled."
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ]
+      ],
+      "recovery": [],
+      "carried": [
+        {
+          "id": "98668bc96a64:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ]
+    },
+    {
+      "case": "shop_declared_1_interrupt_1",
+      "input": "I buy a healing draught from the herbalist.",
+      "action": {
+        "kind": "action:buy",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "98668bc96a64",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "gained",
+            "item": "b0f242ed70",
+            "say": "healing draught is in the player's pack now.",
+            "op": "98668bc96a64"
+          },
+          {
+            "kind": "paid",
+            "amount": 150,
+            "why": "price",
+            "of": "player",
+            "to": "harstan_wood",
+            "say": "The player has paid the herbalist for a healing draught; it is settled.",
+            "facts": {
+              "who": "the herbalist",
+              "amount": "0₲ 1Ş 50₵",
+              "what": "a healing draught"
+            },
+            "op": "98668bc96a64"
+          }
+        ]
+      },
+      "actual_charge": 150,
+      "pack": [
+        [
+          "healing draught",
+          1
+        ]
+      ],
+      "narrator_facts": [],
+      "page": [],
+      "recovery": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "ledger",
+          "Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 19Ş 50₵"
+        ],
+        [
+          "narrate",
+          "You hand over 0₲ 1Ş 50₵ to the herbalist."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "98668bc96a64:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ]
+    },
+    {
+      "case": "place_declared_1",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "c10dc4bbe134",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ]
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "You get it done."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "c10dc4bbe134:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        },
+        {
+          "id": "c10dc4bbe134:1",
+          "say": "The potter paid eleven copper to settle the blue cord account.",
+          "town": "parth",
+          "coin": {
+            "why": "sale",
+            "amount": 11
+          }
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star. The potter paid eleven copper to settle the blue cord account."
+      ],
+      "following": []
+    },
+    {
+      "case": "opening_declared_1",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "c10dc4bbe134",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134",
+            "told": true
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ],
+        [
+          "narration",
+          true,
+          true
+        ]
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "Trouble: wolf, one."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "c10dc4bbe134:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ],
+      "following": []
+    },
+    {
+      "case": "trade_declared_1",
+      "input": "I examine the counter.",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "c10dc4bbe134",
+            "shown": "Heron seal found."
+          },
+          {
+            "kind": "received",
+            "amount": 11,
+            "why": "sale",
+            "of": "player",
+            "say": "The potter paid eleven copper to settle the blue cord account.",
+            "facts": {
+              "amount": "eleven copper"
+            },
+            "op": "c10dc4bbe134"
+          }
+        ]
+      },
+      "coins_added": 11,
+      "offers_payment_seal": [
+        [
+          "trade",
+          true,
+          true
+        ]
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "Ketta asks 23 copper for plaited flax. You have yet to accept. No coin or goods change hands. You get it done."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "c10dc4bbe134:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ],
+      "following": []
+    },
+    {
+      "case": "two_accepted",
+      "offers": [
+        [
+          "FIRST_BEAT",
+          1
+        ],
+        [
+          "SECOND_BEAT",
+          1
+        ]
+      ],
+      "committed": [
+        "action:look",
+        "passage",
+        "opening",
+        "world",
+        "arrival",
+        "law",
+        "tail"
+      ],
+      "page": [
+        [
+          "ledger",
+          "Heron seal found."
+        ],
+        [
+          "narrate",
+          "The seal shows a heron with a star above its head."
+        ],
+        [
+          "narrate",
+          "A wolf steps onto the path. A heron and a star stand out on the seal."
+        ]
+      ],
+      "carried": [],
+      "next": []
+    },
+    {
+      "case": "guest_input",
+      "actor": "kellan",
+      "action": {
+        "kind": "action:look",
+        "actor": "kellan",
+        "rows": [
+          {
+            "kind": "received",
+            "of": "kellan",
+            "amount": 11,
+            "why": "sale",
+            "say": "Kellan received an eleven copper workers allowance.",
+            "facts": {
+              "amount": "eleven copper",
+              "who": "the clerk"
+            },
+            "op": "9f3d911ba868",
+            "shown": "Kellan receives eleven copper."
+          }
+        ]
+      },
+      "guest_coins_added": 11,
+      "guest_carried": [
+        {
+          "id": "9f3d911ba868:0",
+          "say": "Kellan received an eleven copper workers allowance.",
+          "town": "parth",
+          "receipt": true,
+          "coin": {
+            "why": "sale",
+            "amount": 11
+          }
+        }
+      ],
+      "guest_recovered": true,
+      "host_recovered": false,
+      "host_page": [],
+      "guest_next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): Kellan received an eleven copper workers allowance."
+      ],
+      "guest_following": []
+    },
+    {
+      "case": "host_input_for_guest",
+      "actor": "player",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "received",
+            "of": "kellan",
+            "amount": 11,
+            "why": "sale",
+            "say": "Kellan received an eleven copper workers allowance.",
+            "facts": {
+              "amount": "eleven copper",
+              "who": "the clerk"
+            },
+            "op": "9f3d911ba868",
+            "shown": "Kellan receives eleven copper."
+          }
+        ]
+      },
+      "guest_coins_added": 11,
+      "guest_carried": [],
+      "guest_recovered": false,
+      "host_recovered": true,
+      "host_page": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Kellan receives eleven copper."
+        ]
+      ],
+      "guest_next": [],
+      "guest_following": []
+    },
+    {
+      "case": "receipt_then_travel_in_one_operation",
+      "action": {
+        "kind": "action:move",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The seal bears a heron and a star.",
+            "carry": true,
+            "facts": {
+              "what": "heron seal"
+            },
+            "op": "36b8ae6c9fca",
+            "shown": "Heron seal found."
+          }
+        ]
+      },
+      "destination": "greywood",
+      "carried": [
+        {
+          "id": "36b8ae6c9fca:0",
+          "say": "The seal bears a heron and a star.",
+          "town": "greywood",
+          "receipt": true
+        }
+      ],
+      "recovery": [
+        [
+          "narrate",
+          "Where you left off:"
+        ],
+        [
+          "ledger",
+          "Heron seal found."
+        ]
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The seal bears a heron and a star."
+      ]
+    },
+    {
+      "case": "receipt_without_standin_labels",
+      "action": {
+        "kind": "action:look",
+        "actor": "player",
+        "rows": [
+          {
+            "kind": "found",
+            "of": "player",
+            "say": "The gate is in sight.",
+            "carry": true,
+            "op": "b3396c467b6e",
+            "shown": "The gate was seen."
+          }
+        ]
+      },
+      "page": [
+        [
+          "ledger",
+          "The gate was seen."
+        ],
+        [
+          "narrate",
+          "You see it through."
+        ]
+      ],
+      "carried": [
+        {
+          "id": "b3396c467b6e:0",
+          "say": "The gate is in sight.",
+          "town": "parth",
+          "receipt": true
+        }
+      ],
+      "next": [
+        "EARLIER, ALREADY SETTLED (true. It happened before this moment. Never tell it as happening now, and say nothing against it): The gate is in sight."
+      ]
+    }
+  ]
+}

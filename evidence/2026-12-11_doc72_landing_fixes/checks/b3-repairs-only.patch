@@ -1,0 +1,660 @@
+diff --git a/engine/inventory.py b/engine/inventory.py
+index 9d74dcd43f7e3415be247ea5f10ce3b342682525..944852ff23cb6f58c613e48710129a60513642e3 100644
+--- a/engine/inventory.py
++++ b/engine/inventory.py
+@@ -273,6 +273,7 @@ class LotSelection:
+     item: Item | None = None
+     choices: tuple[str, ...] = ()
+     unavailable: bool = False
++    qualified: bool = False
+ 
+     @property
+     def refusal(self) -> str:
+@@ -333,6 +334,9 @@ def lot_names(item: Item, world=None, *, plurals=False) -> tuple[str, ...]:
+     own = _own_names(item)
+     nouns = _noun_forms(own, plurals)
+     names = [*nouns, items.origin_name(item), items.display_name(item, origin=True)]
++    good = GOODS.get(item.good)
++    if good and good.kind == "food":
++        names.extend(_noun_forms((_head(good.name),), plurals))
+     if item.title:
+         names.append(item.title)
+         for noun in nouns:
+@@ -416,33 +420,124 @@ def _named_kinds(stock, phrase, *, full_only):
+     return kinds, best[0]
+ 
+ 
+-def _narrow_lots(candidates, phrase, world):
++LOT_QUALIFIER = re.compile(r"\b(called|named|from|with)\s+|\(", re.I)
++LABEL_END = re.compile(r"\s+(?:" + AFTER_HEAD + r"|\b(?:I|before|after|while)\b)", re.I)
++PACK_NAMES = frozenset({"pack", "bag"})
++STASH_NAMES = frozenset({"box", "item box", "stash"})
++
++
++def _qualifiers(phrase, own_names, holder, world):
++    """(c270) A title or supplier is a constraint even after its last lot has gone."""
++    marks = list(LOT_QUALIFIER.finditer(phrase))
++    if not marks:
++        return
++    heads = {word for names in own_names for noun in names if noun
++             for word in (_head(noun), _tokens(noun)[-1])} | {"one"}
++    ends = {form for head in heads for form in _noun_forms((head,), True)}
++    for match in marks:
++        before = _tokens(phrase[:match.start()])
++        noun = next((i for i in range(len(before) - 1, -1, -1) if before[i] in ends), None)
++        if noun is None:
++            continue
++        between = before[noun + 1:]
++        prepared = bool(between and between[-1] in {"made", "cooked", "prepared"})
++        if between and not prepared and between[0] not in {"i", "we", "you", "he", "she", "they", "that", "which"}:
++            continue
++        marker = (match[1] or "(").lower()
++        value = _said(phrase[match.end():])
++        closer = ")" if marker == "(" else {'"': '"', "“": "”", "'": "'", "‘": "’"}.get(value[:1])
++        if closer:
++            value = (value if marker == "(" else value[1:]).partition(closer)[0]
++        bare = value.removeprefix("the ").removeprefix("my ").rstrip(".!?")
++        if marker == "from" and bare.removesuffix(" here") in holder:
++            continue
++        if marker == "from" and bare.endswith(" hunt"):
++            yield "hunt", bare.removesuffix(" hunt").removeprefix("our "), True
++            continue
++        if marker == "with" and not prepared and not any(_matches_label(bare, term, False)
++                for family in _family_names(world).values() for term in family):
++            continue
++        yield marker, value, bool(closer)
++
++
++def _matches_label(value, label, exact):
++    text = _said(label)
++    if not text or not value.startswith(text):
++        return False
++    rest = value[len(text):]
++    return not rest or (not exact and (rest[0] in ".,;!?)" or bool(LABEL_END.match(rest))))
++
++
++def _qualified_lots(candidates, phrase, world, holder):
++    eligible = set(range(len(candidates)))
++    qualifiers = list(_qualifiers(phrase, (_own_names(it) for it, _ in candidates), holder, world))
++    for marker, value, exact in qualifiers:
++        matching = set()
++        for index, (it, _) in enumerate(candidates):
++            if marker in {"called", "named"}:
++                labels = (it.title,)
++            elif marker in {"hunt", "with"}:
++                labels = origin_terms(it, world)
++            else:
++                labels = (it.source, *origin_terms(it, world))
++            if any(_matches_label(value, label, exact) or
++                   (marker in {"from", "with"} and _matches_label(value.removeprefix("the "), label, exact))
++                   for label in labels):
++                matching.add(index)
++        eligible &= matching
++    return eligible, bool(qualifiers)
++
++
++def _narrow_lots(candidates, phrase, world, holder, first_kind=None):
+     words = _tokens(phrase)
++    family_spans = list(_family_spans(words, {_own_names(it) for it, _ in candidates}, world))
++    eligible, qualified = _qualified_lots(candidates, phrase, world, holder)
++    qualified = qualified or bool(family_spans) or any(it.title and any(_spans(words, _tokens(it.title))) for it, _ in candidates)
++    if first_kind and not qualified:
++        eligible = {i for i in eligible if _kind_key(candidates[i][0]) == first_kind}
+     own = {}
+     for it, names in candidates:
+         own.setdefault(_kind_key(it), set()).add(names[0])
+     hits = {}
+     for i, (it, names) in enumerate(candidates):
++        if i not in eligible:
++            continue
+         terms = names if len(own[_kind_key(it)]) > 1 else names[1:]
+         for term in terms:
+             for span in _spans(words, term):
+                 hits.setdefault(span, set()).add(i)
+     # (c270) A named family may already be gone; a remaining serving cannot stand in for it.
+-    for span in _family_spans(words, {_own_names(it) for it, _ in candidates}, world):
++    for span in family_spans:
+         hits.setdefault(span, set())
+-    eligible = set(range(len(candidates)))
++    if not eligible:
++        return [], True, qualified
+     for (start, end), lots in hits.items():
+         if not any((a, b) != (start, end) and a <= start and end <= b for a, b in hits):
+             if not lots:
+-                return [], True
++                return [], True, qualified
+             eligible &= lots
+-    return [it for i, (it, _) in enumerate(candidates) if i in eligible], False
++    return [it for i, (it, _) in enumerate(candidates) if i in eligible], False, qualified
++
++
++def choose_lot(lots, *, unambiguous=False, qualified=False) -> LotSelection:
++    if not lots:
++        return LotSelection()
++    first = lots[0]
++    if unambiguous:
++        same = all(interchangeable_lots(first, it) or alike(first, it) for it in lots[1:])
++    else:
++        same = all((first.name, first.origin, first.title, first.source) == (it.name, it.origin, it.title, it.source)
++                   for it in lots[1:])
++    if same:
++        return LotSelection(first, qualified=qualified)
++    labels = (items.display_name(it, origin=True) + (f" ({it.source})" if it.source else "") for it in lots)
++    return LotSelection(choices=tuple(dict.fromkeys(labels)), qualified=qualified)
+ 
+ 
+ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=None,
+-               unambiguous: bool = False) -> LotSelection:
++               unambiguous: bool = False, holder=PACK_NAMES) -> LotSelection:
+     """(c270) The reader can name the good; only the step's own words can distinguish its lots."""
+-    if not bag or clause == "":
++    if clause == "" or (not bag and clause is None):
+         return LotSelection()
+     said = name if clause is None else clause
+     stock = [(it, tuple(dict.fromkeys(_tokens(label) for label in lot_names(it, world, plurals=True)))) for it in bag]
+@@ -453,7 +548,9 @@ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=N
+         if clause:
+             possible = {_own_names(it) for it in bag}
+             possible.update((good.name,) for good in GOODS.values())
+-            return LotSelection(unavailable=any(_family_spans(_tokens(clause), possible, world)))
++            possible.update((base.name,) for base in items.CATALOG.values())
++            return LotSelection(unavailable=any(_qualifiers(clause, possible, holder, world)) or
++                                any(_family_spans(_tokens(clause), possible, world)))
+         return LotSelection()
+     if read and heard:
+         common = [kind for kind in read if kind in heard]
+@@ -464,24 +561,11 @@ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=N
+             named, named_length = _named_kinds(stock, name, full_only=True)
+             if heard != named or heard_length > named_length:
+                 kinds = common
+-    if not unambiguous:
+-        kinds = kinds[:1]
+     candidates = [(it, labels) for it, labels in stock if _kind_key(it) in kinds]
+-    narrowed, unavailable = _narrow_lots(candidates, said, world)
+-    if unavailable:
++    narrowed, unavailable, qualified = _narrow_lots(candidates, said, world, holder, None if unambiguous else kinds[0])
++    if unavailable or not narrowed:
+         return LotSelection(unavailable=True)
+-    if narrowed:
+-        first = narrowed[0]
+-        if unambiguous:
+-            same = all(interchangeable_lots(first, it) or alike(first, it) for it in narrowed[1:])
+-        else:
+-            same = all((first.name, first.origin, first.title, first.source) == (it.name, it.origin, it.title, it.source)
+-                       for it in narrowed[1:])
+-        if same:
+-            return LotSelection(first)
+-    labels = (items.display_name(it, origin=True) + (f" ({it.source})" if it.source else "")
+-              for it in narrowed or [it for it, _ in candidates])
+-    return LotSelection(choices=tuple(dict.fromkeys(labels)))
++    return choose_lot(narrowed, unambiguous=unambiguous, qualified=qualified)
+ 
+ 
+ def find(bag: list[Item], name: str, *, unambiguous: bool = False) -> Item | None:
+@@ -680,17 +764,11 @@ def take_from_ground(state, uid: str, count: int) -> None:
+         row["item"]["quantity"] = available - count
+ 
+ 
+-def pick_up(state, name: str, now: int) -> Item | None:
+-    ground_items(state, now)
+-    bag = [Item.model_validate(g["item"]) for g in state.ground]
+-    found = find(bag, name)
+-    if not found:
+-        return None
+-    for g in state.ground:
+-        if g["item"]["uid"] == found.uid:
+-            state.ground.remove(g)
+-            break
+-    return found
++def ground_names(place):
++    surfaces = {"ground", "floor"}
++    location = {f"{surface} of the {name.casefold().removeprefix('the ')}"
++                for surface in surfaces for name in (place.name, place.type)} if place else set()
++    return surfaces | location
+ 
+ 
+ WORD_LISTS = ("gift_words", "no_price_words", "answer_gives", "answer_fillers", "negations")
+diff --git a/scenes/inventory_actions.py b/scenes/inventory_actions.py
+index 6a3d1fa7b1bd03bbb78afe494a7807f76d33dff4..0090e81f42e9bc4f5e2a13b1489adb397065eab0 100644
+--- a/scenes/inventory_actions.py
++++ b/scenes/inventory_actions.py
+@@ -10,7 +10,7 @@ from dataclasses import dataclass
+ from core.models import Item, KeyItem
+ from engine import regard                                   # (f480)
+ from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
+-from engine import operation, purse
++from engine import objects, operation, purse
+ from npc.models import Memory
+ from ui import console
+ from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
+@@ -20,6 +20,9 @@ R = inv.RULES
+ 
+ STEP_BREAK = re.compile(r"\s*(?:[,;.!]+\s*(?:(?:and\s+)?then\s+|and\s+)?|\b(?:and\s+then|then|and)\b)\s*", re.I)
+ WITHHELD = re.compile(r"^(?:(?:if|unless)\b|(?:i\s+|we\s+)?(?:never|do not|don['’]t|won['’]t|consider(?:ing)?)\b)", re.I)
++UNSPECIFIED_FOOD = re.compile(r"(?:please\s+)?(?:I(?:['’](?:d|ll)| would| will)?(?: (?:like|want) to)?\s+)?"
++                              r"(?:eat|have|consume)(?:\s+(?:(?:some|any|my|the)\s+)?(?:food|something|it))?"
++                              r"(?:\s+from\s+(?:my|the)\s+(?:pack|bag))?(?:,?\s+please)?[.!]?", re.I)
+ 
+ 
+ def key_item_receipt(key):
+@@ -65,7 +68,7 @@ class InventoryActions:
+     def pack(self) -> list[Item]:
+         return self.player.character.inventory
+ 
+-    def lot_clause(self, intent, text: str, *, with_recipient=False) -> str:
++    def lot_clause(self, intent, text: str, *, with_recipient=False, stock=None) -> str:
+         """(c273) Ground a stock reference in its own step, outside speech and with saved titles intact."""
+         from engine import actions, hygiene
+         if part := getattr(intent, "_compound", None):
+@@ -79,13 +82,17 @@ class InventoryActions:
+         raw = (getattr(self, "line_text", "") if index is not None else "") or text
+         declared = getattr(intent, "_source_clause", "")
+         player = self.player_of(self.acting)
+-        titles = {i.title for i in (*player.character.inventory, *player.stash) if i.title}
++        if stock is None:
++            stock = [*player.character.inventory, *player.stash]
++        titles = {label for it in stock for label in (it.title, it.source) if label}
+         title_words = {title.casefold() for title in titles}
+         def unquote(match):
+             words = match[0][1:-1]
+-            return " " + words + " " if words.casefold() in title_words else " " * len(match[0])
++            prefix = raw[:match.start()].casefold().split()
++            named = bool(prefix and prefix[-1] in {"called", "named", "from"})
++            return match[0] if named or words.casefold() in title_words else " " * len(match[0])
+         clean = hygiene.QUOTED.sub(unquote, raw)
+-        mask = clean
++        mask = hygiene.QUOTED.sub(lambda m: "x" * len(m[0]), clean)
+         for title in titles:
+             mask = re.sub(r"(?:,\s*)?(?<!\w)" + re.escape(title) + r"(?!\w)", lambda m: "x" * len(m[0]), mask, flags=re.I)
+         cuts = list(STEP_BREAK.finditer(mask))
+@@ -119,8 +126,12 @@ class InventoryActions:
+             if not any(v in mask[a:b].casefold().split() for v in verbs):
+                 return ""
+         clause = clean[a:b].strip()
++        if kind == "drop":
++            words = clause.casefold().removeprefix("i ").split()
++            if len(words) > 2 and words[0] in {"put", "set", "lay"} and words[1] != "down" and words[-1].rstrip(".!?") == "down":
++                clause = clause.rsplit(None, 1)[0]
+         if index is not None and len(plan) > 1 and intent.item:
+-            stock = [it for it in (*player.character.inventory, *player.stash)
++            stock = [it for it in stock
+                      if inv.select_lot([it], intent.item, world=self.world).item]
+             named = re.compile(r"(?<!\w)" + re.escape(intent.item.replace("_", " ").strip()) + r"(?!\w)", re.I)
+             def names_stock(words):
+@@ -382,12 +393,7 @@ class InventoryActions:
+     def on_discard(self, intent, text: str) -> None:
+         key = self.find_key(intent.item or text)
+         if not key:
+-            if inv.find(self.pack, intent.item or text) or self.carried_named(intent.item or text) is not None \
+-                    or self.drop_object(intent.item or text, text):
+-                if inv.find(self.pack, intent.item or text) or self.carried_named(intent.item or text) is not None:
+-                    self.on_drop(intent, text)
+-                return
+-            self.refuse("You don't have that.")
++            self.on_drop(intent, text, missing="You don't have that.")
+             return
+         kind = "quest" if key.kind == "quest" else "key"
+         self.ask_next("discard", f"{cap_first(key.name)} is a {kind} item. Discard it for good? (y/n)", item=key.name, text=text)   # (f460) the next line answers
+@@ -447,13 +453,13 @@ class InventoryActions:
+             text = text if item_words else self.lot_clause(intent, text, with_recipient=True)
+             clause = text if item_words else self.lot_address(intent, text)[0]
+             name, candidates = intent.item, pack
+-            generic_food = (name or "").strip().casefold() == "food" or (not name and re.search(r"\beat\b", text, re.I))
+-            if generic_food:
++            bare_food = UNSPECIFIED_FOOD.fullmatch(clause)
++            good = inv.GOODS.get(inv.is_good(name or ""))
++            if bare_food or (name or "").strip().casefold() == "food" or (good and good.kind == "food"):
+                 candidates = [i for i in pack if i.good in inv.GOODS and inv.GOODS[i.good].kind == "food"]
+                 name = ""
+-            choice = inv.select_lot(candidates, name, clause=clause, world=self.world)
+-            if generic_food and candidates and not choice.item and not choice.choices:
+-                choice = inv.select_lot(candidates, candidates[0].name, clause=clause, world=self.world)
++            choice = (inv.choose_lot(candidates, unambiguous=True) if bare_food else
++                      inv.select_lot(candidates, name, clause=clause, world=self.world))
+             if choice.refusal:
+                 self.refuse_lot_choice(choice.refusal)
+                 return
+@@ -622,29 +628,46 @@ class InventoryActions:
+         self.narrate(f"The player sets down {obj.name} and leaves it here.", text)
+         return True
+ 
+-    def on_drop(self, intent, text: str) -> None:
++    def named_loose_lot(self, loose, stock, name, clause, choice):
++        """(c273) An explicitly named loose object can share a word with several inventory lots."""
++        if choice.qualified or choice.unavailable:
++            return None
++        for obj in loose:
++            if (objects.same_thing(obj.name, name) and objects._head(obj.name) in objects._words(clause)
++                    and not any(objects.same_thing(obj.name, it.name) for it in stock)):
++                return obj
++        return None
++
++    def on_drop(self, intent, text: str, *, missing="You aren't carrying that.") -> None:
+         if ref := getattr(intent, "_material_object", None):
+             self.drop_object(intent.item, text, bound_ref=ref)
+             return
+         player = self.player_of(self.acting)
+         clause = self.lot_clause(intent, text)
+         if not clause:
+-            self.refuse("You aren't carrying that.")
++            self.refuse(missing)
+             return
+         words = intent.item or clause
+-        if self.carried_named(words) is not None:       # (f592) a thing in hand named in full comes before the pack's
+-            self.drop_object(words, text)
+-            return
+         pack = player.character.inventory
+         choice = inv.select_lot(pack, intent.item, clause=clause, world=self.world)
++        loose = self.named_loose_lot(objects.carried(self.store, self.acting), pack, words, clause, choice)
++        if loose:
++            self.drop_object(words, text, bound_ref=loose.ref)
++            return
+         if choice.refusal:
+             self.refuse_lot_choice(choice.refusal)
+             return
++        if choice.unavailable or choice.choices:
++            self.refuse(missing)
++            return
++        if not choice.qualified and self.carried_named(words) is not None:
++            self.drop_object(words, text)
++            return
+         item = inv.take_item(pack, choice.item, max(1, intent.count)) if choice.item else None
+         if not item and (self.refuse_key(words, "drop") or self.drop_object(words, text)):
+             return
+         if not item:
+-            self.refuse("You aren't carrying that.")
++            self.refuse(missing)
+             return
+         state = self.store.load_place(player.location)
+         inv.leave_on_ground(state, item, self.minutes)
+@@ -659,8 +682,26 @@ class InventoryActions:
+         if ref := getattr(intent, "_material_object", None):
+             self.take_object(intent.item, text, bound_ref=ref)
+             return
+-        state = self.store.load_place(self.player.location)
+-        item = inv.pick_up(state, intent.item or text, self.minutes)
++        player = self.player_of(self.acting)
++        state = self.store.load_place(player.location)
++        ground = inv.ground_items(state, self.minutes)
++        clause = self.lot_clause(intent, text, stock=ground)
++        if not clause:
++            self.refuse("I'm not sure what you meant. Could you say it another way?")
++            return
++        choice = inv.select_lot(ground, intent.item, clause=clause, world=self.world,
++                                holder=inv.ground_names(self.world.places.get(state.id)))
++        loose = self.named_loose_lot(objects.here(self.store, state.id, self.minutes), ground, intent.item or clause, clause, choice)
++        if loose:
++            self.take_object(intent.item, text, bound_ref=loose.ref)
++            return
++        if choice.refusal:
++            self.refuse_lot_choice(choice.refusal)
++            return
++        if choice.unavailable or choice.choices:
++            self.refuse("You cannot find it in that spot.")
++            return
++        item = choice.item
+         if not item and self.coin_word(intent.item or text):        # (f384) loot coin goes straight to the purse
+             self.refuse(f"There's no coin lying here. Any worth taking is already in your purse ({money.fmt(self.player.character.coins)}).")
+             return
+@@ -675,9 +716,10 @@ class InventoryActions:
+             from scenes import world_prompts as wp
+             self.narrate(wp.SCENERY_PICKUP.format(thing=(intent.item or "it").strip()), text)
+             return
++        inv.take_from_ground(state, item.uid, item.quantity)
+         self.store.save_place(state)
+         self.to_pack(item)
+-        self.store.save_player(self.player)
++        self.store.save_player(player, self.acting)
+         self.narrate(f"The player picks up {inv.label(item)}.", text)
+ 
+     # (f420) coin as a whole word: never 'silverleaf', 'golden', 'feet', and never 'a silver signet ring' - a metal named before a thing
+@@ -1361,7 +1403,7 @@ class InventoryActions:
+     def on_retrieve(self, intent, text: str) -> None:
+         player = self.player_of(self.acting)
+         clause = self.lot_clause(intent, text)
+-        choice = inv.select_lot(player.stash, intent.item, clause=clause, world=self.world)
++        choice = inv.select_lot(player.stash, intent.item, clause=clause, world=self.world, holder=inv.STASH_NAMES)
+         held = inv.select_lot(player.character.inventory, intent.item, clause=clause, world=self.world).item if intent.item else None
+         if held is not None and not choice.item and not choice.refusal:
+             console.note(f"{cap_first(inv.label(held))} is already in your pack.")     # (f429) "I pocket the wand" just picked up: a yes
+diff --git a/tools/purity.py b/tools/purity.py
+index a8dba7607d94dbb495b6f84fb780b0b2c6902fe6..e43d7b296a62bade4e717b5e8d651c383115eec1 100644
+--- a/tools/purity.py
++++ b/tools/purity.py
+@@ -15,7 +15,7 @@ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+ THING_FUNCTIONS = {"inventory": {"add", "take", "take_item", "move_lots", "remove_goods", "leave_on_ground",
+-                                 "pick_up", "take_from_ground"},
++                                 "take_from_ground"},
+                    "objects": {"take", "drop", "change", "make"}, "equipment": {"equip", "unequip"}}
+ THING_STORES = {"engine/holding.py", *(f"engine/{name}.py" for name in THING_FUNCTIONS)}
+ THING_FIELDS = {"inventory", "pack", "stash", "key_items", "equipment"}
+diff --git a/tools/sim/actor_632_test.py b/tools/sim/actor_632_test.py
+index e4fc83421b38e44fb5c7d4de417ea5583f21a30b..bb124dce9b3d78006e98a7ed5791c205d4e12a3b 100644
+--- a/tools/sim/actor_632_test.py
++++ b/tools/sim/actor_632_test.py
+@@ -211,7 +211,7 @@ for path in [ROOT / p for p in game_files()]:
+ check("the clock is the one writer of the save's time in the game's code", writers and all(w.startswith("engine/actor.py:") for w in writers), writers)
+ 
+ # ---- what is left: the scene's player read by name, per directory; a count only falls
+-LEFT = {"scenes": 775, "services": 61}
++LEFT = {"scenes": 773, "services": 61}
+ found = {d: sum(len(re.findall(r"\bself\.player\b", p.read_text(encoding="utf-8"))) for p in (ROOT / d).rglob("*.py")) for d in LEFT}
+ check("code reads `self.player` in the recorded number of places and no more (new code takes an id and asks player_of)",
+       all(found[d] <= LEFT[d] for d in LEFT), found)
+diff --git a/tools/sim/finder_census_c267_test.py b/tools/sim/finder_census_c267_test.py
+index c3314c190e1bfe26aa2cf2cf9924bea230b59ef6..ac0fe32b0400791f9e2c4fe7468d0af135111cfe 100644
+--- a/tools/sim/finder_census_c267_test.py
++++ b/tools/sim/finder_census_c267_test.py
+@@ -6,10 +6,10 @@ from pathlib import Path
+ 
+ from game_files import ROOT, game_files
+ 
+-CENSUS = 63        # (c273) Counts names selected for ordinary actions, combat aid, sales and spoken hand-ins.
+-MODULE_FINDERS = {"engine.inventory": {"find", "take", "pick_up", "select_lot"},
++CENSUS = 60        # (c273) Discard shares drop's choice, including the two loose-object lookups.
++MODULE_FINDERS = {"engine.inventory": {"find", "take", "select_lot"},
+                   "engine.equipment": {"find"}, "engine.objects": {"find"}}
+-METHOD_FINDERS = {"find_key", "carried_named", "ware_asked", "lot_for_action", "sale_selection", "handin_stock"}
++METHOD_FINDERS = {"find_key", "carried_named", "named_loose_lot", "ware_asked", "lot_for_action", "sale_selection", "handin_stock"}
+ SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+ COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+ 
+diff --git a/tools/sim/line_patterns_648_test.py b/tools/sim/line_patterns_648_test.py
+index 901651718a6254dade25cc82bc0ba3932f34dbaa..56a1a986a8c5e1ad24ef66721fa9d5f63aa94e34 100644
+--- a/tools/sim/line_patterns_648_test.py
++++ b/tools/sim/line_patterns_648_test.py
+@@ -218,7 +218,8 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
+                                   "the player's words name, kept as the target"),
+     "engine/combat.py": (1, "f854: a foe an order names by its kind ('Bram, attack the wolf'), read once in the words said to the ally, "
+                             "after the foe's own name and before the focus, so the kind the first-time note names is the foe the order goes to"),
+-    "engine/inventory.py": (3, "c270: whole saved names and provenance in the shared item finder; "
++    "engine/inventory.py": (7, "c270: whole saved names and provenance in the shared item finder; the explicit qualifier, "
++                               "hunt source, saved label and label-end checks prevent spending another lot when that name is absent; "
+                                "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
+                                "after a negation; the answer to the coin question read as clauses whole; the two searches of the gift "
+                                "words it took over in inventory_actions are gone"),
+diff --git a/tools/sim/lot_actions_c273_test.py b/tools/sim/lot_actions_c273_test.py
+index 4d57597874c1a0bee502afd748823c0c7502a0b2..c27b7cbf4e7ce945afbc70171854a98394cfbe4c 100644
+--- a/tools/sim/lot_actions_c273_test.py
++++ b/tools/sim/lot_actions_c273_test.py
+@@ -8,7 +8,8 @@ from unittest.mock import patch
+ sys.path.insert(0, str(Path.cwd()))
+ import config
+ import simlib
+-from engine import inventory as inv, items, quests
++from core.models import Passive, PowerTier
++from engine import inventory as inv, items, objects, quests
+ from llm.contracts import ActionIntent
+ 
+ stub = simlib.Stub("warrior", 7)
+@@ -334,7 +335,135 @@ def counted_use(game, recipient):
+         assert stock(game.store.load_npc(target).possessions) == [("field", "", 2)]
+ 
+ 
++def ground_choice(game, words, read, expected, *, empty=False):
++    goods = [] if empty else families(1)
++    scene = stage(game, goods)
++    if not empty:
++        play(scene, "I drop the deer meal.", "drop", "hearty meal")
++        play(scene, "I drop the boar meal.", "drop", "hearty meal")
++    other = objects.make(game.store, PLACE, "hearty meal", minute=scene.minutes)
++    scene = game.reopen(opening=False)
++    start = len(page)
++    play(scene, words, "pick_up", read)
++    actor, ground = saved(game)
++    assert game.store.load_entity(other.ref), (words, "unrelated loose object was spent")
++    if empty:
++        assert not ground and not actor.character.inventory
++        return
++    assert [it.origin for it in ground] == (["prey_animal"] if expected == "brute_beast"
++                                            else ["prey_animal", "brute_beast"]), (words, stock(ground))
++    assert [(it.origin, it.quantity) for it in actor.character.inventory] == (
++        [("prey_animal", 1), ("brute_beast", 1)] if expected == "brute_beast" else [("prey_animal", 1)])
++    if expected == "choice":
++        assert sum("Which one" in msg for _, msg in page[start:]) == 1, page[start:]
++
++
++def food_request(game, words, read, held, expected):
++    scene = stage(game, held)
++    actor = scene.player_of(scene.acting)
++    actor.character.passives = [Passive(id="gift", mechanic="symbiosis", value=1, name="Symbiosis",
++                                        description="gift", tier=PowerTier.LIGHT)]
++    scene.store.save_player(actor, scene.acting)
++    start = len(page)
++    play(scene, words, "use", read)
++    consumed = [op.result_facts["source_item"] for op in scene.line_ops if (op.result_facts or {}).get("consumed")]
++    actor, _ = saved(game)
++    assert consumed == ([expected] if expected in {"brute", "raw"} else []), (words, consumed)
++    assert [it.uid for it in actor.character.inventory] == [it.uid for it in held if it.uid != expected]
++    assert bool(actor.character.gift) == (expected == "brute"), (words, actor.character.gift)
++    if expected == "choice":
++        assert sum("Which one" in msg for _, msg in page[start:]) == 1, page[start:]
++
++
++def repeat_named_lot(game, field):
++    title = field == "title"
++    kind, wanted, other = ("torch", "Ember", "Rain") if title else ("rope", "North Quay", "South Mill")
++    qualifier = "called" if title else "from"
++    scene = stage(game, [lot("keep", good=kind, **{field: other}), lot("asked", good=kind, **{field: wanted})])
++    name = f"{kind} {qualifier} {wanted}"
++    for turn in range(2):
++        play(scene, f"I drop the {name}.", "drop", name)
++        scene = game.reopen(opening=False)
++        assert [it.uid for it in scene.player_of(scene.acting).character.inventory] == ["keep"], (field, turn)
++        assert [it.uid for it in inv.ground_items(game.store.load_place(PLACE), scene.minutes)] == ["asked"]
++
++
++def loose_lookalike(game, kind, available=False):
++    sword = items.make("shortsword", name="iron shortsword").model_copy(update={"uid": "blade", "title": "Harbour"})
++    scene = stage(game, [sword] if available else [])
++    hilt = objects.make(game.store, PLACE, "shortsword hilt", minute=scene.minutes)
++    if kind != "pick_up":
++        objects.take(game.store, hilt, scene.acting, scene.minutes)
++    verb = "pick up" if kind == "pick_up" else kind
++    play(scene, f"I {verb} the shortsword called Harbour.", kind, "shortsword called Harbour")
++    actor, ground = saved(game)
++    assert [it.uid for it in ground] == (["blade"] if available else [])
++    assert not actor.character.inventory
++    still_carried = [obj.ref for obj in objects.carried(game.store, scene.acting)]
++    assert (hilt.ref in still_carried) == (kind != "pick_up"), (kind, still_carried)
++
++
++def hilt_among_swords(game, pickup):
++    blades = [items.make("shortsword", name="iron shortsword").model_copy(update={"title": title})
++              for title in ("Harbour", "Orchard")]
++    scene = stage(game, list(blades))
++    if pickup:
++        for blade in blades:
++            play(scene, "I drop the shortsword called " + blade.title + ".", "drop", "shortsword")
++    hilt = objects.make(game.store, PLACE, "loose shortsword hilt", minute=scene.minutes)
++    if not pickup:
++        objects.take(game.store, hilt, scene.acting, scene.minutes)
++    verb = "pick up" if pickup else "drop"
++    play(scene, "I " + verb + " the loose shortsword hilt.", "pick_up" if pickup else "drop", "loose shortsword hilt")
++    actor, ground = saved(game)
++    kept = [(it.uid, it.title) for it in (ground if pickup else actor.character.inventory)]
++    assert kept == [(it.uid, it.title) for it in blades], (kept, page[-3:])
++    hands = {it.ref for it in objects.carried(game.store, scene.acting)}
++    assert (hilt.ref in hands) == pickup, (hands, page[-3:])
++
++
++def put_titled_lot_down(game):
++    scene = stage(game, [lot("a", good="torch", title="First Light"), lot("b", good="torch", title="Last Light")])
++    play(scene, "Put the torch called Last Light down.", "drop", "torch")
++    actor, ground = saved(game)
++    assert [it.uid for it in ground] == ["b"] and [it.uid for it in actor.character.inventory] == ["a"]
++
++
++brute = lot("brute", "brute_beast")
++raw = lot("raw", good="venison")
+ cases = {
++    "pickup_named": partial(ground_choice, words="I pick up the boar meal.", read="hearty meal", expected="brute_beast"),
++    "pickup_choice": partial(ground_choice, words="I pick up the hearty meal.", read="hearty meal", expected="choice"),
++    "pickup_missing": partial(ground_choice, words="I pick up the wolf meal.", read="hearty meal", expected="missing"),
++    "pickup_missing_no_piles": partial(ground_choice, words="I pick up the wolf meal.", read="hearty meal", expected="missing", empty=True),
++    "absent_food": partial(food_request, words="I eat the sweetroll.", read="food", held=[brute], expected="missing"),
++    "absent_venison": partial(food_request, words="I eat the venison.", read="food", held=[brute], expected="missing"),
++    "generic_food_choice": partial(food_request, words="I eat some food.", read="food", held=[brute, raw], expected="choice"),
++    "generic_food_reverse": partial(food_request, words="I eat some food.", read="food", held=[raw, brute], expected="choice"),
++    "generic_one_food": partial(food_request, words="I eat.", read="food", held=[brute], expected="brute"),
++    "named_one_food": partial(food_request, words="I wolf down the venison.", read="food", held=[brute, raw], expected="raw"),
++    "repeat_title": partial(repeat_named_lot, field="title"), "repeat_source": partial(repeat_named_lot, field="source"),
++    "missing_gear_ground": partial(loose_lookalike, kind="pick_up"),
++    "missing_gear_hand": partial(loose_lookalike, kind="drop"),
++    "named_gear_hand": partial(loose_lookalike, kind="drop", available=True),
++    "missing_discard_hand": partial(loose_lookalike, kind="discard"),
++    "pickup_actual_hilt": partial(hilt_among_swords, pickup=True), "drop_actual_hilt": partial(hilt_among_swords, pickup=False),
++    "nonliteral_use": partial(food_request, words="Finish the venison.", read="hearty meal", held=[brute], expected="missing"),
++    "generic_have": partial(food_request, words="I'll have some food.", read="venison", held=[raw, brute], expected="choice"),
++    "food_from_pack": partial(food_request, words="I eat some food from my pack.", read="venison",
++                              held=[raw, brute], expected="choice"),
++    "put_titled_down": put_titled_lot_down,
++    "generic_overread": partial(food_request, words="I eat some food.", read="venison", held=[brute, raw], expected="choice"),
++    "misread_named_food": partial(food_request, words="I eat the venison.", read="hearty meal", held=[brute], expected="missing"),
++    "ingredient_missing": partial(food_request, words="I eat the meal made with boar.", read="hearty meal",
++                                  held=[lot("prey", "prey_animal")], expected="missing"),
++    "ingredient_present": partial(food_request, words="I eat the meal made with boar.", read="hearty meal",
++                                  held=[lot("prey", "prey_animal"), brute], expected="brute"),
++    "hunt_source": partial(food_request, words="I eat the meal from my giant boar hunt.", read="hearty meal",
++                           held=[lot("prey", "prey_animal"), brute], expected="brute"),
++    "polite_food": partial(food_request, words="I'd like to eat something.", read="food", held=[brute, raw], expected="choice"),
++    "named_ground_at_inn": partial(ground_choice, words="I pick up the boar meal from the floor of the inn.",
++                                   read="hearty meal", expected="brute_beast"),
+     "adverb": partial(one_serving, words="I eat the hearty meal slowly", good="hearty_meal"),
+     "preamble": partial(one_serving, words="I'm starving, I eat the hearty meal", good="hearty_meal"),
+     "venison": partial(one_serving, words="I wolf down the venison", good="venison"),
+diff --git a/tools/sim/lot_selection_c270_test.py b/tools/sim/lot_selection_c270_test.py
+index e6b254599a1b5636e311cbac171a2d5450a28215..c2fd208e7aa8a976686a27ed8da838a2845b6c90 100644
+--- a/tools/sim/lot_selection_c270_test.py
++++ b/tools/sim/lot_selection_c270_test.py
+@@ -138,6 +138,28 @@ class Selection(unittest.TestCase):
+         south.title = "Tide and Foam"
+         self.assertIs(self.pick("rope", "I sell Tide and Foam.").item, south)
+ 
++    def test_a_relative_clause_keeps_the_named_supplier_when_stock_runs_out(self):
++        north = stock("n", good="rope", source="North Mill")
++        south = stock("s", good="rope", source="Salt Quay")
++        self.pack = [north, south]
++        for clause in ("I store the rope I got from Salt Quay.", "I store the rope that I brought from Salt Quay."):
++            self.assertIs(self.pick("rope", clause).item, south)
++        self.pack = [north]
++        self.assertTrue(self.pick("rope", "I store the rope I got from Salt Quay.").unavailable)
++
++    def test_an_absent_named_title_or_supplier_cannot_spend_the_last_lot(self):
++        rope = stock("n", good="rope", source="North Mill", title="First Light")
++        self.pack = [rope]
++        for request in ('rope called "Last Light"', "rope named Ember", "rope from South Mill",
++                        "rope (South Mill)", "rope from North Mill Annex", "rope called First Light Keeper"):
++            for read in ("rope", request):
++                with self.subTest(request=request, read=read):
++                    choice = self.pick(read, "I drop the " + request + ".")
++                    self.assertIsNone(choice.item)
++                    self.assertTrue(choice.unavailable)
++        for request in ("rope called First Light", "rope from North Mill", "rope (North Mill)"):
++            self.assertIs(self.pick("rope", "I sell the " + request + " for two copper.").item, rope)
++
+     def test_renamed_lots_of_one_good_still_need_their_own_name_or_origin(self):
+         pale = stock("pale", good="torch", origin="north_mill")
+         dark = stock("dark", good="torch", origin="south_mill")

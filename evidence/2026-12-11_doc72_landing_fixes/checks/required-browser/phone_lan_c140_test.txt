@@ -1,0 +1,46 @@
+ok   a fresh profile exposes no LAN listener
+ok   a normal save cannot be shared even with a configured host
+ok   explicit enable binds just the selected interface
+ok   the desktop listener still requires its own secret
+ok   desktop administration is absent from the LAN listener
+ok   cross-origin and foreign-host requests are refused
+ok   an expired invitation is refused
+ok   the QR uses the stable HTTPS origin and a fragment-only invitation
+ok   two simultaneous scans grant one pending request
+ok   an unapproved phone cannot authenticate
+ok   an approved device obtains a single-use challenge
+ok   the new tab opens parked
+ok   a challenge cannot open a second tab
+ok   an approved device obtains a single-use challenge
+ok   the new tab opens parked
+ok   a challenge cannot open a second tab
+ok   only the chosen tab can see this character
+ok   the desktop parks and a second tab cannot consume the current view
+ok   an input requires the returned current view
+ok   a fabricated cursor still receives the full snapshot
+ok   Quit, menu, administration, and diagnostics stay on the PC
+ok   a disconnect keeps the same question open
+ok   same-tab resume replaces the old connection and its token
+ok   a gameplay line reaches the actual durable game prompt once
+ok   a current phone prompt refuses an unoffered or replaced pane button
+ok   only the offered Character action reaches its game thread exactly once
+ok   the disguise form needs the current eligible garment even when the input has whitespace
+ok   desktop reclaim parks the phone immediately
+ok   disabling phone play closes its socket
+ok   an approved device obtains a single-use challenge
+ok   the new tab opens parked
+ok   a challenge cannot open a second tab
+ok   opening the saved page needs a new proof but no second scan
+ok   a gameplay pane command cannot enter a nested question
+ok   a normal answer to the nested question is received
+ok   a campaign switch retires the old listener's scope even before the UI closes it
+ok   a device approved for the first character has no grant for the second
+ok   a reopened save keeps the approved trial identity
+ok   an approved device obtains a single-use challenge
+ok   the new tab opens parked
+ok   a challenge cannot open a second tab
+ok   a different address at the same HTTPS origin reuses the phone's key after host restart
+ok   revocation invalidates both running tabs and future device proofs
+ok   reusing the name for a replacement save does not inherit the grant
+ok   the shipped view and admission limits validate
+ALL PASS

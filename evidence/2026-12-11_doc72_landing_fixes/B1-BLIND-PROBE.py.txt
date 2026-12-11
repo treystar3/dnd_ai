@@ -1,0 +1,172 @@
+# Changes
+# 2026-12-11 00:37 -0800 | codex | Reproduce the B1 identity, resolver, finder census and B3 comparison from fresh scratch campaigns.
+# 2026-12-11 00:40 -0800 | codex | Use the real deer family for venison and verify each reopened key description.
+"""Independent checks of doc 72 B1. Pass the path of a main or candidate checkout."""
+import copy
+import io
+import json
+import os
+import sys
+import tempfile
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+
+def audit(repo):
+    os.chdir(repo)
+    sys.path[:0] = [str(repo), str(repo / "tools" / "sim")]
+    import simlib
+    from core.models import Item
+    from engine import actor, holding, inventory, items, objects, quests, reply
+    from finder_census_c267_test import finder_calls
+    from llm.contracts import ActionIntent, GiftProposal
+    from npc.models import NPC
+    from storage import statehash
+
+    sample = """def lookup(use_text):
+    from engine import inventory as stock
+    if use_text:
+        stock = "torch"
+        return stock.find("or")
+    return stock.find([], "torch")
+"""
+    namespace = {}
+    exec(sample, namespace)
+    detected = finder_calls(sample, "scenes/sample.py")
+    with patch.object(inventory, "find", wraps=inventory.find) as calls:
+        assert namespace["lookup"](True) == 1
+        assert namespace["lookup"](False) is None
+        observed = calls.call_count
+    assert observed == 1
+    result = {"finder_branch": {"detected": detected, "executed_inventory_find": observed}}
+
+    simlib.install(simlib.Stub("warrior", 17))
+    game = simlib.campaign("b1_cold_probe", seed=17, location="parth", minutes=40 * 1440)
+    try:
+        ws = game.scene
+        player = ws.player_of(ws.acting)
+        shown = simlib.quiet_console()
+        lots = [Item(uid="torch-stack", base="goods", good="torch", name="torch", quantity=6),
+                Item(uid="deer-serving", base="goods", good="venison", name="venison",
+                     origin=ws.world.bestiary["deer"].family),
+                Item(uid="my-work", base="longsword", name="copper longsword", source="your own work")]
+        with ws.operation("test", "Prepare the scratch inventory"):
+            player.character.inventory = lots
+            player.character.key_items = []
+            ws.store.save_player(player)
+            remote = objects.make(ws.store, "redstone", "lacquered fan", minute=ws.minutes)
+            local = objects.make(ws.store, player.location, "pewter whistle", minute=ws.minutes)
+        before_saved = statehash.digest(ws.store)["all"]
+        before_sheets = player.model_dump()
+        before_cache = copy.deepcopy(ws.world._caches.get("lot_origins"))
+        refs = holding.reach(ws, ws.acting, ["pack"])
+        after_cache = ws.world._caches.get("lot_origins")
+        assert before_saved == statehash.digest(ws.store)["all"] and before_sheets == player.model_dump()
+        result["source_words"] = {phrase: getattr(holding.resolve(refs, phrase).ref, "id", None)
+                                  for phrase in ("deer", "work", "copper longsword", "agate")}
+        if hasattr(inventory, "select_lot"):
+            result["candidate_inventory_selection"] = {
+                phrase: getattr(inventory.select_lot(lots, phrase, world=ws.world).item, "uid", None)
+                for phrase in ("work", "copper longsword from your own work", "venison from deer")
+            }
+        result["cold_reach"] = {"save_and_character_equal": True, "cache_before_size": len(before_cache or {}),
+                                "cache_after_size": len(after_cache or {}),
+                                "cache_was_absent": before_cache is None, "cache_is_absent": after_cache is None,
+                                "cache_equal": before_cache == after_cache}
+        side = simlib.stood_beside(ws, "guest", location=player.location)
+        side.character.inventory = [Item(uid="torch-stack", name="torch", base="goods", good="torch")]
+        mine = holding.reach(ws, ws.acting, ("pack", "lying"))
+        theirs = holding.reach(ws, "guest", ("pack", "lying"))
+        assert mine[0] != theirs[0] and not holding.same_lot(mine[0], theirs[0])
+        assert next(r for r in mine if r.id == local.ref) == next(r for r in theirs if r.id == local.ref)
+        side.location = "redstone"
+        assert [r.id for r in holding.reach(ws, "guest", ["lying"])] == [remote.ref]
+        del ws.player_of
+        with ws.store.transaction():
+            ws.store.save_player(side, "guest")
+        guest_scene = game.session.scene(game.catalog, ws.store.load_player("guest"))
+        with actor.bind(guest_scene.actor), ws.store.character_rows("guest"):
+            guest = holding.reach(guest_scene, guest_scene.acting, ("pack", "lying"))
+        assert [(ref.owner, ref.place, ref.id) for ref in guest] == [
+            ("guest", "", "torch-stack"), ("", "redstone", remote.ref)]
+        result["two_actors"] = "Same UID in two packs stays distinct. The public object at a shared place compares equal. A guest elsewhere sees their own place."
+
+        made = [inventory.make_good(gid) for gid in inventory.GOODS]
+        made.extend(items.make(base) for base in items.CATALOG if base not in {"goods", "raw_material"})
+        made.extend(items.make_raw(mat) for mat in items.MATERIALS)
+        catalogue = [holding.item_ref(ws.acting, "pack", "", it) for it in made]
+        misses = []
+        plural_total = 0
+        ambigs = {}
+        for ref in catalogue:
+            name = items.display_name(ref.thing)
+            first, sep, rest = name.partition(" of ")
+            probes = [name]
+            if not first.endswith("s"):
+                probes.append(quests.plural(first) + sep + rest)
+                plural_total += 1
+            for phrase in probes:
+                selected = holding.resolve(catalogue, phrase)
+                if selected.ref != ref:
+                    misses.append([phrase, name, getattr(selected.ref, "name", None)])
+                if selected.also:
+                    ambigs[phrase] = [other.name for other in selected.also]
+        result["factory_catalog"] = {"names": len(made), "plurals": plural_total,
+                                     "misses": misses, "tied_alternatives": ambigs}
+
+        for number, name in enumerate(("harbor seal", "harbor-seal")):
+            npc = NPC(id=f"issuer-{number}", name=f"Issuer {number}", people="human", role="guard", location=player.location)
+            gift = GiftProposal(name=name, description=("Admits passage at the gate." if number == 0 else "Admits passage at the quay."))
+            assert reply.gift(gift, "small_talk", ws.story_object) is gift
+            with ws.operation("test", "Accept the offered token"):
+                ws.receive_key_item(gift, npc)
+        pair = holding.reach(ws, ws.acting, ("key",))
+        found = holding.resolve(pair, "the harbor seal")
+        assert len(pair) == 2 and found.ref is not None and len(found.also) == 1
+        result["two_issued_keys"] = {"names": [r.name for r in pair], "sources": [r.thing.source for r in pair],
+                                     "ids": [r.id for r in pair], "unique_refs": len(set(pair)),
+                                     "also": len(found.also), "first_equals_alternative": found.ref == found.also[0]}
+        result["two_issued_keys"]["receipt_lines"] = [line for kind, line in shown
+                                                      if kind == "note" and line.startswith("Key item received")]
+        repeated = holding.resolve(holding.reach(ws, ws.acting, ("lying", "lying")), "pewter whistle")
+        result["repeated_store"] = {"first": repeated.ref.id, "also": [r.id for r in repeated.also]}
+
+        for count in (1, 2):
+            words = "I drop a torch." if count == 1 else "I drop two torches."
+            step = ActionIntent(kind="drop", item="torch", count=count)
+            with ws.operation("drop", words):
+                ws.on_drop(step, words)
+        ground = holding.reach(ws, ws.acting, ("ground",))
+        result["two_drops"] = {"rows": [(r.id, r.n) for r in ground], "distinct_ref_count": len(set(ground)),
+                               "pack_remaining": sum(r.n for r in holding.reach(ws, ws.acting, ("pack",)) if r.name == "torch"),
+                               "receipt_lines": [line for kind, line in shown if kind == "ledger" and "Left here" in line]}
+        assert sorted(r.n for r in ground) == [1, 2] and result["two_drops"]["pack_remaining"] == 3
+        reopened = game.reopen(opening=False)
+        after = holding.reach(reopened, reopened.acting, ("key", "ground"))
+        result["reopened"] = {"keys": [(r.id, r.name, r.thing.source, r.thing.description)
+                                       for r in after if r.store == "key"],
+                              "ground": [(r.id, r.n) for r in after if r.store == "ground"]}
+        assert result["reopened"]["keys"] == [(r.id, r.name, r.thing.source, r.thing.description) for r in pair]
+        guest_again = game.session.scene(game.catalog, reopened.store.load_player("guest"))
+        with actor.bind(guest_again.actor), reopened.store.character_rows("guest"):
+            persisted_guest = holding.reach(guest_again, guest_again.acting, ("pack", "lying"))
+        assert [(r.owner, r.store, r.place, r.id, r.n) for r in guest] == [(r.owner, r.store, r.place, r.id, r.n) for r in persisted_guest]
+        result["reopened"]["guest"] = [(r.owner, r.store, r.place, r.id, r.n) for r in persisted_guest]
+        assert result["reopened"]["ground"] == result["two_drops"]["rows"]
+        return result
+    finally:
+        game.close()
+
+
+if __name__ == "__main__":
+    root = Path(sys.argv[1]).resolve()
+    with tempfile.TemporaryDirectory(prefix="meravia-b1-blind-") as scratch:
+        os.environ["MERAVIA_SAVES"] = str(Path(scratch, "saves"))
+        os.environ["MERAVIA_LOGS"] = str(Path(scratch, "logs"))
+        for name in ("MERAVIA_SAVES", "MERAVIA_LOGS"):
+            Path(os.environ[name]).mkdir()
+        with redirect_stdout(io.StringIO()):
+            result = audit(root)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+

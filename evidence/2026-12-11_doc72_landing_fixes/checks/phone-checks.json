@@ -1,0 +1,26 @@
+[
+  {
+    "test": "phone_lan_c140_test",
+    "status": 0
+  },
+  {
+    "test": "desktop_phone_c140_test",
+    "status": 0
+  },
+  {
+    "test": "phone_browser_c140_test",
+    "status": 1
+  },
+  {
+    "test": "phone_reading_c141_test",
+    "status": 1
+  },
+  {
+    "test": "phone_pane_clarity_c296_test",
+    "status": 1
+  },
+  {
+    "test": "phone_panes_c141_test",
+    "status": 1
+  }
+]

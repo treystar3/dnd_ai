@@ -1,0 +1,25 @@
+
+[scene 1]
+
+[A fight is played in plain words, such as "attack the nearest wolf", "guard" or "step back". An ability is used by its name.]
+
+  GROUND
+    Here: a market yard
+      Staying here:
+        Close in (wolf): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  wolf (lv 3) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 37/37 · at the front
+  ground: a market yard (open) · an alley mouth (narrow)
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 116/151  ST 74  MP 45
+ok   each ability in a real fight quotes the price the engine will charge
+Traceback (most recent call last):
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 341, in <module>
+    main()
+    ~~~~^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 337, in main
+    with_phone_browser(reading)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "CANDIDATE_CHECKOUT\tools\sim\phone_reading_c141_test.py", line 306, in with_phone_browser
+    from playwright.sync_api import Error, sync_playwright
+ModuleNotFoundError: No module named 'playwright'
