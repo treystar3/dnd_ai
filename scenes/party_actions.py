@@ -15,7 +15,7 @@ from engine.party import P
 from llm.contracts import ActionIntent, CompanionReply, PartyIntent
 from llm.gateway import LLMError, generate
 from scenes import party_prompts as ppr
-from engine import actions, actor, clock, ledger, money, pulse, questions, telling
+from engine import actions, actor, candidates, clock, ledger, money, pulse, questions, telling
 from ui import console
 
 G = quests.G
@@ -384,10 +384,21 @@ class PartyActions:
     ASSENT = actions.ASSENT                              # (f846) one pattern, the question rule's too
 
     def action_line(self, text: str) -> bool:
-        """A line that does something rather than answering someone: an action word outside the set phrases of assent, the player doing
-        something in the first person (engine/actions.first_person_action), or a proposal to do it together (party_proposal)."""
+        """A line that does something rather than answering someone: an action word outside the set phrases of assent, a deed of the
+        player's own anywhere in it (own_part_deed), or a proposal to do it together (party_proposal)."""
         low = self.ASSENT.sub(" ", (text or "").strip().lower())
-        return bool(self.TALK_ACTIONS.search(low)) or actions.first_person_action(text) or bool(self.party_proposal(text))
+        return bool(self.TALK_ACTIONS.search(low)) or self.own_part_deed(text, self.acting) or bool(self.party_proposal(text))
+
+    def own_part_deed(self, text: str, who: str = "") -> bool:
+        """(f914) A deed of the character `who` in a line that names no one: each sentence outside its quotes (the words in quotes are said),
+        and the part of it addressing's split gives as theirs ("Okay, I pocket it", "then I draw"), as a named line's own part is read. A
+        part whose verbs are only speech tags, or what they think or are ("I agree", "I'm fine"), is an answer (said_only)."""
+        from engine import addressing
+        for part, quoted in addressing.parts(text):
+            low = " ".join(part.lower().split())
+            if not quoted and any(c and self.own_deed(c, who) and not self.said_only(c, answers=True) for c in (low, addressing.split_mine(low)[1])):
+                return True
+        return False
 
     # (f386) "Let's keep moving toward the Ironcrown Peaks", "we need to head toward Parth", "can we go to the inn?", "may I search the
     # tidepools for the crabs now?": the player proposing what they all do next. A night's bot said such things 582 times; more than
@@ -598,20 +609,88 @@ class PartyActions:
         named) does? Asked of a line to a hire, and (f840) of a line to Maren, before either takes it ahead of the reader."""
         from engine import addressing
         who = who or self.acting
-        if any(self.pack_thing_in(a.said or a.clause, who) for a in found) or any(a.mine for a in found):
+        if any(self.pack_thing_in(a.said or a.clause, who) for a in found) or any(a.mine and not self.said_only(a.mine) for a in found):
             return False                                 # (f654) something handed over, or the player's own deed: the interpreter reads it
         if "?" not in text and self.goes_to_place(text.strip().lower(), who):
             return False                                 # (f708) "Morm, start the trek to Greyhollow.": a step, read with Morm as the one spoken to
         spoken = {a.clause for a in found}
         return not any(self.own_deed(c, who) for c in addressing.clauses(text) if c not in spoken)   # (f674) '"Pae, hold it off!" I cast ...'
 
-    SAYING = re.compile(r"^(?:and\s+)?i\s+(?:ask|say|said|tell|told|whisper|call|shout|yell|reply|answer|add|mutter|murmur|laugh|sigh|grin|smile|nod)\b")
+    SAYING = frozenset(("ask", "say", "said", "tell", "told", "whisper", "call", "shout", "yell", "reply", "answer", "add", "mutter", "murmur",
+                        "laugh", "sigh", "grin", "smile", "nod"))      # (f674) the verbs that tag speech: the one list
+    TAG_WHO = frozenset(candidates.I["tag_who"])            # (f914) interpret.yaml's small words, read once
+    SPEECH_OPENS = frozenset(candidates.I["speech_opens"])
+    TAG_JOINS = tuple(candidates.I["tag_joins"])
+    SUBJECT = re.compile(r"(?:i|we)(?:'(?:m|ll|d|ve|re))?|let's")
+
+    def said_only(self, clause: str, answers: bool = False) -> bool:
+        """(f914) Is every part of this clause of the player's words, read part by part to its end (parts end at a comma, colon or join,
+        TAG_JOINS)? A part is words when it is a speech tag (SAYING) with nothing after it but who it is said to and how (TAG_WHO, a word
+        in -ly, a greeting of before_a_called_name, questions.yaml's preps and what follows one) or what is asked or told (addressing.
+        ASKED_OF and what follows); after a comma, the words said (SPEECH_OPENS, a greeting, ", I think"), how it is said (a word in -ing
+        and its who and how) or a last word alone ("friend"); with answers, a verb of thinking or being (first_person_action reads no
+        deed in it) and what it thinks. Any other part is a deed, so when in doubt the line goes to the reader."""
+        from engine import addressing
+        w = re.findall(r"[a-z']+|[,:;]", (clause or "").lower().replace("\u2019", "'"))
+        asked, preps, stops = set(re.findall(r"[a-z]+", addressing.ASKED_OF)), set(questions.Q.get("preps") or []), (",", ":", ";")
+        how = lambda x: x in self.TAG_WHO or (x.endswith("ly") and len(x) > 4)
+        greets = [b.split() for b in addressing.BEFORE_WORDS]
+
+        def greeting(part: list, j: int) -> int:
+            return max((len(b) for b in greets if part[j:j + len(b)] == b), default=0)
+
+        def tail(part: list) -> bool:
+            j = 0
+            while j < len(part):
+                if part[j] in asked or part[j] in preps:
+                    return True
+                g = greeting(part, j)
+                if not g and not how(part[j]):
+                    return False
+                j += g or 1
+            return True
+
+        def words(part: list, opening: bool, crossed: bool, last: bool) -> bool:
+            while part and part[0] in ("and", "then", "so", "now", "but"):
+                part = part[1:]
+            if not part or all(how(x) for x in part):
+                return True
+            subj = bool(self.SUBJECT.fullmatch(part[0]))
+            if crossed:
+                if subj and not re.match(addressing.FIRST, " ".join(part)):
+                    return True
+                if not subj and (part[0] in self.SPEECH_OPENS or part[0] in asked or greeting(part, 0) or (last and len(part) == 1)
+                                 or (part[0].endswith("ing") and len(part[0]) > 4 and tail(part[1:]))):
+                    return True
+            v = 1 if part[0] == "i" else 0
+            while v < len(part) and how(part[v]):
+                v += 1
+            if v < len(part) and part[v] in self.SAYING and (part[0] == "i" or not opening):
+                return tail(part[v + 1:])
+            if not opening and part[0] in asked:
+                return True
+            return answers and not actions.first_person_action(" ".join(part if subj or opening else ["i", *part]))
+
+        n, k = len(w), 0
+        while k < n and w[k] in ("and", "then", "so", "now", "but"):
+            k += 1
+        if k >= n or not (w[k] == "i" or answers):
+            return False
+        opening, crossed = True, False
+        while k < n:
+            end = next((j for j in range(k, n) if w[j] in stops or w[j] in self.TAG_JOINS), n)
+            if not words(w[k:end], opening, crossed, end == n):
+                return False
+            opening, crossed, k = False, False, end
+            while k < n and (w[k] in stops or w[k] in self.TAG_JOINS):
+                crossed, k = crossed or w[k] in stops, k + 1
+        return True
 
     def own_deed(self, clause: str, who: str = "") -> bool:
         """(f674) A sentence of the player's own deed, said to no one: one that starts with what the player does ("I cast", "we go"), or
-        names one of the acting character's abilities; never the words that only tag speech ("I ask", "I say")."""
+        names one of the acting character's abilities; (f914) never one whose verbs only tag speech ("I ask", "I smile and nod")."""
         low = " ".join((clause or "").lower().split()).strip(" .!?,;:\"'")
-        if not low or self.SAYING.match(low):
+        if not low or self.said_only(low):
             return False
         names = [a.name.lower() for a in getattr(self.player_of(who or self.acting).character, "actives", []) or [] if a.name]
         return bool(re.match(r"(?:and\s+|then\s+)?(?:i|we|let's|let us)\b", low)) or any(re.search(rf"\b{re.escape(n)}\b", low) for n in names)

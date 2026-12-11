@@ -51,6 +51,14 @@ before_a_called_name: [hey, hi, hello, hullo, greetings, good morning, good even
                        welcome, thanks, thank you, many thanks, cheers, sorry, apologies, my apologies, forgive me, pardon me, excuse me,
                        please, goodbye, farewell, bye, "yes", yeah, yep, aye, ok, okay, alright, all right, right, sure, fine, very well,
                        well, oh, ah, look, listen, wait, hold on]
+# (f914) After a speech tag only these, a word in -ly, or a prep of questions.yaml and what follows it leave it words (said_only)
+tag_who: [him, her, them, you, me, us, everyone, everybody, all, aloud, again, back, once, twice, "yes", "no", too, beside]
+# (f914) After a tag and a comma these open speech ("I add, it was"), as before_a_called_name does; any other word, the next verb
+speech_opens: [you, you're, you'll, you've, he, he's, she, she's, it, it's, we, we're, we'll, they, they're, this, that, that's, these,
+               those, there, there's, here, here's, the, a, an, my, your, our, his, her, their, its, "no", not, don't, can't, won't, is,
+               are, was, were, do, does, did, can, could, should, would, will, shall, may, might, must, maybe, perhaps, never, let's]
+# (f914) What joins one verb of the player's to the next in a clause ("I nod, then pick up the wire")
+tag_joins: [and, then, but, before, while]
 function_words: [with, from, into, onto, down, over, back, toward, towards, there, where, here, under, along, upon, about, above, below,
                  behind, beside, between, through, across, around, near, past, away, then, than, they, them, their, these, those, this,
                  that, what, when, while, which, your, yours, have, been, were, will, would, could, should, just, still, some, more,
