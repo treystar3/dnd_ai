@@ -400,20 +400,17 @@ def print(*args, sep: str = " ", end: str = "\n", flush: bool = False) -> None:
 def say(text: str = "", speaker: str = "", gesture: str = "", more: tuple = (), named: bool | None = None) -> None:
     """Speech under the speaker's name. A paragraph wrapped in parentheses is what they do, not what they say: it is shown as narration,
     between the spoken parts (f277). (f848) `gesture` (its words) and the (gesture, words) beats in `more` are framed by the door."""
-    paras = [p.strip() for p in text.strip().split("\n") if p.strip()]
     from engine import quirks
-    spoken = [p for p in paras if not quirks.acted(p)]
+    parts = quirks.shown_lines(text, speaker)                                     # (f913) one decision, in quirks
     with kind("speech"):
         print()
-        if speaker and spoken:
-            print(f"  {speaker}:")
-    for para in paras:
-        if quirks.acted(para):
+    for what, words in parts:
+        if what == "narration":
             with kind("narration"):
-                print(textwrap.fill(quirks.acted_words(para), width(), initial_indent="    ", subsequent_indent="    "))
+                print(textwrap.fill(words, width(), initial_indent="    ", subsequent_indent="    "))
         else:
             with kind("speech"):
-                print(textwrap.fill(para, width(), initial_indent="    ", subsequent_indent="    "))
+                print(textwrap.fill(words, width(), initial_indent="    ", subsequent_indent="      "))
     with kind("speech"):
         print()
 

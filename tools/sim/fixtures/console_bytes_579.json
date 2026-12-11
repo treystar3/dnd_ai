@@ -1,8 +1,8 @@
 {
  "data": "85739ba719cb4c74150ce0abbf6a2149bcab8da7148fdc3475f6e17f9a6a43d3",
  "plain": {
-  "say": "\n  Brannoch:\n    Horseshoes. Nails.\n    The ferry is late again and nobody on the landing is surprised; the ferryman's boy sits\n    on a coil of rope, counting gulls, while two carters argue over whose turn it was to\n    bring the lantern down from the toll house.\n\n",
-  "say, no speaker": "\n    Mind the mud.\n\n",
+  "say": "\n    Brannoch: \"Horseshoes. Nails.\"\n    \"The ferry is late again and nobody on the landing is surprised; the ferryman's boy sits\n      on a coil of rope, counting gulls, while two carters argue over whose turn it was to\n      bring the lantern down from the toll house.\"\n\n",
+  "say, no speaker": "\n    \"Mind the mud.\"\n\n",
   "narrate": "\nRain on the thatch.\nThe ferry is late again and nobody on the landing is surprised; the ferryman's boy sits on a\ncoil of rope, counting gulls, while two carters argue over whose turn it was to bring the\nlantern down from the toll house.\n",
   "npc_says": "\n(Ost the smith sets the tongs down.)\nOst the smith: \"The ferry is late again and nobody on the landing is surprised; the\n    ferryman's boy sits on a coil of rope, counting gulls, while two carters argue over\n    whose turn it was to bring the lantern down from the toll house.\"\n",
   "npc_says, no gesture": "\nOst: \"Ask the city for swords.\"\n",

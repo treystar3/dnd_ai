@@ -278,8 +278,9 @@ def tap() -> None:
 def _shown_text(name: str, a: tuple, k: dict) -> str:
     """The words as the player read them, with the speaker's name."""
     if name == "say":
+        from engine import quirks
         text, who = (a + ("", ""))[:2]
-        return f"{k.get('speaker', who)}: {k.get('text', text)}" if (k.get("speaker", who)) else str(k.get("text", text))
+        return "\n".join(w for _, w in quirks.shown_lines(str(k.get("text", text)), k.get("speaker", who)))      # (f913) as the page shows it
     if name == "npc_says":
         label, speech, gesture = (a + ("", "", ""))[:3]
         return f'({label} {gesture})\n{label}: "{speech}"' if gesture else f'{label}: "{speech}"'
