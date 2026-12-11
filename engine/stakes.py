@@ -88,6 +88,7 @@ def plan(ws, hall: str, new: list[dict], ask: bool = True) -> None:
            + "PRESSURES: " + " ".join(p.description for p in ws.world.pressures.values() if p.place == town) + "\n"
            + f"PEOPLE (id: who): {people}\nPLACES: {places}\nCREATURES: {events.creature_menu(ws.world, hall)}\n\nPOSTINGS:\n"
            + "\n".join(f"  {q['id']}: [{q['letter']}] {q['title']} - ISSUER {q['issuer_name']}, {q['issuer_role']}"
+                       + f" - {G['finishes'][q['kind']]}"        # (f918) what finishes it
                        + (" - MORE BEHIND IT" if q["more_wanted"] else "") for q in wanted))
     try:
         r = generate("board_stakes", STAKES_SYSTEM, req, BoardStakes, temperature=0.8, max_tokens=1600, retries=1,

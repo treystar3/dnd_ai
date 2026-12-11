@@ -972,6 +972,7 @@ def check() -> list[str]:
             need(False, f"improv.yaml {k_}: {e_}")
     _pw = _load("data/rules/guild.yaml").get("payer_words") or {}                        # (f694)
     need(all(_pw.get(k) for k in ("guild", "asker")), "guild.yaml payer_words: needs guild and asker")
+    bad += finishes_problems()                                                            # (f918) what finishes each asked kind
     bad += trial_problems()                                                               # (f771) who stands in a trial
     for t_ in Q.get("in_need", {}).get("kind", []) + Q.get("in_need", {}).get("hard", []):
         need(t_ in Q.get("blueprints", {}), f"quirks.yaml in_need: '{t_}' is not a temperament")
@@ -1290,6 +1291,14 @@ def goods_problems(G: list | None = None) -> list[str]:
     rows, unset = (_load("data/world/goods.yaml") if G is None else G), Good.model_fields["stack"].default
     return [f"goods.yaml {g.get('id')}: a {g.get('kind')} carries its own state, so its stack must be 1 (it is {g.get('stack', unset)})"
             for g in rows or [] if g.get("kind") in OWN_STATE and g.get("stack", unset) != 1]
+
+
+def finishes_problems(G: dict | None = None) -> list[str]:
+    """(f918) Every kind the stakes call is told about (one with an issuers entry) has a line for what finishes it, and every line is a real kind."""
+    G = _load("data/rules/guild.yaml") if G is None else G
+    fin, asked = G.get("finishes") or {}, G.get("issuers") or {}
+    bad = [f"guild.yaml finishes: '{k}' has issuers but no line for what finishes it" for k in asked if not (isinstance(fin.get(k), str) and fin[k].strip())]
+    return bad + [f"guild.yaml finishes: '{k}' is not a kind in kinds" for k in fin if k not in (G.get("kinds") or {})]
 
 
 def trial_problems(T: dict | None = None) -> list[str]:
