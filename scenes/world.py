@@ -1467,35 +1467,36 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         its budget closed with the stand-ins it showed.
         Then, for a typed input that ran to its end, its one closing line (closing_line), so whoever played it reads it."""
         typed, ended = kind != "opening", False
-        self.begin_line()
-        self._purse_at = len(ledger.this_turn()) if typed else None   # (f806) how many rows the input found: the rest are its own
-        try:
-            scope = kind == "command" and not (text[1:].strip().lower() in self.SHOP_VIEWS and self.shop_window_trial())
-            with (console.scope(text) if scope else nullcontext()), questions.fence():
+        with actor.check_turn(self, live=True) if typed else nullcontext():
+            self.begin_line()
+            self._purse_at = len(ledger.this_turn()) if typed else None   # (f806) how many rows the input found: the rest are its own
+            try:
+                scope = kind == "command" and not (text[1:].strip().lower() in self.SHOP_VIEWS and self.shop_window_trial())
+                with (console.scope(text) if scope else nullcontext()), questions.fence():
+                    if typed:
+                        self.new_input(text, story=(kind == "line"))
+                        self.collecting = True
+                    yield
+                    if typed:
+                        self.collecting = False
+                        self.carry_out(text)                        # (f875) last, after every passage and remark: untold now is untold
+                    ended = True
+            finally:
+                self.collecting = False
+                self._purse_at = None
+                self.store.arm(False)
                 if typed:
-                    self.new_input(text, story=(kind == "line"))
-                    self.collecting = True
-                yield
-                if typed:
-                    self.collecting = False
-                    self.carry_out(text)                        # (f875) last, after every passage and remark: untold now is untold
-                ended = True
-        finally:
-            self.collecting = False
-            self._purse_at = None
-            self.store.arm(False)
-            if typed:
-                if not self.line_ops:
-                    self.store.reload_meta()            # (f753) nothing of it stood: its count is given back, so typed again it meets the same dice
-                self.input_count = None
-                from engine import budget
-                self.last_budget = budget.close(stand_ins=[o.kind for o in self.line_untold])
-        if typed and ended:
-            self.show_waiting()                                 # (f722) nothing said is lost: what still waited is read before the close
-        line = self.closing_line(text) if typed and ended else None
-        if line:
-            console.note(line)
-        self.watch_fight(text)                                  # (f760) the suite's check: the fight is its row as an input ends
+                    if not self.line_ops:
+                        self.store.reload_meta()            # (f753) nothing of it stood: its count is given back, so typed again it meets the same dice
+                    self.input_count = None
+                    from engine import budget
+                    self.last_budget = budget.close(stand_ins=[o.kind for o in self.line_untold])
+            if typed and ended:
+                self.show_waiting()                                 # (f722) nothing said is lost: what still waited is read before the close
+            line = self.closing_line(text) if typed and ended else None
+            if line:
+                console.note(line)
+            self.watch_fight(text)                                  # (f760) the suite's check: the fight is its row as an input ends
 
     MENU_COMMANDS = ("menu", "mainmenu", "saves")
 
@@ -1526,7 +1527,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         previous, owner.input_request = owner.input_request, request_id
         try:
-            with actor.input_origin(owner, text):
+            with actor.check_turn(self), actor.input_origin(owner, text):
                 yield True
             if request_id is not None:
                 state = "complete" if loop_control else {True: "complete", False: "failed", "part": "partial"}[self.stood]
@@ -1610,7 +1611,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             text = " ".join(submitted.split()[:2])  # (c141) A row precondition does not change the action's dice.
         elif name == "disguise" and (choice := disguise_choice(submitted)) and choice[2]:
             text = f"#disguise {choice[1]} as {choice[3]}"
-        with self.input(text, "command"):
+        with actor.check_turn(self), self.input(text, "command"):
             def _command(op):
                 if name == "shopbuy" and inv.RULES["verify_purchase_authority"]:
                     self.authorize_shop_selection(op, submitted)
@@ -2844,7 +2845,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.name_ids()
         turnlog.tap()
         shown = turnlog.shown_count()
-        with self.input(text, "line"):                 # (f721) the line's fields, the fence, its dice and its budget
+        with actor.check_turn(self), self.input(text, "line"):
             ledger.begin()                             # (f394) the turn's record
             self._purse_at = 0                         # (f806) ...which begins empty: every row of it is the line's
             self.ran = []
@@ -3478,6 +3479,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.store.clear_question(self.acting)
 
     @actor.bound
+    @actor.checked_raw_input
     def handle(self, text: str) -> None:
         """The whole of a line, in one piece and with no operation around it (the tests' way in; the game's is turn(), f463)."""
         plan = self.read_line(text)
@@ -4427,6 +4429,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     FIGHT_LOCKED = ("goto", "goroad", "maproad", "mapgo", "shopbuy", "shopsell", "deal", "boardaccept", "boardabandon", "boardrequest", "boardjoin", "boardhire")
 
     @actor.bound
+    @actor.checked_raw_input
     def command(self, text: str) -> list | None:
         name = text[1:].strip().lower()
         if self.combat and name.split()[0] in self.FIGHT_LOCKED:      # a pane button cannot walk, shop or sign up in the middle of a fight

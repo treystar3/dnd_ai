@@ -335,6 +335,9 @@ def run_one(test: Path, outdir: Path, timeout: int, root: Path = ROOT, record: b
     logs = own_saves(outdir, test, "logs_of")
     fenced = Path(outdir).resolve() / f"{test.name}.fenced"
     fenced.unlink(missing_ok=True)
+    turn_faults = Path(outdir).resolve() / f"{test.name}.state-faults"
+    turn_faults.unlink(missing_ok=True)
+    env["MERAVIA_CHECK_TURNS"] = str(turn_faults)
     env.update(MERAVIA_LOGS=str(logs), MERAVIA_FENCE=str(fenced))          # (f779) nor the owner's logs: its own, and the fence's note
     env["PYTHONPATH"] = f"{RAN_SITE}{os.pathsep}{root}"                    # (f779) the fence is in every process the test starts
     if record:
@@ -361,6 +364,11 @@ def run_one(test: Path, outdir: Path, timeout: int, root: Path = ROOT, record: b
             text = ""
         if re.search(r"^FAIL\b|^FAILED(?![: ]+none\b)[: ]", text, re.M):       # "FAILED: none" is how some tests say all passed
             rc = 1
+    if turn_faults.is_file():                            # (c306) keep the script result and every saved fault, even after a caller's catch
+        with open(outdir / f"{test.name}.out", "a", encoding="utf-8") as fh:
+            fh.write(f"\nScript status before state findings: {rc}\n")
+            fh.write(turn_faults.read_text(encoding="utf-8", errors="replace"))
+        rc = rc or 1
     leave_saves(own, test, rc == 0)
     leave_saves(logs, test, rc == 0)
     return test.name, rc, time.time() - start

@@ -861,6 +861,10 @@ class CombatScene:
     def turn(self, text: str, forced=None, who: str = "") -> None:
         """One player turn. forced is an intent already decided (a fight opened with an ability, f248): it is not interpreted. (f847)
         who: the character whose line it is (the acting one when none is named), for a way out refused and a bystander's answer."""
+        with actor.check_turn(self.ws, live=True):
+            self._take_turn(text, forced, who)
+
+    def _take_turn(self, text: str, forced, who: str) -> None:
         f = self.fight
         p = f.player
         who = who or getattr(self.ws, "acting", "")

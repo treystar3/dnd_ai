@@ -422,6 +422,23 @@ def registers() -> Registers:
     return current().registers
 
 
+def check_turn(scene, *, live=False):
+    """(c306) Only a watched campaign inspects its saved holdings and receipts."""
+    check = getattr(getattr(scene, "store", None), "turn_check", None)
+    if check is None:
+        return contextlib.nullcontext()
+    return check(scene, live=True) if live else check(scene)
+
+
+def checked_raw_input(entry):
+    """(c306) Legacy test inputs can return before their caller saves the acting character."""
+    @functools.wraps(entry)
+    def run(scene, *args, **kwargs):
+        with check_turn(scene, live=True):
+            return entry(scene, *args, **kwargs)
+    return run
+
+
 def caches() -> Caches:
     """(f634) The caches of the actor bound on this thread; the process's one outside every entry."""
     return current().caches

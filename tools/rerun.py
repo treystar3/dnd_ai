@@ -27,6 +27,7 @@ import os
 import shutil
 import sys
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -430,6 +431,8 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     from engine import ledger
     session = CampaignSession.open(name)                    # (f453) the campaign's session, as main.py opens it
     store = session.store
+    from tools.turn_state import TurnStateError, check_world
+    store.turn_check = partial(check_world, strict=True)
     if "shop_scope" in rec["meta"]:
         store.shop_scope = rec["meta"]["shop_scope"]        # (c131) the scratch save stands in for the recorded shop
     ws = session.scene(load_traits(), store.load_player())
@@ -538,7 +541,7 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
         if state["input"]:
             check_input()
         state["parted"] = short_of()
-    except Parted as e:
+    except (Parted, TurnStateError) as e:
         state["parted"] = {"input": state["input"], "why": str(e)}
     finally:                                                # (f783) each whatever the one before did: one process replays many
         config.LODGING_AGREEMENTS = lodging_before

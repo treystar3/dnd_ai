@@ -302,8 +302,17 @@ class _Guarded:
 
 
 class CampaignStore:
+    turn_check = None
+    _purse_check = None
+    _purse_transaction = None
+
     def __init__(self, root: Path, meta: CampaignMeta, db: sqlite3.Connection):
         self.root = root
+        if os.environ.get("MERAVIA_CHECK_TURNS"):
+            from tools.turn_purse import begin_transaction
+            from tools.turn_state import check_world
+            self.turn_check = check_world
+            self._purse_check = begin_transaction
         self.shop_scope = hashlib.sha256(os.fsencode(os.path.normcase(root.resolve()))).hexdigest()  # (c131) a copied slot issues its own buttons
         self.meta = meta
         self._db = _Guarded(db, self)
@@ -454,8 +463,13 @@ class CampaignStore:
             if self._depth == 0:
                 self._db.execute("BEGIN")
             self._depth += 1
+            observed = None
             try:
+                if self._depth == 1 and self._purse_check is not None:
+                    observed = self._purse_transaction = self._purse_check(self)
                 yield
+                if observed is not None:
+                    observed.seal(self)
             except BaseException:
                 self._depth -= 1
                 if self._depth == 0:
@@ -469,6 +483,9 @@ class CampaignStore:
                 if self._depth == 0:
                     self._db.execute("COMMIT")
                     self._player_versions.clear()
+            finally:
+                if observed is not None:
+                    self._purse_transaction = None
 
     # ---------- the small blobs ----------
 
@@ -965,6 +982,8 @@ class CampaignStore:
         if origin is not None:
             pres[op.id]["local_only"] = not gameplay(origin)    # (c139) The original input owns its telling, even after a restart.
         self._put("presentation", json.dumps(pres, ensure_ascii=False))
+        if self._purse_transaction is not None:
+            self._purse_transaction.recorded(self, op, entry["revision"])
         return entry
 
     def find_operation(self, op_id: str) -> dict | None:

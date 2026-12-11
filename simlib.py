@@ -37,6 +37,8 @@ def _own_saves() -> None:
 
 _own_saves()
 _own("MERAVIA_LOGS")     # (f779) and its logs (core.paths.logs(), asked at the call), never the project's logs/: the suite names one too
+if Path(sys.argv[0] if sys.argv else "").name.endswith("_test.py"):
+    os.environ.setdefault("MERAVIA_CHECK_TURNS", "1")
 
 
 def saves_path(*parts) -> Path:
