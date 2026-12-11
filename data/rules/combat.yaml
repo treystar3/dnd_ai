@@ -6,6 +6,10 @@ effects_keep: 64     # (f499) the most rows a fight keeps of what it remembers b
                      # placer, the last heal); the oldest expired go first, then the oldest. Today's kinds hold three rows at most.
 facts_keep: 240      # (f809) the most facts a fight keeps of its outcomes (engine/facts.py), held at a turn's start: the oldest go first,
                      # every fall, leaving and flight kept. About seven rounds of a busy fight; the owner's number to set.
+recurrence:          # (f960) a beat told again in one fight (engine/combat.py tell, beat=): the narrator is handed `form` in its place
+  keep: 48           # the most beats a fight counts (Combat.beats); the one told longest ago goes first
+  form: "{event}; this has happened {times} already in this fight: tell what is different this time, not the same telling again"   # no length asked (f375), no reader named (doc 45 rule 7)
+  times: {1: once, 2: twice, more: "{n} times"}
 move_names_zone: false   # (f828) the key: on, the fight's reading may name the zone a move goes to, from those the move's rule allows
                          # (docs/design/42 row 2c, measured in card session 1); off, it is asked as before
 position_passage: "off"  # (c149) count uncertain position claims first; retry sends a contradictory passage back once

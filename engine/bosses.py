@@ -161,7 +161,8 @@ def _do(combat, e, opt: dict, rng, mult: float) -> None:
     from engine import facts
     facts.write(combat, "ability", e, None, "used", what=opt["name"], why="signature" if opt is _kit(e)["signature"] else "legendary",
                 line=f"{e.name}: {opt['name']}")                                 # (f817) a boss's own action
-    C.tell(combat, ("BOSS SIGNATURE MOVE: " if opt is _kit(e)["signature"] else "BOSS ACTS BETWEEN TURNS: ") + _text(e, opt["text"]))
+    C.tell(combat, ("BOSS SIGNATURE MOVE: " if opt is _kit(e)["signature"] else "BOSS ACTS BETWEEN TURNS: ") + _text(e, opt["text"]),
+           beat=f"boss_move:{e.id}:{opt['name']}")       # (f960) its kit's few moves come round again
     targets = _targets(combat, e)
     if not targets:
         return

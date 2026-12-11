@@ -1230,6 +1230,7 @@ def check() -> list[str]:
     bad += reader_number_problems()                                    # (f844) the reader's numbers: their bounds and their lines
     bad += forage_words_problems()                                     # (f882) the kinds a forage gathers, by their words
     bad += improv_problems()                                           # (f567) the fight's improvisations, held to the resolver
+    bad += recurrence_problems()                                       # (f960) the words a beat told again is handed over in
     bad += plain_problems()                                            # (f793) which tasks may answer as plain text
     from engine import purse as _purse
     bad += _purse.problems()                                           # (f797) the coin the prose may claim
@@ -1927,6 +1928,27 @@ def reader_number_problems() -> list[str]:
         bad.append("questions.yaml: an answer both sleeps and waits awake")
     bad += [f"questions.yaml dropped_open: '{l}' is none of the dropped lines" for l in Q.get("dropped_open") or [] if l not in (Q.get("dropped") or [])]
     return bad
+
+
+def recurrence_problems(R: dict | None = None) -> list[str]:
+    """(f960) combat.yaml recurrence: the cap on the beats a fight counts, the form with the event and how often it was read, and the
+    words for how often (once, twice, then a count), none with a dash (story text, owner's rule)."""
+    R = (_load("data/rules/combat.yaml").get("recurrence") or {}) if R is None else R
+    out = []
+    keep, form, times = R.get("keep"), R.get("form"), R.get("times")
+    if not isinstance(keep, int) or isinstance(keep, bool) or keep <= 0:
+        out.append("combat.yaml recurrence.keep: needs a whole number above 0")
+    if not isinstance(form, str) or "{event}" not in form or "{times}" not in form:
+        out.append("combat.yaml recurrence.form: needs {event} and {times}")
+    elif set(re.findall(r"{(\w*)}", form)) - {"event", "times"}:
+        out.append(f"combat.yaml recurrence.form: unknown placeholder in {form!r}")
+    if not isinstance(times, dict) or not all(isinstance(times.get(k), str) and times[k].strip() for k in (1, 2, "more")) \
+            or "{n}" not in str(times.get("more")):
+        out.append("combat.yaml recurrence.times: needs words for 1, 2 and more (with {n})")
+    words = [form] + list((times or {}).values()) if isinstance(times, dict) else [form]
+    if any(isinstance(w, str) and re.search(r"[-\u2013\u2014]", w) for w in words):
+        out.append("combat.yaml recurrence: a dash in story text (owner's rule)")
+    return out
 
 
 def improv_problems(I: dict | None = None) -> list[str]:

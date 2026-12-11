@@ -299,7 +299,7 @@ def after_turn(combat, e, rng) -> None:
             e.counters["since"] = 0
             e.counters["dive"] = 1
             bf.slip_away(combat, e)
-            C.tell(combat, f"{C.who(e)} wheels back up and out of reach")
+            C.tell(combat, f"{C.who(e)} wheels back up and out of reach", beat=f"dive_away:{e.id}")      # (f960) every few rounds
             return
     from engine import battlefield as bf
     from engine import combat_perks as _cp
@@ -308,4 +308,4 @@ def after_turn(combat, e, rng) -> None:
         if e.counters["back"] >= KEEP_RANGE_EVERY:
             e.counters["back"] = 0
             bf.slip_away(combat, e)
-            C.tell(combat, f"{C.who(e)} steps back to keep its distance")
+            C.tell(combat, f"{C.who(e)} steps back to keep its distance", beat=f"keep_range:{e.id}")     # (f960) every few rounds

@@ -418,6 +418,8 @@ class FightService:
             data.pop("known_as", None)                      # (f842, f853) and a fight with no one known by look or name, the row it wrote before
         if not data.get("floor_holder"):
             data.pop("floor_holder", None)                  # (f863) and a fight whose floor no one holds, the row it wrote before
+        if not data.get("beats"):
+            data.pop("beats", None)                         # (f960) and a fight that told no beat, the row it wrote before
         return json.dumps({"creature": creature, "fight": data})
 
     @staticmethod
@@ -553,7 +555,7 @@ class FightService:
             p.counters.pop("cast_turn", None)              # a charged spell going off (or breaking) is the whole turn
             if why not in ("charged", "down"):             # (f768, f769) a fall is the fall step's to tell; one gone has no turn to lose
                 facts.write(f, "turn_lost", p, None, "lost", why=why, line=f"{p.name} is unable to act")             # (f810)
-                combat.tell(f, "you try to act, but your body will not answer")
+                combat.tell(f, "you try to act, but your body will not answer", beat=f"unable:{p.id}")   # (f960) a stun of rounds
         elif deferring:
             combat.act_ability(f, p, move, None, self.dice)
         elif self.alongside(f, p, intent, target, notes):

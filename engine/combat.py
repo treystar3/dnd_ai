@@ -444,6 +444,7 @@ class Combat(BaseModel):
     burn_told: bool = False        # (f349) the element on the player's blade has been told to the narrator once; after that it is a figure, not a sentence
     effects: list[ActiveEffect] = []   # (f499) what the fight remembers between rounds (the quarry, a withering's placer, the last heal), on the row
     shown: list[str] = []          # (f499) what the player has read of this fight (the ground, the light, each foe's look): the next telling is told not to describe them again
+    beats: dict[str, int] = {}     # (f960) how often each beat (a kind, whom it is about) was told: told again, it is told as a recurrence
     tamed: list[str] = []          # (f499) who was tamed in it, told at its end
     ground_told: dict = {}         # (f571) each zone as last told to the narrator and who stood there then (battlefield.note_ground_told)
     felled_by: dict[str, str] = {}  # (f412) who struck each fallen fighter down, as the story names them: a night's narration gave a
@@ -612,11 +613,15 @@ def weapon_phrase(f: Fighter) -> str:
     return f"with {possessive(f)} {f.weapon_name}"
 
 
-def tell(combat: Combat, text: str, rec: dict | None = None, at: int | None = None) -> None:
+def tell(combat: Combat, text: str, rec: dict | None = None, at: int | None = None, beat: str = "") -> None:
     """Add an event to this round's story. A blow's event carries its tag ([h2]) so the narrator can place the figure. (f620) at: where
-    in the story it goes when not at the end (what was tried, before what came of it): the story's one way in."""
+    in the story it goes when not at the end (what was tried, before what came of it): the story's one way in. (f960) beat: the kind
+    of event and whom it is about ("mentor_floor:<fighter id>"), for one that recurs in the same words; told before in this fight, it
+    is handed over in the recurrence's words (combat.yaml recurrence)."""
     from engine import hygiene
     text = hygiene.undash(text, count=False)        # (f413) the story the narrator is handed has no dashes to copy (f403)
+    if beat:
+        text = recurrence(combat, beat, text)
     if rec is not None:
         text += f" [{rec['tag']}]"
     text = text[0].upper() + text[1:]
@@ -624,6 +629,22 @@ def tell(combat: Combat, text: str, rec: dict | None = None, at: int | None = No
         combat.story.append(text)
     else:
         combat.story.insert(at, text)
+
+
+def recurrence(combat: Combat, beat: str, text: str) -> str:
+    """(f960) Count this beat on the fight, and the words it is told in: as it is the first time, else the recurrence's form with how
+    often it has happened. The count is on the row, so it rolls back with a round; held to recurrence.keep, oldest told first out."""
+    R = RULES["recurrence"]
+    n = combat.beats.get(beat, 0)
+    beats = {k: v for k, v in combat.beats.items() if k != beat}
+    beats[beat] = n + 1                             # the one told last goes to the end: the cap lets go of the stalest
+    while len(beats) > R["keep"]:
+        beats.pop(next(iter(beats)))
+    combat.beats = beats
+    if not n:
+        return text
+    times = str(R["times"].get(n) or R["times"]["more"].format(n=n))
+    return R["form"].format(event=text.rstrip(". "), times=times)
 
 
 def new_hit(combat: Combat, att: Fighter, dfn: Fighter, label: str) -> dict | None:
@@ -2456,11 +2477,12 @@ def act_attack(combat: Combat, att: Fighter, target: Fighter, rng: random.Random
     from engine import facts
     if why_not:
         facts.write(combat, "turn_lost", att, target, "lost", why="cannot_attack", line=f"{att.name} cannot attack: {why_not}")   # (f817)
-        tell(combat, f"{who(att)} {vb(att, 'cannot', 'cannot')} attack - {why_not}")
+        tell(combat, f"{who(att)} {vb(att, 'cannot', 'cannot')} attack - {why_not}", beat=f"cannot_attack:{att.id}:{why_not}")   # (f960)
         return
     if att.reach in ("melee", "extended") and "bladeward" in mechanics(att, combat):
         facts.write(combat, "turn_lost", att, target, "lost", why="bladeward", line=f"{att.name} cannot strike in melee under Bladeward")
-        tell(combat, f"the ward around {who(att)} will not let a blade pass outward - {who(att)} cannot strike in melee while Bladeward holds")
+        tell(combat, f"the ward around {who(att)} will not let a blade pass outward - {who(att)} cannot strike in melee while Bladeward holds",
+             beat=f"bladeward:{att.id}")                 # (f960)
         return
     access = bf.attack_access(combat, att, target)
     if access.ok and att.reach not in ("ranged", "area") and att.zone_id == target.zone_id and not bf.engaged_pair(att, target):
@@ -3350,7 +3372,7 @@ def mentor_script(combat: Combat, rng: random.Random) -> None:
         if m.order == "guard":
             from engine import facts
             facts.write(combat, "turn_lost", m, None, "lost", why="holding", line=f"{m.name} guards {combat.player.name}")   # (f817) waiting on a word
-            tell(combat, f"{m.name} holds her guard in front of you, waiting on your word")
+            tell(combat, f"{m.name} holds her guard in front of you, waiting on your word", beat=f"mentor_waits:{m.id}")   # (f960)
         return
     combat.mentor_phase += 1
 
@@ -3618,7 +3640,7 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
             from engine import facts
             facts.write(combat, "turn_lost", e, None, "lost", why=next((s for s in ("stunned", "petrified") if s in e.statuses), "prone"),
                         line=f"{e.name} loses its turn")                                                       # (f810)
-            tell(combat, f"{who(e)} reels, unable to act")
+            tell(combat, f"{who(e)} reels, unable to act", beat=f"unable:{e.id}")        # (f960) a stun of rounds
         return
     pinned = {"slowed", "stunned", "prone", "grappled"} & set(e.statuses)
     if e.temperament == "passive" and combat.round > 1 and not pinned and not combat.gentle and \
@@ -3674,7 +3696,7 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     if "frightened" in e.statuses and _pressed(combat, e) != "engaged" and "grappled" not in e.statuses:
         from engine import facts
         facts.write(combat, "turn_lost", e, None, "lost", why="afraid", line=f"{e.name} hangs back, afraid")        # (f810)
-        tell(combat, f"{who(e)} hangs back, afraid to come closer")
+        tell(combat, f"{who(e)} hangs back, afraid to come closer", beat=f"afraid:{e.id}")      # (f960)
         return
     from engine import behaviors
     if behaviors.pre_turn(combat, e, target, rng):
@@ -3742,7 +3764,7 @@ def enemy_turn(combat: Combat, e: Fighter, rng: random.Random) -> None:
     from engine import spellcraft as _sce
     if _sce.blocked_attack(e, e.reach):
         act_defend(combat, e)                          # Tangled Arms (f268): it cannot swing, so it guards
-        tell(combat, f"{who(e)} cannot bring its arms to bear, and guards instead")
+        tell(combat, f"{who(e)} cannot bring its arms to bear, and guards instead", beat=f"arms_bound:{e.id}")      # (f960)
         behaviors.after_turn(combat, e, rng)
         return
     apply_damage(combat, e, target, mult, f"attacks ({e.weapon_name})", rng,
@@ -3967,7 +3989,7 @@ def ally_turn(combat: Combat, a: Fighter, rng: random.Random) -> None:
     if a.order == "hold":
         from engine import facts
         facts.write(combat, "turn_lost", a, None, "lost", why="holding", line=f"{a.name} holds back")      # (f810)
-        tell(combat, f"{who(a)} {vb(a, 'hold', 'holds')} back, as told")
+        tell(combat, f"{who(a)} {vb(a, 'hold', 'holds')} back, as told", beat=f"held_back:{a.id}")      # (f960) each round of the order
         return
     if a.flaw == "fair_weather" and not a.flaw_used and a.hp < a.max_hp * 0.5 and any(e.level >= combat.player.level for e in combat.enemies()):
         from engine import quirks
@@ -4025,7 +4047,7 @@ def ally_turn(combat: Combat, a: Fighter, rng: random.Random) -> None:
             if not near:
                 from engine import facts
                 facts.write(combat, "turn_lost", a, None, "lost", why="keeping_back", line=f"{a.name} keeps behind {combat.player.name}")  # (f810)
-                tell(combat, f"{who(a)} {vb(a, 'keep', 'keeps')} behind {who(combat.player)}, as told")
+                tell(combat, f"{who(a)} {vb(a, 'keep', 'keeps')} behind {who(combat.player)}, as told", beat=f"kept_back:{a.id}")   # (f960)
                 return
             target, access = near[0], bf.attack_access(combat, a, near[0])
         if not access.ok:

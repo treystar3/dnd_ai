@@ -444,7 +444,7 @@ def mentor_floor(b: Blow) -> bool:
     if b.landing >= d.hp and d.side == "player" and combat.mentor:
         combat.mentor_saved += 1
         d.hp = 1
-        C.tell(combat, f"{harm(b)} should have ended you, but a hand catches you before you fall")
+        C.tell(combat, f"{harm(b)} should have ended you, but a hand catches you before you fall", beat=f"mentor_floor:{d.id}")   # (f960)
         return _held(b)
     return True
 
@@ -453,7 +453,8 @@ def deathless(b: Blow) -> bool:
     d = b.dfn
     if b.landing >= d.hp and "deathless" in b.L:
         d.hp = 1
-        C.tell(b.combat, f"{harm(b)} should have ended {C.who(d)}, but {C.vb(d, 'you are', 'it is')} held on the threshold and will not fall")
+        C.tell(b.combat, f"{harm(b)} should have ended {C.who(d)}, but {C.vb(d, 'you are', 'it is')} held on the threshold and will not fall",
+               beat=f"deathless:{d.id}")                 # (f960) it holds every blow while it lasts
         return _held(b)
     return True
 
