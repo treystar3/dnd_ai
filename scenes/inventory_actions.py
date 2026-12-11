@@ -323,10 +323,15 @@ class InventoryActions:
         return effect or "to no real effect"
 
     def find_key(self, name: str) -> KeyItem | None:
+        asked = name.strip().lower()
+        bare = re.sub(r"^(?:the|my|a|an)\s+", "", asked)
         words = [w.rstrip("s") for w in name.lower().split() if w not in ("the", "my", "a", "an", "of")]
-        best, score = None, 0
-        for k in self.player.character.key_items:
-            hit = sum(1 for w in words if w and w in k.name.lower())
+        best, score = None, (False, 0)
+        for k in self.player_of(self.acting).character.key_items:
+            label = k.name.lower()
+            if label == asked:
+                return k
+            hit = (label == bare, sum(1 for w in words if w and w in label))
             if hit > score:
                 best, score = k, hit
         return best
@@ -351,11 +356,28 @@ class InventoryActions:
         words = name.lower()
         return not any(re.search(rf"\b{w}", words) for w in self.NOT_STORY) and not inv.is_good(name)
 
+    def free_key_id(self, actor_id: str, base: str) -> str:
+        """(c267) A held key or an open delivery can still use the ID, even after its parcel was discarded."""
+        from engine import quests
+        player = self.player_of(actor_id)
+        occupied = {key.id for key in player.character.key_items}
+        occupied.update(quests.parcel_id(q) for q in player.quests if q.get("kind") == "deliver")
+        key_id = base
+        suffix = 2
+        while key_id in occupied:
+            key_id = f"{base}-{suffix}"
+            suffix += 1
+        return key_id
+
+    def named_key_id(self, actor_id: str, name: str) -> str:
+        base = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "key"
+        return self.free_key_id(actor_id, base)
+
     def offered_key_item(self, actor_id, gift, npc):
         c = self.player_of(actor_id).character
         if any(k.name.lower() == gift.name.strip().lower() for k in c.key_items):
             return None
-        return KeyItem(id=re.sub(r"[^a-z0-9]+", "_", gift.name.lower()).strip("_"), name=gift.name.strip(),
+        return KeyItem(id=self.named_key_id(actor_id, gift.name), name=gift.name.strip(),
                        description=gift.description.strip(), kind=gift.kind, source=npc.name,
                        day=clock.day(self.minutes), for_whom=gift.for_whom.strip() if gift.kind == "quest" else "")
 
@@ -402,7 +424,10 @@ class InventoryActions:
 
     def delivery_for(self, key, actor_id: str):
         """(f545's review) The delivery a key item is carried for, when it is one of the character's jobs (f845: the character's, by id)."""
-        return next((q for q in self.player_of(actor_id).quests if q.get("kind") == "deliver" and key.id == f"quest_{q['id']}"), None)
+        from engine import quests
+        if key.kind != "quest":
+            return None
+        return next((q for q in self.player_of(actor_id).quests if key.id == quests.parcel_id(q)), None)
 
     def meant_for(self, npc, key, actor_id: str) -> bool:
         """Is this the one a carried item is meant for: by who they are when the job names one person (to_id), else as is_recipient

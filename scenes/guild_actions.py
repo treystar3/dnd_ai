@@ -422,11 +422,23 @@ class GuildActions:
                      "rank-F guild badge.", text)
 
     def give_badge(self, letter: str) -> None:
-        c = self.player.character
-        c.key_items = [k for k in c.key_items if k.id != "guild_badge"]
-        c.key_items.append(KeyItem(id="guild_badge", name=f"guild badge (rank {letter})",
+        c = self.player_of(self.acting).character
+        guild = "the adventurers' guild"
+        previous = next((k for k in c.key_items if k.source == guild and k.name.startswith("guild badge (rank ")
+                         and (k.id == "guild_badge" or k.id.startswith("guild_badge-"))), None)
+        if previous:
+            c.key_items.remove(previous)
+        badge_id = self.free_key_id(self.acting, previous.id if previous else "guild_badge")
+        c.key_items.append(KeyItem(id=badge_id, name=f"guild badge (rank {letter})",
                                    description=f"A stamped tin badge marking a rank-{letter} member of the adventurers' guild.",
-                                   source="the adventurers' guild", day=clock.day(self.minutes)))
+                                   source=guild, day=clock.day(self.minutes)))
+
+    def new_parcel_id(self, q: dict) -> str:
+        usual = f"quest_{q['id']}"
+        physical = self.free_key_id(self.acting, usual)
+        if physical != usual:
+            q["parcel_id"] = physical
+        return physical
 
     def pick_posting(self, board: list[dict], words: str) -> dict | None:
         """The posting the words mean: by its title's words first ("the ogres one", "hunt 4 ogres in the badlands"), and by a bare number
@@ -498,8 +510,8 @@ class GuildActions:
             state.board = board
             self.store.save_place(state)
         if q["kind"] == "deliver":
-            self.player.character.key_items.append(KeyItem(
-                id=f"quest_{q['id']}", name=q["item"], description=q["item_description"], kind="quest",
+            self.player_of(self.acting).character.key_items.append(KeyItem(
+                id=self.new_parcel_id(q), name=q["item"], description=q["item_description"], kind="quest",
                 source="the adventurers' guild", day=clock.day(self.minutes), for_whom=q["to_role"].replace("_", " ")))
         self.player.quests.append(q)
         from engine import obligations                                      # (f481) the contract held, until handed in, walked away from or let go
@@ -535,7 +547,8 @@ class GuildActions:
         if q.get("part"):                                                   # (f545's review) a situation's job given up: free for
             from engine import situation_parts                             # another, never asked of this one again
             situation_parts.decline(self.store, q["part"], self.acting)
-        self.player.character.key_items = [k for k in self.player.character.key_items if k.id != f"quest_{q['id']}"]
+        character = self.player_of(self.acting).character
+        character.key_items = quests.keys_after_release(character.key_items, q)
         self.store.save_player(self.player)
         console.ledger(f"Abandoned: {q['title']}.")
         console.action_result(facts={"quest": q["id"], "abandoned": True})
@@ -887,14 +900,16 @@ class GuildActions:
             to_npc = self.store.load_npc(q["to_id"]) if q.get("to_id") and self.store.npc_exists(q["to_id"]) else None
             mine = lambda k: not k.for_whom or (quests.names_person(to_npc, k.for_whom) if to_npc is not None
                                                else bare(k.for_whom) in (bare(q.get("to_name")), bare(q.get("to_role"))))
-            held = next((k for k in self.player.character.key_items if k.kind == "quest" and k.source == npc.name
-                         and bare(k.name) == bare(q["item"]) and not k.id.startswith("quest_") and mine(k)), None)   # (f545's
+            character = self.player_of(self.acting).character
+            held = next((k for k in character.key_items if k.kind == "quest" and k.source == npc.name
+                         and bare(k.name) == bare(q["item"]) and not self.delivery_for(k, self.acting) and mine(k)), None)   # (f545's
                                                                                          # review) never a letter meant for another
+            parcel_id = self.new_parcel_id(q)
             if held is not None:                                            # (f545's review) the very thing they already handed over
-                held.id, held.description, held.for_whom = f"quest_{q['id']}", q["item_description"], for_whom   # is the one carried
+                held.id, held.description, held.for_whom = parcel_id, q["item_description"], for_whom   # is the one carried
             else:
-                self.player.character.key_items.append(KeyItem(
-                    id=f"quest_{q['id']}", name=q["item"], description=q["item_description"], kind="quest",
+                character.key_items.append(KeyItem(
+                    id=parcel_id, name=q["item"], description=q["item_description"], kind="quest",
                     source=npc.name, day=clock.day(self.minutes), for_whom=for_whom))
         self.player.quests.append(q)
         self.store.save_player(self.player)

@@ -972,7 +972,7 @@ def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool
                 # who they are, or their whole name: never a job for someone who shares a name with them (f545's review)
             player.quests.remove(q)
             obligations.close(store, obligations.find(store, str(q["id"])), "released", "issuer_gone", t)   # (f481)
-            c.key_items = [k for k in c.key_items if k.id != f"quest_{q['id']}"]
+            c.key_items = quests.keys_after_release(c.key_items, q)
             c.item_history.append(f"{q['title']} - it came to nothing. {npc.name}: {how} (day {clock.day(t)}).")
     for order in list(player.commissions):
         if order["npc"] == npc.id:

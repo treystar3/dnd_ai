@@ -144,6 +144,22 @@ def plural(name: str) -> str:
     return n + "s"
 
 
+def parcel_id(q: dict) -> str | None:
+    """(c267) Older deliveries use the contract-derived ID; only an actual collision needs an explicit one."""
+    if q.get("kind") == "deliver":
+        return q.get("parcel_id", f"quest_{q['id']}")
+    return None
+
+
+def keys_after_release(keys, q: dict) -> list:
+    """(c267) Closing a job removes only a uniquely identifiable parcel."""
+    expected = parcel_id(q)
+    matches = [key for key in keys if key.id == expected]
+    if len(matches) == 1 and matches[0].kind == "quest":
+        return [key for key in keys if key.id != expected]
+    return keys
+
+
 def _quest(kind: str, letter: str, title: str, now: int, guild: bool = True, **fields) -> dict:
     coins, xp = reward(letter, guild)
     q = {"id": streams.new_id(8), "title": title, "kind": kind, "letter": letter, "guild": guild,
