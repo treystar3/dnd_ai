@@ -9,7 +9,7 @@ import simlib
 from engine import combat
 
 ROLE = re.compile(r"\b[Tt]he (hunter|observer|scout|listener|traveller|traveler|caller|viewer|watcher)(?:'s)?\b")
-ROOTS = ("scenes", "engine", "llm", "services")
+from game_files import game_files                                     # (f909) the game's own code, one definition for every fence
 bad = []
 
 
@@ -24,6 +24,7 @@ ALLOWED = {
     ("scenes/compound_routing.py", "Identify the listener or listeners"): "the people addressed in a line, a refusal text for the reader",
     ("scenes/custody_return.py", "The listener can still say no"): "the person asked to give something back",
     ("scenes/material_declaration.py", "referring to the listener"): "the addressee of a spoken line",
+    ("ui/console.py", "the hunter"): "the help text for the player, naming a real person who is a hunter",
     ("llm/preview_reader.py", "the listener handle"): "the addressee of a spoken line",
 }
 
@@ -51,12 +52,10 @@ def found(source: str):
 
 
 hits = []
-for root in ROOTS:
-    for path in sorted(Path(root).rglob("*.py")):
-        key = path.as_posix()
-        for line, text in found(path.read_text(encoding="utf-8")):
-            if allowed(key, text):
-                continue
+for path in sorted(game_files()):
+    key = path.as_posix()
+    for line, text in found(Path(path).read_text(encoding="utf-8")):
+        if not allowed(key, text):
             hits.append(f"{key}:{line}: {text[:70]!r}")
 check("no role noun names the player in any string for a model", not hits, "\n".join(hits))
 
