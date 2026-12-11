@@ -307,9 +307,10 @@ def _hunt(world, store, wild, now, rng, rank=None):
 def _bounty(world, store, wild, now, rng, rank=None):
     place = rng.choice(wild)
     roster = encounters.ensure_roster(store, world, place.id)
-    if not roster:
+    hostile = [world.bestiary[r] for r in roster if world.bestiary[r].temperament != "passive"]    # (f918) one that avoids people is no bounty
+    if not hostile:
         return None
-    c = max((world.bestiary[r] for r in roster), key=lambda b: _overlap(b, place)[1])
+    c = max(hostile, key=lambda b: _overlap(b, place)[1])
     if rank:
         letter, level = scaled_work(rank, rng)
         return _quest("bounty", letter, f"Bounty: the {c.name.lower()} of {place.name} (about level {level})", now,
