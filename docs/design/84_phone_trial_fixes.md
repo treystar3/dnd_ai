@@ -1,0 +1,307 @@
+# 84 · Fixing the phone-trial bugs of 2026-12-10
+
+**Approved by the owner on 2026-12-10:** "Go ahead with D1-D3". D4 was not taken, so no new kind of job is built; C1 only
+stops bounties on kept animals. The bugs, traced to main `d2f2b3b`, are in
+`C:/Users/tstil/Projects/meravia-evidence/2026-12-10_phone_trial_bugs/BUGS.md`. The draft this was made from, and its fact
+check and goals review, are in the same folder. Code lines are at `d2f2b3b`.
+
+**State:** none built. Features f909 to f920, on `claude/phone-trial-fixes`.
+
+Every feature is one feature with its own test in tools/sim, named by the fault it catches and run on a case other than the one
+that found it. Before each build: a touch list made by search, then the builder's brief is frozen and fact checked (doc 70, 0.2).
+
+## Decided
+
+| # | The question | The owner, 2026-12-10 |
+|---|---|---|
+| D1 | Build these now, beside doc 72 (doc 70's decision 7 left open whether feature work pauses while the rewrite moves handlers) | Yes |
+| D2 | Speakers are told what their step did not do, as doc 40 part 3 computes it for the narrator, given as f863's lines are for people by a fight (`data/rules/reply.yaml:120`) | Yes |
+| D3 | A `kept` mark in data for animals people keep, approached and touched without a Stealth roll; the line "You lose sight of it." | Yes |
+| D4 | A "bring back a lost animal" job | Not taken: nothing is built for it |
+
+**Already ruled, so not a question.** Picking up something only spoken of (the "piece of paper") is doc 72's "fleece fault", left as it is until stage 8 asks the world (72_engine_plan.md:2766-2768). It stays there unless the owner asks for it sooner.
+
+**The owner's current horse job** can only be finished by beating the horse. There is no past-save compatibility (2026-12-01): it is abandoned in Quests, not mended.
+
+## The live replay
+
+The two hunters came from the engine's own words ("The hunter sees draft horse"), so A4 is built first. Tonight's horse and
+satchel lines are replayed live and judged once A4, A1, A2 and A5 stand. The model server is in use by the owner's trial game
+until then, and the replay decides the two questions under "Measured after, then decided".
+
+## Group A: what the player is told is true (pillar 1)
+
+### A4 · f909 · The engine never names the player by a role word in text for a model
+
+**What the player sees.** No strangers made from the player.
+
+**Touch list** (by search, still to be completed at the freeze):
+- `scenes/hunt_actions.py:77`: "The hunter sees…".
+- `scenes/encounter_watch.py`:
+  - :79 "The hunter stays…";
+  - :182 "The observer's watch is interrupted by";
+  - :212 "The observer withdraws";
+  - :257-260, four "The observer…" sentences;
+  - :270 "has lost sight";
+  - :292 "The group notices the observer";
+  - :295 "The observer loses contact".
+- `scenes/world.py:6812`: "The hunter searches…".
+- `scenes/combat_prompts.py:149`: "Open on the hunter's preparation".
+- The reader's mode text in `engine/actions.py:61-71`.
+
+**The change.** Each takes a form without a person where one exists ("Draft horse seen at a distance"), as doc 45 rule 7 prefers. Otherwise it says "you".
+
+**The fence.** A scan of every string literal and f-string in `scenes/` and `engine/` that is passed to `narrate`, `CombatScene.begin` or a request's event. The case that started this was an f-string held in a variable before it was passed. The scan fails on a role noun as the subject for the player: hunter, observer, the group's observer. It works as an allow-list of subject forms.
+
+- **Test:** the player is never a third person in text for the model. The scan has one planted line, and the sighting event is rendered for a creature other than the horse.
+- **Recordings:** the prompt text changes, so check that the goldens still replay; rebless only through the rebless skill.
+- **Builder:** routine.
+
+### A1 · f910 · A speaker is told what is still pending with the character, and what this step did not do
+
+**What the player sees.** The watch captain, talked to by someone carrying his letter, knows a letter is meant for him and is not yet handed over. He asks for it instead of reading it aloud. A clerk knows an unfinished job is unfinished and does not say "your work here is done".
+
+**Today.**
+- A board posting's issuer is told whether the job is taken (`engine/stakes.py:144-152`, through `talk_asks`, `scenes/world.py:6095-6101`).
+- The turn's decided rows reach a speaker only when the ledger has some for them (:6135).
+- Nobody is told of an item carried for them, or that a job is unfinished.
+- Nothing says what the step did not do.
+
+```
+pending_with(ws, who, npc) -> [line]                  # one function, read by talk_request and by the companion's line
+  for each key item the character `who` holds (read through doc 72 B1's reach(ws, who, ("key",))):
+      if meant_for(npc, key, who):                    # scenes/inventory_actions.py:216, the delivery's own test
+          "<who> carries <key.name> meant for you. It has not been handed to you."
+  for each job of `who` whose issuer or to_id is npc, not done:
+      "<title>: not finished."                        # never repeats stakes.talk_lines' "taken / not taken"
+withheld_for_talk(ws, who, npc) -> line               # D2; doc 40 part 3's rule, for a talk step
+  the row kinds a talk can write and that the ledger declares (given, tended, worked, ended, paid, received),
+  less those this turn wrote for npc and `who`:
+  "This turn nothing was handed to you, no job was marked finished, and no one was treated."   # words from data
+talk_request (both callers: on_talk and the remark, world.py:5955, 6230) and hire_now (party_actions.py:819)
+  add both under the decided heading
+```
+
+- **Test:** a speaker owed something is told it, and is told what did not happen. Cases unlike the dispatch:
+  - a gatherer's delivery carried to a healer;
+  - an unfinished hunt talked of with its clerk;
+  - a companion asked about a job.
+
+  A bystander, and a second character's item, are never mentioned.
+- **Multiplayer.** Keyed by `who` throughout.
+- **Builder:** complex (the turn's requests).
+
+### A2 · f911 · The engine's answer to "heal me" reaches the companion's line
+
+**What the player sees.** No promise of healing after "Nothing needs tending."
+
+**Today.** `tend_when_asked` (`scenes/party_actions.py:1199-1204`) returns a bool, so the fact is lost before `hire_talk` (:572).
+
+**The change.** The plain path takes the route the compound path already has. `tend_for_reply` (:1206-1209) builds a `CustodyPage(…, treatment=True)`, which `hire_talk` takes as `page_review` and checks (:865), as `scenes/world.py:5793-5799` does.
+
+- **Touch list:** `tools/sim/hire_kit_test.py:156-162` relies on the return's truthiness.
+- **Test:** every outcome of a heal asked of a companion reaches their line. Three cases: full health, too soon, and treated, by a companion other than Fana.
+- **Builder:** routine.
+
+### A5 · f912 · A find says what it is, and a found thing can be picked up
+
+**What the player sees.** A search that finds what a job needed either finds a thing lying there, which you can pick up (the owner's road-find ruling, Q2: "let the player pick up items they find if they choose"), or a sign told as a sign. The narrator can no longer invent a satchel.
+
+**Today.**
+- `engine/matters.py:403-404` sends "THE PLAYER FINDS WHAT THEY WERE LOOKING FOR… Show the finding as it would be seen and handled", and makes nothing.
+- Find paths also complete at `engine/events.py:368` and `engine/threads.py:349`.
+
+```
+the stakes call already writes a find path (engine/stakes.py:35, "a thing seen or found"):
+  its schema gains  object: the thing, if the find is a thing; "" if it is a sign, a mark or knowledge
+on a found path (all three places):
+  object  -> placed on the ground here through the existing place-an-item path, never a direct list write
+             (doc 72's fence on writes to things, 72_engine_plan.md:1188); event: "<object> lies here." + how
+  else    -> event: "<how>. It is a sign or a piece of knowledge, not an object to take."
+the character is self.acting, not ws.player (matters.py:394 reads ws.player)
+```
+
+- **Test:** a find is either a thing on the ground or said to be no object. Two different matters: one with an object, one with a mark on a wall.
+- **Builder:** complex (a world write in the turn, and a model contract).
+
+### A7 · f913 · Speech is shown as speech
+
+**What the player sees.**
+- "(Osnard presses a heavy wax seal…) There." shows the bracketed part as narration and the rest as words.
+- Companion lines have quotation marks like everyone else's.
+
+**Today.**
+- `engine/quirks.py:553-563` treats only a paragraph wholly in brackets as action.
+- Companion lines go through `console.say` (`ui/console.py:400-416`, no quotes) where others go through `dialogue` (:445).
+
+**The change.**
+- A leading `(…)` span is split off a paragraph before `acted` is asked.
+- The frameless companion line uses the quoted form.
+
+**Touch list:**
+- the other readers of `acted`/`acts_in`: `interpreter_context.py:63`; `contracts.py:392`, `:1063`, `:2466`; `gateway.py:369`;
+- the gateway's own refusal of a bracketed paragraph changes, and must be stated in the build;
+- the pin "Fine (and I mean it), then." at `page_words_848_test.py:1121`.
+
+- **Test:** a stage direction never reaches the player as speech. Cases: a leading bracket, a trailing one, and one inside a sentence (stays speech).
+- **Builder:** routine.
+
+## Group B: what the player does is done (pillar 2)
+
+### B1 · f914 · A line to a companion with an action in it goes to the reader
+
+**What the player sees.** "I agree. I add the silver wire to my inventory" is read and acted on. Today Thyrun just answers.
+
+**Today.** A line naming a companion is already checked clause by clause (`words_only`, `scenes/party_actions.py:596-606`), and goes to the reader when a clause is the player's own deed. Two gaps:
+- A follow-up line without the name is checked only at its start (`hire_followup` and `action_line`, :500 and :390; `engine/actions.py:212` is start-anchored).
+- "I add" counts as a speech tag (`SAYING`, :608) even with no speech after it.
+
+**The change.**
+- The follow-up check uses the same clause-by-clause test as a named line.
+- A speech tag counts only when speech follows it.
+- A mixed line goes to the reader whole, as named lines already do. There is no splitting and no second reader call, so it does not collide with doc 72 stage I's step record.
+
+- **Test:** an action said after words to a companion is still done. Cases:
+  - "Mira, good work. I head to the smithy." (passes today; kept as a guard);
+  - an unnamed follow-up "Right. I draw my sword";
+  - "I add the rope to my pack";
+  - a pure chat line that stays chat.
+- **Builder:** complex (the turn's routing).
+
+### B2 · f915 · The markup repair drops only a talk it emptied
+
+**What the player sees.** A whispered question in quotes is no longer thrown away.
+
+**Today.** `scrub_markup` (`scenes/world.py:4132-4138`) drops every wordless talk when the line has quotes. That includes a talk the reader left wordless, with its words in its summary.
+
+**The change.** It drops only a talk whose words the scrub emptied. A surviving wordless talk is spoken from the line's quoted words by the existing `markup.spoken` (`scenes/markup.py:50`, f824). This narrows an existing repair; it adds no repair for a misread.
+
+- **Touch list:** the tests that pin this repair:
+  - `actions_test.py:46`;
+  - `own_words_845_test.py:503-504`;
+  - `repairs_dropped_887_test.py:106`;
+  - `approaches_826_test.py:478`.
+- **Test:** a repair drops only what it emptied. Two lines, each speaking to two people, one in straight quotes and one in curly.
+- **Builder:** complex (plan repairs).
+
+### B3 · f916 · An attack that names an ability opens with it
+
+**What the player sees.** "I cast lingering smolder at the harpies" opens the fight with that spell.
+
+**Today.**
+- The dispatch (`scenes/world.py:4043`) calls `on_attack(intent, text)`, which uses only an `opener` argument that only other callers pass (:6531, :6902, :6922).
+- The reader read the line correctly; the engine dropped the ability.
+
+**The change.** When the intent names an ability, `on_attack` resolves it as `on_ability` does (:6490-6537), with the same refusals for an ability not prepared or not known, and passes its id as the opener.
+
+- **Test:** a named ability is the fight's first blow. Cases:
+  - a different ability and creature;
+  - the `hunt_named` path;
+  - an ability in the book but not brought;
+  - an ability not known.
+- **Builder:** complex (a fight begins in the turn).
+
+### B5 · f917 · A kept animal is approached without a roll, and losing one says "it"
+
+**What the player sees.**
+- Petting the horse no longer loses it.
+- A raven may still fly off. Its line says "it", and is never the whole passage nor added after narration that has the player touching the animal.
+
+**Today.**
+- Walking up rolls Stealth inside `watch_group` (`scenes/encounter_watch.py:234`). This is reached from `watch_quarry` (:285) and from `scenes/camp_actions.py:573`.
+- A non-success forgets the animal (:288-298).
+- `data/rules/creatures.yaml:30` is plural only.
+- `engine/encounter_prose.py:145-155` appends it.
+- `passive` means "avoids you" (bestiary.yaml:14). It is the wrong mark for this.
+
+**The change.**
+- A `kept: true` mark in `data/world/bestiary.yaml` for animals people keep (D3). `close_in` on a kept animal succeeds without a roll.
+- The line becomes `lost_one` / `lost_many`, as `asleep_one` / `asleep_many` already are.
+- `review` does not append a lost line when the step succeeded.
+
+- **Test:** a kept animal is approached without a roll. Cases: a goat and a dog. A deer and a wolf still roll.
+- **Data:** yes, so re-stamp the goldens and fight fixtures last.
+- **Line:** the owner reads it first.
+- **Builder:** routine.
+
+## Group C: the generator, the gate and a lookup
+
+### C1 · f918 · No bounty on a kept animal, and a posting knows what finishes it (pillar 1)
+
+**What the player sees.** No more "Bounty: the draft horse… find it and bring it back".
+
+**Today.**
+- `_bounty` (`engine/quests.py:312`) has no filter; `_hunt` (:292) and `nearby_bounty` (:334) skip passive creatures.
+- The reason prompt (`engine/stakes.py:27-39`) is not told what finishes each kind.
+
+**The change.**
+- `_bounty` takes the same filter as the others, with the same `None` when nothing is left (:310).
+- The stakes request is told, per posting, what finishes it, from data:
+  - a hunt is a count;
+  - a bounty is the creature beaten, killed or taken alive (Q28, "A bounty taken alive counts"; `tally_foes`, `scenes/guild_actions.py:574`);
+  - a delivery is a handover to the named person.
+- No new refusal: one refusal in this one call would cost the whole board its reasons (`engine/stakes.py:93-96`).
+
+- **Test:** a posting's kind and its words agree. A roster with only passive animals gives no bounty. The stakes request for each kind carries its finishing line.
+- **Builder:** routine.
+
+### C3 · f919 · A thing given or shown must be named, not guessed from one word (pillar 1)
+
+**What the player sees.** "Give the sealed guild dispatch", with only a guild badge held, says you have no such thing. It no longer shows the badge.
+
+**Today.** `find_key` (`scenes/inventory_actions.py:134-141`) takes any key item sharing one word.
+- Its callers: `refuse_key` (:147), `on_discard` (:240), :277, and `on_give` (:927, :937).
+- Doc 72 moves `give` only in stage 5 (72_engine_plan.md:1949), not yet designed.
+
+**The change.** `find_key` asks doc 72 B1's resolver, already on main (`holding.resolve`), over the character's key items. A miss refuses through `refuse_key`.
+
+- **Touch list:** B1's finder census (it may only fall).
+- **Test:** a key item is matched by its name. A held "iron key" and "give the old iron lantern"; and the badge case.
+- **Builder:** complex (doc 72's lookup).
+
+### C2 · f920 · The gate mends an underscore-joined word before refusing (pillars 1 and 5)
+
+**What the player sees.** A whole fight opening is no longer lost to "wing_can".
+
+**Today.**
+- `engine/hygiene.py:136-137` refuses an underscore-joined pair as a game label.
+- `hygiene.clean` (:256-263) mends exactly that for display.
+- The retry copies the draft and stops on a repeated reason (`llm/gateway.py:469`).
+
+**The change.** An answer-level mend before `hygiene.problem`, after the escapes mend that already precedes it (`llm/gateway.py:357-360`). It mends only underscore-joined words, kind `id`. Placeholders are not mended: `clean` deletes them, which would leave broken text. They and codes stay refused as today. A `#command` is not touched.
+
+- **Test:** an underscore-joined word never costs the passage. A planted one in a narration, an opening and a spoken line. A placeholder and a `#goto` are still sent back.
+- **Builder:** complex (the gateway; it changes every passage, so it is not in the small first group).
+
+## Traced next, before they are planned
+
+- **T1.** The board postings invented when the player looked at the board (morning, turn 52). Is the board given to the narrator when the player looks at it? Doc 40 calls this kind of fault "an input fault, fixed in what the narrator is given".
+- **T2.** Morm's false answer that hiring is not done at the guild (morning, turn 50). Is the board's list of hires given to the clerk when asked about hiring (`brief.asked`, `scenes/world.py:6147`)?
+
+## Measured after, then decided
+
+After A4, A1, A2 and A5, tonight's lines are replayed live and judged. Two things are decided from that replay, not before:
+- **A check for acts a speaker claims.** If it is still needed, it joins doc 40 step 1's one fact pass, keyed to the verbs of each action kind (`actions.BY_KIND`), with one send-back and the second answer standing (docs 37 and 40).
+- **Doc 40 step 6** (approved): a narrated person made real where the place could have them, sent back once where not. It is built when a case the engine did not cause appears.
+
+## For Codex's reading-accuracy work
+
+Each of these is a reading case, never a repair of its own (the owner's rows of 2026-11-17 and 2026-11-23):
+- A handover said in words ("I’ve been sent from the guild to give them something") is read as talk (turns 59 to 68).
+- "guide the horse back to parth" is read as a search (turn 100).
+- "Which contract should we do first?" is aimed at a bystander, not the new party (turn 54).
+- The shout at the invented hunters went to Thyrun through the plan audit (turn 101).
+- "Can I mark this quest as complete?", asked of the game, is taken as in-world speech (turns 61 to 68). The owner's key check of 2026-12-06 rules this kind of question.
+- Unarmed acts (a leg sweep, a punch) are played as wand attacks without saying so (morning, turns 21 and 28).
+
+**For doc 43** (combat on the one ruling, unread): "attacking before they’re ready" had no effect. Only a Stealth success sets the foes unaware.
+
+## Order
+
+1. **A4.**
+2. **Small and contained, one feature at a time:** B3, B2, A2, A7, C1.
+3. **A1, A5, B1, B5, C3.**
+4. **C2.**
+5. **The live replay, judged**, then the two decisions above.
+
+Each group ends with a goals review, a full suite on the merged tree and a phone sitting on the live narrator.
