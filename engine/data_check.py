@@ -1056,6 +1056,9 @@ def check() -> list[str]:
     need(isinstance(_cd.I.get("before_a_called_name"), list) and _cd.I["before_a_called_name"]
          and all(isinstance(w, str) and re.fullmatch(r"[a-z']+(?: [a-z']+)*", w) for w in _cd.I["before_a_called_name"]),
          "interpret.yaml: before_a_called_name is a list of lower case words, the ones that may open a sentence before a called name (f841)")
+    for key in ("tag_who", "speech_opens", "tag_joins"):                 # (f914) said_only's small words
+        need(isinstance(_cd.I.get(key), list) and _cd.I[key] and all(isinstance(w, str) and re.fullmatch(r"[a-z']+", w) for w in _cd.I[key]),
+             f"interpret.yaml: {key} is a list of lower case words (f914: what may follow a speech tag, and what joins two verbs)")
     from engine import severity as _sv
     SVD = _sv.SV
     need(set(SVD.get("level") or {}) == {"light", "personal", "heavy"} and all(set(row) == {"self", "close", "known", "distant"}

@@ -133,9 +133,10 @@ def opened(said: str) -> str:
     return rest.strip() if comma and lead in BEFORE_WORDS else ("" if lead in BEFORE_WORDS and not comma else said)
 
 
-def _split_mine(said: str) -> tuple[str, str]:
+def split_mine(said: str) -> tuple[str, str]:
     """What is said to them, and what the player says they do themself in the same words: from "and I", "while I" or a comma before
-    an "I", up to where the words to them start again ("Kennard, while I strike wolf 0, take wolf 1")."""
+    an "I", up to where the words to them start again ("Kennard, while I strike wolf 0, take wolf 1"). (f914) Public: a line to a
+    companion that names no one is split by it too (scenes/party_actions.py own_part_deed)."""
     if re.match(rf"^\s*{FIRST}", said):              # all theirs: "I yell, and charge wolf 1"
         return "", said
     m = MINE.search(said)
@@ -244,7 +245,7 @@ def addressed(text: str, people: dict, others=(), asks=None, more=None) -> list[
             m = re.match(rf"^{LEAD}(?:{GROUP})\b[\s,:;!]*(.*)$", low)
             if m and m.group(1):
                 found = ((PARTY,), m.group(1))
-        if found is None and waiting:                     # "Kennard!" then "I yell, and charge" is all the player's (_split_mine)
+        if found is None and waiting:                     # "Kennard!" then "I yell, and charge" is all the player's (split_mine)
             found = (waiting, low)
         if found is None and carry and asks is not None and asks(low) and not re.match(rf"^\s*{FIRST}", low):
             found = (carry, low)
@@ -257,7 +258,7 @@ def addressed(text: str, people: dict, others=(), asks=None, more=None) -> list[
                 after = re.search(r"(?:,\s*|\s+)(?:and then|then|and|while)\s+|:\s*", asked)
                 said, mine = "", asked[after.end():] if after else ""
             else:
-                said, mine = _split_mine(found[1])
+                said, mine = split_mine(found[1])
             if not said.strip(" .!?;,") and quote is not None:          # the words told are the quote before: '"Hold back," I tell Kennard'
                 said = " ".join(quote.lower().split())
             mine = mine.strip(" .,;:!")
