@@ -143,8 +143,8 @@ for name in ("engine/act.py", "engine/ruling.py", "engine/targets.py"):
     check(f"{name} reads the scene's player nowhere", not players_read(trees[name], ("ws", "scene")), players_read(trees[name], ("ws", "scene")))
 
 READS = {                                                # ws.player read in the engine, per file: a count only falls
-    "engine/entities.py": 6, "engine/events.py": 28, "engine/features.py": 4,
-    "engine/matters.py": 16, "engine/moment_prompts.py": 1, "engine/moments.py": 7, "engine/obligations.py": 2,
+    "engine/entities.py": 6, "engine/events.py": 28, "engine/features.py": 3,
+    "engine/matters.py": 11, "engine/moment_prompts.py": 1, "engine/moments.py": 7, "engine/obligations.py": 2,
     "engine/reactions.py": 10, "engine/situation_parts.py": 4, "engine/stakes.py": 6, "engine/stay.py": 2, "engine/truth.py": 15,
 }
 reads = engine_reads(trees)

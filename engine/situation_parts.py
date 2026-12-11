@@ -382,7 +382,7 @@ def register(store, world, state: dict, th: dict, accepted: list[dict], t: int, 
             text = _pick(R["evidence"]["lies"], f"{th['id']}:lies:{i}").format(**words)
             th["clues"].append({"text": text[:1].upper() + text[1:], "holder": "", "npc": "", "place": a["holder"], "found": False,
                                 "label": words["label"], "certainty": a["certainty"], "true": a["true"], "points_to": a["points_to"],
-                                "part": True})
+                                "part": True, **({"object": a["object"]} if a.get("object") else {})})   # (f912) a thing to lay there
         else:
             text = _pick(R["evidence"][a["certainty"]], f"{th['id']}:evidence:{i}").format(**words)
             th["clues"].append({"text": text, "holder": "", "npc": a["holder"], "found": False, "certainty": a["certainty"],
@@ -1320,6 +1320,9 @@ def keep_changes(ws, state: dict, th: dict, act: dict, kept: list[dict]) -> None
                     th["touched"] = th["answered"] = True
                     if told:
                         ws.store.set_memory_state(holder, "knows", f"thread:{th['id']}:{a['clue']}", f"told:{by}")
+                    elif clue.get("object"):                    # (f912) found by hand where it lies: the thing is laid there, as a search lays it
+                        from engine import matters
+                        matters.found_here(ws, by or ws.acting, clue["object"], clue.get("label", ""))
                 if w == "tested":
                     clue["tested"] = True                       # its truth shown: the engine's (clue["true"]), never the ruling's
             if clue is not None and w == "destroyed":

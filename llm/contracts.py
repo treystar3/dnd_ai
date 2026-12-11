@@ -1722,7 +1722,8 @@ class PartEvidence(BaseModel):
     holder: str
     points_to: str
     certainty: Literal["sure", "they say", "hearsay"]
-    _blank = blank_placeholders("label", "holder", "points_to", words=PART_PLACEHOLDERS)   # (f545's review) "empty" is no evidence
+    object: str = ""                # (f912) lying at a place: the thing itself, if one a person could pick up; "" for a mark or a track
+    _blank = blank_placeholders("label", "holder", "points_to", "object", words=PART_PLACEHOLDERS)   # (f545's review) "empty" is no evidence
 
 
 class SituationParts(BaseModel):
@@ -1756,6 +1757,9 @@ class PathProposal(BaseModel):
     kind: Literal["kill", "persuade", "clear", "contract", "find"] = "kill"
     target: str = ""                # kill: a creature id from CREATURES. persuade: a person id from PEOPLE.
                                     # clear: a dungeon place id. contract: empty. find: a place id from PLACES (f317)
+    object: str = ""                # (f912) find: the thing found, if one a person could pick up; "" for a sign, a mark or knowledge
+
+    _blank = blank_placeholders("object", words=PART_PLACEHOLDERS)
 
 
 class ClueProposal(BaseModel):

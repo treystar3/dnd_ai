@@ -33,9 +33,10 @@ each posting write:
     thinning"; "the road to the mill is used again").
   more: only for a posting marked MORE BEHIND IT - what the job turns out to be the edge of: truth (what is really going on, two
     sentences), reveal (what the one who finishes the job finds that the posting did not say, as a thing seen or found), clue (what one
-    person of the town knows about it, in their words), and path {name, how, kind, target}: kind persuade - target a person id from
-    PEOPLE whose mind settles it; kind find - target a place id from PLACES where the thing that settles it is; kind kill - target a
-    creature id from CREATURES. For every other posting leave more empty.
+    person of the town knows about it, in their words), and path {name, how, kind, target, object}: kind persuade - target a person id
+    from PEOPLE whose mind settles it; kind find - target a place id from PLACES where the thing that settles it is, and object the
+    thing found if it is one a person could pick up and carry, in a few words, empty for a sign, a mark or something learned; kind
+    kill - target a creature id from CREATURES. For every other posting leave more empty.
 Use only the people, places and creatures given. Respond only with JSON matching the schema."""
 
 
