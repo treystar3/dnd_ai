@@ -123,6 +123,7 @@ the character is self.acting, not ws.player (matters.py:394 reads ws.player)
 
 - **Test:** a find is either a thing on the ground or said to be no object. Two different matters: one with an object, one with a mark on a wall.
 - **Builder:** complex (a world write in the turn, and a model contract).
+- **Left for follow-on work, not built in f912:** the reveals (`engine/matters.py` reveal, `engine/stakes.py` _open_matter) tell the narrator what the player finds "as a thing seen or found" and make nothing, the same fault.
 
 ### A7 · f913 · Speech is shown as speech
 

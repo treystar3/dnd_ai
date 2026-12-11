@@ -379,19 +379,47 @@ def _send_someone(ws, state: dict, th: dict) -> bool:
 
 # ---------- looking for the thing that settles it (a find path)
 
+FOUND_LIES = "{thing} lies here."                         # (f912) a find made real, told once by its row: where it lies, never taken
+FOUND_NONE = "Nothing of it is a thing to carry away."     # (f912) a find with no thing to it: true of a sign, a cart or a body
+
+
+def found_here(ws, actor_id: str, thing: str, how: str) -> str:
+    """(f912) What a search found, in the words the narrator is given. A thing a person could pick up is laid on the ground where the
+    character stands, so a pick-up can take it, its row saying it lies there: the one write of a thing in this module. Anything else,
+    or words that name the game's machinery, is told as no thing."""
+    from engine import features, ledger, objects, situations
+    told = " ".join((how or "").split()).rstrip(". ")
+    told += "" if not told or told[-1] in "!?" else "."
+    said = " ".join((thing or "").split()).rstrip(". ")
+    thing = situations.words_of(said, ws.world, ws.store)
+    if said and not thing:
+        console.debug(f"matter: the find's thing '{said}' names the game's machinery; told as no thing")
+    if not thing:
+        return f"{told} {FOUND_NONE}" if told else FOUND_NONE
+    me = ws.player_of(actor_id)
+    spot = features.spot_of(ws, me)
+    obj = objects.make(ws.store, me.location, thing, "", "found", ws.minutes, part=spot.ref if spot is not None else "")
+    name = obj.name[:1].upper() + obj.name[1:]
+    ledger.add("made", ref=obj.ref, name=obj.name, how="found", of=actor_id, say=FOUND_LIES.format(thing=name))
+    same = objects._words(told) == objects._words(obj.name)
+    return f"{name}." if not told or same else f"{name}. {told[:1].upper() + told[1:]}"
+
+
 def try_find(ws, text: str = "") -> bool:
     """The player searches or looks closely where a matter's find path points: a perception roll, and on a success the thing is found,
     the deed is logged and the matter may end. True when a roll was made and narrated (the caller's own search is done)."""
     from engine import checks
     state = ws.store.load_world_state()
-    here = ws.player.location
+    who = ws.acting                                                  # (f912) the character searching, by id
+    me = ws.player_of(who)
+    here = me.location
     for th in state.get("threads", []):
         if th["status"] != "active":
             continue
         path = next((p for p in th.get("paths", []) if p["kind"] == "find" and p["target"] == here and not p["done"]), None)
         if not path:
             continue
-        c = ws.player.character
+        c = me.character
         odds, _ = checks.chance(c, "perception", ws.check_triggers("perception", False))
         degree, _ = checks.roll(odds, ws.rng, c=c)
         console.ledger(checks.label("perception", degree.replace("_", " ")))
@@ -400,8 +428,8 @@ def try_find(ws, text: str = "") -> bool:
             th["answered"] = True
             ws.store.save_world_state(state)
             ws.weight_hint = "rich"
-            ws.narrate("THE PLAYER FINDS WHAT THEY WERE LOOKING FOR, here, now: " + (path["how"] or path["name"])
-                       + " Show the finding as it would be seen and handled, and stop there - no conclusions, no one explaining it.", text)
+            ws.narrate("THE PLAYER FINDS WHAT THEY WERE LOOKING FOR, here, now: " + found_here(ws, who, path.get("object", ""), path["how"] or path["name"])
+                       + " Show the finding as it would be seen, and stop there: no conclusions, no one explaining it.", text)
             console.debug(f"matter: found - {th['title']} at {here}")
             from engine.domain_events import ClueFound
             ws.notice(ClueFound(minute=ws.minutes, place=here, thread=th["id"], what=path["name"]))
@@ -418,7 +446,9 @@ def _find_lying(ws, state: dict, text: str) -> bool:
     """(f545) A situation's piece of evidence lying here (situation_parts: what lies at a place is always sure) is found by searching
     where it lies: a perception roll, and on a success it is the player's, as a clue told is. It is something to weigh, never the end."""
     from engine import checks
-    here = ws.player.location
+    who = ws.acting                                                  # (f912) the character searching, by id
+    me = ws.player_of(who)
+    here = me.location
     for th in state.get("threads", []):
         if th["status"] != "active":
             continue
@@ -426,17 +456,17 @@ def _find_lying(ws, state: dict, text: str) -> bool:
                   and not c.get("destroyed")), None)                 # (f547's fourth review) what was destroyed is not found lying there
         if i is None:
             continue
-        c = ws.player.character
+        c = me.character
         odds, _ = checks.chance(c, "perception", ws.check_triggers("perception", False))
         degree, _ = checks.roll(odds, ws.rng, c=c)
         console.ledger(checks.label("perception", degree.replace("_", " ")))
         if degree in ("success", "strong success"):
             clue = th["clues"][i]
-            clue["found"], clue["by"] = True, ws.player.character.name
+            clue["found"], clue["by"] = True, me.character.name
             th["touched"] = th["answered"] = True
             ws.store.save_world_state(state)
-            ws.narrate("THE PLAYER FINDS SOMETHING HERE, now: " + clue.get("label", clue["text"]) + ". Show it as it would be seen and "
-                       "handled, and stop there - no conclusions, no one explaining what it means.", text)
+            ws.narrate("THE PLAYER FINDS SOMETHING HERE, now: " + found_here(ws, who, clue.get("object", ""), clue.get("label", clue["text"]))
+                       + " Show it as it would be seen, and stop there: no conclusions, no one explaining what it means.", text)
             from engine.domain_events import ClueFound
             ws.notice(ClueFound(minute=ws.minutes, place=here, thread=th["id"], what=clue.get("label", "")))
         elif degree == "partial":

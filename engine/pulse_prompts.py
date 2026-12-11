@@ -43,11 +43,12 @@ Write:
   clues: one to three things people of the place know, each in that person's own words as they would say it to a
     stranger who asked (not a summary). holder: the person's id from PEOPLE, or a role word (shepherd, innkeeper)
     when nobody listed fits. The clues together should let someone work out the truth; no single one gives it all.
-  paths: one or two REAL ways someone could end it, each {{name, how, kind, target}}: kind kill - target a creature id
+  paths: one or two REAL ways someone could end it, each {{name, how, kind, target, object}}: kind kill - target a creature id
     from CREATURES that is part of this (or lives at the place); kind persuade - target a person id from PEOPLE whose
     mind settles it; kind find - target a place id from PLACES where the thing that settles it is to be found (the
-    barn, the cache, the body), with how saying what is there; kind contract - target empty, only when you wrote a
-    contract. A wedding or a windfall has no path.
+    barn, the cache, the body), with how saying what is there, and object the thing found if it is one a person could
+    pick up and carry, in a few words, empty for a sign, a mark or something learned; kind contract - target empty,
+    only when you wrote a contract. A wedding or a windfall has no path.
   reveal: only with a contract: what the one who finishes the job finds that the posting did not say - a mark on the
     beast, a letter on the body, the "stolen" goods somewhere they should not be. Empty when the job is just the job.
 
@@ -242,10 +243,11 @@ conditions: each {on, kind, label, by, by_kind}: a place id from PLACES or a roa
     men", "the sluice gate", "the spring flood"); blank when nothing in particular does.
   by_kind: person (one of your people), group (a band of people), creature (a beast or monster), mechanism (a made thing) or nature
     (weather, water, rock, sickness); blank with a blank by.
-evidence: each {label, holder, points_to, certainty}: label - what it is, in plain words ("a cut rope", "fresh hoofprints by the
+evidence: each {label, holder, points_to, certainty, object}: label - what it is, in plain words ("a cut rope", "fresh hoofprints by the
   mill"); holder - the `who` of one of your people, or the id of a place from PLACES where it lies; points_to - the `who` of one of
   your people, or a place or road id; certainty - sure (they saw it or can show it), they say (they had it from others) or hearsay
-  (half heard). Evidence lying at a place is always sure.
+  (half heard). Evidence lying at a place is always sure. object: only for evidence lying at a place, the thing itself if a person
+  could pick it up and carry it, in a few words; empty for a track, a mark or a stain.
 
 Keep to AT MOST, or HOW MANY where it stands instead. Give the player ways in: someone who wants something done, a thing to carry or
 find, a person who could set it right, a reason to doubt what is said. Make the parts hang together, and fit the place, its people's

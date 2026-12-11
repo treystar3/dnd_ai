@@ -73,6 +73,21 @@ def plain(label: str, world, store=None) -> str:
     return s.replace("_", " ")
 
 
+def machinery_ids(world) -> set[str]:
+    """The ids of places and roads that are not their own names ("the Greywood" is greywood's name, not an id): one among words is
+    machinery."""
+    def named(name: str, key: str) -> bool:
+        n = name.lower()
+        return n == key or n.removeprefix("the ") == key
+    return {pid for pid, pl in world.places.items() if not named(pl.name, pid)} | {rid for rid, r in world.roads.items() if not named(r.name, rid)}
+
+
+def words_of(text: str, world, store=None) -> str:
+    """(f912) A model's few words for a thing, made plain as a label is (plain), or "" when they name the game's machinery (_raw)."""
+    s = plain(" ".join((text or "").split()), world, store)
+    return "" if _raw(s, machinery_ids(world)) else s
+
+
 def _snake(name: str) -> str:
     """A name as an id is written from it: "The Watch Tower" -> "watch_tower"."""
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", (name or "").lower().strip())).strip("_")
@@ -222,10 +237,7 @@ def check(parts, store, world, tier: str, rng: random.Random, *, town: str, ways
     accepted: list[dict] = []
     dropped: list[tuple[dict, str]] = []
 
-    def named(name: str, key: str) -> bool:                                  # "the Greywood" is greywood's name, not an id
-        n = name.lower()
-        return n == key or n.removeprefix("the ") == key
-    ids = {pid for pid, pl in world.places.items() if not named(pl.name, pid)} | {rid for rid, r in world.roads.items() if not named(r.name, rid)}
+    ids = machinery_ids(world)
     rows = retrieval.people_in_town(store, world, town) if town else []
     written = collections.Counter()                                          # the town's trades as its places are written, unmade or not
     for pid in (retrieval.town_places(world, town) if town else []):
@@ -388,7 +400,9 @@ def check(parts, store, world, tier: str, rng: random.Random, *, town: str, ways
         full = room("evidence")
         if full:
             drop(p, full); continue
+        thing = words_of(p.object, world, store) if held == "place" else ""   # (f912) a thing lying there to be picked up, or none
         add({"kind": "evidence", "holder": holder, "held": held, "points_to": points, "certainty": p.certainty, "label": label,
+             **({"object": thing} if thing else {}),
              "true": not (held == "person" and lies(holder, points, accepted))})        # (f557) a lie by incentive, never a roll
     settle(accepted, within_reach(world, town, rows))
     return accepted, dropped

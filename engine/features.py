@@ -489,9 +489,10 @@ def find(ws, phrase: str, place_id: str = ""):
     return best if score >= 3 or (best is not None and score >= 2 and len(words) <= 2) else None
 
 
-def spot_of(ws):
-    s = getattr(ws.player, "spot", "") or ""
-    e = ws.store.load_entity(s) if s.startswith(f"feature:{ws.player.location}:") else None
+def spot_of(ws, me=None):
+    me = ws.player if me is None else me                       # (f912) a character's own record, when code was handed its id
+    s = getattr(me, "spot", "") or ""
+    e = ws.store.load_entity(s) if s.startswith(f"feature:{me.location}:") else None
     return e if e is not None and e.state != "gone" else None
 
 
