@@ -66,7 +66,8 @@ class StandingActions:
         state = self.player_of(self.acting)
         groups = [] if wild else [{"name": GROUP_NAMES[g].capitalize(), "value": standing.value(state, key, g, day), "word": w}
                                   for g, w in standing.standings(state, key, day)]
-        rumors = [] if wild else [{"n": n, "text": e["text"], "twisted": bool(e.get("deed", {}).get("twisted"))} for n, e in enumerate(self.rumor_items(), 1)]
+        rumors = [] if wild else [{"n": n, "deed": e["deed"]["id"], "text": e["text"], "twisted": bool(e["deed"].get("twisted"))}
+                                  for n, e in enumerate(self.rumor_items(), 1)]
         scope = key.removesuffix(town)
         elsewhere = [{"name": self.world.places[t].name, "value": r, "word": self.reputation_words(t)}
                      for k, r in sorted(state.reputation.items(), key=lambda x: -abs(x[1]))
@@ -134,10 +135,15 @@ class StandingActions:
 
     def _correct_rumor(self, args: str) -> None:
         mine = self.rumor_items()
-        if not args.strip().isdigit() or not 1 <= int(args) <= len(mine):
+        number, _, expected = args.strip().partition(" ")
+        entry = mine[int(number) - 1] if number.isdecimal() and 1 <= int(number) <= len(mine) else None
+        # (c141) News can reorder a row while its reader is deciding whether to correct it.
+        if expected and (entry is None or entry["deed"]["id"] != expected):
+            console.action_result("That choice is no longer available.", facts={"refused": True})
+            return
+        if entry is None:
             console.action_result("Which tale? Type #rumors for the list, then #correct <number>.")
             return
-        entry = mine[int(args) - 1]
         deed = entry["deed"]
         result = {"deed": deed["id"], "corrected": False}
         listeners = [n for n in self.present if n.role not in ("guard",)] or self.present

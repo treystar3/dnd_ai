@@ -64,7 +64,7 @@ console.show_inventory(ws.player.character, ws.carried_things())
 console.put("panel", was_panel)
 check("the inventory shows what is carried in hand, in the window and the console", [c["name"] for c in shown["inventory"]["carried"]]
       == [rope.name] and "CARRIED IN HAND" in open("ui/console.py", encoding="utf-8").read()
-      and "CARRIED IN HAND" in open("ui/gui/web/app.js", encoding="utf-8").read(), shown.get("inventory", {}).get("carried"))
+      and "CARRIED IN HAND" in open("ui/gui/web/game_panes.js", encoding="utf-8").read(), shown.get("inventory", {}).get("carried"))
 
 narrate = ws.narrate
 ws = g.reopen(opening=False)

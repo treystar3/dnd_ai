@@ -12,7 +12,6 @@ let identity, tab, control, ready, cursor, resumeFrom, anchor, scope;
 let revision = 0, waiting = false, sending = false, busy = false;
 let series = Promise.resolve(), timer;
 let paneGroup = [], battle = null, hitLimit;
-const panes = new Map();
 const fightSheet = $("fight");
 let unread = null;
 let fightOrigin;
@@ -57,7 +56,7 @@ $("more").onclick = () => {
   reading.focus({preventScroll: true});
 };
 reading.addEventListener("scroll", () => {
-  if (!unread?.isConnected || fightSheet.open) return;
+  if (!unread?.isConnected || fightSheet.open || paneSheet.open) return;
   const block = unread.getBoundingClientRect(), frame = reading.getBoundingClientRect();
   if (block.top < frame.bottom && block.bottom > frame.top) clearUnread();
   else unreadDirection();
@@ -145,11 +144,11 @@ async function post(path, body, rev, bearer = tab) {
 function rememberPosition() {
   if ($("game").hidden) return;
   const top = reading.getBoundingClientRect().top;
-  const node = Array.from(reading.querySelectorAll("#story > p, #panes > details, #outcomes:not([hidden])"))
+  const node = Array.from(reading.querySelectorAll("#story > p, #outcomes:not([hidden])"))
     .find(block => block.getBoundingClientRect().bottom > top);
-  anchor = {scope, id: node?.dataset.id, pane: node?.dataset.pane, outcomes: node === $("outcomes"),
+  anchor = {scope, id: node?.dataset.id, outcomes: node === $("outcomes"),
     gap: node ? node.getBoundingClientRect().top - top : 0, last: $("story").lastElementChild?.dataset.id,
-    unread: Boolean(unread), panes: new Map(Array.from(panes, ([key, panel]) => [key, paneState(panel)]))};
+    unread: Boolean(unread)};
 }
 
 function hideGame(message, canClaim = false) {
@@ -168,11 +167,11 @@ function hideGame(message, canClaim = false) {
   $("feedback").hidden = true;
   $("story").replaceChildren();
   $("status").textContent = "";
-  panes.clear();
+  parkPanes();
   paneGroup = [];
   battle = null;
   $("combat-open").hidden = true;
-  for (const id of ["panes", "fighters", "hits", "moves", "fight-note", "results"]) $(id).replaceChildren();
+  for (const id of ["fighters", "hits", "moves", "fight-note", "results"]) $(id).replaceChildren();
 }
 
 function element(tag, text) {
@@ -253,15 +252,6 @@ function status(event) {
   $("status").textContent = [...facts, event.coins].filter(Boolean).join(" · ");
 }
 
-const paneLabels = new Set(["name", "label", "title", "text", "line", "description", "summary", "purse", "note", "heading", "reason"]);
-function panelText(data, out) {
-  if (!data || typeof data !== "object") return;
-  for (const [key, value] of Object.entries(data)) {
-    if (paneLabels.has(key) && typeof value === "string" && value) out.add(value);
-    else if (typeof value === "object") panelText(value, out);
-  }
-}
-
 function cardLines(card, lines) {
   for (const [kind, words] of lines) {
     const line = element("p", words);
@@ -288,16 +278,22 @@ function characterPane(details, data, events) {
     if (part === "@@ATTRIBUTES@@") {
       for (const attr of data.attrs || []) {
         const bonus = attr.bonus ? " (" + (attr.bonus > 0 ? "+" : "") + attr.bonus + ")" : "";
-        details.appendChild(element("p", attr.label + " " + attr.value + bonus));
+        const row = element("p", attr.label + " " + attr.value + bonus);
+        if (data.points > 0) row.append(" ", shopButton("+", "#attradd " + attr.key, true));
+        details.appendChild(row);
       }
       for (const line of data.extra || []) details.appendChild(element("p", line));
       if (data.points) details.appendChild(element("p", data.points + (data.points === 1 ? " point" : " points") + " to spend"));
-      for (const choice of data.actions || []) details.appendChild(element("p", choice.label));
+      for (const choice of data.actions || []) {
+        details.appendChild(shopButton(choice.label, {pane: "character", action: "use_ability", choice: choice.token}, true));
+      }
       if (data.quarry) {
         const quarry = [data.quarry.label, data.quarry.bearing].filter(Boolean).join(" · ");
         details.appendChild(element("p", quarry || (data.quarry.marked ? "Quarry marked." : "No quarry marked.")));
         if (data.quarry.take_alive) details.appendChild(element("p", "Taking this quarry alive."));
-        for (const choice of data.quarry.choices || []) details.appendChild(element("p", choice.label));
+        for (const choice of data.quarry.choices || []) {
+          details.appendChild(shopButton(choice.label, {pane: "character", action: "mark_quarry", choice: choice.token}, true));
+        }
       }
     } else if (part === "@@EQUIPMENT@@") {
       for (const item of data.worn || []) details.appendChild(element("p", [item.slot, item.name, item.detail].filter(Boolean).join(" · ")));
@@ -314,46 +310,6 @@ function characterPane(details, data, events) {
         }
       }
     } else if (part.trim()) details.appendChild(element("p", part.trim()));
-  }
-}
-
-function paneState(panel) {
-  const active = document.activeElement;
-  return {open: panel.open, cards: new Set(Array.from(panel.querySelectorAll("[data-card][open]"), card => card.dataset.card)),
-    focus: panel.contains(active) ? (active.closest("[data-card]")?.dataset.card || "") : null};
-}
-
-function pane(events, retained) {
-  if (!events.length) return;
-  const command = events[0].cmd;
-  const previous = panes.get(command);
-  const state = previous ? paneState(previous) : retained;
-  const details = element("details");
-  details.dataset.pane = command;
-  details.open = state?.open || false;
-  const title = command.replace(/^#/, "");
-  details.appendChild(element("summary", title.charAt(0).toUpperCase() + title.slice(1)));
-  const character = events.find(event => event.k === "panel" && event.name === "character");
-  if (character) {
-    characterPane(details, character.data, events);
-  } else {
-    for (const event of events) {
-      if (event.k === "text") details.appendChild(element("p", event.text));
-      if (event.k === "panel") {
-        const words = new Set();
-        panelText(event.data, words);
-        for (const word of words) details.appendChild(element("p", word));
-      }
-    }
-  }
-  const cards = Array.from(details.querySelectorAll("[data-card]"));
-  if (state) for (const card of cards) card.open = state.cards.has(card.dataset.card);
-  if (previous) previous.replaceWith(details);
-  else $("panes").appendChild(details);
-  panes.set(command, details);
-  if (state?.focus != null) {
-    const target = cards.find(card => card.dataset.card === state.focus) || details;
-    target.querySelector("summary").focus({preventScroll: true});
   }
 }
 
@@ -483,6 +439,7 @@ function show(view) {
   if (view.snapshot) rememberPosition();
   if (scope && nextScope !== scope) {
     if (fightSheet.open) fightSheet.close();
+    forgetPanes();
     anchor = null;
     $("line").value = "";
   }
@@ -497,10 +454,10 @@ function show(view) {
     if (!snap.fight && fightSheet.open) fightSheet.close();
     const inspection = fightSheet.open && rememberInspection();
     clearUnread();
-    for (const id of ["story", "panes", "hits", "moves", "fighters", "fight-note"]) $(id).replaceChildren();
+    for (const id of ["story", "hits", "moves", "fighters", "fight-note"]) $(id).replaceChildren();
     panes.clear(); paneGroup = []; battle = null; $("combat-open").hidden = true;
     for (const row of snap.story) story(row.id, row.event, row.passage);
-    for (const [key, group] of Object.entries(snap.panes)) pane(group, anchor?.scope === scope && anchor.panes.get(key));
+    for (const group of Object.values(snap.panes)) pane(group);
     $("status").textContent = $("where").textContent = "";
     if (snap.status) status(snap.status);
     if (snap.fight) fight(snap.fight.data, snap.fight.ended, snap.fight.omitted_hits);
@@ -518,8 +475,9 @@ function show(view) {
   $("game").hidden = false;
   $("connection").hidden = true;
   $("line").disabled = $("send").disabled = !ready || !view.prompt || control.prompt == null || sending;
+  updatePanes(view);
   if (snap) {
-    const node = anchor?.scope === scope && (panes.get(anchor.pane) || (anchor.outcomes && !$("outcomes").hidden && $("outcomes"))
+    const node = anchor?.scope === scope && ((anchor.outcomes && !$("outcomes").hidden && $("outcomes"))
       || Array.from($("story").children).find(p => p.dataset.id === anchor.id));
     if (node) reading.scrollTop += node.getBoundingClientRect().top - reading.getBoundingClientRect().top - anchor.gap;
     else if (anchor?.scope === scope && $("story").firstElementChild) reading.scrollTop = 0;
@@ -531,7 +489,7 @@ function show(view) {
     if (latest && anchor?.scope === scope && (anchor.unread || latest.dataset.id !== anchor.last)) markUnread(latestPassage());
   } else if (previous !== $("story").lastElementChild && $("story").lastElementChild) {
     const first = previous?.nextElementSibling || $("story").firstElementChild;
-    if (follow && !fightSheet.open && !unread) readTo(first);
+    if (follow && !fightSheet.open && !paneSheet.open && !unread) readTo(first);
     else markUnread(latestPassage());
   }
 }
@@ -644,28 +602,39 @@ $("claim").onclick = () => {
   });
 };
 
-$("form").onsubmit = (e) => {
-  e.preventDefault();
-  const text = $("line").value, ticket = control, receipt = ready, owner = tab;
-  if (!text.trim() || !receipt || !ticket?.prompt || sending || $("line").disabled) return;
+function sendInput(text, paneSource = null, composer = false) {
+  const ticket = control, receipt = ready, owner = tab;
+  if (!receipt || !ticket?.prompt || sending || (!composer && !mainPrompt)) return;
   sending = $("line").disabled = $("send").disabled = true;
+  applyShopState();
   $("feedback").hidden = true;
-  $("line").value = "";
+  if (composer) $("line").value = "";
   schedule(async (rev) => {
     try {
       if (owner !== tab) return;
-      await post("/input", {text, control: ticket, request_id: ticket.request_id, ready: receipt}, rev);
+      const body = {text, control: ticket, request_id: ticket.request_id, ready: receipt};
+      if (paneSource) body.pane = paneSource;
+      await post("/input", body, rev);
+      if (composer && paneNames.has(paneKey(text)) && !paneSheet.open) {
+        paneSheet.showModal();
+        choosePane(paneKey(text), false);
+      }
     } catch (error) {
-      if (error.status === 409 || error.message === "command") {
-        if (!$("line").value) $("line").value = text;
-        if (error.message === "command") {
-          $("feedback").textContent = "This command is unavailable on the phone.";
-          $("feedback").hidden = false;
-        }
-      } else throw error;
+      if (error.status !== 409 && error.message !== "command") throw error;
+      if (composer && !$("line").value) $("line").value = text;
+      if (error.message === "command") {
+        $("feedback").textContent = "This command is unavailable on the phone.";
+        $("feedback").hidden = false;
+      }
     } finally { sending = false; }
     await readView(rev);
   });
+}
+
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("line").value;
+  if (text.trim() && !$("line").disabled) sendInput(text, null, true);
 };
 
 function leave() {

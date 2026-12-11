@@ -6,9 +6,12 @@
 <meta name="referrer" content="no-referrer">
 <title>Meravia</title>
 <link rel="stylesheet" href="/phone.css">
+<script defer src="/game_panes.js"></script>
 <script defer src="/combat_hit.js"></script>
 <script defer src="/phone_outcomes.js"></script>
+<script defer src="/phone_panes.js"></script>
 <script defer src="/phone.js"></script>
+<link rel="stylesheet" href="/map.css">
 </head>
 <body>
 <header><h1>Meravia</h1><span id="where"></span></header>
@@ -20,12 +23,12 @@
 <main id="game" hidden>
   <div class="game-bar">
     <p id="status"></p>
+    <button id="pane-open" type="button" aria-haspopup="dialog" aria-controls="pane-sheet">Character information</button>
     <button id="combat-open" type="button" aria-haspopup="dialog" aria-controls="fight" hidden>Combat</button>
   </div>
   <div class="reading-frame">
     <div id="reading" tabindex="0" aria-label="Campaign">
       <section id="story" aria-label="Story"></section>
-      <section id="panes" aria-label="Character information"></section>
       <details id="outcomes" hidden><summary>Recent actions</summary><div id="results"></div></details>
     </div>
     <button id="more" type="button" title="New text below" aria-label="New text below" hidden>↓</button>
@@ -37,6 +40,17 @@
     <button id="send" type="submit" disabled>Send</button>
   </form>
 </main>
+<dialog id="pane-sheet" aria-labelledby="pane-title">
+  <div class="sheet-head"><h2 id="pane-title">Character information</h2><button id="pane-close" type="button" autofocus>Close</button></div>
+  <div class="sheet-body">
+    <nav id="pane-choices" aria-label="Character information"></nav>
+    <div id="pane-tools" hidden>
+      <button id="pane-back" type="button">Character information</button>
+    </div>
+    <p id="pane-status" role="status" hidden>Waiting…</p>
+    <section id="panes" aria-labelledby="pane-title"></section>
+  </div>
+</dialog>
 <dialog id="fight" aria-labelledby="fight-title">
   <div class="sheet-head"><h2 id="fight-title">Combat</h2><button id="fight-close" type="button" autofocus>Close</button></div>
   <div class="sheet-body">

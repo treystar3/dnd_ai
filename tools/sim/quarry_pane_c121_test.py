@@ -17,7 +17,7 @@ def click(action):
     node = shutil.which("node")
     if not node:
         return
-    source = (server.WEB / "app.js").read_text(encoding="utf-8")
+    source = "\n".join((server.WEB / name).read_text(encoding="utf-8") for name in ("app.js", "game_panes.js"))
     functions = [re.search(rf"^(?:async )?function {name}\(.*?^\}}", source, re.M | re.S).group()
                  for name in ("renderAttrs", "shopButton", "runCommand")]
     script = """

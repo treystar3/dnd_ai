@@ -3,7 +3,7 @@
 from collections import deque
 from copy import deepcopy
 
-from core.typed import CHARACTER_ACTIONS, gameplay
+from core.typed import CHARACTER_ACTIONS, disguise_choice, gameplay, is_pane_action
 
 
 def game_command(text: str) -> bool:
@@ -54,6 +54,8 @@ class CharacterView:
         self.hit_limit = limits["fight_hits"]
         self.cursor = 0
         self.panes = {}
+        self.fresh_panes = {}
+        self._drawn_panes = {}
         self.status = None
         self.fight = None
         self.hits = {}
@@ -82,8 +84,34 @@ class CharacterView:
             self.passages.append(rows)
 
     def pane(self, cmd, events):
+        # (c141) A cached drawing stays readable after the prompt that could act on it.
+        version = self.cursor + 1
         self.panes.pop(cmd, None)
-        self.panes[cmd] = [row["event"] for row in self._publish(events)]
+        self.panes[cmd] = [row["event"] for row in self._publish([{**events[0], "version": version}, *events[1:]])]
+        self._drawn_panes[cmd] = version
+        self.fresh_panes.pop(cmd, None)
+
+    def current_pane(self, source, action):
+        if not isinstance(source, dict):
+            return False
+        cmd, version = source.get("cmd"), source.get("version")
+        if not isinstance(cmd, str) or type(version) is not int or self.fresh_panes.get(cmd) != version:
+            return False
+        if isinstance(action, str):
+            if not action.lower().startswith("#disguise "):
+                return True
+            choice = disguise_choice(action)
+            return bool(choice and choice[2] and any(
+                row.get("can_disguise") and row["slot"] == choice[1] and row["item"]["uid"] == choice[2]
+                for event in self.panes[cmd] if event.get("name") == "gear" for row in event["data"]["slots"]))
+        if not is_pane_action(action):
+            return False
+        for event in self.panes[cmd]:
+            if event["k"] == "panel" and event.get("name") == "character":
+                data = event["data"]
+                choices = (data.get("quarry") or {}).get("choices", []) if action["action"] == "mark_quarry" else data.get("actions", [])
+                return any(choice["token"] == action["choice"] for choice in choices)
+        return False
 
     def _blows(self, batch):
         for hit in batch:
@@ -108,6 +136,9 @@ class CharacterView:
 
     def record(self, event):
         kind = event["k"]
+        if kind == "prompt":
+            self.fresh_panes = self._drawn_panes if event.get("main") else {}
+            self._drawn_panes = {}
         if kind == "status":
             self.status = deepcopy({key: value for key, value in event.items() if key != "debug"})
             event = self.status
@@ -147,4 +178,4 @@ class CharacterView:
                          "omitted_hits": self.omitted_hits}
             snap = {"story": [row for group in self.passages for row in group], "panes": self.panes,
                     "status": self.status, "fight": fight, "outcomes": self.outcomes}
-        return deepcopy({"cursor": self.cursor, "oldest": self.oldest, "snapshot": snap, "events": rows})
+        return deepcopy({"cursor": self.cursor, "oldest": self.oldest, "snapshot": snap, "events": rows, "fresh_panes": self.fresh_panes})

@@ -1261,8 +1261,11 @@ class ShopActions:
                 need = equipment.level_needed(i)
                 note = f"needs you at level {need} to equip" if c.level < need else ""
                 relic = i.uid.startswith("relic_")
+                detail = items.summary(i)
+                if relic and i.description:
+                    detail += " · " + i.description
                 lines.append({"kind": "stock", "key": i.uid, "name": f"{i.name}, {i.title}" if relic else quality_name(i), "rarity": i.rarity,
-                              "detail": self.with_level(i, i.description if relic else items.summary(i)[:90]),
+                              "detail": self.with_level(i, detail),
                               "price": price, "price_text": money.fmt(price), "price_short": money.short(price), "afford": c.coins >= price, "note": note})
             sellers.append({"id": n.id, "name": n.label(self.acting), "wares": lines,
                             "buys": [b for b in role.buys if b != "any"] or (["anything"] if "any" in role.buys else [])})
@@ -1279,6 +1282,8 @@ class ShopActions:
                     continue
                 seller_name, label = typed_market.names(self, quote, goods)
                 detail = trade_narration.seller_quote(seller_name, label, quote.total).public
+                if quote.kind == "stock":
+                    detail = f"{row['detail']} · {detail}"   # (c296) Keep the equipment facts beside a seller's quoted terms.
                 shelf["wares"].append({**row, "name": label, "detail": detail, "quote_ref": entry.ref, "quantity": quote.count,
                                        "price": quote.total, "price_text": money.fmt(quote.total),
                                        "price_short": money.short(quote.total), "afford": c.coins >= quote.total})
@@ -1291,7 +1296,7 @@ class ShopActions:
             if not buyer:
                 continue
             total = self.sell_total(it, buyer)
-            sell.append({"uid": it.uid, "name": inv.label(it), "detail": items.summary(it)[:90], "qty": it.quantity, "rarity": it.rarity,
+            sell.append({"uid": it.uid, "name": inv.label(it), "detail": items.summary(it), "qty": it.quantity, "rarity": it.rarity,
                          "total": total, "total_text": money.fmt(total), "total_short": money.short(total), "buyer": buyer.id, "buyer_name": buyer.label(self.acting),
                          "legendary": it.rarity == "legendary"})
         return {"purse": money.fmt(c.coins), "sellers": sellers, "sell": sell, "deal": self.deal_cards(self.acting)}   # (f878) its cards

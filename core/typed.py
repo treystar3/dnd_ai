@@ -37,6 +37,11 @@ def help_question(value: object) -> str | None:
 CHARACTER_ACTIONS = ("mark_quarry", "use_ability")
 
 
+def disguise_choice(text: str):
+    # (c141) A button can bind the worn item; a typed choice can still name its slot.
+    return re.fullmatch(r"#disguise\s+([^@\s]+)(?:@(\S+))?\s+as\s+(.+)", text.strip(), re.I)
+
+
 def is_pane_action(value: object) -> bool:
     """(c121) Only a choice the Character pane can send goes directly to the game."""
     return (isinstance(value, dict) and value.keys() == {"pane", "action", "choice"}
@@ -67,5 +72,5 @@ def gameplay(text: str | dict, *, phone: bool = False) -> bool:
     if command == "arc" and len(fields) > 1:
         return command_name(line) != "arc"
     if phone:
-        return command in PANE_ACTIONS or (len(fields) == 1 and command in GAME_VIEWS)
+        return command in PANE_ACTIONS or command in {"prepare", "bring"} or (len(fields) == 1 and command in GAME_VIEWS)
     return command in GAME_VIEWS or command in PANE_ACTIONS or command in TYPED_ACTIONS

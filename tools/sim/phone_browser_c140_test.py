@@ -37,7 +37,7 @@ web = ROOT / "ui" / "gui" / "web"
 page = Assets()
 page.feed((web / "phone.html").read_text(encoding="utf-8"))
 check("the phone loads its own gameplay page and local assets",
-      set(page.links) == {"/phone.css", "/combat_hit.js", "/phone_outcomes.js", "/phone.js"}
+      set(page.links) == {"/phone.css", "/map.css", "/game_panes.js", "/combat_hit.js", "/phone_outcomes.js", "/phone_panes.js", "/phone.js"}
       and all((web / f[1:]).is_file() for f in page.links))
 
 def check_receipt_labels(page):
@@ -222,7 +222,10 @@ def exercise(work, playwright):
             expect(client.locator("#game")).to_be_hidden()
             waiting_views[0].continue_()
             expect(client.locator("#story")).to_contain_text("under the stone arch")
+            client.get_by_role("button", name="Character information", exact=True).click()
+            client.get_by_role("button", name="Inventory", exact=True).click()
             expect(client.locator("#panes")).to_contain_text("clay cup")
+            client.get_by_role("button", name="Close", exact=True).click()
             expect(client.locator("#status")).to_contain_text("HP 7/9")
             expect(client.locator("#line")).to_be_enabled()
             expect(pc.locator("#screen-parked")).to_be_visible()

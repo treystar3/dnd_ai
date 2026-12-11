@@ -17,7 +17,8 @@ class PhoneError(Exception):
 
 
 FILES = {"/": ("phone.html", "text/html"), "/phone.js": ("phone.js", "text/javascript"), "/phone.css": ("phone.css", "text/css"),
-         "/phone_outcomes.js": ("phone_outcomes.js", "text/javascript"), "/combat_hit.js": ("combat_hit.js", "text/javascript")}
+         "/phone_panes.js": ("phone_panes.js", "text/javascript"), "/phone_outcomes.js": ("phone_outcomes.js", "text/javascript"), "/combat_hit.js": ("combat_hit.js", "text/javascript"),
+         "/game_panes.js": ("game_panes.js", "text/javascript"), "/map.css": ("map.css", "text/css"), "/map.jpg": ("map.jpg", "image/jpeg")}
 API = {"/pair", "/challenge", "/open", "/state", "/claim", "/view", "/input", "/detach", "/resume"}
 
 
@@ -30,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
         if getattr(self, "unread", 0) != 0:
             http_body.settle(self, self.unread)                   # (f903) the reply is not lost to a body left unread
         self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime == "image/jpeg" else mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Connection", "close")
         self.send_header("Cache-Control", "no-store")

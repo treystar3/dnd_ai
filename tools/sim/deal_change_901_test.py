@@ -751,9 +751,9 @@ def other_character():
 case("15. another character's card", other_character)
 
 
-# ---- 11. the page: renderShop draws [-] and [+] on each row of a card, sending the per-lot command; the phone draws none
+# ---- 11. both pages use the same per-lot commands for the card
 def page():
-    js = (ROOT / "ui/gui/web/app.js").read_text(encoding="utf-8")
+    js = (ROOT / "ui/gui/web/game_panes.js").read_text(encoding="utf-8")
     body = re.search(r"^function renderShop\(.*?(?=^function )", js, re.S | re.M)
     body = body.group(0) if body else ""
     cards = body.split("for (const s of d.sellers)")[0]
@@ -765,8 +765,8 @@ def page():
     check("[red] ...the [+] only while a lot of the row has room (its count below the most the pack holds)", re.search(r"\.qty\s*<\s*\w+\.most", cards)
           is not None, cards[:400])
     check("[red] ...and the [-] on the row's last lot", re.search(r"reverse\(\)|findLast\(", cards) is not None, cards[:400])
-    phone = (ROOT / "ui/gui/web/phone.js").read_text(encoding="utf-8")
-    check("[pinned] the phone draws no card buttons: no #deal command in phone.js", "#deal" not in phone)
+    phone = (ROOT / "ui/gui/web/phone.html").read_text(encoding="utf-8")
+    check("the phone loads the same shop renderer with the per-lot controls", 'src="/game_panes.js"' in phone)
 
 
 case("the page", page)

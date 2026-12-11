@@ -4,6 +4,7 @@ import sqlite3
 import threading
 import time
 from dataclasses import asdict, dataclass, replace
+from functools import partial
 from pathlib import Path
 
 from core.typed import LINE_MAX, whole
@@ -298,9 +299,19 @@ class PhoneHost:
             if (not tab.ready or data.get("ready") != tab.ready or tab.ready_for != ticket
                     or not seat.active_for(tab.screen, ticket) or ticket != seat.state()):
                 raise PhoneError(409, "view")
-            if not game_command(playable) or (not seat.at_main and playable.startswith("#")):
+            source = data.get("pane")
+            pane_check = None
+            if source is not None:
+                action = playable if isinstance(text, str) else text
+                pane_check = partial(self.bridge._views[ticket.character_id].current_pane, source, action)
+                if not seat.at_main or not pane_check():
+                    raise PhoneError(409, "pane")
+            # (c141) The Character and disguise controls must have been offered to this player.
+            scoped = isinstance(text, dict) or playable.lower().startswith("#disguise ")
+            playable_input = pane_check is not None if scoped else game_command(playable)
+            if not playable_input or (not seat.at_main and playable.startswith("#")):
                 raise PhoneError(403, "command")
         # (c140) The game owner must acquire the gate to durably accept this line.
-        if not seat.submit(tab.screen, ticket, text, request_id=data.get("request_id")):
+        if not seat.submit(tab.screen, ticket, text, request_id=data.get("request_id"), pane_check=pane_check):
             raise PhoneError(409, "prompt")
         return {"ok": True}

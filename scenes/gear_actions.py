@@ -1,8 +1,8 @@
 """The gear pane: what you wear, what you carry that could be worn, and buttons to swap them."""
 
 from contextlib import contextmanager
-import re
 
+from core.typed import disguise_choice
 from engine import equipment, items, public_identity, sets
 from ui import console
 
@@ -33,13 +33,13 @@ class GearActions:
     def disguise_command(self, text: str) -> None:
         who = self.acting
         state = self.player_of(who)
-        choice = re.fullmatch(r"#disguise\s+(\S+)\s+as\s+(.+)", text.strip(), re.I)
+        choice = disguise_choice(text)
         bound = False
         if choice:
             worn = state.character.equipment.get(choice[1].lower())
-            if worn is not None:
+            if worn is not None and (choice[2] is None or worn.uid == choice[2]):
                 with self.outfit_change(who):
-                    bound = public_identity.bind(state, who, worn, choice[2])
+                    bound = public_identity.bind(state, who, worn, choice[3])
                 if bound:
                     with console.scope("#gear"):
                         console.panel("gear", self.gear_data())
@@ -64,9 +64,15 @@ class GearActions:
         return {"uid": item.uid, "name": items.display_name(item), "detail": items.summary(item), "rarity": item.rarity,
                 "legendary": item.rarity == "legendary"}
 
+    def gear_equip_selection(self, character, item) -> str:
+        # (c141) A comparison names every slot this piece would displace, including a second hand.
+        expected = " ".join(f"{slot}:{character.equipment[slot].uid if slot in character.equipment else ''}"
+                            for slot in equipment.displaced_slots(character, item))
+        return f"#gearequip {item.uid} {expected}"
+
     def gear_compare(self, item) -> list[list[str]]:
         """Lines for the hover: what this would replace and how the numbers change."""
-        c = self.player.character
+        c = self.player_of(self.acting).character
         b = items.base_of(item)
         slot = equipment._target_slot(c, item)
         worn = c.equipment.get(slot)
@@ -90,6 +96,9 @@ class GearActions:
         c = state.character
         slots = [{"slot": s, "label": SLOT_LABEL[s], "item": self.gear_row(c.equipment[s]) if s in c.equipment else None, "note": ""}
                  for s in items.SLOTS]
+        for row in slots:
+            if row["item"]:
+                row["unequip_command"] = f"#gearunequip {row['slot']} {row['item']['uid']}"
         if equipment.two_handed_equipped(c):
             for row in slots:
                 if row["slot"] == "off_hand" and not row["item"]:
@@ -100,7 +109,7 @@ class GearActions:
                 continue
             problem = equipment.check(c, item)
             row = self.gear_row(item)
-            row.update(ok=problem is None, reason=problem or "", compare=self.gear_compare(item))
+            row.update(ok=problem is None, reason=problem or "", compare=self.gear_compare(item), equip_command=self.gear_equip_selection(c, item))
             carried.append(row)
         data = {"slots": slots, "carried": carried, "sets": sets.summary(c.equipment)}
         if self.can_choose_disguise():
@@ -130,14 +139,21 @@ class GearActions:
         console.note("  #equip <name or number>   #unequip <slot or name>")
 
     def gear_click(self, text: str) -> None:
-        """The pane's hidden commands:  #gearequip <item uid>   #gearunequip <slot>."""
+        """Check the worn items named by the row before applying its swap."""
         parts = text.split()
         with self.outfit_change(self.acting) as state:
             c = state.character
             if parts[0].lower() == "#gearequip" and len(parts) >= 2:
                 item = next((i for i in c.inventory if i.uid == parts[1]), None)
-                console.action_result(equipment.equip(c, item) if item else "You no longer carry that.")
+                if item and len(parts) > 2 and text != self.gear_equip_selection(c, item):
+                    console.action_result("That choice is no longer available.", facts={"refused": True})
+                else:
+                    console.action_result(equipment.equip(c, item) if item else "You no longer carry that.")
             elif parts[0].lower() == "#gearunequip" and len(parts) >= 2:
-                console.action_result(equipment.unequip(c, parts[1]))
+                worn = c.equipment.get(parts[1])
+                if len(parts) > 2 and (len(parts) != 3 or not worn or worn.uid != parts[2]):
+                    console.action_result("That choice is no longer available.", facts={"refused": True})
+                else:
+                    console.action_result(equipment.unequip(c, parts[1]))
         with console.scope("#gear"):
             self.show_gear()

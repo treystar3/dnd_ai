@@ -1598,12 +1598,16 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def command_input(self, text: str, *, pane_action: dict | None = None) -> bool:
         """(f463) A pane's command is a whole operation too: all of it, or none of it. (f498) A telling it asks for (a fight begun
         from the pack's button, a draught's passage) is a passage operation after it, told once it stands. True when it stood."""
-        from core.typed import command_name
+        from core.typed import command_name, disguise_choice
         name = pane_action["action"] if pane_action else command_name(text)
         op = None
         submitted = text
         if name == "shopbuy":
             text = self.shop_input(submitted)
+        elif name in ("gearequip", "gearunequip", "correct") and len(submitted.split()) > 2:
+            text = " ".join(submitted.split()[:2])  # (c141) A row precondition does not change the action's dice.
+        elif name == "disguise" and (choice := disguise_choice(submitted)) and choice[2]:
+            text = f"#disguise {choice[1]} as {choice[3]}"
         with self.input(text, "command"):
             def _command(op):
                 if name == "shopbuy" and inv.RULES["verify_purchase_authority"]:
