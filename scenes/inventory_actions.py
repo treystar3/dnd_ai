@@ -11,7 +11,7 @@ from itertools import chain
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
 from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
-from engine import objects, operation, purse
+from engine import holding, objects, operation, purse
 from npc.models import Memory
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -23,6 +23,7 @@ STEP_BREAK = re.compile(r"\s*(?:[,:;.!?]+\s*(?:(?:and\s+)?then\s+|(?:and|so|but)
                         r"\b(?:and\s+then|then|and)\b|\b(?:so|but)\s+(?=(?:i|we)\b))\s*", re.I)
 SENTENCE_BREAK = re.compile(r"[.!?;]")
 CONDITION = re.compile(r"\b(?:if|unless)\b", re.I)
+DOWN_VERBS = ("put", "set", "lay")
 TRAILING_CONDITION = re.compile(r"\b(?:unless\b|if\s+(?!(?:for|to|because)\b)[\w'’]+\s+(?!to\b)[\w'’]+)", re.I)
 WITHHELD = re.compile(r"(?:nor|neither|rather than|instead of|(?:(?:i|we)\s+)?"
                       r"(?:never|do not|will not|don['’]t|won['’]t|consider(?:ing)?))\b", re.I)
@@ -75,18 +76,35 @@ class InventoryActions:
         return self.player.character.inventory
 
     def lot_clause(self, intent, text: str, *, with_recipient=False, stock=None) -> str:
-        """(c273) Ground a stock reference in its own step, outside speech and with saved titles intact."""
+        return self.step_words(intent, text, with_recipient=with_recipient, stock=stock).text
+
+    def step_words(self, intent, text: str, *, with_recipient=False, stock=None) -> holding.Said:
+        """(c307) Keep B3's clause text and distinguish missing words from a withheld deed."""
         from engine import actions, hygiene
-        if part := getattr(intent, "_compound", None):
-            clause = part.deed or part.source
-            return clause if with_recipient else self.lot_address(intent, clause)[0]
         kind = getattr(intent, "kind", "")
         action = actions.BY_KIND.get(kind)
         verbs = {kind, *action.verbs, *action.words} if action else set()
         plan = list(getattr(self, "plan_now", ()) or ())
         index = next((i for i, p in enumerate(plan) if p is intent), None)
         raw = (getattr(self, "line_text", "") if index is not None else "") or text
-        declared = getattr(intent, "_source_clause", "")
+        part = getattr(intent, "_compound", None)
+        declared = (part.deed or part.source) if part else getattr(intent, "_source_clause", "")
+        shortened = (index is not None and len(plan) == 1 and getattr(self, "line_read_steps", 0) > 1
+                     and not part and (not declared or declared == raw))
+        if part and declared not in raw:
+            raw = declared  # (c307) A resumed compound still owns its original source.
+
+        def said(clause, how):
+            if part:
+                clause = declared
+                if part.guard or part.terms:
+                    how = "withheld"
+            if shortened:
+                how = "none"
+            if not with_recipient and clause:
+                clause = self.lot_address(intent, clause)[0]
+            return holding.Said(clause, how)
+
         player = self.player_of(self.acting)
         if stock is None:
             stock = [*player.character.inventory, *player.stash]
@@ -129,8 +147,18 @@ class InventoryActions:
             return False
 
         compound = index is not None and len(plan) > 1
+        explicit = bool(declared and (part or declared != raw))
+        # (c307) A positional split can put the only mention of this action in a different step.
+        verb_spans = []
+        if compound and not explicit and sum(step.kind == kind for step in plan) == 1:
+            forms = [re.escape(v) for v in verbs]
+            if kind == "drop":
+                forms.append(r"(?:" + "|".join(DOWN_VERBS) + r")\b.*\bdown")
+            if forms:
+                verb = re.compile(r"(?<!\w)(?:" + "|".join(forms) + r")(?!\w)", re.I)
+                verb_spans = [(a, b) for a, b in pieces if verb.search(mask[a:b])]
         repeated_verb = False
-        if declared and declared != raw:
+        if explicit:
             spans = [m.span() for m in re.finditer(re.escape(declared), raw) if clean[m.start():m.end()].strip()]
             if index is not None and len(pieces) == len(plan):
                 a, b = pieces[index]
@@ -147,6 +175,8 @@ class InventoryActions:
             spans = [(a, b) for a, b in pieces if any(v in mask[a:b].casefold().split() for v in verbs)]
             if len(spans) > 1 and kind != "give":
                 spans = [span for span in spans if not withheld(*span)]
+                if not spans:
+                    return said("", "withheld")
                 repeated_verb = len(spans) > 1
             elif not spans and intent.item:
                 named = re.compile(r"(?<!\w)" + re.escape(intent.item) + r"(?!\w)", re.I)
@@ -159,41 +189,70 @@ class InventoryActions:
                 object_words = re.split(r"\b(?:for|to)\b", words, maxsplit=1, flags=re.I)[0] if kind == "sell" else words
                 if named.search(object_words):
                     return True
+                if not read_stock:
+                    return False
                 found = inv.select_lot(read_stock, "", clause=words, world=self.world)
                 return bool(found.item or found.choices)
             if repeated_verb:
                 # (c273) In "eat the meal, then eat another", only one clause independently names the read stock.
                 spans = [(a, b) for a, b in spans if names_stock(clean[a:b])]
         if len(spans) != 1:
-            return ""
+            if verb_spans and all(withheld(*span) for span in verb_spans):
+                return said("", "withheld")
+            return said("", "none")
         a, b = spans[0]
-        if kind != "give" and withheld(a, b):
-            return ""
+        held = withheld(a, b)
+        if kind != "give" and held:
+            return said("", "withheld")
         if kind != "give" and clean[a:b] != raw[a:b]:
             if not any(v in mask[a:b].casefold().split() for v in verbs):
-                return ""
+                return said("", "withheld")
         clause = clean[a:b].strip()
         if kind == "drop":
             words = clause.casefold().removeprefix("i ").split()
-            if len(words) > 2 and words[0] in {"put", "set", "lay"} and words[1] != "down" and words[-1].rstrip(".!?") == "down":
+            if len(words) > 2 and words[0] in DOWN_VERBS and words[1] != "down" and words[-1].rstrip(".!?") == "down":
                 clause = clause.rsplit(None, 1)[0]
+        misplaced = bool(verb_spans and (a, b) not in verb_spans)
         if compound and intent.item:
-            if read_stock and not names_stock(clause):
-                preceding = [clean[start:end] for start, end in pieces if end <= a]
-                before = any(names_stock(words) for words in preceding)
-                after = any(names_stock(clean[start:end]) for start, end in pieces if start >= b)
-                prior = bool(preceding and names_stock(preceding[-1]))
-                pronoun = prior and any(re.search(r"(?<!\w)" + re.escape(v) + r"\s+(?:it|them)\b", clause, re.I)
-                                        for v in verbs)
-                repeated = False
-                if prior and index and kind == plan[index - 1].kind == "sell":
-                    from engine.mentor import WORD_NUM
-                    # (c273) "Two more to her" repeats the immediately preceding offer.
-                    head = re.split(r"\b(?:to|for)\b", clause.casefold(), maxsplit=1)[0].strip().removesuffix(" more")
-                    repeated = head.isdecimal() or head in WORD_NUM
-                if (before or after) and not (pronoun or repeated):
-                    return ""
-        return clause if with_recipient else self.lot_address(intent, clause)[0]
+            preceding = [clean[start:end] for start, end in pieces if end <= a]
+            following = [clean[start:end] for start, end in pieces if start >= b]
+
+            def only_in_sibling(mentions):
+                if preceding and mentions(preceding[-1]):
+                    if any(re.search(r"(?<!\w)" + re.escape(v) + r"\s+(?:it|them)\b", clause, re.I) for v in verbs):
+                        return False
+                    if index and kind == plan[index - 1].kind == "sell":
+                        from engine.mentor import WORD_NUM
+                        # (c273) "Two more to her" repeats the immediately preceding offer.
+                        head = re.split(r"\b(?:to|for)\b", clause.casefold(), maxsplit=1)[0].strip().removesuffix(" more")
+                        if head.isdecimal() or head in WORD_NUM:
+                            return False
+                return any(mentions(words) for words in chain(preceding, following))
+
+            named_here = names_stock(clause)
+            legacy_veto = not named_here and bool(read_stock) and only_in_sibling(names_stock)
+            if legacy_veto and not misplaced:
+                return said("", "withheld")
+            # (c307) A sibling can name a loose thing too; a shared modifier alone cannot speak its noun.
+            noun = inv.asked_part(intent.item).partition(" of ")[0].split()
+            read_head = holding.words(noun[-1]) if noun else set()
+
+            def mentions(text):
+                if names_stock(text):
+                    return True
+                spoken = holding.words(text)
+                return bool(holding.shared_words(read_head, spoken) or holding.shared_words(spoken, read_head))
+
+            if misplaced:
+                legacy = "" if legacy_veto else clause
+                if mentions(clause) and not any(mentions(clean[start:end]) for start, end in verb_spans):
+                    return said(legacy, "withheld")
+                return said(legacy, "withheld" if all(withheld(*span) for span in verb_spans) else "none")
+            if not named_here and not mentions(clause) and only_in_sibling(mentions):
+                return said(clause, "withheld")
+        if misplaced:
+            return said(clause, "none")
+        return said(clause, "withheld" if held else "own")
 
     def lot_address(self, intent, clause):
         """(c273) A recipient's name can also be the title of a different lot."""

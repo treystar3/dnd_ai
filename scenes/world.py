@@ -2916,6 +2916,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.sneaking, self.queued_buffs, self.fight_text = False, [], text
                     self.line_text = text
                     plan = [candidate if candidate is not None else selected]
+                    self.line_read_steps = len(plan)
                     if candidate is not None and getattr(candidate, "_contract_turn", None):
                         self.accepted_deeds = deed_history.accept(plan, self.acting, self.input_count[0])
                         self.handled(text, "action_contract", disposition=candidate._contract_turn.mode,
@@ -3595,6 +3596,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         (scenes/guild_actions.py ensure_board)."""
         self.dropped_steps = []
         self.line_text = ""
+        self.line_read_steps = 0
         from scenes import compound_turn
         question = self.store.load_question(self.acting)
         if (inv.RULES.get("verify_purchase_authority") and question and
@@ -3744,6 +3746,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from llm.observation_reading import AttentiveStep
         watches = [s.choice.effects() for s in plan if isinstance(s, AttentiveStep)]
         raw_plan = [a.model_dump(exclude_defaults=True) for a in plan]
+        self.line_read_steps = len(raw_plan)
         from engine import markers
         self.pending, self.halted = [], False
         if semantic_support is None and self.conditional_inspection(text):

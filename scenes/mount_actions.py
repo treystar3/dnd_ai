@@ -64,9 +64,9 @@ class MountActions:
     def mount_asked(self, actor_id: str, ware: str, item: str, text: str):
         """(f845) A mount these words buy, read as mount_buy reads them, for the purchase and the haggle alike, where the character
         `actor_id` stands: None when they buy none; else (the mount of the stable there they name, or None; the stable's offers; the
-        stable's city, or ''; the words). The line is read only when the step names no ware or item (step_words)."""
+        stable's city, or ''; the words). The line is read only when the step names no ware or item (purchase_words)."""
         where = self.player_of(actor_id).location
-        words = self.step_words(ware, item, text).lower()
+        words = self.purchase_words(ware, item, text).lower()
         offers = self.stable_stock(where)
         named = mounts.find([m for m, _ in offers], words)
         if not named and not mounts.WORDS.search(f"{ware} {item}"):

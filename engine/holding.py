@@ -66,6 +66,21 @@ class Found:
 
 
 @dataclass(frozen=True)
+class Bound:
+    ref: Ref | None = None
+    also: tuple[Ref, ...] = ()
+    how: str = "nothing"
+    refusal: str = ""
+
+
+@dataclass(frozen=True)
+class Said:
+    """(c307) Only own words may qualify a lot; withheld words also veto a reader name."""
+    text: str
+    how: str
+
+
+@dataclass(frozen=True)
 class Debit:
     owner: str
     store: str
@@ -77,6 +92,10 @@ class Debit:
 @dataclass(frozen=True)
 class Credit(Debit):
     """The ID and increment at the destination."""
+
+
+def key(x: Ref | Debit | Credit) -> tuple[str, str, str, str]:
+    return x.owner, x.store, x.place, x.id
 
 
 @dataclass(frozen=True)
@@ -158,6 +177,14 @@ def same_lot(a: Ref, b: Ref) -> bool:
     return inventory.interchangeable_lots(a.thing, b.thing) or inventory.alike(a.thing, b.thing)
 
 
+def shared_words(asked: set[str], candidates: set[str], whole_words: bool = False) -> set[str]:
+    """(c307) Step attribution and name ranking must recognize the same partial nouns."""
+    shared = asked & candidates
+    if not whole_words:
+        shared.update(w for w in asked - shared if len(w) >= 3 and any(w in c for c in candidates))
+    return shared
+
+
 def resolve(refs: Iterable[Ref], phrase: str | None, whole_words: bool = False) -> Found:
     """Rank full names before partial matches, keeping distinct ties in input order."""
     asked = words(phrase)
@@ -168,9 +195,7 @@ def resolve(refs: Iterable[Ref], phrase: str | None, whole_words: bool = False) 
     for ref in refs:
         own = words(ref.name)
         candidates = own | words(ref.extra)
-        shared = asked & candidates
-        if not whole_words:
-            shared.update(w for w in asked - shared if len(w) >= 3 and any(w in c for c in candidates))
+        shared = shared_words(asked, candidates, whole_words)
         if not shared:
             continue
         full = bool(own) and own <= asked
@@ -183,6 +208,43 @@ def resolve(refs: Iterable[Ref], phrase: str | None, whole_words: bool = False) 
     if not leaders:
         return Found(None)
     return Found(leaders[0], tuple(leaders[1:]))
+
+
+def by_name(refs: Iterable[Ref], item: str | None, clause: str | None) -> Found:
+    if (item or "").strip():
+        return resolve(refs, item)
+    asked = words(clause)
+    if not asked:
+        return Found(None)
+    eligible = (ref for ref in refs if (own := words(ref.name)) and own <= asked)
+    return resolve(eligible, clause, whole_words=True)
+
+
+def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iterable[str]) -> Bound:
+    if said.how == "withheld":
+        return Bound()
+    clause = said.text if said.how == "own" else None
+    refs = reach(ws, actor_id, among)
+    found = by_name(refs, item, clause)
+    ref, also = found.ref, found.also
+    if ref is None:
+        return Bound()
+    if isinstance(ref.thing, Item):
+        matched_kind = inventory.kind_key(ref.thing)
+
+        def same_kind(other):
+            return isinstance(other.thing, Item) and inventory.kind_key(other.thing) == matched_kind
+
+        lots = [other for other in refs if other.store == ref.store and same_kind(other)]
+        # (c307) B1 understands irregular plurals; B3 chooses between lots of its match.
+        selection = inventory.select_lot([lot.thing for lot in lots], ref.thing.name, clause=clause, world=ws.world)
+        if selection.refusal:
+            return Bound(refusal=selection.refusal)
+        if selection.unavailable or selection.item is None:
+            return Bound()
+        ref = next(lot for lot in lots if lot.thing is selection.item)
+        also = tuple(other for other in also if not same_kind(other))
+    return Bound(ref, also, "by name")
 
 
 def _identity(entity: Entity) -> tuple[str, int] | None:

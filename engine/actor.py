@@ -150,7 +150,7 @@ ATTRS: dict[str, Attr] = {
                                "with dice of its own; an attempt that stood down to ask has them put back (asked_operation)"),
     **_rows(KEPT, VIEW, "to_menu", "the player asked for the menu: they leave, whatever became of the command"),
     # ---- written only outside operations
-    **_rows(OUTSIDE, VIEW, "line_text dropped_steps last_interpret", "the reading of the line, written as it is read, before its operations"),
+    **_rows(OUTSIDE, VIEW, "line_text line_read_steps dropped_steps last_interpret", "the reading of the line, written as it is read, before its operations"),
     **_rows(OUTSIDE, VIEW, "recovered_at_load", "outcomes told at this load: counted as the save opens, before any line"),
     # ---- read again from the save, where an operation gives back (scenes/world.py give_back). The character's record is loaded
     # again there too: it is the actor's, and the scene's name for it is a property, as its name for the save's question is
@@ -214,7 +214,7 @@ OPENING: dict[str, Opening] = {
     **_opens(FORGOTTEN, "last_text", "the line last typed: every line sets it", str),
     **_opens(FORGOTTEN, "_shop_offers _shop_generation", "the open shop pane: a fresh pane issues its own offers"),
     **_opens(FORGOTTEN, "pending_check pending_beats", "the step's own: every step sets it afresh"),
-    **_opens(FORGOTTEN, "line_text dropped_steps last_interpret _asked_place _question_let_go repairs",
+    **_opens(FORGOTTEN, "line_text line_read_steps dropped_steps last_interpret _asked_place _question_let_go repairs",
              "the reading of the line: written as each line is read"),
     **_opens(FORGOTTEN, "exits_due journey_event_factor haggle_factor camp_bonus _wrote_turn _time_notes _looking _heard_now _following "
                         "_handed_in _back _live _deferred_from _deferred_exchange _arrival_lines",
