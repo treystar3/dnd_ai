@@ -97,10 +97,12 @@ except Exception as e:
     sent_back = "brackets" in str(e)
 check("a contract refuses a leading span once, with its reason", sent_back)
 
-# (f913) the world's own prose is no one's speech: a bracket at its head is not sent back, a speech's is
+# (f913) the widened bracket check is for speech contracts only; the world's own prose keeps the old rule
+from llm import contracts as C
 from llm.contracts import ThreadTelling, ThreadProposal, CataclysmProposal
-check("a thread's or a cataclysm's telling is marked prose, a goddess's line is not",
-      all(getattr(c, "PROSE", False) for c in (ThreadTelling, ThreadProposal, CataclysmProposal)) and not getattr(GoddessLine, "PROSE", False))
+check("every contract whose words are put in a mouth is marked SPEECH, a thread's or a cataclysm's telling is not",
+      all(getattr(getattr(C, n), "SPEECH", False) for n in ("GoddessLine", "NPCReply", "NPCSpeech", "NPCRemark", "Parting", "MentorReply", "CompanionReply", "Exchange"))
+      and not any(getattr(c, "SPEECH", False) for c in (ThreadTelling, ThreadProposal, CataclysmProposal)))
 check("prose is refused only for a paragraph wholly in brackets, as before", not quirks.acts_in("(retold) A rite is to be held.", spans=False)
       and quirks.acts_in("(A rite is to be held.)", spans=False) and quirks.acts_in("(retold) A rite is to be held."))
 
