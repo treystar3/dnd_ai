@@ -366,7 +366,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 from engine import quirks
                 from llm.contracts import bracket_reason
                 for who, text in result.spoken():
-                    if quirks.acts_in(text):                    # (f848, f913) a stage direction in brackets, whole or leading or trailing, is read on the page as a deed, never said
+                    if quirks.acts_in(text, spans=not getattr(type(result), "PROSE", False)):                    # (f848, f913) a stage direction in brackets, whole or leading or trailing, is read on the page as a deed, never said
                         reason = f"{(who + ': ') if who else ''}{bracket_reason(type(result))}"
                         _count("bracketed", counted)
                         break
