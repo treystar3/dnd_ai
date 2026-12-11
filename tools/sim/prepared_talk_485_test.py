@@ -110,7 +110,7 @@ store.save_player(ws.player)
 coins0 = ws.player.character.coins
 
 
-def handin(nid):
+def handin(nid, *, clause=None):
     ws.player.character.coins += 77
     ws.player.quests = [q for q in ws.player.quests if q.get("id") != "q485"]
     return ["Bring the herbs"]

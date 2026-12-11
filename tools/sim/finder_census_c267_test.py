@@ -6,10 +6,10 @@ from pathlib import Path
 
 from game_files import ROOT, game_files
 
-CENSUS = 59
-MODULE_FINDERS = {"engine.inventory": {"find", "take", "pick_up"},
+CENSUS = 60        # (c273) Discard shares drop's choice, including the two loose-object lookups.
+MODULE_FINDERS = {"engine.inventory": {"find", "take", "select_lot"},
                   "engine.equipment": {"find"}, "engine.objects": {"find"}}
-METHOD_FINDERS = {"find_key", "carried_named", "ware_asked"}
+METHOD_FINDERS = {"find_key", "carried_named", "named_loose_lot", "ware_asked", "lot_for_action", "sale_selection", "handin_stock"}
 SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
 COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 
@@ -68,15 +68,16 @@ def finder_calls(source, filename):
                     aliases[name.asname or root] = name.name if name.asname else root
             elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
                 aliases.pop(node.id, None)
-            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            elif isinstance(node, ast.Call):
                 func = node.func
-                if func.attr in METHOD_FINDERS:
+                if isinstance(func, ast.Attribute) and func.attr in METHOD_FINDERS:
                     hits.append((node.lineno, "." + func.attr))
-                elif func.attr in {"find", "take", "pick_up"}:
-                    receiver, dot, suffix = ast.unparse(func.value).partition(".")
-                    module = aliases.get(receiver, "") + dot + suffix
-                    if module != own_module and func.attr in MODULE_FINDERS.get(module, ()):
-                        hits.append((node.lineno, module + "." + func.attr))
+                elif isinstance(func, (ast.Name, ast.Attribute)):
+                    receiver, dot, suffix = ast.unparse(func).partition(".")
+                    qualified = aliases.get(receiver, "") + dot + suffix
+                    module, _, name = qualified.rpartition(".")
+                    if module != own_module and name in MODULE_FINDERS.get(module, ()):
+                        hits.append((node.lineno, qualified))
         for child in nested:
             scan(child, inherited if isinstance(scope, ast.ClassDef) else aliases)
 
@@ -97,6 +98,12 @@ bag.ground_items(None, 0)
 """
     assert finder_calls(sample, "<sample>") == [(4, "engine.inventory.find"), (5, "engine.equipment.find"),
                                                (6, "engine.objects.find"), (7, ".ware_asked")]
+    shared = """from engine.inventory import select_lot as select
+from engine import inventory as pack
+select([], 'torch')
+pack.select_lot([], 'torch')
+"""
+    assert finder_calls(shared, "<sample>") == [(3, "engine.inventory.select_lot"), (4, "engine.inventory.select_lot")]
     scoped = """from engine import equipment as kit
 def use_pack(bag):
     from . import inventory as stock

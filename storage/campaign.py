@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 import config
 from storage import input_outcomes
-from storage.playerstable import FIRST, TablePlayers, text_of
+from storage.playerstable import FIRST, TablePlayers
 
 from core.models import Item, Character, PublicPersona
 from npc.models import NPC, Memory
@@ -703,8 +703,7 @@ class CampaignStore:
 
     def _player_from_row(self, slot, raw):
         player = PlayerState.model_validate_json(raw)
-        if config.SHARED_CONSEQUENCES or config.DECLARATION_READING in {"graph", "direct"} or self.versioned_actor_rows:
-            player._host_row = (slot, raw)
+        player._host_row = (slot, raw)  # (c269) a later move can verify the saved base without discarding local edits
         return player
 
     def load_player(self, who: str | None = None) -> PlayerState:
@@ -716,6 +715,17 @@ class CampaignStore:
                 if m.get("id") and "memories" not in m:
                     m["memories"] = memory.hire_window(memory.records(self, f"hire:{m['id']}"))
         return player
+
+    def player_row_current(self, player: PlayerState) -> bool:
+        slot = self.active_player_slot
+        return player._host_row == (slot, self.player_text(slot))
+
+    def require_current_pack(self, player: PlayerState) -> None:
+        from engine import operation
+        op = operation.current()
+        if op is not None and not op.pack_row_current:
+            raise StalePlayer("The character's saved state changed while this action was being prepared.")
+        self.require_current_player(player, self.active_player_slot)
 
     def require_current_player(self, player: PlayerState, slot: str, *, creating: bool = False) -> None:
         seen = player._host_row
@@ -765,11 +775,10 @@ class CampaignStore:
                         self._save_hire_memories(m, owner)
                     out.pop("memories", None)
                     out.pop("memories_unsaved", None)
-            self._players.put(body, slot)
+            written = self._players.put(body, slot)
             self.save_meta()
-            if config.SHARED_CONSEQUENCES or config.DECLARATION_READING in {"graph", "direct"} or self.versioned_actor_rows:
-                self._player_versions.setdefault(id(player), (player, player._host_row))
-                player._host_row = (slot, text_of(body))
+            self._player_versions.setdefault(id(player), (player, player._host_row))
+            player._host_row = (slot, written)
 
     def _save_hire_memories(self, member: dict, owner: str) -> None:
         """(f479) A hire's new memories become rows under hire:<id> (the ones culled from the window before they were written too), the

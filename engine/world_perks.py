@@ -108,3 +108,12 @@ def gift_for(family: str) -> dict[str, float]:
     from engine import behaviors
     fam = behaviors.FAMILIES.get(family, {}) if family else {}
     return dict(fam.get("gift") or P["symbiosis"]["default_gift"])
+
+
+def meal_gift(c, item) -> dict[str, float]:
+    """(c273) Inspection and eating use the same eligibility and saved family."""
+    from engine import inventory
+    good = inventory.GOODS.get(item.good)
+    if item.origin and good and good.kind == "food" and not good.drops_from and owns(c, "symbiosis"):
+        return gift_for(item.origin)
+    return {}

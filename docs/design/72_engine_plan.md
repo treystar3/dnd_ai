@@ -12,7 +12,7 @@ engine is brought onto shared pieces that the method can stand on. B1 (c267) and
 Game actions still use their existing item lookups and receipts.
 
 **Status.** Third draft, 2026-12-03, with the owner's three rulings of 2026-12-04 recorded (8.15) and the
-corrections of a blind evaluation and a review of the same day made (12). The owner has approved B1 and B2. The owner's decisions are listed in 11.1
+corrections of a blind evaluation and a review of the same day made (12). B1 and B2 landed on 2026-12-08. On 2026-12-09 the owner set B3's combined landing order, approved B4 once B3 lands, and approved B5 after B4 lands, Stage 0 and the receipt repairs (§4.6). The owner's decisions are listed in 11.1
 and marked `[owner]` where they are used. Everything else is the author's proposal, and the choices in it that
 change what a player sees are gathered for the owner in 11.3.
 
@@ -20,7 +20,7 @@ change what a player sees are gathered for the owner in 11.3.
 `RUN.md`, `RUN_CODE.md`, `SUITE.md`, `FACTS.md`), are evidence: what was run, checked and read on the way here.
 Their rules are written out in this document with every amendment already applied, so a builder never has to join
 an old paragraph to a later amendment. Where one of them says something different from this document, this
-document stands, and the difference is a fault to report.
+document stands. For the December 9 owner rulings on stage 4a, the numbered amendment linked in §8 governs the older rehearsal passages until its text is folded in after B3.
 
 ---
 
@@ -32,7 +32,7 @@ document stands, and the difference is a fault to report.
    is now in `main` under the owner's one-line setup (see `00_start_here.md`, section 2).
 2. **The owner approves each build by name (D1).** The owner approved B1 and then B2 on 2026-12-08. Before starting another,
    check its named approval, its predecessors in the build order and the decisions listed for it in 0.2 and 11.3.
-   Earlier builds bring their own decisions. D16 and D41 do not hold a build. Ask the owner about any missing ruling.
+   Earlier builds bring their own decisions. D16 is open by choice. D41 requires a far-side attempt design before 4b reaches players.
 3. **Do not merge the branch and do not push it** without the owner's word. The project's rule is that the whole
    suite passes before a push (`CLAUDE.md`).
 4. **Take a baseline first.** Install what the branch asks for (`pip install -r requirements.txt`; the trial branch
@@ -44,7 +44,7 @@ document stands, and the difference is a fault to report.
    file under such a path, so it reads no game code there, and fails. `python tools/run_suite.py --passed` answers
    at once whether a full run has passed on the files as they are now. A failure on the branch is yours to explain
    before you build.
-5. **Build in this order:** B1, B2, B3, B4, B5 (section 4), then stage 4a (section 8). The tool B6 (5.2) depends
+5. **Build in this order:** B1, B2, combined B3, B4, B5 (section 4), then stage 4a (section 8). Stage 0 belongs after B3 lands and before B5. Integrate c272 and settle its two behavioral findings before B5 uses receipts (§4.6). The tool B6 (5.2) depends
    on none of them and may be built at any point. Stage 4b (section 9) cannot be built yet. Section 7 has the
    whole order, with the stages that are not designed.
 6. **Follow the ground rules of section 3 in every build,** and the project's own rules (`CLAUDE.md`, `AGENTS.md`,
@@ -75,14 +75,14 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 |---|---|---|---|
 | **B1 (c267)** one way to reduce a word, one list, one resolver | 4.2 | Integrated into `main` on 2026-12-08 from `codex/doc72-b1` (base `fd9f6cc`) | D1 approved 2026-12-08 |
 | **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08 | D1, D2 and D3 approved 2026-12-08 |
-| **B3** one mover | 4.4 | Ready. Run; read blind as doc 72b. It changes one thing a player can see (the cap for loose things, 4.4). Two checks were added on 2026-12-04: a loose thing's instance number, run in the build of 4a only (`s4a_4`, E), and the exact count of each lot, a test to write `[not run]` | D1, D4 to D8 |
-| **B4** binding | 4.5 | Ready. Run; read blind as doc 72b | D1, D9, D10 |
-| **B5** `drop` and `discard` moved | 4.6 | Ready. Run on forty scenarios beside today's code; read blind as doc 72b | D1, D11 to D14 |
+| **B3 (c269 with c270/c273)** one mover | 4.4 | Five routes on the uncommitted candidate. Land the three together after the full suite on the exact landing tree and a Claude re-check of the changed lines, then owner approval. | D1 and D4–D8 settled |
+| **B4** binding | 4.5 | Owner approved construction once B3 lands. | D1, D9 and D10 settled |
+| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0, integrate c272 and meet the two receipt gates in §4.6 before starting. | D1 and D11–D14 settled |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Ready. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
-| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Specified, run in a scratch copy with the project's suite, and read blind six times, the last two on 2026-12-04. Five of the six reads found a fault of design, each since mended and run; the sixth found faults in the text only, since corrected and checked on their own lines. A review the same day found eight more faults, four of them in what 4a's engine does, and a review handoff after it more: each was played on the scratch copy, then mended or put to the owner (12). No typed line reaches its placing. It does change what picking a thing up shows (8.12) | D1, D15, D17 to D24, D42 to D44, D46. D16 is left open by the owner and holds nothing |
-| **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about twelve existing code paths would ignore a bar (8.14) | D25 to D27 and D45, and a window on the owner's card. D41 (a barred way forced from the other side) holds nothing now; the author proposes it be ruled before 4b reaches players, since one player alone can lose a thing behind their own bar (8.15) |
-| **Stage 0** the 50 switched-off features come out | 6.3 | The procedure is ready. Each removal's list of lines is made by search when it is built | D36, and the owner's word to start it |
+| **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Earlier scratch rehearsals and the December 9 amendment exercise the engine with supplied rulings. Ordinary pickup and the receipt/identity gates are in §8.7. 4a places no typed action on the new placing path. | D1 for this build. D15, D17–D24, D42–D44 and D46 ruled December 9. D16 remains open by choice. |
+| **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about twelve existing code paths would ignore a bar (8.14) | D25, D27 and the owner’s model window. D26 and D45 have directions. D41 requires the far-side attempt design before 4b reaches players. See §8 for the D46 amendment and the separate roll question. |
+| **Stage 0** the 50 switched-off features come out | 6.3 | After B3 lands and before B5. Each removal's lines are located when it is built. | D36 settled 2026-12-09 |
 | **Stage 1** the safety net | Section 7, one line | **Not designed** | A design |
 | `store` and `retrieve` moved | 5.3 | Their particulars are listed. Each needs a touch list made first | D31 |
 | **Stages 5 to 8** the other kinds, the rest of holds, the one reader, the party's round | Section 7, an outline | **Not designed** | A design each |
@@ -95,9 +95,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 3. **Each is held in place by a fence:** a test that names the one module allowed to write, or a count that may
    only fall. The project already fences a fight this way.
 4. **What a player sees change, build by build.** B1 and B2 leave existing item lookup and receipts in place. B2 also preserves
-   an explicitly empty NPC audience when a fact is saved (4.3). The first commands to use the result and binding APIs are in B5. **B3 changes one thing:** when a place already holds its cap of loose
-   things, the thing just set down or just made there is no longer the one that vanishes; another goes in its
-   stead (4.4, "The cap for loose things"). That waits on the owner (D4). B5 changes what `drop` and `discard` do
+   an explicitly empty NPC audience when a fact is saved (4.3). The first commands to use the result and binding APIs are in B5. **Combined B3** keeps the loose thing just made or set down when its place reaches the cap of 12 (D4). The paired inventory changes retain distinct lots in separate slots, let a player choose between their outcomes, and identify the actual lot credited to a pack (§4.4, §11.1). B5 changes what `drop` and `discard` do
    in thirty-six listed ways (4.6). Stage 4a changes what picking a thing up shows, and makes the lists a
    model is sent of what lies in a place say where each thing lies; with those go four listed changes in when a
    model is asked (8.12). Nothing else in play. Stage 4b is where the new placing reaches players.
@@ -211,7 +209,7 @@ Section 4 builds the first four. This table is the whole set.
 ## 3. Ground rules for every build
 
 1. **No switch.** A build replaces what it changes in the same feature. Nothing is built as a second path behind
-   a setting `[proposed; D30]`.
+   a setting (D30, owner, 2026-12-09).
 2. **No wording changes unless listed.** A line a handler prints today is kept word for word. Every new line is in
    appendix A, for the owner to read before it is played.
 3. **Every new function that acts for a character or reads one takes the character's id, in a parameter named
@@ -269,7 +267,8 @@ B1 to B5 typed into the real code and played with the project's harness and its 
 today's code, with the path. `[owner]` the owner's decision, with its date. `[mine]` the author's judgment.
 Evidence is cited as "(evidence: <file>, <part>)".
 
-**Status.** B1 (c267) and B2 (c268) are on `main`. B3 through B5 remain proposals. Section 4.8 lists the decisions for each build.
+**Status.** B1 (c267) and B2 (c268) are on `main`. The B3 candidate includes all five routes. The owner approved
+B4 after B3 lands and B5 after B4 lands. Stage 0 and c272 precede B5. Claude reviewed c272 on December 9. Its exact landing tree must pass the full suite, and §4.6 lists the two additional preconditions for B5's receipt callers.
 
 ### 4.1 The records
 
@@ -309,8 +308,7 @@ Credit                                # units that arrived in a store; the same 
                                       # has there now
 
 Transfer                              # what one call of move() did
-    asked      what was asked for: the caller's `n`, for every pair but ground to pack. For ground to pack the
-               whole ground entry is asked for, and `asked` is its quantity. A refusal states what was asked too.
+    asked      the caller's positive integer `n` on every route, including an expired or missing source
     delivered  how many units reached the store asked for
     debits     a tuple of Debit, the chosen lot first
     credits    a tuple of Credit. Each names a lot that is there when move() returns
@@ -324,8 +322,9 @@ Transfer                              # what one call of move() did
 nothing(asked, why) = Transfer(asked, 0, (), (), (), why, ())          # a move that moved nothing
 
 Bound                                 # what bind() returns (B4)
-    ref, also  as in Found (`also` is () when nothing is bound or the thing was handed on)
-    how        "by name" | "handed on" | "nothing"
+    ref, also  as in Found
+    how        "by name" | "nothing" in B4. Stage 4a adds "handed on" for recorded credits (§8.7).
+    refusal    B3's shared LotSelection refusal when distinct lots remain unresolved, otherwise empty
 
 key(x) = (x.owner, x.store, x.place, x.id)          # of a Ref, a Debit or a Credit (B4)
 ```
@@ -336,14 +335,11 @@ several players, two characters' torches would be taken for one lot. Why only fo
 `extra`, `n` or `slot` in the comparison, the same thing seen twice could compare unequal, and `thing` and a row
 cannot be hashed `[run]` (evidence: 72b CHECKS.md, A41, A42; 72a CHECKS.md, A19, A25).
 
-What a caller does with `Found` (and `Bound`): `ref` none means nothing held was named, and the action refuses in its
-own words. `also` empty means one thing was meant. `also` not empty means different things fit equally, and what to
-do is the action's own rule: an action that today asks `inventory.find(unambiguous=True)` and gets nothing on a tie
-refuses when `also` is not empty; an action that today takes the first keeps doing so. Two stacks that can stand for
-each other, and two pieces of gear alike in all but their id, are never in `also`. That is one difference for those
-callers: today `inventory.find(unambiguous=True)` gives nothing for two such pieces of gear, so a gift of one of two
-identical swords is kept; `resolve` returns the first `[read: engine/inventory.py, find]`. It is ruled when those
-kinds are moved; no kind of B1 to B5 uses `unambiguous` today.
+`Found.ref` and `Found.also` give B1's best reference and distinct equally ranked alternatives. B3's ordinary
+pack handlers use `inventory.select_lot` to identify materially different outcomes. Its one-line refusal carries
+the actual choices. Equivalent entries take the ordinary first eligible match. Migrating a caller to `Bound`
+must preserve this result. Empty stores and stale exact choices still take the caller's own no-item path.
+D44 gives 4a a separate rule for two equally reachable loose things at different parts.
 
 ### 4.2 Build B1: one way to reduce a word, one list, one resolver
 
@@ -481,8 +477,7 @@ holds for "bow", "axe", "wood" and "leaf". The cost is paid only when the reader
 name, `resolve` finds the longsword. Punctuation narrows the cost: today's finders split a line at spaces and keep a
 full stop on the last word, so "I drop my sword." finds nothing today either, and "I drop the torch." finds nothing
 today but finds the torch under `words`, which reads only letters `[run]` (evidence: 72b RUN.md, scenarios S16a to
-S16e). B1 builds both ways and chooses neither for the game. B4's `bind` passes `whole_words = not named`: strict for a
-whole line. That choice is the owner's, open, and must be ruled before B4 is built (D9).
+S16e). B1 supplies both matcher modes. For a blank reader item B4 first requires the complete own name in the step's own clause under D9 (§4.5). A single word shared with a longer name is insufficient.
 
 **Three plurals are found only as part of a word:** handaxes, battleaxes, greataxes reduce to a key one letter
 shorter than their singulars. Named, they are still found (the shorter key sits inside the longer); with
@@ -493,9 +488,7 @@ shorter than their singulars. Named, they are still found (the shorter key sits 
 scores at a third of a name word, so a thing found today only by those words will not be found. It does not refuse on
 a tie (a caller that must refuse reads `also`). A name made only of small words is never found (none of the 190 is;
 `objects.find` has the same limit). It does not read how `equipment.find` and `ware_asked` match; each is read when
-its kind moves. It does not end the use of the whole typed line: "I set down the lamp" picks raw griffon down, today
-and under the rule `[run]`, and drops it through B4 and B5 as specified `[run: s4a_5, R1]`. A third way to match a
-whole line would close that and costs ordinary lines; it is put to the owner with D9.
+its kind moves. The old scratch B4/B5 path dropped raw griffon down for “I set down the lamp” `[run: s4a_5, R1]`. D9 corrects that fallback and accepts the accompanying loss of shorthand when the reader supplies no item.
 
 #### Files
 
@@ -595,14 +588,13 @@ Nothing. No handler, model call or save calls the new module; only its tests do.
 
 #### What waits on the owner
 
-The owner approved B1 on 2026-12-08. The rulings on which thing a phrase means (the "differs" rows of 4.6)
-and on how a whole line is matched are still needed for B4 and B5.
+The owner approved B1 on 2026-12-08 and settled D9 and the B5 name cases (D11) on 2026-12-09. Sections 4.5 and 4.6 apply them.
 
 ### 4.3 Build B2: a result is declared
 
 **What it is.** One call, `result`, writes a row, shows the engine's short line for it, and marks the row as shown, so
 that nothing else tells the player that row again. The line is placed ahead of the passage by the code that owns the
-turn's held output. Nothing calls `result` until B3, and nothing calls B3's mover until B5.
+turn's held output. Nothing calls `result` in an ordinary handler until migration. The mover uses it in direct operation tests from c269 onward.
 
 #### How the turn's output is held today `[read: scenes/world.py]`
 
@@ -797,10 +789,9 @@ and travel within a town, to another town and back. Production actions first use
 
 **What it is.** One function, `move`, is the only new way a thing changes holder. It debits the lot that was chosen,
 returns a `Transfer` naming the lots really debited and credited, is handed the pack's size by its caller, saves to the
-named character's own row, and writes each row through `result`. Five pairs of stores, each a branch written by hand.
-Nothing calls `move` until B5.
+named character's own row, and writes each row through `result`. The approved interface covers five routes. The first ordinary caller is B5.
 
-Three facts about today's helpers that the mover rests on `[run]` (evidence: 72b FACTS.md, section 1):
+The following three results describe the pre-c270 baseline rehearsed in 72b FACTS.md §1. They explain the defect that led to the shared selector and allocator in combined B3.
 
 - `inventory.take_item` (`engine/inventory.py:347`), on its default path, does not take from the stack that was
   chosen: it takes from the first stack the pack would stack it with, and returns a record carrying the chosen stack's
@@ -816,288 +807,85 @@ Three facts about today's helpers that the mover rests on `[run]` (evidence: 72b
 - `inventory.move_lots` (`:320`) takes from the chosen lot first, reaches only to lots that can stand for it, keeps
   each lot's record, and changes nothing unless all can move. A gift uses it today. No pair of B3 uses it.
 
+
+#### Approved c269 amendment 1 · December 9
+
+The owner approved the reviewed c269 brief and assigned the build to Codex. The acceptance text is
+`meravia-evidence/2026-12-08_b3_trade_review/CLAUDE-REVIEW_B3_PROPOSAL.md`, SHA-256
+`36115bacf4131e65db0f04df6200558856bd83fbb57aac65b06314a87107b9ad`. This section applies its decisions
+to the canonical plan. The task branch is `codex/doc72-b3-mover`, based on `cbec232`. c270 and c273 have separate
+briefs. The December 9 repair instruction supersedes the earlier two-release sequence. Land c270, c273 and c269 together on one candidate after the exact-tree suite, Claude's changed-lines check and owner approval. The mover needs c270's allocator on both incoming pack routes.
+The ordinary drop and pickup handlers move in B5 and stage 4a respectively.
+
 #### The data file and its startup check
 
-```
-# data/rules/moves.yaml  (NEW). One key, `moves`, holding a list of rows {from, to, line}. A line may name the facts
-# its pair passes ({what}; the pack drop's also {days}). "" means the move shows no line.
-moves:
-  - {from: hand,   to: lying,  line: "Left lying here: {what}."}                                       # new words
-  - {from: pack,   to: ground, line: "Left here: {what}. Items left behind vanish after {days} days."} # today's, word for word
-  - {from: lying,  to: hand,   line: "Now in hand: {what}."}                                           # new words
-  - {from: lying,  to: pack,   line: ""}                                                               # none, as today
-  - {from: ground, to: pack,   line: "Now in the pack: {what}."}                                       # new words
+`data/rules/moves.yaml` declares the five routes below. Startup calls `holding.problems()`. Check missing,
+unknown and duplicate routes and require the named fields in each shown line. Reject invalid format fields,
+conversions, format specs, unmatched braces and story dashes. Literal braces may be escaped.
 
-# engine/holding.py  (B3 adds)
-PAIRS = { ("hand","lying"): ("what",),  ("pack","ground"): ("what","days"),  ("lying","hand"): ("what",),
-          ("lying","pack"): none,       ("ground","pack"): ("what",) }
-                                 # the five pairs move() has a branch for, each with the facts its line may name;
-                                 # none: that pair shows no line
-REACHES = ("none", "same", "like")
-_ROWS = yamlio.safe_load(<data/rules/moves.yaml, read as UTF-8>)["moves"]     # today: core/yamlio, at import, as
-                                 # engine/told.py loads its file. Kept as plain dicts (data_check_once_776_test fails a
-                                 # game module that calls the YAML loader directly; row_keys_622_test fails a model
-                                 # built from authored rows outside yamlio.row)
-MOVES = { (r["from"], r["to"]): r for r in _ROWS }
-
-problems(rows=none) -> list of str                       # called at startup; a test may hand it rows
-    rows = _ROWS if rows is none else rows
-    bad = [];  seen = set()
-    for r in rows:
-        pair = (r.get("from"), r.get("to"))
-        if pair not in PAIRS:  bad += "no such move";  continue
-        if pair in seen:       bad += "given twice"
-        seen.add(pair)
-        line = r.get("line") or ""
-        if PAIRS[pair] is none:
-            if line: bad += "that move shows no line, so its line must be empty"
-            continue
-        parse line with string.Formatter().parse;  if that raises ValueError: bad += "a brace is not closed";  continue
-        for each field (name, format spec, conversion) the parse finds:
-            if name not in PAIRS[pair] or it has a format spec or a conversion:   # a bare {} has the name "": a fault
-                bad += "the line names {name} in a way that move does not pass"
-        if the line holds an em dash or an en dash: bad += "a dash in the line"
-    for pair in PAIRS not in seen: bad += "no row for " + pair
-    return bad                                           # doubled braces ({{ and }}) are let through and print as one
-
-line_of(rule, **facts) = rule["line"].format(**facts) if rule["line"] else ""
-```
-
-`engine/data_check.py` calls `holding.problems()` beside `told.problems()` (`engine/data_check.py:1224`), importing
-`holding` inside the function; `holding` does not import `data_check`, which is why the dash check is written in
-`holding`. The lines are not put in `data/rules/told.yaml`: `told_661_test` fails any kind there with fewer than three
-lines. `moves.yaml` is not one of the files `data/rules/wording.yaml` lists as wording, so rewording a line later moves
-the data key as a rule change does.
-
-**The three new lines, for the owner to read before they are played.** They name no person, so a shared log can put a
-name in front.
-
-| Pair | When | Proposed words |
+| From | To | Successful receipt |
 |---|---|---|
-| hand to lying | A thing in hand is set down | "Left lying here: {what}." |
-| lying to hand | A loose thing is taken in hand | "Now in hand: {what}." |
-| ground to pack | A thing on the ground goes into the pack | "Now in the pack: {what}." |
-
-Kept word for word from today's `on_drop`: "Left here: {what}. Items left behind vanish after {days} days."
-
-#### The helpers
-
-```
-# engine/inventory.py  (NEW function, placed before WORD_LISTS, engine/inventory.py:438)
-take_from_ground(state, uid, n, now) -> int              # how many units left the ground
-    ground_items(state, now)                             # today: drops what has lain too long, as pick_up does
-    entry = the first entry of state.ground whose item's uid is uid;  if none: return 0
-    have = that item's quantity
-    if n >= have: remove the entry;  return have
-    set that item's quantity to have - n                 # the rest lies where it lay, under its id and its minute
-    return n
-
-# engine/holding.py  (B3 adds)
-like(first, lot, reach_to) -> bool
-    if reach_to == "none": return false                                  # this lot only
-    if reach_to == "same": return inventory.interchangeable_lots(first, lot)   # only lots one can stand for the other
-    return inventory.same_stack(first, lot)              # "like": any stack the pack would stack it with, as today's
-                                                         # default does. today: engine/inventory.py:184
-
-take_lots(bag, uid, n, reach_to) -> list of (piece, source id, how many)
-    if n < 1: raise ValueError
-    if reach_to not in REACHES: raise ValueError         # before anything is looked at
-    first = the lot of bag with this uid;  if none: return []
-    others = [ lot for lot in bag, in order, if lot is not first and lot.quantity >= 1 and like(first, lot, reach_to) ]
-    got = [];  left = n
-    for lot in [first] + others:
-        if left <= 0: break
-        k = min(lot.quantity, left);  source = lot.uid
-        piece = inventory.take_item(bag, lot, k, exact=True)   # today: :347. A whole lot keeps its id; a part gets a new one
-        if piece is none: raise ValueError               # the exact take refused a lot that is there: a fault in the pack
-        got.append((piece, source, k));  left -= k
-    return got
-
-merged(pieces) -> list                                   # pieces one can stand for another (interchangeable_lots) become
-                                                         # one piece under the first one's id, quantities summed;
-                                                         # pieces that cannot be merged stay apart, in order
-
-in_save(ws, actor_id) -> bool
-    with ws.store.character_rows(actor_id) as mine: return bool(mine)     # today: storage/campaign.py:661, the save's
-                                                         # own way from a character's id to its row
-save(ws, actor_id)
-    with ws.store.character_rows(actor_id) as mine:
-        if not mine: raise ValueError
-        ws.store.save_player(ws.player_of(actor_id))     # today: storage/campaign.py:737. Inside the block it writes
-                                                         # that character's row. Without the block it writes the active
-                                                         # row, which for any other character is the first character's
-```
+| Pack | Ground pile | `Left here: {what}. Items left behind vanish after {days} days.` |
+| Ground pile | Pack | `Now in the pack: {what}.` |
+| Loose object | Hand | `Now in hand: {what}.` |
+| Hand | Loose object | `Left here: {what}.` |
+| Loose catalogue good | Pack | `Now in the pack: {what}.` |
 
 #### `move`
 
-```
-move(ws, actor_id, ref, to, n=1, reach_to="like", room=none) -> Transfer
-    # ---- checks at entry, in this order. Each raises ValueError and changes nothing.
-    if ref.owner not in ("", actor_id): raise                # a thing in someone else's store
-    rule = MOVES.get((ref.store, to));  if rule is none: raise
-    if (ref.store, to) not in PAIRS: raise                   # a pair with no branch (the startup check forbids it too)
-    if to == "pack" and room is none: raise                  # the caller says how many slots that pack has
-    if n < 1: raise
-    if reach_to not in REACHES: raise
-    op = operation.current()
-    if op is not none and op.actor and op.actor != actor_id: raise   # a row's line belongs to the operation's actor's
-                                                             # page; an operation no character opened passes
-    if not in_save(ws, actor_id): raise                      # nothing can be saved for a character the save lacks
-    # ---- the second look: the thing is found again by store, place and id, whoever chose it and however long ago
-    held = the first r of reach(ws, actor_id, (ref.store,)) with r.id == ref.id and r.place == ref.place
-    want = ref.n if (ref.store, to) == ("ground", "pack") else n
-    if held is none: return nothing(want, "gone")            # it left that store or that place after it was chosen
-    if ref.store is "hand" or "lying", and held.thing.data["instance"] differs from ref.thing.data["instance"]
-       (a missing key reads as none):
-        return nothing(want, "gone")                         # another thing under the same ref: the chosen one is gone
-    # objects.make (engine/objects.py:101) gains one key, data["instance"] = store.next_object_incarnation(),
-    # inside store.transaction() (which joins the operation's own when one is open, storage/campaign.py:450); a
-    # thing made before this build has none, and none equals none. Not "incarnation": the switched-off pilots c154
-    # and c155 read that as 0 until they bind a thing. Not "made": a part's data already has it, as a minute
-    player = ws.player_of(actor_id);  c = player.character;  here = player.location
-    now = ws.minutes;  store = ws.store;  pair = (ref.store, to)
-
-    if pair == ("pack", "ground"):
-        got = take_lots(c.inventory, ref.id, n, reach_to)
-        if not got: return nothing(n, "gone")
-        debits = [ Debit(actor_id, "pack", "", source, k) for piece, source, k in got ]
-        pieces = merged([ piece for piece, source, k in got ])
-        state = store.load_place(here)
-        for piece in pieces: inventory.leave_on_ground(state, piece, now)          # today: engine/inventory.py:420
-        store.save_place(state);  save(ws, actor_id)                               # the place, then the character
-        rows = []
-        for piece in pieces:
-            operation.transfer(actor_id, "out", inventory.label(piece))            # today: engine/operation.py:188
-            rows.append(result("left", {"what": inventory.label(piece)}, of=actor_id, cause="set_down",
-                               item=piece.uid, count=piece.quantity,
-                               line=line_of(rule, what=inventory.label(piece), days=inventory.RULES["ground_days"]),
-                               say=inventory.label(piece) + " lies here now, set down by the player."))
-        credits = [ Credit("", "ground", here, piece.uid, piece.quantity) for piece in pieces ]
-        went = sum of credits' n
-        t = Transfer(n, went, debits, credits, pieces, "" if went == n else "short", rows)
-
-    if pair == ("ground", "pack"):                           # the whole entry is asked for, as today
-        state = store.load_place(here)
-        lying = the Item of inventory.ground_items(state, now) with uid ref.id
-        if lying is none: return nothing(want, "gone")
-        credited = {}
-        leftover = inventory.add(c.inventory, lying, room, credited=credited)      # today: :209
-        delivered = sum of credited's values
-        rows = []
-        if delivered:
-            inventory.take_from_ground(state, ref.id, delivered, now)
-            store.save_place(state);  save(ws, actor_id)
-            kept = a copy of lying with quantity delivered
-            row = result("gained", {"what": inventory.label(kept)}, of=actor_id, item=the first key of credited,
-                         count=delivered, lots=the keys of credited, quantities=credited,
-                         line=line_of(rule, what=inventory.label(kept)),
-                         say=inventory.label(kept) + " is in the player's pack now.")
-            operation.transfer(actor_id, "in", inventory.label(kept), row)
-            rows.append(row)
-        if leftover is not none:                             # it never left the ground
-            rows.append(result("left", {"what": inventory.label(leftover)}, of=actor_id, cause="no_room",
-                               item=ref.id, count=leftover.quantity,
-                               note="No room in your pack, so you leave " + inventory.label(leftover)
-                                    + " on the ground here.",
-                               say=inventory.label(leftover) + " is LEFT LYING here: there was no room in the "
-                                   "player's pack. Never show it taken, pocketed or carried."))
-            operation.transfer(actor_id, "left", inventory.label(leftover))
-        t = Transfer(lying.quantity, delivered,
-                     [ Debit("", "ground", here, ref.id, delivered) ] if delivered else [],
-                     [ Credit(actor_id, "pack", "", uid, k) for uid, k in credited.items() ],
-                     the items of c.inventory whose uid is a key of credited,
-                     "" if leftover is none else "no_room", rows)
-
-    if pair == ("lying", "hand"):
-        why = objects.take(store, held.thing, actor_id, now)        # today: engine/objects.py:240; "", "heavy", "full"
-        if why: return nothing(n, why)                               # nothing moved; the mover writes no row
-        row = result("carried", {"what": ref.name}, of=actor_id, ref=ref.id, line=line_of(rule, what=ref.name),
-                     say="The player carries " + ref.name + " now, in hand.")
-        operation.transfer(actor_id, "in", ref.name, row)
-        t = Transfer(n, 1, [ Debit("", "lying", here, ref.id, 1) ], [ Credit(actor_id, "hand", "", ref.id, 1) ],
-                     [ held.thing ], "" if n == 1 else "short", [ row ])
-
-    if pair == ("hand", "lying"):
-        objects.drop(store, held.thing, here, now)                   # today: engine/objects.py:259, with keep (below)
-        operation.transfer(actor_id, "out", ref.name)
-        row = result("left", {"what": ref.name}, of=actor_id, cause="set_down", ref=ref.id,
-                     line=line_of(rule, what=ref.name), say=ref.name + " lies here now, set down by the player.")
-        t = Transfer(n, 1, [ Debit(actor_id, "hand", "", ref.id, 1) ], [ Credit("", "lying", here, ref.id, 1) ],
-                     [ held.thing ], "" if n == 1 else "short", [ row ])
-
-    if pair == ("lying", "pack"):
-        good = inventory.is_good(ref.name)                           # today: :119
-        if good not in inventory.GOODS: raise ValueError             # the caller chose the wrong pair (a raw material,
-                                                                     # "material:...", is one such)
-        piece = inventory.make_good(good)                            # today: :171. It draws an id even if nothing moves
-        if not inventory.fits(c.inventory, piece, room):             # today: :231, asks without putting it there
-            return nothing(n, "no_room")                             # nothing changed; the thing still lies there
-        objects.change(store, held.thing, "gone", now, "taken into the pack")      # today: engine/objects.py:275
-        credited = {}
-        inventory.add(c.inventory, piece, room, credited=credited)
-        save(ws, actor_id)
-        row = result("gained", {"what": inventory.label(piece)}, of=actor_id, item=the first key of credited, count=1,
-                     lots=the keys of credited, quantities=credited,
-                     say=inventory.label(piece) + " is in the player's pack now.")     # no line
-        operation.transfer(actor_id, "in", inventory.label(piece), row)
-        t = Transfer(n, 1, [ Debit("", "lying", here, ref.id, 1) ],
-                     [ Credit(actor_id, "pack", "", uid, k) for uid, k in credited.items() ],
-                     the items of c.inventory whose uid is a key of credited, "" if n == 1 else "short", [ row ])
-
-    if op is not none and t.credits: op.moved.append(t)     # only a move that put something somewhere
-    return t
+```text
+move(scene, actor_id, selection, to, n=1, reach_to="like", room=None)
+    require a supported pair and reach, and a positive integer n
+    require the same live scene, actor and physical save row that opened this operation
+    for a pack destination require the acting character's nonnegative integer slot limit
+    re-read the selected owner, store, place and ID
+    if absent or replaced, return Transfer(asked=n, delivered=0, why="gone")
+    validate the stock to be debited before the first write
+    apply actual debits and credits, save them and declare the rows inside this operation
+    append the transfer to op.moved only when it has credits
 ```
 
-**Each choice, and what it rests on.**
-
-- **The chosen lot is debited first, and each lot debited is named.** `reach_to` says how far past it a move may go:
-  `"like"` is today's default (any stack the pack would stack it with), `"same"` is what a gift does, `"none"` is this
-  lot only. Five venison of B (boar) with A (wolf) beside it: with `"like"`, three of B and two of A; with `"same"`,
-  three of B and the Transfer is "part", "short" `[run]` (evidence: 72b FACTS.md, section 2).
-- **What the ground gets.** Pieces that can stand for one another land as one entry under the first one's id; pieces
-  that cannot land apart. Five torches from two stacks lie as one entry of five; five venison from a wolf's lot and a
-  boar's lie as three and two, each still what it was `[run]`.
-- **A pick-up that does not fit leaves the rest where it lay,** under its id and its minute. Today the whole entry is
-  taken off and the rest laid down again as a new entry with a new start to its days `[run]`.
-- **A row keeps the id at the destination.** `item` is the ground entry's id, or the pack stack's from `credited`.
-  `lots` and `quantities` are written as a purchase's `gained` row writes them today.
-- **The pack's size comes from the caller.** `ws.pack_slots()` (`scenes/passive_hooks.py:186`) reads the scene's own
-  character, and `acting_character_630_test` fails a function taking `actor_id` that reads the scene's own character.
-  The handler, which acts for the scene's own character, passes `room=self.pack_slots()`.
-- **`Transfer` is kept on the operation** in `op.moved`, not saved: it serves the line being played (B4).
-- **Gear asked for in a number.** A count above one still moves one piece, as today, because gear does not stack and
-  the move reaches past the chosen lot only to a stack; the Transfer reads "part", "short" though more are held.
-- **A pack that holds two lots under one id is a fault, not "gone".** `take_lots` raises, so the step fails as a fault
-  of the game and is not told as "You aren't carrying that." The move also fails on a lot whose good is no longer in
-  the game's data, wherever that lot is first asked about; today's default path fails on it with a `KeyError`, and drops
-  gear whose quantity is not one whole, where the exact path refuses it `[run]`. Whether the gear case is a fault is the
-  owner's (D7).
-- **Every id the mover mints moves the turn's later ids.** A part of a stack gets a new id from the game's id stream;
-  today's drop mints none. A recording that drops part of a stack differs in every id drawn after it in that turn
-  `[mine]`.
-- **What `move` does not have yet.** No recipient and no slot (`give` and `equip` add them); coin has its own mover.
-  `save` writes the acting character's row; a move that changes another holder saves that one too. The rows' `say`
-  texts name "the player", as today's do. The item box is no pair yet; both directions land with `store` and `retrieve`.
-- **The pick-up pairs change some things against today,** listed in 8.12, where `pick_up` is moved. Known now: the `gained` row
-  gains `of`, `lots` and `quantities`; the rest of a stack that does not fit stays where it lay; a loose good that does
-  not fit stays a loose thing. Three things `take_object` does stay in the handler: its refusal of a thing whose data
-  holds `physical_item`, its `failed` row when the thing is too heavy or the hands are full, and its narration.
+Use `actor.bind(seat.actor)` and `store.character_rows(actor_id)` around the entire `seat.operation(...)` in direct
+tests. Verify the player's private saved-row snapshot before moving and before the outer save. If another scene has
+committed against this character, roll back, reload that seat, and retry against its current stock. A local edit in
+the current operation survives this check. A neutral or bare operation, the wrong scene, a different actor, or temporarily selecting a guest row inside
+a host operation all fail before a transfer. A renamed first character may still own the physical first-player slot.
+Check a separate saved guest before and after rollback, retry, delivery of its pending receipt and reopening.
 
 #### What each pair of stores promises
 
-Before a sixth pair is added, its row of this table is written first.
+- **Pack to ground.** Take from the selected ID first. `none` stops there. Under D13 and the owner's Q2 default, `like` and `same` reach only other lots the pack would actually combine with the chosen lot (`inventory.interchangeable_lots`). Additional eligible lots are visited in pack order. Reject duplicate pack IDs,
+  invalid contributing stock, unknown goods and a nonstackable quantity other than one before clipping it.
+  Use `inventory.take_item(..., exact=True)`. Record each source debit. Group only pieces interchangeable under
+  all their saved fields. Append each group as a new ground entry. Its first piece keeps a free whole ID.
+  A split leaves the remainder under the original ID. Allocate a free arriving ID for a split or collision.
+  Preserve other unexpired piles, the origin of each group and the actual units on each receipt.
+- **Loose object to hand and hand to ground.** Select and re-read the stable identity as a field name and a positive
+  integer. Prefer `data.instance`. When absent, use `data.incarnation` from folio or physical-placement enrollment.
+  A missing, invalid, changed or differently named tag yields `gone`. Ordinary `objects.make` assigns a fresh
+  `instance` in its creation transaction. Keep the pilot's own tags. Use `objects.take` or `objects.drop`.
+  Heavy objects and full hands deliver zero and produce no success row. The caller handles the refusal.
+  A successful one-object route asked for more delivers one with `why="short"`.
+- **Ground pile to pack, after c270/c273.** Check a unique ground ID and the receiving pack. Offer
+  `min(n, live_quantity)` to c270's actual allocation once. Its ordered increments are the credits.
+  Withdraw their sum from the stored `PlaceState.ground` entry, keeping the original ID and minute on a remainder.
+  Abort the operation on a debit mismatch. A whole stackable lot entering one new slot as its sole credit
+  keeps a free ID. Partial pickups, split allocations and collisions require fresh IDs for new slots.
+  Absorption keeps the receiving ID. Gear receives a new pack ID under B3. D19 remains with stage 4a.
+- **Loose catalogue good to pack, after the same release.** Verify the kind, fit the full unit through the same
+  allocator, and only then consume the original entity in the operation. No room leaves it untouched.
+  Both pack entries use actual credited IDs, total count, ordered `lots` and `quantities` for the `gained` row.
 
-| Pair | Today's writer it calls | What `asked` is | Why it can fall short | The id where it ends | Origin | What is saved | The line |
-|---|---|---|---|---|---|---|---|
-| pack to ground | `inventory.take_item(exact=True)` for each lot, then `leave_on_ground` | `n` | "gone"; "short" when fewer are held, or when gear is asked for in a number | A whole lot keeps its id; a part gets a new one; pieces one can stand for another lie as one entry under the first one's id | Kept: lots of different origin lie apart | The place, then the character's own row | "Left here: {what}. Items left behind vanish after {days} days." |
-| ground to pack | `inventory.add`, then `take_from_ground` | The entry's quantity; `n` is checked at entry (below one raises) and not otherwise read | "gone"; "no_room", for a part or for all | The pack stack's id: a stack topped up keeps its own, a new stack gets a new one | Lost when it joins a stack, as today | The place, then the character's own row | "Now in the pack: {what}."; a note for what did not fit |
-| lying to hand | `objects.take` | `n`; one thing moves | "gone", "heavy", "full"; "short" when `n` is above one | The thing's own ref | None to keep | The thing's own record | "Now in hand: {what}." |
-| hand to lying | `objects.drop` | `n`; one thing moves | "gone"; "short" when `n` is above one | The thing's own ref; the cap never takes it in the same call | None to keep | The thing's own record | "Left lying here: {what}." |
-| lying to pack | `objects.change` to gone, `inventory.make_good`, `inventory.add` | `n`; one thing moves | "gone", "no_room"; a thing that is not a good raises | A pack stack's id | A new good has none | The thing's record goes; then the character's own row | None |
+All fresh IDs avoid surviving source and destination IDs plus IDs already allocated in the move.
+If six are requested, four exist and two fit, the transfer is `asked=6, delivered=2, why="no_room"`.
+The capacity row accounts for the two offered units that could not fit. With room for four, the result
+is `delivered=4, why="short"` with no capacity row. A deliberate two-of-five pickup leaves three by choice.
 
-For every pair `[run]` (evidence: 72b RUN.md, scripts 1 and 9): the move, its rows and its lines belong to the step's
-own operation, and if it rolls back, the rows, their `shown` marks and the held lines go with it. A row's `of` is the
-character named; the page belongs to the operation's actor, and `move` refuses when that is a different character.
+Shown rows carry `of=actor_id`, `facts.what` and the actual line. A `left` row has the corresponding cause,
+`set_down` or `no_room`. Use a completed-action `say` with `carry=True` on a shown move that earns a fact.
+B2 keeps that obligation with the action until the character's eligible narration commits. The operation's
+presentation belongs to that actor. `op.moved` and the input's `line_ops` carry exact debits and credits
+between steps. They end with the input. The save keeps the items, entities, results and eligible narrator fact.
 
 #### The cap for loose things, and what B3 changes when a place is full
 
@@ -1167,8 +955,7 @@ minute and ref, vanishes instead. This change is visible after B3 alone, because
 for every player: today's set-down from the hand (`drop_object`) and a ruling's new thing (`engine/ruling.py:308`).
 `station_offcut` runs only under the contract pilot, and `engine/physical_placement.py:391` only on a trial path.
 
-**Has the owner ruled?** No. It is open, with one question more: should the cap apply at all to a thing a character set
-down (D4).
+D4 was approved on 2026-12-09. The cap of twelve includes the protected object. Later trims can remove it normally.
 
 #### The fence on where a thing may be written
 
@@ -1194,18 +981,14 @@ THING_EXEMPT = every (file, function) that does one of those today, with how man
                   # written out in full by the builder from the scan's own first run. It may only shrink: an entry goes
                   # when its function is clean, and its number may only fall, so an exempt function cannot gain a write
                   # unseen. Keyed by function, not line.
-thing_writes() -> the writers that are neither allowed nor exempt            # a test asserts it is empty
-thing_exempt_missing() -> the exemptions that no longer match any code       # a test asserts it is empty
-
-thing_writes_<number>_test  (NEW, in B3)
-    assert purity.thing_writes() == []
-    assert purity.thing_exempt_missing() == []
+thing_writes() -> report new, larger, smaller or missing exemptions
+thing_writes_c269_test.py checks those four cases and the scanned production tree.
 ```
 
 The scan must read each file's imports to learn which name is the store module, because `add` and `take` are common
 names. Written as a scratch scan of this rule before `.pack` was added to it, the first run on the trial branch found
 50 calls of those functions in 21 files and 18 direct writes to a character's lists in 9 files: 50 exemptions by file
-and function `[run]` (evidence: 72b RUN.md, script 5). The count with `.pack` named has not been run.
+and function `[run]` (evidence: 72b RUN.md, script 5). The c269 scan on `cbec232` counts 72 writes in 52 functions with `.pack` included.
 
 **The fence is a tripwire for the forms it names, not a count of every writer.** Three forms it cannot see, with the
 eleven such writes found today `[run]` (evidence: 72b RUN.md, script 11): a write through `.pack` (2:
@@ -1239,7 +1022,7 @@ for every drop and pick-up case of the table below, and every pair, on a scene:
     assert t.delivered counts only credits to the store asked for
 ```
 
-The drop and pick-up cases `[run]` (evidence: 72b FACTS.md, section 2):
+The historical 72b FACTS.md §2 examples below have two updates for this build. D13/Q2 governs the two cross-origin drop rows. Pickup rows show the older whole-pile request. The current explicit-count contract and both incoming routes are specified above.
 
 | Move | Before | Asked | After | Transfer |
 |---|---|---|---|---|
@@ -1247,7 +1030,7 @@ The drop and pick-up cases `[run]` (evidence: 72b FACTS.md, section 2):
 | drop | A: venison x3 (wolf), B: venison x3 (boar) | 1 of B, like | A x3, B x2; ground new1 x1 (boar) | 1, 1, all |
 | drop | A: torch x3, B: torch x3 | 5 of B, like | A x1; ground B x5 | 5, 5, all; debits B x3, A x2; credit B x5 |
 | drop | venison A (wolf) x3, B (boar) x3 | 5 of B, same | A x3; ground B x3 (boar) | 5, 3, part, short |
-| drop | venison A (wolf) x3, B (boar) x3 | 5 of B, like | A x1; ground B x3 (boar), new1 x2 (wolf) | 5, 5, all; debits B x3, A x2 |
+| drop | venison A (wolf) x3, B (boar) x3 | 5 of B, like | A x3 stays in the pack. Ground B x3 (boar). | 5, 3, part, short. Only B is debited (D13/Q2). |
 | drop | A: torch x3 | 5 of A, like | pack empty; ground A x3 | 5, 3, part, short |
 | drop | S: longsword x1 | 1 of S | pack empty; ground S x1 | 1, 1, all |
 | drop | A: torch x3 | 1 of Z (gone) | unchanged | 1, 0, none, gone |
@@ -1260,16 +1043,13 @@ The drop and pick-up cases `[run]` (evidence: 72b FACTS.md, section 2):
 
 #### Files
 
-- **New:** in `engine/holding.py`, `Debit`, `Credit`, `Transfer`, `nothing`, `PAIRS`, `REACHES`, `MOVES`, `problems`,
-  `line_of`, `like`, `take_lots`, `merged`, `in_save`, `save`, `move`; `data/rules/moves.yaml`; the rule in
-  `tools/purity.py`; the tests below.
-- **Edited:** `engine/inventory.py` (`take_from_ground`); `engine/data_check.py` (calls `holding.problems()`);
-  `engine/objects.py` (`trim` and its two calls; `make` draws the instance number).
-- **Re-stamped last:** the kept recordings and the fight fixtures. Any file added or edited under `data/` moves the key
-  they are stamped with (`storage/statehash.py`). `make`'s new key and the counter it draws from are in the state a
-  recording's digest covers. The three recordings start with no loose thing (counted in their `start.db`); whether one
-  makes a loose thing as it plays (a workshop's offcut on arrival, an act's ruling) was not checked. If one does, it is
-  made again with the `rebless` skill and the owner's review, not only re-stamped.
+The five routes use `engine/holding.py`, `engine/inventory.py`, `engine/objects.py`, `engine/operation.py` and `scenes/world.py`.
+`storage/campaign.py` and `storage/playerstable.py` retain the exact physical player row in memory for comparison.
+The database and player-record formats stay compatible.
+The data declaration is checked in `engine/data_check.py` and the writer fence lives in `tools/purity.py`.
+Run `tools/sim/holding_move_c269_test.py` and `tools/sim/thing_writes_c269_test.py`, followed by the strict
+replays and full suite. Both incoming routes use the c270 allocator. A partial withdrawal from a stored ground
+entry preserves its minute and ID. A rejected or interrupted transfer rolls back in its original character's seat.
 
 #### Tests, each named by the fault it catches
 
@@ -1277,7 +1057,7 @@ The drop and pick-up cases `[run]` (evidence: 72b FACTS.md, section 2):
 |---|---|
 | Two stacks alike, the second chosen, one dropped: the second loses it | The first like stack debited for the chosen one |
 | Venison of two origins, the boar's chosen, one dropped: a boar's unit lies on the ground and the wolf's lot is whole | A unit that changes what it is in transit |
-| The same, five dropped with reach "like": three and two lie apart, each of its own origin; with reach "same": three lie there and `status` is "part" | Origins merged on the ground; a move that reaches further than allowed |
+| Five requested of the named boar lot, with three wolf and three boar. Both `like` and `same` drop three boar, leave all three wolf, and report part/short. Repeat with interchangeable torches and take five from the two stacks. | A drop silently spending a different origin, or failing to reach compatible stock |
 | Reach "none": only the chosen lot is debited | A move past the chosen lot when none was allowed |
 | Five torches from two stacks: one entry of five on the ground | Like lots left as scattered entries |
 | A part of a stack dropped: the ground entry has an id the pack does not hold | Two things under one id |
@@ -1287,7 +1067,7 @@ The drop and pick-up cases `[run]` (evidence: 72b FACTS.md, section 2):
 | The `gained` row's `item` is the id of a stack in the pack; a `left` row's `item` is the id of an entry on the ground | A row naming an id the destination never held |
 | `(lying, hand)` with full hands or a heavy thing: nothing moved, no row, `why` returned | A failed taking recorded as a taking |
 | `(lying, pack)` with a full pack: the thing still lies there and the pack is unchanged | A loose thing destroyed for a good that did not fit |
-| `(lying, pack)`, the plain case: the thing is gone, the pack holds the good, the `gained` row's `item` is a pack stack, and no line is shown | The quiet pair broken unseen |
+| `(lying, pack)`, the plain case: the thing is gone, the pack holds the good, the `gained` row's `item` is a pack stack, and the shown line is "Now in the pack: {what}." | A credited good taken with no receipt |
 | `(lying, pack)` for a loose thing that is not a good (a raw material is one): raises `ValueError`, nothing changed | A handler routing a thing to a pair that cannot take it |
 | Two asked for and one moved, for each of `(lying, hand)`, `(hand, lying)` and `(lying, pack)`: `asked` 2, `delivered` 1, "part", "short"; asked for one: "all" and no `why` | A part reported as the whole |
 | A thing gone since it was chosen, and a ground thing chosen at another place: `status` "none", `why` "gone", nothing written | A stale choice acted on |
@@ -1295,20 +1075,20 @@ The drop and pick-up cases `[run]` (evidence: 72b FACTS.md, section 2):
 | A `Ref` whose `owner` is another character: `move` raises `ValueError` | A thing in someone else's store moved |
 | An unknown reach raises before anything changes, in `take_lots` and in `move`, even when the pack holds one lot | A typo in a reach passing unseen |
 | A pair not in `moves.yaml` raises `ValueError` | A handler inventing a move |
-| `holding.problems()` on the file as it is: no fault. Handed rows: a fault for a pair not in `PAIRS`; a pair given twice; a pair of `PAIRS` with no row; a line on the pair that shows none; an unclosed brace; a fact its pair does not pass; a bare `{}`; a format spec or a conversion; a dash. Doubled braces pass and print as one | A table that says more than the code does; a line that fails only in play |
+| `holding.problems()` on the file as it is: no fault. Handed rows: a fault for a pair not in `PAIRS`; a pair given twice; a pair of `PAIRS` with no row; a missing receipt field; an unclosed brace; a fact its pair does not pass; a bare `{}`; a format spec or a conversion; a dash. Doubled braces pass and print as one | A table that says more than the code does; a line that fails only in play |
 | A pack holding two lots under one id: `move` raises, and does not answer "gone" | A fault in the save told as a thing not carried |
 | `move` for a character the save does not hold (one stood beside the first with `simlib.stood_beside`) raises before anything changes | A write for a character that cannot be saved |
 | A pair into the pack with no `room` raises; the source of `move` reads neither `ws.acting` nor `ws.pack_slots` | A pack sized from the wrong character |
 | Five dropped when three are held: three lie there, `status` "part", `why` "short" | A part told as the whole |
 | `save`: a second character stood beside the first, given a saved row of its own; a thing moved into its pack: its row changes and the first character's does not | A save through the wrong row |
-| A move for a second character inside an operation the acting character opened raises; inside an operation no character opened (a test's own) it moves and saves that character's row | A line on the wrong character's page |
+| A move for a second character inside an operation the acting character opened raises; an operation with no bound character is also rejected before a write | A line on the wrong character's page |
 | Each move that credited something adds one `Transfer` to `op.moved`; one that credited nothing adds none | A later step told of a move that did not happen |
 | Each row a move writes has `of`, `facts.what`, `shown` when it has a line or a note, and `cause` on a `left` row | A row the stand-in or the narrator cannot read truly |
 | A thing set down at a place at its cap, the others touched in the same minute: it lies there after, and every `Credit` names a thing that is there | The cap taking the thing just placed |
 | A thing made at a place at its cap is there after it is made | The same, for a thing made |
-| `thing_writes()` and `thing_exempt_missing()` are empty, in a test file of this build's own | A new writer outside the mover |
+| `thing_writes()` reports no new, changed or missing exemptions, in a test file of this build's own | A new writer outside the mover |
 
-The run also checked these, which no document lists as a test row `[run]` (evidence: 72b RUN.md, script 9): a
+The historical 72b run used its former whole-pile contract. Its additional observations follow `[run]` (evidence: 72b RUN.md, script 9): a
 count below one raises for a thing in hand; a refusal states what was asked for (two asked for and too heavy: asked 2,
 delivered 0, "heavy"; two asked for and a full pack: asked 2, "no_room"); an entry of four gone from the ground
 since it was chosen: asked 4, "gone". A builder may add them.
@@ -1320,96 +1100,48 @@ this build's; f871 has since mended that line on the branch (0.1).
 
 #### What a player sees change after B3 alone
 
-One thing: the cap for loose things (the subsection above). Nothing calls `move`, `take_from_ground` or `problems`
-in play but the startup check, which passes on the file as written.
+The cap correction is visible through existing make and drop actions. Combined B3 also distinguishes inventory lots and lets the player select the one used or transferred. Ordinary handlers use the shared lot rule, while B5's drop is the first scheduled ordinary caller of `move`. The startup validator checks the five receipts.
 
 #### What waits on the owner
 
-The cap's difference, and whether the cap applies at all to a thing a character set down (D4); the three new lines
-(D5); whether a loose good taken into the pack gets a line (D6); gear whose quantity is not one (D7); whether every
-ground entry gets a fresh id (D8). Two more questions touch the mover and do not hold B3: how far a drop reaches
-past the chosen lot (D13: `move` takes any of the three reaches, and the handler of B5 chooses), and whether a loose
-raw material goes to the hand or the pack (D23: it lands with `pick_up`).
+D4–D8 are settled for c269. c270/c273 set the slot cost and shared choice among materially different lots. B5 uses D13 as implemented under Q2. D19 preserves a qualifying gear ID in 4a. D23 sends loose raw material to hand.
 
 ### 4.5 Build B4: binding
 
-**What it is.** A handler binds the thing its step means when it starts, inside its operation, for its own action and
-character. A choice is handed from one handler to another as an argument, never kept on the intent. The mover looks
-the thing up again before it acts. Nothing calls `bind` until B5.
+The owner approved B4 once B3 lands. B4 binds by name (D9). Stage 4a adds references to an earlier transfer with the first ordinary pickup caller (D10, §8.7).
+
+A handler binds inside its own operation against the actor's reachable stores. The reader's item belongs to that step.
+When it is blank, the binder needs either the reliably aligned words of that step or the original text of a genuinely
+single-step input. Keep those cases distinguishable in dispatch. `run_step` currently substitutes the full input
+when `_source_clause` is missing and can assign that text back to the intent. A copy of the full compound input
+cannot establish clause provenance. A step left alone after a compound plan is shortened still belongs to that compound. A reader-named item can bind in that step. With a blank item and no attributable clause the binder finds nothing. A handler can pass an already
+bound reference as `chosen` when it delegates. The mover checks the reference at the write.
 
 #### The pseudocode
 
 ```
-# engine/holding.py  (B4 adds; Bound and key are in 4.1)
+# engine/holding.py, B4. Bound and key are in §4.1. clause is the eligible fallback described above.
+by_name(refs, item, clause) -> Found
+    if strip(item or ""): return resolve(refs, item)             # B1's ordinary named-item ranking
+    if there are no eligible words for this step: return Found(none)
+    eligible = refs whose complete own name occurs as whole words in clause, using B1's word normalization
+    return resolve(eligible, clause, whole_words=true)           # extra fields may rank, never qualify a name
 
-earlier(ws, actor_id) -> list of Transfer
-    return the Transfers in op.moved, for each op in ws.line_ops, oldest first,
-           whose actor is actor_id and whose kind begins "action:"
-                            # today: ws.line_ops (scenes/world.py:131) holds the operations of the line being played
-                            # that committed, in order. It also holds the world's own operations, under the same actor,
-                            # and is emptied at every input, commands included; hence the "action:" test.
-
-previous_step(ws, actor_id) -> list of Transfer
-    steps = [ op for op in ws.line_ops if op.kind begins "action:" ]
-    return list(steps[-1].moved) if steps and steps[-1].actor == actor_id else []
-                            # the step just before this one, and only if it was this character's
-
-bind(ws, actor_id, kind, item, text, among) -> Bound           # `item` is intent.item, read by the handler
-    named = strip(item or "")                                  # intent.item can be none
-    phrase = named or text                                     # as every handler does today: a blank item falls to
-                                                               # the whole typed line
-    before = earlier(ws, actor_id)
-    just = { key(c) for t in before for c in t.credits }
-    refs = reach(ws, actor_id, among)
-    refs = [ r for r in refs if key(r) in just ] + [ r for r in refs if key(r) not in just ]
-                                                               # what the line's earlier steps put there comes first,
-                                                               # so it wins a tie
-    found = resolve(refs, phrase, whole_words = not named)     # strict for a whole line: open, D9
-    if found.ref is not none: return Bound(found.ref, found.also, "by name")
-    verbs = { stem(v) for v in actions.BY_KIND[kind].verbs }   # today: engine/actions.py:192
-    step = previous_step(ws, actor_id)
-    last = { key(c) for c in step[-1].credits } if step else {}
-    handed = [ r for r in refs if key(r) in last ]
-    if words(phrase) - verbs is empty and handed and every r of handed is handed[0] or same_lot(handed[0], r):
-        return Bound(handed[0], (), "handed on")
+bind(ws, actor_id, kind, item, clause, among) -> Bound
+    selected = by_name(reach(ws, actor_id, among), item, clause)
+    if selected.ref is an inventory item:
+        run inventory.select_lot on all eligible lots of this kind with the step's own words and world
+        if the selection has a refusal: return Bound(none, (), "nothing", refusal=selection.refusal)
+        selected = the exact ref for selection.item and its distinct equally ranked alternatives, or Found(none)
+    if selected.ref is not none: return Bound(selected.ref, selected.also, "by name")
     return Bound(none, (), "nothing")
 ```
 
-#### The rule for "it"
-
-A step whose words name nothing held, once the kind's own verbs are taken out (the reader's item "it", "some", or an
-item made of the kind's verbs), is handed the thing the step just before it put where this kind can reach. Exactly:
-
-- **What is handed on** is the lot or lots credited by the last `Transfer` of the step just before, as listed by
-  `reach` in this kind's stores. If that is one lot, or several that are all the same thing (as when a pick-up tops up
-  one stack and opens another), the first is bound. Two different things, or none, bind nothing.
-- **Only from the step just before**, and only if that step was this character's. A step in between that moved
-  nothing ("drop the torch, look at the lamp, then pick it up") ends the hand-on: "it" binds nothing, and the step is
-  refused in its own words `[run]` (evidence: 72b RUN.md, script 9, finding 5).
-- **It rests on the transfer, not on a list of pronouns.** A named thing that is not held binds nothing even when the
-  step before put one thing there ("drop the lantern").
-- **Limits.** "then pick it back up" as a whole line names nothing held and is not bound, because "then" and "back"
-  are words: a refusal, not a wrong act. A handler is given the whole typed line as `text` unless the step carries its
-  own clause, so in a line of several steps the rule fires in practice when the reader's item is itself a small word.
-  What is handed on is the lot that received the units: after two torches go into a stack of three, "it" is that
-  stack of five, and how many is still the step's own count. `pick_up` has no verbs in the game's data, so its rows
-  below are bound through the small words alone.
-- **When it can fire.** In B5 it cannot: `drop` credits the ground and loose things, while `drop` and `discard` bind
-  among hand, pack and key. The first kind that can use it is `pick_up`. The author recommends that `earlier` and the
-  handed-on rule land with `pick_up`, and that B4 be `bind` by name and the handler's shape; that is the owner's to
-  confirm (D10).
-
-**If D10 is yes, B4 builds this much of `bind` and no more:**
-
-```
-bind(ws, actor_id, kind, item, text, among) -> Bound
-    named = strip(item or "");  phrase = named or text
-    found = resolve(reach(ws, actor_id, among), phrase, whole_words = not named)
-    return Bound(found.ref, found.also, "by name") if found.ref is not none else Bound(none, (), "nothing")
-```
-
-`earlier`, `previous_step`, the ordering of what the line just moved, and the handed-on branch are then built with
-`pick_up` in stage 4a (8.7), with the tests of this section that need them.
+Use the same name rule for all lookups by a migrated handler, including the lookup into hidden stores in §8.7.
+Respect B3's shared lot choice when candidates would give different origins, families or titles. A failed
+selection cannot authorize a second search against another clause. The old scratch path took raw griffon down for
+“I set down the lamp.” A later resolver probe selected rope for “I drop the lamp, then examine the rope.” D9
+allows neither selection. [B4 resolver check](C:/Users/tstil/Projects/meravia-evidence/2026-12-08_doc72_b2_receipt_repair/B4_READINESS.md)
 
 #### The shape every moved handler has
 
@@ -1417,7 +1149,8 @@ bind(ws, actor_id, kind, item, text, among) -> Bound
 on_<kind>(self, intent, text, *, chosen=none)                  # called inside the step's operation, as today
     ref = chosen                                               # a choice handed on by another handler
     if ref is none:
-        b = holding.bind(self, self.acting, "<kind>", intent.item, text, among=<the stores this kind acts on>)
+        b = holding.bind(self, self.acting, "<kind>", intent.item, this step's attributable words, among=<its stores>)
+        if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none: self.refuse(<the words this handler uses today>);  return
         ref = b.ref
     <refuse, in today's words, a thing this kind cannot act on>
@@ -1439,58 +1172,48 @@ again.
 
 #### Tests, each named by the fault it catches
 
-| Test | The fault it catches |
+| Supplied step, reachable stores and expected binding | Fault caught |
 |---|---|
-| The eleven cases of the binding table below, played on a scene | The rule drifting from its rehearsal |
-| "it" with one thing just put there binds it; with two, or none, binds nothing | A guess between two things; a thing invented |
-| A named thing that is not held binds nothing even when the step before put one thing there ("drop the lantern") | The handed-on thing taken for a different named one |
-| A tie between a thing just put there and an older one that is not another lot of it: the newer is `ref`, the older in `also` | Order that ignores what the line just did |
-| One pick-up that topped up one stack and opened another, then "it": bound to the first of the two | A thing the line just moved refused because it lies in two lots |
-| `earlier` for a character gives only the transfers of operations that character's entry opened, of kind "action:" | Another character's move, or the world's, handed on |
-| A step between the move and the "it" (drop the torch, look at the lamp, then pick it up): nothing is handed on; with no step between, the torch is | An old move handed on past a step |
+| The reader names torch, then names lantern, with only a torch in the pack. The first selects that torch, the second selects nothing. A reader-supplied “sword” can still match a longsword under B1. In a compound with no own clause, a reader-named torch still binds and a blank name binds nothing. Repeat the blank case after a repair leaves only that step. | Losing existing named-item behavior or treating a surviving step as a single-step input |
+| Blank reader item, one step, “I drop the torch.” with a torch. It binds. “I set down the lamp” with only raw griffon down binds nothing. “I take the quarterstaff” with only an ash quarterstaff binds nothing. | Accepting a shared word as a whole item name, or losing a full name to punctuation |
+| “I drop the lamp, then examine the rope” with only rope. With the drop clause aligned, it binds nothing. With the compound drop clause absent, it also binds nothing. A torch named completely in its own aligned clause binds the torch. | Reading a sibling clause or refusing every compound fallback |
+| A reader names “hearty meal” in a clause that identifies one of two families. The matching lot binds. The same clause with only the shared name gets the existing choice refusal. | B5 reintroducing the B3 cross-family debit or an uninformative no-item refusal |
+| Blank item, “drop it”, with a reachable torch, on the B4 interface. It binds nothing. Two equivalent pack entries for a named item still use the ordinary selection. | Treating earlier stock as a pronoun referent in B4 or changing interchangeable matches |
 
-In B4 no handler calls `bind` or `move`, so a line of two steps cannot be played; these tests stage the operations by
-hand, and an operation opened by hand has no actor unless one is bound, so the staged form binds the actor around the
-operation (`actor.bind(actor.actor_of(ws))`). The row "in a line of two steps, step 2 binds against the pack as step 1
-left it" is B5's, played as a typed line.
-
-The binding table `[run]` (evidence: 72b FACTS.md, section 3). The pack holds torches (T) and a longsword (S); a torch
-(G) lies on the ground. `drop` answers to "drop" and "discard"; `pick_up` to no verb.
-
-| Kind | Reader's item | The step's words | What the newest move before it put there | Bound | How |
-|---|---|---|---|---|---|
-| drop | torch | "I drop a torch" | nothing | T | by name |
-| drop | lantern | "I drop the lantern" | nothing | nothing | nothing |
-| pick_up | it | "pick it up" | G on the ground | G | handed on |
-| pick_up | (none) | "pick it up" | G on the ground | G | handed on |
-| pick_up | (none) | "then pick it back up" | G on the ground | nothing | nothing |
-| pick_up | lantern | "pick up the lantern" | G on the ground | nothing | nothing |
-| drop | it | "drop it" | T in the pack | T | handed on |
-| drop | it | "drop it" | T and S in the pack | nothing | nothing |
-| drop | it | "drop it" | torches, into stack T and a new stack N | T | handed on |
-| drop | it | "drop it" | nothing | nothing | nothing |
-| drop | torch | "drop the torch" | U, a second torch, in the pack | U (also T) | by name |
+B4 has no ordinary handler yet. Exercise `bind` against a scene and pass the dispatcher's three kinds of input
+(single step, aligned compound, unaligned compound). The first playable by-name use is B5. Its two-step test
+checks the second step against the pack as the first left it. Earlier-transfer tests belong to §8.7.
 
 #### Files
 
-- **Edited:** `engine/holding.py` gains `Bound`, `key`, `earlier`, `previous_step` and `bind`, and the tests above.
-  If D10 is yes, B4 adds only `Bound`, `key` and the short `bind`, with the rows of the binding table where no
-  earlier move put anything there (rows 1, 2 and 10) and the test rows that need no earlier step; `earlier`,
-  `previous_step`, the rest of `bind` and the other rows are built with `pick_up` in stage 4a.
-
-#### What a player sees change
-
-Nothing: no handler calls `bind` until B5.
-
-#### What waits on the owner, before B4 is built
-
-How a whole typed line is matched when the reader names no thing (`bind` is written strict); and whether the
-handed-on rule (with `earlier`) lands with `pick_up`. They are D9 and D10.
+`engine/holding.py` gains the by-name binder and its result `Bound`. Keep a shared by-name lookup for the hidden
+check in §8.7. The scene's step dispatch must preserve clause provenance for the caller. `earlier`,
+`previous_step`, priority for earlier credits and the handoff itself are specified and tested in §8.7.
 
 ### 4.6 Build B5: drop and discard moved
 
 **What it is.** `drop` is the first kind moved onto B1 to B4. `discard` is not a moved kind; only its use of the
-functions B5 deletes changes. B5 comes after B1 to B4.
+functions B5 deletes changes. The owner approved its start once B4 lands, subject to the following prerequisites.
+
+#### Conditions before B5 starts
+
+- B1 through B4 have landed. Stage 0 has finished on the tree B5 will use (D36). Verify removal of the trial
+  producer of `_material_object` and its conditional consumers before counting B5's finder or writer removals.
+  A normal discard still passes its deliberately chosen item to drop.
+- Integrate c272 under the owner's condition. Claude reviewed it on December 9. The suite on its exact landing
+  tree must pass. Before B5 uses shown receipts, settle **both** behavioral findings in that review. First, a
+  real ledger row with facts and no `say` that a specific fallback already named must appear only once across
+  two rejected drafts. Test a receipt alongside a payment or an attentive-watch `found` row. Second, the shop
+  must apply its `own_receipt` rule consistently to purchases and sales, both alone and with an unrelated
+  shown receipt. Compare rejected drafts, an unavailable narrator and any fact still owed on the next input.
+  Changing today's standalone purchase page is an owner decision. Pin the chosen result in
+  `receipt_facts_c272_test` and check `budget_data_459_test`. A real combat-win test is a separate review
+  suggestion. [Claude's c272 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_c272_review/CLAUDE-REVIEW.md)
+- At B5's start, inventory every still-reachable ground writer. B5's outgoing drop must preserve a separate,
+  addressable ID for each new split pile (D8), including two successive one-unit drops from one stack. Reopen
+  and identify both. Record any remaining duplicate-ID producer for 4a's S3 gate. B5 exposes only outgoing
+  routes. Incoming duplicates (S3), the denied-transfer narration check (S4), and the two protected loose-object
+  routes (D44) have acceptance cases before 4a starts (§8.7). [B3 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_claude_review/CLAUDE-REVIEW.md)
 
 #### Today `[read: scenes/inventory_actions.py:451 and :239]`
 
@@ -1522,12 +1245,9 @@ sets a loosely matched thing down there and then; else it refuses "You don't hav
 ```
 on_drop(self, intent, text, *, chosen=none)
     ref = chosen
-    marked = getattr(intent, "_material_object", none)          # a trial path's choice is a choice handed on, too
-    if ref is none and marked:
-        ref = the Ref of holding.reach(self, self.acting, ("hand",)) whose id is marked
-        if ref is none: return                                  # not carried: nothing is said
     if ref is none:
-        b = holding.bind(self, self.acting, "drop", intent.item, text, among=("hand", "pack", "key"))
+        b = holding.bind(self, self.acting, "drop", intent.item, this step's attributable words, among=("hand", "pack", "key"))
+        if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none:
             self.refuse("You aren't carrying that.");  return    # the same words as today
         ref = b.ref
@@ -1546,9 +1266,11 @@ on_drop(self, intent, text, *, chosen=none)
     self.narrate("The player sets down " + what + " and leaves it here.", text)
 
 on_discard(self, intent, text)
-    key = self.find_key(intent.item or text)                    # as today
+    key = self.find_key(intent.item) if strip(intent.item or "")
+    otherwise use D9's by_name over keys with this step's eligible words, or no key if there are none
     if not key:
-        b = holding.bind(self, self.acting, "discard", intent.item, text, among=("hand", "pack"))
+        b = holding.bind(self, self.acting, "discard", intent.item, this step's attributable words, among=("hand", "pack"))
+        if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none:
             self.refuse("You don't have that.");  return         # the same words
         self.on_drop(intent, text, chosen=b.ref);  return        # handed on in the open
@@ -1566,60 +1288,60 @@ five were asked for and three held). The handler does not tell the player how ma
 
 #### Every difference from today's behaviour
 
-"Proposed" is the author's view, where the documents give one. Row 1 is decided and row 21 is no difference (it is
-kept beside row 20 to show what punctuation does); every other row waits on the owner's ruling, fix or fault.
-Scenario numbers are those played on today's code and on the scratch build side by side `[run]` (evidence: 72b
-RUN.md, "The forty scenarios").
+The scenario numbers and “Before” column are the earlier rehearsal (72b RUN.md, “The forty scenarios”).
+D11 accepted the “After” name cases in rows 8–25, with D9 controlling the blank-item fallback. D12 accepted the
+other changes in rows 2–6 and 26–36. D13/Q2 now limits multi-lot examples to the lots c270 would actually
+stack. D14 retained silence for the retired trial case in row 7. B5 compares the live, landed B3 tree to these outcomes.
 
 *On the page.*
 
 | | A player could, before | After | Proposed, and status |
 |---|---|---|---|
 | 1 | In a later step of a line of several steps, see "Left here: ..." after the line's passage (S10, S22) | The same words, before it | Decided by the owner, 2026-12-02 |
-| 2 | Set a thing in hand down and see no engine line (S07, S09, S12a, S12c, S20a) | "Left lying here: <name>." | A new line; its words are the owner's to read |
-| 3 | With the salvage perk, see "Salvaged: ..." then "Left here: ..." (S18) | "Left here: ..." then "Salvaged: ...". In a later step, "Left here" goes ahead of the passage and "Salvaged" still waits behind it (S18b) | Follows from the move coming first; the perk's own line is not moved. Owner open |
-| 4 | Drop five of a thing from two lots of different origin and see one line, "Left here: <thing> x5" (S03) | Two lines, one for each origin | Follows from lots lying apart. Owner open, with how far a drop reaches |
+| 2 | Set a thing in hand down and see no engine line (S07, S09, S12a, S12c, S20a) | "Left here: <name>." | D5 approved 2026-12-09 |
+| 3 | With the salvage perk, see "Salvaged: ..." then "Left here: ..." (S18) | "Left here: ..." then "Salvaged: ...". In a later step, "Left here" goes ahead of the passage and "Salvaged" still waits behind it (S18b) | D12. The perk's own line retains its place. |
+| 4 | Drop five venison from two differently sourced lots and see one line for five (old S03). | With three of the chosen origin, a move takes those three and the receipt names three. A request that leaves materially different lots unresolved gets the shared choice refusal. | D12, limited by D13/Q2 after c270 |
 | 5 | Drop from the pack on a turn whose passage cannot be written and see "Left here" then a plain line such as "You get it done." (S13a) | "Left here" alone | B2's last stand-in branch. The owner approved D2 on 2026-12-08. |
-| 6 | Set a thing in hand down on a turn whose passage cannot be written and see a line made from its row, e.g. "You leave the rope ladder where it is." (S13b) | "Left lying here: the rope ladder." alone | The same; and row 2 |
-| 7 | Have a thing marked by a trial path that is not carried, with no pack match and a key item of a like name, and be told "<Name> is a key item. You can't drop it." (S20b); otherwise nothing is said | Nothing is said either way | Owner open: should the silence stay |
+| 6 | Set a thing in hand down on a turn whose passage cannot be written and see a line made from its row, e.g. "You leave the rope ladder where it is." (S13b) | "Left here: the rope ladder." alone | The same; and row 2 |
+| 7 | Have a thing marked by a trial path that is not carried, with no pack match and a key item of a like name, and be told "<Name> is a key item. You can't drop it." (S20b); otherwise nothing is said | Nothing is said either way | D14 accepted the silence. The marked trial branch is retired by Stage 0. |
 
 *Which thing is meant.* These come from the one rule of B1 replacing today's three finders. Each is a change a player
 would see, now that `drop` uses the rule.
 
 | | Typed (as) | Held | Before | After | Proposed, and status |
 |---|---|---|---|---|---|
-| 8 | "the rope" (name) | A rope ladder in hand, a rope in the pack | The rope ladder set down (S08; `discard`: S12b) | The rope dropped from the pack | Fix (author). Owner open |
-| 9 | "torches" (name) | Torches in the pack | "You aren't carrying that." (S02, S04) | The torches dropped | Fix (author). Owner open |
-| 10 | "the longsword" (name) | An iron longsword, then a longsword | The iron longsword | The longsword | Fix (author). Owner open |
-| 11 | "the longsword" (name) | Dawnbreaker, Bane of Wyrms (a longsword), and a plain longsword | Dawnbreaker | The plain longsword | Fix (author). Owner open |
-| 12 | "the torc" (name) | A torch, then a torc | The torch | The torc | Fix (author). Owner open |
-| 13 | "the raw iron" (name) | Raw bog iron, then raw iron | Raw bog iron | Raw iron | Fix (author). Owner open |
-| 14 | "reliquaries" (name) | A reliquary | Nothing | The reliquary | Fix (author). Owner open |
-| 15 | "staves", "quarterstaves" (name) | A quarterstaff | Nothing | The quarterstaff | Fix (author). Owner open |
-| 16 | "the leaves" (name) | Silverleaf | Nothing | The silverleaf | Either way (author). Owner open |
-| 17 | "I look around" (whole line) | Raw iron | Raw iron | Nothing | Fix (author). Owner open |
-| 18 | "I leave the rest here" (whole line) | Silverleaf | The silverleaf | Nothing | Fix (author). Owner open |
-| 19 | "I drop the axe" (whole line, no full stop) | A battleaxe | The battleaxe | Refused | A loss (author); only with no punctuation after the word. Rests on the whole-line ruling |
+| 8 | "the rope" (name) | A rope ladder in hand, a rope in the pack | The rope ladder set down (S08; `discard`: S12b) | The rope dropped from the pack | Fix (author). D11 approved |
+| 9 | "torches" (name) | Torches in the pack | "You aren't carrying that." (S02, S04) | The torches dropped | Fix (author). D11 approved |
+| 10 | "the longsword" (name) | An iron longsword, then a longsword | The iron longsword | The longsword | Fix (author). D11 approved |
+| 11 | "the longsword" (name) | Dawnbreaker, Bane of Wyrms (a longsword), and a plain longsword | Dawnbreaker | The plain longsword | Fix (author). D11 approved |
+| 12 | "the torc" (name) | A torch, then a torc | The torch | The torc | Fix (author). D11 approved |
+| 13 | "the raw iron" (name) | Raw bog iron, then raw iron | Raw bog iron | Raw iron | Fix (author). D11 approved |
+| 14 | "reliquaries" (name) | A reliquary | Nothing | The reliquary | Fix (author). D11 approved |
+| 15 | "staves", "quarterstaves" (name) | A quarterstaff | Nothing | The quarterstaff | Fix (author). D11 approved |
+| 16 | "the leaves" (name) | Silverleaf | Nothing | The silverleaf | Either way (author). D11 approved |
+| 17 | "I look around" (whole line) | Raw iron | Raw iron | Nothing | Fix (author). D11 approved |
+| 18 | "I leave the rest here" (whole line) | Silverleaf | The silverleaf | Nothing | Fix (author). D11 approved |
+| 19 | "I drop the axe" (whole line, no full stop) | A battleaxe | The battleaxe | Refused | D9 and D11. A blank reader item and the shorthand “axe” cannot bind battleaxe |
 | 20 | "I drop my sword" (whole line, no full stop) | A longsword | The longsword dropped (S16c) | "You aren't carrying that." | The same |
 | 21 | "I drop my sword." (whole line, full stop) | A longsword | Refused (S16a) | Refused | No difference |
-| 22 | "I drop the torch." (whole line, full stop) | A torch | Refused (S16d) | The torch dropped | Fix: punctuation no longer sticks to a word. Owner open |
-| 23 | A name that fits a key item and a thing in hand equally (S14) | Brass key, brass lamp in hand | "Brass key is a key item. You can't drop it." | The lamp set down | Owner open |
-| 24 | A name that fits a key item better than a pack item: "the silver amulet" (S15) | Silver amulet (key item), silverleaf | The silverleaf dropped | "Silver amulet is a key item. You can't drop it." | Owner open |
-| 25 | `discard` of a thing in hand matched only loosely | A thing in hand, no pack match | Set down inside `on_discard`'s own test, and only when the pack holds no match | Hand and pack ranked together by the one rule | Owner open |
+| 22 | "I drop the torch." (whole line, full stop) | A torch | Refused (S16d) | The torch dropped | Fix: punctuation no longer sticks to a word. D11 approved |
+| 23 | A name that fits a key item and a thing in hand equally (S14) | Brass key, brass lamp in hand | "Brass key is a key item. You can't drop it." | The lamp set down | D11 approved |
+| 24 | A name that fits a key item better than a pack item: "the silver amulet" (S15) | Silver amulet (key item), silverleaf | The silverleaf dropped | "Silver amulet is a key item. You can't drop it." | D11 approved |
+| 25 | `discard` of a thing in hand matched only loosely | A thing in hand, no pack match | Set down inside `on_discard`'s own test, and only when the pack holds no match | Hand and pack ranked together by the one rule | D11 approved |
 
 *In the record, the save and the model's prompts.*
 
 | | Before | After | Proposed, and status |
 |---|---|---|---|
-| 26 | A pack item dropped leaves no row | A `left` row with facts, `of`, cause "set_down", the ground entry's id and the count | Fix (rule: a result is declared). Owner open |
-| 27 | A thing in hand set down leaves a `left` row with no `of` | The same row with `of` and cause | Fix. Owner open |
-| 28 | The unit comes off the first like stack in the pack, whichever was meant | Off the chosen lot | Fix (the review's finding, run). Owner open |
-| 29 | Five from two lots of different origin lie as five of the chosen lot's origin | As three and two, each its own | Fix. Owner open |
-| 30 | The narrator is told "venison x5" for that drop | "venison x3 and venison x2" (S03) | Follows from row 29 |
-| 31 | A part of a stack lies under the id its stack still has in the pack | Under a new id | Fix. Owner open, with the fresh-id question |
+| 26 | A pack item dropped leaves no row | A `left` row with facts, `of`, cause "set_down", the ground entry's id and the count | D12 |
+| 27 | A thing in hand set down leaves a `left` row with no `of` | The same row with `of` and cause | D12 |
+| 28 | The unit comes off the first like stack in the pack, whichever was meant | Off the chosen lot | D12 |
+| 29 | Five from two lots of different origin lie as five of the chosen lot's origin | Only the chosen origin is debited. When three are eligible, three lie there and the other origin stays in the pack. | D12, D13/Q2 |
+| 30 | The narrator is told "venison x5" for that drop | The actual chosen three, with the plain item name and delivered count. | Row 29 under D13/Q2 |
+| 31 | A part of a stack lies under the id its stack still has in the pack | Under a new id | D8 and D12 |
 | 32 | With the perk, a salvaged unit that does not fit the pack is laid on the ground and then lost: the place is saved from a copy loaded before it | It is kept: the place is saved before the perk runs | A fault of today's, mended in passing. Rare: it needs a pack already over its size |
 | 33 | The reader's recent turns hold nothing for a pack drop | They hold the row's `say`, as for a thing set down from the hand today | Follows from row 26 |
-| 34 | The narrator is told of a pack drop once, as the event; a person replying in the same turn is not told | The narrator's prompt holds it twice, as the game's fact and as the event; a person replying is told | As for a thing set down from the hand today. Owner open |
+| 34 | The narrator is told of a pack drop once, as the event; a person replying in the same turn is not told | The narrator's prompt holds it twice, as the game's fact and as the event; a person replying is told | D12, as for a thing set down from the hand in the rehearsal |
 | 35 | Ids drawn later in the turn | Differ after a part of a stack is dropped | Follows from row 31 |
 | 36 | A thing a trial path marked, in hand, is set down after the key-item check has run | It is set down without that check | The marked thing is in hand, so no key item is in question |
 
@@ -1634,7 +1356,7 @@ and nothing is added, before and after.
 | Test | The fault it catches |
 |---|---|
 | Each step of today's `on_drop` but the trial path's: the stores and words expected are recorded from today's code before the edit, and asserted after, the same but for the rows of the table above | The move changing what `drop` does |
-| A thing a trial path marked is set down; one marked and not carried is passed over in silence | The trial path's choice lost |
+| Search for the retired trial producer and conditional consumers after Stage 0. Keep the explicit `chosen` delegation case below. | An obsolete marker reintroduced in B5 |
 | A line of two steps, "drop the torch, then head north": the walk still happens | A refusal or a binding that halts a line it did not halt |
 | In a line of two steps, step 2 binds against the pack as step 1 left it, played as a typed line | A step bound against the turn's start |
 | "drop the amulet" where it is a key item: refused, nothing moved | The key refusal lost |
@@ -1651,7 +1373,7 @@ and nothing is added, before and after.
 | Five dropped from two lots: the narration names what really lies there | A passage told from what was asked, not what was done |
 | More asked for than held: what is held is dropped, the line names it, `status` "part" | A part refused, or told as the whole |
 | Gear asked for with a count above one: one piece is set down | Gear dropped in a number it does not have |
-| "I drop my sword" as a whole line, once the whole-line question is ruled: what the ruling says | The ruling not held |
+| Blank reader item: “I drop my sword” with only a longsword binds nothing. “I drop the lamp, then examine the rope” with only rope moves nothing in the drop, both with an aligned drop clause and without one. | Violating D9 or borrowing a sibling clause |
 
 The fence of commitments 1 and 4, in its general form (B5 starts it with one kind):
 
@@ -1679,8 +1401,7 @@ No kept recording holds a drop or a `left` row today, so none is re-stamped for 
 
 #### What waits on the owner
 
-B5's own decisions are D11 to D14, including the silence of row 7. Row 1 was already decided. B5 inherits the
-whole-line question from B4 (D9) and the stand-in's last branch from B2 (D2). The owner approved D2 on 2026-12-08.
+D11 through D14 were ruled on 2026-12-09 (§11.1). D9 limits blank-item fallback to a complete own name in the step's own clause. D2 lets a receipt stand alone. The B5 start conditions are at the beginning of §4.6.
 
 ### 4.7 One turn written out: five torches asked for, three held
 
@@ -1692,7 +1413,7 @@ count 5. No model read the line. `[run]` throughout (evidence: 72b RUN.md, scrip
    line. The step runs in its own operation, opened by the acting character.
 3. **The binding.** `on_drop` has no `chosen` and no trial path mark, so it calls
    `bind(ws, actor, "drop", "torch", text, among=("hand", "pack", "key"))`. `named` is "torch", so the phrase is "torch"
-   and `whole_words` is false. `earlier` is empty (no earlier step). `reach` lists the stack A. `resolve`: `words("torch")`
+   and the ordinary named lookup applies. `reach` lists stack A. `resolve`: `words("torch")`
    is {"torch"}; A's own name says it whole, so A ranks first and `also` is empty. `Bound(A, (), "by name")`.
 4. **Not a key item,** so `to = "ground"`.
 5. **The call.** `move(ws, actor, A, "ground", n=5, reach_to="like")`. The checks at entry pass (the owner is this
@@ -1707,7 +1428,7 @@ count 5. No model read the line. `[run]` throughout (evidence: 72b RUN.md, scrip
 
    ```
    {"kind": "left", "facts": {"what": "torch x3"}, "of": <actor>, "cause": "set_down", "item": "A", "count": 3,
-    "say": "torch x3 lies here now, set down by the player.", "op": <the operation's id>,
+    "say": "The player set down torch x3.", "carry": true, "op": <the operation's id>,
     "shown": "Left here: torch x3. Items left behind vanish after 3 days."}
    ```
 
@@ -1738,8 +1459,7 @@ then depends on the ruling left to the owner by amendment A52:
 
 **The two-step case: drop two torches, then pick it back up** `[run]` (evidence: 72b RUN.md, script 2). The pack holds
 two stacks, A and B, torch x3 each. The line is read as two steps: `drop`, item "torches", count 2; then `pick_up`,
-item "it". `pick_up` is not moved by these builds (stage 4a moves it, 8.7, and whether "it" is handed on there
-is D10); the run used a handler written in the shape of 4.5.
+item "it". D10 assigns that handoff and the ordinary pickup migration to §8.7. This historical run used a supplied reading and a rehearsal handler.
 
 1. Step 1 binds "torches" to A by name; `also` is empty, because B is the same thing (`same_lot`).
 2. `move(A, "ground", n=2)` takes two from A as a part, which gets a new id, new1. Row: `left`, what "torch x2", cause
@@ -1754,17 +1474,17 @@ is D10); the run used a handler written in the shape of 4.5.
 With a step in between that moves nothing ("drop the torch, look at the lamp, then pick it up"), nothing is handed on,
 and the pick-up refuses in its own words `[run: script 9]`.
 
-### 4.8 What waits on the owner in builds B1 to B5
+### 4.8 Approvals and dependencies for builds B1 to B5
 
-The questions are rows of the one list in 11.3, each with what a player would see either way. By build:
+The owner's decisions for these builds are in §11.1. The implementation order is:
 
-| Build | Waits on |
+| Build | Ruling and prerequisites |
 |---|---|
 | B1 | The owner approved B1 under D1 on 2026-12-08. D9 and D11 first affect handlers that use the resolver. |
 | B2 | Approved 2026-12-08. D2 lets a complete receipt stand alone. D3 puts a new protected receipt before pending shared narration. |
-| B3 | D4 (the cap for loose things), D5 (the three new lines), D6 (a line for a loose good taken into the pack), D7 (gear whose quantity is not one), D8 (a fresh id for every ground entry) |
-| B4 | D9 (a whole typed line, strictly or loosely), D10 (whether the handed-on rule lands with `pick_up`) |
-| B5 | D11 (which thing is meant: rows 8 to 25 of 4.6), D12 (the other differences of 4.6), D13 (how far a drop reaches), D14 (the silence of row 7). Four of its rows inherit earlier rulings. D2 (row 5) is approved. D5 (row 2), D8 (row 31) and D9 (rows 19 and 20) remain open. B5 needs B1 to B4 built. |
+| B3 | Land c270/c273/c269 together, with the full suite on the exact landing tree, then a Claude check of the changed lines and owner approval. |
+| B4 | Approved after B3 lands. The by-name binder uses D9. D10 gives the preceding-transfer handoff to 4a. |
+| B5 | Approved after B4 lands. Finish Stage 0, integrate c272 and meet §4.6's two behavioral receipt conditions before its first callers. D11–D14 are recorded in §11.1. |
 
 **Already decided** `[owner]`: a reference carries its owner and its place (2026-12-03); in a line of several steps
 an engine line that names a protected row comes before the line's one passage (2026-12-02); the builds stand on the
@@ -1774,9 +1494,7 @@ trial engine (2026-12-03), now in `main`, where each task branch starts (0.1).
 
 1. *Whether B3 changes anything a player sees.* It does: the cap for loose things (4.4). The earlier promise that
    B1 to B4 change nothing a player sees was wrong for B3, and 0.3 now says so.
-2. *Whether `earlier` and the handed-on rule are built in B4 or with `pick_up`.* Section 4.5 specifies `bind` whole.
-   The author recommends they land with `pick_up` in stage 4a (D10). If the owner says yes, B4 builds `bind`
-   without them, as 4.5 sets out under "If D10 is yes".
+2. D10 puts `earlier`, `previous_step` and the preceding-transfer binding in §8.7 with ordinary pickup. §4.5 supplies the by-name binder.
 
 ---
 
@@ -1789,7 +1507,7 @@ Each fence is specified with the build that adds it. This table is where to find
 | Fence | Commitment | Added by | Specified in | What it holds |
 |---|---|---|---|---|
 | `finder_census_c267_test` | 2 | B1 | 4.2, "The finder fence" | The count of finder calls outside `engine/holding.py` equals the baseline (59 for B1), lowered in the test by each kind moved |
-| `thing_writes_<number>_test` | 3 | B3 | 4.4, "The fence on where a thing may be written" | No writer of a thing outside the mover but the exempt list, which may only shrink |
+| `thing_writes_c269_test` | 3 | B3 | 4.4, "The fence on where a thing may be written" | No writer of a thing outside the mover but the exempt list, which may only shrink |
 | `moved_kinds_<number>_test` | 1 and 4 | B5 | 4.6, "Tests" | A moved handler holds no finder call, no `console.ledger(` and no `console.note(` |
 | No caller of `placing.place` in play | The release boundary of stage 4 | 4a | 8.13 | Nothing in the game's own folders calls the placing until 4b |
 
@@ -1844,7 +1562,7 @@ Doc 71 lists them (`docs/design/71_two_trees.md`, section 2) `[mine, from its su
 |---|---|---|
 | **Forerunners of a commitment** | c100, c201 (binding); c102, c169, c179 (moves); c138, c175 (results); c121 (one id); c137, c139, c140, c177, c178, c180 (the acting character); c159, c160 (the reader) | Built on. Each is absorbed into its commitment when the kinds that use it are moved. |
 | **Game content** | Hunting and the wild (c104, c105, c107, c108, c110, c111, c112); the starting gifts (c114, c118, c119, c122); gear (c133 to c136); c101, c103, c106, c109, c171, c172, c202, c207; the inert halves of c130, c131, c132, c170 | Carried through unchanged. The safety net of stage 1 records what each does before the kind it lives in is moved. |
-| **Needs a ruling** | c181 (took away an act's effects on the world): ruled, 11.1. Two listed above need one too: c202 (a quest site no longer searches by itself) and c169 (a gift costs one more model call and can be refused) | D32. |
+| **Owner rulings** | c181's act effects are ruled in §11.1. Keep c202's player-initiated quest-site search and c169's gift call and possible refusal. | D28 and D32, 2026-12-09. |
 
 That is 16 forerunners, 27 of game content and c181. The forty-fifth is c210, trial 62 itself: the method of holds
 and freeing holds as built so far, and the forerunner of commitment 5. It runs in part for every player; its hold,
@@ -1879,8 +1597,7 @@ Which features carry which approach is my matching, except where the review name
 
 ### 6.3 Stage 0: taking the 50 out
 
-The tree is chosen (0.1), so stage 0 does not wait on that. It waits on the owner's word to start it, and on
-where it stands in the order (D36). The procedure is the same for each switch.
+D36 schedules these removals after B3 lands and before B5. Doc 71 counts 37 disabled features and 13 tools/test-only features. D28 keeps all 45 wholly or partly active features. The working plan locates current modules and tests and distinguishes the separate D30 decisions for f894–f897. [Stage 0 plan](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_fixes/STAGE0_PLAN.md)
 
 ```
 for each switch S, the largest group first:
@@ -1891,7 +1608,8 @@ for each switch S, the largest group first:
     tests = the test files that set S on, or that import a module in `only`
             # a test that sets S off only to test what stays (road_rescue_c210_test sets 23 such switches off and
             # unsets two more) keeps its cases: only S's name in its list goes
-    delete `only` and `tests`
+    preserve ordinary, mixed and negative-control assertions, and retained tools' dependencies
+    remove the exclusive modules and only those tests whose behavior is wholly retired
     at each line in `reads`: delete the branch taken when S is on; keep the other
     delete S from config.py or from data/rules, and its line in engine/data_check.py
     then: the suite passes, and the kept recordings replay with no row and no line changed
@@ -1911,10 +1629,9 @@ branches in front of `prepare_step` and about twenty in front of the handler `[r
 - `objects.displace` (`engine/objects.py`) was written for a switched-off feature (c151), but `objects.take` and
   `objects.drop` call it in play today, and stage 4a's mover calls it (8.5). It stays.
 - The trial path's mark on an intent, `_material_object`, is read by `on_drop` (4.6) and `on_pick_up` (8.7) as
-  they are specified here. If stage 0 runs first and removes what sets it, those two branches go with it.
+  rehearsed before cleanup. Remove the producer and its conditional consumers together. B5 and 4a take the resulting tree.
 
-**Also in stage 0.** The working line's f867 and its uncommitted work come in. Both trees add save version 21; one
-is renumbered. The owner has ruled that old saves need no migration `[owner, 2026-12-01]`.
+The former tree-joining task is complete. `storage/migrations.py` already assigns v21 to c138 input outcomes and v22 to f867's posting title. Preserve both. Early development permits fresh campaigns across builds.
 
 ---
 
@@ -1922,11 +1639,11 @@ is renumbered. The owner has ruled that old saves need no migration `[owner, 202
 
 | Stage | What | Where it is specified | Ready to build |
 |---|---|---|---|
-| **0. The tree** | The 50 switched-off features come out | 6.3 | The procedure is. Each removal's list of lines is made by search when it is built |
+| **0. The tree** | Remove 37 switched-off and 13 tools/test-only features while retaining the live halves of the other 45 | 6.3 and the linked Stage 0 plan | Scheduled after B3 lands and before B5 (D36). Refresh the searched inventory on the landed tree. |
 | **1. The safety net** | A re-stamp that says what changed and refuses what was not named. A recording of what each kind does today on each of its branches | Not specified beyond this line | **No:** it needs a design of its own |
 | **2. The commitments, built once** | Builds B1 to B4, the tool B6 and the fences | 4.2 to 4.5, 5.1, 5.2 | Yes, once the decisions each build names in 0.2 are ruled |
-| **3. The first kind moved** | `drop` and `discard` (build B5) | 4.6 | Yes, once stage 2 is built and B5's own decisions are ruled (0.2) |
-| **4a. The first unfamiliar action, with the ruling supplied** | Positions, two sides, the view of a part's states, `pick_up` moved onto the mover, and the placing. No typed line reaches the placing | Section 8 | Specified and run in a scratch copy. It needs B1 to B5 built. Its own decisions (D1, D15, D17 to D24; 0.2) are open |
+| **3. The first kind moved** | `drop` and `discard` (B5) | 4.6 | Approved after B4 lands. Stage 0 and c272 with its two receipt follow-ups must also be ready (§4.6). B6 is independent. |
+| **4a. The first unfamiliar action, with the ruling supplied** | Positions, two sides, part states, ordinary pickup and the placing. A typed command cannot reach the placing. | Section 8 and the December 9 amendment | B1–B5 landed, §8.7 gates met, and named start approval (D1). D15, D17–D24, D42–D44 and D46 were ruled December 9. D16 intentionally remains open. |
 | **4b. The same, for an ordinary player** | The typed line, the real model, the ruling let through to the placing | Section 9 | **No.** The engine's checks are designed and run; the safeguard of intent is not designed, and it needs a window on the card |
 | **5. The other kinds moved** | `store` and `retrieve` (5.3), then the rest, a few at a time | 5.3 for the first two | With a touch list made first for each kind |
 | **6. Holds, the rest** | Placing and ending a lasting fact that no rule owns; trial 62 (c210) re-homed onto the same records | Not designed | **No** |
@@ -1936,9 +1653,7 @@ is renumbered. The owner has ruled that old saves need no migration `[owner, 202
 **`pick_up` is moved in stage 4a and nowhere else.** It is the ordinary action that takes away what a placing
 keeps, so stage 4a cannot be shown without it (8.7). `discard` is handled with `drop` in stage 3 (4.6).
 
-**Stages 0 and 1 do not gate builds B1 to B5 or stage 4a.** All of them were typed into a scratch copy of the
-branch as it stands, with the 50 features still in it and no safety net, and played there `[run]`. Whether stage 0
-is done first is the owner's (D36). Stage 1 is wanted before the bulk of stage 5 `[mine]`.
+D36 places Stage 0 between the B3 landing and the start of B5. B4 may proceed after B3. Stage 1 was absent from the early rehearsals and is wanted before the bulk of stage 5. Those rehearsals do not override D36.
 
 **The size of stages 3 and 5 `[counted: KINDS]`.** The 41 handlers' own bodies are 1,999 lines. `talk` is 363 of
 them and `wait` 180; 33 of the 41 are under 60 lines. The bodies hold 22 finder calls, 37 notes, 68 refusals, 32
@@ -1949,8 +1664,7 @@ test files call a handler directly.
 bodies are small: store, retrieve, show, use, equip, sell, give, then buy, craft, forage and commission. `talk`
 last, as a design of its own.
 
-**Where a model is involved.** Stages 0 to 3 and stage 4a have no model in them: they are proved with the
-stand-in. Stage 4b is the first that needs the real model.
+**Where a model is involved.** The removal checks and the engine mechanics through 4a run with the stand-in and supplied readings. D30 uses the existing study and keep criteria for each recent fix. The separate c271 source-clause study needs an owner-approved model window. Building 4b needs a real reader and ruling for a typed placing.
 
 **Why one unfamiliar action comes before the other kinds `[owner: "yes reorder it", 2026-12-03]`.** In the earlier
 order, lasting facts came after every kind had been moved. Three facts made the case for moving one forward
@@ -1964,7 +1678,7 @@ moved onto the mover's interface: a fault in that boundary would have been found
 situation has put them, or else worked out from the clock and their routine (`routines.where_now`); they do not
 walk through the ways between.
 
-**A recommendation, not approved `[mine; D37]`.** After stage 4, take one native action that changes several
+**D37, owner, 2026-12-09.** After stage 4, take one native action that changes several
 things at once through the same shared pieces: a contract's hand-in, which moves goods, pays, ends the contract
 and may then draw a reply. It tests what the item slice cannot: that a shared mover does not decide whether the
 whole deed stood.
@@ -1981,7 +1695,7 @@ It does not read what a player meant. That is 4b (section 9).
 **The release boundary `[owner, 2026-12-03]`.** The new placing is held back from live play until the safeguard
 of intent is ready. So in 4a no typed line can reach it.
 
-**How 4a keeps that boundary `[proposed; D24]`.** Two rules.
+**How 4a keeps that boundary (D24, owner, 2026-12-09).** Two rules.
 
 1. **Nothing in play calls the placing.** The engine's entry is one function, `placing.place` (8.8). In 4a only
    tests call it. A test asserts that no file of the game's own folders does (8.13).
@@ -2009,8 +1723,7 @@ scratch build of B1 to B5:
   8.15, ten cases) and `s4a_3` (a part named beside the cellar, 8.3), and the project's suite (8.13).
 
 The scripts, their output and the code as it ran are in `73_first_unfamiliar_action/RUN.md` and `RUN_CODE.md`.
-It is not approved. Its own open choices are D15 to D24 of 11.3, each marked where it stands; D16 is left open on
-purpose and holds nothing. Stage 4a also needs B1 to B5 built, and so the decisions those builds wait on (0.2).
+The owner settled D15, D17–D24, D42–D44 and D46 on December 9. D16 stays open by choice. Named approval to start 4a and the §8.7 prerequisites still apply. The December 9 amendment takes precedence over older rehearsal text in §§8–9 and Appendix A where it differs. In particular, a player has to name the alternate route at a bar (D17 and D42). Keeper suitability is judged without a list of item names (D46). The physical checks remain. The separate question of rolling a placing is for 4b. Apply the numbered amendment after B3 and before building 4a. Its scratch results use supplied rulings. [Current amendment and rehearsal record](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_doc72_4a_amendment/AMENDMENT.md)
 
 ### 8.1 The case `[owner, 2026-12-03]`
 
@@ -2056,6 +1769,8 @@ Read as what 4a must show:
   hidden things.
 
 ### 8.2 Records and data
+
+The December 9 amendment 4a-3 removes the keeper lists from the data below. Its 4a-4 supplies the approved move and fade lines.
 
 ```
 Position        where a thing set down is, inside its place. Four keys, written on a loose thing's `data` and on a
@@ -2113,7 +1828,7 @@ held:                                   # {part} the part's name; {shows} the st
 
 # data/rules/moves.yaml: three rows are added, and a second line, `line_at`, for a thing put at a part
 moves:
-  - {from: hand,   to: lying,  line: "Left lying here: {what}.", line_at: "Left at {part}: {what}."}
+  - {from: hand,   to: lying,  line: "Left here: {what}.", line_at: "Left at {part}: {what}."}
   - {from: pack,   to: ground, line: "Left here: {what}. Items left behind vanish after {days} days.",
                                line_at: "Left at {part}: {what}."}
   - {from: worn,   to: ground, line: "Left here: {what}. Items left behind vanish after {days} days.",
@@ -2146,6 +1861,8 @@ or uses a format spec, or holds a dash. The rehearsal added no such check.
 has one shape for both, and `lasts` says which kind it is; stage 6 brings trial 62's holds onto it.
 
 ### 8.3 Two sides: where a walk goes, and what a character is with
+
+The original route rehearsal follows. Amendment 4a-1 supplies the D17 rule for a barred shortest route, including the case with an equally short open route.
 
 A part's **far side** is the parts it links to that lie deeper. Its **inside** is those parts and every part
 reached from them by links in any direction, through parts that all lie deeper than the part itself. So a part named into being
@@ -2337,9 +2054,7 @@ the step from the chute to the cellar. With a chute at depth 1 that links to the
 0, the chute is inside the doors and the seam is the step from the yard to the chute: a character at the chute
 does not see a thing lying in the yard. It follows from the rule proposed for reach, and so from D15.
 
-**One smaller choice in this `[proposed; D17]`.** Where two ways are equally short and one is open, the walk
-takes the open one and says nothing. So from the open place "I go to the cellar" succeeds by the chute without the
-walker learning the doors are barred.
+**D17, owner ruling of December 9.** In the earlier rehearsal the walker used the chute automatically. With equally short routes and one barred, the walk now stops at the barred way. The player can name the chute to use it. Amendment 4a-1 gives the route and tests.
 
 ### 8.4 The one view of a part's states
 
@@ -2388,8 +2103,7 @@ pilots write by other roads: the contract pilot sets a thing's state with `entit
 part. But the thing would not age though it keeps nothing, and putting it back the same way (mending it, or
 writing the same part again) would bring the bar back. Nothing in this design catches that, and the fence of 4.4
 does not see it either: it names calls of the store's own functions, not a state set by `entities` or a write of
-`data["part"]`. The three pilots leave with stage 0 (6.3). If 4a is built before stage 0, each of those writers is
-changed as the act's own move is in 8.6, or the gap is accepted while the pilots stay off.
+`data["part"]`. The three pilot paths are removed in stage 0 before B5 (D36). Verify their writer inventory on the landed tree before 4a.
 
 `features.obstruction` and `features.open_now` keep their meaning and their callers: they answer for the part
 itself, from plain states (`obstruction` reads `plain_now`), the tide and a panel's position, and need no store.
@@ -2426,13 +2140,16 @@ unsettled act does: "Your action could not be settled. Nothing was spent or move
 
 ### 8.5 The mover gains a position
 
+Apply positions to the count, ID and actor rules of §4.4. A partial pickup keeps the ground remainder's minute and
+position. D19 concerns ground gear. A qualifying intact stackable lot already retains its ID under B3.
+
 Section 4.4 has the mover. Stage 4a adds this to it `[run]`.
 
 ```
 move(ws, actor_id, ref, to, n=1, reach_to="like", room=none, at="", face="") -> Transfer
     at      a part's ref. Only when `to` is "ground" or "lying"; otherwise raise ValueError (with the entry checks)
     face    "" for the face the character stands at
-    want    = ref.n when ref.store is "ground" and `to` is "pack"; else n          # a placing asks for n: one unit
+    want    = n  # the caller chooses the requested count, including for pickup and a one-unit placing
     after the second look of 4.4 (a thing not found is still nothing(want, "gone")):
         was = position(store, ref.store, here, ref.id), if ref.store is "ground" or "lying"; else none
         if was and not gets_to(ws, actor_id, was.part, was.face):      return nothing(want, "out_of_reach")
@@ -2496,7 +2213,7 @@ The three pairs added, as rows of 4.4's table of what a pair promises:
 | Pair | Today's writer it calls | What `asked` is | Why it can fall short | The id where it ends | What is saved | The line |
 |---|---|---|---|---|---|---|
 | worn to ground | None exists. The branch: the item at `c.equipment[ref.slot]` must have the id `ref.id` (else "gone"); it is deleted from the slot and `leave_on_ground(state, item, now, pos)` is called. One debit, never by way of the pack. Row `left`, cause "set_down" | `n`; one thing moves | "gone"; "out_of_reach"; "short" when `n` is above one | The item's own id | The place, then the character's own row | With a part: "Left at {part}: {what}." Without: "Left here: {what}. Items left behind vanish after {days} days." |
-| ground to ground | None exists. The branch: `n` of the entry is put at the part (below). Row `left`, cause "put", `say` "<what> lies at <part> now, put there by the player." (or "here") | `n`, one for a placing. When `n` is less than the entry, a new lot of `n` with an id of its own is put there and the rest keeps its id, its place and its minute; else the whole entry moves and its three days start again | "gone"; "out_of_reach"; "short" when `n` is above the entry | The new lot's id, or the same id when the whole entry moves | The place | "Now at {part}: {what}." Without a part: "Now lying apart: {what}." |
+| ground to ground | None exists. The branch: `n` of the entry is put at the part (below). Row `left`, cause "put", a completed placement fact naming the actual destination | `n`, one for a placing. When `n` is less than the entry, a new lot of `n` with an id of its own is put there and the rest keeps its id, its place and its minute; else the whole entry moves and its three days start again | "gone"; "out_of_reach"; "short" when `n` is above the entry | The new lot's id, or the same id when the whole entry moves | The place | "Now at {part}: {what}." Without a part: "Now lying apart: {what}." |
 | lying to lying | `objects.displace`; `touched` is set to now; the thing is saved. Row `left`, cause "put" | `n`; one thing moves | "gone"; "out_of_reach"; "short". A heavy thing may be shoved: no weight rule here `[suite: act_595]` | The thing's own ref | The thing's own record | The same two lines |
 
 The three branches, as they ran. Each sits beside the branches of 4.4 and ends the same way (the position
@@ -2511,7 +2228,7 @@ if pair == ("worn", "ground"):
     store.save_place(state);  save(ws, actor_id)
     operation.transfer(actor_id, "out", inventory.label(item))
     row = result("left", {"what": inventory.label(item)}, of=actor_id, cause="set_down", item=item.uid, count=1,
-                 line=<the pair's line>, say=inventory.label(item) + " lies here now, set down by the player.")
+                 line=<the pair's line>, say="The player set down " + inventory.label(item) + ".", carry=True)
     t = Transfer(n, 1, [Debit(actor_id, "worn", "", item.uid, 1)], [Credit("", "ground", here, item.uid, 1)],
                  [item], "" if n == 1 else "short", [row])
 
@@ -2528,14 +2245,14 @@ if pair == ("ground", "ground"):
     store.save_place(state)
     what = inventory.label(piece)
     row = result("left", {"what": what}, of=actor_id, cause="put", item=piece.uid, count=k, line=<the pair's line>,
-                 say=what + " lies at <the part's name> now, put there by the player.")   # "here" with no part
+                 say=<completed placement of what at the actual part, or here>, carry=True)
     t = Transfer(n, k, [Debit("", "ground", here, ref.id, k)], [Credit("", "ground", here, piece.uid, k)],
                  [piece], "" if k == n else "short", [row])    # no operation.transfer: nothing changed holder
 
 if pair == ("lying", "lying"):
     objects.displace(store, held.thing);  held.thing.data["touched"] = now;  store.save_entity(held.thing)
     row = result("left", {"what": ref.name}, of=actor_id, cause="put", ref=ref.id, line=<the pair's line>,
-                 say=ref.name + " lies at <the part's name> now, put there by the player.")
+                 say=<completed placement of ref.name at the actual part, or here>, carry=True)
     t = Transfer(n, 1, [Debit("", "lying", here, ref.id, 1)], [Credit("", "lying", here, ref.id, 1)],
                  [held.thing], "" if n == 1 else "short", [row])              # no operation.transfer
 ```
@@ -2557,23 +2274,9 @@ Two existing pairs gain the line "Left at {part}: {what}." when a part is named:
 
 **Two changes to pairs of 4.4.**
 
-- **Ground to pack: gear comes back as itself `[proposed; D19]`.** Only goods that stack go through
-  `inventory.add`. Without this the staff of the case is not the same one after it is taken back: `inventory.add`
-  gives a new id `[run: s4_1]`. In the branch of 4.4, the two lines that credit the pack become:
-
-  ```
-  credited = {}
-  if inventory.stack_size(lying) == 1:                      # a piece of gear: it does not stack
-      if len(c.inventory) >= room: leftover = lying         # no free slot: nothing is credited
-      else: c.inventory.append(lying);  credited[lying.uid] = lying.quantity;  leftover = none
-  else:
-      leftover = inventory.add(c.inventory, lying, room, credited=credited)      # as 4.4
-  delivered = sum of credited's values
-  ```
-
-  The rest of the branch is 4.4's, unchanged: `take_from_ground(state, ref.id, delivered, now)`, the saves, the
-  `gained` row (its `item` the first key of `credited`, which for gear is the item's own id; `lots` and `quantities`
-  from `credited`), and the `left` row with its note for what did not fit.
+- **Ground to pack under D19.** The proposed 4a change lets a whole piece of gear retain its free ground ID
+  when one unit fits a new slot. Use c270's allocation and collision checks for the credit. §4.4 supplies
+  the actual-source debit, original minute on any remainder, credited IDs, counts and shown receipt.
 - **The note for what did not fit** reads "No room in your pack, so you leave {what} where it lies." in place of
   "... on the ground here.", since a thing may now lie at a part `[proposed; D21]`.
 
@@ -2583,11 +2286,10 @@ This also mends a fault of today's, where a thing picked up kept pointing at the
 run: for a thing whose data holds `physical_item` in a store with the contract pilot on, a switched-off trial
 path, `drop` leaves `part` as that path set it.)
 
-**What the rows say.** The `say` of a `left` row from the pack or from a slot is today's, also when a part was
-named: "<label> lies here now, set down by the player." From the hand: "<name> lies here now, set down by the
-player." Only the two pairs that move a thing already lying say where: "<what> lies at <part> now, put there by
-the player." The fields of each row are those of the pair's branch in 4.4 (`item` and `count` for an item; `ref`
-for a loose thing; `of`; `cause`).
+**What the rows say.** A shown set-down carries the completed action for the acting character. A placement
+fact names what the actor placed and where they placed it. Its `say` can still be true after the thing moves again.
+Pass `carry=True` with the shown receipt. Each item row records `item` and `count`, each loose object records `ref`,
+and each `left` row records `of` and `cause` as in §4.4.
 
 ### 8.6 Ending, age and the cap
 
@@ -2668,16 +2370,73 @@ end, and the lantern's run stops at nine hours with the lantern still lying.
 
 ### 8.7 `pick_up` is moved onto the mover here
 
-Stage 4a needs it: it is the ordinary action that takes away what sustains a cause. It follows the handler shape
-of 4.5.
+#### Conditions before stage 4a starts
+
+- B1 through B5 have landed. Use the December 9 amendment to §8 for D17, D42 and D46 and the other recorded
+  rulings, including D24's supplied-ruling boundary. See the introduction to §8. Its scratch trials demonstrate
+  engine behavior with a supplied ruling. A typed placement from an ordinary player belongs to 4b.
+- **S3, ground identity.** The reviewed `holding._into_pack` raises on two piles with the selected ID. The reviewed
+  ordinary drop could create them. Test two ordinary one-unit drops from one stack and two full-pack withdrawals
+  from the item box, then reopen before pickup. Either every surviving producer allocates unique IDs, or a
+  duplicate selection yields a clean gone/ambiguous result with no debit, credit or claimed pickup. Test the latter
+  outcome if that is the chosen repair. Test a unique selected pile beside unrelated stock as a control.
+- **S4, room for zero.** Verify incoming ground and loose-good moves with no free pack space. The source remains,
+  the pack has no increment and the acting character records `operation.transfer(who, "left", ...)` as in
+  `to_pack`. An empty pack credit cannot authorize narration that the player pocketed the thing. Test the fact
+  sent to the narrator and the check that rejects a contradictory draft, alongside a positive pickup. Check the
+  ordinary caller's note separately from the rejected draft.
+- **D44 and both loose-object routes.** Preserve `take_object`'s private refusal for a physical item before
+  either `lying → hand` or `lying → pack` can change it, including a physical item named for a catalogue good.
+  Check both routes with a supplied eligible reference, inspect the page/receipt and reopen both stores. Recheck
+  after Stage 0 removes pilot producers. A surviving protected record must still be refused. For ordinary loose
+  items at different parts, ask on a genuine tie and never take a keeper by chance. Pin the spare and brace in
+  both listing orders and an explicit, reachable brace.
+- Verify the reader's count against a working preceding-transfer binder before enabling ordinary pickup. The
+  c271 measurement brief calls for a supplied-reading rehearsal and a separate agreed live window. The 4a caller
+  owns a combined receipt and the per-ID limits for several credits. The box's exact two-way transfer remains
+  with stage 5 and deal-card custody with doc 76. [B3 review and reproductions](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_claude_review/CLAUDE-REVIEW.md)
+
+#### The rule for "it"
+
+Stage 4a extends B4's binder with D10. A reference such as “it” or “them” in the step's own clause can recover
+what that same character's immediately preceding committed action in this input actually credited. Demand the
+same place, live identity, the kind's permitted stores and present reach. A named lantern that is absent never
+takes a recently moved torch. An intervening look, different actor, different place, new input or reopened game
+breaks the reference. A delegated `chosen` is still an explicit handler argument.
 
 ```
-# engine/holding.py: bind (4.5) gains one parameter
-bind(ws, actor_id, kind, item, text, among, only=none) -> Bound
-    the one change: where 4.5 writes `refs = reach(ws, actor_id, among)`, read
-        refs = [ r for r in reach(ws, actor_id, among) if only is none or only(r) ]
-    so a thing that fails the test is not ranked, is not handed on, and cannot tie
+# engine/holding.py, 4a
+earlier(ws, actor_id) = committed action transfers by this actor in this input, in order
+previous_step(ws, actor_id) = transfers of the immediately preceding action only if it committed for this actor
 
+bind(ws, actor_id, kind, item, clause, among, only=none) -> Bound
+    refs = reach(ws, actor_id, among), restricted by only when present
+    if the step's own words refer to what the preceding action moved:
+        step = previous_step(ws, actor_id)
+        select the exact credits of its last transfer, within refs at this place and the units still available
+        if there are no eligible credits: return nothing
+        return the credited reference, or the exact credited set for pickup, as "handed on"
+    put earlier reachable credits first only for otherwise equal named matches, subject to D44
+    use B4's by-name and shared lot selection on these refs and this step's attributable words
+```
+
+A single credit of two into five permits recovering at most two. A fresh same-name replacement is ineligible.
+On a drop that appended two beside an older three, “pick them up” refers only to the two. One transfer that
+credited several IDs authorizes only those precise units. Apply the current amount and remaining pack room
+to each in transfer order, preserve any remainder under its source ID, and give one combined receipt. Distinct,
+unrelated candidates without an attributable transfer never supply a guessed referent. Check the player's
+clause even when a supplied reader expanded “them” to the good's name.
+
+Tests use a bound action operation and its actor's physical row. Cover one credit, none, two exact credited
+lots with enough and with partial room, two separate drops, an intervening non-move, another actor/world
+operation, a credited lot gone or reduced, and an ordinary named lookup with a tie. Run the normal pickup
+after an ordinary two-torch drop and compare the interpreted action, transfer, shown receipt, narrator facts
+and reopened quantities. The old scratch run passed supplied “it”. The later binder-only recheck failed
+“them” and “the pair”. Neither measured the live reader. [Count and reference rehearsal](C:/Users/tstil/Projects/meravia-evidence/2026-12-08_b3_trade_review/CLAUDE-REVIEW_C271_PICKUP_COUNTS.md)
+
+#### The pickup handler
+
+```
 # engine/holding.py: stage 4a gives a Ref where a thing set down lies
 Ref gains  at     the part a thing on the ground or lying loose lies at; "" otherwise. Not compared (default "")
            where  that part's name and, while the thing holds it, the word of each state it keeps and the ruling's
@@ -2697,23 +2456,31 @@ resolve: one line more, after `if shared is empty: continue`:
                                                        # only when the phrase says more of it than of any other
 
 on_pick_up(self, intent, text, *, chosen=none)                  # scenes/inventory_actions.py
-    if the intent carries `_material_object` (a trial path): take_object(intent.item, text, bound_ref=<it>), as today
     seen = the test: holding.in_view(self, self.acting, r)
     ref = chosen
     if ref is none:
-        b = holding.bind(self, self.acting, "pick_up", intent.item, text, among=("ground", "lying"), only=seen)
-        ref = b.ref     # by name; or, when the step names nothing, the thing the step just before put down (4.5)
+        b = holding.bind(self, self.acting, "pick_up", intent.item, this step's attributable words, among=("ground", "lying"), only=seen)
+        if b carries a shared lot refusal: self.refuse(its refusal); return
+        if b is handed on from a set of credits in the immediately preceding drop:
+            collect this actor's exact credited ground IDs from that step, in order
+            for each ID, cap its units at the credited amount and its live reachable quantity
+            apply the validated request limit and the actual remaining pack capacity across that set
+            stage all actual source debits and destination increments together in this operation
+            present one combined receipt and carry the actual outcome once for this actor
+            return  # stage 4a owns this set path and its wording review before pickup is enabled
+        ref = b.ref     # a named selection or a single ID handed on from the preceding step
         if ref is not none, b.also is not empty, and ref and the Refs in b.also do not all have the same `at`:  # D44
             self.refuse("Which one: " + each, as "<objects.name_of(its name)> that keeps <kept_words>" when it
                         holds, "<...> at <its part's name>", or "<...> in the open" when it lies at no part,
                         joined by ", or ", + "?");  return
     if ref is not none:
-        if ref is a loose thing whose data holds `physical_item`:                  # c201's pilot, kept in the handler
-            self.refuse_for(self.acting, physical_placement.refusal()["text"], private=true);  return
-                                                    # run only with the pilot off, where no thing has that key
+        if ref is a loose thing whose data holds `physical_item`:                 # keep the physical-item protection if its producer was retired
+            keep take_object's existing private refusal for this actor; return   # both incoming routes, before any debit
         good = ref.store == "lying" and inv.is_good(ref.name) in inv.GOODS
         to = "pack" if ref.store == "ground" or good else "hand"
-        t = holding.move(self, self.acting, ref, to, n=1, room = self.pack_slots() if to == "pack" else none)
+        n = the validated explicit count, or the live pile quantity for an unstated/all pickup (one for a loose object)
+        for a reference to the immediately preceding drop, also cap n at the units it credited
+        t = holding.move(self, self.acting, ref, to, n=n, room = self.pack_slots() if to == "pack" else none)
         if t.status == "none":
             self.failed(self.acting, why=t.why)                 # a `failed` row, as take_object writes today
             if t.why == "heavy": narrate "The player tries to lift {name}, but it is far too heavy to carry off; it
@@ -2730,9 +2497,8 @@ on_pick_up(self, intent, text, *, chosen=none)                  # scenes/invento
         narrate "The player picks up {what}." (with " and carries it" before the full stop when `to` is "hand")
                 + " " + freed, when there is any
         return
-    named = strip(intent.item or "")
     hidden = [ r for r in holding.reach(self, self.acting, ("ground", "lying")) if not seen(r) ]
-    if holding.resolve(hidden, named or text, whole_words = not named).ref is not none:
+    if by_name(hidden, intent.item, this step's attributable words).ref is not none:
         self.refuse("Nothing of that kind is within your reach here.");  return     # it does not say where it is
     then today's three answers, in today's order and words: a coin word (the purse's sum); one of the game's
     goods with none lying here (told.say("none_here")); else the taking of a bit of scenery, narrated and kept
@@ -2749,26 +2515,24 @@ one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?" 
 barrel" takes that one. Two at the same part are one lot, or for loose things the first listed, as today `[read; not
 run]`. A phrase that names only where finds nothing there: "I take the cup at the barrel", with a staff lying at the
 barrel and no cup, takes nothing, and the handler narrates scenery as it does today. The words of where reach
-`resolve` only as the reader hands them on ("quarterstaff from the handles" as the item), or in a whole line;
-whether the real reader keeps them is `[unmeasured]`.
+`resolve` in the reader's named item ("quarterstaff from the handles"), or in the D9 fallback when the
+step's own clause contains the thing's whole own name. Whether the real reader keeps them is `[unmeasured]`.
 
 `{name}` in the two failed tellings is `ref.name`. The two finders this handler calls today, `inv.pick_up` and
-`take_object`, are no longer called by it (but for the trial path): they take anything in the place, whichever
+`take_object`, are replaced in this handler after their eligibility checks are preserved. The old searches take anything in the place, whichever
 side it lies on. The census of finder calls falls by what leaves the handler, and `"pick_up"` joins `MOVED` in the
 fence of 4.6. The heavy thing and the full hands are told as today `[suite: objects_592]`.
 
-**"It" is handed on here `[run: s4a_1, part 7]`.** "I drop two torches, then pick it up": the second step's item
-is "it", which names nothing, so `bind` hands on what the step just before put down: "Now in the pack: torch x2.",
-narrated "The player picks up torch x2." With a step between that moves nothing ("drop a torch, look at the doors,
-then pick it up") nothing is handed on, and the handler falls to its last branch, as today. This is the first kind
-that can use the rule (4.5). Whichever way D10 is ruled, the handler is this one; D10 only settles whether
-`earlier`, `previous_step` and that branch of `bind` are written in B4 or in this build.
+The original supplied “it” rehearsal is recorded in `s4a_1`, part 7. The D10 tests above extend it to ordinary
+pickup, plural references, actual credit amounts and a reopened save. A missing referent earns no transfer.
 
 **The last branch is the fleece fault, left as it is:** when nothing at all is found, the handler narrates the
 taking of a bit of scenery and keeps nothing. Moving the kind does not mend it. It waits on asking the world
 (stage 8).
 
 ### 8.8 Placing: the engine's entry
+
+Amendment 4a-3 replaces the keeper-list test in this rehearsal with a ruling on suitability and the engine's physical checks. Amendment 4a-4 supplies the move wording.
 
 ```
 # engine/placing.py  (NEW)
@@ -3004,7 +2768,7 @@ to agree with a part's name. Today's line for an act does not manage that: "The 
 | File | What changes in 4a `[run: the scratch build of 4a alone]` |
 |---|---|
 | `engine/features.py` | New: `HUB`, `causes`, `plain_now`, `live`, `effective`, `way_shut`, `_graph`, `beyond`, `inside`, `standing_face`, `route`, `with_it`, `blocked_line`, `kept_line`, `way_out` (8.15), `shut_here` (8.9). `now_of` takes the store. `obstruction` reads `plain_now`. `change` gains the guard of 8.4. `lines` as in 8.9. `problems` gains the checks of 8.2 |
-| `engine/holding.py` | `move` gains `at` and `face`, the three pairs, the two changes to pairs of 4.4 (8.5), the reach check and the release. `bind` gains `only` (and, if D10 is yes, `earlier`, `previous_step` and the handed-on branch of `bind` are written here: 4.5). `PAIRS`, `problems`, `line_of` as in 8.2. New: `position`, `stands`, `gets_to`, `in_view`, `spot_pos`, `where` (8.5), `with_place`, `Ref.at`, `Ref.where`, `Ref.holds`, `kept`, `kept_words`, `same_lot`'s conditions and `resolve`'s line and fourth step (8.7), `can_keep` (8.8), `sustain`, `released`, `told_of`, `cap` (8.8, 8.15) |
+| `engine/holding.py` | `move` gains `at` and `face`, the three pairs, the two changes to pairs of 4.4 (8.5), the reach check and the release. `bind` gains `only`, `earlier`, `previous_step` and its D10 handoff (§8.7). `PAIRS`, `problems`, `line_of` as in 8.2. New: `position`, `stands`, `gets_to`, `in_view`, `spot_pos`, `where` (8.5), `with_place`, `Ref.at`, `Ref.where`, `Ref.holds`, `kept`, `kept_words`, `same_lot`'s conditions and `resolve`'s line and fourth step (8.7), `can_keep` (8.8), `sustain`, `released`, `told_of`, `cap` (8.8, 8.15) |
 | `engine/objects.py` | `take` and `drop` clear the position; `change` takes the placing's number off a thing that stops lying whole (8.4). New `keeps`; `_faded` and `trim` read it. `within_reach` and `lying_unmarked` as in 8.9 |
 | `engine/inventory.py` | `leave_on_ground` takes a position; `ground_items` reads `objects.keeps` |
 | `engine/placing.py` (new) | `Placing`, `place` |
@@ -3069,8 +2833,7 @@ steps 1 and 5 only; the replay test says. Built as one commit, 4a re-stamps once
 6. `placing.place` (8.8), with its checks, `can_keep` among them, and with no caller in play.
 7. The guard on plain changes (8.4, `features.change`).
 8. `walk_to_part` asks `route` (8.3), with `blocked_line` (8.9) for its words and `of` on its `closed` row.
-9. `pick_up` on the mover, with its question on a tie and its note for a loose good, and `bind`'s `only` (8.7); if
-   D10 is yes, the branch of `bind` that hands "it" on (4.5). With it go the changed numbers of 8.7 and 8.13: the
+9. `pick_up` on the mover, with its question on a tie and its note for a loose good, and `bind`'s reach filter and D10 handoff (§8.7). With it go the changed numbers of 8.7 and 8.13: the
    finder census, `MOVED`, `THING_EXEMPT` and `actor_632`.
 10. What each character is told and what the narrator is sent (8.9): `told_of`, `kept_line`, `features.lines`,
     `targets_for`, `within_reach`, `lying_unmarked`, `ground_here`, `ground_lines`, the two requests, `shut_here`
@@ -3081,23 +2844,26 @@ steps 1 and 5 only; the replay test says. Built as one commit, 4a re-stamps once
 
 ### 8.12 What a player could do before, and what happens after
 
+Under c269, asking for two of five takes at most two. Capacity applies to those two. A successful catalogue good
+taken loose uses the same pack receipt as a ground item. Ordinary input sees these changes when 4a enables pickup.
+
 **After 4a, in play.** Nothing in play calls the placing, so no cause can be made, no way is ever kept shut, and
 none of the rows of the second table below can be met. What does change is what picking a thing up shows, and the
 lists a model is sent of what lies in the place.
 
-| | Before | After 4a | The rule | Waits on |
+| | Before | After 4a | The rule | Ruling |
 |---|---|---|---|---|
 | P1 | A thing taken from the ground into the pack shows no engine line | "Now in the pack: {what}." | 4.4, the ground to pack pair | D5 |
 | P2 | A loose thing taken in hand shows no engine line | "Now in hand: {what}." | 4.4, the lying to hand pair | D5 |
 | P3 | A stack that does not wholly fit: the whole entry is taken up, and the rest laid down again as a new entry with a new start to its days. Note: "No room in your pack, so you leave {what} on the ground here." | The rest stays where it lay, under its id and its minute `[run in the build of B1 to B5: 4.4, the table of cases]`. Note: "... so you leave {what} where it lies." | 4.4; 8.5 | D22; the note's words, D21 |
 | P4 | Gear dropped and taken back has a new id (seen in nothing a player reads, but it is another record) | It comes back as itself | 8.5 | D19 |
 | P5 | The ground is searched first, and loose things only when the ground has no match | Ground and loose things are ranked together by the one rule of 4.2: on a tie the ground comes first, as today; a fuller name among the loose things now wins | 4.2, `resolve` | D22 |
-| P6 | A whole typed line with no thing named by the reader is matched loosely | It is matched strictly (`whole_words`) | 4.2 | D9 |
+| P6 | With no reader item, the older handler could use words from the whole input | Only a complete own name in this step's own clause can supply a missing reader item. A compound step without a clause can still bind an item the reader named for that step. | 4.5 and 8.7 | D9, ruled 2026-12-09 |
 | P7 | A loose thing whose name is a coin word ("a silver coin") cannot be taken: the coin refusal comes first | It is taken, as a thing | 8.7: a thing found is taken before the coin test | D22 |
 | P8 | A loose good that does not fit the pack is turned into a pack item and then left on the ground as an item | It stays a loose thing, and a note says so: "No room in your pack, so you leave the torch where it lies." `[run: s4a_4, G]` | 4.4, the lying to pack pair | D22 |
 | P9 | The `gained` and `carried` rows have no `of`; a `gained` row has no `lots` | They have `of`; `gained` has `lots` and `quantities` | 4.4 | None: a record's shape |
 | P10 | A thing set down while the character stands at a part, or left there for them (what a full pack leaves, what a purchase could not hold, a find at a road stop), or a loose thing an act put at a part: the lists a model is sent do not say where it lies, and a loose thing picked up still points at the part it lay at | The lists a model is sent of what lies in the place say where it lies: the narrator's and the reader's ("torch (at the wine cellar)"), and the list of things an act may name ("at the wine cellar" among a loose thing's words). Picking a thing up clears where it lay | 8.5, 8.9 | D21 |
-| P11 | "I drop the torch, then pick it up": the second step names nothing, and the handler narrates the taking of a bit of scenery; the torch stays on the ground | The torch just set down is taken back: "Now in the pack: torch." | 4.5, the rule for "it"; 8.7 | D10 |
+| P11 | "I drop the torch, then pick it up": the second step names nothing, and the handler narrates the taking of a bit of scenery; the torch stays on the ground | The torch just set down is taken back: "Now in the pack: torch." | 8.7, the rule for "it" | D10 |
 | P12 | A pick-up from the ground where only part fits, or nothing: the narrator is still asked for a passage of the whole being picked up ("The player picks up torch x5."), beside the note | Part fits: the passage names what went in ("torch x2"). Nothing fits: no passage is asked, and the page is the note alone | 8.7 | D22 |
 | P13 | A loose thing tagged as cover gives its part cover in a fight only when a ruling made it there | It also does when it was set down there, since every thing set down now records its part. Whether any thing that can be carried has that tag was not checked | 8.5; `engine/battlefield_builder.py` | D22 |
 | P14 | Two things a pick-up could mean, equally, lie at different parts of the place; or one of them holds something up: the first listed is taken | "Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?", and nothing is taken; a phrase that says where ("the quarterstaff at the barrel") takes that one. A thing that holds something up is taken only when the phrase says more of it ("the quarterstaff from the handles"); "the quarterstaff" takes one that holds nothing | 8.7 | D44 |
@@ -3194,7 +2960,7 @@ and the open; W9 the second character walks through and takes the staff.
 | Doors with nothing beyond them, barred by a placing | Refused: nothing lies beyond | s4a_4 F |
 | A loose torch and a full pack: "I take the torch." | "No room in your pack, so you leave the torch where it lies."; the torch still lies there, a loose thing | s4a_4 G |
 | One staff keeping the doors barred (no end) and lit (eight hours), the causes attached in either order | Kept without end both ways: ten days on it has not aged | s4a_4 H |
-| "I set down the lamp", the reader naming no thing, with raw griffon down in the pack | The raw griffon down is dropped, found by "down" (D9) | s4a_5 R1 |
+| “I set down the lamp”, blank reader item, with only raw griffon down in the pack | The down stays put. The step never supplied its complete own name (D9). | s4a_5 R1 reproduced the old wrong drop. Test the corrected fallback on B4 and its ordinary B5 caller. |
 | One torch, then two, taken from one box lot into a full pack | Two piles, each under an id of its own (on the branch as it is they share the lot's id: measured by a probe not kept here) | s4a_5 R2 |
 | A brace through the handles and a spare leaning at the same doors, in either order, each phrase on a fresh map: "I take the quarterstaff"; "I take the quarterstaff from the handles" | The spare is taken and the doors stay barred; the brace is taken while the spare lies there, and "No longer barred: the doors." | s4a_5 R3 |
 | A staff barring the doors and one at the barrel, in either order: "I take the cup at the barrel", then "I take the quarterstaff" | Nothing taken, then the barrel staff; the doors stay barred | s4a_5 R3b |
@@ -3326,8 +3092,7 @@ owner's. They are ruled (11.1, items 16 to 18), specified in 8.15, and built wit
 The check that came with the second ruling showed one thing more for the owner: a character shut in from the
 other side has no way out by ordinary play (8.15; 11.3, D41).
 
-**Switched-off pilots and trials.** They leave with stage 0 (6.3), and while they are off none of them runs. If
-stage 4a is built first, they are left as they are and stay off. Each with its switch, all off as shipped
+**Switched-off pilots and trials.** These were present in the original 4a rehearsal. D36 removes their pilot paths before B5. Verify their absence at the 4a gate. The historical switches were
 `[read]`:
 
 - the contract pilot (`DND_ACTION_CONTRACT_PILOT`; `scenes/contract_physical.py`, `scenes/contract_ruling.py`): it
@@ -3354,6 +3119,8 @@ code in full, `engine/movement.py`, the dungeon scene, nineteen of the field abi
 path they missed is still possible.
 
 ### 8.15 Three rulings of 2026-12-04: the Chalk Door, leaving, and magic sensed across a bar
+
+For departure, amendment 4a-2 applies D42 to the December 4 cases below. A shorter barred exit stops travel until the player names a usable way round. The known exit and physical reach checks still apply.
 
 Three rows of 8.14 were the owner's to settle. They are ruled `[owner, 2026-12-04]`; the owner's words are in
 11.1, items 16 to 18 (they were D38, D39 and D40 of 11.3). This section is what a builder builds from them, with
@@ -3891,12 +3658,23 @@ model.
 
 ### 11.1 Made by the owner
 
+**Inventory receiving and meal choice, 2026-12-09 (c270 and c273).** After Claude's review the owner requested one landing with c269.
+Different saved origins and other differences in a lot's saved properties cost separate slots. An award records the actual
+receiving IDs and how many units went into each. Sale pricing keeps its existing groups. A tagged serving shows its
+saved family, for example `hearty meal (brute beast)`. For a character with Symbiosis, inspection shows
+`Symbiosis: thunderous until you sleep` for that serving. A plain serving keeps its ordinary name. The player can use
+the displayed row or name the food, saved title, family or meat source in the eating clause. The earlier meal-only refusal in decision row 16 is superseded by Q1 in the B3 repair request. Materially distinct unresolved choices receive one line naming the choices. The owner will review the final wording in the question queue. Q3 limits family labels to the pane and terminal. Prompts use the plain name and a separate fact for a gift actually earned. Tests are
+`tools/sim/inventory_credit_c270_test.py` and `tools/sim/meal_choice_c273_test.py`.
+
+The owner chose to check offered lots against current terms at Settle (doc 76). Store and retrieve still need exact
+movement through the mover when their routes land. Their ordinary B3 debits must already follow the selected lot. The marked-item path on f897 needs the same ID if the branches meet.
+The ruling is recorded in `meravia-evidence/2026-12-09_b3_b5_decisions/DECISIONS.md`, rows 2, 13–16 and 23.
+
 All on 2026-12-03 unless a date is given. Items 16 to 19 are of 2026-12-04.
 
 1. **The tree.** The engine stands on the trial branch, `codex/trial-62`. The choice was conditional on its whole
    suite running on a scratch copy with each failure explained; 941 of 948 passed and the seven were explained
-   (`72_engine_plan/SUITE.md`). On reading them: "Yes, tree is final". The 45 features that are on are still ruled
-   one by one (D28).
+   (`72_engine_plan/SUITE.md`). On reading them: "Yes, tree is final". On December 9 the owner retained all 45 wholly or partly active features (D28).
 2. **A reference to a thing carries its owner and its place** ("Yes a reference should carry its owner and
    place."). Used in 4.1.
 3. **In a line of several steps, an engine line that names a protected row comes before the line's one passage**
@@ -3952,11 +3730,36 @@ All on 2026-12-03 unless a date is given. Items 16 to 19 are of 2026-12-04.
     and taking it requires physical reach. Give the narrator the same distinction." Section 8.15.
 19. **The five failing test files are mended before the branch is pushed** (2026-12-04; it was D35). "Yes, mend
     them." Done in f871 (commit `f6fc7b7`): the whole suite then passed on the branch, 948 of 948, and at the
-    owner's "Yes, push it" the branch was pushed. It is not merged. Section 0.1.
+    owner's "Yes, push it" the branch was pushed. That fix is now an ancestor of main. Section 0.1.
 
 With items 16 to 18 the owner asked for one cellar carried through all three, and, for the second: "also show
 what a character without either magical ability can do when the only known exit is blocked. That makes any risk
 of stranding a player visible before release." Both are in 8.15.
+
+**Mover rulings, 2026-12-09.** The owner set the loose-object cap at 12 and accepted D4–D8 with the receipt
+wording in §4.4. An explicit pickup count is honored. Bound operations enforce the character's seat. A loose object
+needs an identity tag. A whole stackable ground lot entering one free slot keeps its free ID. Partial and split
+pickups use fresh IDs for the new pack stacks. The existing pack ID survives absorption. Gear gets a new pack ID.
+D19 gives picked-up gear its own ID in stage 4a when the ID is free. The B3 behavior above applies until then.
+
+**Binding, drop and discard, 2026-12-09.** B4 may start once B3 lands. B5 may start after B4 lands, Stage 0 and the c272 receipt work (§4.6).
+
+| Decision | Owner's ruling |
+|---|---|
+| D9 | When the reader supplies no item, accept only a thing whose complete own name is in that step's own clause. A compound step with no attributable clause gets no fallback. |
+| D10 | B4 contains the short by-name binder. Implement “it” and “them” from the previous action with `pick_up` in stage 4a (§8.7). |
+| D11 | Adopt the “After” name fixes in §4.6 rows 8–25. The two whole-line losses follow D9. |
+| D12 | Adopt the “After” outcomes in §4.6 rows 2–6 and 26–36. Apply D13 to the quantity and receipt in multi-lot examples. |
+| D13 | A drop can reach any other stack the pack would stack with the chosen one. Under c270 and the owner's Q2 default, `interchangeable_lots` supplies that test. A different origin, family or title that costs its own slot cannot supplement the chosen lot. |
+| D14 | Say nothing when a pilot-marked object is no longer carried. The marker producer and its conditional consumers retire at Stage 0. |
+
+**Stage 4a, 2026-12-09.** The owner settled its mechanical choices. A distinct named approval starts the build.
+
+- D15 permits place-wide reach split by a way a thing keeps shut. D17 stops at the barred shortest route until the player names another, and D18 advances to what stops the character and spends a step's minutes. D42 applies D17 to ordinary departure. D43 leaves the two Orenna escorts as relocations.
+- D19 retains a picked-up piece of gear's free ID. D20 protects a keeper from age and the cap while it keeps its state. D21 accepts Appendix A with the fade note on “Left at” when the item keeps nothing and the change to “Now in the open”. D22 takes the §8.12 “After” column for P3, P5, P7, P8, P12 and P13. D23 routes loose raw material to the hand.
+- D24 keeps placing out of play until 4b. D44 asks on a true pickup tie and protects a keeper from accidental pickup. D46 drops the keeper lists. The ruling judges suitability, and the engine verifies the real thing at the part and ends the state when that support ends. The amendment distinguishes the question of rolling a placing in 4b. D16 remains open by choice.
+
+**Project order, 2026-12-09.** D28 keeps all 45 ordinary or mixed features, including c202 and c169 under D32. D30 requires a single path for new work, with f894–f897 turned on or removed. D34 pauses new features on handlers due to move while ordinary fault repairs continue. D36 puts Stage 0 after B3 lands and before B5. D37 puts a contract hand-in after stage 4. [Owner's December 9 decision record](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_b5_decisions/DECISIONS.md)
 
 ### 11.2 Proposed by the author, not approved
 
@@ -3969,19 +3772,9 @@ engineering, set out where they are used: the rank rule of `resolve` (4.2); `Tra
 the thing is (8.4); `Placing` and `place` as the one entry (8.8); the name checks C1 and C2 (9.2); the three
 fences (5.1); that a part's inside reaches sideways, at the depth of the parts behind it (8.3); and, in building
 the owner's rulings of 8.15, how two of the owner's words are read: "known" as a part whose state is not
-`unseen`, and "usable" as crossing no way a thing keeps shut. Two choices made there do change what a player
-sees, and are rows of 11.3: D42 (any way out, not only a shortest) and D43 (the Orenna escorts as relocations).
-The words of the narrator's new sentence are D21's. The fixes of a review of 2026-12-04 are choices of this kind
-too: a loose thing's instance number (4.4); one unit off a pile, and a cause ended only with its placement (8.5);
-what may keep a part in a state, how long a thing keeps from all its causes, and dead records dropped (8.8); a
-walk through known parts only, with three searches in place of a list (8.3); and the narrator's header (8.9). So are
-those of a review handoff the same day: one id, one pile, in `to_pack` (8.5); a thing that holds something ranked
-last and never one lot with another (8.7); and the stop line told from where the walker stands (8.3). Which kinds of
-thing can keep a state is the owner's (D46). The
-two a player would see are D44 and D45. A builder builds the rest as written once the build is approved. None of
-them is the owner's ruling.
+`unseen`. The original rehearsal allowed an exit by any open known route. D17 and D42 now require the player to name the other route when a bar stops the shortest way. D43 keeps the Orenna escorts as relocations. D21 settled the new lines. The additional engineering choices include loose-object instance numbers (§4.4), one unit off a pile (§8.5), ending a cause only with its placing, bounded searches over a place's parts and the narrator's header. D44 governs pickup ties and D46 drops the earlier keeper word lists. D45 selects the engine's own difficulty table once available. The numbered amendment linked from §8 identifies the earlier rehearsal passages it replaces.
 
-### 11.3 The owner's to settle
+### 11.3 Decision register and open questions
 
 One list. A build is not started while a row that names it is open, except D16, which the owner left open on
 purpose and which is built as today until ruled. The last column names the first build a row holds; a later build
@@ -3992,7 +3785,7 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |
 |---|---|---|---|---|---|
-| D1 | May work begin on this build? | The owner approved B1 and then B2 on 2026-12-08. Neither has a game caller yet. | A later build waits until the owner names it. | B1 first | Each later build needs its own approval |
+| D1 | May work begin on this build? | B1 and B2 approved December 8. B3 and its paired inventory work approved December 9. | B4 approved after B3 lands and B5 after B4 lands, with §§4.6 and 6.3 prerequisites. Stage 4a needs its own start approval. | See §0.2 | Per build |
 
 **Builds B2 to B5.**
 
@@ -4000,46 +3793,33 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 |---|---|---|---|---|---|
 | D2 | When a passage cannot be written and the result's line is already on the page, does that line stand alone? | Alone (as specified): after "I drop five torches" with three held, the page is "Left here: torch x3. Items left behind vanish after 3 days." and no more | With a plain line, as today: that line, then one such as "You get it done." | Approved 2026-12-08. The accurate receipt stands alone. | B2 |
 | D3 | In a line of several steps that mixes a kind already moved and one not yet moved, where does a receipt stand? | As specified: always ahead of the line's one passage, so a later step's receipt can stand above an earlier step's late line | In step order: ahead only when no earlier step still has a line waiting behind the passage. This amends the owner's ruling 11.1 item 3, which puts such a line before the passage | Approved 2026-12-08. New receipts precede the passage. Older handlers keep their current placement. | B2 |
-| D4 | The cap for loose things, at a place that already holds its six | As specified: the thing just set down or made stays, and another unowned thing there vanishes instead | Today's: the thing just placed can vanish at once though its line says it lies there. Or: a thing a character set down is never capped, and a place can fill without limit | As specified | B3 |
-| D5 | The three new receipts: "Left lying here: {what}.", "Now in hand: {what}.", "Now in the pack: {what}." | These words | Other words, or no line for some | These | B3 (first seen in B5 and 4a) |
-| D6 | A loose good taken into the pack: a receipt? | None, as today | A line, with new words | None given | B3 |
-| D7 | Gear whose quantity is not one (a fault in a save) | A fault: the step fails as a fault of the game | It is dropped whole, as today | None given | B3 |
-| D8 | Does every entry on the ground get a fresh id? | No: a whole lot keeps its id (as specified) | Yes: then gear cannot come back as itself (D19) | No | B3 |
-| D9 | A whole typed line, when the reader named no thing: matched strictly or loosely? | Strictly (as specified): "I drop my sword" with no full stop is refused; "she leaves it" drops nothing | Loosely: "I drop my sword" drops the longsword; "she leaves it" drops the silverleaf | Strictly: a wrong act is worse than a refusal. As specified, a word of the action can still find a thing: "I set down the lamp" drops raw griffon down, by "down" `[run: s4a_5, R1, strictly]`. A third option, not in the columns: take from a whole line only a thing whose whole own name it says. A player then sees "I set down the lamp" drop nothing, and "I take the quarterstaff" take nothing for an ash quarterstaff when the reader names no thing | B4 |
-| D10 | Is the code that hands "it" on written with `pick_up` in stage 4a, and B4 the short `bind` by name? | Yes: B4 is smaller. A player sees the same either way: the rule first fires when `pick_up` is moved, and then "drop two torches, then pick it up" takes the two back (8.12, P11) | No: B4 writes all of 4.5; it cannot fire until stage 4a | Yes | B4 (its scope); 4a |
-| D11 | Which thing a typed name means: rows 8 to 25 of 4.6, each a fix or a fault | Fix: the "after" column. "The rope" drops the rope and not the rope ladder; "torches" drops the torches where today it is refused | Fault: that case keeps today's answer or is refused | Eleven of the fourteen name cases are plain fixes; "the leaves" either way; the two whole-line losses follow D9 | B5 |
-| D12 | The other differences of 4.6 (rows 2 to 6 and 26 to 36) | The "after" column: a receipt for a thing set down from the hand; "Left here" before "Salvaged"; a row for every drop | Today's | The "after" column | B5 |
-| D13 | How far a drop reaches past the lot that was chosen | Any stack the pack would stack it with (as specified, today's reach): "drop five venison" takes from two hunts, and they lie as three and two with a line each | Only lots that can stand for the chosen one: three are dropped | The first | B5 |
-| D14 | A thing a trial path marked that is not carried | Nothing is said (as specified) | A line is said | None given. It falls away if stage 0 comes first | B5 |
+| D4 | How many loose objects may remain at a place? | Keep the object just placed and trim the oldest other unowned object. | Unbounded player drops. | Approved 2026-12-09 with a cap of 12. | B3 |
+| D5 | Which receipts should B3 present? | "Left here: {what}.", "Now in hand: {what}.", "Now in the pack: {what}." | A different receipt for each caller. | Owner approved these words on 2026-12-09. | B3 (first seen in B5 and 4a) |
+| D6 | A loose good taken into the pack: a receipt? | None, as today | Reuse "Now in the pack: {what}." | Approved 2026-12-09. Reuse the shown pack receipt. | B3 |
+| D7 | Gear whose quantity is not one (a fault in a save) | A fault: the step fails as a fault of the game | It is dropped whole, as today | Approved 2026-12-09. Reject the malformed lot. | B3 |
+| D8 | Does every entry on the ground get a fresh id? | A whole lot keeps its ID if free. A split leaves the source ID with the remainder and gives the arriving piece a fresh one. | Giving every lot a fresh ID prevents its later return as itself under D19. | Approved 2026-12-09. Retain a free whole ID. | B3 |
+
+D9 through D14 were settled on December 9. Their operative wording is in §11.1 and the tests in §§4.5–4.6.
 
 **Stage 4a.**
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |
 |---|---|---|---|---|---|
-| D15 | Reach where nothing is shut (8.3) | Place-wide, split only by a way a thing keeps shut (as specified). While a way is kept shut and a second way in joins its inside, one step that no bar crosses also splits what is seen (8.3, the seam). Where nothing is shut: with doors, cellar and corridor all open and the staff at the doors, it is picked up from the corridor, as today | Only the doorway's own two sides: from the corridor, "Nothing of that kind is within your reach here.", with every door open. This option is not specified here: chosen, it is written out and run before 4a is built (8.3) | The first | 4a |
 | D16 | A part shut in itself (blocked, flooded, collapsed, or barred with nothing keeping it): does it stop the way to the parts behind it? | No, as today (as specified): the cellar behind blocked doors can be walked to | Yes: a walk to the cellar is stopped at the blocked doors | Left open by the owner; built as today until ruled. Since the ruling on leaving it has a second face: travel out past a part plainly shut goes today, though a walk to that part is refused (8.15, case 10), and is built so | Nothing |
-| D17 | Two ways equally short, one of them open | The walk takes the open one and says nothing (as specified): "I go to the cellar" succeeds by the chute, and the walker does not learn the doors are barred | The walk is stopped at the barred doors, and the player names the other way | The first | 4a |
-| D18 | A walk that is stopped by a way a thing keeps shut | The walker comes up to what stops them and a step's minutes pass (as specified). The page shows the refusal; a later passage learns where they stand from the list of parts | The walker stays where they were and no time passes, as at a closed part today | The first: the owner's case has the outside player approach the barred face | 4a |
-| D19 | Gear picked up from the ground | It comes back as itself, under its own id (as specified) | It gets a new id, as today: a staff pulled from the handles is another record than the one put there | The first | 4a (it amends a pair of B3) |
-| D20 | A thing that keeps a part in a state | It does not age and the cap does not take it while it keeps it (as specified): the staff is still through the handles after five days | It ages as anything: after three days the staff is gone and the doors open by themselves | The first | 4a |
-| D21 | The words of stage 4's lines (appendix A), the changed note "where it lies", and "(at {part})" in the lists a model is sent | These words | Others | These | 4a |
-| D22 | Pick-up's differences P3, P5, P7, P8, P12 and P13 of 8.12 (P11 is D10's); and that, in a later step of a line of several steps, the note for what did not fit still shows after the line's passage while "Now in the pack" shows before it | The "after" column | Today's | The "after" column | 4a |
-| D23 | A loose raw material that is picked up | To the hand, as today (as specified) | Into the pack, by a new rule | None given | 4a |
-| D42 | Leaving a place from behind a way a thing keeps shut: does any way out the character knows and can use count, or only a shortest, as for a walk (8.15)? | Any (as specified): with a known, open coal chute, "I travel to the guild house" goes at once, though "I go to the doors" is refused and a walk never goes round by itself | Only a shortest: the travel is refused while the shortest way out is barred, and the player walks to the chute first and then travels | The first: the owner's words are that a known, usable chute "gives the player another way to leave" | 4a |
-| D43 | The two escorts of the Orenna story (a stranger who brings the character to a ruin, and the guide who leads them out of it): relocations, which a bar does not stop, or travel (8.15)? | Relocations (as specified): a character behind barred doors who says yes to the stranger is brought to the ruin, and the doors and the staff stay as they are | Travel: the yes is refused with a stopped walk's line while the character cannot walk out, as a typed travel is | The first: the stranger's road is the story's. The guide's starts in the ruin, a dungeon, where no walk to a part is made (`features.walked_to`) `[read]` | 4a |
-| D44 | Which thing a pick-up takes when two could be meant (8.7) | As specified: two that hold nothing, at different parts, are asked about ("Which one: the ash quarterstaff at the doors, or the ash quarterstaff at the barrel?"); a thing that holds something up is taken only when the phrase says more of it, so "I take the quarterstaff" takes the spare and leaves the brace | The first listed is taken, as today: "I take the quarterstaff" may take the brace and free the doors | The first: a thing that holds something up is not taken by chance | 4a |
-| D46 | What kind of thing can keep a part in a state (8.2, 8.8) | As specified, the lists of features.yaml's block `keepers`: "lit" needs a light (torch, lantern, candle, brazier, lamp); "barred" needs a brace: staff, quarterstaff, runestaff, pole, spear, pike, halberd, glaive, plank, beam, bar, rod, oar, broom, crowbar, branch, log, post, stave, club, cudgel. A sword, a torch or a chair cannot bar a door | Any thing can keep any state, as before: salt keeps a tunnel lit, and a rope bars doors | The first, with the owner's own words for the two lists | 4a |
-| D24 | How 4a keeps the placing from players | As specified: nothing in play calls it, and no contract, grammar or instruction of a request changes; an act in play behaves as today until 4b | The model's contract gains `held_by` in 4a and the engine drops it: the model is offered what is always refused, and five tests that pin the act's request fail (one kept recording stops replaying) | The first | 4a |
+
+D15, D17–D24, D42–D44 and D46 were ruled on December 9 (§11.1). The December 9 amendment and the prerequisites in §8.7 govern their implementation.
 
 **Stage 4b.**
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |
 |---|---|---|---|---|---|
 | D25 | A ruling that bars the doors and names nothing that keeps them so | Allowed, as today: the doors are barred for good and the staff stays worn | Refused: "Your action could not be settled. Nothing was spent or moved.", until a ruling names the thing | None until the bench shows how often the model leaves `held_by` out. I lean to refused: a bar that nothing keeps can never be taken away by an ordinary action | 4b |
-| D26 | Must the typed line name the part a thing is put at (C2)? | Yes (as specified): "I move the ivory plaque to the door", ruled as the slate slab, is refused. So is "I shove the pole through the handles", which names no part | Only a contradiction is refused: then the plaque line is carried out when no part there is called "the door", and the plaque goes to the slab | Yes, with the bench counting what it refuses | 4b |
+| D26 | Must the typed line name the part a thing is put at (C2)? | Yes (as specified): "I move the ivory plaque to the door", ruled as the slate slab, is refused. So is "I shove the pole through the handles", which names no part | Only a contradiction is refused: then the plaque line is carried out when no part there is called "the door", and the plaque goes to the slab | Owner December 9: yes for now. Revisit with the bench's refusal count. | 4b |
 | D27 | The safeguard of intent, and the bars of its bench (9.5) | | | The design comes first; then the owner sets the bars before anything is measured | 4b |
-| D41 | A way a thing keeps shut, tried from the side the thing is not on (8.15). It came out of the check the owner asked for with the ruling on leaving | As specified: every act that would open it is refused ("Your action could not be settled. Nothing was spent or moved."). A character shut in from the other side, with no second way out they know and neither ability, stays until someone on the other side takes the thing away. One player alone can lose a thing and a room this way: bar the doors from within, then leave by a Word of Recall, a chalk door to another place, or a death that wakes them elsewhere; with no second way in, the staff and the cellar are shut to everyone for good, since it does not age while it keeps the bar (D20) | The attempt is judged and rolled, and on a success the thing that keeps the way gives and the way opens. Not designed: what the ruling names, where the engine gets how hard, and what becomes of the thing | The second, before 4b reaches players: one player cannot be shut in by another, but can lose their own thing in one step, and two players are one ordinary action from being shut in. It is not designed, so it adds design work before 4b. Either way that refusal wants a line of its own: today's does not say why | Nothing now. Proposed: 4b's release; the party work |
-| D45 | How hard a ruling is that mixes a placing with another change (9.1) | The model's roll and hardness, as today's odds read them (as specified; `engine/ruling.py:360`) | The engine's own table, as the owner's ruling on improvised acts says (11.1, item 5) | The second, once that table exists; it is not designed | 4b |
+| D41 | A way a thing keeps shut, tried from the side the thing is not on (8.15). It came out of the check the owner asked for with the ruling on leaving | As specified: every act that would open it is refused ("Your action could not be settled. Nothing was spent or moved."). A character shut in from the other side, with no second way out they know and neither ability, stays until someone on the other side takes the thing away. One player alone can lose a thing and a room this way: bar the doors from within, then leave by a Word of Recall, a chalk door to another place, or a death that wakes them elsewhere; with no second way in, the staff and the cellar are shut to everyone for good, since it does not age while it keeps the bar (D20) | The attempt is judged and rolled, and on a success the thing that keeps the way gives and the way opens. Not designed: what the ruling names, where the engine gets how hard, and what becomes of the thing | The second, before 4b reaches players: one player cannot be shut in by another, but can lose their own thing in one step, and two players are one ordinary action from being shut in. It is not designed, so it adds design work before 4b. Either way that refusal wants a line of its own: today's does not say why | Design the judged and rolled far-side attempt before 4b reaches players (owner December 9). |
+| D45 | How hard a ruling is that mixes a placing with another change (9.1) | The model's roll and hardness, as today's odds read them (as specified; `engine/ruling.py:360`) | The engine's own table, as the owner's ruling on improvised acts says (11.1, item 5) | Owner December 9: the engine's table when it exists. Its design is still due. | 4b |
+
+The 4a amendment also records D47 for 4b: whether an isolated placing ever rolls. D46's approved removal of keeper lists stands independently of that decision.
 
 D38, D39 and D40 stood here. The owner ruled them on 2026-12-04: they are items 16 to 18 of 11.1, and 8.15 is
 what is built from them. D35 stood in the table below; it was ruled the same day (11.1, item 19).
@@ -4048,25 +3828,22 @@ what is built from them. D35 stood in the table below; it was ruled the same day
 
 | | The question | What turns on it | Recommended |
 |---|---|---|---|
-| D28 | Which of the 45 features that run for every player do you strike (6.1)? | Each one struck is unpicked by hand | None given |
+| D28 | Which of the 45 wholly or partly active features are struck? | See §6.1 | None, owner December 9. |
 | D29 | The new wording of the `GOALS.md` row that f603 holds, and whether anything stands in for the old effects before 4b | Today the working line still lands an effect picked from the act's words, and the trial branch lands nothing | Wording put to the owner with 4b |
-| D30 | May a change still be built as a second path behind a switch? | It holds no build: every build here is specified with no switch (ground rule 1), which is allowed either way. Yes would let two behaviours live side by side until one is removed | No |
+| D30 | New work as a parallel path behind a switch? | Older experiments are reviewed individually. | Owner December 9: new work replaces its predecessor. Turn on or remove f894–f897. |
 | D31 | Words nobody has written: six stand-in sentences for a new `stored` row; and `stood.left`, which serves a thing set down by choice and a thing that did not fit with the same six lines | `store` cannot be moved without the first | The owner reads them first |
-| D32 | c202 (a quest site is searched only when the player chooses) and c169 (a gift costs a model call and can be refused) | Each is on today with no decision of the owner's behind it | None given |
+| D32 | c202's player-initiated quest search and c169's gift call/refusal | Both run ordinarily. | Keep both, owner December 9. |
 | D33 | Are the three records of a thing merged? | Doc 70, section 3.3 | Not now |
-| D34 | Does feature work on the working line pause while kinds are moved? | Two lines of work on the same handlers | None given |
-| D36 | Is stage 0 (the 50 switched-off features out) done before B1, or later? | It holds no build: B1 to B5 and stage 4a were run with the 50 still in the tree. Done before B5, the trial path's mark falls out of `on_drop` and `on_pick_up` (6.3) | None given: either order builds |
-| D37 | After stage 4, is a contract's hand-in the next slice (section 7)? | It tests that a shared mover does not decide whether a whole deed stood | Yes |
+| D34 | Work on handlers due to move | New features would create competing implementations. | Owner December 9: pause new features there. Continue fixes for faults players meet. |
+| D36 | When does stage 0 remove the 50 switched-off features? | The trial path's mark then falls out of `on_drop` and `on_pick_up` (6.3). | After B3 lands and before B5, approved 2026-12-09. |
+| D37 | After stage 4, is a contract's hand-in the next slice (section 7)? | It tests that a shared mover does not decide whether a whole deed stood | Approved December 9. |
 
 ### 11.4 Noted, and needing no ruling now
 
-- The pack forgets where a unit came from once it is stacked: a boar's venison joining a wolf's stack becomes a
-  wolf's. The mover does not change that.
+- Combined B3 preserves the origin when stock enters the pack. D13/Q2 uses that same stacking rule when reaching past a chosen lot. Wolf and boar venison cannot silently replace one another.
 - `move` takes the pack's size from its caller (`room`). A function of the character would be better once a
   pack's size can be worked out for any character.
-- Two stacks that can stand for each other, and two pieces of gear alike in all but their id, are never a tie in
-  `resolve`. Today `inventory.find(unambiguous=True)` gives nothing for two such pieces of gear, so a gift of one
-  of two identical swords is kept. It is ruled when `give` is moved.
+- B3's `inventory.select_lot(..., unambiguous=True)` selects the first eligible entry when the matching stacks are interchangeable or the pieces of gear differ only by ID. Materially distinct candidate lots keep their shared refusal. B4 preserves this result in a moved handler.
 
 ---
 
@@ -4171,9 +3948,9 @@ what is built from them. D35 stood in the table below; it was ruled the same day
   piles taken from one box lot into a full pack lay under one id, so a move would take from the wrong one (now
   `to_pack` lays such a pile under a fresh id, 8.5); a brace and a spare at the same doors were one lot, and the
   first listed was taken (now a thing that holds something is never one lot with another and ranks after one that
-  holds nothing, 8.7); salt could keep a tunnel lit (now `kept_by` and the block `keepers`, 8.8, and D46); and "I
-  set down the lamp" drops raw griffon down, which is put to the owner with D9, since the rule that closes it
-  refuses ordinary lines too. The stop line is now told from where the walker stands (8.3; not played). One
+  holds nothing, 8.7); salt could keep a tunnel lit (the rehearsal added a keeper list, superseded by D46);
+  and "I set down the lamp" dropped raw griffon down. The owner settled the last case with D9 on December 9.
+  The stop line is now told from where the walker stands (8.3; not played). One
   predicted fault did not happen when played: a line of two steps with its passage lost does not say nothing came of
   it (4.3). The author disagreed in part with two findings and says why: that live supports must be bounded (each is
   a thing a player chose to put there; 8.6), and that a walk through a part nobody has found can pass a bar (it
@@ -4218,11 +3995,11 @@ what is built from them. D35 stood in the table below; it was ruled the same day
 Every other line in this document is one the game prints today, kept word for word. These name no person, so a
 shared log can put a name in front (doc 45, rule 7).
 
-**Builds B3 and B5 (D5).** Kept in `data/rules/moves.yaml` (4.4).
+**Builds B3 and B5 (D5, approved 2026-12-09).** Kept in `data/rules/moves.yaml` (4.4).
 
 | When | Proposed words |
 |---|---|
-| A thing in hand is set down | "Left lying here: {what}." |
+| A thing in hand is set down | "Left here: {what}." |
 | A loose thing is taken in hand | "Now in hand: {what}." |
 | A thing on the ground goes into the pack | "Now in the pack: {what}." |
 
@@ -4275,7 +4052,7 @@ Read on 2026-12-03 in the trial branch. Line numbers will drift; the names will 
 | `inventory.take`, `take_item` | `engine/inventory.py` 268, 347 | `take` is `find` then `take_item`. For goods, `take_item` on its default path draws the count across the stacks the pack would stack the chosen one with, in the pack's order, starting from the first of them and not from the chosen one; for gear it removes the one piece. With `exact=True` it takes from the chosen lot only (4.4) |
 | `inventory.add` | `engine/inventory.py` 209 | Tops up like stacks, then new stacks while the bag has room; returns what did not fit, or none; `credited` says which stacks got how many |
 | `inventory.move_lots` | `engine/inventory.py` 320 | Moves an exact quantity between two bags by lot id |
-| `inventory.stack_size`, `same_stack`, `fits`, `interchangeable_lots`, `alike` | `engine/inventory.py` 176, 184, 231, 239, 279 | How many of an item one stack holds (1 for gear); whether the pack would stack two items; whether an item fits without putting it there; whether one lot can stand for another; whether two pieces of gear are the same in all but their id |
+| `inventory.stack_size`, `fits`, `interchangeable_lots`, `same_stack`, `alike` | `engine/inventory.py` (combined B3) | Stack size, capacity for a new item, and whether lots stack with all material properties intact. `same_stack` is an alias for `interchangeable_lots`. `alike` compares gear ignoring its ID. |
 | `inventory.ground_items`, `leave_on_ground`, `pick_up` | `engine/inventory.py` 413, 420, 425 | The items lying at a place, less those there longer than `ground_days`; append one; find one by name and take it off the list |
 | `inventory.label`, `make_good`, `is_good` | `engine/inventory.py` 188, 171, 119 | A name with " xN" for a stack; a new item of a good; the good a name is, or "" |
 | `objects._STOP`, `_words`, `same_thing` | `engine/objects.py` 25, 28, 60 | The small words; a name's words with a trailing "s" stripped from words over three letters; whether two names are one thing |

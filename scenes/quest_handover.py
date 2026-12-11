@@ -43,21 +43,21 @@ class Selection:
         op = operation.current()
         return (op is not None and op.id == self.answer_op and op.actor == scene.acting
                 and _words(op.text) == _words(self.option) and self.choice.recipient == payer
-                and self.choice in choices(scene, scene.acting))
+                and self.choice in choices(scene, scene.acting, uid=self.choice.uid))
 
 
-def _debit(job, pack):
+def _debit(job, pack, uid):
     if job["kind"] not in ("gather", "materials"):
         return "", "", (), 0
     for good in pack:
-        if quests.wants(job, good):
+        if (not uid or good.uid == uid) and quests.wants(job, good):
             status, lots = inventory.plan_lot_move(pack, [], good.uid, job["count"], len(pack))
             if status == "ready":
                 return items.display_name(good), good.uid, tuple((lot.uid, n) for lot, n in lots), job["count"]
     return None
 
 
-def choices(scene, actor_id):
+def choices(scene, actor_id, *, uid=""):
     try:
         player = scene.player_of(actor_id)
     except ValueError:
@@ -74,7 +74,7 @@ def choices(scene, actor_id):
         recipient = present.get(payer)
         if not recipient or not scene.recognizes_contract(recipient, job):
             continue
-        debit = _debit(job, pack)
+        debit = _debit(job, pack, uid)
         if debit is not None:
             offered.append(Choice(actor_id, player.location, revision, recipient.id, recipient.label(actor_id),
                                   str(job["id"]), job["title"], *debit, *scene.handin_reward(job)))
@@ -82,8 +82,9 @@ def choices(scene, actor_id):
 
 
 def propose_give(scene, recipient, held, count, contract):
-    matches = [j for j in choices(scene, scene.acting)
-               if held and contract == j.contract and (recipient, held.uid, count) == (j.recipient, j.uid, j.count)]
+    uid = held.uid if held else ""
+    matches = [j for j in choices(scene, scene.acting, uid=uid)
+               if uid and (recipient, contract, uid, count) == (j.recipient, j.contract, j.uid, j.count)]
     if len(matches) == 1:
         preview(scene, matches[0])
     else:
@@ -92,7 +93,7 @@ def propose_give(scene, recipient, held, count, contract):
 
 def preview(scene, choice):
     op = operation.current()
-    if not op or choice not in choices(scene, scene.acting):
+    if not op or choice not in choices(scene, scene.acting, uid=choice.uid):
         scene.refuse("The circumstances of that action have changed.")
         return
     # (c204) Only the actor's selection of this displayed offer can authorize the actual debit.
@@ -125,7 +126,10 @@ def answer(scene, asked, text):
         return True
     if not is_answer(text):
         return None
-    choice = next((job for job in choices(scene, scene.acting) if job.terms() == data.get("terms")), None)
+    terms = data.get("terms") or {}
+    lots = terms.get("lots") or []
+    uid = lots[0][0] if lots else ""
+    choice = next((job for job in choices(scene, scene.acting, uid=uid) if job.terms() == terms), None)
     if choice is None:
         scene.refuse("The circumstances of that action have changed.")
         return True

@@ -134,8 +134,9 @@ def touch_panes(browser):
     view = CharacterView(LIMITS)
     for i in range(16):
         passage(view, f"Passage {i}. " + "The road follows the river. " * 8)
-    inventory = {"purse": "12 copper", "count": 3, "cap": 20, "groups": ["goods"], "keys": [],
-                 "items": [{"name": "Healing draught", "group": "goods", "qty": 3, "use": "Healing draught", "value": "4 copper"}]}
+    inventory = {"actor": "ranger", "purse": "12 copper", "count": 3, "cap": 20, "groups": ["goods"], "keys": [],
+                 "items": [{"uid": "draught-7", "name": "Healing draught", "group": "goods", "qty": 3,
+                            "use": "Healing draught", "value": "4 copper"}]}
     publish(view, "#inventory", "inventory", inventory)
     view.record({"k": "prompt", "main": True, "menu": False})
     present(page, view)

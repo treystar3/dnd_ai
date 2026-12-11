@@ -135,7 +135,9 @@ with ws.operation("test", "caps"):
 lying = [e.ref for e in objects.here(store, spot)]
 check("unowned things past the place's cap go, the oldest untouched first, and their rows with them", len(lying) == objects.O["per_place"]
       and first[0].ref not in lying and first[1].ref not in lying and first[-1].ref in lying and store.load_entity(first[0].ref) is None, lying)
-later = 1000 + objects.O["fade_days"] * 1440 + 10
+later = first[-1].data["touched"] + objects.O["fade_days"] * 1440
+check("the newest stone stays visible until its own fade time",
+      first[-1].ref in {e.ref for e in objects.here(store, spot, later - 1)})
 check("...those nobody touched for fade_days are no longer seen, even before anything is written there",
       objects.here(store, spot, later) == [] and objects.lying_unmarked(store, spot, later) == [])
 with ws.operation("test", "fade"):

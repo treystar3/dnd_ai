@@ -175,8 +175,14 @@ def pick_legendary(options: list[LegendaryEffect], rng: random.Random) -> Legend
     return rng.choices(options, weights=[8 if e.tag == "unarmed" else 1 for e in options])[0]
 
 
-def display_name(item: Item) -> str:
-    return f"{item.name}, {item.title}" if item.title else item.name
+def origin_name(item: Item) -> str:
+    return f"{item.name} ({item.origin.replace('_', ' ')})" if item.origin else item.name
+
+
+def display_name(item: Item, *, origin: bool = False) -> str:
+    """(c273) The inventory view identifies provenance; story and dialogue use the thing's own name."""
+    name = origin_name(item) if origin else item.name
+    return f"{name}, {item.title}" if item.title else name
 
 
 def base_of(item: Item) -> BaseItem:

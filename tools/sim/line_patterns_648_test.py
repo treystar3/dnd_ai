@@ -188,9 +188,11 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                    "that is no question, is a step and never a reply to a hire (named or the one who spoke last); "
                                    "f841: one more, a tending asked in a line read by f841's forms, taken only where it opens the words to the hire; "
                                    "c105: a single named posting instruction and its question guard keep passing mentions from moving companions"),
-    "scenes/inventory_actions.py": (4, "f660: coin handed over read for the deed with a price it is for (the words that name the fee); "
-                                       "f845: the answer to the coin question read for a sentence that asks, every sentence"),
+    "scenes/inventory_actions.py": (9, "f660: coin handed over read for the deed with a price it is for (the words that name the fee); "
+                                       "f845: the answer to the coin question read for a sentence that asks, every sentence; "
+                                       "c273: ground the named step and distinguish a food request and the recipient of aid"),
     "scenes/pastime_actions.py": (3, "f660: a haggle that only asks (a question with no word of buying) is a word with the seller, not a purchase"),
+    "scenes/spell_actions.py": (1, "c273: the terminal spell-book action grounds the selected book in its own words"),
     "engine/clock.py": (4, "f687: the clock hour a wait is asked until ('until eight in the morning'), read once for the wait; "
                            "f844: whether the line states a length at all, by kind (clock.backs: a quantity and a unit, a part of the "
                            "day in a time phrase, an until), so the reader's number is used only where the words back it; the "
@@ -216,7 +218,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                   "the player's words name, kept as the target"),
     "engine/combat.py": (1, "f854: a foe an order names by its kind ('Bram, attack the wolf'), read once in the words said to the ally, "
                             "after the foe's own name and before the focus, so the kind the first-time note names is the foe the order goes to"),
-    "engine/inventory.py": (2, "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
+    "engine/inventory.py": (7, "c270: whole saved names and provenance in the shared item finder; the explicit qualifier, "
+                               "hunt source, saved label and label-end checks prevent spending another lot when that name is absent; "
+                               "f845: the line's own words for a gift (coin with nothing to book it against) by one helper, the same never "
                                "after a negation; the answer to the coin question read as clauses whole; the two searches of the gift "
                                "words it took over in inventory_actions are gone"),
     "scenes/shop_actions.py": (1, "f878: a typed sale's line read once for money it names (intent_audit.MONEY), the step's own item words "

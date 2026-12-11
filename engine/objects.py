@@ -9,8 +9,6 @@ character. Every function takes the character's id, never the one player.
 """
 from __future__ import annotations
 
-from contextlib import nullcontext
-
 import random
 import re
 from pathlib import Path
@@ -102,7 +100,7 @@ def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", m
          mark: str = "") -> Entity:
     """A thing, kept where it lies; a second of the same name at the same place gets its own ref. Unowned ones past the place's cap go,
     the oldest untouched first. `mark`: the words the place keeps of it (its marks), taken off when it leaves."""
-    with store.transaction() if getattr(store, "contract_pilot", False) else nullcontext():
+    with store.transaction():
         base = f"object:{place}:{_slug(name_of(name))}"
         ref, n = base, 1
         while store.load_entity(ref) is not None:
@@ -111,7 +109,8 @@ def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", m
         name = name_of(name)
         e = entities.begin(store, "object", ref, name, minute, place=place, owner=owner,
                            data={"what": (what or "").strip(), "tags": tags_for(name, what), "made_by": made_by, "part": part,
-                                 "touched": minute, "how": made_by, "mark": mark})
+                                 "touched": minute, "how": made_by, "mark": mark,
+                                 "instance": store.next_object_incarnation()})
         if getattr(store, "contract_pilot", False):
             from engine import physical_placement
             physical_placement.initialize_item(store, e)
@@ -120,7 +119,7 @@ def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", m
                 # (c209) A room-wide mark would disclose a loose object's position outside the viewer's reach.
                 _unmark(store, e)
                 store.save_entity(e)
-        trim(store, place, minute)
+        trim(store, place, minute, keep=ref)
         return store.load_entity(ref) or e
 
 
@@ -269,7 +268,7 @@ def drop(store, e, place: str, minute: int) -> None:
     entities.move(store, e, "here", minute, "set down")
     if config.LODGING_AGREEMENTS and e.data.get("condition") == "broken":
         entities.move(store, e, "broken", minute, "set down")
-    trim(store, place, minute)
+    trim(store, place, minute, keep=e.ref)
 
 
 def change(store, e, to: str, minute: int, why: str = "", *, actor_id: str = "", effect: str = ""):
@@ -304,14 +303,16 @@ def change(store, e, to: str, minute: int, why: str = "", *, actor_id: str = "",
         return object_work._record(actor_id, e, before, effect)
 
 
-def trim(store, place: str, minute: int) -> int:
+def trim(store, place: str, minute: int, *, keep: str = "") -> int:
     """Unowned, unauthored things at a place: those untouched past fade_days go, then the oldest untouched past per_place. Returns how
     many went."""
     rows = [e for e in store.find_entities(kind="object", state=("here", "hidden", "broken"), place=place)
             if not e.owner and e.data.get("made_by") != "authored"]
-    gone = [e for e in rows if _faded(e, minute)]
-    keep = sorted((e for e in rows if e not in gone), key=lambda e: (int(e.data.get("touched", e.since)), e.ref))
-    gone += keep[:max(0, len(keep) - int(O["per_place"]))]
+    # (c269) Count the object just placed against the cap while protecting it for this trim.
+    others = [e for e in rows if e.ref != keep]
+    gone = [e for e in others if _faded(e, minute)]
+    oldest = sorted((e for e in others if e not in gone), key=lambda e: (int(e.data.get("touched", e.since)), e.ref))
+    gone += oldest[:max(0, len(rows) - len(gone) - int(O["per_place"]))]
     for e in gone:
         change(store, e, "gone", minute, "faded")
     return len(gone)

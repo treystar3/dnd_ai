@@ -1,0 +1,6 @@
+moves:
+  - {from: hand, to: lying, line: "Left here: {what}."}
+  - {from: pack, to: ground, line: "Left here: {what}. Items left behind vanish after {days} days."}
+  - {from: lying, to: hand, line: "Now in hand: {what}."}
+  - {from: lying, to: pack, line: "Now in the pack: {what}."}
+  - {from: ground, to: pack, line: "Now in the pack: {what}."}

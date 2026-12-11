@@ -10,7 +10,7 @@ from world.loader import load_world
 from storage.campaign import CampaignStore, PlayerState
 from scenes.world import WorldScene
 from npc.traits import load_traits
-from engine import stakes, pulse, deeds, truth
+from engine import stakes, pulse, deeds, truth, inventory, items
 from llm.contracts import ActionIntent
 from ui import console
 
@@ -106,11 +106,14 @@ if n:
 held = next(x for x in ws.player.quests if x["id"] == m["id"])
 held["progress"] = held["count"]
 narrated.clear()
-import engine.quests as _qq, engine.inventory as _inv
-_done, _rm = _qq.done, _inv.remove_goods
-_qq.done = lambda q, pack, among=(): True; _inv.remove_goods = lambda *a, **k: None          # whatever the job was, it is done
+# (c273) A stock contract can reveal its matter only after the payer receives the promised goods.
+if held["kind"] == "gather":
+    ws.pack.append(inventory.make_good(held["good"], held["count"]))
+elif held["kind"] == "materials":
+    material = items.make_raw(held["material"])
+    material.quantity = held["count"]
+    ws.pack.append(material)
 ws.turn_in()
-_qq.done, _inv.remove_goods = _done, _rm
 th = next((t for t in store.load_world_state()["threads"] if t["title"] == m["title"]), None)
 check("a job with more behind it opens a matter when paid: revealed, with its clue and its path", th is not None and th["revealed"] and th["door"] == "board_more"
       and th["clues"] and th["clues"][0]["npc"] and th["paths"] and th["paths"][0]["kind"] == "find", th and (th["clues"], th["paths"]))

@@ -355,6 +355,12 @@ gem = next(iter(items.GEMS))
 fresh(shirt(), shirt().model_copy(update={"title": "Gift of Bram", "gem": gem}))
 before, coins = pack_bytes(), c.coins
 out = sell("iron chain shirt", smith.id, 2)
+check("a named and an untitled shirt require the seller to choose the lot",
+      out == "Which one: iron chain shirt or iron chain shirt, Gift of Bram?", out)
+untouched(before, coins, "...and the choice")
+fresh(shirt(), shirt().model_copy(update={"gem": gem}))
+before, coins = pack_bytes(), c.coins
+out = sell("iron chain shirt", smith.id, 2)
 check("two shirts that differ in what the player can see are not a pair: told they are not the same, sold one at a time",
       "Sold" not in out and out in [l.format() for l in told.T["sale_unlike"]], out)
 untouched(before, coins, "...and the refusal")

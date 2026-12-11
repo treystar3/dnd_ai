@@ -882,26 +882,33 @@ class FightService:
 
     # ---------- a draught
 
-    def item_for(self, fight: combat.Combat, name: str, target=None) -> tuple[Item | None, str]:
+    def item_for(self, fight: combat.Combat, name: str, target=None, *, lot_uid=None, clause=None) -> tuple[Item | None, str]:
         """The consumable a line names, usable in a fight, or why not. 'give Maren a healing draught': the whole line is the name."""
         c = self.player.character
-        item = inventory.find(c.inventory, name)
-        if not item and target is not None:
-            low = name.lower()
-            usable = [i for i in c.inventory if i.good and inventory.GOODS[i.good].combat]
-            item = next((i for i in usable if inventory.GOODS[i.good].name.lower() in low), None) or inventory.fight_healer(usable)
-        if not item or not item.good or not inventory.GOODS[item.good].combat:
+        if lot_uid is not None:
+            item = inventory.by_uid(c.inventory, lot_uid)
+        else:
+            choice = inventory.select_lot(c.inventory, name, clause=clause, world=self.world)
+            if choice.item is None and not choice.refusal and not choice.unavailable and target is not None:
+                # (c273) A request for aid may imply a healer, but its recipient cannot choose between distinct lots.
+                if healer := inventory.fight_healer(c.inventory):
+                    choice = inventory.select_lot(c.inventory, healer.name, clause=clause, world=self.world)
+            if choice.refusal:
+                return None, choice.refusal
+            item = choice.item
+        if not item or inventory.by_uid(c.inventory, item.uid) is None or not item.good or not inventory.GOODS[item.good].combat:
             return None, "You have nothing like that to use in a fight."
         return item, ""
 
-    def use_item(self, fight: combat.Combat, item: Item, target=None, frugal: bool = False, who=None, *, outcome: dict | None = None) -> tuple[list, object]:
+    def use_item(self, fight: combat.Combat, item: Item, target=None, frugal: bool = False, who=None, *,
+                 outcome: dict | None = None, exact=False) -> tuple[list, object]:
         """Use a consumable mid-fight, on yourself or on a party member; `frugal` keeps it (Frugal Hands, the scene's roll). Returns the
         figures of what it restored or cured (the records the window explains) and the good."""
         c, f = self.player.character, fight
         self.know(f)                                      # (f853) the line of the hand-over names its ally as they are known now
         p = target or f.player
         g = inventory.GOODS[item.good]
-        used = item if frugal else inventory.take(c.inventory, g.name, 1)
+        used = item if frugal else inventory.take_item(c.inventory, item, 1, exact=exact)
         changes = {}
         shield_before = p.shield
         pools_now = {"health": ("hp", "max_hp"), "mana": ("mana", "max_mana"), "stamina": ("stamina", "max_stamina")}
@@ -935,6 +942,8 @@ class FightService:
                     line=f"{f.player.name} uses {g.name}" + ("" if p is f.player else f" on {p.name}"))
         if outcome is not None:
             outcome.update(item=used.uid, good=used.good, consumer=p.id, consumed=not frugal, pools=changes, cured=cured)
+            if used.uid != item.uid:
+                outcome["source_item"] = item.uid
             if p.shield != shield_before:
                 outcome["shield"] = {"before": shield_before, "after": p.shield}
         return figures, g

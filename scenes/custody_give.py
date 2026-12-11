@@ -120,7 +120,9 @@ def prepare(scene, intent):
     hire = scene.hire_by_id(target)
     if npc is None and (not hire or hire not in presence.hires(scene) or player.party_mode != "with"):
         return None
-    held = inventory.find(player.character.inventory, intent.item, unambiguous=True)
+    choice = scene.lot_for_action(player.character.inventory, intent, words, unambiguous=True)
+    intent._lot_refusal = choice.refusal
+    held = choice.item
     if held is None:
         return None
     contract = (scene.surrender_job(target, held, intent.count) if npc and player.quests

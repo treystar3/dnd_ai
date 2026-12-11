@@ -58,6 +58,7 @@ class Operation:
     settled: bool = False           # (f824) its step's hands laid on someone were judged by the law, once a step; not saved
 
     submitted: str = ""             # (c160) A clarification can resume earlier text. Keep the new answer for this character's history.
+    pack_row_current: bool = True   # (c273) An earlier save inside this step cannot validate an obsolete packing list.
     decision: dict | None = None    # (c160) The acting character's material choice is evidence only if this operation commits.
     inspection_ref: str = ""        # (c161) The inspection's owner identifies the subject of its public result.
     passage_source: str = ""        # (c161) A queued passage can be published by an operation of its own.
@@ -79,6 +80,9 @@ class Operation:
     earlier: list = field(default_factory=list)     # (f875) ids of carried facts the passage it showed told; not saved
     first_next: bool = False                       # (c268) only a declared ledger receipt precedes a pending passage
     moved: list = field(default_factory=list, repr=False)  # (c268) the mover's transfers belong to this operation
+    move_origin: tuple[int, str] | None = None  # (c269) only this live scene and save row can commit its transfer
+    verify_move_row: bool = False
+    unfinished_move: bool = False
     carry_before: dict = field(default_factory=dict, repr=False)  # (c268) this input still sees the facts it began with
 
     def record(self) -> dict:

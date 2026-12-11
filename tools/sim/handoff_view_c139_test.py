@@ -257,7 +257,9 @@ def lost_reply():
             buyer = scene.player_of(who).character
             check("a fresh destination discovers the interrupted purchase, item, payment, purse and pack",
                   row["state"] == "interrupted" and row["request_id"] == "lost-payment"
-                  and any(r["kind"] == "gained" and r["item"] == uid for r in deed["rows"])
+                  and deed["result_facts"]["bought"] == uid
+                  and any(r["kind"] == "gained" and any(i.uid == r["item"] and i.name == item_name for i in buyer.inventory)
+                          for r in deed["rows"])
                   and any(r["kind"] == "paid" and r["amount"] == offer["price"] for r in deed["rows"])
                   and buyer.coins == 500_000 - offer["price"] and item_name in str(snap["panes"]["#inventory"])
                   and sum(item.quantity for item in buyer.inventory if item.name == item_name) == quantity + 1
@@ -320,8 +322,8 @@ def live_payment():
                   row["request_id"] == request and row["state"] == "running" and running["prompt"] is None
                   and any(r["kind"] == "paid" and r["amount"] == offer["price"]
                           for op in row["operations"] for r in op["rows"])
-                  and any(r["kind"] == "gained" and r["item"] == offer["key"]
-                          for op in row["operations"] for r in op["rows"]))
+                  and any(op["result_facts"].get("bought") == offer["key"] and r["kind"] == "gained"
+                          and r["quantities"].get(r["item"]) == 1 for op in row["operations"] for r in op["rows"]))
             terminal, = final["snapshot"]["outcomes"]
             check("without a new ask or a reopen the screen receives the terminal receipt on its live cursor",
                   terminal["state"] == "complete" and terminal["request_id"] == request and final["prompt"] is None
