@@ -567,9 +567,9 @@ class PartyActions:
         if not m:
             return False
         self.advance(clock.TALK_MINUTES)
-        self.tend_when_asked(m, text)                      # (f396) "Aldo, see to my wounds": done, then answered in their own voice
+        page = self.tend_asked_page(m, text)          # (f396) "Aldo, see to my wounds": done, then answered in their own voice; (f911) from what happened
         self.said_aloud(None, text)                        # (f825) what was said, decided once, for what they keep of it
-        self.hire_talk(m, text)
+        self.hire_talk(m, text, **({"page_review": page} if page else {}))
         return True
 
     def hire_wants_talk(self, text: str, forms: bool = True) -> dict | None:
@@ -858,6 +858,10 @@ class PartyActions:
                              CompanionReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx,
                              relaxed_context=dict(ctx, recent=[] if before else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
             except LLMError:
+                if page_review and page_review.treatment:       # (f911) the heal stands with its note; nothing is spoken
+                    from scenes import custody_return
+                    custody_return.unvoiced(self, self.step, page_review)
+                    return
                 if page_review:
                     raise
                 reply = P["temperaments"][(m.get("temper") or ["dry"])[0]].get("quip", "")
@@ -1194,7 +1198,8 @@ class PartyActions:
         self.store.save_player(self.player)
         return True
 
-    HEAL_ASK = re.compile(r"\b(heal|mend|tend|patch|bandage|see to|look at|treat|fix)\b[^.?!]*\b(me|my|us|wounds?|cuts?|injur(?:y|ies)|arm|leg|side)\b", re.I)
+    WOUND = r"wounds?|cuts?|injur(?:y|ies)|arms?|legs?|sides?|burns?|bites?|bleeding"   # (f911) "look at my map" is not a wound
+    HEAL_ASK = re.compile(rf"\b(?:(?:heal|mend|tend|patch|bandage|treat)\b[^.?!]*\b(?:me|us|{WOUND})|(?:look at|see to|fix)\b[^.?!]*\b(?:{WOUND}))\b", re.I)
 
     def tend_when_asked(self, m: dict, text: str) -> bool:
         """(f396) A hire who can heal, asked to see to the player's wounds outside a fight: they do, once in a while, and it takes a little
@@ -1202,6 +1207,10 @@ class PartyActions:
         if not self.HEAL_ASK.search(text or ""):
             return False
         return bool(self.tend_member(m))
+
+    def tend_asked_page(self, m: dict, text: str):
+        """(f911) A heal asked of a hire: done once, and the outcome returned as the page their answer is made from and checked by; None if not a heal ask."""
+        return self.tend_for_reply(m, text) if self.HEAL_ASK.search(text or "") else None
 
     def tend_for_reply(self, m: dict, words: str):
         from scenes.custody_return import CustodyPage
