@@ -168,11 +168,16 @@ def layout_body(body, task, args, sizes=None, player_text=None):
         from tools.gemma_facts import rewrite_messages
         return {**body, "messages": rewrite_messages(task, copy.deepcopy(body["messages"]), enabled=True,
                                                     sizes=sizes, player_text=player_text)}
+    if args.speech_order or args.speech_slot:
+        from tools.gemma_speech import speech_request
+        if args.speech_order:
+            return speech_request(copy.deepcopy(body), task, reorder=True, sizes=sizes)
+        return speech_request(copy.deepcopy(body), task, dedicated=True, slots=3)
     return body
 
 
 def layout_name(args):
-    return "facts_last" if args.facts_last else None
+    return next((name for name in ("facts_last", "speech_order", "speech_slot") if getattr(args, name)), None)
 
 
 def effective_body(item, args, sizes=None):
@@ -216,7 +221,7 @@ def bench(args, out):
     if len(items) != manifest["source_calls"]:
         raise ValueError("Request file length differs from its manifest")
     sizes = {}
-    if args.facts_last:
+    if args.facts_last or args.speech_order:
         from engine import recording
         folder = find_recording(args)
         call_file = frozen_call_file(folder, manifest)
@@ -845,6 +850,8 @@ def main(argv=None):
         adapters.add_argument("--mute-adapter-id", type=int, help="Loaded P ID. Force scale 0 on every request.")
         layouts = command.add_mutually_exclusive_group()
         layouts.add_argument("--facts-last", action="store_true", help="Apply the isolated c308 fixed-first, changing-facts-last prompt arm")
+        layouts.add_argument("--speech-order", action="store_true", help="Apply only the speech prompt ordering arm")
+        layouts.add_argument("--speech-slot", action="store_true", help="Place speech on slot 2 of a three-slot server")
     view = commands["visible"]
     view.add_argument("--chromium", type=Path, help="System Chromium binary, default is Playwright's install")
     view.add_argument("--turns", type=int, help="Default: every recorded main input except the terminal quit")
