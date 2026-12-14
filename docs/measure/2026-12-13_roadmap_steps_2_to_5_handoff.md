@@ -45,3 +45,95 @@ The receipt branch has no ahead commits. Its local worktree had 12 modified trac
 - No new suite was run for these unchanged branch pushes. Verified the existing full `python tools/run_suite.py` results by file fingerprint or archived commit. The fault branch passed 983/983, the committed receipt base 971/971 and the suite branch 975/975. The uncommitted receipt candidate separately passed 972/972. The notes branch matches the archived 988/988 pass on main in 546 seconds.
 - Used explicit refspecs and read back each GitHub tip with `git ls-remote --heads origin`. The first notes commit is titled `docs: record the three roadmap branch pushes`. Local evidence is in `2026-12-14_roadmap_steps_2_to_5/checks`.
 - **No decision is needed to start Job 2.** Main is unchanged. No new game code or player text was written.
+
+## Job 2 · December 14 · B4 (c307) merge check
+
+**Stopped. The proposed B4 tree passed 988 of 989 scripts in 546 seconds.** One Git subprocess failed. The full traceback and a separate issue with the test output paths are below.
+
+The Job 1 notes reached `codex/roadmap-steps-2-to-5-notes` at [68a37f32](https://github.com/treystar3/dnd_ai/commit/68a37f324334523fa7ad549d35f58a9eaecdb61f). This section is the next notes commit on that same branch. No game branch was pushed during this check.
+
+### What would reach main
+
+Local and GitHub main both resolve to `0d45291455696314589a3482738ec030062289a5`. [codex/doc72-b4-binding](https://github.com/treystar3/dnd_ai/tree/codex/doc72-b4-binding) is two commits ahead and zero behind. Both were already on GitHub.
+
+| Commit | Change |
+| --- | --- |
+| [8b62ae98](https://github.com/treystar3/dnd_ai/commit/8b62ae985a484468d1a04f59de7d864f49e0a60f) | Binds reachable items by name and the words of the relevant action. |
+| [6918a3aa](https://github.com/treystar3/dnd_ai/commit/6918a3aa48744aad86717c9727651d712956daa9) | Rejects negated actions and conflicting item names in the binder. |
+
+Main is a direct ancestor. No update of B4 was needed. `git merge-tree --write-tree main HEAD` and `git rev-parse HEAD^{tree}` both returned `3fa714d5d65a7e423a72e77f4861b54d4d5ddff2`. This computed the proposed content without merging.
+
+The three ordinary handlers have the same bodies as on main. They get their words from a changed helper. [lot_clause](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/scenes/inventory_actions.py#L98-L102) returns the text from `step_words`. [Drop](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/scenes/inventory_actions.py#L808-L819) and [sell](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/scenes/inventory_actions.py#L1913-L1917) call it directly. [Give](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/scenes/inventory_actions.py#L1302-L1349) also goes through [lot_for_action](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/scenes/inventory_actions.py#L337-L343).
+
+The [c307 test](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/tools/sim/by_name_c307_test.py#L31-L50) observes `holding.bind` before ordinary dispatch. That is its only Python call site. A passing binder test does not establish that ordinary play prevents an incorrect transfer. The separate live fault check waits for Job 3.
+
+### Full suite
+
+The run used `python -B -u -` to call `tools.run_suite.main(["--outdir", <temporary output directory>])` with the normal 16 workers, all serial scripts and no filters. The wrapper held the worktree's operating system lock while directing the PID write to a temporary file. The runner supplied temporary campaign and log paths to each test. Some tests also wrote to relative paths, as detailed below. The exact command is in the local `SUITE-COMMAND.md`. The model was the stub.
+
+I matched all 989 reported scripts to 989 individual output files. The 14 protected scripts and the 26 c307 tests passed. The runner recorded 74 scripts reaching both clause helpers. Excluding the c307 test, 8 of those scripts also ran drop, 23 ran give and 15 ran sell. These counts overlap. All 41 short, 15 party and 20 fight inputs replayed with the same state, outcomes and displayed text. Data, recordings and fight fixtures match main.
+
+### Failure and evidence
+
+The failure was in [road_rescue_live_inputs_c210_test.py, lines 246 to 260](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/tools/sim/road_rescue_live_inputs_c210_test.py#L246-L260). The test temporarily patches `os.environ`, restores it and then prepares a manifest. [The manifest builder](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/tools/road_rescue_live.py#L48-L54) calls `git ls-files`. Git could no longer parse the inherited configuration and exited with status 128. Both files are byte-identical on main and B4.
+
+I reproduced the same error in a separate Windows Python 3.14.6 process with no game imports. Before an empty `with patch.dict(os.environ): pass`, Git returned 0. Afterward, the child process still expected ten settings but lacked the previously empty `GIT_CONFIG_VALUE_0` and `GIT_CONFIG_VALUE_5`. The same Git read returned 128. This isolates the observed failure to environment restoration. No B4 inventory code is needed to produce it.
+
+The prior December 11 B4 console began with a check for equivalent child Git configuration and recorded a pass for this script. I ran with the inherited configuration this time. The earlier full-pass stamp remains dated December 11. It cannot certify this run.
+
+### Complete failure output
+
+The public copy uses `<B4>` for the worktree and `<Python>` for the interpreter directory. The original output is in the local archive.
+
+`road_rescue_live_inputs_c210_test.py`
+
+```text
+error: missing config value GIT_CONFIG_VALUE_0
+fatal: unable to parse command-line config
+Traceback (most recent call last):
+  File "<B4>\tools\sim\road_rescue_live_inputs_c210_test.py", line 310, in <module>
+    main()
+    ~~~~^^
+  File "<B4>\tools\sim\road_rescue_live_inputs_c210_test.py", line 164, in main
+    default_check_switch(where)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "<B4>\tools\sim\road_rescue_live_inputs_c210_test.py", line 260, in default_check_switch
+    live.prepare(out, default_check=value)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<B4>\tools\road_rescue_live.py", line 177, in prepare
+    prepare_folder(out, inputs, default_check)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<B4>\tools\road_rescue_live.py", line 237, in prepare_folder
+    manifest = dict(version=1, setup="controlled", pin=pin(inputs), pre_event_sha256=source,
+                                                       ~~~^^^^^^^^
+  File "<B4>\tools\road_rescue_live.py", line 51, in pin
+    paths = subprocess.check_output(git + ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
+                                    "*.py", "data/runtime/*.yaml", "data/tools/cards.yaml", "data/measured/card_profile.yaml",
+                                    relative(inputs)])
+  File "<Python>\Lib\subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "<Python>\Lib\subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', '-C', '<B4>', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '*.py', 'data/runtime/*.yaml', 'data/tools/cards.yaml', 'data/measured/card_profile.yaml', 'docs/measure/62_trial/r1-live-inputs.json']' returned non-zero exit status 128.
+```
+
+### Deviation from the folder rule
+
+I set `MERAVIA_SAVES` and `MERAVIA_LOGS` to temporary locations, but I missed tests that use literal paths relative to the worktree. The run wrote under the B4 worktree's `saves/` directory. The two tests below left ten files there after the run.
+
+| Test source | Files still present |
+| --- | --- |
+| [card_profile_443_test.py, line 44](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/tools/sim/card_profile_443_test.py#L44-L62) | `saves/card_profile_443_stub/timed.jsonl`, 4,115 bytes |
+| [layers_517_test.py, line 56](https://github.com/treystar3/dnd_ai/blob/6918a3aa48744aad86717c9727651d712956daa9/tools/sim/layers_517_test.py#L56-L83) | `errors.log`, `transcript.md` and `turns.jsonl` in each of `saves/layers_517/night`, `night2` and `night3`, all empty |
+
+These are test outputs in the separate B4 worktree. The owner's main checkout was never used for the suite. The runner reported its own logs and recordings unchanged. The separate folder comparison also checked saves and caught the writes. Other scripts use relative paths too, so the final inventory cannot count every temporary write. I left the files in place and published no file contents from those folders.
+
+### What waits on the owner
+
+**Stopped after the failed full suite.** Main remains at `0d452914`. B4 remains at `6918a3aa`. No merge, main push, cleanup, test edit, retry or recording change was made. No new player text was added. Jobs 3 and 4 have not started. The owner’s direction on another full run is pending. There is no merge request.
+
+Local evidence is in `2026-12-14_roadmap_steps_2_to_5`. It includes the runner invocation, console, original output for every script, merge-tree check, environment diagnostic and verified branch tips.
