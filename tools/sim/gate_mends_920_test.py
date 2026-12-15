@@ -287,14 +287,15 @@ def classes(body):
 
 
 held, missed = set(), set()
-for package in ("character", "core", "engine", "llm", "npc", "scenes", "services", "storage", "world"):
-    for path in sorted(Path(package).rglob("*.py")):
-        for cls in classes(ast.parse(path.read_text(encoding="utf-8")).body):
-            for n in cls.body:
-                if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and "_" in n.target.id.strip("_"):
-                    held.add(".".join(path.with_suffix("").parts))
-                    if n.target.id.lower() not in getattr(hygiene, "game_fields", lambda: frozenset())():
-                        missed.add(f"{path}:{n.lineno} {n.target.id}")
+sys.path.insert(0, "tools/sim")
+from game_files import game_files                                     # (f788) the game's own code, one definition for every fence
+for path in game_files():
+    for cls in classes(ast.parse(path.read_text(encoding="utf-8")).body):
+        for n in cls.body:
+            if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and "_" in n.target.id.strip("_"):
+                held.add(".".join(path.with_suffix("").parts))
+                if n.target.id.lower() not in getattr(hygiene, "game_fields", lambda: frozenset())():
+                    missed.add(f"{path}:{n.lineno} {n.target.id}")
 check("(e) every module holding a record class with a joined field is in hygiene.RECORDS",
       held <= set(getattr(hygiene, "RECORDS", ())), sorted(held - set(getattr(hygiene, "RECORDS", ()))))
 check("(e) ...and every such field is in game_fields()", not missed, sorted(missed)[:10])

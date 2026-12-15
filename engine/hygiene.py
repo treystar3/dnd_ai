@@ -469,7 +469,7 @@ RECORDS = ("core.models", "core.rules", "engine.action_contracts", "engine.actio
            "scenes.road_reading", "scenes.route_policy", "scenes.rule_offers", "scenes.shop_actions", "scenes.support_actions",
            "scenes.support_inference", "scenes.trade_narration", "scenes.typed_market", "scenes.witness_confidence",
            "scenes.witness_publication", "scenes.work_barter", "services.fight", "storage.campaign", "storage.worldrow",
-           "world.loader")
+           "ui.gui.bridge", "ui.gui.handoff", "ui.gui.phone", "world.loader")
 
 
 @functools.cache
