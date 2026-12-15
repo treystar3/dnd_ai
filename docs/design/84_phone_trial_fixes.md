@@ -18,6 +18,8 @@ that found it. Before each build: a touch list made by search, then the builder'
 | D2 | Speakers are told what their step did not do, as doc 40 part 3 computes it for the narrator, given as f863's lines are for people by a fight (`data/rules/reply.yaml:120`) | Yes |
 | D3 | A `kept` mark in data for animals people keep, approached and touched without a Stealth roll; the line "You lose sight of it." | Yes |
 | D4 | A "bring back a lost animal" job | Not taken: nothing is built for it |
+| D5 | f916: an attack naming an ability the character does not have (2026-12-15) | "plain attack": it goes ahead as a plain attack; only an ability the reading names that is left in the book is refused |
+| D6 | f917: which kept animals are approached without a roll (2026-12-15) | "only if they have an owner which being in a farm or town would imply"; how ownership is decided is put to the owner, not yet built |
 
 **Already ruled, so not a question.** Picking up something only spoken of (the "piece of paper") is doc 72's "fleece fault", left as it is until stage 8 asks the world (72_engine_plan.md:2766-2768). It stays there unless the owner asks for it sooner.
 
