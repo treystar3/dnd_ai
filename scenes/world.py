@@ -6495,6 +6495,32 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def named_ability(self, abilities, text, ability_id=""):
         return next((ability for ability in abilities if ability.id == ability_id or ability.name.lower() in text.lower()), None)
 
+    def brought_ability(self, actor_id: str, intent: ActionIntent, text: str) -> tuple:
+        """(f916) The ability a step names among those this character brought, for every handler that takes one, as (ability, left,
+        why): the ability found; else the one left in the book, with why it is refused; else why a name they do not have is refused;
+        (None, None, "") when the step names none of theirs."""
+        from engine import loadout
+        c = self.player_of(actor_id).character
+        brought = loadout.prepared(c)
+        ability = next((a for a in brought if a.id == intent.ability), None) or self.named_ability(brought, text)
+        if ability:
+            return ability, None, ""
+        left = self.named_ability(loadout.book(c), text, intent.ability)
+        if left is not None:
+            return None, left, f"{left.name} is in your book, but you did not bring it. (#book to see what you bring; #prepare to change it, out of a fight, once a day.)"
+        named = (intent.ability or "").strip()
+        if named and not any(named.lower() in (a.name.lower(), a.id.lower()) for a in c.actives):
+            return None, None, f"You don't have an ability called '{named}'."
+        return None, None, ""
+
+    def ready_buff(self, actor_id: str, ability) -> None:
+        """(f916) A fighting buff named before a fight: it goes up as the fight this character starts begins (f248)."""
+        if ability.id not in self.queued_buffs:
+            self.queued_buffs.append(ability.id)
+        lead = self.player_of(actor_id).hunt
+        if lead and lead["stage"] == "sight" and ability.id not in lead.setdefault("buffs", []):
+            lead["buffs"].append(ability.id)
+
     def on_ability(self, intent: ActionIntent, text: str) -> None:
         from engine import quarry
         if intent.ability in quarry.PERKS:
@@ -6502,18 +6528,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         me = self.player_of(self.acting)
         c = me.character
-        from engine import field, loadout
-        brought = loadout.prepared(c)
-        ability = next((a for a in brought if a.id == intent.ability), None) or self.named_ability(brought, text)
-        left = self.named_ability(loadout.book(c), text, intent.ability)
-        if not ability and left is not None:
-            self.refuse(f"{left.name} is in your book, but you did not bring it. (#book to see what you bring; #prepare to change it, out of a fight, once a day.)")
+        from engine import field
+        ability, _, why = self.brought_ability(self.acting, intent, text)
+        if why:
+            self.refuse(why)
             return
         if not ability:
-            named = (intent.ability or "").strip()
-            if named and not any(named.lower() in (a.name.lower(), a.id.lower()) for a in c.actives):
-                self.refuse(f"You don't have an ability called '{named}'.")
-                return
             self.on_other(intent, text)
             return
         craft_words = ("craft", "forge", "smith", "make", "brew", "temper", "work the", "hammer", "sew", "tan", "cook")
@@ -6533,11 +6553,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return
         if ability.context.value == "combat" and not lure:
             if self.wildlife and ability.effect.value == "buff":       # it goes up as the fight they start this turn begins (f248)
-                if ability.id not in self.queued_buffs:
-                    self.queued_buffs.append(ability.id)
-                lead = self.player_of(self.acting).hunt
-                if lead and lead["stage"] == "sight" and ability.id not in lead.setdefault("buffs", []):
-                    lead["buffs"].append(ability.id)
+                self.ready_buff(self.acting, ability)
                 console.note(f"You ready {ability.name}. It takes effect the moment you strike.")
                 return
             if self.wildlife:                                        # a fighting ability turned on something hostile starts the fight with it
@@ -6861,8 +6877,38 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 ids.append(a.id)
         return ids
 
+    def attack_opener(self, actor_id: str, intent: ActionIntent, opener: str, text: str) -> str | None:
+        """(f916) The first blow of a fight an attack is about to start: the opener given, else from the ability the reading names, found
+        as the ability path finds it. A fighting ability's id (one used in and out of a fight only when it strikes); "" for none named, a
+        buff (readied to go up as the fight begins), or a name no fight of theirs opens with (left unused: the attack is what was asked);
+        None when the ability is left in the book, refused and said, so no fight begins."""
+        if opener or not (intent.ability or "").strip():
+            return opener
+        from engine import quarry
+        if intent.ability in quarry.PERKS:
+            console.debug(f"the attack names {intent.ability}, a quarry perk and no ability: the attack goes ahead without it")
+            return ""
+        ability, left, why = self.brought_ability(actor_id, intent, text)
+        named = (intent.ability or "").strip().lower()
+        if left is not None and named in (left.id.lower(), left.name.lower()):     # (f916) only the one the reading names; any other is a plain attack (owner, 2026-12-15)
+            self.refuse(why)
+            return None
+        if ability is None or ability.context.value == "out_of_combat":
+            console.debug(f"the attack names {intent.ability}, no fighting ability brought: the attack goes ahead without it")
+            return ""
+        if ability.effect.value == "buff":
+            self.ready_buff(actor_id, ability)
+            return ""
+        if ability.context.value == "both" and ability.effect.value not in ("damage", "control"):
+            console.debug(f"the attack names {ability.name}, used in and out of a fight and no blow: the attack goes ahead without it")
+            return ""                                           # (f916) only a striking one is a fighting ability given a field use
+        return ability.id
+
     def on_attack(self, intent: ActionIntent, text: str, opener: str = "", how: str = "You attack") -> None:
         if self.wildlife:
+            opener = self.attack_opener(self.acting, intent, opener, text)    # (f916) an attack that names an ability opens the fight with it
+            if opener is None:
+                return
             creature, enemies = self.wildlife
             lead = self.player_of(self.acting).hunt or {}
             self.queued_buffs = list(dict.fromkeys(self.queued_buffs + lead.get("buffs", [])))
@@ -6897,6 +6943,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             found = self.creature_named(roster, text)                    # (f685) the line's own words, when the target is no one here
         if not found:
             return False
+        opener = self.attack_opener(self.acting, intent, opener, text)      # (f916) settled before the search spends any time
+        if opener is None:
+            return True
         name = self.world.bestiary[found[0]].name
         console.note(f"No {name.lower()} is within reach just now, though they are about these parts. You go looking.")
         approach = ""
