@@ -253,7 +253,7 @@ _, line, _ = play("two", [BAT, PLAYER, CLEAN])
 ev = turn_counts.events(line)
 check("two checks sending one call back, three tries: one event for each, by its own name, both with the call's ending (a call is one unit)",
       pair(ev) == [("hygiene", "retry_passed"), ("phantom", "retry_passed")], (ev, line.get("sent_back")))
-_, line, _ = play("gate_twice", [PLAYER, {"text": "The old_well_stone is worn smooth."}, CLEAN])
+_, line, _ = play("gate_twice", [PLAYER, {"text": "The old_well_02 is worn smooth."}, CLEAN])     # (f920) a joined word alone is mended now
 check("...and one check refusing the same call twice (two reasons of the gate) is still one event, with an ending known",
       pair(turn_counts.events(line)) == [("hygiene", "retry_passed")] and line["sent_back"]["calls"][0]["refused"] == 2, line.get("sent_back"))
 

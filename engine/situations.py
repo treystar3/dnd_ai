@@ -59,11 +59,9 @@ def plain(label: str, world, store=None) -> str:
     answers whatever the prompt says) is those words: "flooded field owner". An id of the world or the store stays as written, so the
     check still refuses it as machinery."""
     s = (label or "").strip()
-    if not re.fullmatch(r"[A-Za-z]+(?:_[A-Za-z]+)+", s) or s.isupper():
-        return s                                                     # (f545's review) "UNKNOWN_PERSON" is machinery, not words
+    if not re.fullmatch(r"[A-Za-z]+(?:_[A-Za-z]+)+", s) or hygiene.machinery_form(s):
+        return s                                                     # (f545's review, f920) "UNKNOWN_PERSON", "npc_marker": a code's form, as the gate reads it
     tokens = s.lower().split("_")
-    if set(tokens) & set(S.get("machinery_words") or ()):
-        return s                                                     # ...and so is "npc_marker"
     for i in range(len(tokens)):                                     # an id inside it that is no name ("celesen_wickmore_debt", a
         for j in range(i + 1, len(tokens) + 1):                      # road stop's code), never a place named as its id ("the greywood",
             run = "_".join(tokens[i:j])                              # "watch tower": f545's review)

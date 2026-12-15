@@ -117,7 +117,7 @@ for real in ("Sure enough, the latch gives: beyond it, a stair winds down into t
 
 r = told(["You walk in — the rain follows."])
 check("undash reads a wrapped answer as a JSON one", getattr(r, "text", None) is not None and "—" not in r.text, getattr(r, "text", r))
-r = told(["You walk in. mud_r_road gleams.", "You walk in, the cobbles gleaming."])
+r = told(["You walk in. mud_r_{road} gleams.", "You walk in, the cobbles gleaming."])     # (f920) a joined word alone is mended now
 check("the game's output gate sends back a leak in a plain answer", getattr(r, "text", "") == "You walk in, the cobbles gleaming." and len(SEEN) == 2,
       (getattr(r, "text", r), len(SEEN)))
 r = told(["It sits among the rocks, watching you avec a steady focus.", "It sits among the rocks, watching you with a steady focus."])

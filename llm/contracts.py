@@ -1197,12 +1197,19 @@ def bracket_reason(contract) -> str:
     return f"{BRACKETED}: what they do goes in gesture" if "gesture" in fields else BRACKETED
 
 
+def _plain_speech(speech: str) -> None:
+    """(f920) Markdown in words said aloud is refused: an asterisk, or an underscore the gate neither mends nor names
+    (hygiene.loose_underscore). A word joined with one passes, for the gate to mend."""
+    from engine import hygiene
+    if "*" in speech or hygiene.loose_underscore(speech):
+        raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+
+
 def _speech_checks(speech: str, gesture: str, info: ValidationInfo, work=None) -> None:
     """What a townsperson says aloud, checked: for a whole reply (NPCReply) and (f726) for the words alone (NPCSpeech)."""
     if NO_WORDS.fullmatch(speech or "") and not (gesture or "").strip():                      # (f422) "None." was printed under their name
         raise ValueError(SPEECH_IS_WORDS)
-    if "*" in speech or "_" in speech:
-        raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+    _plain_speech(speech)
     context = _ctx(info)
     if "wage_minute" in context:
         from engine import wages
@@ -1371,8 +1378,7 @@ class Parting(BaseModel):
     def short_and_new(self, info: ValidationInfo):
         if not self.speech.strip():
             raise ValueError("say something, even a word")
-        if "*" in self.speech or "_" in self.speech:
-            raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+        _plain_speech(self.speech)
         _not_said_again(self.speech, info)
         hit = parting_like(self.speech, list(_ctx(info).get("heard") or []))
         if hit:
@@ -2525,6 +2531,7 @@ class NPCReplyManyBase(BaseModel):
 
     @model_validator(mode="after")
     def one_each(self, info: ValidationInfo):
+        _plain_speech(self.speech)                                       # (f920) the one check of markdown in what is said, as a single reply's
         ctx = info.context or {}
         want = list(ctx.get("to") or [])
         if not want:
