@@ -103,7 +103,7 @@ class PropertyActions:
                                  "door hung back on its hinges.", text)
                 self.halted = True
                 return True
-            uid = prop.find_upgrade(self.step_words(intent.ware, intent.item, text).lower())   # (f845) the line only when the step names nothing
+            uid = prop.find_upgrade(self.purchase_words(intent.ware, intent.item, text).lower())   # (f845) the line only when the step names nothing
             if not uid:
                 return False
             h = self.home_here()
@@ -129,7 +129,7 @@ class PropertyActions:
                 return True
             self.halted = True
             return True
-        terms = self.house_terms(self.acting, self.step_words(intent.ware, intent.item, text), intent.target)   # (f845) as seller_of reads it
+        terms = self.house_terms(self.acting, self.purchase_words(intent.ware, intent.item, text), intent.target)   # (f845) as seller_of reads it
         if terms is None:
             return False
         agent, why, town = terms

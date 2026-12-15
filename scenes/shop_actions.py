@@ -111,7 +111,7 @@ class ShopActions:
                   | ({inv._head(inv.GOODS[w.item].name)} if w.kind == "item" and w.item in inv.GOODS else set())), None)
 
     @staticmethod
-    def step_words(ware: str, item: str, line: str) -> str:
+    def purchase_words(ware: str, item: str, line: str) -> str:
         """(f845) What a purchase is read for: the step's ware and item, and the typed line only when the step names neither."""
         return f"{ware or ''} {item or ''}".strip() or (line or "")
 
@@ -154,7 +154,7 @@ class ShopActions:
             return Seller(got[0], stock=got, settled=True)
         if (mount := self.mount_asked(actor_id, ware, item, line)) is not None:
             return Seller(why=no_one() if mount[2] else self.MOUNTS_AWAY)
-        if (house := self.house_terms(actor_id, self.step_words(ware, item, line), target)) is not None:
+        if (house := self.house_terms(actor_id, self.purchase_words(ware, item, line), target)) is not None:
             return Seller(why=house[1]) if house[1] else Seller(house[0])
         if not names_thing and (got := held(self.stock_here())) is not None:
             return Seller(got[0], stock=got)

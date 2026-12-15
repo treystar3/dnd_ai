@@ -389,7 +389,7 @@ def _family_spans(words, own_names, world):
                     yield start, end
 
 
-def _kind_key(item):
+def kind_key(item: Item):
     if item.good or item.base == "raw_material":
         return item.base, item.good, item.material
     return item.base, item.material, item.name.casefold()
@@ -414,9 +414,9 @@ def _named_kinds(stock, phrase, *, full_only):
             score = sum(1 for w in partial if w and w in ordinary)
         rank = (full, score)
         if rank > best:
-            best, kinds = rank, [_kind_key(item)]
-        elif rank == best and rank != (0, 0) and _kind_key(item) not in kinds:
-            kinds.append(_kind_key(item))
+            best, kinds = rank, [kind_key(item)]
+        elif rank == best and rank != (0, 0) and kind_key(item) not in kinds:
+            kinds.append(kind_key(item))
     return kinds, best[0]
 
 
@@ -494,15 +494,15 @@ def _narrow_lots(candidates, phrase, world, holder, first_kind=None):
     eligible, qualified = _qualified_lots(candidates, phrase, world, holder)
     qualified = qualified or bool(family_spans) or any(it.title and any(_spans(words, _tokens(it.title))) for it, _ in candidates)
     if first_kind and not qualified:
-        eligible = {i for i in eligible if _kind_key(candidates[i][0]) == first_kind}
+        eligible = {i for i in eligible if kind_key(candidates[i][0]) == first_kind}
     own = {}
     for it, names in candidates:
-        own.setdefault(_kind_key(it), set()).add(names[0])
+        own.setdefault(kind_key(it), set()).add(names[0])
     hits = {}
     for i, (it, names) in enumerate(candidates):
         if i not in eligible:
             continue
-        terms = names if len(own[_kind_key(it)]) > 1 else names[1:]
+        terms = names if len(own[kind_key(it)]) > 1 else names[1:]
         for term in terms:
             for span in _spans(words, term):
                 hits.setdefault(span, set()).add(i)
@@ -561,7 +561,7 @@ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=N
             named, named_length = _named_kinds(stock, name, full_only=True)
             if heard != named or heard_length > named_length:
                 kinds = common
-    candidates = [(it, labels) for it, labels in stock if _kind_key(it) in kinds]
+    candidates = [(it, labels) for it, labels in stock if kind_key(it) in kinds]
     narrowed, unavailable, qualified = _narrow_lots(candidates, said, world, holder, None if unambiguous else kinds[0])
     if unavailable or not narrowed:
         return LotSelection(unavailable=True)
