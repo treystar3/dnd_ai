@@ -542,6 +542,10 @@ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=N
     said = name if clause is None else clause
     stock = [(it, tuple(dict.fromkeys(_tokens(label) for label in lot_names(it, world, plurals=True)))) for it in bag]
     read, _ = _named_kinds(stock, name, full_only=False)
+    if read and clause:
+        from engine import holding
+        if holding.missing_lot_name(bag, name, clause, world):
+            return LotSelection(unavailable=True)
     heard, heard_length = _named_kinds(stock, said, full_only=True) if clause is not None or not read else ([], 0)
     kinds = read or heard
     if not kinds:
