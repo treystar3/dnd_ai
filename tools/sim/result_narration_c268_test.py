@@ -86,8 +86,8 @@ def fallbacks(ws):
     check("a shown row gets no fallback from either the passage-only rows or the transfer record",
           op.state == "committed" and [r["facts"].get("what") for r in observation.untold] == ["awl", "clasp", None]
           and observation.untold[0] is loose)
-    check("a receipt for one result cannot account for an unrelated payment in a rejected draft",
-          rejected and sale in observation.untold and not sale.get("told"))
+    check("the specific fallback for an unrelated payment settles that row and leaves the receipt untold",
+          rejected and sale in observation.untold and sale.get("told") and not shown.get("told"))
     ledger.end()
 
 

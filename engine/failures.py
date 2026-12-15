@@ -72,27 +72,33 @@ def _placeholders(line: str) -> set[str]:
     return set(PLACEHOLDER.findall(line))
 
 
-def _fill(key: str, lines_: list[str], facts: dict, rng: random.Random | None) -> str:
-    """One of the lines whose placeholders the facts can fill, never the one shown last for this key, filled."""
+def _filled(key: str, lines_: list[str], facts: dict, rng: random.Random | None) -> tuple[str, bool]:
+    """The chosen line and whether it actually names a supplied fact (c272)."""
     facts = {k: str(v) for k, v in (facts or {}).items() if v not in (None, "")}
     fit = [l for l in lines_ if _placeholders(l) <= set(facts)]
     if not fit:
-        return ""
-    return _pick_from(key, fit, rng).format_map(facts)
+        return "", False
+    template = _pick_from(key, fit, rng)
+    return template.format_map(facts), bool(_placeholders(template))
+
+
+def _fill(key: str, lines_: list[str], facts: dict, rng: random.Random | None) -> str:
+    return _filled(key, lines_, facts, rng)[0]
+
+
+def stood_line(row: dict, rng: random.Random | None = None) -> tuple[str, bool]:
+    if row.get("wait_line") and row.get("elapsed_minutes"):
+        return row.get("wait_opening") or row["wait_line"], True
+    kind = row.get("kind", "")
+    lines = (F.get("stood") or {}).get(kind) or []
+    text, specific = _filled(f"stood.{kind}", lines, row.get("facts") or {}, rng)
+    return (text, specific) if text else (stood_any(rng), False)
 
 
 def stood_lines(rows: list[dict], rng: random.Random | None = None) -> list[str]:
     """One plain line per ledger row telling that what it records stood, filled from the row's facts (labels, never ids; the rows gain a
     `facts` field with Bundle C's record). A row of a kind with no list, or with no facts a line needs, is told by stood_any."""
-    out = []
-    for r in rows or []:
-        if r.get("wait_line") and r.get("elapsed_minutes"):
-            out.append(r.get("wait_opening") or r["wait_line"])
-            continue
-        kind = r.get("kind", "")
-        line = _fill(f"stood.{kind}", (F.get("stood") or {}).get(kind) or [], r.get("facts") or {}, rng) if kind else ""
-        out.append(line or _fill("stood_any", F["stood_any"], {}, rng))
-    return out
+    return [stood_line(row, rng)[0] for row in rows or []]
 
 
 def stood_any(rng: random.Random | None = None) -> str:

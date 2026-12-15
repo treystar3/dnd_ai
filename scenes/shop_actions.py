@@ -373,7 +373,7 @@ class ShopActions:
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(seller.id,), npc=seller.id, name=seller.label(self.acting),
                            item=ware.name, coins=ware.price, bought=True), seller)
         from engine import purse                        # (f417) settled: what the seller says after it, and the passage, read it; (f802) one purse
-        paid = -purse.move(c, -ware.price, "price", to=seller.id, say=f"The player has paid {seller.label(self.acting)} for {ware.name}; it is settled.",
+        paid = -purse.move(c, -ware.price, "price", to=seller.id, own_receipt=True, say=f"The player has paid {seller.label(self.acting)} for {ware.name}; it is settled.",
                            facts={"who": seller.label(self.acting), "amount": money.fmt(ware.price), "what": ware.name})
         if rule:
             rule.check_delivery(stowed, paid)
@@ -479,7 +479,7 @@ class ShopActions:
                            item=item.name, coins=price, bought=True), npc)
         st = self.to_pack(item)
         from engine import purse                                                                        # (f802) one purse
-        paid = -purse.move(c, -price, "price", to=npc.id, say=f"The player has bought {item.name} from {npc.label(self.acting)}; it is settled.",
+        paid = -purse.move(c, -price, "price", to=npc.id, own_receipt=True, say=f"The player has bought {item.name} from {npc.label(self.acting)}; it is settled.",
                            facts={"who": npc.label(self.acting), "amount": money.fmt(price), "what": item.name})
         if rule:
             rule.check_delivery(st, paid)
@@ -712,7 +712,7 @@ class ShopActions:
         self.notice(Traded(minute=self.minutes, place=self.player.location, witnesses=(buyer.id,), npc=buyer.id, name=buyer.label(self.acting),
                            item=what, coins=paid, bought=False), buyer)
         from engine import purse                                                                          # (f802) one purse
-        purse.move(self.player_of(self.acting).character, paid, "sale", by=buyer.id,                       # (f417)
+        purse.move(self.player_of(self.acting).character, paid, "sale", by=buyer.id, own_receipt=True,     # (f417)
                    say=f"{buyer.label(self.acting)} has bought {what} from the player and paid for {them}; it is settled.")
         self.store.save_player(self.player)
         console.action_result(f"Sold {what} to {buyer.label(self.acting)} for {money.fmt(paid)}. Purse: {money.fmt(self.player_of(self.acting).character.coins)}",

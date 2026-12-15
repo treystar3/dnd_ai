@@ -74,7 +74,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | Milestone | Specified in | State | The owner's decisions it waits on (11.3) |
 |---|---|---|---|
 | **B1 (c267)** one way to reduce a word, one list, one resolver | 4.2 | Integrated into `main` on 2026-12-08 from `codex/doc72-b1` (base `fd9f6cc`) | D1 approved 2026-12-08 |
-| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08 | D1, D2 and D3 approved 2026-12-08 |
+| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. The c272 payment, aftermath and travel repairs must land before B5 uses receipts. [B1 and B2 follow-ups](C:/Users/tstil/Projects/meravia-evidence/2026-12-08_doc72_b1_b2_followups/CLAUDE-REVIEW_B1_B2_FOLLOWUPS.md) | D1, D2 and D3 approved 2026-12-08 |
 | **B3** one mover | 4.4 | Ready. Run; read blind as doc 72b. It changes one thing a player can see (the cap for loose things, 4.4). Two checks were added on 2026-12-04: a loose thing's instance number, run in the build of 4a only (`s4a_4`, E), and the exact count of each lot, a test to write `[not run]` | D1, D4 to D8 |
 | **B4** binding | 4.5 | Ready. Run; read blind as doc 72b | D1, D9, D10 |
 | **B5** `drop` and `discard` moved | 4.6 | Ready. Run on forty scenarios beside today's code; read blind as doc 72b | D1, D11 to D14 |
@@ -713,6 +713,13 @@ town, audience and cap rules apply. An explicit empty audience stays empty acros
 allows any NPC to receive the fact. This also corrects the shared carry writer for an older row with an empty audience.
 Walking within a town keeps its outstanding receipt. Leaving the town drops it. Returning leaves it discharged.
 
+**B2 follow-up (c272).** In an input with a declared result, a specific fallback for an ordinary payment settles that payment. When a shop already reports
+the same payment, its price line covers the exact purse row. A generic stand-in leaves an otherwise unreported payment
+available. The declared receipt keeps its own narrator fact. An accepted fight aftermath settles the acting character’s
+finds under the kept and left headings. If the naming operation changes a find's name, its outstanding fact follows
+the committed name. A receipt can expire on an intermediate town crossing. Other carried facts follow their usual
+end-of-input rule. The regression test is `tools/sim/receipt_facts_c272_test.py`. [Repair and evidence](C:/Users/tstil/Projects/meravia-evidence/2026-12-08_doc72_b2_receipt_repair/CODEX-HANDOFF.md)
+
 | Reader | File and line today | What it does today | Where the condition goes |
 |---|---|---|---|
 | `stood_standin` | `scenes/world.py:2066` | When a passage cannot be written: one line for each row of the turn with facts not told; with none, one line that the deed stands | The filter of `rows` (`:2069`), and the change below |
@@ -724,14 +731,15 @@ Walking within a town keeps its outstanding receipt. Leaving the town drops it. 
 #### `stood_standin`, and what the page shows when the passage cannot be written
 
 ```
-stood_standin(self, rng) -> list of str                    # scenes/world.py:2066, after B2
-    rows = [ r for r in ledger.this_turn() if r has facts and not r.told and not r.shown ]
-    for r in rows: r["told"] = True                        # unchanged: read plainly now, no later passage tells it
-    if rows: return failures.stood_lines(rows, rng)        # today: engine/failures.py:84, one line per row
-    if any r of ledger.this_turn() has facts and r.shown and not r.told:
-        return []                                          # a shown row stands and nothing else is left to tell:
-                                                           # the receipt stands alone
-    return [ failures.stood_any(rng) ]                     # today: engine/failures.py:98, e.g. "You get it done."
+stood_standin(self, rng, plain=True) -> list of str        # scenes/world.py, B2 with c272
+    pending = untold rows with labels, plus any payment with its own fixed line in a mixed receipt input
+    if pending is empty: return [stood_any(rng)] if plain else []
+    for each pending row, in order:
+        if it has a declared receipt: keep its narrator fact and skip the stand-in
+        if this is a mixed receipt input and its own action reports that exact payment: mark it told and skip the stand-in
+        otherwise: emit the ordinary stand-in, drawing once
+        mark this row told if the stand-in named its facts or the actor has no declared receipt this turn
+    return the emitted lines
 ```
 
 So when the passage is lost: a row with facts and no line still gets its own stand-in line; a step with no row at all

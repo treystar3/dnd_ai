@@ -80,6 +80,8 @@ class Operation:
     first_next: bool = False                       # (c268) only a declared ledger receipt precedes a pending passage
     moved: list = field(default_factory=list, repr=False)  # (c268) the mover's transfers belong to this operation
     carry_before: dict = field(default_factory=dict, repr=False)  # (c268) this input still sees the facts it began with
+    reported_rows: set = field(default_factory=set, repr=False)  # (c272) row identities covered by the action's own fixed receipt
+    reworded: list = field(default_factory=list, repr=False)     # (c272) restoring a failed naming also restores the old narrator fact
 
     def record(self) -> dict:
         """What the save keeps of it: no lines (they are the presentation entry's) and no state (a record is a commit)."""
@@ -250,6 +252,9 @@ def end(state: str) -> Operation | None:
     mine.release()
     if op is not None:
         op.state = state
+        if state != "committed":
+            for row, previous in reversed(op.reworded):
+                row["say"] = previous
     return op
 
 
