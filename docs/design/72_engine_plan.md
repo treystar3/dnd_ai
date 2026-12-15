@@ -1173,13 +1173,13 @@ by_name(refs, item, clause) -> Found
 
 bind(ws, actor_id, kind, item, said, among) -> Bound
     if said.how == "withheld": return Bound()
-    clause = said.text if said.how == "own" else None
+    clause = None unless the step owns its words. Use said.text for a named read, or just split_object or words after the verb up to a place or exception for a blank read.
     refs = reach(ws, actor_id, among)
     ref, also = by_name(refs, item, clause)'s winner and ties
     if ref is None: return Bound()
     if a directly negated object is unnamed or resolves to a reader candidate: return Bound()
     typed = B1's winning and tied reachable object candidates for an own clause with a nonblank reader item
-    if the typed object has a public B1 name but no reachable candidate: return Bound()
+    if the typed object has no reachable candidate and matches a public name by whole words: return Bound()  # Vague words such as “one” and “all” name nothing.
     if ref.thing is an inventory Item:
         lots = reachable inventory refs in ref.store with the same inventory.kind_key as ref.thing
         if typed finds an item but shares no reader candidate in these lots: return Bound()

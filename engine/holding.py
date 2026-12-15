@@ -17,6 +17,9 @@ DOWN_VERBS = ("put", "set", "lay")
 _SITE_TERMS = (frozenset(objects.O["marker_words"]["relations"]) | set(objects.O["name_joins"])
                | {"into", "onto", "inside", "outside", "underneath"}) - {"of", "from", "for", "to", "with", "without"}
 _AT_SITE = re.compile(r"\b(?:" + "|".join(re.escape(term) for term in sorted(_SITE_TERMS, key=len, reverse=True)) + r")\b", re.I)
+_EXCEPTION = re.compile(r"\b(?:except|but|not|without|keeping|other\s+than|apart\s+from|rather\s+than|instead\s+of)\b", re.I)
+_VAGUE = re.compile(r"\b(?:them|ones?|all|both|each|rest|others?|another|everything|something|anything|things?|lot|"
+                    r"first|second|last|these|those|mine)\b", re.I)
 STORES = ("hand", "pack", "worn", "key", "ground", "lying")
 PAIRS = {("hand", "lying"): {"what"}, ("pack", "ground"): {"what", "days"}, ("lying", "hand"): {"what"},
          ("lying", "pack"): {"what"}, ("ground", "pack"): {"what"}}
@@ -217,6 +220,26 @@ def resolve(refs: Iterable[Ref], phrase: str | None, whole_words: bool = False) 
     return Found(leaders[0], tuple(leaders[1:]))
 
 
+def _mask_names(refs: list[Ref], text: str) -> str:
+    """(c307) Words inside a complete name, such as 'tome of the second circle', belong to the name."""
+    lower = text.casefold()
+    names = {ref.name for ref in refs if " " in ref.name and ref.name.casefold() in lower}
+    if not names:
+        return text
+    pattern = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
+    return re.sub(r"(?<!\w)(?:" + pattern + r")(?!\w)", lambda m: "x" * len(m[0]), text, flags=re.I)
+
+
+def _object_phrase(refs: list[Ref], text: str) -> str:
+    """(c307) Cut at an exception before removing vague words such as 'other'."""
+    head = _AT_SITE.split(_mask_names(refs, text), maxsplit=1)[0]
+    head = _EXCEPTION.split(head, maxsplit=1)[0]
+    phrase = text[:len(head)]
+    for word in reversed(list(_VAGUE.finditer(head))):
+        phrase = phrase[:word.start()] + phrase[word.end():]
+    return phrase.strip()
+
+
 def by_name(refs: Iterable[Ref], item: str | None, clause: str | None) -> Found:
     if (item or "").strip():
         return resolve(refs, item)
@@ -253,46 +276,52 @@ def _known_item_name(asked: set[str]) -> bool:
     """(c307) B1 recognizes these public names even when there is no physical reference in reach."""
     stock = chain(inventory.GOODS.values(), items.CATALOG.values(), items.MATERIALS.values(), items.GEMS.values())
     names = chain((entry.name for entry in stock), *objects.O["tags"].values())
-    return any(shared_words(asked, words(name)) for name in names)
+    return any(shared_words(asked, words(name), whole_words=True) for name in names)
 
 
-def _object_candidates(refs: list[Ref], object_words: str) -> tuple[set[Ref], set[str]]:
+def _object_candidates(refs: list[Ref], object_words: str, *, whole_words=False) -> tuple[set[Ref], set[str]]:
     """(c307) A location cannot supply an object; a source or family can refine its name."""
-    qualified = _AT_SITE.split(object_words, maxsplit=1)[0]
+    qualified = _object_phrase(refs, object_words)
     noun = inventory.asked_part(qualified)
-    asked = words(noun) - {"them"}
-    found = resolve(refs, noun) if asked else Found(None)
+    asked = words(noun)
+    found = resolve(refs, noun, whole_words=whole_words) if asked else Found(None)
     if found.ref is None:
         return set(), asked
     if found.also:
-        found = resolve((found.ref, *found.also), qualified)
+        found = resolve((found.ref, *found.also), qualified, whole_words=whole_words)
     return {found.ref, *found.also}, asked
 
 
 def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iterable[str]) -> Bound:
     if said.how == "withheld":
         return Bound()
-    clause = said.text if said.how == "own" else None
     refs = reach(ws, actor_id, among)
+    named = bool((item or "").strip())
+    clause = said.text if said.how == "own" else None
+    object_words = said.split_object if clause else None
+    if clause and object_words is None:
+        verb = deed_verb(kind)
+        if verb and (operative := verb.search(_mask_names(refs, clause)) or verb.search(clause)):
+            object_words = clause[operative.end():]
+            if operative.lastgroup == "down_verb":
+                object_words = split_verb_object(object_words)
+    if not named:
+        # (c307) Only the object can identify either the kind or its particular lot.
+        clause = _object_phrase(refs, object_words) if object_words else None
     found = by_name(refs, item, clause)
     ref, also = found.ref, found.also
     if ref is None:
         return Bound()
     read = {ref, *also}
-    for object_words in said.negated:
-        denied, named_words = _object_candidates(refs, object_words)
+    for negated in said.negated:
+        denied, named_words = _object_candidates(refs, negated)
         if not named_words or not read.isdisjoint(denied):
             return Bound()
     typed = set()
-    if clause and (item or "").strip():
-        object_words = said.split_object
-        if object_words is None:
-            verb = deed_verb(kind)
-            operative = verb.search(clause) if verb else None
-            object_words = clause[operative.end():] if operative else clause
-            if operative and operative.lastgroup == "down_verb":
-                object_words = split_verb_object(object_words)
-        typed, named_words = _object_candidates(refs, object_words)
+    if clause and named:
+        # (c307) Without a recognized verb, "let the lamp fall" names a lamp but "fall" cannot name Featherfall.
+        unlisted = object_words is None
+        typed, named_words = _object_candidates(refs, clause if unlisted else object_words, whole_words=unlisted)
         if named_words and not typed and _known_item_name(named_words):
             return Bound()
     if isinstance(ref.thing, Item):

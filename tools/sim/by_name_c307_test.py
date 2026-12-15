@@ -95,6 +95,78 @@ class ByName(unittest.TestCase):
         self.shapes([staff("ash")], "I drop the ash quarterstaff", "  ", own="ash")
         self.shapes([good("torch", "light", title="Ember")], "I drop Ember", "")
 
+    def test_a_blank_read_cannot_bind_a_location_a_preamble_or_an_exception(self):
+        pack = [good("torch", "light"), good("rope", "coil")]
+        lamp = good("lamp_oil", "lamp", name="silver lamp")
+        for stock, line, uid in (
+                ([*pack, lamp], "I drop the rope near the silver lamp.", "coil"),
+                (pack, "With the torch in hand I drop the rope.", "coil"),
+                (pack, "I drop the rope but keep the torch.", "coil"),
+                (pack, "I drop everything except the torch.", None),
+                (pack, "I drop the torch by the rope.", "light"),
+                (pack, "I lay the rope down beside the torch.", "coil")):
+            with self.subTest(line=line):
+                self.expect(self.play(stock, line, [dict(kind="drop", item="")]), line, "own", uid)
+
+    def test_an_excluded_item_cannot_be_an_alternative_or_veto_the_named_object(self):
+        pack = [good("rope", "coil"), good("torch", "light")]
+        for cut in ("except", "but", "not", "without", "keeping", "other than", "apart from", "rather than", "instead of"):
+            line = f"I drop the torch {cut} the rope."
+            for item in ("", "torch"):
+                with self.subTest(line=line, item=item):
+                    self.expect(self.play(pack, line, [dict(kind="drop", item=item)]), line, "own", "light")
+
+    def test_vague_words_and_unlisted_verbs_cannot_veto_a_correct_reader_item(self):
+        pack = [good("torch", "light"), good("rope", "coil")]
+        for deed in ("drop one", "drop them all", "drop all of them", "drop the lot", "drop this one",
+                     "drop that one", "drop the other one", "drop the first one",
+                     "let it fall", "let go of it", "get rid of it"):
+            line = f"I {deed}."
+            with self.subTest(line=line):
+                self.expect(self.play(pack, line, [dict(kind="drop", item="torch")]), line, "own", "light")
+
+    def test_vague_words_cannot_match_parts_of_names_in_reach(self):
+        pack = [good("torch", "light"), good("rope", "stone", name="polished stone"),
+                good("cloth", "hanging", name="wall hanging")]
+        for words, uid in (("one", "light"), ("them all", "light"), ("the polished stone", None), ("the wall hanging", None)):
+            line = f"I drop {words}."
+            with self.subTest(line=line):
+                self.expect(self.play(pack, line, [dict(kind="drop", item="torch")]), line, "own", uid)
+
+    def test_a_conflicting_item_still_vetoes_the_reader_even_with_an_unlisted_verb(self):
+        pack = [good("torch", "light"), good("rope", "coil")]
+        for line, item in (("I drop the rope.", "torch"), ("I drop the lamp.", "rope"), ("I let the lamp fall.", "rope")):
+            with self.subTest(line=line):
+                self.expect(self.play(pack, line, [dict(kind="drop", item=item)]), line, "own")
+
+    def test_an_item_name_cannot_supply_the_verb_or_lose_its_own_words(self):
+        pack = [good("torch", "light"), good("rope", "coil"), good("torch", "drop", name="Drop Torch")]
+        line = "With the Drop Torch in hand I drop the rope."
+        with self.subTest(line=line):
+            self.expect(self.play(pack, line, [dict(kind="drop", item="")]), line, "own", "coil")
+        for pack in ([good("tome_second_circle", "full"), good("tome_third_circle", "short")],
+                     [good("torch", "full", name="First Watch"), good("rope", "short", name="Watch")],
+                     [good("torch", "full", name="Cloak Without a Clasp"), good("rope", "short", name="Cloak")]):
+            line = f"I drop the {pack[0].name}."
+            for item, uid in (("", "full"), (pack[0].name, "full"), (pack[1].name, None)):
+                with self.subTest(line=line, item=item):
+                    self.expect(self.play(pack, line, [dict(kind="drop", item=item)]), line, "own", uid)
+
+    def test_a_location_or_exception_cannot_choose_the_lot_of_a_blank_read(self):
+        pack = [good("hearty_meal", "ash", origin="brute_beast", title="Ash Supper"),
+                good("hearty_meal", "reed", origin="prey_animal", title="Reed Supper")]
+        why = "Which one: hearty meal (brute beast), Ash Supper or hearty meal (prey animal), Reed Supper?"
+        for tail, uid in (("but keep the Ash Supper", None), ("near the Ash Supper", None), ("called Reed Supper", "reed")):
+            line = f"I drop the hearty meal {tail}."
+            with self.subTest(line=line):
+                self.expect(self.play(pack, line, [dict(kind="drop", item="")]), line, "own", uid, "" if uid else why)
+
+    def test_an_unlisted_verb_cannot_match_a_fragment_of_reachable_gear(self):
+        for line, name in (("I let it fall.", "Featherfall"), ("I let go of it.", "goblet"), ("I get rid of it.", "bridle")):
+            pack = [good("torch", "light"), good("rope", "other", name=name)]
+            with self.subTest(line=line):
+                self.expect(self.play(pack, line, [dict(kind="drop", item="torch")]), line, "own", "light")
+
     def test_the_sibling_rope_cannot_authorize_the_lamp_clause(self):
         rope = good("rope", "coil")
         self.shapes([rope], "I drop the lamp", "")
