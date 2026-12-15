@@ -244,3 +244,11 @@ At `engine/session.py:102`, reset uses the campaign registry in `engine/owned.py
 The two remaining failing methods are `test_saving_between_opens_must_not_reuse_an_id_without_another_input` and `test_world_opening_must_not_reissue_an_id_already_in_the_pack`. Local evidence under `2026-12-15_roadmap_steps_2_to_5/checks` includes `fault-b-red.txt`, `c313-seed-only.patch` and `fault-b-seed-only.txt`.
 
 **Waiting on the owner's decision about equal-count reopens.** I did not change the allocator, save format, input accounting or opening rules. No c313 suite was started for the failing experiment. The two-fault branch remains local. There is no merge request and Job 4 has not started. No re-recording, cleanup or player-facing wording change took place. The preceding c272 handoff was pushed on `codex/roadmap-steps-2-to-5-notes` at `8c608e05d3f0908c882d0298ae1d9421462835f8`.
+
+### Job 3 verification at the c313 stop
+
+The post-commit run already in progress at the stop completed **990/990 in 1,897 seconds**. It used `python tools/run_suite.py -j 4 --outdir <system-temp>/fault-a-post-output` on a clean isolated copy of `89bdf110d28178942f98e4d354f2bec74b3a17c2`, tree `b0e5d07afda28222186455dae81f129df1863bf4`. The pass stamp and source fingerprint match the corrected pre-commit run. This result covers c312 only. The c313 test and seed-only trial were outside this copy.
+
+All 12 methods in `wrong_lot_c312_test.py` and 34 in `by_name_c307_test.py` passed. The finder census remained at 60 and the scene actor count at 764. Both `town_memory_484_test.py` and `road_rescue_live_inputs_c210_test.py` passed. The temporary copy contained the runner lock, the card profile output, the failure-kinds directory and the layers output under relative `saves/`. No recording changed. The first receipt run and its approved successful retry are recorded above.
+
+The c313 stop report was pushed on `codex/roadmap-steps-2-to-5-notes` at `aac5fe697092144897dd495d836821195bc6eeba`. GitHub main still points to `2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a`, the remote B4 tip to `cbf4b1b23257a28556a270cd9f4b94b3c5269f09` and the published receipt branch to `b0f27cd2d8ba38e874888161c97ad4b6a85dc89c`. The live-fixes branch is local at c312. Waiting on an owner decision for item IDs when no input separates the two saves. No merge is requested.
