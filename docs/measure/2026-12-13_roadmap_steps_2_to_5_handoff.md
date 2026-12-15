@@ -154,3 +154,56 @@ The local merge was already in place with these two parents. The merge brought i
 The test launcher preserved the effective Git settings byte for byte across an environment restore. The previously failing `road_rescue_live_inputs_c210_test.py` passed. The suite used a separate checkout under system Temp so relative save writes also landed there. The December 14 relative writers were `card_profile_443_test.py` and `layers_517_test.py`. The runner itself uses `saves/.suite_running`. Recordings were preserved. Drop, give and sell use the revised clause supplier. Only the c307 test calls the binder.
 
 The earlier local merge session had already retired its B4 worktree and local branch after archiving 15 generated test files. The published B4 branch remains at the reviewed tip. Further cleanup awaits the owner. Local verification is under `2026-12-15_doc72_b4_object_words` and `2026-12-15_doc72_b4_merge`. The documentation branch contains only this handoff and retains its previously verified 988-script source tree.
+
+## Job 1 follow-up · December 15 · Receipt repair held locally after a timing failure
+
+The owner authorized a new branch for the existing c272 repair. I created `codex/doc72-c272-receipt-repair` in the receipts worktree from `codex/doc72-b2-receipts` at `e2a4c38782a914d3eb679c7b9aa8060bc245f142` and committed all 12 modified tracked files plus the new test as they stood. The local commit is `b0f27cd2d8ba38e874888161c97ad4b6a85dc89c`, tree `bacd21a37a70197bdceb7c96836660390ce372ce`. Its one new commit is 18 commits behind main `2a9b64f7`. The B2 branch is unchanged. No rebase, merge or push of the receipt branch took place.
+
+The 13 files matched the earlier review's content hashes. The publication check found no credentials, saves, logs, models or binaries. Two existing documentation links point to local evidence. The links include no file contents. Five paths also changed from B3 to B4. Overlap alone does not establish a merge conflict.
+
+| File on the receipt branch | Also changed by B4 |
+| --- | --- |
+| `docs/design/00_start_here.md` | Yes |
+| `docs/design/72_engine_plan.md` | Yes |
+| `engine/failures.py` |  |
+| `engine/ledger.py` |  |
+| `engine/operation.py` |  |
+| `engine/outcome_prose.py` |  |
+| `engine/purse.py` |  |
+| `scenes/combat_scene.py` |  |
+| `scenes/inventory_actions.py` | Yes |
+| `scenes/shop_actions.py` | Yes |
+| `scenes/world.py` | Yes |
+| `tools/sim/receipt_facts_c272_test.py` |  |
+| `tools/sim/result_narration_c268_test.py` |  |
+
+### Verification and stop
+
+The receipts worktree had a prior 972/972 pass. The fresh `python tools/run_suite.py -j 4 --outdir <system-temp>/receipts-output` run in a clean isolated copy of the commit gave **971/972 in 1,984 seconds**. The script `receipt_facts_c272_test.py` passed all six methods. The environment check preserved the effective Git configuration. `road_rescue_live_inputs_c210_test.py` passed unchanged. The runner reported logs and recordings untouched.
+
+Only `tools/sim/town_memory_484_test.py:85` failed. Its first hundred writes took 0.153151 seconds. The last hundred took 1.096991 seconds, above the required limit of three times the first hundred plus 0.05 seconds, or 0.509453 seconds. All other assertions in the script passed, including its memory caps. The repair changed neither this test nor the town memory writer. I ran two Job 3 suite checks in distinct temporary copies during the receipt suite. Their load could have affected the timing. This run does not establish the cause. No timing threshold or recording was changed.
+
+The isolated copy was clean after the run. All 1,652 code and data inputs in it matched the receipts checkout. A raw fingerprint of the older worktree also counts 38 ignored local files outside the commit, 37 in the settings trials and one in earlier play evidence. None was included. Logs of the checks and the failed script's output are in `2026-12-15_roadmap_steps_2_to_5/checks`.
+
+**Stopped for the December 13 unexpected-failure rule.** The specific decision pending is whether to rerun c272 alone with unchanged tests and publish only on a full pass. The earlier Job 2 update on `codex/roadmap-steps-2-to-5-notes` was pushed at `2ffde9e1624ac8b2ffff796ca555d96f8bc71e0b`. This stop adds only to that file. Main is still `2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a`. No other ref was pushed for this job.
+
+### Relative saves paths
+
+The runner's lock occupied `saves/.suite_running` inside the temporary copy. I observed output from `card_profile_443_test.py` and `layers_517_test.py`, a directory created by `failure_kinds_516_test.py` and a temporary folder from `rerun_441_test.py`. No test was edited. A source scan on both branches found the following 30 scripts with literal relative `saves/` paths in assignments or file and directory calls. These are references, including temporary paths and paths that may be redirected elsewhere. This list does not imply every script left files behind.
+
+- `actor_caches_634_test.py`, `budget_468_test.py`, `budget_data_459_test.py`, `card_profile_443_test.py`, `continuity_474_test.py`
+- `deferral_469_test.py`, `draft_towns_test.py`, `eventrun_test.py`, `executor_463_test.py`, `failure_kinds_516_test.py`
+- `gargoyle_467_test.py`, `interp_corpus_test.py`, `layers_517_test.py`, `log_rows_628_test.py`, `lora_test.py`
+- `measure_first_475_test.py`, `night_crashes_492_test.py`, `night_record_442_test.py`, `output_channel_635_test.py`, `own_logs_779b_test.py`
+- `prefs_636_test.py`, `registers_633_test.py`, `rerun_441_test.py`, `retention_471_test.py`, `rollback_455_test.py`
+- `row_keys_622_test.py`, `think_ab_533_test.py`, `thinking_room_534_test.py`, `who_acted_629_test.py`, `worldtables_caps_637_test.py`
+
+## Job 3 · December 15 · Work in progress at the receipt stop
+
+After B4 reached GitHub main, I cut `codex/live-fault-fixes` at `2a9b64f7` and reserved c312 and c313. While c272 ran, I reproduced Fault A and prepared c312 locally. Nothing on this branch has been committed or pushed.
+
+- **c312** began with failing tests in `tools/sim/wrong_lot_c312_test.py`. On the merged main tree, the stub reader turned “I drop the lamp.” into a rope drop. The engine selected the substituted rope, persisted it on the ground and told the narrator it had been set down. The displayed receipt named the rope and reopening confirmed the debit. “I store the bandage.” read as torch put the torch into the item box and displayed that transfer. The first mismatch was interpretation. Lot selection let that mismatch change the save.
+- The local guard in `inventory.select_lot` uses the shared object and public name checks in `holding` to return the existing unavailable result. Both examples now keep the same item ID after reopening, show the existing missing-item note and send no transfer event to the narrator. No handler calls the binder. No text was added to the game.
+- The first draft passed 17 targeted scripts. Further checks exposed partial names, trailing context and modifiers. A complete tome name now distinguishes the circles and “lamp” cannot spend lamp oil. A lamp in “I drop it as the lamp flickers” cannot veto an accurate rope reading. `python -B tools/sim/wrong_lot_c312_test.py -v` passed all 12 methods on the revised copy. All 2,610 ordered-pair checks over 30 catalog goods and three phrasings passed, plus 760 controls. A second reader checked 44 ordinary stub turns through reopening. No live model was used.
+- Two separate `python tools/run_suite.py -j 4` checks were already running on the earlier and corrected candidate when the c272 timing failure appeared. Their outcomes will be distinguished in the follow-up. No further implementation or publication proceeds pending direction.
+- **c313** is reserved. The session reset, ID draw, later world opening and input counter were located. The reopen test and seeding trial have not begun. Job 4 remains gated on a separate Job 3 merge approval.
