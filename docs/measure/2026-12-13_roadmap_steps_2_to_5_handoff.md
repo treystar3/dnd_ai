@@ -217,3 +217,30 @@ The owner approved a separate retry and continuation on a full pass. Both c312 r
 I pushed [`codex/doc72-c272-receipt-repair`](https://github.com/treystar3/dnd_ai/tree/codex/doc72-c272-receipt-repair) at [`b0f27cd2d8ba38e874888161c97ad4b6a85dc89c`](https://github.com/treystar3/dnd_ai/commit/b0f27cd2d8ba38e874888161c97ad4b6a85dc89c), tree `bacd21a37a70197bdceb7c96836660390ce372ce`. GitHub confirmed the original B2 branch at `e2a4c38782a914d3eb679c7b9aa8060bc245f142` and main at `2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a`. The receipt branch is **one ahead and 18 behind**. The table above lists all 13 published files and identifies the five also changed by B4. No merge or rebase took place, and no receipt merge is requested. The earlier stop report was pushed to `codex/roadmap-steps-2-to-5-notes` at `1813e9af91e75770f4573da0096aaca2b30f2496`.
 
 The two isolated candidate runs already in progress at the stop finished with 990/990 each. The earlier candidate took 1,844 seconds. The revised c312 candidate passed in 1,824 seconds and matched the live-fixes checkout's source fingerprint. Both used `python tools/run_suite.py -j 4` with separate output folders. Job 3 resumes under the owner's approval.
+
+## Job 3 · December 15 · Stop on the seed-only ID collision
+
+### Fault A, c312
+
+The corrected candidate was committed on local `codex/live-fault-fixes` as `89bdf110d28178942f98e4d354f2bec74b3a17c2` with parent `2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a` and tree `b0e5d07afda28222186455dae81f129df1863bf4`. Only `engine/inventory.py`, `engine/holding.py` and `tools/sim/wrong_lot_c312_test.py` changed. The guard in `select_lot` compares the step's object against public and held names. An absent public name that contradicts the reader returns the existing unavailable result. The stub drop and storage traces, additional counterexamples, 12 passing methods and the pre-commit 990/990 pass are recorded above. The post-commit command `python tools/run_suite.py -j 4 --outdir <system-temp>/fault-a-post-output` was already running in a separate clean copy of this commit when the c313 stop condition was demonstrated.
+
+### Fault B, c313
+
+**Seeding from the campaign seed and input count alone still produces duplicate physical IDs.** I stopped after testing those two inputs. The one new uncommitted file in the live-fixes checkout is `tools/sim/reopened_item_ids_c313_test.py`. The seed-only change was tried exclusively in a disposable copy of `89bdf110`. There is no c313 commit.
+
+The stub test starts a single-character campaign with seed 7, opens the scene and plays “I look around.” It checks for distinct IDs before the experiment. It reopens the played campaign, mints boots through `items.make`, saves the player, reopens, mints a ring the same way, saves and reopens to inspect persisted custody. It counts pack entries, equipment, stash and current ground across the saved characters. The input control plays one further look between the two mints. The mints are direct engine calls, so the test establishes a saved-state collision. It does not demonstrate an ordinary player command or narration that exposes it.
+
+`python -B tools/sim/reopened_item_ids_c313_test.py -v` ran first without the patch, then with just `streams.begin(store.meta.seed, store.meta.steps)` after the session reset when the input count is nonzero. The first run passed **1/4** methods. The trial passed **2/4**.
+
+| Reopen path | Before | With seed and count |
+| --- | --- | --- |
+| Zero inputs | Original unseeded key | Same original key |
+| Session only, counts 1 then 2 | Both new items and the equipped item shared `3ab5b2d1bc` | Boots `2f3459864e`, ring `413fae257c`. All three saved IDs distinct |
+| Session only, counts 1 then 1 | Same three-way collision | Boots and ring both `2f3459864e` |
+| Full scene opening, counts 1 then 1 | Boots and ring both `7d8be1376b` | Same duplicate `7d8be1376b` |
+
+At `engine/session.py:102`, reset uses the campaign registry in `engine/owned.py:97`. The item constructor at `engine/items.py:230` uses the next ten-digit ID from the stream without reserving existing IDs. `save_player` persists the current count, while `new_input` advances it at `scenes/world.py:1723`. The direct save kept 1 at 1. That reused key `7:1:` on the trial's next session open. Normal scene opening already sets its own key `7:1:#start` at `scenes/world.py:1158`, which overrides the earlier session seed and also repeats at the same count.
+
+The two remaining failing methods are `test_saving_between_opens_must_not_reuse_an_id_without_another_input` and `test_world_opening_must_not_reissue_an_id_already_in_the_pack`. Local evidence under `2026-12-15_roadmap_steps_2_to_5/checks` includes `fault-b-red.txt`, `c313-seed-only.patch` and `fault-b-seed-only.txt`.
+
+**Waiting on the owner's decision about equal-count reopens.** I did not change the allocator, save format, input accounting or opening rules. No c313 suite was started for the failing experiment. The two-fault branch remains local. There is no merge request and Job 4 has not started. No re-recording, cleanup or player-facing wording change took place. The preceding c272 handoff was pushed on `codex/roadmap-steps-2-to-5-notes` at `8c608e05d3f0908c882d0298ae1d9421462835f8`.
