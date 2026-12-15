@@ -60,7 +60,7 @@ last changed on 2026-11-28. They stand in the documents named.
 | **Doc 42, the playable hour.** Approved 2026-11-23; its scope is frozen. | By its own table: 41 or 42 rows built and 30 planned, of 73 or 75 (two counts of it differ by two rows). | The working line |
 | **Doc 48, Maren refined.** Approved 2026-11-25. It is step 1m of doc 42. | 12 of 25 rows built, by doc 42's table. Its log is `48_build_log.md`. | The working line |
 | **Doc 76a, the deal card's step 1.** Approved 2026-12-06. | All seven built (f875 to f879, f900, f901), with amendment A1 of 2026-12-07, and merged into main on 2026-12-08. | main (from claude/sale-fixes) |
-| **Doc 84, the phone-trial bugs of 2026-12-10.** Approved 2026-12-10 (D1 to D3). | Part built: f909 to f915 and f917 to f919 on the branch; f916 waits on the owner; f920 (C2) planned. | `claude/phone-trial-fixes` |
+| **Doc 84, the phone-trial bugs of 2026-12-10.** Approved 2026-12-10 (D1 to D3). | Part built: f909 to f915 and f917 to f920 on the branch; f916 waits on the owner. | `claude/phone-trial-fixes` |
 | **The rewrite of the engine.** Under way `[owner, 2026-12-02]`: it is the method of holds and of freeing holds, built so far as trial 62 (c210), behind a switch that ships off. Its gate is not passed. | Doc 72 governs. B1 (c267) implements read-only item lookup for a named character. B2 (c268) provides declared results and actor-owned narrator facts. The first commands to use the new receipts are scheduled for B5. Docs 70 and 71 are the survey, doc 67 the direction, and docs 72a, 72b, 72c and 73 the rehearsals. | `main` |
 
 **Approved and never built:** doc 39, one reader (approved 2026-11-22).
@@ -198,7 +198,7 @@ no branch.
 | 75 | Shop clicks: a Sell click sells its own row, and a stale Sell or Buy click is refused | built | Approved 2026-12-06, from Codex's investigation c247: f872, f873, f874 | T |
 | 76 | The deal card: a typed trade settles on a card in the shop pane | part built | The direction and its section 9 decided by the owner on 2026-12-06; built step by step, each step planned first. Step 1 (doc 76a) built | T |
 | 76a | The deal card, step 1: f875 to f879, f900 and f901 | built | Approved 2026-12-06 after three plan reviews and four fact checks; amendment A1 approved 2026-12-07; f875 to f879, f900, f901 built on claude/sale-fixes and merged into main on 2026-12-08 | T |
-| 84 | Fixing the bugs of the owner's phone-trial play of 2026-12-10 | in force | Approved 2026-12-10, D1 to D3 (D4 not taken); f909 to f920; ten built on `claude/phone-trial-fixes` (f909 to f915, f917 to f919), f916 waits on the owner, f920 planned | W |
+| 84 | Fixing the bugs of the owner's phone-trial play of 2026-12-10 | in force | Approved 2026-12-10, D1 to D3 (D4 not taken); f909 to f920; eleven built on `claude/phone-trial-fixes` (f909 to f915, f917 to f920), f916 waits on the owner | W |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |

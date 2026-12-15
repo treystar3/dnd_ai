@@ -10,6 +10,7 @@ from __future__ import annotations
 import collections
 import contextlib
 import contextvars
+import functools
 import re
 from pathlib import Path
 
@@ -412,6 +413,168 @@ def unescape(text: str) -> str:
 def unescape_answer(task: str, value) -> None:
     """(f837) An answer from the model, mended in place: its prose fields carry no backslash, over the fields the dash mend walks."""
     _each_prose(value, lambda s: unescape(s))
+
+
+# (f920) Words that make a joined word the game's own however it is written; read from the file, since engine/situations.py imports this.
+MACHINERY = frozenset(str(w).lower() for w in yamlio.safe_load((ROOT / "data" / "rules" / "situations.yaml").read_text(encoding="utf-8"))
+                      .get("machinery_words") or ())
+
+
+def machinery_form(word: str) -> bool:
+    """(f920) A joined word whose own form is a code's, not words run together: one holding a digit, one in capitals, one with a part of
+    one letter that is no word ('mud_r_road', 'x_y_z'; 'a' and 'i' are words inside a run, never at its end: 'wolf_a' is a tag), or one
+    holding a machinery word. The one rule of form for the gate's mend and for a situation's label (engine/situations.py plain)."""
+    w = word.strip("_")
+    parts = w.lower().split("_")
+    return (any(c.isdigit() for c in w) or w.isupper() or bool(MACHINERY & set(parts))
+            or any(len(p) == 1 and (p not in ("a", "i") or k == len(parts) - 1) for k, p in enumerate(parts)))
+
+
+def field_names(schema) -> frozenset:
+    """(f920) Every field name of an answer's contract, lowercased, at any depth: its nested models, and lists, unions and optionals of
+    them. One of them in the prose is the answer's own machinery, though the request never names it."""
+    import typing
+    names, seen, todo = set(), set(), [schema]
+    while todo:
+        t = todo.pop()
+        fields = getattr(t, "model_fields", None) if isinstance(t, type) else None
+        if isinstance(fields, dict):
+            if t not in seen:
+                seen.add(t)
+                for name, f in fields.items():
+                    names |= {n.lower() for n in (name, getattr(f, "alias", None)) if n}
+                    todo.append(f.annotation)
+        else:
+            todo.extend(typing.get_args(t))
+    return frozenset(names)
+
+
+# (f920's review) every module holding a record class with a joined field; gate_mends_920_test fails on one left out
+RECORDS = ("core.models", "core.rules", "engine.action_contracts", "engine.action_planner", "engine.actions", "engine.actor",
+           "engine.battlefield", "engine.combat", "engine.damage", "engine.deed_marks", "engine.domain_events", "engine.effects",
+           "engine.enchanting", "engine.ferry_order", "engine.folio_seal", "engine.intent_audit", "engine.interpreter_context",
+           "engine.inventory", "engine.items", "engine.notes", "engine.object_work", "engine.observation_answers",
+           "engine.operation", "engine.outcome_prose", "engine.owned", "engine.party_director", "engine.passage_facts",
+           "engine.physical_placement", "engine.pools", "engine.registered_opening", "engine.reply", "engine.shared_support",
+           "engine.trail_writer", "engine.truth", "engine.typed_trade", "engine.ways", "llm.action_occurrences",
+           "llm.action_reading", "llm.backend", "llm.contracts", "llm.contrast_reader", "llm.declaration_graph",
+           "llm.deed_reading", "llm.observation_reading", "llm.offer_verification", "llm.outcome_reader",
+           "llm.route_policy_reader", "llm.support_axis", "llm.support_reader", "npc.models", "scenes.agreement_reader",
+           "scenes.camp_actions", "scenes.checkout_choice", "scenes.combat_scene", "scenes.compound_routing",
+           "scenes.compound_turn", "scenes.contract_dialogue", "scenes.contract_turn", "scenes.custody_give",
+           "scenes.custody_return", "scenes.inference_trial", "scenes.inventory_actions", "scenes.investigation",
+           "scenes.local_journey", "scenes.material_declaration", "scenes.object_inspection", "scenes.part_actions",
+           "scenes.physical_request", "scenes.placement_pilot", "scenes.placement_reading", "scenes.purchase_declaration",
+           "scenes.purchase_proposal", "scenes.purchase_reference", "scenes.purchase_terms", "scenes.quest_handover",
+           "scenes.road_reading", "scenes.route_policy", "scenes.rule_offers", "scenes.shop_actions", "scenes.support_actions",
+           "scenes.support_inference", "scenes.trade_narration", "scenes.typed_market", "scenes.witness_confidence",
+           "scenes.witness_publication", "scenes.work_barter", "services.fight", "storage.campaign", "storage.worldrow",
+           "ui.gui.bridge", "ui.gui.handoff", "ui.gui.phone", "world.loader")
+
+
+@functools.cache
+def game_fields() -> frozenset:
+    """(f920's review) Every joined field name of the game's record classes (RECORDS), lowercased, read once: 'max_hp' in prose is the
+    game's machinery whether or not this request names it."""
+    import importlib, inspect
+    try:
+        from annotationlib import Format, get_annotations
+        notes = lambda c: get_annotations(c, format=Format.FORWARDREF)
+    except ImportError:                                        # (f920) before Python 3.14
+        notes = lambda c: c.__dict__.get("__annotations__", {})
+    names = set()
+    for module in RECORDS:
+        for c in vars(importlib.import_module(module)).values():
+            if inspect.isclass(c) and c.__module__ == module:
+                names |= {n.lower() for n in notes(c)} | field_names(c)
+    return frozenset(n for n in names if "_" in n.strip("_"))
+
+
+def _keyed(word: str, given: str) -> bool:
+    """(f920) The word stands in the request as a key: '"word":' anywhere, or 'word:' opening a line or after '{' or ','."""
+    w = re.escape(word)
+    return bool(given) and re.search(rf'"{w}"\s*:|(?:^|[{{,])[ \t]*{w}[ \t]*:', given, re.I | re.M) is not None
+
+
+def _kept(word: str, fields=frozenset(), given: str = "") -> bool:
+    """(f920) A joined word that is the game's, left as written for the gate to refuse: a code's form (machinery_form), or, joined, a
+    field of the answer's own contract or of the game's records, or a key of its request (one word alone, 'to' or 'text', is a word)."""
+    w = word.strip("_")
+    return machinery_form(w) or ("_" in w and (w.lower() in fields or w.lower() in game_fields() or _keyed(w, given)))
+
+
+def _as_given(words: str, given: str) -> str:
+    """(f920) Joined words the request writes as a name ('Osnard Vell' for osnard_vell), written as it writes them: a run of the same
+    words, its first and last capitalised and not all in capitals (a heading's), and a whole name: no capitalised word directly before
+    or after it ('the_old' takes nothing from 'The Old Mill')."""
+    if " " not in words or not given:
+        return words
+    run = re.compile(r"(?<![A-Za-z0-9_])" + r"[ \t]+".join(map(re.escape, words.split())) + r"(?![A-Za-z0-9_])", re.I)
+    for m in run.finditer(given):
+        said = m.group(0).split()
+        if not (said[0][:1].isupper() and said[-1][:1].isupper()) or "".join(said).isupper():
+            continue
+        before = re.search(r"([A-Za-z']+)[ \t]+$", given[max(0, m.start() - 60):m.start()])
+        if (before and before.group(1)[:1].isupper()) or re.match(r"[ \t]+[A-Z]", given[m.end():m.end() + 8]):
+            continue
+        return " ".join(said)
+    return words
+
+
+BRACED = re.compile(r"\{[^{}\n]*\}|\[[^\[\]\n]*\]")     # (f920) a placeholder or a cited id: never mended, the gate reads it
+OPENS = re.compile(r"(?<![A-Za-z0-9_])_+(?=[A-Za-z])")     # (f920) an underscore opening a word: markdown emphasis begun ('_softly')
+
+
+def _unjoined(t: str, given: str, fields) -> str:
+    coded = [m.span() for pat in (CODED, BRACED) for m in pat.finditer(t)]
+    opened = [m.start() for m in OPENS.finditer(t)]
+    found = [(m, _as_given(m.group(0).rstrip("_").replace("_", " "), given)) for m in SNAKE.finditer(t)]
+    joined = [m.span() for m, _ in found]
+    found += [(m, m.group(1)) for m in TRAILING.finditer(t) if not any(a < m.end() and m.start() < b for a, b in joined)]
+    out, at = [], 0
+    for m, words in sorted(found, key=lambda f: f[0].start()):
+        if any(a < m.end() and m.start() < b for a, b in coded) or _kept(m.group(0), fields, given):
+            continue                                       # nothing inside a code is mended
+        if m.group(0).endswith("_") and any(o < m.start() for o in opened):
+            continue                                       # (f920) the close of an emphasis is never half mended into '_soft words'
+        out += [t[at:m.start()], words]
+        at = m.end()
+    return "".join(out) + t[at:]
+
+
+def loose_underscore(text: str) -> str:
+    """(f920) An underscore the gate neither mends nor names, or '': markdown emphasis ('_softly_', '__so__'), one opening a word or
+    standing alone. A word joined with one or ending on one, or a code, is the gate's: mended there, or refused with its reason."""
+    if not isinstance(text, str) or "_" not in text:
+        return ""
+    held = [m.span() for pat in (SNAKE, TRAILING, CODED) for m in pat.finditer(text)]
+    for i, c in enumerate(text):
+        if c == "_" and not any(a <= i < b for a, b in held):
+            return text[max(0, i - 12):i + 12]
+    return ""
+
+
+def unjoin(text: str, given: str = "", fields=frozenset()) -> str:
+    """(f920) A line with each word the model joined with an underscore written as words, as clean() writes it, or as the request
+    (given) writes them when it writes them as a name; a #command, a code, a word before a placeholder and what _kept keeps (a code's
+    form, one of the contract's field names, a key of the request) are left as written."""
+    if not isinstance(text, str) or "_" not in text:
+        return text
+    parts = COMMAND.split(text)
+    return "".join(p if i % 2 else _unjoined(p, given, fields) for i, p in enumerate(parts))
+
+
+def unjoin_answer(task: str, value, given: str = "", fields=frozenset()) -> None:
+    """(f920) An answer from the model, mended in place over the fields the dash and escape mends walk: a joined word never costs it."""
+    _each_prose(value, lambda s: unjoin(s, given, fields))
+
+
+def count_mends(kind: str, before, after) -> None:
+    """(f920) A taken answer's mends of one kind, counted as clean() counts its own: one for each prose string the mend changed."""
+    if before is not after:
+        for a, b in zip(prose_of(before), prose_of(after)):
+            if a != b:
+                _count(kind)
 
 
 def problems() -> list[str]:
