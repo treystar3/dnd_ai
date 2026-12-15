@@ -272,6 +272,33 @@ for word in ("name_known", "guild_rank", "regen_per_hour"):
     check(f"(e) ...and the mend leaves '{word}' as written", mend(f"Her {word} shows.", "", fields_of(Narration)) == f"Her {word} shows.",
           mend(f"Her {word} shows.", "", fields_of(Narration)))
 
+# (e) ...and no record is left out: every module of the game's code holding a class with a joined field is in hygiene.RECORDS, and each
+# such field, read here from the source (the built game has none to read), is in game_fields(). A class made inside a function (a
+# contract built for one call) is not reachable by import: as the answer's own contract its fields are read by field_names(schema)
+import ast
+from pathlib import Path
+
+
+def classes(body):
+    for node in body:
+        if isinstance(node, ast.ClassDef):
+            yield node
+            yield from classes(node.body)
+
+
+held, missed = set(), set()
+for package in ("character", "core", "engine", "llm", "npc", "scenes", "services", "storage", "world"):
+    for path in sorted(Path(package).rglob("*.py")):
+        for cls in classes(ast.parse(path.read_text(encoding="utf-8")).body):
+            for n in cls.body:
+                if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and "_" in n.target.id.strip("_"):
+                    held.add(".".join(path.with_suffix("").parts))
+                    if n.target.id.lower() not in getattr(hygiene, "game_fields", lambda: frozenset())():
+                        missed.add(f"{path}:{n.lineno} {n.target.id}")
+check("(e) every module holding a record class with a joined field is in hygiene.RECORDS",
+      held <= set(getattr(hygiene, "RECORDS", ())), sorted(held - set(getattr(hygiene, "RECORDS", ()))))
+check("(e) ...and every such field is in game_fields()", not missed, sorted(missed)[:10])
+
 # (f) nothing inside braces or square brackets is mended: a placeholder and a fact's id cited in brackets stay as written, so the gate
 # refuses them as before (the blind check: '{place_name}' became '{place name}', which no check caught, and clean() showed it bare)
 for text in ("Meet {place_name} by the well.", "You read the [tithe_boxes] note.", "The {item_name} lies here."):

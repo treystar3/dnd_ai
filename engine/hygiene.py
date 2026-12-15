@@ -449,20 +449,44 @@ def field_names(schema) -> frozenset:
     return frozenset(names)
 
 
-PACKAGES = ("character", "core", "engine", "llm", "npc", "scenes", "services", "storage", "world")   # (f920's review) the game's own code
+# (f920's review) every module holding a record class with a joined field; gate_mends_920_test fails on one left out
+RECORDS = ("core.models", "core.rules", "engine.action_contracts", "engine.action_planner", "engine.actions", "engine.actor",
+           "engine.battlefield", "engine.combat", "engine.damage", "engine.deed_marks", "engine.domain_events", "engine.effects",
+           "engine.enchanting", "engine.ferry_order", "engine.folio_seal", "engine.intent_audit", "engine.interpreter_context",
+           "engine.inventory", "engine.items", "engine.notes", "engine.object_work", "engine.observation_answers",
+           "engine.operation", "engine.outcome_prose", "engine.owned", "engine.party_director", "engine.passage_facts",
+           "engine.physical_placement", "engine.pools", "engine.registered_opening", "engine.reply", "engine.shared_support",
+           "engine.trail_writer", "engine.truth", "engine.typed_trade", "engine.ways", "llm.action_occurrences",
+           "llm.action_reading", "llm.backend", "llm.contracts", "llm.contrast_reader", "llm.declaration_graph",
+           "llm.deed_reading", "llm.observation_reading", "llm.offer_verification", "llm.outcome_reader",
+           "llm.route_policy_reader", "llm.support_axis", "llm.support_reader", "npc.models", "scenes.agreement_reader",
+           "scenes.camp_actions", "scenes.checkout_choice", "scenes.combat_scene", "scenes.compound_routing",
+           "scenes.compound_turn", "scenes.contract_dialogue", "scenes.contract_turn", "scenes.custody_give",
+           "scenes.custody_return", "scenes.inference_trial", "scenes.inventory_actions", "scenes.investigation",
+           "scenes.local_journey", "scenes.material_declaration", "scenes.object_inspection", "scenes.part_actions",
+           "scenes.physical_request", "scenes.placement_pilot", "scenes.placement_reading", "scenes.purchase_declaration",
+           "scenes.purchase_proposal", "scenes.purchase_reference", "scenes.purchase_terms", "scenes.quest_handover",
+           "scenes.road_reading", "scenes.route_policy", "scenes.rule_offers", "scenes.shop_actions", "scenes.support_actions",
+           "scenes.support_inference", "scenes.trade_narration", "scenes.typed_market", "scenes.witness_confidence",
+           "scenes.witness_publication", "scenes.work_barter", "services.fight", "storage.campaign", "storage.worldrow",
+           "world.loader")
 
 
 @functools.cache
 def game_fields() -> frozenset:
-    """(f920's review) Every joined field name of every record class in the game's own code (PACKAGES), lowercased and read from the
-    source once: 'max_hp' in prose is the game's machinery whether or not this request names it."""
-    import ast
+    """(f920's review) Every joined field name of the game's record classes (RECORDS), lowercased, read once: 'max_hp' in prose is the
+    game's machinery whether or not this request names it."""
+    import importlib, inspect
+    try:
+        from annotationlib import Format, get_annotations
+        notes = lambda c: get_annotations(c, format=Format.FORWARDREF)
+    except ImportError:                                        # (f920) before Python 3.14
+        notes = lambda c: c.__dict__.get("__annotations__", {})
     names = set()
-    for package in PACKAGES:
-        for path in sorted((ROOT / package).rglob("*.py")):
-            for cls in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                if isinstance(cls, ast.ClassDef):
-                    names |= {n.target.id.lower() for n in cls.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)}
+    for module in RECORDS:
+        for c in vars(importlib.import_module(module)).values():
+            if inspect.isclass(c) and c.__module__ == module:
+                names |= {n.lower() for n in notes(c)} | field_names(c)
     return frozenset(n for n in names if "_" in n.strip("_"))
 
 
