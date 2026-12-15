@@ -137,3 +137,20 @@ These are test outputs in the separate B4 worktree. The owner's main checkout wa
 **Stopped after the failed full suite.** Main remains at `0d452914`. B4 remains at `6918a3aa`. No merge, main push, cleanup, test edit, retry or recording change was made. No new player text was added. Jobs 3 and 4 have not started. The owner’s direction on another full run is pending. There is no merge request.
 
 Local evidence is in `2026-12-14_roadmap_steps_2_to_5`. It includes the runner invocation, console, original output for every script, merge-tree check, environment diagnostic and verified branch tips.
+
+## Job 2 · December 15 · B4 merged and pushed
+
+The owner approved the merge and main push. GitHub showed main at `0d45291455696314589a3482738ec030062289a5` and `codex/doc72-b4-binding` at `cbf4b1b23257a28556a270cd9f4b94b3c5269f09` before the push. Main was the branch's ancestor. B4 now includes the object-word repair in addition to the earlier binder and owner-rulings commits.
+
+| Ref or object | Verified Git identity |
+| --- | --- |
+| Pushed `main` merge | [2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a](https://github.com/treystar3/dnd_ai/commit/2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a) |
+| First parent | `0d45291455696314589a3482738ec030062289a5` |
+| Second parent and published B4 tip | `cbf4b1b23257a28556a270cd9f4b94b3c5269f09` |
+| Tested and merged tree | `7f817198bdbb1de2114993497bb34e0e5fe7fe70` |
+
+The local merge was already in place with these two parents. The merge brought in `8b62ae98`, `6918a3aa` and `cbf4b1b2`. The December 15 isolated run passed 34/34 c307 methods, 14/14 protected scripts and **989/989 scripts in 1,694 seconds** using `python tools/run_suite.py -j 4 --outdir <system-temp>/reviewed-full`. The source fingerprint and all 1,673 tracked source and data inputs matched the resulting main tree. The owner's exact-tree rule allowed reuse of this pass.
+
+The test launcher preserved the effective Git settings byte for byte across an environment restore. The previously failing `road_rescue_live_inputs_c210_test.py` passed. The suite used a separate checkout under system Temp so relative save writes also landed there. The December 14 relative writers were `card_profile_443_test.py` and `layers_517_test.py`. The runner itself uses `saves/.suite_running`. Recordings were preserved. Drop, give and sell use the revised clause supplier. Only the c307 test calls the binder.
+
+The earlier local merge session had already retired its B4 worktree and local branch after archiving 15 generated test files. The published B4 branch remains at the reviewed tip. Further cleanup awaits the owner. Local verification is under `2026-12-15_doc72_b4_object_words` and `2026-12-15_doc72_b4_merge`. The documentation branch contains only this handoff and retains its previously verified 988-script source tree.
