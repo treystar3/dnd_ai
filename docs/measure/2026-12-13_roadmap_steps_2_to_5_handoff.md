@@ -320,3 +320,71 @@ The owner approved both fixes. I verified the remote tips of `main` at `2a9b64f7
 **Open measurement for c313.** Each item draw checks live holdings and can scan all saved player rows and the saved places for the candidate ID. A collision can repeat the scan. On disposable copies of a large, well-travelled save and a small control, record the numbers of characters, saved places, active ground lots and bytes scanned. Time repeated free draws and a repeatable single-collision case separately. Capture median and 95th percentile lookup time, the number of calls per input and total time in a turn that creates several stacks. Measure a cold open and warmed runs on the same machine. No optimization or benchmark was performed in this job.
 
 The earlier publication handoff was pushed to `codex/roadmap-steps-2-to-5-notes` as `a0be363d298668ff55c77ad79b991edf99ada76f`. I left the clean `live-fault-fixes` worktree and local and remote branches in place. After separate cleanup approval I would verify the tips and worktree contents again, remove that worktree, then delete the merged local and remote topic branches. The checker still needs its own merge decision.
+
+## Job 4 · December 16 · Turn-state checker, stopped on runner output
+
+### Triage on the new main
+
+Main at `01e3f2604a50e917409a5e99f65757961a38cb76` had no checker. Before editing engine code, I tested the unmodified c306 checker from `codex/turn-state-check` at `2cd8a18653123ad7aa4c49ef0ea54262227204f1` with that main in an isolated clone. The 14 checker files gave tree `97dbe0164ff462ee5ba62cde5851dbca2b63906a`. I reported the results, then merged main into the checker branch as `9c5c42301761d58c759c77de589cfe907801a6d3`. The trees matched.
+
+The baseline passed **921/995 in 1,969 seconds**. All 74 failures had state reports. Only `quarry_replay_c121_test.py` also exited nonzero on its own. Strict replay stopped on the first input because the test's second walker already held the same equipment ID as the ranger.
+
+| Baseline observations | What the traces showed |
+| --- | --- |
+| 1,321 present before input | 1,304 copied character holdings, seven after a test renamed a character, three after guest data was written to the host slot, two deliberately missing holders, one ambiguous parcel, three prebuilt material collisions and one old torch duplicate. Several tests intentionally construct incomplete or copied records. The checker saw real inconsistencies in this setup. |
+| 19 marked first seen | Fifteen copied holdings first became visible to the checker. Three were already on a guest whose live record had been skipped. Twelve first entered the save on the tested input. The other four reports came from moving existing duplicate torches in c307. |
+| 11 purse reports without a timing label | Seven opening differences were fully explained by the live starting balance and receipts. Four new differences occurred in tests that override the normal action or ledger. |
+| Seven wrong actor labels within those observations | Four guest fight calls in `hunt_rules_847_test.py` and `standing_by_863_test.py` were attributed to the host. |
+
+The 1,351 observations compare with 1,348 in the earlier 919/992 run. The new `by_name_c307_test.py` contributed eight. In `transfer_shadow_c166_test.py`, c313 prevented ten reports of a wine lot reusing an equipment ID. Five reports of already copied equipment remained visible in their place. This accounts for the net difference of three. I found no ordinary player action that produced the new faults independently of test setup.
+
+### What changed
+
+- **c314** in the working tree separates warnings from failures in the checker, suite and strict replay. Closing duplicate reports consume the opening count of extra copies for the same ID. Key IDs retain their owner scope. A move alone can change both location names. A further copy fails. Other item findings still compare their full diagnostics.
+- An opening purse gap warns when all further movement is explained. New differences, failed inspections and failures in the test script itself still fail. The suite prints warning details, a count for every script and a total including warnings from failing scripts. Strict replay still compares state, outcomes and words.
+- **c315** in the working tree passes the fight caller's character ID to the check. A guest's live record is inspected at both ends, with the entry object available if the guest leaves. When another record saved changes, the checker refreshes a detached copy using the store's existing field rules. It reads a separately saved balance from the save. No changes to combat actions, player messages, game rules or the save format.
+- I changed two c306 test injections to create the fault during the input. One checks a caught assertion and one checks a new fault in strict replay. Both now exercise the same failure guarantees under the owner's warning rule. No failed gameplay fixture was edited.
+
+### Checks and independent reading
+
+Seven of the eight c314 methods failed on the old checker. The unreadable-record control already passed. Both initial guest tests failed. Three additional guest tests failed on my first correction. They exposed a stale guest object hiding a separate save, a guest leaving before the closing inspection and separate saved and pending changes to different fields. A further assertion caught saved copper being described as live. All eight c314 and five c315 methods passed after the corrections.
+
+Focused runs with `python tools/run_suite.py -j 4 --only <scripts>` passed 10/10 for c314 and 17/17 for the combined checker, with 16 and 29 warnings respectively. I also isolated the five scripts with new findings. The result was 0/5 as expected, with one warning and 16 new reports. The independent reader checked 225 combinations of duplicate counts and location changes, including two owners, and a strict replay that warned at the first input and stopped at the second when a new fault appeared. The reviewer repeated the saved-only and departing-guest probes. Each caught both the new duplicate and the missing three copper under `actor second`. The last probe confirmed that the saved record held 997 and the live record still held 1,000.
+
+In blind stub play, the reader used the inventory pane and the Use action for a meal, then typed “I drop the rope.” The stub read `drop/rope`. Operation `ef9cb1fa44f2` put the rope on the ground and the narrator received its location. The ledger said “Left here: rope. Items left behind vanish after 3 days.” The stub showed `[scene 3]`. I checked the turn record, narrator request and reopened save. One meal remained, the rope was on the ground, and the two stored torches still shared their earlier ID. The three inputs produced three warnings. There was no live model run.
+
+### Isolated suite and the reason for stopping
+
+Both full checks used `python tools/run_suite.py -j 4 --outdir <scratch-output>` on separate isolated copies with scratch save and log roots. The child processes kept the same effective Git configuration across environment restoration. The second run on candidate tree `d4185c6ca7d492baa7f43646b0f9f83da7687f24` passed **991/997 in 1,936 seconds**. There were **1,350 warnings in 73 scripts**, **16 first-seen observations across five scripts**, and **one additional failing script**. I reconciled all 997 script outputs, the console counts and the state reports. The source fingerprint matched the worktree before and after the run. The 69 earlier failures that now pass include the complete four-input quarry replay.
+
+**The unexpected failure is in my runner output.** `suite_loop_717_test.py` line 82 recognizes a completed script only if the status line ends in `s)`. I printed the warning count after the elapsed time. Its own miniature suite passed 3/3, but its parser counted none. This is the only script that went from passing to failing and it produced zero state findings. December 13 requires a stop for an unexpected failure. The owner authorized publishing with first-seen findings, which leaves this separate failure to resolve. I asked to put the warning count before the elapsed time, keep the existing test unchanged and rerun the isolated suite.
+
+There were 15 more observations than in the baseline. Guest inspection exposed 12 more existing copies across `ally_by_look_853` (4), `first_notes_851` (1), `first_time_notes_854` (1), `hunt_rules_847` (5) and `standing_by_863` (1). Completing strict replay added three more warnings in `quarry_replay_c121`. All eight c307 findings warned, including the four that changed their location text.
+
+All 76 recorded inputs matched state, outcomes and words, with 41 in `stub_short`, 15 in `stub_party` and 20 in `stub_fight`. I did not re-record anything. `road_rescue_live_inputs_c210_test.py` and `town_memory_484_test.py` passed unchanged. The finder census remained at 60 and the scene actor count at 764.
+
+The two isolated copies contained the runner lock `saves/.suite_running` and writes under relative `saves/` from `budget_data_459_test.py` (`budget_459_shown_out`) plus the 27 scripts listed in Job 3 above except `continuity_474_test.py`. The sampling can miss brief writes. Neither run touched the owner's save or log folders. I left these tests alone.
+
+Evidence under `2026-12-15_roadmap_steps_2_to_5/checks` includes `job4-baseline-findings.csv`, `job4-stopped-first-seen.csv`, `job4-stopped-findings.csv`, `job4-stopped-script-totals.csv`, `job4-stopped-summary.json`, `job4-blind-check.json`, both suite consoles (`job4-baseline.txt` and `job4-final.txt`) and their path samples.
+
+### First-seen findings to read
+
+All five scripts returned zero before the state check. These are 16 observations across 5 scripts. Four repeat a child script's results. Input numbers are the campaign counter the checker saw at closing. A direct test input can keep the previous counter.
+
+| Script and input | New reports | Trace |
+| --- | ---: | --- |
+| `approach_859_test.py` · 1 · “I look around.” | 4 | In `approach_859_two_a`, `approach_859_two_b`, `approach_859_two_c` and `approach_859_met_second`, `simlib.stood_beside` copied the host for Vessa. The approach first saved her with the host's equipped ID `3ab5b2d1bc`. See lines 509–517 and 585–593. |
+| `questions_gone_860_test.py` · 1 · “I look around.” | 4 | The child process started at line 198 runs the same four approach cases and inherits this script's findings file. |
+| `carried_fact_875_test.py` · 1 · `#stats` | 4 | The carried-fact setup at lines 490–506 also copied Vessa. Her first save retained equipped ID `3ab5b2d1bc` and pack IDs `b2cd9da49d`, `a2382aa058` and `726988efeb` from the host. |
+| `coin_direction_806_test.py` · 0 · `#buy loaf` | 1 | Lines 97–106 add 45 and subtract 20. The test clears the ledger while the live purse keeps the net 25. The balance goes from 9,900 to 9,925 with no remaining receipt. |
+| `coin_direction_806_test.py` · 1 · “I look round.” | 1 | In the direct input at lines 128–138, the +30 receipt survives the simulated failed purchase. The reload puts the active purse back at 9,940, a net change of zero. An earlier full turn with identical words has a separate explained opening gap of 8,910 and only warns. |
+| `coin_direction_806_test.py` · 2 · “I give her two silver.” | 1 | Lines 143–152 debit a character object held over from before the reload. The gift receipt records −200. The active purse stays at 9,940. |
+| `prepared_talk_485_test.py` · 3 · `I say, "I have your herbs."` | 1 | The hand-in stub at lines 113–126 directly adds 77, taking saved copper from 1,000 to 1,077 with no receipt. The later failed reply leaves the hand-in committed. |
+
+The first mismatch in the item cases is the copied test character's identity. The checked input makes it durable. In the accounting cases, direct test overrides break the tie between purse and ledger. These reports establish faults in the tested states. They give no evidence that an ordinary purchase, gift or hand-in has the same defect. I left all five scripts and the actions they test untouched.
+
+### Limits and next decision
+
+Two injected cases mark the boundary of this check. In c306, a live opening gap of +12 followed by an unreceipted loss of 12 can leave the saved change exactly equal to receipts. The saved comparison then sees no discrepancy. A refresh that discards a stale live balance can give the same numbers. In a guest fight, two records can edit the very same field. The store refresh uses the saved value for that field. In a probe with two different stash edits, a duplicate only in the superseded live list was invisible in the refreshed view. The probes did not reproduce in ordinary stub play. The checker follows the existing refresh rules and does not attempt to reconcile competing versions of one list.
+
+**Waiting for the owner on the runner format.** The checker branch has the local merge above. The two changes are uncommitted at this stop. Its remote remains at `2cd8a18653123ad7aa4c49ef0ea54262227204f1`. The earlier main merge report was pushed to `codex/roadmap-steps-2-to-5-notes` at `71c4a3278b1c9303ef21686806e8b210faa445bb`. Only this notes branch receives a further push for the stop. Main remains at `01e3f2604a50e917409a5e99f65757961a38cb76`. No checker merge is requested. I left all worktrees and branches intact. Stage 0 has not begun.
