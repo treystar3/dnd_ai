@@ -21,7 +21,7 @@ def _characters(store, live_player):
         yield latest["character"]["id"], latest
 
 
-def item_problems(store, *, live_player=None) -> list[str]:
+def item_problems(store, *, live_player=None, duplicate_ids=None) -> list[str]:
     problems = []
     item_locations = {}
     actors = set()
@@ -33,15 +33,19 @@ def item_problems(store, *, live_player=None) -> list[str]:
         else:
             known.setdefault(uid, []).append(where)
 
-    def duplicates(known):
+    def duplicates(known, key_owner=None):
         for uid, places in known.items():
             if len(places) > 1:
                 first, *others = sorted(places)
                 for other in others:
                     if other == first:
-                        problems.append(f"item {uid!r} occurs twice in {first}")
+                        message = f"item {uid!r} occurs twice in {first}"
                     else:
-                        problems.append(f"item {uid!r} occurs in both {first} and {other}")
+                        message = f"item {uid!r} occurs in both {first} and {other}"
+                    problems.append(message)
+                    if duplicate_ids is not None:
+                        # (c314) A move can change both locations while the same extra copies remain.
+                        duplicate_ids[message] = (key_owner, uid)
 
     def quantity(count, where):
         if type(count) is not int or count <= 0:
@@ -73,7 +77,7 @@ def item_problems(store, *, live_player=None) -> list[str]:
             keys = {}
             for index, key in enumerate(char.get("key_items", [])):
                 locate(key.get("id"), f"{who} keys", keys, index)
-            duplicates(keys)
+            duplicates(keys, who)
 
         now = store._kv("campaign")["minutes"]
         cutoff = now - inventory.RULES["ground_days"] * clock.MINUTES_PER_DAY

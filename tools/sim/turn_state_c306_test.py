@@ -160,7 +160,7 @@ class RunnerChecks(unittest.TestCase):
             child = here / "swallowed_test.py"
             child.write_text(dedent("""\
                 import simlib
-                from engine import inventory
+                from engine import actor, inventory
                 simlib.install(simlib.Stub("warrior", 2))
                 simlib.quiet_console()
                 game = simlib.campaign("c306_swallowed", seed=2)
@@ -168,10 +168,11 @@ class RunnerChecks(unittest.TestCase):
                     ws = game.scene
                     player = ws.player_of(ws.acting)
                     item = inventory.make_good("torch", 1).model_copy(update={"uid": "caught-c306"})
-                    player.character.inventory.extend([item, item.model_copy(deep=True)])
-                    game.store.save_player(player)
                     try:
-                        ws.command_input("#gear")
+                        with actor.check_turn(ws):
+                            player.character.inventory.extend([item, item.model_copy(deep=True)])
+                            game.store.save_player(player)
+                            ws.command_input("#gear")
                     except AssertionError:
                         pass
                 finally:
@@ -193,13 +194,13 @@ class RunnerChecks(unittest.TestCase):
         self.assertEqual(result["of"], result["matched"])
         self.assertEqual(2 * result["of"], checked.call_count)
 
-    def test_strict_replay_parts_on_invalid_state(self):
+    def test_strict_replay_parts_on_new_invalid_state(self):
         from tools import rerun, turn_items
 
         with tempfile.TemporaryDirectory() as tmp:
             report = Path(tmp) / "faults.txt"
             with patch.dict(os.environ, MERAVIA_CHECK_TURNS=str(report)), \
-                    patch.object(turn_items, "item_problems", return_value=["impossible replay lot"]):
+                    patch.object(turn_items, "item_problems", side_effect=[[], ["impossible replay lot"]]):
                 result = rerun.replay(rerun.golden("stub_party"))
             self.assertEqual(0, result["matched"])
             self.assertIn("impossible replay lot", result["parted"]["why"])

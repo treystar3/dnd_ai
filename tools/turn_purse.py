@@ -136,7 +136,7 @@ def _fresh_loose(before):
             yield row
 
 
-def purse_problems(store, before, *, line_ops=(), live_character=None):
+def purse_problems(store, before, *, line_ops=(), live_character=None, opening_gaps=None):
     opening = before.balances
     live_owner = None
     problems = []
@@ -211,7 +211,11 @@ def purse_problems(store, before, *, line_ops=(), live_character=None):
                        f"receipts total {receipted:+d} copper")
             if before.live and before.live[0] == who and before.live[1] != opened:
                 live = before.live[1]
+                unexplained = closed - live - outside - receipted
                 message += (f". On entry the live purse held {live} copper ({live - opened:+d} relative to the save). "
-                            f"Unexplained change during this input is {closed - live - outside - receipted:+d} copper")
+                            f"Unexplained change during this input is {unexplained:+d} copper")
+                if opening_gaps is not None and not unexplained:
+                    opening_gaps.append(message)
+                    continue
             problems.append(message)
     return problems
