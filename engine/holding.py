@@ -9,7 +9,7 @@ from string import Formatter
 
 from core import paths, yamlio
 from core.models import Entity, Item, KeyItem
-from engine import actions, actor, inventory, items, objects, operation, results, streams
+from engine import actions, actor, inventory, items, objects, operation, results
 
 
 SMALL = frozenset(objects._STOP | {"leave"})
@@ -423,9 +423,7 @@ def _drop_pack(ws, who, first, n, reach_to, template):
         if group is None:
             uid = piece.uid
             if uid in occupied or (uid != lot.uid and uid in reserved):
-                uid = streams.new_id(10)
-                while uid in reserved:
-                    uid = streams.new_id(10)
+                uid = items.new_uid(reserved=reserved)
             reserved.add(uid)
             occupied.add(uid)
             groups.append(piece.model_copy(update={"uid": uid}))

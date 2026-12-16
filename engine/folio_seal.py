@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt, ValidationError
 
 from core import paths, yamlio
 from core.models import Entity, Item
-from engine import actor, features, ferry_order, inventory, objects, operation, streams
+from engine import actor, features, ferry_order, inventory, items, objects, operation
 
 
 RULES = yamlio.safe_load((paths.BUNDLE / "data" / "rules" / "folio_seal.yaml").read_text(encoding="utf-8"))
@@ -85,7 +85,7 @@ def stock(ws, actor_id):
         pack = list(me.character.inventory)
         roles = {}
         for role, name in RULES["material_names"].items():
-            item = Item(uid=streams.new_id(16), base="goods", name=name, quantity=RULES["units"][role])
+            item = Item(uid=items.new_uid(16, reserved=roles.values()), base="goods", name=name, quantity=RULES["units"][role])
             if store.load_entity(f"folio_material:{item.uid}"):
                 raise ValueError("a material lot already has that identity")
             pack.append(item)

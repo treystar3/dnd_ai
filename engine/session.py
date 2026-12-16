@@ -45,6 +45,23 @@ from typing import Callable
 import config
 
 UNSEEDED = "unseeded"
+_active = None  # (c313) Item creation can run between turns, without an actor bound.
+
+
+def item_uid_held(uid: str) -> bool:
+    from engine import actor
+    context = actor.current()
+    scene = context.scene_ref() if context.scene_ref else None
+    session = scene.session if scene is not None else _active and _active()
+    if session is None or session.closed:
+        return False
+    primary = session._primary_scene() if session._primary_scene else None
+    live = [guest.player for guest in session._guests.values()]
+    if primary is not None:
+        live.append(primary.player_of(primary.acting))
+    if scene is not None and scene is not primary:
+        live.append(scene.player_of(scene.acting))
+    return session.store.item_uid_held(uid, live)
 
 
 def _owned() -> list[tuple[str, Callable[[], None], Callable[[], bool], Callable[[], str]]]:
@@ -88,6 +105,7 @@ class CampaignSession:
     def open(cls, name: str, saves_dir=None) -> "CampaignSession":
         """The session of the save of this name, made if there is none: the one way the game opens a campaign (main.py, tools/rerun.py,
         simlib.campaign). Nothing of a session before this one in the process, closed or not, reaches it."""
+        global _active
         from storage.campaign import SAVES_DIR, CampaignStore, SaveRefused
         from world.campaign import CampaignWorld
         from world.loader import authored
@@ -101,7 +119,9 @@ class CampaignSession:
         try:
             reset()
             store.input_outcomes.reconcile()                    # (c138) A new game owner settles requests left by the previous sitting.
-            return cls(store, CampaignWorld(authored()))
+            session = cls(store, CampaignWorld(authored()))
+            _active = weakref.ref(session)
+            return session
         except BaseException:
             store.close()
             raise
