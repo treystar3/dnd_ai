@@ -456,3 +456,55 @@ In a scratch campaign using the stub, I deliberately rolled back a purchase. The
 Repair the fixtures in `approach_859_test.py`, `carried_fact_875_test.py`, `coin_direction_806_test.py` and `prepared_talk_485_test.py`. Preserve the child run, original assertions and full reporting. The test boundary should still catch the first invalid saved copy and any receipt the balance does not back. A fresh full run on the intended merge tree must have zero failures, with all recordings unchanged. At the current script count that means 997/997. Inherited warnings can remain. A checker merge needs a separate owner decision.
 
 The evidence folder `2026-12-15_roadmap_steps_2_to_5/checks` holds `job4-publish.txt`, `job4-publish-summary.json`, `job4-publish-script-totals.csv`, `job4-publish-first-seen.csv`, `job4-publish-findings.csv` and `job4-publish-paths.json`. The guest and debit checks are in `job4-guest-api.json`, `job4-approach_859-writes.json`, `job4-carried_fact_875-writes.json`, `job4-debit-test-806.json`, `job4-purse-call-sites.json`, `job4-after-rollback.json` and `job4-live-gift.json`, with the corresponding turn and narrator extracts. The earlier injected limits still apply. No merge, cleanup or Stage 0 work followed.
+
+## Job 4 · December 16 · Fixture fixes held for a warning decision
+
+**The isolated candidate passed 997/997 with zero first-seen findings.** The owner required warning stability outside the five failing scripts. Giving the copied guest separate items also cleared 69 inherited duplicate-ID warnings in 13 other scripts. The fixes remain uncommitted in the `codex/turn-state-check` worktree. Local and remote HEAD remain `526338bcd6a3dd019c68a24266d38e4171a399d3`. The tested tree was `ebc7ecc521050f34f8c518d9a6666b55fac0d68e`. Main remains `01e3f2604a50e917409a5e99f65757961a38cb76`.
+
+### What changed in the tests
+
+Before editing, I reproduced all 16 findings in isolation. The five reports matched the published run byte for byte. The same five scripts now pass. No original behavioural assertion changed. The only edited files in the candidate are `simlib.py`, `tools/sim/coin_direction_806_test.py` and `tools/sim/prepared_talk_485_test.py`.
+
+| Reserved ID | Findings | Verified outcome |
+| --- | --- | --- |
+| c316 | 1–8 and 13–16 | `stood_beside` assigns each copied pack and equipment item a repeatable ID from the guest ID, position and original ID. The host, random streams and explicit character overrides stay intact. All four approach scenarios use this helper, including line 586. The child process at `questions_gone_860_test.py` lines 198–201 still runs the original approach script with the checker enabled. |
+| c317 | 9 | On input 0, the simulated rollback restores the opening 9,900 copper along with the ledger. The 45 received and 20 paid leave no balance change. |
+| c318 | 10 | The fixture commits the 30-copper find before the deliberately failed 10-copper purchase. Both saved and live purses held 9,945 before and after that rollback. |
+| c319 | 11 | Each gift attempt looks up the current acting character. Both attempts began at 9,945 and reached 9,745. One gift committed and the saved purse held 9,745. |
+| c320 | 12 | The test hand-in uses `purse.move` with the issuer and a 77-copper reward. The failed reply left the hand-in committed and both purses at 1,077. No talk operation committed for that reply. |
+
+All 58 scripts with 74 direct helper calls passed in a focused run. No test depended on inheriting the host's IDs from the helper. The deliberate same-ID case in `deal_change_901_test.py` sets `hideS00003` itself at line 730, after copying. An independent review confirmed the guest IDs were distinct and repeatable, the random streams stayed unchanged and the original checks still ran. These were stub tests. The engine, checker, thresholds, runner, game rules, player text and recordings are unchanged.
+
+### The warning difference
+
+The suite went from 1,350 warnings in 73 scripts to 1,281 in 60. The 13 changes outside the five named scripts were all removals. Equipped ID `3ab5b2d1bc` accounts for 63 reports and pack ID `37a0237139` for six. These are repeated observations across inputs. There were no new warnings in those scripts. Every other outside warning matched the published run after normalising the replay process number.
+
+| Script | Previous warnings | Candidate warnings |
+| --- | ---: | ---: |
+| `ally_by_look_853_test.py` | 4 | 0 |
+| `first_notes_851_test.py` | 1 | 0 |
+| `first_time_notes_854_test.py` | 1 | 0 |
+| `hunt_rules_847_test.py` | 13 | 0 |
+| `market_click_c131_test.py` | 2 | 0 |
+| `market_customer_c131_test.py` | 12 | 0 |
+| `market_turn_c132_test.py` | 1 | 0 |
+| `purchase_quote_c182_test.py` | 2 | 0 |
+| `question_lets_go_846_test.py` | 1 | 0 |
+| `result_narration_c268_test.py` | 18 | 0 |
+| `standing_by_863_test.py` | 2 | 0 |
+| `transfer_shadow_c166_test.py` | 11 | 0 |
+| `work_consent_c147_test.py` | 1 | 0 |
+
+Within the five scripts, `coin_direction_806` still has one explained opening-gap warning. Reversing the stray 25-copper gain reduced the opening gap from +8,910 to +8,885. The 30-copper receipt still explains the entire input change. The remaining four scripts have zero warnings.
+
+### Verification and open items
+
+The isolated four-worker suite took 2,093 seconds. The runner's pass record matches the worktree fingerprint `3f4bcec4f46cfd9f3c89d8948a20fb397b14c972532225c8c9a2fc23347b0a89`. All 76 inputs matched state, outcomes and words across `stub_short` (41), `stub_party` (15) and `stub_fight` (20). The finder census is 60 and the scene actor count is 764. Both `road_rescue_live_inputs_c210` and `town_memory_484` passed unchanged. No recording was re-recorded.
+
+Sampling under the isolated copy's relative `saves/` found the runner lock and output from 24 scripts. They were `budget_data_459_test.py` plus the 27 listed in Job 3 above except `continuity_474_test.py`, `measure_first_475_test.py`, `narrow_reads_641_test.py` and `night_measure_602_test.py`. Sampling can miss brief writes. No changes to those scripts or the owner's saves and logs.
+
+- **Future guest enrolment must give guests their own item IDs.** It must never copy the host's item IDs into the guest record. The fixture fix applies to the guest's copied pack and equipment only.
+- **`purse.move` trusts the caller for the character object.** Reacquire the acting character after a rollback or retry. A stale object can still produce a receipt while the active purse stays unchanged.
+- The owner must decide whether to accept these 69 warning removals before publishing the five fixes. A merge needs a separate yes. No cleanup or Stage 0 work started.
+
+Local evidence is in `2026-12-15_roadmap_steps_2_to_5/checks`. See `job4-fixtures-red.txt`, `job4-fixture-callers.txt`, `job4-fixture-coins.txt`, `job4-fixture-ids.json`, `job4-fixture-coin_direction_806.json`, `job4-fixture-prepared_talk_485.json` and the `job4-fixture-suite` console, summary, per-script results, warning changes, findings and sampled paths.
