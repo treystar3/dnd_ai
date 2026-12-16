@@ -1108,34 +1108,95 @@ D4–D8 are settled for c269. c270/c273 set the slot cost and shared choice amon
 
 ### 4.5 Build B4: binding
 
-The owner approved B4 once B3 lands. B4 binds by name (D9). Stage 4a adds references to an earlier transfer with the first ordinary pickup caller (D10, §8.7).
+B3 landed on `main` at `0d45291`. Codex built B4 (c307) on `codex/doc72-b4-binding` from that tree. The binder
+is available for a caller to test. B5 supplies its first ordinary handler. Stage 4a adds references to an earlier
+transfer with the first ordinary pickup caller (D10, §8.7).
 
-A handler binds inside its own operation against the actor's reachable stores. The reader's item belongs to that step.
-When it is blank, the binder needs either the reliably aligned words of that step or the original text of a genuinely
-single-step input. Keep those cases distinguishable in dispatch. `run_step` currently substitutes the full input
-when `_source_clause` is missing and can assign that text back to the intent. A copy of the full compound input
-cannot establish clause provenance. A step left alone after a compound plan is shortened still belongs to that compound. A reader-named item can bind in that step. With a blank item and no attributable clause the binder finds nothing. A handler can pass an already
-bound reference as `chosen` when it delegates. The mover checks the reference at the write.
+A handler will bind inside its operation against the named character's reachable stores. The scene records
+`line_read_steps` when it first has the reader's plan, before material checks, repair or audit. An aligned step
+gets its own clause. If a repair leaves one step of an originally compound reading with no declared clause,
+that step still has no attributable words. This also holds when dispatch supplies the entire input as its text.
+A reader-named torch can bind there. A blank item needs the complete own name in attributable words (D9).
+A withheld deed or an item named only by a sibling cannot authorize the binding.
+When the reader's step order puts an action verb in a different clause, position alone cannot supply the
+blank item's name. A uniquely identifiable conditional deed still withholds its item on an unaligned split.
+The sibling check recognizes B1's word forms, including a reader's “staves” for a sibling's “ash quarterstaff.”
+
+`InventoryActions.step_words(intent, text, *, with_recipient=False, stock=None)` returns a frozen
+`Said(text, how, negated=(), split_object=None)`.
+`"own"` means the words belong to the step, `"none"` means no clause can be tied to it, and `"withheld"` means
+the step withholds the deed or its words conflict with the reading. Its `text` preserves B3's existing
+`lot_clause` result, including recipient handling. For example, B3 still gets its former string for a repaired
+singleton. The binder consults `text` only for `"own"`.
+
+**Owner ruling A, 2026-12-11.** “I fish; don't drop the torch” and the reverse clause order both bind nothing.
+A directly negated deed survives the loss of its source during repair. The step still has no affirmative
+clause of its own. Its `negated` field carries the object words after the negated action verb, including
+objects and verbs coordinated under the same negative subject. A fresh explicit subject ends that scope.
+The binder accepts direct negatives, refusals and decisions against an action at the beginning of a
+masked clause. It recognizes an optional first-person subject, “please,” adverbs ending in “ly,” and the
+action table's verb or its progressive form. A match against the reader's B1 candidates vetoes that
+binding. A bare or pronominal object in such a prohibition also vetoes it. An affirmative survivor still
+accepts the reader's torch. A conditional, a contemplated deed or a negative about fishing or a different
+item keeps its previous treatment. This recognition does not infer an unstated refusal from narrative
+context or an unregistered paraphrase.
+
+**Owner ruling B, 2026-12-11.** A step's own words that identify a different item through B1 veto the
+reader's choice. B1 checks the object words after the action verb, so the verb in “drop it” cannot name
+gear called “Dewdrop.” With “put,” “set” and “lay down,” `split_object` preserves the object before B3
+shortens its clause. A particle after the object closes its name before a location, recipient or manner
+such as “with care.” The action's “down” cannot name griffon down. The object's own “down” survives in
+“set down the griffon down.” The object ends before its location. A family, title or supplier can narrow its
+B1 candidates. A general reading can agree through a tied B1 candidate. For example, “boar meal” agrees
+with a reading of “hearty meal” that includes both families. It conflicts with a reading of “deer meal”.
+Plurals use B1's existing ranking and a missing object or “it” keeps its ordinary fallback.
+The standalone “I drop the lamp” read as “rope” binds nothing even when only rope is reachable. The game
+already names “lamp” among the loose light sources in `data/rules/objects.yaml`. When the typed object
+has no reachable B1 candidate, B4 checks the existing names of goods, equipment, materials, gems and
+loose-object tag terms. Over names alone B1 finds a candidate exactly when its normalized word comparison
+succeeds for at least one label. Such evidence can veto the reader's choice. Every physical binding still
+comes from the actor's requested stores. Words unknown both in reach and among the public names keep the
+previous reader fallback. B5 supplies the first ordinary caller.
 
 #### The pseudocode
 
 ```
-# engine/holding.py, B4. Bound and key are in §4.1. clause is the eligible fallback described above.
+# engine/holding.py (c307)
+key(x) = (x.owner, x.store, x.place, x.id)        # Ref, Debit or Credit
+Bound(ref=None, also=(), how="nothing", refusal="")  # frozen
+Said(text, how, negated=(), split_object=None)      # frozen
 by_name(refs, item, clause) -> Found
     if strip(item or ""): return resolve(refs, item)             # B1's ordinary named-item ranking
     if there are no eligible words for this step: return Found(none)
     eligible = refs whose complete own name occurs as whole words in clause, using B1's word normalization
     return resolve(eligible, clause, whole_words=true)           # extra fields may rank, never qualify a name
 
-bind(ws, actor_id, kind, item, clause, among) -> Bound
-    selected = by_name(reach(ws, actor_id, among), item, clause)
-    if selected.ref is an inventory item:
-        run inventory.select_lot on all eligible lots of this kind with the step's own words and world
-        if the selection has a refusal: return Bound(none, (), "nothing", refusal=selection.refusal)
-        selected = the exact ref for selection.item and its distinct equally ranked alternatives, or Found(none)
-    if selected.ref is not none: return Bound(selected.ref, selected.also, "by name")
-    return Bound(none, (), "nothing")
+bind(ws, actor_id, kind, item, said, among) -> Bound
+    if said.how == "withheld": return Bound()
+    clause = None unless the step owns its words. Use said.text for a named read, or just split_object or words after the verb up to a place or exception for a blank read.
+    refs = reach(ws, actor_id, among)
+    ref, also = by_name(refs, item, clause)'s winner and ties
+    if ref is None: return Bound()
+    if a directly negated object is unnamed or resolves to a reader candidate: return Bound()
+    typed = B1's winning and tied reachable object candidates for an own clause with a nonblank reader item
+    if the typed object has no reachable candidate and matches a public name by whole words: return Bound()  # Vague words such as “one” and “all” name nothing.
+    if ref.thing is an inventory Item:
+        lots = reachable inventory refs in ref.store with the same inventory.kind_key as ref.thing
+        if typed finds an item but shares no reader candidate in these lots: return Bound()
+        choice = inventory.select_lot([lot.thing for lot in lots], ref.thing.name, clause=clause, world=ws.world)
+        if choice.refusal: return Bound(refusal=choice.refusal)
+        if choice.unavailable or choice.item is None: return Bound()
+        ref = the ref in lots whose thing is choice.item
+        also = by_name's equally ranked alternatives of other kinds, in their original order
+    if typed finds an item and the resulting lot agrees with none of its candidates: return Bound()
+    return Bound(ref, also, "by name")
 ```
+
+**Plural names (D11, §4.6 rows 15–16).** B1 decides which kind the reader named. Its `staves` and `quarterstaves`
+match an ash quarterstaff, and `the leaves` matches silverleaf. B3 receives the matched item's full own name and
+uses the step's attributable words to select the lot. Two staves from different suppliers keep B3's existing
+choice refusal. The known limit is a supplier together with an irregular plural. “The staves from Old Tam”
+still asks which one. B4 uses B3's existing lot-matching rules.
 
 Use the same name rule for all lookups by a migrated handler, including the lookup into hidden stores in §8.7.
 Respect B3's shared lot choice when candidates would give different origins, families or titles. A failed
@@ -1149,7 +1210,8 @@ allows neither selection. [B4 resolver check](C:/Users/tstil/Projects/meravia-ev
 on_<kind>(self, intent, text, *, chosen=none)                  # called inside the step's operation, as today
     ref = chosen                                               # a choice handed on by another handler
     if ref is none:
-        b = holding.bind(self, self.acting, "<kind>", intent.item, this step's attributable words, among=<its stores>)
+        said = self.step_words(intent, text)
+        b = holding.bind(self, self.acting, "<kind>", intent.item, said, among=<its stores>)
         if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none: self.refuse(<the words this handler uses today>);  return
         ref = b.ref
@@ -1180,14 +1242,17 @@ again.
 | A reader names “hearty meal” in a clause that identifies one of two families. The matching lot binds. The same clause with only the shared name gets the existing choice refusal. | B5 reintroducing the B3 cross-family debit or an uninformative no-item refusal |
 | Blank item, “drop it”, with a reachable torch, on the B4 interface. It binds nothing. Two equivalent pack entries for a named item still use the ordinary selection. | Treating earlier stock as a pronoun referent in B4 or changing interchangeable matches |
 
-B4 has no ordinary handler yet. Exercise `bind` against a scene and pass the dispatcher's three kinds of input
-(single step, aligned compound, unaligned compound). The first playable by-name use is B5. Its two-step test
+B4's `tools/sim/by_name_c307_test.py` observes `step_words` and `bind` inside actual scene dispatch with a stub
+reader (single step, aligned compound, unaligned compound and a repaired plan). The first playable by-name use is B5. Its two-step test
 checks the second step against the pack as the first left it. Earlier-transfer tests belong to §8.7.
 
 #### Files
 
-`engine/holding.py` gains the by-name binder and its result `Bound`. Keep a shared by-name lookup for the hidden
-check in §8.7. The scene's step dispatch must preserve clause provenance for the caller. `earlier`,
+`engine/holding.py` supplies the records, binder and shared name lookup. `engine/inventory.py` exposes B3's
+`kind_key`. `scenes/inventory_actions.py` supplies step words and the existing `lot_clause` string interface.
+`scenes/world.py` holds the initial count with the line's reading, declared with `line_text` in `engine/actor.py`.
+The existing shop, mount and property code calls its purchase-specific helper `purchase_words`. The
+`line_patterns_648` census records the resumed-source check and the step's use of B1 word normalization. `earlier`,
 `previous_step`, priority for earlier credits and the handoff itself are specified and tested in §8.7.
 
 ### 4.6 Build B5: drop and discard moved

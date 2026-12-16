@@ -132,6 +132,7 @@ CENSUS = {
     "scenes/trial_actions.py": 5, "scenes/world.py": 35,  # (c108) Every ability checks its written name in one place.
 }
 RAISED = {                 # {file: (how many more, "fNNN: the guard it adds over the line, and why")}
+    "engine/holding.py": (1, "c307: normalize a step's words to tell which clause names the reader's noun, including plurals"),
     "scenes/field_actions.py": (2, "c202: verify an affirmative cast and the actual recipient in the submitted words "
                                     "before resolving competing remains or charging the spell"),
     "scenes/quest_site.py": (1, "c202: bypass a time-cost offer only for an entire unqualified instruction to search the site"),
@@ -188,9 +189,10 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                    "that is no question, is a step and never a reply to a hire (named or the one who spoke last); "
                                    "f841: one more, a tending asked in a line read by f841's forms, taken only where it opens the words to the hire; "
                                    "c105: a single named posting instruction and its question guard keep passing mentions from moving companions"),
-    "scenes/inventory_actions.py": (9, "f660: coin handed over read for the deed with a price it is for (the words that name the fee); "
+    "scenes/inventory_actions.py": (10, "f660: coin handed over read for the deed with a price it is for (the words that name the fee); "
                                        "f845: the answer to the coin question read for a sentence that asks, every sentence; "
-                                       "c273: ground the named step and distinguish a food request and the recipient of aid"),
+                                       "c273: ground the named step and distinguish a food request and the recipient of aid. "
+                                       "c307: recognize a resumed compound's saved source when the current line omits it"),
     "scenes/pastime_actions.py": (3, "f660: a haggle that only asks (a question with no word of buying) is a word with the seller, not a purchase"),
     "scenes/spell_actions.py": (1, "c273: the terminal spell-book action grounds the selected book in its own words"),
     "engine/clock.py": (4, "f687: the clock hour a wait is asked until ('until eight in the morning'), read once for the wait; "
