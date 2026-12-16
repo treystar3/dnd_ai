@@ -9,7 +9,7 @@ from string import Formatter
 
 from core import paths, yamlio
 from core.models import Entity, Item, KeyItem
-from engine import actions, actor, inventory, items, objects, operation, results, streams
+from engine import actions, actor, inventory, items, objects, operation, results
 
 
 SMALL = frozenset(objects._STOP | {"leave"})
@@ -18,6 +18,7 @@ _SITE_TERMS = (frozenset(objects.O["marker_words"]["relations"]) | set(objects.O
                | {"into", "onto", "inside", "outside", "underneath"}) - {"of", "from", "for", "to", "with", "without"}
 _AT_SITE = re.compile(r"\b(?:" + "|".join(re.escape(term) for term in sorted(_SITE_TERMS, key=len, reverse=True)) + r")\b", re.I)
 _EXCEPTION = re.compile(r"\b(?:except|but|not|without|keeping|other\s+than|apart\s+from|rather\s+than|instead\s+of)\b", re.I)
+_LOT_CONTEXT = re.compile(r"\b(?:as|while|when|once|before|after|if|unless)\b", re.I)
 _VAGUE = re.compile(r"\b(?:them|ones?|all|both|each|rest|others?|another|everything|something|anything|things?|lot|"
                     r"first|second|last|these|those|mine)\b", re.I)
 STORES = ("hand", "pack", "worn", "key", "ground", "lying")
@@ -230,10 +231,14 @@ def _mask_names(refs: list[Ref], text: str) -> str:
     return re.sub(r"(?<!\w)(?:" + pattern + r")(?!\w)", lambda m: "x" * len(m[0]), text, flags=re.I)
 
 
+def _object_head(refs: list[Ref], text: str) -> str:
+    head = _AT_SITE.split(_mask_names(refs, text), maxsplit=1)[0]
+    return _EXCEPTION.split(head, maxsplit=1)[0]
+
+
 def _object_phrase(refs: list[Ref], text: str) -> str:
     """(c307) Cut at an exception before removing vague words such as 'other'."""
-    head = _AT_SITE.split(_mask_names(refs, text), maxsplit=1)[0]
-    head = _EXCEPTION.split(head, maxsplit=1)[0]
+    head = _object_head(refs, text)
     phrase = text[:len(head)]
     for word in reversed(list(_VAGUE.finditer(head))):
         phrase = phrase[:word.start()] + phrase[word.end():]
@@ -272,11 +277,14 @@ def split_verb_object(object_words: str, mask: str | None = None) -> str:
     return object_words.strip()
 
 
+def _public_names():
+    stock = chain(inventory.GOODS.values(), items.CATALOG.values(), items.MATERIALS.values(), items.GEMS.values())
+    return chain((entry.name for entry in stock), *objects.O["tags"].values())
+
+
 def _known_item_name(asked: set[str]) -> bool:
     """(c307) B1 recognizes these public names even when there is no physical reference in reach."""
-    stock = chain(inventory.GOODS.values(), items.CATALOG.values(), items.MATERIALS.values(), items.GEMS.values())
-    names = chain((entry.name for entry in stock), *objects.O["tags"].values())
-    return any(shared_words(asked, words(name), whole_words=True) for name in names)
+    return any(shared_words(asked, words(name), whole_words=True) for name in _public_names())
 
 
 def _object_candidates(refs: list[Ref], object_words: str, *, whole_words=False) -> tuple[set[Ref], set[str]]:
@@ -290,6 +298,33 @@ def _object_candidates(refs: list[Ref], object_words: str, *, whole_words=False)
     if found.also:
         found = resolve((found.ref, *found.also), qualified, whole_words=whole_words)
     return {found.ref, *found.also}, asked
+
+
+def missing_lot_name(bag: list[Item], name: str, clause: str, world=None) -> bool:
+    """(c312) Lot selection gets a step's clause without its action kind. Only its object can contradict the read."""
+    refs = [item_ref("", "", "", it, world=world) for it in bag]
+    mask = _mask_names(refs, clause)
+    verbs = (deed_verb(kind) for kind in ("drop", "pick_up", "use", "give", "sell", "store", "retrieve"))
+    verb = min((m for pattern in verbs if (m := pattern.search(mask))), key=lambda m: m.start(), default=None)
+    start = verb.end() if verb else 0
+    end = _LOT_CONTEXT.search(mask, start)
+    obj = clause[start:end.start() if end else None]
+    if verb and verb.lastgroup == "down_verb":
+        obj = split_verb_object(obj, mask[start:start + len(obj)])
+    typed, asked = _object_candidates(refs, obj, whole_words=verb is None)
+    if not typed:
+        return bool(asked and _known_item_name(asked - words(name)))
+    # (c312) Keep ordinals inside a complete name, even for an absent tome. Extra words do not weaken the name.
+    full = words(inventory.asked_part(obj[:len(_object_head(refs, obj))]))
+    if not full or full == words(name):
+        return False
+    public = max((len(keys) for label in _public_names() if (keys := words(label)) <= full), default=0)
+    if not public:
+        return False
+    # (c312) "Oil" can stand for "lamp oil". Its modifier "lamp" names a different object.
+    labels = (label for it in bag for label in (*inventory.lot_names(it, world), items.base_of(it).name))
+    names = chain((name,), (term for label in labels for term in (label, inventory.asked_head(label))))
+    return not any(len(keys) >= public and keys <= full for keys in map(words, names))
 
 
 def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iterable[str]) -> Bound:
@@ -388,9 +423,7 @@ def _drop_pack(ws, who, first, n, reach_to, template):
         if group is None:
             uid = piece.uid
             if uid in occupied or (uid != lot.uid and uid in reserved):
-                uid = streams.new_id(10)
-                while uid in reserved:
-                    uid = streams.new_id(10)
+                uid = items.new_uid(reserved=reserved)
             reserved.add(uid)
             occupied.add(uid)
             groups.append(piece.model_copy(update={"uid": uid}))

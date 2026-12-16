@@ -683,6 +683,25 @@ class CampaignStore:
         what is read of them all at once, as the map an open puts back. The acting character's own is load_player's."""
         return [self._player_from_row(slot, raw) for slot in self._players.ids() if (raw := self._players.text(slot))]
 
+    def item_uid_held(self, uid: str, live: list[PlayerState]) -> bool:
+        """(c313) Another character can save independently, so both saved and pending items count."""
+        from engine import inventory
+
+        def held(player):
+            char = player.character
+            return any(it.uid == uid for stock in (char.inventory, char.equipment.values(), player.stash) for it in stock)
+
+        with self._lock:
+            if any(held(player) for player in live):
+                return True
+            for slot in self._players.ids():
+                raw = self._players.text(slot)
+                if raw and uid in raw and held(self._player_from_row(slot, raw)):
+                    return True
+            rows = self._db.execute("SELECT json FROM places WHERE instr(json, ?) > 0", (uid,))
+            return any(it.uid == uid for (raw,) in rows
+                       for it in inventory.ground_items(PlaceState.model_validate_json(raw), self.meta.minutes))
+
     def other_warrant_heat(self, actor_id: str, alias_prefix: str, town: str, day: int) -> int:
         return self._players.other_warrant_heat(actor_id, alias_prefix, town, day)
 

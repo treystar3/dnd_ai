@@ -216,6 +216,15 @@ def choose_gem(rng: random.Random) -> str:
     return rng.choices(gems, weights=[MATERIAL_RARITY_WEIGHT[g.rarity] for g in gems])[0].id
 
 
+def new_uid(digits: int = 10, *, stream: str = "ids", reserved=()) -> str:
+    """(c313) A reopened stream can repeat. Only redraw for a held ID or one reserved by this move."""
+    from engine import session
+    while True:
+        uid = streams.new_id(digits, stream=stream)
+        if uid not in reserved and not session.item_uid_held(uid):
+            return uid
+
+
 def make(base_id: str, rarity: str = "common", item_level: int = 1, name: str = "", description: str = "",
          material: str | None = None, gem: str = "", rng: random.Random | None = None) -> Item:
     b = CATALOG[base_id]
@@ -227,13 +236,13 @@ def make(base_id: str, rarity: str = "common", item_level: int = 1, name: str = 
     label = b.label or b.name
     default = " ".join(x for x in [rarity if rarity == "crude" else "", mat.name if mat else "", label,
                                    f"with {GEMS[gem].name}" if gem else ""] if x)
-    return Item(uid=streams.new_id(10), base=base_id, name=name or (default if mat or gem else b.name if rarity != "crude" else f"crude {b.name}"),
+    return Item(uid=new_uid(), base=base_id, name=name or (default if mat or gem else b.name if rarity != "crude" else f"crude {b.name}"),
                 rarity=rarity, item_level=max(1, item_level), material=material, gem=gem, description=description)
 
 
 def make_raw(material_id: str) -> Item:
     m = MATERIALS[material_id]
-    return Item(uid=streams.new_id(10), base="raw_material", name=f"raw {m.name}", rarity="common",
+    return Item(uid=new_uid(), base="raw_material", name=f"raw {m.name}", rarity="common",
                 item_level=m.levels[0], material=material_id)
 
 

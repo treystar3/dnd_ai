@@ -94,6 +94,7 @@ STATE: dict[str, Row] = {
                              lambda: not (_at("engine.pulse.LAST").get("made_by") or _at("engine.pulse.LAST").get("attempted")),
                              lambda: repr(dict(_at("engine.pulse.LAST")))),
     "engine.severity.REACTIONS": emptied("engine.severity.REACTIONS", CAMPAIGN, "reactions"),
+    "engine.session._active": rebound("engine.session._active", CAMPAIGN, None),
     "engine.streams.DEFAULT": Row(CAMPAIGN, SESSION, lambda: _call("engine.streams.reset"), lambda: _call("engine.streams.key") == "unseeded",
                                   lambda: _call("engine.streams.key")),            # the process's dice: keyed by the campaign's seed and its input
     "npc.life._ANCHOR_SLOTS": emptied("npc.life._ANCHOR_SLOTS", CAMPAIGN),

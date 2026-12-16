@@ -171,7 +171,7 @@ def ware_words(ware) -> set[str]:
 
 def make_good(good_id: str, quantity: int = 1) -> Item:
     g = GOODS[good_id]
-    return Item(uid=streams.new_id(10), base="goods", name=g.name, good=good_id, quantity=quantity)
+    return Item(uid=items.new_uid(), base="goods", name=g.name, good=good_id, quantity=quantity)
 
 
 def stack_size(item: Item) -> int:
@@ -233,10 +233,8 @@ def add(bag: list[Item], item: Item, capacity: int, *, credited: dict[str, int] 
     for stack, moved in plan:
         if stack is None:
             uid = item.uid if keep_uid and len(plan) == 1 and not left and item.uid not in occupied else ""
-            while not uid or uid in occupied:
-                uid = streams.new_id(10)
-                if uid == item.uid:
-                    uid = ""
+            if not uid:
+                uid = items.new_uid(reserved=occupied | {item.uid})
             occupied.add(uid)
             stack = item.model_copy(deep=True, update={"uid": uid, "quantity": moved})
             bag.append(stack)
@@ -542,6 +540,10 @@ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=N
     said = name if clause is None else clause
     stock = [(it, tuple(dict.fromkeys(_tokens(label) for label in lot_names(it, world, plurals=True)))) for it in bag]
     read, _ = _named_kinds(stock, name, full_only=False)
+    if read and clause:
+        from engine import holding
+        if holding.missing_lot_name(bag, name, clause, world):
+            return LotSelection(unavailable=True)
     heard, heard_length = _named_kinds(stock, said, full_only=True) if clause is not None or not read else ([], 0)
     kinds = read or heard
     if not kinds:
@@ -644,9 +646,7 @@ def move_lots(source: list[Item], destination: list[Item], uid: str, count: int,
         if amount == lot.quantity:
             moved.append(lot)
         else:
-            new_uid = streams.new_id(10)
-            while new_uid in ids:
-                new_uid = streams.new_id(10)
+            new_uid = items.new_uid(reserved=ids)
             moved.append(lot.model_copy(deep=True, update={"uid": new_uid, "quantity": amount}))
 
     for lot, amount in plan:
@@ -672,9 +672,7 @@ def take_item(bag: list[Item], first: Item, count: int = 1, *, exact=False) -> I
     wanted = max(1, count)
     if wanted < first.quantity:
         occupied = {it.uid for it in bag}
-        uid = streams.new_id(10, stream="lot_splits")
-        while uid in occupied:
-            uid = streams.new_id(10, stream="lot_splits")
+        uid = items.new_uid(stream="lot_splits", reserved=occupied)
         piece = first.model_copy(deep=True, update={"uid": uid, "quantity": wanted})
         first.quantity -= wanted
         return piece
