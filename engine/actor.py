@@ -422,12 +422,12 @@ def registers() -> Registers:
     return current().registers
 
 
-def check_turn(scene, *, live=False):
+def check_turn(scene, *, live=False, who=""):
     """(c306) Only a watched campaign inspects its saved holdings and receipts."""
     check = getattr(getattr(scene, "store", None), "turn_check", None)
     if check is None:
         return contextlib.nullcontext()
-    return check(scene, live=True) if live else check(scene)
+    return check(scene, live=live, who=who)
 
 
 def checked_raw_input(entry):
