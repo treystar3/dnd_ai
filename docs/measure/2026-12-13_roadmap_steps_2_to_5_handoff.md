@@ -252,3 +252,63 @@ The post-commit run already in progress at the stop completed **990/990 in 1,897
 All 12 methods in `wrong_lot_c312_test.py` and 34 in `by_name_c307_test.py` passed. The finder census remained at 60 and the scene actor count at 764. Both `town_memory_484_test.py` and `road_rescue_live_inputs_c210_test.py` passed. The temporary copy contained the runner lock, the card profile output, the failure-kinds directory and the layers output under relative `saves/`. No recording changed. The first receipt run and its approved successful retry are recorded above.
 
 The c313 stop report was pushed on `codex/roadmap-steps-2-to-5-notes` at `aac5fe697092144897dd495d836821195bc6eeba`. GitHub main still points to `2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a`, the remote B4 tip to `cbf4b1b23257a28556a270cd9f4b94b3c5269f09` and the published receipt branch to `b0f27cd2d8ba38e874888161c97ad4b6a85dc89c`. The live-fixes branch is local at c312. Waiting on an owner decision for item IDs when no input separates the two saves. No merge is requested.
+
+## Job 3 · December 15 · Publication and saved item IDs
+
+### Fault A, c312
+
+The owner approved publication on its own. I checked local `codex/live-fault-fixes` at `89bdf110d28178942f98e4d354f2bec74b3a17c2`, tree `b0e5d07afda28222186455dae81f129df1863bf4`, and confirmed its parent and the remote main tip both equalled `2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a`. I pushed that branch tip before editing the c313 work. The untracked test stayed out of the push. The isolated run on that commit passed **990/990 in 1,897 seconds**.
+
+### Fault B, c313
+
+Commit `646bb09dd87081c34ccac00e1add9cb660b40de0` has tree `c304abb6676de72526be36e6545d068eeda22237` and sole parent `89bdf110d28178942f98e4d354f2bec74b3a17c2`. It changes seven production files and adds `tools/sim/reopened_item_ids_c313_test.py`. The signature of `items.make` stays the same.
+
+The owner chose to keep the existing seed, session reset, opening key, input count and save format. A newly drawn item ID must skip anything still held. This supersedes the seed-only experiment above.
+
+`engine/items.py` now provides `new_uid`. Each call starts with the same stream and width it used before. The check covers `items.make`, `items.make_raw`, `inventory.make_good`, new stacks in `inventory.add`, splits in `move_lots` and `take_item`, and 16-digit folio materials. I also found the replacement draw in `holding._drop_pack` when a lot's ID collides at the destination. That path uses the same check. It keeps each move's reservations, including the other just-created folio material. The ordinary split in `take_item` still uses `lot_splits`. Whole lots that move intact keep their identity.
+
+`property.relic_item` sets a catalogue identity of the form `relic_{rid}`. I left that convention in place. The blank IDs in `scenes/guild_actions.py` describe stock, and the copy in `scenes/inventory_actions.py` reuses a credited ID. I found no further random item draws. This work leaves existing saved IDs and unrelated identities alone.
+
+A bound scene identifies the session during play. A weak reference to the open campaign covers construction between turns, with one entry in `engine/owned.py` for the existing reset to clear. The allocator keeps no ID history. It checks both pending live items and saved character rows, including other characters' packs, equipment and stashes. It tests all stored places for unexpired ground items using the campaign clock. The lookup checks exact item IDs after narrowing saved rows by the drawn digits. A name or an expired entry alone cannot block a draw. No new field goes into the save. The lookup scans saved rows on each draw, so its cost can increase with campaign size.
+
+### Evidence from the stub and direct engine tests
+
+The original four methods ran on c312 before the fix. Only the fresh-campaign control passed. The extra tests then failed for held draws, including a real operation rollback and retry. `tools/sim/reopened_item_ids_c313_test.py` now has 17 passing methods. It checks the four original cases, a retry, unchanged following dice, every character store, another place's ground and expiry, live additions and removals, separate sessions, stale rows, independent saves, folio stock, new stacks, both split paths and drop replacement.
+
+| Reopen or retry | IDs and result |
+| --- | --- |
+| Session reopen after input 1, then input 2 | Boots `469f45b126` and ring `d964b05f07`. The original equipped item kept `3ab5b2d1bc`. |
+| Two session opens at input 1 | Same three distinct IDs. Both direct saves left the input count at 1. |
+| Two world openings at input 1 | Key `7:1:#start` both times. Boots `7d8be1376b`, ring `d15c112bde`. |
+| Real operation retried after rollback | Both attempts skipped the stashed ID and drew the same free ID. One copy survived reopening and the next draw matched the control. |
+
+The independent reader found two ways a guest could keep an ID still held by the host on my first version. An unsaved removal hid the saved rope. A separate change to coins hid a pending rope addition that survived player refresh. Both tests failed before the correction. I stopped the superseded candidate run and counted both sources together. Repeating both sequences at seed 23 kept rope `469f45b126` and guest boots `d964b05f07` in the reopened save. A removal frees its ID once it is absent from both sources.
+
+The blind reader used the stub, followed the exits from the south fields to Parth, waited until the trading square opened, spoke to the chandler and used the shop's Buy actions. The first purchase cost 6 copper for candles. After reopening, lamp oil cost 10 more. The shown ledger and saved purse agreed at 994 and then 984. I checked the two committed shop operations `5838ea8ef5bd` and `5941807bfa2e`, their gained and paid facts, and the final save. The candles kept `44cfdb9244` and the oil kept `f445a0eee6`. The purchases used the ledger without a narrator call. This route advanced inputs. The direct tests above cover a repeated input count.
+
+For a forced collision during ordinary play, the reviewer put the next stack ID on a Salvager's boots and typed “I drop my boots.” The engine committed `action:drop` at `0f40297c112a`. The ledger reported one rawhide salvaged and the boots left behind. The stub showed its scene placeholder. The reopened ground in Parth held boots `fdbdc31c5b` and the pack held material `83da713708`, matching the gained row. The reviewer also checked six raw copper mints over six reopens and a rollback retry that skipped four held IDs.
+
+### Verification and publication
+
+| Isolated check | Result |
+| --- | --- |
+| Focused scripts after the independent corrections | 17/17 in 69 seconds |
+| Final candidate before commit | 991/991 in 1,867 seconds |
+| Clean copy of `646bb09d` after commit | 991/991 in 1,962 seconds |
+
+Both full runs used `python tools/run_suite.py -j 4` with separate temporary clones and output directories. Both pass stamps match source fingerprint `f9a96a349c5764816e74511949dc739513bd6f280713b897387ac986a5f690db`. The original 990 scripts kept their results. Only `reopened_item_ids_c313_test.py` was added. The post-commit console put the two successes for `turn_context_631_test.py` and `turn_fields_628_test.py` on one line. I checked the individual outputs and reconciled all 991 with the pass stamp.
+
+`wrong_lot_c312_test.py` passed all 12 methods. The finder census is 60 and the scene actor count is 764. `town_memory_484_test.py` and `road_rescue_live_inputs_c210_test.py` passed unchanged. The launcher kept the effective Git configuration identical across an environment restore. The three kept recordings `stub_short`, `stub_party` and `stub_fight` matched for state, outcomes and words. No recording was re-recorded. No change to player text, game rules, handlers or save format.
+
+The runner created `saves/.suite_running`. Sampling the two temporary copies during these runs also found relative `saves/` output from the following 27 scripts. Some removed the output as they finished. The per-run observations are in `c313-precommit-paths.json` and `c313-postcommit-paths.json`. The list is observational and can miss brief writes. I left these tests unchanged.
+
+- `budget_468_test.py`, `card_profile_443_test.py`, `continuity_474_test.py`, `deferral_469_test.py`, `eventrun_test.py`
+- `executor_463_test.py`, `failure_kinds_516_test.py`, `gargoyle_467_test.py`, `interp_corpus_test.py`, `layers_517_test.py`
+- `log_rows_628_test.py`, `measure_first_475_test.py`, `narrow_reads_641_test.py`, `night_measure_602_test.py`, `night_record_442_test.py`
+- `open_twice_733_test.py`, `rerun_441_test.py`, `retention_471_test.py`, `rollback_455_test.py`, `row_keys_622_test.py`
+- `stop_left_736_test.py`, `stop_ways_734_test.py`, `think_ab_533_test.py`, `thinking_room_534_test.py`, `town_behind_735_test.py`
+- `who_acted_629_test.py`, `worldtables_caps_637_test.py`
+
+The local evidence folder is `2026-12-15_roadmap_steps_2_to_5/checks`. It includes the failing and passing tests, both verification reports, suite consoles and the independent reader's operation and save checks. The checks used the stub. I did not start the live server.
+
+I pushed `codex/live-fault-fixes` first at c312 and then at c313. I verified the final remote branch at `646bb09dd87081c34ccac00e1add9cb660b40de0` and remote main at `2a9b64f728cfea4ea3ed3c8870b0afe07fd0bd1a`. The branch is two commits ahead of main with nothing behind. **Job 3 awaits the owner's yes to merge.** Job 4 remains gated on that merge. I left branches and worktrees in place.
