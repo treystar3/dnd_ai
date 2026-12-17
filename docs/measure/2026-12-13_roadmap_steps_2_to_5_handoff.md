@@ -508,3 +508,38 @@ Sampling under the isolated copy's relative `saves/` found the runner lock and o
 - The owner must decide whether to accept these 69 warning removals before publishing the five fixes. A merge needs a separate yes. No cleanup or Stage 0 work started.
 
 Local evidence is in `2026-12-15_roadmap_steps_2_to_5/checks`. See `job4-fixtures-red.txt`, `job4-fixture-callers.txt`, `job4-fixture-coins.txt`, `job4-fixture-ids.json`, `job4-fixture-coin_direction_806.json`, `job4-fixture-prepared_talk_485.json` and the `job4-fixture-suite` console, summary, per-script results, warning changes, findings and sampled paths.
+
+## Job 4 · December 16 · Fixture fixes published
+
+The owner accepted the 69 removed warnings. I pushed the five commits below to `codex/turn-state-check` from `526338bc` by a normal fast-forward. The branch is 9 commits ahead of `origin/main` and 0 behind. Main stayed at `01e3f2604a50e917409a5e99f65757961a38cb76`. A merge still needs the owner's yes. No cleanup or Stage 0 work started.
+
+| ID | Commit | Fixture change |
+| --- | --- | --- |
+| c316 | [`8a9f6cd989d831b0c1e9eb46f5ec881211c07c37`](https://github.com/treystar3/dnd_ai/commit/8a9f6cd989d831b0c1e9eb46f5ec881211c07c37) | Give copied guest items distinct fixture IDs |
+| c317 | [`906fb07c0304f76ea89bfc0e15ff1a0e1237d29f`](https://github.com/treystar3/dnd_ai/commit/906fb07c0304f76ea89bfc0e15ff1a0e1237d29f) | Restore the purse on the simulated full rollback |
+| c318 | [`eba54a94b817ce7628cbccca5e88eb983a69471f`](https://github.com/treystar3/dnd_ai/commit/eba54a94b817ce7628cbccca5e88eb983a69471f) | Commit the find before the failed purchase |
+| c319 | [`b4d98f6fe5a6a66f0224ca619e16938f69cd05a7`](https://github.com/treystar3/dnd_ai/commit/b4d98f6fe5a6a66f0224ca619e16938f69cd05a7) | Reacquire the acting character on every gift attempt |
+| c320 | [`8ed4f90b5929ac1b85153ab20b23cc4b5317639e`](https://github.com/treystar3/dnd_ai/commit/8ed4f90b5929ac1b85153ab20b23cc4b5317639e) | Record the simulated hand-in reward through the purse |
+
+The final tree `ebc7ecc521050f34f8c518d9a6666b55fac0d68e` matches the isolated 997/997 pass with zero first-seen findings and 76/76 matching replay inputs. I verified the tree and used that run as directed. There was no rerun or re-recording.
+
+[c316](https://github.com/treystar3/dnd_ai/blob/8ed4f90b5929ac1b85153ab20b23cc4b5317639e/simlib.py#L1134-L1138) assigns `fixture-{actor_id}-{index}-{original_uid}` in pack-then-equipment order. The prefix contains non-hexadecimal characters. [The engine's item mint](https://github.com/treystar3/dnd_ai/blob/8ed4f90b5929ac1b85153ab20b23cc4b5317639e/engine/items.py#L219-L225) draws [hexadecimal digits only](https://github.com/treystar3/dnd_ai/blob/8ed4f90b5929ac1b85153ab20b23cc4b5317639e/engine/streams.py#L83-L86), so those two sets of IDs cannot overlap.
+
+### Remaining inherited warnings
+
+**1,281 inherited warnings remain across 60 scripts.** These counts include repeated observations of the same state across inputs. I grouped the saved diagnostics by what the checker observed at entry and reconciled them with the per-script totals.
+
+| Condition present before the input | Reports |
+| --- | ---: |
+| Different characters have the same main-hand item ID, `3ab5b2d1bc` | 1,140 |
+| Different characters have the same ID in their packs | 120 |
+| The live purse differs from the save at entry and receipts explain the full change during the input | 7 |
+| The same ID appears twice on the ground | 5 |
+| The same character has one ID in both pack and main hand | 3 |
+| A carried object names a missing holder | 3 |
+| The same ID appears twice in one main-hand slot | 2 |
+| The same ID appears twice in one character's keys | 1 |
+
+The largest sources copy player records independently of `stood_beside`. [Physical placement](https://github.com/treystar3/dnd_ai/blob/8ed4f90b5929ac1b85153ab20b23cc4b5317639e/tools/sim/physical_placement_c201_test.py#L23-L27) accounts for 199 main-hand reports, [contested purchases](https://github.com/treystar3/dnd_ai/blob/8ed4f90b5929ac1b85153ab20b23cc4b5317639e/tools/sim/contested_purchase_c179_test.py#L12-L22) for 137 and [physical contracts](https://github.com/treystar3/dnd_ai/blob/8ed4f90b5929ac1b85153ab20b23cc4b5317639e/tools/sim/contract_physical_c209_test.py#L19-L23) for 94. The [ferry setup in declaration binding](https://github.com/treystar3/dnd_ai/blob/8ed4f90b5929ac1b85153ab20b23cc4b5317639e/tools/sim/declaration_binding_c200_test.py#L98-L105) copies the player for Bel and Oda. Its two repeated pack IDs account for 112 of the 120 cross-character pack reports. That script also accounts for 56 main-hand reports. I left these fixtures unchanged.
+
+The source files for this count are `job4-fixture-suite-findings.csv` and `job4-fixture-suite-script-totals.csv` in `2026-12-15_roadmap_steps_2_to_5/checks`.
