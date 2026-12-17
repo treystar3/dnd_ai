@@ -19,7 +19,7 @@ simlib.install(stub)
 SHOWN = simlib.quiet_console()
 import config
 from core import paths
-from engine import asked, memory, operation, presence, regard
+from engine import asked, memory, operation, presence, purse, regard
 from storage import statehash
 
 bad = []
@@ -111,7 +111,8 @@ coins0 = ws.player.character.coins
 
 
 def handin(nid, *, clause=None):
-    ws.player.character.coins += 77
+    # (c320) The hand-in keeps its reward and receipt even when the reply fails.
+    purse.move(ws.player_of(ws.acting).character, 77, "reward", by=nid, say="")
     ws.player.quests = [q for q in ws.player.quests if q.get("id") != "q485"]
     return ["Bring the herbs"]
 

@@ -95,6 +95,7 @@ check("outside an input, no reading", ws.purse_moved() is None, ws.purse_moved()
 ledger.begin()
 purse.move(c, -100, "price", say="")                              # (a command's row, left in the record: not the next input's)
 with ws.input("#buy loaf", "command"):
+    opening = c.coins
     check("...and a row from before the input is not this input's", ws.purse_moved() == (0, 0), ws.purse_moved())
     purse.move(c, 45, "sale", say="")
     purse.move(c, -20, "fee", say="")
@@ -102,6 +103,7 @@ with ws.input("#buy loaf", "command"):
     ledger.add("paid", amount=500, why="price", of="somebody_else", say="")
     check("...another's purse is not the acting character's", ws.purse_moved() == (45, 20), ws.purse_moved())
     ledger.rollback()                                             # a whole rollback: every row of the record goes
+    c.coins = opening                                             # (c317) The fixture must undo the coin moves with their rows.
     check("...and after a whole rollback, fewer rows than the count found: read from the first", ws.purse_moved() == (0, 0),
           ws.purse_moved())
 check("...and none after it", ws.purse_moved() is None, ws.purse_moved())
@@ -128,7 +130,8 @@ check("a line's turn: its record begun, the line's first row is read, the comman
 with ws.input("I look round.", "line"):
     ledger.begin()
     ws._purse_at = 0
-    purse.move(c, 30, "find", say="")
+    with ws.operation("action:find", "I look round."):            # (c318) The find stands even if the purchase rolls back.
+        purse.move(c, 30, "find", say="")
     try:
         with ws.operation("action:buy", "I buy a lamp."):
             purse.move(c, -10, "price", say="")
@@ -145,7 +148,8 @@ with ws.input("I give her two silver.", "line"):
     ws._purse_at = 0
 
     def body(op):
-        purse.move(c, -200, "gift", say="")
+        # (c319) Rollback replaces the character, including between attempts.
+        purse.move(ws.player_of(ws.acting).character, -200, "gift", say="")
         return gateway.generate("dialogue_frame", "You frame the talk.", "GAME EVENT: a gift.", Narration, retries=2).text
     SEEN.clear()
     ANSWERS[:] = [GIFT, PLAIN]

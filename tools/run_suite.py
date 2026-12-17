@@ -324,7 +324,8 @@ def leave_saves(own: Path, test: Path, passed: bool) -> None:
         pass                                                               # left under its own name, to be looked at all the same
 
 
-def run_one(test: Path, outdir: Path, timeout: int, root: Path = ROOT, record: bool = False) -> tuple[str, int, float]:
+def run_one(test: Path, outdir: Path, timeout: int, root: Path = ROOT, record: bool = False,
+            *, warnings: list[str] | None = None) -> tuple[str, int, float]:
     env = dict(os.environ, PYTHONPATH=str(root), MERAVIA_NO_SERVER="1")   # (f514) no test reaches a real model by accident
     env["PYTHONUTF8"] = "1"                                                # (f565) UTF-8 on every OS, not the shell's code page
     for k in [k for k in env if k.startswith("DND_")]:                    # (f533) nor plays with the settings of the shell that ran it
@@ -335,6 +336,9 @@ def run_one(test: Path, outdir: Path, timeout: int, root: Path = ROOT, record: b
     logs = own_saves(outdir, test, "logs_of")
     fenced = Path(outdir).resolve() / f"{test.name}.fenced"
     fenced.unlink(missing_ok=True)
+    turn_faults = Path(outdir).resolve() / f"{test.name}.state-faults"
+    turn_faults.unlink(missing_ok=True)
+    env["MERAVIA_CHECK_TURNS"] = str(turn_faults)
     env.update(MERAVIA_LOGS=str(logs), MERAVIA_FENCE=str(fenced))          # (f779) nor the owner's logs: its own, and the fence's note
     env["PYTHONPATH"] = f"{RAN_SITE}{os.pathsep}{root}"                    # (f779) the fence is in every process the test starts
     if record:
@@ -361,6 +365,17 @@ def run_one(test: Path, outdir: Path, timeout: int, root: Path = ROOT, record: b
             text = ""
         if re.search(r"^FAIL\b|^FAILED(?![: ]+none\b)[: ]", text, re.M):       # "FAILED: none" is how some tests say all passed
             rc = 1
+    if turn_faults.is_file():                            # (c306) keep the script result and every saved fault, even after a caller's catch
+        report = turn_faults.read_text(encoding="utf-8", errors="replace")
+        lines = report.splitlines()
+        prior = [line for line in lines if line.startswith("WARN (c306) ")]
+        with open(outdir / f"{test.name}.out", "a", encoding="utf-8") as fh:
+            fh.write(f"\nScript status before state findings: {rc}\n")
+            fh.write(report)
+        if warnings is not None:
+            warnings.extend(prior)
+        if not lines or len(prior) != len(lines):
+            rc = rc or 1
     leave_saves(own, test, rc == 0)
     leave_saves(logs, test, rc == 0)
     return test.name, rc, time.time() - start
@@ -520,13 +535,16 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
                 tests = affected(tests, files)
         together, alone = lanes(tests)
 
-        def one(t: Path) -> tuple[str, int, float]:
-            name, rc, took = run_one(t, outdir, args.timeout, root, record=not args.no_record)
+        def one(t: Path) -> tuple[str, int, float, int]:
+            warnings = []
+            name, rc, took = run_one(t, outdir, args.timeout, root, record=not args.no_record, warnings=warnings)
             got = None if args.no_record else ran_of(t, outdir)
             if got is not None and (rc == 0 or name not in record):       # a failed run may have stopped short: what it ran before stands
                 record[name] = got
-            print(f"{'ok  ' if rc == 0 else 'FAIL'} {name} ({took:.0f}s)", flush=True)
-            return name, rc, took
+            count = len(warnings)
+            status = f"{'ok  ' if rc == 0 else 'FAIL'} {name}  {count} warning{'s' if count != 1 else ''} ({took:.0f}s)"
+            print("\n".join([status, *warnings]), flush=True)
+            return name, rc, took, count
 
         with ThreadPoolExecutor(max_workers=max(1, args.j)) as pool:
             results.extend(pool.map(one, together))
@@ -538,13 +556,15 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             keep_ran(root, record)
     finally:
         held.release()
-    bad = [n for n, rc, _ in results if rc]
+    bad = [n for n, rc, _, _ in results if rc]
     if full and results and not bad and fingerprint(root) == files_then:   # (f792) a clean full pass on files that held still
         passed_of(root).write_text(json.dumps({"files": files_then, "tests": len(results), "at": time.strftime("%Y-%m-%d %H:%M")}),
                                    encoding="utf-8")
     print(f"\n{len(results) - len(bad)}/{len(results)} passed in {time.time() - start:.0f}s")
+    total = sum(count for _, _, _, count in results)
+    print(f"{total} warning{'s' if total != 1 else ''} across {len(results)} scripts")
     if results:
-        print("slowest: " + ", ".join(f"{n} {t:.0f}s" for n, _, t in sorted(results, key=lambda r: -r[2])[:5]))
+        print("slowest: " + ", ".join(f"{n} {t:.0f}s" for n, _, t, _ in sorted(results, key=lambda r: -r[2])[:5]))
     print("the project's own logs/ and recordings/: " + ("untouched by this run" if owners(root) == held_files else
           "changed while this run ran (a game played meanwhile, or a write no fence saw)"))      # (f779) yes or no, nothing of what they hold
     if bad:

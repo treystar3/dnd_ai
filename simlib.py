@@ -37,6 +37,8 @@ def _own_saves() -> None:
 
 _own_saves()
 _own("MERAVIA_LOGS")     # (f779) and its logs (core.paths.logs(), asked at the call), never the project's logs/: the suite names one too
+if Path(sys.argv[0] if sys.argv else "").name.endswith("_test.py"):
+    os.environ.setdefault("MERAVIA_CHECK_TURNS", "1")
 
 
 def saves_path(*parts) -> Path:
@@ -1131,6 +1133,9 @@ def stood_beside(ws, actor_id: str, **fields):
     the record; `del ws.player_of` takes it away again."""
     other = ws.player.model_copy(deep=True)
     other.character.id = actor_id
+    # (c316) Give the copy its own items without advancing the campaign's ID stream.
+    for index, item in enumerate([*other.character.inventory, *other.character.equipment.values()]):
+        item.uid = f"fixture-{actor_id}-{index}-{item.uid}"
     for k, v in fields.items():
         setattr(other, k, v)
     real = ws.player_of
