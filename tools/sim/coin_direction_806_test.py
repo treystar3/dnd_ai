@@ -130,7 +130,8 @@ check("a line's turn: its record begun, the line's first row is read, the comman
 with ws.input("I look round.", "line"):
     ledger.begin()
     ws._purse_at = 0
-    purse.move(c, 30, "find", say="")
+    with ws.operation("action:find", "I look round."):            # (c318) The find stands even if the purchase rolls back.
+        purse.move(c, 30, "find", say="")
     try:
         with ws.operation("action:buy", "I buy a lamp."):
             purse.move(c, -10, "price", say="")
