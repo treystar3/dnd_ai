@@ -1133,6 +1133,9 @@ def stood_beside(ws, actor_id: str, **fields):
     the record; `del ws.player_of` takes it away again."""
     other = ws.player.model_copy(deep=True)
     other.character.id = actor_id
+    # (c316) Give the copy its own items without advancing the campaign's ID stream.
+    for index, item in enumerate([*other.character.inventory, *other.character.equipment.values()]):
+        item.uid = f"fixture-{actor_id}-{index}-{item.uid}"
     for k, v in fields.items():
         setattr(other, k, v)
     real = ws.player_of
