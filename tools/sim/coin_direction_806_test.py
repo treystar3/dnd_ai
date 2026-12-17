@@ -148,7 +148,8 @@ with ws.input("I give her two silver.", "line"):
     ws._purse_at = 0
 
     def body(op):
-        purse.move(c, -200, "gift", say="")
+        # (c319) Rollback replaces the character, including between attempts.
+        purse.move(ws.player_of(ws.acting).character, -200, "gift", say="")
         return gateway.generate("dialogue_frame", "You frame the talk.", "GAME EVENT: a gift.", Narration, retries=2).text
     SEEN.clear()
     ANSWERS[:] = [GIFT, PLAIN]
