@@ -878,3 +878,15 @@ The owner accepted that a stale row can end the session to protect the newer sav
 A separate risk remains if code inside a correctly bound operation temporarily selects a different row, writes through it and switches back before the commit check. The owner requested documentation only. No additional guard was added.
 
 **Waiting for the owner's merge decision.** Main is unchanged. Stage 0 has not started.
+
+## Job 5 · December 18 · Merged into main
+
+Pushed [`2b8fc042f5000209b098c3995876d5aa11c1c546`](https://github.com/treystar3/dnd_ai/commit/2b8fc042f5000209b098c3995876d5aa11c1c546) to `origin/main` with the owner's approval. The merge tree matches the tested tree exactly. The suite was not rerun.
+
+| Git object | Hash |
+| --- | --- |
+| First parent, prior main | `acda43716521a0904ccfe832dc7d48541d3ad503` |
+| Second parent, Job 5 | `4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860` |
+| Merged tree | `d254f852b9a466578a706bf1b4b8d7c0088ed1d9` |
+
+**A `StalePlayer` handler is still required before any second writer, second seat or Stage 0 path can change a saved row while its scene is open.** Stage 0 has not started.
