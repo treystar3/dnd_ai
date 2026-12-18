@@ -156,6 +156,8 @@ def newest_versions(paths: list[Path], tasks: list[str]) -> dict[str, str]:
     newest: dict[str, tuple[str, str]] = {}
     for path in paths:
         for r in rows_of(path):
+            if r.get("plain"):                                    # (f794) a plain row never sets its task's newest version: its prompt is the swapped one
+                continue
             v = version_of(r)
             if v and r.get("task") in tasks and str(r.get("time", "")) >= newest.get(r["task"], ("", ""))[0]:
                 newest[r["task"]] = (str(r.get("time", "")), v)
@@ -175,6 +177,10 @@ def build(runs: list[Path], holdout: list[Path], out: Path, prompts: str = "shor
             if not path.exists():
                 continue
             calls = [c for c in calls_of(rows_of(path)) if c[0]["task"] in tasks]
+            for c in calls:                                       # (f794) a plain answer is no example for a prompt that asks for JSON
+                if any(r.get("plain") for r in c):
+                    counts[split][c[0]["task"]]["dropped: answered as plain text"] += 1
+            calls = [c for c in calls if not any(r.get("plain") for r in c)]
             for c in calls:                                       # (f475) one prompt version per task: an older prompt's rows are left out
                 if keep.get(c[0]["task"]) and version_of(c[0]) != keep[c[0]["task"]]:
                     counts[split][c[0]["task"]]["dropped: an older prompt version"] += 1

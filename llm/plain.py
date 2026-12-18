@@ -3,6 +3,7 @@ the prompt's JSON sentence swapped for the passage's, the shape a plain answer m
 gateway asks, llm/llama.py builds the request, and the answer is wrapped into its contract (wrap) so every check reads it as before."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -45,6 +46,20 @@ def shape_problem(text: str) -> str:
 def wrap(schema, field: str, text: str, context=None):
     """The plain answer as its contract, so every check that walks an answer's fields reads it (the contract's own validators too)."""
     return schema.model_validate({field: text.strip()}, context=context)
+
+
+def read(raw, field: str = "") -> dict:
+    """(f794) A logged or recorded answer as its contract's fields, for the tools that measure it. field is the row's own word that the
+    call was plain (the call log's `plain`, a recording's request.plain); with none the answer is read as JSON, {} when it is not an object."""
+    if isinstance(raw, dict):
+        return raw
+    if field:
+        return {field: (raw or "").strip()}
+    try:
+        answer = json.loads(raw)
+    except (ValueError, TypeError):
+        return {}
+    return answer if isinstance(answer, dict) else {}
 
 
 class Shape(ValueError):

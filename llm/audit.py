@@ -112,17 +112,19 @@ def _typed_parts(prompt) -> str:
     return "\n\n".join(out)
 
 
-def record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "") -> None:
+def record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "",
+           plain: str = "") -> None:
     """One attempt of one call. messages are the full messages sent (system, user, and on a retry the rejected answer and the complaint).
     (f566) Never raises: the file that cannot be written (a full disk, a scanner holding it) must never fail the call it records, which
     the gateway files here right after the answer is accepted, outside the tries' own error handling. (f782) A write the system refuses
     is only counted; any other fault is written down once (crashlog.carried)."""
     from engine import crashlog
     with crashlog.carried(f"the audit log, a try's entry: {task}", quiet=(OSError,)):
-        _record(task, attempt, elapsed, messages, raw, error, typed, model)
+        _record(task, attempt, elapsed, messages, raw, error, typed, model, plain)
 
 
-def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "") -> None:
+def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "",
+            plain: str = "") -> None:
     global _count, _turn_written, _full
     if not enabled():
         return
@@ -172,11 +174,12 @@ def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: 
         if complaint:
             lines.append("**Sent back with:** " + complaint[-1].strip() + "\n")
         shown = raw.strip() if raw else "(no answer)"
-        try:
-            shown = json.dumps(json.loads(shown), ensure_ascii=False, indent=2)
-        except Exception:
-            pass
-        lines.append("**Answer:**\n\n```json\n" + shown + "\n```\n")
+        if not plain:                                   # (f794) a plain passage is shown as written, even one that parses as JSON
+            try:
+                shown = json.dumps(json.loads(shown), ensure_ascii=False, indent=2)
+            except Exception:
+                pass
+        lines.append("**Answer:**\n\n```" + ("text" if plain else "json") + "\n" + shown + "\n```\n")
         with p.open("a", encoding="utf-8", errors="backslashreplace") as f:
             f.write("\n".join(lines))
         _count = n

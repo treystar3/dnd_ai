@@ -150,7 +150,7 @@ no branch.
 | 33 | Audit fix plan: 341 features in 22 phases | part built | Phases 1, 2, 3 and 6 built, and SHIPPING-15's launcher flag (f906). The rest is not approved and rests on plans since replaced | W |
 | 34 | One fall step for deaths in a fight | built | f768 to f774 | W |
 | 35 | Play first: putting fun into how the game is built | superseded | By doc 42, which says it replaces it. A draft of 2026-11-21, never approved | M |
-| 36 | Narration as plain text | part built | One of three features; its switch ships off | W |
+| 36 | Narration as plain text | part built | Two of three features (f793, f794); its switch ships off, and f795 waits on the on and off measure | W |
 | 37 | Prose the engine backs | part built | Three of six features; f798 was never built | W |
 | 38 | One purse: every coin through one function | built | f802 to f806 | W |
 | 39 | One reader of the typed line | approved, unbuilt | Approved 2026-11-22 | W |

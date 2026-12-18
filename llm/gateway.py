@@ -298,8 +298,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 budget.charge(task, chars)                          # (f468) a try that failed cost what it would have written
             last_error = e.__cause__ if isinstance(e, Failure) and e.legacy and e.__cause__ is not None else e   # the client's own error kept
             transport = transport or failure not in REFUSED
-            _log(task, attempt, time.perf_counter() - start, messages, "", what, shape=form)
-            audit.record(task, attempt, time.perf_counter() - start, messages, "", what, typed, config.MODEL)
+            _log(task, attempt, time.perf_counter() - start, messages, "", what, shape=form, plain=pf)
+            audit.record(task, attempt, time.perf_counter() - start, messages, "", what, typed, config.MODEL, plain=pf)
             _debug(f"{task} (attempt {attempt + 1}): {what}")
             if failure in ENDS:
                 break
@@ -321,8 +321,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             failure = "too_big"
             last_error = Failure("too_big", "the request and its answer filled the model's context")
             what = "the request was too big: it and its answer filled the model's context"
-            _log(task, attempt, elapsed, messages, _cut_answer(raw), what, usage, shape=form)
-            audit.record(task, attempt, elapsed, messages, raw, what, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, _cut_answer(raw), what, usage, shape=form, plain=pf)
+            audit.record(task, attempt, elapsed, messages, raw, what, typed, config.MODEL, plain=pf)
             break
         if reply.finish == "length" and thinking and not raw.strip():
             # (f533) the thinking used all the room before the answer began. Telling it to shorten its fields would not reach the
@@ -330,14 +330,14 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             failure = "thought_out"                                     # read by generate(): no relaxed retry, which would think as long
             last_error = LLMError("the thinking used all the room before the answer began")
             what = "the thinking used all its room before the answer began"
-            _log(task, attempt, elapsed, messages, "", what, usage, shape=form)
-            audit.record(task, attempt, elapsed, messages, "", what, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, "", what, usage, shape=form, plain=pf)
+            audit.record(task, attempt, elapsed, messages, "", what, typed, config.MODEL, plain=pf)
             break
         if reply.finish == "length":
             last_error = LLMError("cut off at the length limit")
             reason = cut_off_reason(task, schema, max_tokens)
-            _log(task, attempt, elapsed, messages, _cut_answer(raw), reason, usage, shape=form)
-            audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, _cut_answer(raw), reason, usage, shape=form, plain=pf)
+            audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL, plain=pf)
             if said and said[-1] == reason:
                 break
             said.append(reason)
@@ -437,8 +437,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 if passage_rows:
                     extra["passage_checks"] = passage_rows
                 with tagged(**extra) if extra else contextlib.nullcontext():
-                    _log(task, attempt, elapsed, messages, raw, None, usage, shape=form)
-                audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL)
+                    _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, plain=pf)
+                audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL, plain=pf)
                 from engine import guard, hygiene, names
                 if as_written is not result:                             # (f837) the escapes counted on an answer taken, as dashes are
                     hygiene.REPAIRS["backslash"] += sum(a != b for a, b in zip(hygiene.prose_of(as_written), hygiene.prose_of(result)))
@@ -463,8 +463,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             if BRACKETED in reason:
                 _count("bracketed", counted)            # (f848) a contract's own refusal of a paragraph wholly in brackets
         with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
-            _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form)
-        audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form, plain=pf)
+        audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL, plain=pf)
         _debug(f"rejected {task} (attempt {attempt + 1}): {reason[:200]}")
         if said and said[-1] == reason:         # (f447) told the same thing twice and it answered the same way: a third try is wasted time
             break
@@ -581,7 +581,7 @@ def tagged(**fields):
         _tag.fields = before
 
 
-def _log(task, attempt, elapsed, messages, raw, error, usage=None, shape=None):
+def _log(task, attempt, elapsed, messages, raw, error, usage=None, shape=None, plain=""):
     """One try's row in the call log (config.LOG_PATH). (f566) Never fails the call it records: (f782) a write the system refuses is
     only counted, any other fault is written down once (crashlog.carried), and a character the file cannot hold (half a surrogate pair)
     is written as its escape."""
@@ -603,6 +603,8 @@ def _log(task, attempt, elapsed, messages, raw, error, usage=None, shape=None):
             "raw": raw,
             "error": error,
         }
+        if plain:
+            entry["plain"] = plain                          # (f794) the prose field a plain answer filled; a JSON row is as it was
         if usage:
             entry["tokens"] = usage                         # what the call cost the model (tools/latency.py reads these)
         if shape:

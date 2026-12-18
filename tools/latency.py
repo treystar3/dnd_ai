@@ -718,13 +718,13 @@ PRONOUNS = {"he": re.compile(r"\b(he|him|his|himself)\b", re.I), "she": re.compi
 def _prose(calls: list[dict]) -> list[tuple[int, str, str]]:
     """(turn, task, text) for the prose of every accepted answer."""
     from engine import hygiene
+    from llm import plain
     out = []
     for r in calls:
         if r.get("error") or not r.get("raw") or r.get("task") == "player_line":     # the bot's own lines are not the game's
             continue
-        try:
-            value = json.loads(r["raw"])
-        except ValueError:
+        value = plain.read(r["raw"], r.get("plain", ""))                  # (f794) a plain row's passage, as a JSON row's fields
+        if not value:
             continue
         for t in hygiene.prose_of(value):
             if t:

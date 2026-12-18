@@ -32,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from llm import plain                                            # noqa: E402
 
 PROSE = {"narrate": ("text",), "combat_narrate": ("text",), "combat_opening": ("text",), "combat_aftermath": ("text",),
          "npc_conversation": ("speech",), "hire_chat": ("speech",), "mentor_chat": ("speech",), "dialogue_frame": ("before", "after")}
@@ -48,15 +49,10 @@ STEADY = [("phrases_per_k", "repeated phrases /1k", ".2f"), ("sentences_per_k", 
           ("openings_share", "shared openings", ".0%"), ("worn_per_k", "worn uses /1k", ".2f")]
 
 
-def prose_of(task: str, answer) -> str:
-    """The prose a task's answer carries: the narration's text, a reply's speech, a frame's before and after, an exchange's lines."""
-    if isinstance(answer, str):
-        try:
-            answer = json.loads(answer)
-        except ValueError:
-            return ""
-    if not isinstance(answer, dict):
-        return ""
+def prose_of(task: str, answer, field: str = "") -> str:
+    """The prose a task's answer carries: the narration's text, a reply's speech, a frame's before and after, an exchange's lines.
+    field: the row's word that the answer is a plain passage (f794)."""
+    answer = plain.read(answer, field)
     if task == "exchange":
         return " ".join(str(l.get("text", "")) for l in answer.get("lines") or [] if isinstance(l, dict)).strip()
     keys = PROSE.get(task) or next(((k,) for k in ("speech", "text") if isinstance(answer.get(k), str)), ())
@@ -77,7 +73,8 @@ def _passages(path: str):
             continue
         if r.get("error") or not r.get("task"):
             continue
-        prose = prose_of(r["task"], r.get("raw", r.get("answer")))
+        field = r.get("plain") or (r.get("request") or {}).get("plain", "")      # (f794) a call-log row's, or a recording row's
+        prose = prose_of(r["task"], r.get("raw", r.get("answer")), field)
         if prose:
             yield r["task"], prose
 
@@ -235,19 +232,25 @@ def _rows(path: str):
 
 
 def acceptance(paths: list[str]) -> dict[str, dict]:
-    """(f587) Per task: calls (first tries), those taken at the first try, rewrites (a call made to replace a draft), the name errors
-    answers were sent back for by kind, and the names mended silently in answers taken (the run.json beside each log)."""
+    """(f587) Per task: calls (first tries), those taken at the first try, rewrites (a call made to replace a draft), (f794) the first
+    tries asked as plain text and the answers sent back for their shape by reason, the name errors answers were sent back for by kind,
+    and the names mended silently in answers taken (the run.json beside each log)."""
+    shapes = {s["reason"] for s in plain.RULES.get("shapes") or ()}
     out: dict[str, dict] = {}
     for p in paths:
         counted = (Path(p).parent / "run.json").exists()                # a log with no run beside it never counted its mends
         for r in _rows(p):
-            t = out.setdefault(r["task"], {"calls": 0, "first_try": 0, "rewrites": 0, "name_errors": {}, "mended": 0, "mends_counted": False})
+            t = out.setdefault(r["task"], {"calls": 0, "first_try": 0, "rewrites": 0, "plain": 0, "shape": {}, "name_errors": {}, "mended": 0,
+                                           "mends_counted": False})
             t["mends_counted"] |= counted
             if r.get("attempt", 0) == 0 and not r.get("relaxed"):      # a relaxed last try is the same call, not a new one
                 t["calls"] += 1
                 t["first_try"] += 0 if r.get("error") else 1
                 t["rewrites"] += 1 if r.get("rewrite_of_draft") else 0
+                t["plain"] += 1 if r.get("plain") else 0
             err = str(r.get("error") or "")
+            if err in shapes:
+                t["shape"][err] = t["shape"].get(err, 0) + 1
             for kind, pattern in NAME_ERRORS:
                 if err and re.search(pattern, err):
                     t["name_errors"][kind] = t["name_errors"].get(kind, 0) + 1
@@ -255,7 +258,7 @@ def acceptance(paths: list[str]) -> dict[str, dict]:
         if run.exists():
             try:
                 for task, n in (json.loads(run.read_text(encoding="utf-8")).get("name_repairs") or {}).items():
-                    out.setdefault(task, {"calls": 0, "first_try": 0, "rewrites": 0, "name_errors": {}, "mended": 0,
+                    out.setdefault(task, {"calls": 0, "first_try": 0, "rewrites": 0, "plain": 0, "shape": {}, "name_errors": {}, "mended": 0,
                                           "mends_counted": True})["mended"] += int(n)
             except ValueError:
                 pass
@@ -265,12 +268,15 @@ def acceptance(paths: list[str]) -> dict[str, dict]:
 
 
 def acceptance_table(acc: dict[str, dict]) -> list[str]:
-    lines = ["| task | calls | taken at first try | rewrites | name errors | names mended |", "|---|---|---|---|---|---|"]
+    lines = ["| task | calls | taken at first try | rewrites | as plain text | sent back for its shape | name errors | names mended |",
+             "|---|---|---|---|---|---|---|---|"]
     for task in [t for t in ORDER if t in acc] + sorted(t for t in acc if t not in ORDER):
         a = acc[task]
         share = f"{a['first_try_share']:.0%}" if a["first_try_share"] is not None else "-"
+        shapes = ", ".join(f"{k} {n}" for k, n in sorted(a["shape"].items())) or "0"
         errs = ", ".join(f"{k} {n}" for k, n in sorted(a["name_errors"].items())) or "0"
-        lines.append(f"| {task} | {a['calls']} | {share} | {a['rewrites']} | {errs} | {a['mended'] if a.get('mends_counted') else '-'} |")
+        lines.append(f"| {task} | {a['calls']} | {share} | {a['rewrites']} | {a['plain']} | {shapes} | {errs} | "
+                     f"{a['mended'] if a.get('mends_counted') else '-'} |")
     return lines
 
 

@@ -568,7 +568,7 @@ def timer(folder: Path, url: str, key: str = "", embed_url: str | None = None, e
     recorded (a thinking call's room is in it), thinking as recorded. An embedding goes to embed_url's server when one is named, else its
     row says it was skipped. Raises Failure when a server is not answering at the start."""
     import time
-    from llm import llama
+    from llm import llama, plain
     from llm.sampling import BASE
     chat_server = llama.Server(llama._port_of(url, "--time"), key)
     embed_server = llama.Server(llama._port_of(embed_url, "--time-embed"), embed_key) if embed_url else None
@@ -600,7 +600,9 @@ def timer(folder: Path, url: str, key: str = "", embed_url: str | None = None, e
                     from llm import contracts
                     schema = getattr(contracts, str(neutral.get("schema") or "")).model_json_schema()
                 sampling = {**BASE, **(neutral.get("sampling") or {})}
-                body = {"model": neutral.get("model"), "messages": neutral["messages"], "grammar": llama.grammar_of(schema),
+                ask = ({"stop": list(plain.RULES.get("stop") or ())} if neutral.get("plain")       # (f794) a plain row as llama_body asks it
+                       else {"grammar": llama.grammar_of(schema)})
+                body = {"model": neutral.get("model"), "messages": neutral["messages"], **ask,
                         **{key_: sampling[key_] for key_ in llama.SAMPLER_KEYS if key_ in sampling},
                         "n_predict": int(neutral["max_tokens"]), "chat_template_kwargs": {"enable_thinking": bool(neutral.get("think"))},
                         "cache_prompt": True, "stream": False}
