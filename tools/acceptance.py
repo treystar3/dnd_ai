@@ -87,6 +87,8 @@ class Table:
         self.store.meta.minutes = int(st.get("minutes", 600)); self.store.save_meta()
         char, _ = simlib.make_character(st.get("class", "warrior"), random.Random(int(st.get("seed", 4))))
         char.level = int(st.get("level", 10))
+        if st.get("coins") is not None:
+            char.coins = int(st["coins"])  # (c327) The declared starting purse belongs in the first save.
         if st.get("capabilities") and "capabilities" in type(char).model_fields:        # (slice 2) granted by the story or an item
             char.capabilities = list(st["capabilities"])
         self.store.save_player(PlayerState(character=char, location=st.get("place", "trading_square"), guild_rank=st.get("rank", "E")))
@@ -97,8 +99,6 @@ class Table:
         from engine import inventory
         for good in st.get("pack") or []:
             self.ws.to_pack(inventory.make_good(good, 1))
-        if st.get("coins") is not None:
-            self.ws.player.character.coins = int(st["coins"])
         from npc.models import NPC
         for p in st.get("present") or []:                     # people standing here, as the scene needs them
             n = NPC(id=p["id"], name=p.get("name", p["id"]), gender=p.get("gender", "male"), people=p.get("people", "human"),
