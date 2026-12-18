@@ -1786,11 +1786,19 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         writes0 = self.store._writes
         try:
             with self.store.in_operation(), material_writes.observe(self.store, watching or watch_aid or contract is not None) as writes, self.store.transaction():
+                # (c329) Check the saved owner before the body can write. A renamed host keeps the first slot.
+                slot = self.store.active_player_slot
+                owns_row = slot == mover
+                if mover != FIRST:
+                    with self.store.character_rows(mover) as saved:
+                        if not saved and not (slot == FIRST and self.store.player_row_current(self.player_of(mover))):
+                            raise StalePlayer("the character's save row is unavailable")
+                        owns_row = self.store.active_player_slot == slot
                 self.session.begin_turn(self)                  # (f455) the map's additions and the scene's caches, to give back on a rollback
                 if _op.current() is not None:
                     _op.end("rolled_back")                      # one left open by an Interrupt that passed through: closed, never joined
                 op = _op.begin(kind, self.store.meta.steps, index, self.store.revision(), text, op_id=op_id)
-                op.move_origin = (id(self), self.store.active_player_slot)
+                op.move_origin = (id(self), slot)
                 if watch_aid:
                     op.road_permissions = road_aid_writes.Permissions()
                 if watching or contract is not None:
@@ -1811,6 +1819,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     yield op
                 finally:
                     self.unhold(real)                          # symmetric: the real bindings are back before anything is shown or dropped
+                if not owns_row or self.store.active_player_slot != slot or self.acting != mover:
+                    raise StalePlayer("the operation must own the character's save row")
                 if op.void and (op.given_back or self.store._writes == writes0):
                     raise _Void()                              # (f470) nothing took the line and nothing was written: no record, nothing kept
                 here = self.player_of(mover).location
@@ -1890,11 +1900,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             else:
                 self.store.mark_shown(op.id)
         except _asked.NeedAnswer as e:
-            self.give_back(op, pending0, fight0)                  # (f485) stood down to ask the model outside: nothing kept, nothing
+            self.give_back(op, pending0, fight0, mover)           # (f485) stood down to ask the model outside: nothing kept, nothing
             op.need = e                                           # counted as failed, nothing halted; asked_operation asks and runs it again
         except _Void:
             if op.given_back:
-                self.give_back(op, pending0, fight0)              # (f850) what it wrote goes, as a stand-down's: no record, nothing counted
+                self.give_back(op, pending0, fight0, mover)       # (f850) what it wrote goes, as a stand-down's: no record, nothing counted
             else:
                 _op.end("void")                                   # (f470) ended without a record and not counted; what the scene changed in
                 self.passages = [p for p in self.passages if p[4] != op.id]    # memory (a yielded foe let go) stands, nothing was written, and
@@ -1902,12 +1912,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         except Interrupt:
             raise                                                 # (f449) stopped on purpose (a replay parted): never a rolled-back fault
         except StalePlayer as e:
-            self.abandon(op, pending0, world=world, fight0=fight0)
+            if op is None:
+                raise
+            self.abandon(op, pending0, mover, world=world, fight0=fight0)
             self.last_failure = str(e)
-            if op is not None:
-                op.failure = self.last_failure
+            op.failure = self.last_failure
         except LLMError as e:
-            self.abandon(op, pending0, world=world, fight0=fight0)
+            self.abandon(op, pending0, mover, world=world, fight0=fight0)
             console.debug(f"operation {kind} rolled back: {e}")
             self.last_failure = str(e) or type(e).__name__       # (f437) the turn log keeps why, as a model failure
             if op is not None:
@@ -1916,7 +1927,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             # (f449) The game's own fault, not the model's: the operation is rolled back, the fault goes to logs/crash.log with the line and
             # the place, and the player reads a line in the narrator's words (run()). What stood before it stands. (f466) A world
             # operation's fault is written there as the world's, and the player reads nothing of it.
-            self.abandon(op, pending0, world=world, fight0=fight0)
+            self.abandon(op, pending0, mover, world=world, fight0=fight0)
             from engine import crashlog
             crashlog.record(e, where, text=text, place=self.player.location, turn=self.store.meta.turn, operation=kind)
             console.debug(f"operation {kind} crashed and rolled back: {type(e).__name__}: {e}")
@@ -1926,7 +1937,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 op.failure, op.crashed = self.last_failure, True
         finally:
             if op is not None and op.state == "open":              # an Interrupt passed through: the operation is rolled back all the same
-                self.abandon(op, pending0, world=world, fight0=fight0)
+                self.abandon(op, pending0, mover, world=world, fight0=fight0)
 
     def hold(self, op) -> tuple:
         """(f463) The story's outputs answered by ones that keep each call on the operation, for release at its commit. (f635) On the
@@ -2257,17 +2268,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return failures.stood_lines(rows, rng)
         return [failures.stood_any(rng)]
 
-    def abandon(self, op, pending0: list, world: bool = False, fight0=None) -> None:
+    def abandon(self, op, pending0: list, mover: str, world: bool = False, fight0=None) -> None:
         """(f463) An operation did not stand: its rows go (the rest of the line's stay), the session gives back what the database never
         held, the store is reloaded, the narration it queued for the passage is dropped, its held lines with it, and the line is halted:
         what came before it stands, nothing after it is done. (f466) A world operation's failure halts nothing: the world's operations
         after it run all the same, each apart."""
         if op is not None:
             (self.line_world_failed if world else self.line_failed).append(op)
-        # (c269) Reload the acting seat if an attempted transfer was opened in another character's row.
-        owner = self.acting if op and (op.verify_move_row or op.actor == self.acting) else ""
-        with self.store.character_rows(owner) if owner and owner != self.store.active_player_slot else nullcontext():
-            self.give_back(op, pending0, fight0)
+        self.give_back(op, pending0, fight0, mover)
         if not world:
             self.halted = True
 
@@ -2615,7 +2623,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return (list(self.combat.fight.shown), list(self.combat.fight.tamed), self.combat.fight.serial,     # (f499) the fight's own
                 dict(self.combat.fight.ground_told))                                                      # (f571) and the ground it was told
 
-    def give_back(self, op, pending0: list, fight0=None) -> None:
+    def give_back(self, op, pending0: list, fight0=None, mover: str = "") -> None:
         """(f463) What an operation that did not stand gives back: its record, the session's snapshot of what the database never held, the
         store reloaded, the narration it queued and its held lines. (f485) Alone, for an operation that stood down to ask the model
         outside its transaction: nothing of it is counted, nothing halted."""
@@ -2635,19 +2643,25 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.store.reload_meta()                           # the clock the operation advanced goes back with it
         if self.input_count is not None:                   # (f753) the clock goes back but the open input's count stays: the line may go on, and its dice were drawn at that count
             self.store.meta.steps, self.store.meta.story_steps = self.input_count
-        self.player = self.store.load_player()
-        pools.fill_missing(self.player.character)
-        saved_fight = self.store.load_combat()
-        self.combat = CombatScene.resume(self, saved_fight) if saved_fight else None
-        if fight0 is not None and self.combat is not None and self.combat.fight.serial == fight0[2]:
-            self.combat.fight.ground_told = dict(fight0[3]) if len(fight0) > 3 else {}             # (f571) the same way
-            self.combat.fight.shown, self.combat.fight.tamed = list(fight0[0]), list(fight0[1])     # (f496) the resumed fight remembers what the
-            # player has read of it and who was tamed, as the operation found them: shown-memory, not state (Bundle C), kept on the scene
-            # and lost with it when the row was resumed, so a round run again for its answer told the ground and the light a second time
-        here = self.store.load_place(self.player.location)
-        if here.populated:
-            self.residents = [n for n in (self.store.load_npc(i) for i in here.residents) if not n.gone]
-        self.refresh_present(assign=False)                # (f497) read, never written: their doings wait for an operation (the fence is armed)
+        # (c329) A retry must reload the character that entered the operation, even if the body changed its ID.
+        owner = mover or self.acting
+        slot = self.store.active_player_slot
+        with self.store.character_rows(owner) if owner != slot else nullcontext(True) as saved:
+            if not saved and not (slot == FIRST and self.store.player_row_current(self.player_of(self.acting))):
+                raise StalePlayer("the character's save row is unavailable")
+            self.player = self.store.load_player()
+            pools.fill_missing(self.player.character)
+            saved_fight = self.store.load_combat()
+            self.combat = CombatScene.resume(self, saved_fight) if saved_fight else None
+            if fight0 is not None and self.combat is not None and self.combat.fight.serial == fight0[2]:
+                self.combat.fight.ground_told = dict(fight0[3]) if len(fight0) > 3 else {}             # (f571) the same way
+                self.combat.fight.shown, self.combat.fight.tamed = list(fight0[0]), list(fight0[1])     # (f496) the resumed fight remembers what the
+                # player has read of it and who was tamed, as the operation found them: shown-memory, not state (Bundle C), kept on the scene
+                # and lost with it when the row was resumed, so a round run again for its answer told the ground and the light a second time
+            here = self.store.load_place(self.player.location)
+            if here.populated:
+                self.residents = [n for n in (self.store.load_npc(i) for i in here.residents) if not n.gone]
+            self.refresh_present(assign=False)                # (f497) read, never written: their doings wait for an operation (the fence is armed)
         self.partner = next((n for n in self.present if self.partner and n.id == self.partner.id), None)
         self.pending = list(pending0)                     # (f493) as the operation found it: what it added goes, and what it flushed of an
                                                           # earlier operation's comes back (a hand-in's passage, flushed by the talk
