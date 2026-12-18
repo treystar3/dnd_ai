@@ -525,22 +525,24 @@ if callable(failed_fn):
 
 # ---------------------------------------------------------------- rule 8, by a real handler: the second character acting steals
 first_rec = ws.player
-second_rec = first_rec.model_copy(deep=True)
-second_rec.character.id = "second"
+second_rec = simlib.copy_for_guest(first_rec, "second")
+store.save_player(second_rec, second_rec.character.id)  # (c339) The direct theft operations must use the guest's row.
 ws.player = second_rec
 check("(rule 8: the scene's character is now the second, by id)", ws.acting == "second")
-hold = person("Tamsin Reed", "farmer")
-scene(hold)
-text_p = "I slip the amber necklace off her neck."
-ledger.begin()
-with ws.operation("action:steal", text_p) as op_p:
-    st = A(kind="steal", item="amber necklace", target=hold.id, summary="steal the amber necklace")
-    ws.step = st
-    ws.on_steal(st, text_p)
-    ws.step = A(kind="other", summary="wear the necklace")
-    RULE[0] = need("thing", "the amber necklace", "a string of amber beads", "from her neck")
-    act.act(ws, ws.acting, "wear the necklace", text_p)
-    ws.step = None
+with ws.store.character_rows(second_rec.character.id) as present:
+    assert present
+    hold = person("Tamsin Reed", "farmer")
+    scene(hold)
+    text_p = "I slip the amber necklace off her neck."
+    ledger.begin()
+    with ws.operation("action:steal", text_p) as op_p:
+        st = A(kind="steal", item="amber necklace", target=hold.id, summary="steal the amber necklace")
+        ws.step = st
+        ws.on_steal(st, text_p)
+        ws.step = A(kind="other", summary="wear the necklace")
+        RULE[0] = need("thing", "the amber necklace", "a string of amber beads", "from her neck")
+        act.act(ws, ws.acting, "wear the necklace", text_p)
+        ws.step = None
 p_rows = ledger.this_turn()
 check("rule 8 (a real handler): the second character's failed theft is on the row as theirs, and the guard refused their act as theirs",
       op_p.state == "committed" and any(r.get("kind") == "failed" and r.get("of") == "second" for r in p_rows)
