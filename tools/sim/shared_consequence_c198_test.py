@@ -105,8 +105,7 @@ def prepare(arm):
         store, worker = game.store, game.scene
         worker.enter(NEAR)
         shared_road.enroll(worker)
-        driver_row = worker.player_of(worker.acting).model_copy(deep=True)
-        driver_row.character.id = DRIVER
+        driver_row = simlib.copy_for_guest(worker.player_of(worker.acting), DRIVER)
         driver_row.heard.append(FAR)
         grain = inventory.make_good("grain", 3)
         driver_row.character.inventory.append(grain)

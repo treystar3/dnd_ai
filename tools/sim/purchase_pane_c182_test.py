@@ -193,8 +193,7 @@ def test_renamed_buyer():
         primary = store.load_player()
         primary.character.id = "ada"
         store.save_player(primary)
-        guest = primary.model_copy(deep=True)
-        guest.character.id = "ben"
+        guest = simlib.copy_for_guest(primary, "ben")
         store.save_player(guest, "ben")
         for person in game.scene.present:
             for who in ("ada", "ben"):

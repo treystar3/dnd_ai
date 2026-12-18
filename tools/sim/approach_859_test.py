@@ -677,6 +677,7 @@ del stub.a_AuditVerdict
 g, ws = game("approach_859_desk_two", location=HALL, mentor={"never": True})
 clerk = ws.clerk_here()
 two = simlib.stood_beside(ws, "vessa", mentor={"stage": "met"})
+ws.store.save_player(two, two.character.id)  # (c336) Both desk checks use Vessa's own saved record.
 said_a = [ActionIntent(kind="talk", target=clerk.id, speech="Here you are.")]
 ws.join_guild_rewrite(SILVER, said_a)
 first = ws.player

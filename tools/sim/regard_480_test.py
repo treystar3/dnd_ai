@@ -94,12 +94,16 @@ check("a view nobody holds is read-only: a write through of() fails instead of b
 store.save_npc(n)
 ws.enter(ws.player.location)
 ws.present = [store.load_npc("b1")] + [p for p in ws.present if p.id != "b1"]
-first = ws.player.character
-ws.player.character = c2
+first = ws.player_of(ws.acting)
+second = first.model_copy(deep=True, update={"character": c2})
+store.save_player(second, c2.id)  # (c343) Both the meeting and the visit belong to the second speaker's row.
+ws.player = second
 stub.plan = [{"kind": "talk", "target": "b1", "speech": "Good morning to you."}]
-ws.turn('I say to Bel Hart, "Good morning to you."')
+with store.character_rows(c2.id) as present:
+    assert present
+    ws.turn('I say to Bel Hart, "Good morning to you."')
 stub.plan = None
-ws.player.character = first
+ws.player = first
 after = store.load_npc("b1")
 check("the second's first meeting is their own: met now, seeded from their standing (50 and what their name is worth here)",
       regard.of(after, c2.id).met and regard.of(after, c2.id).first_met >= 0, after.regard.get(c2.id))
@@ -109,9 +113,11 @@ check("...and leaves the first's view as it was", regard.of(after, c1.id).trust 
 # ---- a deed is the acting character's
 seen = []
 ws.session.bus.subscribe(de.Deed, lambda e: seen.append(e.actor))
-ws.player.character = c2
-ws.notice(de.Visited(place="parth", minute=ws.minutes))
-ws.player.character = first
+ws.player = second
+with store.character_rows(c2.id) as present:
+    assert present
+    ws.notice(de.Visited(place="parth", minute=ws.minutes))
+ws.player = first
 ws.notice(de.Visited(place="parth", minute=ws.minutes))
 check("a deed is journaled as its doer's: the second's as theirs, the first's as theirs", seen[-2:] == [c2.id, c1.id], seen)
 game.close()

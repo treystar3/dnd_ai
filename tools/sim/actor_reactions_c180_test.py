@@ -24,8 +24,8 @@ def run():
             regard.meet(seller, host.acting, host.minutes)
             game.store.save_npc(seller)
             host.partner = seller
-            guest = host.player_of(host.acting).model_copy(deep=True)
-            guest.character.id, guest.location = "lys", "watch_tower"
+            guest = simlib.copy_for_guest(host.player_of(host.acting), "lys")
+            guest.location = "watch_tower"
             guest.party = [{"id": "guest-hire", "name": "Martin", "role": "fighter", "active": True, "permanent": True}]
             game.store.save_player(guest, "lys")
             away = game.session.scene(game.catalog, guest)

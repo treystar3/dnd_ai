@@ -17,8 +17,7 @@ def open_shops(game, guests):
     game.store.save_player(primary)
     customers = [primary]
     for name in guests:
-        customer = primary.model_copy(deep=True)
-        customer.character.id = name
+        customer = simlib.copy_for_guest(primary, name)
         game.store.save_player(customer, name)
         customers.append(customer)
     for person in host.present:

@@ -303,8 +303,7 @@ def guest(game):
     host = game.scene
     guest_id = "rowan"
     seed(host, lot("host", 4))
-    other = host.player_of(host.acting).model_copy(deep=True)
-    other.character.id = guest_id
+    other = simlib.copy_for_guest(host.player_of(host.acting), guest_id)
     other.character.inventory = [lot("guest", 3)]
     game.store.save_player(other, guest_id)
     ws = guest_scene(game, guest_id)

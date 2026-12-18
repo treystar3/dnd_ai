@@ -31,9 +31,12 @@ def run(tag, words, role, noun, possession, affected, *, custody="", need="", ok
             simlib.install(reader), closing(simlib.campaign("improv_material_" + tag, seed=91, location="trading_square", minutes=125)) as game:
         host = game.scene
         host.enter("trading_square")
-        guest = host.player_of(host.acting).model_copy(deep=True)
-        guest.character.id = "sora"
+        guest = simlib.copy_for_guest(host.player_of(host.acting), "sora")
         game.store.save_player(guest, guest.character.id)
+        # (c331) The private owner must exist for both the initial possession and the later transfer.
+        if custody == "other" or tag == "tool":
+            other = simlib.copy_for_guest(host.player_of(host.acting), "other-owner-private-code")
+            game.store.save_player(other, other.character.id)
         ws = game.session.scene(game.catalog, guest, out=console.channel())
         ws.enter(guest.location)
         shown = simlib.quiet_console()
@@ -79,11 +82,16 @@ def run(tag, words, role, noun, possession, affected, *, custody="", need="", ok
         restored.play(submitted)
         assert state() == after and restored.minutes == minute and reader.reads == 1
         if tag == "tool":
-            with restored.operation("fixture", "return the sextant to its original owner"):
-                held = game.store.load_entity(item.ref)
-                objects.drop(game.store, held, guest.location, restored.minutes)
-                assert not objects.take(game.store, held, "other-owner-private-code", restored.minutes)
+            # (c330) A direct transfer needs the same guest row as a submitted turn.
+            with game.store.character_rows(restored.acting) as present:
+                assert present
+                with restored.operation("fixture", "return the sextant to its original owner") as op:
+                    held = game.store.load_entity(item.ref)
+                    objects.drop(game.store, held, guest.location, restored.minutes)
+                    assert not objects.take(game.store, held, "other-owner-private-code", restored.minutes)
+                assert op.state == "committed", op.failure
             game.reopen(opening=False)
+            assert game.store.load_player().character.id == host.acting
             restored = game.session.scene(game.catalog, game.store.load_player("sora"))
             assert game.store.input_outcomes.reserve("sora", "later", words) == "accepted"
             restored.play(AcceptedInput(words, "later", words))

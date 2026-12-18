@@ -38,8 +38,8 @@ for performance, task in (("shift", "fold the linen"), ("mend", "mend the cedar 
         scene.enter("tilted_plough")
         worker = scene.acting
         host = next(n for n in scene.present if n.role == "innkeeper")
-        visitor = scene.player_of(worker).model_copy(deep=True)
-        visitor.character.id, visitor.character.name = "visitor", "Quill"
+        visitor = simlib.copy_for_guest(scene.player_of(worker), "visitor")
+        visitor.character.name = "Quill"
         game.store.save_player(visitor, "visitor")
         terms = dict(task=task, performance=performance, reward="lodging", suitable=True)
         if performance == "mend":

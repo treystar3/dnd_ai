@@ -29,8 +29,7 @@ def town_questions():
             balances = {who: scene.player_of(who).character.coins}
             seats = {}
             for name, place in (("lys", "watch_tower"), ("ben", "tilted_plough"), ("maud", "trading_square"), ("eda", "watch_tower")):
-                other = scene.player_of(who).model_copy(deep=True)
-                other.character.id = name
+                other = simlib.copy_for_guest(scene.player_of(who), name)
                 other.character.coins = 71 + len(seats)
                 balances[name] = other.character.coins
                 other.location = place

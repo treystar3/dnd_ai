@@ -21,6 +21,18 @@ def staff(uid, source=""):
     return items.make("quarterstaff", name="ash quarterstaff").model_copy(update={"uid": uid, "source": source})
 
 
+def reset_torch(ws):
+    """(c324) Put the same torch back in the pack between readings of a drop."""
+    player = ws.player_of(ws.acting)
+    state = ws.store.load_place(player.location)
+    torch = inventory.by_uid(inventory.ground_items(state, ws.minutes), "light")
+    if torch:
+        inventory.take_from_ground(state, torch.uid, 1)
+        ws.store.save_place(state)
+    player.character.inventory = [torch or good("torch", "light")]
+    ws.store.save_player(player)
+
+
 class ByName(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -90,7 +102,8 @@ class ByName(unittest.TestCase):
 
     def test_a_blank_item_requires_all_own_name_words_and_accepts_punctuation(self):
         self.shapes([good("torch", "light")], "I drop the torch", "", own="light")
-        self.shapes([items.make_raw("griffon_down")], "I set down the lamp", "")
+        down = items.make_raw("griffon_down").model_copy(update={"uid": "feathers"})
+        self.shapes([down], "I set down the lamp", "")
         self.shapes([staff("ash")], "I take the quarterstaff", "", kind="pick_up")
         self.shapes([staff("ash")], "I drop the ash quarterstaff", "  ", own="ash")
         self.shapes([good("torch", "light", title="Ember")], "I drop Ember", "")
@@ -236,9 +249,7 @@ class ByName(unittest.TestCase):
                     (echo, line, line, "none", None),
                     (echo, "I drop the torch", "I drop the torch", "own", "light")):
                 with self.subTest(sibling=sibling["kind"], source=source):
-                    player = ws.player_of(ws.acting)
-                    player.character.inventory = [good("torch", "light")]
-                    ws.store.save_player(player)
+                    reset_torch(ws)
 
                     def read(*args, **kwargs):
                         steps = interpret(*args, **kwargs)
@@ -256,9 +267,7 @@ class ByName(unittest.TestCase):
             ws = game.scene
             simlib.notes_seen(ws)
             for item, uid in (("", None), ("torch", "light")):
-                player = ws.player_of(ws.acting)
-                player.character.inventory = [good("torch", "light")]
-                ws.store.save_player(player)
+                reset_torch(ws)
                 step = dict(kind="drop", item=item)
                 seen = self.observe(ws, line, [step, dict(kind="talk", speech=line)])
                 self.assertIn("narrated_talk", [r["rule"] for r in ws.repairs])

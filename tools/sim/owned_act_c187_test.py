@@ -18,8 +18,7 @@ def exercise(key, custody, words, claim, *, item="copper seal", where="inside th
             simlib.campaign("owned_act_c187_" + key, seed=43, location="trading_square", minutes=125)) as game:
         host = game.scene
         host.enter("trading_square")
-        guest = host.player_of(host.acting).model_copy(deep=True)
-        guest.character.id = "erlen"
+        guest = simlib.copy_for_guest(host.player_of(host.acting), "erlen")
         game.store.save_player(guest, "erlen")
         ws = game.session.scene(game.catalog, guest, out=console.channel())
         ws.enter("trading_square")
@@ -88,11 +87,16 @@ def exercise(key, custody, words, claim, *, item="copper seal", where="inside th
         duplicate.play(submitted)
         assert state() == after and duplicate.minutes == minute
         if key == "owned_instrument":
-            with duplicate.operation("fixture", "transfer to the other character"):
-                thing = game.store.load_entity(thing.ref)
-                objects.drop(game.store, thing, guest.location, duplicate.minutes)
-                assert not objects.take(game.store, thing, host.acting, duplicate.minutes)
+            # (c330) A direct transfer needs the same guest row as a submitted turn.
+            with game.store.character_rows(duplicate.acting) as present:
+                assert present
+                with duplicate.operation("fixture", "transfer to the other character") as op:
+                    thing = game.store.load_entity(thing.ref)
+                    objects.drop(game.store, thing, guest.location, duplicate.minutes)
+                    assert not objects.take(game.store, thing, host.acting, duplicate.minutes)
+                assert op.state == "committed", op.failure
             game.reopen(opening=False)
+            assert game.store.load_player().character.id == host.acting
             duplicate = game.session.scene(game.catalog, game.store.load_player("erlen"))
             duplicate.enter(guest.location)
             assert game.store.input_outcomes.reserve("erlen", "second", words) == "accepted"

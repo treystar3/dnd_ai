@@ -35,8 +35,7 @@ def exercise(game):
     first.character.id = "linn"
     first.spot = dry.ref
     store.save_player(first)
-    second = first.model_copy(deep=True)
-    second.character.id = "corin"
+    second = simlib.copy_for_guest(first, "corin")
     store.save_player(second, "corin")
 
     # (c157) The old flag keeps its existing single-character journal, without establishing a witness.

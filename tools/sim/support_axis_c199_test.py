@@ -59,8 +59,7 @@ def run():
         ws = game.scene
         ws.open_world()
         ws.enter(trial["site"]["near"])
-        guest = ws.player_of(ws.acting).model_copy(deep=True)
-        guest.character.id = "guest"
+        guest = simlib.copy_for_guest(ws.player_of(ws.acting), "guest")
         lot = inventory.make_good("sawn_planks", 4)
         guest.character.inventory.append(lot)
         game.store.save_player(guest, "guest")

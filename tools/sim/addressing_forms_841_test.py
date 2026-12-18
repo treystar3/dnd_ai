@@ -387,8 +387,8 @@ check("...and one thanked, the name set off", turned("Thanks Hollis") == "hollis
 # ---- the acting character's knowledge, read by id: a second record made the scene's acting one (a lone character under another id,
 # so not doc 45's rule 8 case; addressed is pure and stores nothing)
 first_rec = ws.player
-second_rec = first_rec.model_copy(deep=True)
-second_rec.character.id = "second"
+second_rec = simlib.copy_for_guest(first_rec, "second")
+ws.store.save_player(second_rec, second_rec.character.id)  # (c335) Keep the two speakers' records separate.
 ws.player = second_rec
 check("(the scene's acting character is now the second record, by id)", ws.acting == "second")
 simlib.view(garran, "second").name_known = True                   # the second knows Garran by name, not Hollis

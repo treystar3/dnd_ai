@@ -154,8 +154,7 @@ def stale_and_frugal(game):
     game.store.save_player(p)
     ws.play(click.format(ws.acting))
     assert [(it.uid, it.quantity) for it in game.store.load_player().character.inventory] == [("prey_1", 2)]
-    guest = p.model_copy(deep=True)
-    guest.character.id = "rowan"
+    guest = simlib.copy_for_guest(p, "rowan")
     guest.character.gift = {}
     guest.character.inventory = [food(unusual, "brute_beast")]
     game.store.save_player(guest, "rowan")

@@ -56,7 +56,9 @@ def make(second: bool = True) -> None:
     g.store.save_player(rec)
     if second:
         body = json.loads(g.store.player_text())
-        body["character"]["id"], body["character"]["name"] = "second", "Second Traveller"
+        # (c323) Keep the raw off-map row but give its traveler separate belongings.
+        body["character"] = simlib.copy_for_guest(rec, "second").character.model_dump(mode="json")
+        body["character"]["name"] = "Second Traveller"
         body["location"], body["character"]["last_rest"] = GONE2, "ironvein"
         with g.store.transaction():
             g.store._players.put(body, "second")           # a second character's row, as the players table holds one (players_638)

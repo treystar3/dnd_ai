@@ -234,6 +234,7 @@ def hunt(name, as_head=False, rounds=3):
         w.narrate = lambda e, t="": None
         w.show_exits = lambda *a, **k: None
         w.player.character.id = "vessa"
+        g.store.save_player(w.player_of(w.acting))  # (c322) Rename the primary record before the fight reads both views.
         config.TURN_LOG_PATH = str(simlib.saves_path(f"{name}_turns.jsonl"))
         mentor.set_stage(w.player, "hunt")
         w.player.mentor["introduced"] = True

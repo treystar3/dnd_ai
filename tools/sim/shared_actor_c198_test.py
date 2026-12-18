@@ -79,8 +79,7 @@ def reopen():
         first = store.load_player()
         first.character.id = "renamed"
         store.save_player(first)
-        guest = first.model_copy(deep=True)
-        guest.character.id = "guest"
+        guest = simlib.copy_for_guest(first, "guest")
         store.save_player(guest, "guest")
         for who in ("renamed", "guest"):
             with store.character_rows(who) as bound:

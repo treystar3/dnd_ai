@@ -1127,15 +1127,21 @@ def _second_character(ws):
     return other
 
 
-def stood_beside(ws, actor_id: str, **fields):
-    """(f630) A second character's record stood behind the scene's player_of, for tests of code that is handed a character's id,
-    until a scene holds several (multiplayer M1): a copy of the scene's player under `actor_id`, with `fields` set on it. Returns
-    the record; `del ws.player_of` takes it away again."""
-    other = ws.player.model_copy(deep=True)
+def copy_for_guest(player, actor_id: str):
+    """(c321) Copy a test character without giving the guest the host's item IDs."""
+    other = player.model_copy(deep=True)
     other.character.id = actor_id
     # (c316) Give the copy its own items without advancing the campaign's ID stream.
     for index, item in enumerate([*other.character.inventory, *other.character.equipment.values()]):
         item.uid = f"fixture-{actor_id}-{index}-{item.uid}"
+    return other
+
+
+def stood_beside(ws, actor_id: str, **fields):
+    """(f630) A second character's record stood behind the scene's player_of, for tests of code that is handed a character's id,
+    until a scene holds several (multiplayer M1): a copy of the scene's player under `actor_id`, with `fields` set on it. Returns
+    the record; `del ws.player_of` takes it away again."""
+    other = copy_for_guest(ws.player, actor_id)
     for k, v in fields.items():
         setattr(other, k, v)
     real = ws.player_of

@@ -111,6 +111,7 @@ check("...and none after it", ws.purse_moved() is None, ws.purse_moved())
 with ws.input("#buy loaf", "command"):
     for _ in range(3):
         purse.move(c, -5, "price", say="")
+ws.store.save_player(ws.player_of(ws.acting))  # (c325) The pane's charges stand before the typed line begins.
 SAW = []
 real_take_up = ws.take_up_acts
 

@@ -23,8 +23,8 @@ def run():
         simlib.quiet_console()
         actor = scene.acting
         before = snapshot(scene, actor)
-        other = scene.player_of(actor).model_copy(deep=True)
-        other.character.id, other.character.name = "reed", "Reed"
+        other = simlib.copy_for_guest(scene.player_of(actor), "reed")
+        other.character.name = "Reed"
         scene.store.save_player(other, "reed")
         other_before = snapshot(scene, "reed")
         assert quest_handover.choices(scene, "reed") == []

@@ -97,8 +97,7 @@ def exercise(game):
                                "private_account": SECRET, "account_by": contact.id})
     public.data["confidence"] = {"record_ref": record.ref, "motive": "discretion", "requires": "evidence", "risk": "work"}
     store.save_entity(public)
-    other = scene.player_of(actor).model_copy(deep=True)
-    other.character.id = "fenn"
+    other = simlib.copy_for_guest(scene.player_of(actor), "fenn")
     store.save_player(other, "fenn")
 
     def grant(who, **replacements):

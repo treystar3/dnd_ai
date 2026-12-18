@@ -28,8 +28,7 @@ def test(case):
         buyer = ws.player_of(who)
         buyer.character.coins = 550
         game.store.save_player(buyer)
-        neighbour = buyer.model_copy(deep=True)
-        neighbour.character.id = "neighbour"
+        neighbour = simlib.copy_for_guest(buyer, "neighbour")
         game.store.save_player(neighbour, "neighbour")
         seller = next(n for n in ws.present if any(w.id == "flour" for w in ws.wares_of(n)))
         regard.meet(seller, who, ws.minutes)

@@ -100,8 +100,7 @@ with closing(simlib.campaign("displayed_price_c195", location="trading_square", 
             assert not view(ws)[0]
         page.pop()
     assert not any(line["kind"] == "listed_price" for turn in ws.store.recent_inputs(actor, None) for line in turn["shown"])
-    guest = game.store.load_player(actor).model_copy(deep=True)
-    guest.character.id = "visiting_character"
+    guest = simlib.copy_for_guest(game.store.load_player(actor), "visiting_character")
     game.store.save_player(guest, guest.character.id)
     guest_scene = game.session.scene(game.catalog, guest)
     guest_scene.enter("trading_square")

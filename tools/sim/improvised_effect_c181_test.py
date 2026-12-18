@@ -94,8 +94,7 @@ def shared_choices():
         simlib.quiet_console()
         host = game.scene
         host.enter("trading_square")
-        guest_state = host.player_of(host.acting).model_copy(deep=True)
-        guest_state.character.id = "copper"
+        guest_state = simlib.copy_for_guest(host.player_of(host.acting), "copper")
         game.store.save_player(guest_state, "copper")
         guest = game.session.scene(game.catalog, guest_state)
         bell = objects.make(game.store, "trading_square", "the bell", made_by="authored", minute=host.minutes)

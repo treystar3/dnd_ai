@@ -15,8 +15,7 @@ def run():
         page = simlib.quiet_console()
         scene = game.scene
         owner = scene.player_of(scene.acting)
-        traveler = owner.model_copy(deep=True)
-        traveler.character.id = "quill"
+        traveler = simlib.copy_for_guest(owner, "quill")
         traveler.character.name = "Quill"
         game.store.save_player(traveler, "quill")
 

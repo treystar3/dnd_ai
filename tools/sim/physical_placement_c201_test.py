@@ -21,8 +21,8 @@ def submit(ws, key, words):
 
 
 def seat(game, who, place="parth", spot=""):
-    player = game.store.load_player().model_copy(deep=True)
-    player.character.id, player.character.name, player.location, player.spot = who, who.capitalize(), place, spot
+    player = simlib.copy_for_guest(game.store.load_player(), who)
+    player.character.name, player.location, player.spot = who.capitalize(), place, spot
     game.store.save_player(player, who)
     return game.session.scene(game.catalog, game.store.load_player(who), out=console.channel())
 

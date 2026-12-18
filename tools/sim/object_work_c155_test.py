@@ -172,8 +172,7 @@ with ws.operation("test", "gear at the inn"):
 first = agreed(basket, keeper)
 second = agreed(ladle, keeper)
 guest = ws.player_of(cid)
-visitor = guest.model_copy(deep=True)
-visitor.character.id = "weaver"
+visitor = simlib.copy_for_guest(guest, "weaver")
 with ws.operation("test", "another guest"):
     store.save_player(visitor, "weaver")
 ws.player = visitor

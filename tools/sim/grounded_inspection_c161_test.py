@@ -201,8 +201,7 @@ def exercise(game):
     check(COVER in page and SECRET not in page and reading(actor) == original_reading,
           "the previous successful read was repeated on a request to inspect only the outside")
 
-    other = scene.player_of(actor).model_copy(deep=True)
-    other.character.id = "weaver"
+    other = simlib.copy_for_guest(scene.player_of(actor), "weaver")
     game.store.save_player(other, "weaver")
     with game.store.character_rows("weaver"):
         scene.player = game.store.load_player()

@@ -448,9 +448,9 @@ ws.mentor_talk = lambda text, who="": (TALKED.append(text), real_talk(ws, text, 
 mentor.set_stage(ws.player, "hunt")
 first_rec = ws.player
 quiet(ws)
-second_rec = first_rec.model_copy(deep=True)
-second_rec.character.id = "vessa"
+second_rec = simlib.copy_for_guest(first_rec, "vessa")
 second_rec.mentor["chat"] = []
+ws.store.save_player(second_rec, second_rec.character.id)  # (c337) Vessa's conversation belongs to her own row.
 ws.player = second_rec
 check("(the scene's acting character is now the second, by id)", ws.acting == "vessa" and ws.player_of("vessa") is second_rec)
 folk = stand(ws, "guild")

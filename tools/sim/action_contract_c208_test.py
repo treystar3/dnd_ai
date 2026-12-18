@@ -230,8 +230,8 @@ def conversation(misread):
 
 
 def other_seat(game, scene, uid="second_patron", location="willowmead"):
-    guest = scene.player_of(scene.acting).model_copy(deep=True)
-    guest.character.id, guest.character.name = uid, "Bren"
+    guest = simlib.copy_for_guest(scene.player_of(scene.acting), uid)
+    guest.character.name = "Bren"
     guest.location = location
     game.store.save_player(guest, uid)
     with game.store.character_rows(uid):

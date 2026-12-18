@@ -54,8 +54,8 @@ def test():
         roles = ("arden", "bex", "corin", "dev")
         scenes, pages, carried = [], [], []
         for i, actor_id in enumerate(roles):
-            state = original.player_of(original.acting).model_copy(deep=True)
-            state.character.id, state.character.name = actor_id, actor_id.title()
+            state = simlib.copy_for_guest(original.player_of(original.acting), actor_id)
+            state.character.name = actor_id.title()
             state.character.inventory = [inventory.make_good("bandage", i + 1)]
             game.store.save_player(state, actor_id)
             tool = objects.make(game.store, state.location, actor_id + "'s counting slate", what="A dry stone tablet.", minute=original.minutes)

@@ -83,8 +83,8 @@ def four_screens():
     with closing(simlib.campaign("declaration_question_c200_screens", location="parth")) as game, closing(Bridge()) as bridge:
         store = game.store
         for cid, place in zip(ids[1:], ("parth", "trading_square", "willowmead")):
-            guest = store.load_player().model_copy(deep=True)
-            guest.character.id, guest.character.name, guest.location = cid, cid.split("_")[0].capitalize(), place
+            guest = simlib.copy_for_guest(store.load_player(), cid)
+            guest.character.name, guest.location = cid.split("_")[0].capitalize(), place
             store.save_player(guest, cid)
         with bridge.campaign(game.name, "player", outcomes=store.input_outcomes):
             bridge.install()

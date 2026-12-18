@@ -30,8 +30,7 @@ def run():
         me = worker.player_of(who)
         me.character.inventory.append(inventory.make_good("sawn_planks", 2))
         game.store.save_player(me)
-        observer = me.model_copy(deep=True)
-        observer.character.id = "traveler"
+        observer = simlib.copy_for_guest(me, "traveler")
         game.store.save_player(observer, observer.character.id)
         with game.store.character_rows(observer.character.id):
             peer = game.session.scene(game.catalog, game.store.load_player(observer.character.id), out=console.channel())
