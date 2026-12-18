@@ -1,0 +1,30 @@
+
+== seed 1: 36 situations over 60 days (35 engine-built), 272 pieces of news, 22 effects live, 3 moods, 0 people moved
+   [normal/engine] Lost in the Greywood at the Greywood - resolved
+   [normal/engine] The guard's great order at Greyhollow - ended
+   [normal/engine] The matter of the ash wastes at the ash wastes - ended
+   [normal/engine] Two claimants in Lethoria at Lethoria - resolved
+   [normal/engine] What they brought to Amaranth at Amaranth - resolved
+   [normal/engine] Bad coin in Parth at Parth - ended
+   [uncommon/engine] The ground under Frostholm at Frostholm - ended
+   [normal/engine] A hunt for the orchid mimics at Amaranth - resolved
+   [normal/engine] A rare thing in Redstone at Redstone - resolved
+   [uncommon/engine] Empty shelves at Brinewatch at Brinewatch - active
+   [normal/engine] The good year at the Cinder Caldera - active
+   [normal/engine] Carts that never came at Redstone - active
+
+== seed 2: 35 situations over 60 days (33 engine-built), 300 pieces of news, 8 effects live, 5 moods, 0 people moved
+   [normal/engine] A summer nobody remembers in the Jade Maw at Amaranth - resolved
+   [normal/engine] Lost stock at Sunspire at Sunspire - resolved
+   [normal/engine] The rush to the Hollow Barrows at Greyhollow - ended
+   [uncommon/engine] What the ash wastes asks of Cinder's Rest at Cinder's Rest - resolved
+   [normal/engine] A fat autumn in Parth at Parth - resolved
+   [normal/engine] The toll of the Well Road at Redstone - resolved
+   [normal/engine] Sides taken in Sunspire at Sunspire - resolved
+   [normal/engine] The newcomer at Parth at Parth - ended
+   [normal/engine] What the Sepulchre Fields gave at Brinewatch - ended
+   [normal/engine] What the guild instructor saw at Eldervale - active
+   [uncommon/engine] Coin trouble in Parth at Parth - active
+   [rare] Brinewatch: A salvage crew sails out and a different crew sails back at Brinewatch - active
+
+shared between the two seeds: 0 situation titles of 71, 1 live effects of 29; divergence 100% by situation

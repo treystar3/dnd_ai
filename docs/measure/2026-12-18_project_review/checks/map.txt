@@ -1,0 +1,31 @@
+['game_panes.js', 'combat_hit.js', 'phone_outcomes.js', 'desktop_phone.js', 'app.js'] ['style.css', 'map.css']
+node {"x":1082.904541015625,"y":402.37933349609375,"hit":"hit"}
+node hover Parth
+town · the Wend Vale
+Level ?
+Heard of, not yet visited · 20 hours away
+Go
+node after click Parth
+town · the Wend Vale
+Level ?
+Heard of, not yet visited · 20 hours away
+Go
+points [{"x":1252.43359375,"y":366.1589660644531,"i":0,"title":"Parth - Redstone: 20 hours"},{"x":1335.697509765625,"y":362.7993469238281,"i":1,"title":"The Well Road: leads east, you do not know where it ends"},{"x":1332.78125,"y":377.0519104003906,"i":2,"title":"A track southeast: leads southeast, you do not know where it ends"},{"x":1315.706298828125,"y":384.3428039550781,"i":3,"title":"The Frontier Road: leads south, you do not know where it ends"}]
+stub after click Parth - Redstone: 20 hours
+stub after click The Well Road
+A road leading east. You do not know where it ends.
+Go
+Traceback (most recent call last):
+pointer targets [["pointerdown","circle","hit"],["gotpointercapture","circle","hit"],["pointerup","circle","hit"],["click","circle","hit"],["pointerdown","polyline","stubhit"],["gotpointercapture","polyline","stubhit"],["pointerup","polyline","stubhit"],["click","polyline","stubhit"],["pointerdown","polyline","stubhit"],["gotpointercapture","polyline","stubhit"],["pointerup","polyline","stubhit"],["click","polyline","stubhit"]]
+same stub without capture Parth - Redstone: 20 hours
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('.mapinfo').getByRole('button', { name: 'Go', exact: true })[22m
+
+    at <temp>/meravia-map-d_xmc3fv/probe-state/case-_yre0609/map-pointer.cjs:82:62 {
+  name: 'TimeoutError'
+}
+  File "<temp>/meravia-map-d_xmc3fv/repro/ui_map_pointer_capture.py", line 132, in <module>
+    assert run.returncode == 0, "offline browser control did not finish"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: offline browser control did not finish

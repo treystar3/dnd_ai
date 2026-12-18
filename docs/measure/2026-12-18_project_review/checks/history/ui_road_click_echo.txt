@@ -1,0 +1,6 @@
+goto admitted #goto redstone_inn committed redstone_inn result_facts {'from': 'redstone', 'destination': 'redstone_inn', 'location': 'redstone_inn', 'on_road': False} desktop echo [] paired view echo [] stub narration ["'[scene 1]'"]
+goto reopened at redstone_inn
+goroad admitted #goroad west committed road_ed0242a0 result_facts {'from': 'redstone', 'direction': 'west', 'location': 'road_ed0242a0', 'on_road': True} desktop echo [] paired view echo [] stub narration ["'You walk on, the road long under your feet.'", "'You see something on the road.'", "'[scene 2]'"]
+goroad reopened at road_ed0242a0
+maproad admitted #maproad west committed road_daf3bb9a result_facts {'from': 'redstone', 'direction': 'west', 'location': 'road_daf3bb9a', 'on_road': True} desktop echo [] paired view echo [] stub narration ["'You walk on, the road long under your feet.'", "'You see something on the road.'"]
+maproad reopened at road_daf3bb9a

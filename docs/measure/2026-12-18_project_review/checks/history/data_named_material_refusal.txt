@@ -1,0 +1,10 @@
+input='I pick up the iron.'; read=[{'kind': 'pick_up', 'item': 'iron'}]; material lookup='material:iron'; notes=['There is no iron here for the taking.', "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]
+input='I pick up the cold iron.'; read=[{'kind': 'pick_up', 'item': 'cold iron'}]; material lookup='material:iron'; notes=['There is no iron here for the taking.', "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]
+input='I pick up the infernal iron.'; read=[{'kind': 'pick_up', 'item': 'infernal iron'}]; material lookup='material:iron'; notes=['There is no iron here for the taking.', "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]
+input='I pick up the drake bone.'; read=[{'kind': 'pick_up', 'item': 'drake bone'}]; material lookup='material:bone'; notes=['There is no bone here for the taking.', "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]
+input='I pick up the obsidian steel.'; read=[{'kind': 'pick_up', 'item': 'obsidian steel'}]; material lookup='material:steel'; notes=['There is no steel here for the taking.', "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/data_named_material_refusal.py", line 31, in <module>
+    assert all(results.values()), f"Refusal names a different material: {results}"
+           ~~~^^^^^^^^^^^^^^^^^^
+AssertionError: Refusal names a different material: {'cold_iron': False, 'infernal_iron': False, 'drake_bone': False, 'obsidian_steel': False}

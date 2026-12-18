@@ -1,0 +1,84 @@
+
+[scene 1]
+
+  [2nd Day 2:00 PM (Afternoon) | ☀️ Clear, warm — Parth]
+  🔍 the Wend Vale — Parth
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+typed after accepting {'stage': 'hunt', 'follows': True, 'posted': False, 'held': True, 'place': 'guild_house', 'foes': [], 'mentor_fight': False}
+typed delivered [('note', ('The Greywood is a short walk from Parth. Type #quests to see the contracts held.',)), ('note', ('An armored woman falls in beside you and joins your party for the hunt. (Free.)',)), ('dialogue', ('', 'An armored woman', "Good. It's yours now, and mine. Signed for the both of us. The Greywood's about half an hour northwest of Parth. Head out when you're ready, I'll keep up. Ask me anything on the way.", '')), ('narrate', ('[scene 6]',)), ('ledger', ('Heard of: the Greywood (on your map).',))]
+typed ActionPlan {'actions': [{'kind': 'accept_quest', 'item': 'wolf hunt'}]}
+typed MentorSpeech ['WHAT THIS IS: they have taken the wolf hunt; you tell them where the Greywood is and that you will keep pace']
+typed Narration ["WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The player has taken the contract 'Hunt 3 wolves in the Greywood' at the board; the clerk records it. It is theirs now.", 'GAME EVENT: Tell what the game did this turn, as the player would see it, and nothing more.']
+typed turn record {'text': 'I take the wolf hunt.', 'handled_by': 'interpret', 'ops': [{'id': 'efd471499017', 'kind': 'action:accept_quest', 'index': 0, 'state': 'stood'}, {'id': '312f608fc7c3', 'kind': 'world', 'index': 1, 'state': 'stood'}, {'id': '15676d326602', 'kind': 'arrival', 'index': 2, 'state': 'stood'}, {'id': '2edfb52a64cf', 'kind': 'law', 'index': 3, 'state': 'stood'}, {'id': 'b0c13ea067b7', 'kind': 'tail', 'index': 4, 'state': 'stood'}]}
+typed reopened {'stage': 'hunt', 'follows': True, 'posted': False, 'held': True, 'place': 'guild_house', 'foes': [], 'mentor_fight': False}
+typed immediate walk {'stage': 'hunt', 'follows': True, 'posted': None, 'held': True, 'place': 'greywood', 'foes': [], 'mentor_fight': False}
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+
+  An armored woman:
+    This one's yours. I step in if you're dying.
+
+
+  An armored woman:
+    Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf',
+    'use' an ability by name, 'guard', 'step back'. Take the closest one before they get
+    around you.
+
+typed wolf search {'stage': 'hunt', 'follows': True, 'posted': None, 'held': True, 'place': 'greywood', 'foes': ['wolf', 'wolf', 'wolf'], 'mentor_fight': True}
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+clicked after accepting {'stage': 'board', 'follows': False, 'posted': False, 'held': True, 'place': 'guild_house', 'foes': [], 'mentor_fight': False}
+clicked delivered [('note', ('The Greywood is a short walk from Parth. Type #quests to see the contracts held.',))]
+clicked turn record {'text': '#boardaccept 22c7bfa1', 'handled_by': 'command', 'ops': [{'id': '3c60ceacb0d8', 'kind': 'command:boardaccept', 'index': 0, 'state': 'stood'}]}
+clicked reopened {'stage': 'board', 'follows': False, 'posted': False, 'held': True, 'place': 'guild_house', 'foes': [], 'mentor_fight': False}
+
+  GROUND
+    Here: the deep wood
+      Staying here:
+        Close in (swarm of insects): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  swarm of insects (lv 2) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 118/118 · at the front
+  ground: the deep wood (concealed) · dense brush (concealed, difficult)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+clicked immediate walk {'stage': 'board', 'follows': False, 'posted': None, 'held': True, 'place': 'greywood', 'foes': ['swarm_of_insects'], 'mentor_fight': False}
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/quests_mentor_accept.py", line 146, in <module>
+    assert clicked == typed, (
+           ^^^^^^^^^^^^^^^^
+AssertionError: Accept on the Board must leave the held hunt at the same stage as the typed action: ('board', False) != ('hunt', True)

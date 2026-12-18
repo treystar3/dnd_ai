@@ -1,0 +1,159 @@
+{
+  "tracked": 2415,
+  "counts": {
+    ".md": {
+      "files": 511
+    },
+    "scripts": {
+      "files": 99,
+      "lines": 31520,
+      "functions": 1333
+    },
+    ".sh": {
+      "files": 11,
+      "lines": 324
+    },
+    ".txt": {
+      "files": 18
+    },
+    ".json": {
+      "files": 77
+    },
+    ".js": {
+      "files": 8,
+      "lines": 3523
+    },
+    "(other)": {
+      "files": 2
+    },
+    ".yml": {
+      "files": 1,
+      "lines": 35
+    },
+    ".bat": {
+      "files": 5,
+      "lines": 235
+    },
+    "game": {
+      "files": 406,
+      "lines": 130716,
+      "functions": 7242,
+      "called_by_suite": 7081,
+      "self_player": 826
+    },
+    ".yaml": {
+      "files": 160,
+      "lines": 34028
+    },
+    ".db": {
+      "files": 7
+    },
+    ".jsonl": {
+      "files": 9
+    },
+    ".sha256": {
+      "files": 1
+    },
+    ".gz": {
+      "files": 54
+    },
+    ".patch": {
+      "files": 2
+    },
+    ".iss": {
+      "files": 1,
+      "lines": 161
+    },
+    "tests": {
+      "files": 1031,
+      "lines": 186659,
+      "functions": 5473
+    },
+    ".woff2": {
+      "files": 5
+    },
+    ".jpg": {
+      "files": 2
+    },
+    ".html": {
+      "files": 2,
+      "lines": 152
+    },
+    ".css": {
+      "files": 3,
+      "lines": 658
+    }
+  },
+  "observed": 997,
+  "blind": 16,
+  "yaml_duplicate_literals": [],
+  "problems": [
+    [
+      "llm/contracts.py",
+      526,
+      "control character"
+    ]
+  ],
+  "largest": [
+    [
+      "scenes/world.py",
+      "game",
+      482319,
+      7307
+    ],
+    [
+      "engine/combat.py",
+      "game",
+      260757,
+      4329
+    ],
+    [
+      "llm/contracts.py",
+      "game",
+      133096,
+      2604
+    ],
+    [
+      "engine/data_check.py",
+      "game",
+      164638,
+      2417
+    ],
+    [
+      "scenes/inventory_actions.py",
+      "game",
+      122681,
+      2054
+    ],
+    [
+      "scenes/combat_scene.py",
+      "game",
+      127344,
+      1938
+    ],
+    [
+      "engine/situation_parts.py",
+      "game",
+      120241,
+      1872
+    ],
+    [
+      "storage/campaign.py",
+      "game",
+      82737,
+      1499
+    ],
+    [
+      "scenes/shop_actions.py",
+      "game",
+      100018,
+      1469
+    ],
+    [
+      "engine/events.py",
+      "game",
+      81962,
+      1468
+    ]
+  ]
+}

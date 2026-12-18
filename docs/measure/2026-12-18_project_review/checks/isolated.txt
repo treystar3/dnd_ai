@@ -1,0 +1,8 @@
+ok   approaches_826_test.py  0 warnings (47s)
+FAIL road_rescue_live_inputs_c210_test.py  0 warnings (7s)
+
+1/2 passed in 54s
+0 warnings across 2 scripts
+slowest: approaches_826_test.py 47s, road_rescue_live_inputs_c210_test.py 7s
+the project's own logs/ and recordings/: untouched by this run
+FAILED: road_rescue_live_inputs_c210_test.py   (see <temp>/meravia-audit-drz695w3/recheck1/<test>.out)

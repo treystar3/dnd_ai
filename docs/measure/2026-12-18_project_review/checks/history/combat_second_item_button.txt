@@ -1,0 +1,11 @@
+ordinary first pane rows {'name': 'healing draught', 'qty': 1, 'text': 'restores 30% health', 'ready': False, 'reason': 'one item a turn'} {'name': 'bandage', 'qty': 1, 'text': 'restores 10% health, cures bleeding', 'ready': False, 'reason': 'one item a turn'}
+  reopened ready (False, False) manual command 1 left; used counter 1 player saw ['[scene 1]\n', '\n', '[You are still in the middle of a fight!]\n', '\n', "[You've already used an item this turn. Do something else now, and use another next turn.]\n"]
+two_fisted first pane rows {'name': 'healing draught', 'qty': 1, 'text': 'restores 30% health', 'ready': False, 'reason': 'one item a turn'} {'name': 'bandage', 'qty': 1, 'text': 'restores 10% health, cures bleeding', 'ready': False, 'reason': 'one item a turn'}
+  reopened ready (False, False) manual command 0 left; used counter 2 player saw ['[scene 2]\n', '\n', '[You are still in the middle of a fight!]\n', '\n', 'You use bandage (a yarrow-packed linen bandage). \u27e635c9-1-i2|(+12 health)\u27e7\n']
+two_fisted_mana first pane rows {'name': 'healing draught', 'qty': 1, 'text': 'restores 30% health', 'ready': False, 'reason': 'one item a turn'} {'name': 'mana tonic', 'qty': 1, 'text': 'restores 30% mana', 'ready': False, 'reason': 'one item a turn'}
+  reopened ready (False, False) manual command 0 left; used counter 2 player saw ['[scene 3]\n', '\n', '[You are still in the middle of a fight!]\n', '\n', 'You use mana tonic (a cold, faintly glowing tonic that refills spent magic). \u27e635c9-1-i2|(+14 mana)\u27e7\n']
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/combat_second_item_button.py", line 76, in <module>
+    assert with_perk == [(True, True), (True, True)], "The pane must offer both eligible second items to the Two-Fisted player"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: The pane must offer both eligible second items to the Two-Fisted player

@@ -1,0 +1,27 @@
+{"audit": "repeated", "final": [{"kind": "talk", "speech": "Where do you buy your coal?", "target": "bodny_tumery"}], "raw": [{"kind": "talk", "speech": "Where do you buy your coal?", "target": "bodny_tumery"}], "repairs": [], "text": "I ask, \"Where do you buy your coal?\""}
+elapsed and final turn steps: 4 []
+prompt data: [["NPCReply", "THEY SAY: \"Where do you buy your coal?\""], ["Parting", "THEY SAY, LEAVING: \"Goodbye.\""]]
+delivered: [["npc_says", "the smith", "From a trader who comes along the river.", ""], ["npc_says", "the smith", "Good day.", ""], ["narrate", "You step away from the smith."]]
+reopened heard: ["Have you seen a red wagon?", "Where do you buy your coal?", "Goodbye."]
+control passed: answer delivered and question kept
+{"audit": "repeated", "final": [{"kind": "leave_conversation", "speech": "Goodbye", "target": "bodny_tumery"}], "raw": [{"kind": "talk", "speech": "Where do you buy your coal?", "target": "bodny_tumery"}, {"kind": "leave_conversation", "speech": "Goodbye.", "target": "bodny_tumery"}], "repairs": [{"after": "talk:bodny_tumery leave_conversation:bodny_tumery", "before": "talk:bodny_tumery leave_conversation:bodny_tumery", "rule": "scrub_markup"}, {"after": "leave_conversation:bodny_tumery", "before": "talk:bodny_tumery leave_conversation:bodny_tumery", "rule": "one_goodbye"}, {"after": "talk:bodny_tumery leave_conversation:bodny_tumery", "before": "talk:bodny_tumery leave_conversation:bodny_tumery", "reading": 2, "rule": "scrub_markup"}, {"after": "leave_conversation:bodny_tumery", "before": "talk:bodny_tumery leave_conversation:bodny_tumery", "reading": 2, "rule": "one_goodbye"}], "text": "I ask, \"Where do you buy your coal?\" Then I tell the smith, \"Goodbye.\""}
+elapsed and final turn steps: 2 ['leave_conversation']
+prompt data: [["Parting", "THEY SAY, LEAVING: \"Goodbye\""]]
+delivered: [["npc_says", "the smith", "Good day.", ""], ["narrate", "You step away from the smith."]]
+reopened heard: ["Have you seen a red wagon?", "Goodbye"]
+{"audit": "skipped", "final": [{"kind": "talk", "speech": "When does the next sack of flour arrive?", "target": "thed_elmwell"}], "raw": [{"kind": "talk", "speech": "When does the next sack of flour arrive?", "target": "thed_elmwell"}], "repairs": [], "text": "I ask, \"When does the next sack of flour arrive?\""}
+elapsed and final turn steps: 4 []
+prompt data: [["NPCReply", "THEY SAY: \"When does the next sack of flour arrive?\""], ["Parting", "THEY SAY, LEAVING: \"Goodbye.\""]]
+delivered: [["npc_says", "the miller", "Just before the market opens.", ""], ["npc_says", "the miller", "Good day.", ""], ["narrate", "You step away from the miller."]]
+reopened heard: ["Have you seen a red wagon?", "When does the next sack of flour arrive?", "Goodbye."]
+control passed: answer delivered and question kept
+{"audit": "skipped", "final": [{"kind": "leave_conversation", "speech": "Goodbye", "target": "thed_elmwell"}], "raw": [{"kind": "talk", "speech": "When does the next sack of flour arrive?", "target": "thed_elmwell"}, {"kind": "leave_conversation", "speech": "Goodbye.", "target": "thed_elmwell"}], "repairs": [{"after": "talk:thed_elmwell leave_conversation:thed_elmwell", "before": "talk:thed_elmwell leave_conversation:thed_elmwell", "rule": "scrub_markup"}, {"after": "leave_conversation:thed_elmwell", "before": "talk:thed_elmwell leave_conversation:thed_elmwell", "rule": "one_goodbye"}], "text": "I ask, \"When does the next sack of flour arrive?\" Then I tell the miller, \"Goodbye.\""}
+elapsed and final turn steps: 2 ['leave_conversation']
+prompt data: [["Parting", "THEY SAY, LEAVING: \"Goodbye\""]]
+delivered: [["npc_says", "the miller", "Good day.", ""], ["narrate", "You step away from the miller."]]
+reopened heard: ["Have you seen a red wagon?", "Goodbye"]
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/reader_goodbye_swallows_question.py", line 113, in <module>
+    assert not defects, f"Question lost before goodbye (reached NPC, answer shown, recorded): {defects}"
+           ^^^^^^^^^^^
+AssertionError: Question lost before goodbye (reached NPC, answer shown, recorded): [('smith', (False, False, False)), ('miller', (False, False, False))]

@@ -1,0 +1,38 @@
+listed_seller input: I buy a bandage from the herbalist.; target=isora_brookling; actual listing=isora_brookling/bandage/20
+engine received: [('buy', 'bandage', 'isora_brookling', 'isora_brookling')]
+purse and quantity: before=(10000, 0); live=(9980, 1); reopened=(9980, 1)
+narrator received: WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): bandage is in the player's pack now. The player has paid the herbalist for a bandage; it is settled.
+narrator received: GAME EVENT: The player pays the herbalist for a bandage, and the coins change hands. They put bandage in their pack. Describe the exchange.
+shown ledger: Paid 0₲ 0Ş 20₵ for a bandage. Purse: 0₲ 99Ş 80₵
+shown narrate: [scene 1]
+shown note: Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board.
+committed buy: {'kind': 'action:buy', 'actor': 'player', 'rows': [{'kind': 'gained', 'item': '72ca846a8f', 'lots': ['72ca846a8f'], 'quantities': {'72ca846a8f': 1}, 'say': "bandage is in the player's pack now.", 'op': '996d9507eeba'}, {'kind': 'paid', 'amount': 20, 'why': 'price', 'of': 'player', 'to': 'isora_brookling', 'say': 'The player has paid the herbalist for a bandage; it is settled.', 'facts': {'who': 'the herbalist', 'amount': '0₲ 0Ş 20₵', 'what': 'a bandage'}, 'op': '996d9507eeba'}]}
+merchant_without_item input: I buy a bandage from the smith.; target=humwick_harster; actual listing=isora_brookling/bandage/20
+engine received: [('buy', 'bandage', 'humwick_harster', 'humwick_harster')]
+purse and quantity: before=(10000, 0); live=(10000, 0); reopened=(10000, 0)
+shown note: the smith sells: a bronze bar (40 copper), an iron bar (90 copper)
+shown note: Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board.
+committed buy: {'kind': 'action:buy', 'actor': 'player', 'rows': [{'kind': 'refused', 'step': 'buy', 'what': '', 'why': 'the smith sells: a bronze bar (40 copper), an iron bar (90 copper)', 'after': {'ware': 'bandage'}, 'of': 'player', 'say': 'NOT DONE, never show it done: the smith sells: a bronze bar (40 copper), an iron bar (90 copper).', 'op': '7ae887dac238'}]}
+non_seller_to_bandage input: I buy a bandage from the miller.; target=gundek_korain; actual listing=isora_brookling/bandage/20
+engine received: [('buy', 'bandage', 'gundek_korain', 'gundek_korain')]
+purse and quantity: before=(10000, 0); live=(9980, 1); reopened=(9980, 1)
+narrator received: WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): bandage is in the player's pack now. The player has paid the herbalist for a bandage; it is settled.
+narrator received: GAME EVENT: The player pays the herbalist for a bandage, and the coins change hands. They put bandage in their pack. Describe the exchange.
+shown ledger: Paid 0₲ 0Ş 20₵ for a bandage. Purse: 0₲ 99Ş 80₵
+shown narrate: [scene 2]
+shown note: Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board.
+committed buy: {'kind': 'action:buy', 'actor': 'player', 'rows': [{'kind': 'gained', 'item': '516980027d', 'lots': ['516980027d'], 'quantities': {'516980027d': 1}, 'say': "bandage is in the player's pack now.", 'op': '101128b7b163'}, {'kind': 'paid', 'amount': 20, 'why': 'price', 'of': 'player', 'to': 'isora_brookling', 'say': 'The player has paid the herbalist for a bandage; it is settled.', 'facts': {'who': 'the herbalist', 'amount': '0₲ 0Ş 20₵', 'what': 'a bandage'}, 'op': '101128b7b163'}]}
+non_seller_to_draught input: I buy a healing draught from the land agent.; target=daud_bryce; actual listing=isora_brookling/healing_draught/150
+engine received: [('buy', 'healing draught', 'daud_bryce', 'daud_bryce')]
+purse and quantity: before=(10000, 0); live=(9850, 1); reopened=(9850, 1)
+narrator received: WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): healing draught is in the player's pack now. The player has paid the herbalist for a healing draught; it is settled.
+narrator received: GAME EVENT: The player pays the herbalist for a healing draught, and the coins change hands. They put healing draught in their pack. Describe the exchange.
+shown ledger: Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 98Ş 50₵
+shown narrate: [scene 3]
+shown note: Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board.
+committed buy: {'kind': 'action:buy', 'actor': 'player', 'rows': [{'kind': 'gained', 'item': '437e924b36', 'lots': ['437e924b36'], 'quantities': {'437e924b36': 1}, 'say': "healing draught is in the player's pack now.", 'op': '0511e9a37144'}, {'kind': 'paid', 'amount': 150, 'why': 'price', 'of': 'player', 'to': 'isora_brookling', 'say': 'The player has paid the herbalist for a healing draught; it is settled.', 'facts': {'who': 'the herbalist', 'amount': '0₲ 1Ş 50₵', 'what': 'a healing draught'}, 'op': '0511e9a37144'}]}
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/trade_named_non_seller.py", line 91, in <module>
+    assert all(before == after for before, after in cases), "An explicit seller without shops redirected purchases, debited coin, and persisted deliveries."
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: An explicit seller without shops redirected purchases, debited coin, and persisted deliveries.

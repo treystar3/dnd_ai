@@ -1,0 +1,31 @@
+error: missing config value GIT_CONFIG_VALUE_0
+fatal: unable to parse command-line config
+Traceback (most recent call last):
+  File "tools/sim/road_rescue_live_inputs_c210_test.py", line 310, in <module>
+    main()
+    ~~~~^^
+  File "tools/sim/road_rescue_live_inputs_c210_test.py", line 164, in main
+    default_check_switch(where)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "tools/sim/road_rescue_live_inputs_c210_test.py", line 260, in default_check_switch
+    live.prepare(out, default_check=value)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tools/road_rescue_live.py", line 177, in prepare
+    prepare_folder(out, inputs, default_check)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tools/road_rescue_live.py", line 237, in prepare_folder
+    manifest = dict(version=1, setup="controlled", pin=pin(inputs), pre_event_sha256=source,
+                                                       ~~~^^^^^^^^
+  File "tools/road_rescue_live.py", line 51, in pin
+    paths = subprocess.check_output(git + ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
+                                    "*.py", "data/runtime/*.yaml", "data/tools/cards.yaml", "data/measured/card_profile.yaml",
+                                    relative(inputs)])
+  File "<python>/Lib/subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "<python>/Lib/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', '-C', '.', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '*.py', 'data/runtime/*.yaml', 'data/tools/cards.yaml', 'data/measured/card_profile.yaml', 'docs/measure/62_trial/r1-live-inputs.json']' returned non-zero exit status 128.

@@ -1,0 +1,14 @@
+Scene saved guest lost a torch on a stale guest view, host unchanged
+Refresh guest object took host identity in default binding
+Renamed [('player', 'traveller'), ('traveller', 'traveller')]
+Side rows ['misdirected'] host talk cleared, question lost
+Shared last writer for visitors, telling, deferred
+Fight guest could resume and clear host encounter
+Memory hire edited NPC memory by row number, then forgotten
+History no player row for absent but input, op, page, step, journal, hint and quarry accepted
+Snapshots intervening deed, collections and ground credit erased
+Stale request Hunt a wolf accepted Hunt a boar
+Standing host decay applied to guest [('parth', 'guards', -0.5, 0)]
+Event guest deed, host reward 9000
+Town host with no house consumed fall before guest processing
+Arc guest job, host reward 375

@@ -1,0 +1,164 @@
+[
+  {
+    "name": "combat_aftermath_captive_facts.py",
+    "rc": 1,
+    "tail": "AssertionError: The handoff must not make an escorted captive a foe waiting on an unanswered choice",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "combat_draught_wrong_recipient.py",
+    "rc": 1,
+    "tail": "AssertionError: The self-drunk draught must heal the player, even near a named ally",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "combat_second_item_button.py",
+    "rc": 1,
+    "tail": "AssertionError: The pane must offer both eligible second items to the Two-Fisted player",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "data_catalogue_books.py",
+    "rc": 1,
+    "tail": "AssertionError: Named catalogue spell books were retained as scenery instead of usable pack goods",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "data_named_material_refusal.py",
+    "rc": 1,
+    "tail": "AssertionError: Refusal names a different material: {'cold_iron': False, 'infernal_iron': False, 'drake_bone': False, 'obsidian_steel': False}",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "gateway_blank_narration.py",
+    "rc": 1,
+    "tail": "AssertionError: Accepted narration must publish a visible result, or the passage must retry and fall back truthfully.",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "quests_mentor_accept.py",
+    "rc": 1,
+    "tail": "AssertionError: Accept on the Board must leave the held hunt at the same stage as the typed action: ('board', False) != ('hunt', True)",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "quests_mentor_identity.py",
+    "rc": 1,
+    "tail": "AssertionError: Name displayed despite the saved character not knowing it: {'earlier outputs': [('narrate', ('Under the trees the light thins out and the noise of the road falls away. Maren stops you with a raised hand and crouches over a p",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "quests_mentor_search_scope.py",
+    "rc": 1,
+    "tail": "AssertionError: Unrelated explicit searches ran the wolf hunt: ['boar tracks', 'silverleaf']",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "reader_fishing_topic_drops_move.py",
+    "rc": 1,
+    "tail": "AssertionError: The later move was swallowed; expected and reopened places: [('tilted_plough', 'parth'), ('parth_temple', 'parth')]",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "reader_goodbye_swallows_question.py",
+    "rc": 1,
+    "tail": "AssertionError: Question lost before goodbye (reached NPC, answer shown, recorded): [('smith', (False, False, False)), ('miller', (False, False, False))]",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "reader_social_check_wrong_listener.py",
+    "rc": 1,
+    "tail": "AssertionError: An ordinary first question picked up the next speaker's deception roll: [(('smith', 'miller'), 1, 2, 1, -5), (('herbalist', 'smith'), 1, 2, 1, -5)]",
+    "same_assertion_location": true,
+    "same_message": true
+  },
+  {
+    "name": "storage_repeated_waking.py",
+    "rc": 1,
+    "tail": "AssertionError: ('Continue should reprise the saved page even before the first advancing typed turn', [(1, '[scene 3]', ['[scene 4]']), (1, '[scene 5]', ['[scene 6]'])])",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "storage_unframed_dialogue_recap.py",
+    "rc": 1,
+    "tail": "AssertionError: ('Continue should include the last delivered speech when its frame has no prose', [False, False])",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "trade_named_non_seller.py",
+    "rc": 1,
+    "tail": "AssertionError: An explicit seller without shops redirected purchases, debited coin, and persisted deliveries.",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "travel_fork_pending_position.py",
+    "rc": 1,
+    "tail": "AssertionError: ('A visible Go moved the player to an inn while their old fork stayed active', [False, False])",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "travel_fork_stop_distance.py",
+    "rc": 1,
+    "tail": "AssertionError: ('After a fork the saved road stop lost distance already walked', [False, False])",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "travel_named_road_replaced.py",
+    "rc": 1,
+    "tail": "AssertionError: (\"Named road wasn't walked or handed to narrator\", [(False, False), (False, False)])",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "turn_recovery_duplicates_committed_passage.py",
+    "rc": 1,
+    "tail": "AssertionError: ('Opening should show the committed passage once; a stand-in is owed only if its passage did not commit.', {'pick_up': ['In your hands: the brass lamp.', 'You lift the brass lamp and hold it by its handle.'], 'drop': ['You p",
+    "same_assertion_location": true,
+    "same_message": false
+  },
+  {
+    "name": "ui_map_pointer_capture.py",
+    "rc": 1,
+    "tail": "AssertionError: offline browser control did not finish",
+    "same_assertion_location": false,
+    "same_message": false
+  },
+  {
+    "name": "ui_road_click_echo.py",
+    "rc": 0,
+    "tail": "maproad reopened at road_daf3bb9a",
+    "same_assertion_location": false,
+    "same_message": false
+  },
+  {
+    "name": "ordinary.py",
+    "rc": 0,
+    "tail": "Hunts [('Hunt 4 bandits in the red badlands', 1), ('Hunt 4 bandits in the Greyhollow foothills', 0)] ['The watch captain takes Harlan into custody. Paid: 0\u20b2 0\u015e 72\u20b5. It counts toward your bounty.']"
+  },
+  {
+    "name": "records.py",
+    "rc": 0,
+    "tail": "Arc guest job, host reward 375"
+  },
+  {
+    "name": "direct.py",
+    "rc": 0,
+    "tail": "Use host healed, guest kept medicine, host gained one torch without a guest debit"
+  }
+]

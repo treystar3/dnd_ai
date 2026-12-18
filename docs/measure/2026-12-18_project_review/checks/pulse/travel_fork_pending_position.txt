@@ -1,0 +1,41 @@
+I head east. exit shown: [{'kind': 'narration', 'text': '[scene 2]'}, {'kind': 'note', 'text': "The road forks: the right fork, the King's Road; the left fork, the Red Road. Which way?"}]
+Fork narrator clause: GAME EVENT: The player has walked a while along the road leaving Parth to the east, and the road forks. Describe the fork: how each branch looks from here (the ground, the traffic, the weather), using only the notes below. Do NOT name any town or place, and do not say where any branch ends.
+Fork narration draft returned by stub: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 2]"}'))
+Position at question: parth road: False clock: 744
+After reopen: parth 744 ['[scene 2]\n', "[The road forks: the right fork, the King's Road; the left fork, the Red Road. Which way?]\n"]
+I turn back. answer:fork shown: [{'kind': 'note', 'text': 'You turn back and walk the way you came.'}]
+Control: returned to origin from the open fork.
+Control: normal in-town Go is five minutes after the return.
+I head east. exit shown: [{'kind': 'narration', 'text': '[scene 5]'}, {'kind': 'note', 'text': 'The road forks: the right fork, the Well Road; the left fork, the Sun Road. Which way?'}]
+Fork narrator clause: GAME EVENT: The player has walked a while along the road leaving Redstone to the east, and the road forks. Describe the fork: how each branch looks from here (the ground, the traffic, the weather), using only the notes below. Do NOT name any town or place, and do not say where any branch ends.
+Fork narration draft returned by stub: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 5]"}'))
+Position at question: redstone road: False clock: 780
+After reopen: redstone 780 ['[scene 5]\n', '[The road forks: the right fork, the Well Road; the left fork, the Sun Road. Which way?]\n']
+I turn back. answer:fork shown: [{'kind': 'note', 'text': 'You turn back and walk the way you came.'}]
+Control: returned to origin from the open fork.
+Control: normal in-town Go is five minutes after the return.
+I head east. exit shown: [{'kind': 'narration', 'text': '[scene 8]'}, {'kind': 'note', 'text': "The road forks: the right fork, the King's Road; the left fork, the Red Road. Which way?"}]
+Fork narrator clause: GAME EVENT: The player has walked a while along the road leaving Parth to the east, and the road forks. Describe the fork: how each branch looks from here (the ground, the traffic, the weather), using only the notes below. Do NOT name any town or place, and do not say where any branch ends.
+Fork narration draft returned by stub: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 8]"}'))
+Position at question: parth road: False clock: 744
+After reopen: parth 744 ['[scene 8]\n', "[The road forks: the right fork, the King's Road; the left fork, the Red Road. Which way?]\n"]
+Pane reports here: Parth
+#goto tilted_plough command shown: [{'kind': 'narration', 'text': '[scene 9]'}]
+Visible Go: {'id': 'tilted_plough', 'name': 'the Tilted Plough', 'type': 'inn', 'minutes': 5, 'away': '5 minutes', 'state': 'here'} elapsed: 5 saved at: tilted_plough same old fork question: True
+I turn back. answer:fork shown: [{'kind': 'note', 'text': 'You turn back and walk the way you came.'}]
+Stale answer: 144 minutes; now and saved at: tilted_plough tilted_plough question cleared: True
+I head east. exit shown: [{'kind': 'narration', 'text': '[scene 11]'}, {'kind': 'note', 'text': 'The road forks: the right fork, the Well Road; the left fork, the Sun Road. Which way?'}]
+Fork narrator clause: GAME EVENT: The player has walked a while along the road leaving Redstone to the east, and the road forks. Describe the fork: how each branch looks from here (the ground, the traffic, the weather), using only the notes below. Do NOT name any town or place, and do not say where any branch ends.
+Fork narration draft returned by stub: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 11]"}'))
+Position at question: redstone road: False clock: 780
+After reopen: redstone 780 ['[scene 11]\n', '[The road forks: the right fork, the Well Road; the left fork, the Sun Road. Which way?]\n']
+Pane reports here: Redstone
+#goto redstone_inn command shown: [{'kind': 'narration', 'text': '[scene 12]'}]
+Visible Go: {'id': 'redstone_inn', 'name': 'the Red Mile Inn', 'type': 'inn', 'minutes': 5, 'away': '5 minutes', 'state': 'here'} elapsed: 5 saved at: redstone_inn same old fork question: True
+I turn back. answer:fork shown: [{'kind': 'note', 'text': 'You turn back and walk the way you came.'}]
+Stale answer: 180 minutes; now and saved at: redstone_inn redstone_inn question cleared: True
+Traceback (most recent call last):
+  File "<temp>/meravia-unmerged-pulse-1zn7hx9i/repro/travel_fork_pending_position.py", line 125, in <module>
+    assert all(results), ("A visible Go moved the player to an inn while their old fork stayed active", results)
+           ~~~^^^^^^^^^
+AssertionError: ('A visible Go moved the player to an inn while their old fork stayed active', [False, False])

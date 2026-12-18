@@ -1,0 +1,27 @@
+own 'I drink my healing draught.' reader supplied [{'kind': 'item', 'item': 'healing draught'}] narration calls []
+  committed player hp, Bram hp, draught count: (39.8, 5.0, 1) round: 1
+  item facts [{'n': 2, 'round': 1, 'kind': 'item', 'by': 'player', 'on': 'player', 'result': 'used', 'what': 'healing draught', 'why': '', 'figures': {}, 'ref': '', 'line': 'Ironbound Vanguard uses healing draught'}]
+  delivered [{'kind': 'narration', 'text': 'You use healing draught (a bitter green draught that knits wounds closed). (+35 health)'}] operations ['stood', 'stood']
+  reopened player hp, Bram hp, draught count: (39.8, 5.0, 1)
+given 'I give Bram a healing draught.' reader supplied [] narration calls []
+  committed player hp, Bram hp, draught count: (5.0, 38.6, 1) round: 1
+  item facts [{'n': 2, 'round': 1, 'kind': 'item', 'by': 'player', 'on': 'ally_bram', 'result': 'used', 'what': 'healing draught', 'why': '', 'figures': {}, 'ref': '', 'line': 'Ironbound Vanguard uses healing draught on Bram Voss'}]
+  delivered [{'kind': 'narration', 'text': 'You give Bram healing draught (a bitter green draught that knits wounds closed). (+34 health)'}] operations ['stood', 'stood']
+  reopened player hp, Bram hp, draught count: (5.0, 38.6, 1)
+beside 'Beside Bram, I drink my healing draught.' reader supplied [] narration calls []
+  committed player hp, Bram hp, draught count: (5.0, 38.6, 1) round: 1
+  item facts [{'n': 2, 'round': 1, 'kind': 'item', 'by': 'player', 'on': 'ally_bram', 'result': 'used', 'what': 'healing draught', 'why': '', 'figures': {}, 'ref': '', 'line': 'Ironbound Vanguard uses healing draught on Bram Voss'}]
+  delivered [{'kind': 'narration', 'text': 'You give Bram healing draught (a bitter green draught that knits wounds closed). (+34 health)'}] operations ['stood', 'stood']
+  reopened player hp, Bram hp, draught count: (5.0, 38.6, 1)
+shield "I drink my healing draught behind Bram's shield." reader supplied [] narration calls []
+  committed player hp, Bram hp, draught count: (5.0, 38.6, 1) round: 1
+  item facts [{'n': 2, 'round': 1, 'kind': 'item', 'by': 'player', 'on': 'ally_bram', 'result': 'used', 'what': 'healing draught', 'why': '', 'figures': {}, 'ref': '', 'line': 'Ironbound Vanguard uses healing draught on Bram Voss'}]
+  delivered [{'kind': 'narration', 'text': 'You give Bram healing draught (a bitter green draught that knits wounds closed). (+34 health)'}] operations ['stood', 'stood']
+  reopened player hp, Bram hp, draught count: (5.0, 38.6, 1)
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/combat_draught_wrong_recipient.py", line 87, in <module>
+    assert all(own > 5 and other == 5 and "You use healing draught" in text
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               for (own, other, _), text in results), "The self-drunk draught must heal the player, even near a named ally"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: The self-drunk draught must heal the player, even near a named ally

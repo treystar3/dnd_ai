@@ -1,0 +1,21 @@
+ok   a common situation is set, with parts
+ok   a gift to a common situation's person is ruled on (no tier filter)
+ok   ...the same gift again, with nothing it could change changed, is ruled no more
+ok   ...a different deed the same day is ruled (no daily limit, no count)
+ok   ten kills that touch nothing of it make no call
+ok   an offence against one of its people is ruled on
+ok   an act whose own ruling already weighed the situation is never ruled again for it
+ok   ...one done where the trouble is, its ruling never having weighed it, is
+ok   a bribe of 5 then of 5000 are two deeds, each ruled on
+ok   a call that gave no ruling is never kept as one: the same deed is ruled on when the model answers
+ok   a ruling the budget has no room for leaves the deed waiting on the situation, with who saw it
+ok   ...ruled after the next line, as a birth is, and no longer waiting: nothing lost
+ok   the budget is asked before a line stands down for a ruling, once an operation: the rest wait without asking
+ok   ...past the waiting cap the oldest is let go, counted as a ruling that failed
+ok   a situation without parts, common or rare, is ruled on not at all (the old judge is retired)
+ok   the daily limit, the count and the old judge's tiers are gone from the data, the new deeds in
+ok   the ruling is asked outside the transaction
+ok   the seeded world script plays whole
+ok   ...and asks for no more rulings than it does today (2)
+
+ALL PASS

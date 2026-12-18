@@ -1,0 +1,14 @@
+Hires ['Kolakhara Sevruth', 'Gundik Hekk'] ['lethoria_guild:0-0', 'riverhaven_guild:0-0'] same memories [[1, 2, 3, 4], [1, 2, 3, 4]]
+Receipts [('ledger', 'Paid 0₲ 1Ş 50₵ for a healing draught. Purse: 0₲ 7Ş 0₵'), ('note', '  a healing draught: 0₲ 1Ş 50₵'), ('note', '  healing draught x2: 0₲ 1Ş 20₵ (from the merchant)')]
+Trade ['player', 'persona:player'] saved [('player', 2)] coins 700
+Request Hunt three boars became Hunt a wolf ('ledger', 'Request taken: [F] Hunt a wolf (for Ruth).')
+Road saved/live during removal [(0, 1)] reopened Hunt a wolf released
+After removal [('operation', 1830, 1), ('operation', 1830, 1), ('pane_arrival', 3128, 1), ('operation', 1830, 1)]
+Journal ['Request taken: [F] Hunt a wolf (for Ruth).', '[F] Hunt a wolf - 0/1 · for Ruth']
+Dungeon [('the Gnawed Den', 600, 6), ('the Howling Den', 30842, 5)]
+Credit ['Clear floor 1 of the Gnawed Den: done', 'Slay the master of the Gnawed Den: done'] other board Clear floor 6 of the Gnawed Den
+Board That posting is out of date: the place has been remade. The clerk strikes it from the board. still saved
+attack target lina executed prisoner_harlan Harlan is put to the sword. Outlaws will hear of it (-4 with them).
+hand_over target lina handed_over prisoner_harlan The watch captain takes Harlan into custody. Paid: 0₲ 0Ş 12₵.
+release target lina released prisoner_harlan Harlan is let go. Outlaws will hear of it (+3 with them).
+Hunts [('Hunt 4 bandits in the red badlands', 1), ('Hunt 4 bandits in the Greyhollow foothills', 0)] ['The watch captain takes Harlan into custody. Paid: 0₲ 0Ş 72₵. It counts toward your bounty.']

@@ -1,0 +1,129 @@
+
+[scene 1]
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — Riverhaven]
+  🔍 the Great River lands — Riverhaven
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Places pane road: {'dir': 'north', 'name': 'The Valley Road', 'named': True}
+Input and turn handler: 'I take the Valley Road.' exit
+Turn shown: [{'kind': 'narration', 'text': '[scene 2]'}]
+Bridge text: ['\n', '[scene 2]\n']
+Narrator route clause: the Valley Road: Follows the broad river valley north from the Great River lands into vineyards and royal estates, the busiest road in the kingdom.
+Stub narration response: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 2]"}'))
+Selected road & base time: valley_road ('riverhaven', 'lethoria') 600
+Committed route & walk: ('riverhaven', 'lethoria') 600 elapsed: 600
+
+[scene 2]
+
+  [2nd Day 4:00 AM (Before dawn) | 🌙 Clear, cold — Lethoria]
+  🔍 the royal vales — Lethoria
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Reopened at: lethoria clock: 1200
+
+[scene 3]
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — Parth]
+  🔍 the Wend Vale — Parth
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Places pane road: {'dir': 'southeast', 'name': 'The Salt Road', 'named': True}
+Input and turn handler: '#goroad southeast' command
+Turn shown: [{'kind': 'narration', 'text': '[scene 4]'}]
+Bridge text: ['\n', '[scene 4]\n']
+Narrator route clause: the Salt Road: Runs southwest from the Wend Vale through windy grassland to the coast, carrying salt, rope and fish.
+Stub narration response: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 4]"}'))
+Selected road & base time: salt_road ('parth', 'kelpmoor') 520
+Committed route & walk: ('parth', 'kelpmoor') 520 elapsed: 520
+
+[scene 4]
+
+  [2nd Day 2:40 AM (Deep night) | 🌙 Clear, cold — Kelpmoor]
+  🔍 the Saltmarches — Kelpmoor
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Reopened at: kelpmoor clock: 1120
+
+[scene 5]
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — Sunspire]
+  🔍 the Sunscar — Sunspire
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Places pane road: {'dir': 'north', 'name': 'The Ember Road', 'named': True}
+Input and turn handler: 'I take the Ember Road.' exit
+Turn shown: [{'kind': 'narration', 'text': '[scene 6]'}]
+Bridge text: ['\n', '[scene 6]\n']
+Narrator route clause: the Rest Road, then the Pyre Road: Runs from the oasis across salt flats and black rock to the drake's ribcage, a safe night at the end. A short road of ash and cinder between the drake's ribs and the caldera city, lit at night by the glow on the horizon. They pass through Cinder's Rest on the way.
+Stub narration response: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 6]"}'))
+Selected road & base time: ember_road ('sunspire', 'cinderhold') 2900
+Committed route & walk: ('sunspire', 'cinders_rest', 'cinderhold') 2600 elapsed: 2600
+
+[scene 6]
+
+  [3rd Day 1:20 PM (Afternoon) | ☀️ Clear, warm — Cinderhold]
+  🔍 the Ashen Reach — Cinderhold
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Reopened at: cinderhold clock: 3200
+
+[scene 7]
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — Cinderhold]
+  🔍 the Ashen Reach — Cinderhold
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Places pane road: {'dir': 'south', 'name': 'The Ember Road', 'named': True}
+Input and turn handler: '#goroad south' command
+Turn shown: [{'kind': 'narration', 'text': '[scene 8]'}]
+Bridge text: ['\n', '[scene 8]\n']
+Narrator route clause: the Pyre Road, then the Rest Road: A short road of ash and cinder between the drake's ribs and the caldera city, lit at night by the glow on the horizon. Runs from the oasis across salt flats and black rock to the drake's ribcage, a safe night at the end. They pass through Cinder's Rest on the way.
+Stub narration response: namespace(done_reason='stop', message=namespace(content='{"text": "[scene 8]"}'))
+Selected road & base time: ember_road ('cinderhold', 'sunspire') 2900
+Committed route & walk: ('cinderhold', 'cinders_rest', 'sunspire') 2600 elapsed: 2600
+
+[scene 8]
+
+  [3rd Day 1:20 PM (Afternoon) | ☀️ Clear, warm — Sunspire]
+  🔍 the Sunscar — Sunspire
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+Reopened at: sunspire clock: 3200
+Traceback (most recent call last):
+  File "<temp>/meravia-unmerged-pulse-1zn7hx9i/repro/travel_named_road_replaced.py", line 111, in <module>
+    assert all(all(result) for result in results), ("Named road wasn't walked or handed to narrator", results)
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ("Named road wasn't walked or handed to narrator", [(False, False), (False, False)])

@@ -1,0 +1,28 @@
+Road-roll chance / expected stop: 1.0 meeting
+I take the Salt Road. exit shown: [{'kind': 'narration', 'text': 'You walk on, the road long under your feet.'}, {'kind': 'ledger', 'text': 'On the road - Event 81644'}, {'kind': 'narration', 'text': 'You see something on the road.'}, {'kind': 'note', 'text': 'You stop here, on the road. Onward to Kelpmoor, or back to Parth.'}]
+Road event handoff: THE JOURNEY: set out from Parth, bound for Kelpmoor; now on the Salt Road, 4 hours 20 minutes into the walk
+Accepted stub response: namespace(done_reason='stop', message=namespace(content='{"title": "Event 81644", "journey": "You walk on, the road long under your feet.", "scene": "You see something on the road.", "kind": "meeting", "detail": "d", "news": "Travellers are going in company now.", "meets_role": "merchant", "effects": []}'))
+Elapsed from town / after fork: 260 260 stop links back / forward: 260 260 authored road: 520
+After reopen, Places Go back: {'id': 'parth', 'name': 'Parth', 'type': 'town', 'minutes': 260, 'away': '4 hours 20 minutes', 'state': 'visited'}
+Return trip minutes: 260 player and save at: parth
+Fork prompt: The road forks: the right fork, the King's Road; the left fork, the Red Road. Which way? minutes: 144
+Road-roll chance / expected stop: 0.5 find
+I take the Red Road. answer:fork shown: [{'kind': 'note', 'text': 'You take the left fork, the Red Road.'}, {'kind': 'narration', 'text': 'You walk on, the road long under your feet.'}, {'kind': 'ledger', 'text': 'On the road - Event 96979'}, {'kind': 'narration', 'text': 'You see something on the road.'}, {'kind': 'ledger', 'text': 'Lying here: copper warhammer.'}, {'kind': 'note', 'text': 'You stop here, on the road. Onward to Redstone, or back to Parth.'}]
+Road event handoff: THE JOURNEY: set out from Parth, bound for Redstone; now on the Red Road, 5 hours 52 minutes into the walk
+Accepted stub response: namespace(done_reason='stop', message=namespace(content='{"title": "Event 96979", "journey": "You walk on, the road long under your feet.", "scene": "You see something on the road.", "kind": "find", "detail": "d", "news": "", "meets_role": "merchant", "effects": []}'))
+Elapsed from town / after fork: 496 352 stop links back / forward: 352 704 authored road: 1200
+After reopen, Places Go back: {'id': 'parth', 'name': 'Parth', 'type': 'town', 'minutes': 352, 'away': '5 hours 52 minutes', 'state': 'visited'}
+Return trip minutes: 352 player and save at: parth
+Fork prompt: The road forks: the right fork, the Well Road; the left fork, the Sun Road. Which way? minutes: 180
+Road-roll chance / expected stop: 0.5 find
+I take the Sun Road. answer:fork shown: [{'kind': 'note', 'text': 'You take the left fork, the Sun Road.'}, {'kind': 'narration', 'text': 'You walk on, the road long under your feet.'}, {'kind': 'ledger', 'text': 'On the road - Event 32643'}, {'kind': 'narration', 'text': 'You see something on the road.'}, {'kind': 'ledger', 'text': 'Lying here: bronze dagger.'}, {'kind': 'note', 'text': 'You stop here, on the road. Onward to Sunspire, or back to Redstone.'}]
+Road event handoff: THE JOURNEY: set out from Redstone, bound for Sunspire; now on the Sun Road, 5 hours 42 minutes into the walk
+Accepted stub response: namespace(done_reason='stop', message=namespace(content='{"title": "Event 32643", "journey": "You walk on, the road long under your feet.", "scene": "You see something on the road.", "kind": "find", "detail": "d", "news": "", "meets_role": "merchant", "effects": [{"kind": "lead", "place": "", "text": "A hidden path leads off the road up the hillside."}]}'))
+Elapsed from town / after fork: 522 342 stop links back / forward: 342 3078 authored road: 3600
+After reopen, Places Go back: {'id': 'redstone', 'name': 'Redstone', 'type': 'town', 'minutes': 342, 'away': '5 hours 42 minutes', 'state': 'visited'}
+Return trip minutes: 342 player and save at: redstone
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/travel_fork_stop_distance.py", line 107, in <module>
+    assert all(results), ("After a fork the saved road stop lost distance already walked", results)
+           ~~~^^^^^^^^^
+AssertionError: ('After a fork the saved road stop lost distance already walked', [False, False])

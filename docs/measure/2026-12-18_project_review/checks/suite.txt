@@ -1,0 +1,227 @@
+ok   ability_reach_test.py  0 warnings (2s)
+ok   ability_move_test.py  0 warnings (2s)
+ok   a1_arms_587_test.py  0 warnings (3s)
+ok   accessories_test.py  0 warnings (4s)
+ok   ability_slots_test.py  0 warnings (5s)
+ok   ability_talk_697_test.py  0 warnings (5s)
+ok   act_grammar_606_test.py  0 warnings (5s)
+ok   act_done_703_test.py  0 warnings (5s)
+ok   act_bounded_609_test.py  0 warnings (5s)
+ok   act_ruling_594_test.py  0 warnings (5s)
+ok   act_needs_823_test.py  0 warnings (5s)
+ok   act_beyond_613_test.py  0 warnings (5s)
+ok   action_planner_c209_test.py  0 warnings (0s)
+FAIL acting_character_630_test.py  0 warnings (3s)
+ok   act_595_test.py  0 warnings (6s)
+ok   act_moves_situation_600_test.py  0 warnings (6s)
+ok   act_switch_603_test.py  0 warnings (4s)
+ok   ability_hunt_685_test.py  0 warnings (7s)
+ok   act_waits_596_test.py  0 warnings (5s)
+ok   actions_test.py  0 warnings (2s)
+ok   actor_caches_634_test.py  0 warnings (2s)
+ok   active_sources_c121_test.py  0 warnings (2s)
+ok   addressed_orders_649_test.py  0 warnings (3s)
+ok   active_controls_c121_test.py  0 warnings (3s)
+FAIL actor_632_test.py  0 warnings (4s)
+ok   agreement_reader_c156_test.py  0 warnings (2s)
+ok   actor_reactions_c180_test.py  1 warning (4s)
+WARN (c306) actor_reactions_c180, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both lys worn main_hand and player worn main_hand
+ok   action_program_c209_test.py  0 warnings (4s)
+ok   addressed_talk_650_test.py  0 warnings (4s)
+ok   action_limit_c159_test.py  0 warnings (5s)
+FAIL append_paths_590_test.py  0 warnings (1s)
+ok   ambient_test.py  0 warnings (3s)
+ok   aftermath_dead_750_test.py  0 warnings (5s)
+ok   arc_body_test.py  0 warnings (3s)
+ok   agreement_topic_c156_test.py  0 warnings (6s)
+ok   ambush_cap_705_test.py  0 warnings (5s)
+ok   ability_traits_test.py  0 warnings (14s)
+ok   arc_owner_c202_test.py  2 warnings (4s)
+WARN (c306) arc_owner_c202, input 1, actor quill: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and quill worn main_hand
+WARN (c306) arc_owner_c202, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and quill worn main_hand
+ok   attachment_coverage_c168_test.py  0 warnings (1s)
+ok   ally_by_look_853_test.py  0 warnings (7s)
+ok   arc_names_737_test.py  0 warnings (6s)
+ok   arc_site_test.py  0 warnings (3s)
+ok   audit_adds_699_test.py  0 warnings (1s)
+ok   arc_contact_679_test.py  0 warnings (7s)
+ok   audit_keeps_707_test.py  0 warnings (1s)
+ok   arrival_people_c150_test.py  0 warnings (4s)
+FAIL audit_log_test.py  0 warnings (1s)
+ok   audit_hunt_698_test.py  0 warnings (2s)
+FAIL after_fight_waits_758_test.py  0 warnings (12s)
+ok   action_contract_c208_test.py  29 warnings (15s)
+WARN (c306) action_contract_c208_speech_True, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and nearby_patron worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and player worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and waiting_patron worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and nearby_patron worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and player worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and waiting_patron worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and nearby_patron worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and player worn main_hand
+WARN (c306) action_contract_c208_speech_True, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and waiting_patron worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and nearby_patron worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and player worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and waiting_patron worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and nearby_patron worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and player worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and waiting_patron worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and nearby_patron worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and player worn main_hand
+WARN (c306) action_contract_c208_speech_False, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both absent_patron worn main_hand and waiting_patron worn main_hand
+WARN (c306) action_contract_c208_paid_wrong_actor, input 2, actor second_patron: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and second_patron worn main_hand
+WARN (c306) action_contract_c208_paid_wrong_actor, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and second_patron worn main_hand
+WARN (c306) action_contract_c208_paid_wrong_actor, input 4, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and second_patron worn main_hand
+WARN (c306) action_contract_c208_paid_wrong_actor, input 5, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and second_patron worn main_hand
+WARN (c306) action_contract_c208_full, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and present_friend worn main_hand
+WARN (c306) action_contract_c208_full, input 2, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and present_friend worn main_hand
+WARN (c306) action_contract_c208_full, input 3, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and present_friend worn main_hand
+WARN (c306) action_contract_c208_draft_True, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and table_guest worn main_hand
+WARN (c306) action_contract_c208_draft_False, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and table_guest worn main_hand
+WARN (c306) action_contract_c208_extra_write, input 0, actor player: present before input: item '3ab5b2d1bc' occurs in both player worn main_hand and present_traveler worn main_hand
+WARN (c306) action_contract_c208_native_stake_facts, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both nearby_player worn main_hand and player worn main_hand
+FAIL bare_log_writes_809_test.py  0 warnings (0s)
+ok   arrival_listener_c103_test.py  0 warnings (6s)
+ok   audit_ware_c156_test.py  0 warnings (3s)
+ok   audit_test.py  0 warnings (3s)
+ok   addressing_forms_841_test.py  0 warnings (13s)
+ok   allowlist_509_test.py  0 warnings (13s)
+ok   attentive_time_c126_test.py  0 warnings (5s)
+ok   begun_and_landed_767_test.py  0 warnings (2s)
+ok   big_field_test.py  0 warnings (2s)
+ok   banter_test.py  0 warnings (4s)
+ok   backend_515_test.py  0 warnings (5s)
+ok   battlefield_test.py  0 warnings (3s)
+ok   belief_row_832_test.py  0 warnings (4s)
+FAIL bind_sale_876_test.py  0 warnings (3s)
+ok   bound_citations_c167_test.py  0 warnings (1s)
+ok   boss_test.py  0 warnings (2s)
+ok   backfill_test.py  0 warnings (6s)
+ok   assault_824_test.py  0 warnings (10s)
+ok   board_inside_673_test.py  0 warnings (3s)
+ok   board_click_test.py  0 warnings (4s)
+ok   barrier_541_test.py  0 warnings (8s)
+ok   bribe_test.py  0 warnings (3s)
+ok   authored_person_857_test.py  0 warnings (10s)
+ok   born_when_met_599_test.py  0 warnings (5s)
+ok   build_jobs_614_test.py  0 warnings (0s)
+ok   budget_kept_675_test.py  0 warnings (1s)
+ok   bugs_ad_test.py  0 warnings (1s)
+ok   body_feats_623_test.py  0 warnings (6s)
+FAIL built_check_775_test.py  0 warnings (1s)
+ok   brief_486_test.py  0 warnings (4s)
+ok   cache_shape_537_test.py  0 warnings (0s)
+ok   cache_measure_535_test.py  0 warnings (1s)
+ok   authored_knows_861_test.py  0 warnings (13s)
+ok   bus_454_test.py  0 warnings (3s)
+ok   breaks_after_action_770_test.py  0 warnings (7s)
+ok   candidates_test.py  0 warnings (2s)
+ok   births_546_test.py  0 warnings (12s)
+ok   canon_closed_435_test.py  0 warnings (2s)
+ok   budget_468_test.py  0 warnings (8s)
+ok   campaign_world_451_test.py  0 warnings (3s)
+ok   buffs_test.py  0 warnings (7s)
+ok   bystander_witness_c158_test.py  0 warnings (6s)
+ok   action_inference_c185_test.py  0 warnings (30s)
+ok   canon_route_test.py  0 warnings (3s)
+ok   budget_data_459_test.py  0 warnings (10s)
+ok   captive_test.py  0 warnings (3s)
+ok   camp_observation_c110_test.py  0 warnings (7s)
+ok   approach_859_test.py  0 warnings (27s)
+ok   captive_names_746_test.py  0 warnings (4s)
+ok   carried_706_test.py  0 warnings (3s)
+ok   carrier_773b_test.py  0 warnings (2s)
+ok   captive_work_604_test.py  0 warnings (7s)
+ok   cataclysm_v2_test.py  0 warnings (4s)
+FAIL carried_faults_781_test.py  0 warnings (4s)
+ok   chains_test.py  0 warnings (2s)
+FAIL channel_580_test.py  0 warnings (1s)
+ok   cavalier_dialogue_c122_test.py  0 warnings (4s)
+ok   card_baseline_811_test.py  0 warnings (9s)
+ok   change_numbers_625_test.py  0 warnings (3s)
+ok   card_profile_446_test.py  0 warnings (9s)
+ok   character_context_c178_test.py  24 warnings (3s)
+WARN (c306) character_context_c178, input 2, actor benedict: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and player worn main_hand
+WARN (c306) character_context_c178, input 3, actor cora: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and cora worn main_hand
+WARN (c306) character_context_c178, input 3, actor cora: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and player worn main_hand
+WARN (c306) character_context_c178, input 4, actor dara: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and cora worn main_hand
+WARN (c306) character_context_c178, input 4, actor dara: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and dara worn main_hand
+WARN (c306) character_context_c178, input 4, actor dara: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and player worn main_hand
+WARN (c306) character_context_c178, input 5, actor elin: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and cora worn main_hand
+WARN (c306) character_context_c178, input 5, actor elin: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and dara worn main_hand
+WARN (c306) character_context_c178, input 5, actor elin: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and elin worn main_hand
+WARN (c306) character_context_c178, input 5, actor elin: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and player worn main_hand
+WARN (c306) character_context_c178, input 6, actor benedict: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and cora worn main_hand
+WARN (c306) character_context_c178, input 6, actor benedict: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and dara worn main_hand
+WARN (c306) character_context_c178, input 6, actor benedict: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and elin worn main_hand
+WARN (c306) character_context_c178, input 6, actor benedict: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and player worn main_hand
+WARN (c306) character_context_c178, input 7, actor finn: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and cora worn main_hand
+WARN (c306) character_context_c178, input 7, actor finn: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and dara worn main_hand
+WARN (c306) character_context_c178, input 7, actor finn: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and elin worn main_hand
+WARN (c306) character_context_c178, input 7, actor finn: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and finn worn main_hand
+WARN (c306) character_context_c178, input 7, actor finn: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and player worn main_hand
+WARN (c306) character_context_c178, input 8, actor player: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and cora worn main_hand
+WARN (c306) character_context_c178, input 8, actor player: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and dara worn main_hand
+WARN (c306) character_context_c178, input 8, actor player: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and elin worn main_hand
+WARN (c306) character_context_c178, input 8, actor player: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and finn worn main_hand
+WARN (c306) character_context_c178, input 8, actor player: present before input: item '3ab5b2d1bc' occurs in both benedict worn main_hand and player worn main_hand
+ok   approaches_826_test.py  0 warnings (35s)
+ok   card_profile_443_test.py  0 warnings (11s)
+ok   character_journal_test.py  0 warnings (3s)
+FAIL cited_files_787_test.py  0 warnings (0s)
+ok   chalk_door_c119_test.py  14 warnings (6s)
+WARN (c306) chalk_door_c119, input 4, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 5, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 6, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 7, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 8, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 9, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 10, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 10, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 10, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 11, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 11, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 12, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 12, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+WARN (c306) chalk_door_c119, input 13, actor player: present before input: item '3ab5b2d1bc' occurs in both guest worn main_hand and player worn main_hand
+FAIL circumstances_483_test.py  0 warnings (1s)
+ok   choice_reader_c186_test.py  0 warnings (2s)
+ok   budget_cached_538_test.py  0 warnings (22s)
+ok   circumstances_483b_test.py  0 warnings (3s)
+ok   channel_test.py  0 warnings (7s)
+ok   cause_first_757_test.py  0 warnings (11s)
+ok   clarify_new_line_713_test.py  0 warnings (3s)
+FAIL claims_482_test.py  0 warnings (4s)
+ok   clerk_test.py  0 warnings (4s)
+ok   closing_490_test.py  0 warnings (4s)
+ok   coin_buys_796_test.py  0 warnings (3s)
+ok   coin_asked_660_test.py  0 warnings (3s)
+ok   coin_direction_806_test.py  1 warning (3s)
+WARN (c306) coin_direction_806, input 1, actor player: present before input: purse 'player' went from 1000 to 9915 copper (+8915), receipts total +30 copper. On entry the live purse held 9885 copper (+8885 relative to the save). Unexplained change during this input is +0 copper
+ok   checkout_choice_c182_test.py  0 warnings (10s)
+ok   clue_source_831_test.py  0 warnings (4s)
+FAIL coin_in_803_test.py  0 warnings (3s)
+ok   checkout_recovery_c186_test.py  0 warnings (10s)
+FAIL coin_out_804_test.py  0 warnings (3s)
+ok   combat_hits_test.py  0 warnings (3s)
+ok   companion_death_test.py  0 warnings (1s)
+ok   combat_pane_test.py  0 warnings (3s)
+ok   combat_allocate_test.py  0 warnings (4s)
+ok   commit_meta_762_test.py  0 warnings (3s)
+ok   closing_510_test.py  0 warnings (9s)
+ok   carried_fact_875_test.py  0 warnings (21s)
+ok   companion_test.py  0 warnings (3s)
+ok   companion_move_728_test.py  0 warnings (4s)
+ok   checkout_tender_c182_test.py  0 warnings (14s)
+ok   compound_reader_c170_test.py  0 warnings (2s)
+ok   close_stages_783_test.py  0 warnings (13s)
+ok   composed_508_test.py  0 warnings (5s)
+ok   consequences_test.py  0 warnings (3s)
+ok   console_bytes_579_test.py  0 warnings (2s)
+ok   companions_412_test.py  0 warnings (7s)
+ok   compound_hearing_c170_test.py  0 warnings (6s)
+ok   conditional_prop_c162_test.py  0 warnings (5s)
+ok   compound_custody_c170_test.py  0 warnings (7s)
+ok   compound_turn_c170_test.py  0 warnings (6s)
+ok   compound_domains_c170_test.py  0 warnings (7s)
+ok   continuity_474_test.py  0 warnings (2s)

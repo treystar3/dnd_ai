@@ -1,0 +1,85 @@
+
+  [1st Day 6:00 PM (Evening) | ☀️ Clear, mild — the south fields]
+  🔍 the Wend Vale — the south fields
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 20Ş 0₵
+
+  [1st Day 6:02 PM (Evening) | ☀️ Clear, mild — the south fields]
+  🔍 the Wend Vale — the south fields
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 20Ş 0₵
+
+  [1st Day 6:02 PM (Evening) | ☀️ Clear, mild — the south fields]
+  🔍 the Wend Vale — the south fields
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 20Ş 0₵
+seed=7 preliminary='I look around.' turn=1: new resurrection requests=0, saved page='[scene 2]', opened page=['[scene 2]']
+
+  [1st Day 6:00 PM (Evening) | ☁️ Overcast, mild — the south fields]
+  🔍 the Wend Vale — the south fields
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 20Ş 0₵
+
+  [1st Day 6:00 PM (Evening) | ☁️ Overcast, mild — the south fields]
+  🔍 the Wend Vale — the south fields
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 20Ş 0₵
+seed=8 preliminary=None turn=0: new resurrection requests=1, saved page='[scene 3]', opened page=['[scene 4]']
+
+  [1st Day 6:00 PM (Evening) | 🌤️ Fair, mild — the south fields]
+  🔍 the Wend Vale — the south fields
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 20Ş 0₵
+
+════════════════════════════════════════════════════════════════════════════════════════════
+  INVENTORY · 0₲ 20Ş 0₵
+════════════════════════════════════════════════════════════════════════════════════════════
+
+EQUIPPED
+  main hand  crude ash club - 3 physical damage, melee reach, STR
+
+PACK  0/20 slots
+  nothing
+
+  #equip <number or name>   #unequip <slot or name>   #stash to see your item box
+  Or just say it: drink a draught, drop the hides, sell the pelts to the hunter, brew a tonic...
+════════════════════════════════════════════════════════════════════════════════════════════
+
+  [1st Day 6:00 PM (Evening) | 🌤️ Fair, mild — the south fields]
+  🔍 the Wend Vale — the south fields
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 20Ş 0₵
+seed=9 preliminary='#inventory' turn=0: new resurrection requests=1, saved page='[scene 5]', opened page=['[scene 6]']
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/storage_repeated_waking.py", line 63, in <module>
+    assert all(calls == 0 and prior in pages for calls, prior, pages in actual), (
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('Continue should reprise the saved page even before the first advancing typed turn', [(1, '[scene 3]', ['[scene 4]']), (1, '[scene 5]', ['[scene 6]'])])

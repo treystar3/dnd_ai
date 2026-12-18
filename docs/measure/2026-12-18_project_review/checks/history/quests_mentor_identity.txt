@@ -1,0 +1,440 @@
+
+[scene 1]
+
+  [2nd Day 2:00 PM (Afternoon) | ☀️ Clear, warm — Parth]
+  🔍 the Wend Vale — Parth
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+through acceptance True Maren Holt [('npc_says', ('Maren Holt', "I'm Maren Holt. You look new to Parth.", '')), ('npc_says', ('Maren Holt', "I'm Maren Holt. You look new to Parth.", '')), ('note', ('Maren Holt falls in beside you and joins your party for the hunt. (Free.)',)), ('dialogue', ('', 'Maren Holt', "Good. It's yours now, and mine. Signed for the both of us. The Greywood's about half an hour northwest of Parth. Head out when you're ready, I'll keep up. Ask me anything on the way.", ''))]
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: 16 damage, 1 absorbed · wolf 1
+    attacks (bite) Ironbound Vanguard: 10 damage · Ironbound Vanguard is bleeding · wolf 2
+    attacks (bite) Ironbound Vanguard: miss · wolf 3 attacks (bite) Ironbound Vanguard: 9
+    damage · Ironbound Vanguard's wound tears: 2
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 12/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 90/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: 7 damage (graze) · wolf 1 attacks
+    (bite) Ironbound Vanguard: 12 damage · Ironbound Vanguard's wound tears: 2 · wolf 2
+    attacks (bite) Ironbound Vanguard: 12 damage · Ironbound Vanguard's wound tears: 2 ·
+    wolf 3 attacks (bite) Ironbound Vanguard: 12 damage · Ironbound Vanguard's wound tears:
+    2
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▱▱▱▱▱▱▱▱⸥ 5/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▱▱▱▱▱▱⸥ 48/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: miss · wolf 1 attacks (bite)
+    Ironbound Vanguard: miss · wolf 2 attacks (bite) Ironbound Vanguard: 6 damage (graze) ·
+    Ironbound Vanguard's wound tears: 2 · wolf 3 attacks (bite) Ironbound Vanguard: 5 damage
+    (graze) · Ironbound Vanguard's wound tears: 2
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▱▱▱▱▱▱▱▱⸥ 5/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▱▱▱▱▱▱▱⸥ 33/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: miss · wolf 1 attacks (bite)
+    Ironbound Vanguard: 12 damage · wolf 2 attacks (bite) Ironbound Vanguard: 10 damage ·
+    wolf 3 attacks (bite) Ironbound Vanguard: 10 damage · Ironbound Vanguard is bleeding
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▱▱▱▱▱▱▱▱⸥ 5/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: 15 damage, 1 absorbed · wolf 1
+    falls · Maren Holt knocks the wolf's bite aside. · Maren Holt knocks the wolf's bite
+    aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 2, wolf 3.
+      Leaving: a blow from wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 2, wolf 3 as you go; followed by wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 2: 15 damage, 1 absorbed · wolf 2
+    attacks (bite) Ironbound Vanguard: miss · Maren Holt knocks the wolf's bite aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 2, wolf 3.
+      Leaving: a blow from wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 2, wolf 3 as you go; followed by wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▱▱▱▱▱⸥ 13/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 2: 14 damage · wolf 2 falls · Maren
+    Holt knocks the wolf's bite aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 3.
+      Leaving: a blow from wolf 3 as you go.
+      Staying here:
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 3 as you go; followed by wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 3: 17 damage, 1 absorbed · Maren Holt
+    knocks the wolf's bite aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 3.
+      Leaving: a blow from wolf 3 as you go.
+      Staying here:
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 3 as you go; followed by wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 3 (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 11/28 · on you
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 3: 16 damage, 1 absorbed · wolf 3
+    falls
+earlier delivered name uses True [('npc_says', ('Maren Holt', "I'm Maren Holt. You look new to Parth.", '')), ('npc_says', ('Maren Holt', "I'm Maren Holt. You look new to Parth.", '')), ('note', ('Maren Holt falls in beside you and joins your party for the hunt. (Free.)',)), ('dialogue', ('', 'Maren Holt', "Good. It's yours now, and mine. Signed for the both of us. The Greywood's about half an hour northwest of Parth. Head out when you're ready, I'll keep up. Ask me anything on the way.", '')), ('narrate', ('Under the trees the light thins out and the noise of the road falls away. Maren stops you with a raised hand and crouches over a patch of leaf mould, brushing it with two fingers. The forest around you is very still.',)), ('dialogue', ('', 'Maren Holt', "Right, this is the real part. You don't just walk up on them, you hunt them. Say 'search for wolves' and then watch the ground. Deep prints, a half-eaten kill, fur on the thorns. Fresh means near, and near means they'll come at us. Be ready.", '')), ('npc_says', ('Maren Holt', 'They found us first. Draw. Now.', '')), ('say', ("This one's yours. I step in if you're dying.", 'Maren Holt')), ('say', ("Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf', 'use' an ability by name, 'guard', 'step back'. Take the closest one before they get around you.", 'Maren Holt')), ('note', ('Maren tosses you a healing draught.',)), ('say', ("You're bleeding. Here, drink that. Say 'drink the healing draught'. It doesn't cost you your turn, but it's one a turn, so drink and then hit it. And don't be too proud to drink it. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel.", 'Maren Holt')), ('say', ('Easy. One at a time. Put that one down before you even look at the others.', 'Maren Holt')), ('say', ("I've got you. Drink. Now! Nobody dies on their first hunt, not while I'm here. Out there on your own, nobody's going to catch you. Remember that.", 'Maren Holt')), ('npc_says', ('Maren Holt', "Nice and clean. Now, don't leave all that meat and hide lying in the leaves. Skin them: say 'skin the wolves', and you'll get what you can from all three. The butcher at the guild hall buys meat and hide both, and crafters want the hides too. Every animal's worth a bit of coin if you don't mind getting your hands dirty.\n\nGo on. I'll keep watch.", ''))]
+
+  GROUND
+    Here: a small clearing
+      With you: Maren Holt.
+      Maren Holt and troll are tied up.
+      Staying here:
+        Close in (troll): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  troll (lv 55) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 800/800 · tied up with Maren
+  ally Maren Holt ⸢▰▰▰▰▰▰▰▰▰▰⸥ 1317/1317
+  ground: a small clearing (open) · a game run between thickets (narrow)
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45
+introduced True label Maren Holt
+delivered ('note', ('Harvested: raw wolf hide x3, wolf meat x3. (Clean: wolf hide 3/3, wolf meat 3/3.)',))
+('narrate', ('[scene 18]',))
+('narrate', ('You are still wiping the knife when the birds in the canopy stop singing, one by one. Then the ground shivers: a slow, heavy footfall, and another. Something comes out of the treeline that is taller than the lowest branches, grey-green and ropy with muscle, its arms too long, its eyes already fixed on you.',))
+('dialogue', ('', 'Maren Holt', "No. No, that's wrong. That's a troll. They don't come down this far.", ''))
+('note', ('Someone fighting alongside can be given one order each turn, and it does not spend the turn. Say "Maren, attack the troll".',))
+('narrate', ('Maren is already moving. She puts herself between you and the troll, boots planted, the greatsword still on her back.',))
+pane visible fields ['Maren Holt', 'tied up with Maren', 'With you: Maren Holt.', 'Maren Holt and troll are tied up.']
+MentorSpeech ["  Maren: This one's yours. I step in if you're dying.", "  Maren: Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf', 'use' an ability by name, 'guard', 'step back'. Take the closest one before they get around you.", "  Maren: You're bleeding. Here, drink that. Say 'drink the healing draught'. It doesn't cost you your turn, but it's one a turn, so drink and then hit it. And don't be too proud to drink it. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel.", '  Maren: Easy. One at a time. Put that one down before you even look at the others.', "  Maren: I've got you. Drink. Now! Nobody dies on their first hunt, not while I'm here. Out there on your own, nobody's going to catch you. Remember that.", "  Maren: Nice and clean. Now, don't leave all that meat and hide lying in the leaves. Skin them: say 'skin the wolves', and you'll get what you can from all three. The butcher at the guild hall buys meat and hide both, and crafters want the hides too. Every animal's worth a bit of coin if you don't mind getting your hands dirty. Go on. I'll keep watch.", 'WHAT THIS IS: you are keeping watch while the player skins the wolves, and a troll, which should not be this far south, has come out of the trees; you are shocked and about to step in front of the player', 'POINTS TO COVER, in this order. They are how Maren might put it; say it in your own words and your own order of sentences, but cover every point:']
+Narration ["WHO IS WHO (each one's pronoun and people: never write them otherwise): Maren Holt: she, human - the mentor travelling with the player"]
+reopened Maren Holt ['tied up with Maren'] ['With you: Maren Holt.', 'Maren Holt and troll are tied up.']
+through acceptance False An armored woman []
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: 16 damage, 1 absorbed · wolf 1
+    attacks (bite) Ironbound Vanguard: 10 damage · Ironbound Vanguard is bleeding · wolf 2
+    attacks (bite) Ironbound Vanguard: miss · wolf 3 attacks (bite) Ironbound Vanguard: 9
+    damage · Ironbound Vanguard's wound tears: 2
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 12/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▱▱⸥ 90/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: 7 damage (graze) · wolf 1 attacks
+    (bite) Ironbound Vanguard: 12 damage · Ironbound Vanguard's wound tears: 2 · wolf 2
+    attacks (bite) Ironbound Vanguard: 12 damage · Ironbound Vanguard's wound tears: 2 ·
+    wolf 3 attacks (bite) Ironbound Vanguard: 12 damage · Ironbound Vanguard's wound tears:
+    2
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▱▱▱▱▱▱▱▱⸥ 5/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▱▱▱▱▱▱⸥ 48/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: miss · wolf 1 attacks (bite)
+    Ironbound Vanguard: miss · wolf 2 attacks (bite) Ironbound Vanguard: 6 damage (graze) ·
+    Ironbound Vanguard's wound tears: 2 · wolf 3 attacks (bite) Ironbound Vanguard: 5 damage
+    (graze) · Ironbound Vanguard's wound tears: 2
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▱▱▱▱▱▱▱▱⸥ 5/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▱▱▱▱▱▱▱⸥ 33/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: miss · wolf 1 attacks (bite)
+    Ironbound Vanguard: 12 damage · wolf 2 attacks (bite) Ironbound Vanguard: 10 damage ·
+    wolf 3 attacks (bite) Ironbound Vanguard: 10 damage · Ironbound Vanguard is bleeding
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 1, wolf 2, wolf 3.
+      Leaving: a blow from wolf 1, wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 1, wolf 2, wolf 3 as you go; followed by wolf 1, wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▱▱▱▱▱▱▱▱⸥ 5/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 1: 15 damage, 1 absorbed · wolf 1
+    falls · An armored woman knocks the wolf's bite aside. · An armored woman knocks the
+    wolf's bite aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 2, wolf 3.
+      Leaving: a blow from wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 2, wolf 3 as you go; followed by wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 2: 15 damage, 1 absorbed · wolf 2
+    attacks (bite) Ironbound Vanguard: miss · An armored woman knocks the wolf's bite aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 2, wolf 3.
+      Leaving: a blow from wolf 2, wolf 3 as you go.
+      Staying here:
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 2, wolf 3 as you go; followed by wolf 2, wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▱▱▱▱▱⸥ 13/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45 · bleeding
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 2: 14 damage · wolf 2 falls · An
+    armored woman knocks the wolf's bite aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 3.
+      Leaving: a blow from wolf 3 as you go.
+      Staying here:
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 3 as you go; followed by wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · on you
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 3: 17 damage, 1 absorbed · An armored
+    woman knocks the wolf's bite aside.
+
+  GROUND
+    Here: a small clearing
+      On you: wolf 3.
+      Leaving: a blow from wolf 3 as you go.
+      Staying here:
+        Close in (wolf 3): uses action
+        Fall back: a blow from wolf 3 as you go; followed by wolf 3; uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 3 (lv 1) ⸢▰▰▰▰▱▱▱▱▱▱⸥ 11/28 · on you
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) wolf 3: 16 damage, 1 absorbed · wolf 3
+    falls
+earlier delivered name uses False [('narrate', ('Under the trees the light thins out and the noise of the road falls away. Maren stops you with a raised hand and crouches over a patch of leaf mould, brushing it with two fingers. The forest around you is very still.',)), ('note', ('Maren tosses you a healing draught.',))]
+
+  GROUND
+    Here: a small clearing
+      With you: Maren Holt.
+      Maren Holt and troll are tied up.
+      Staying here:
+        Close in (troll): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  troll (lv 55) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 800/800 · tied up with Maren
+  ally An armored woman ⸢▰▰▰▰▰▰▰▰▰▰⸥ 1317/1317
+  ground: a small clearing (open) · a game run between thickets (narrow)
+  you ⸢▰▱▱▱▱▱▱▱▱▱⸥ 1/116  ST 74  MP 45
+introduced False label An armored woman
+delivered ('note', ('Harvested: raw wolf hide x3, wolf meat x3. (Clean: wolf hide 3/3, wolf meat 3/3.)',))
+('narrate', ('[scene 36]',))
+('narrate', ('You are still wiping the knife when the birds in the canopy stop singing, one by one. Then the ground shivers: a slow, heavy footfall, and another. Something comes out of the treeline that is taller than the lowest branches, grey-green and ropy with muscle, its arms too long, its eyes already fixed on you.',))
+('dialogue', ('', 'An armored woman', "No. No, that's wrong. That's a troll. They don't come down this far.", ''))
+('note', ('Someone fighting alongside can be given one order each turn, and it does not spend the turn. Say "An armored woman, attack the troll".',))
+('narrate', ('Maren is already moving. She puts herself between you and the troll, boots planted, the greatsword still on her back.',))
+pane visible fields ['An armored woman', 'tied up with Maren', 'With you: Maren Holt.', 'Maren Holt and troll are tied up.']
+MentorSpeech ["  Maren: This one's yours. I step in if you're dying.", "  Maren: Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf', 'use' an ability by name, 'guard', 'step back'. Take the closest one before they get around you.", "  Maren: You're bleeding. Here, drink that. Say 'drink the healing draught'. It doesn't cost you your turn, but it's one a turn, so drink and then hit it. And don't be too proud to drink it. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel.", '  Maren: Easy. One at a time. Put that one down before you even look at the others.', "  Maren: I've got you. Drink. Now! Nobody dies on their first hunt, not while I'm here. Out there on your own, nobody's going to catch you. Remember that.", "  Maren: Nice and clean. Now, don't leave all that meat and hide lying in the leaves. Skin them: say 'skin the wolves', and you'll get what you can from all three. The butcher at the guild hall buys meat and hide both, and crafters want the hides too. Every animal's worth a bit of coin if you don't mind getting your hands dirty. Go on. I'll keep watch.", 'WHAT THIS IS: you are keeping watch while the player skins the wolves, and a troll, which should not be this far south, has come out of the trees; you are shocked and about to step in front of the player', 'POINTS TO COVER, in this order. They are how Maren might put it; say it in your own words and your own order of sentences, but cover every point:']
+Narration []
+reopened An armored woman ['tied up with Maren'] ['With you: Maren Holt.', 'Maren Holt and troll are tied up.']
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/quests_mentor_identity.py", line 116, in <module>
+    assert not any(unnamed.values()), f"Name displayed despite the saved character not knowing it: {unnamed}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Name displayed despite the saved character not knowing it: {'earlier outputs': [('narrate', ('Under the trees the light thins out and the noise of the road falls away. Maren stops you with a raised hand and crouches over a patch of leaf mould, brushing it with two fingers. The forest around you is very still.',)), ('note', ('Maren tosses you a healing draught.',))], 'joined passage': [('narrate', ('Maren is already moving. She puts herself between you and the troll, boots planted, the greatsword still on her back.',))], 'combat pane': ['tied up with Maren', 'With you: Maren Holt.', 'Maren Holt and troll are tied up.']}

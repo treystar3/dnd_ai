@@ -1,0 +1,37 @@
+{"audit": "repeated", "final": [{"kind": "talk", "speech": "Will it rain?", "target": "bodny_tumery"}, {"destination": "tilted_plough", "kind": "move", "summary": "Enter the Tilted Plough"}], "raw": [{"kind": "talk", "speech": "Will it rain?", "target": "bodny_tumery"}, {"destination": "tilted_plough", "kind": "move", "summary": "Enter the Tilted Plough"}], "repairs": [], "text": "I ask the smith about the rain. Next I enter the Tilted Plough."}
+prompt data: [["NPCReply", "THEY SAY: \"Will it rain?\""], ["Narration", "PLACE: the Tilted Plough (inn)"], ["Narration", "GAME EVENT: After 5 minutes on foot, the player arrives at the Tilted Plough. Say little of the road. Give the place and one person doing one thing; the rest waits until they look."]]
+delivered: [["dialogue", "", "the smith", "Quiet enough, most days.", ""], ["narrate", "[scene 1]"], ["note", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]]
+elapsed and committed: 7 tilted_plough ['talk', 'move']
+reopened location: tilted_plough
+{"audit": "repeated", "final": [{"kind": "talk", "speech": "Is the river good for fishing?", "target": "bodny_tumery"}, {"destination": "tilted_plough", "kind": "move", "summary": "Enter the Tilted Plough"}], "raw": [{"kind": "talk", "speech": "Is the river good for fishing?", "target": "bodny_tumery"}, {"destination": "tilted_plough", "kind": "move", "summary": "Enter the Tilted Plough"}], "repairs": [], "text": "I ask the smith about fishing. Next I walk into the Tilted Plough."}
+prompt data: [["NPCReply", "THEY SAY: \"Is the river good for fishing?\""], ["Narration", "PLACE: the Tilted Plough (inn)"], ["Narration", "GAME EVENT: After 5 minutes on foot, the player arrives at the Tilted Plough. Say little of the road. Give the place and one person doing one thing; the rest waits until they look."]]
+delivered: [["dialogue", "", "the smith", "Quiet enough, most days.", ""], ["narrate", "[scene 2]"], ["note", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]]
+elapsed and committed: 7 tilted_plough ['talk', 'move']
+reopened location: tilted_plough
+controls passed: same move without fishing talk, and same fishing talk with walk verb
+{"audit": "skipped", "final": [{"kind": "talk", "speech": "Is the river good for fishing?", "target": "bodny_tumery"}], "raw": [{"kind": "talk", "speech": "Is the river good for fishing?", "target": "bodny_tumery"}, {"destination": "tilted_plough", "kind": "move", "summary": "Enter the Tilted Plough"}], "repairs": [{"after": "talk:bodny_tumery", "before": "talk:bodny_tumery move:tilted_plough", "rule": "fishing"}], "text": "I ask the smith about fishing. Next I enter the Tilted Plough."}
+prompt data: [["NPCReply", "THEY SAY: \"Is the river good for fishing?\""]]
+delivered: [["dialogue", "", "the smith", "Quiet enough, most days.", ""], ["note", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]]
+elapsed and committed: 2 parth ['talk']
+reopened location: parth
+{"audit": "repeated", "final": [{"kind": "talk", "speech": "Will it rain?", "target": "thed_elmwell"}, {"destination": "parth_temple", "kind": "move", "summary": "Enter the temple of Parth"}], "raw": [{"kind": "talk", "speech": "Will it rain?", "target": "thed_elmwell"}, {"destination": "parth_temple", "kind": "move", "summary": "Enter the temple of Parth"}], "repairs": [], "text": "I ask the miller about the rain. Next I step inside the temple of Parth."}
+prompt data: [["NPCReply", "THEY SAY: \"Will it rain?\""], ["Narration", "PLACE: the temple of Parth (temple)"], ["Narration", "GAME EVENT: After 5 minutes on foot, the player arrives at the temple of Parth. Say little of the road. Give the place and one person doing one thing; the rest waits until they look."]]
+delivered: [["dialogue", "", "the miller", "Quiet enough, most days.", ""], ["narrate", "[scene 3]"], ["note", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]]
+elapsed and committed: 7 parth_temple ['talk', 'move']
+reopened location: parth_temple
+{"audit": "repeated", "final": [{"kind": "talk", "speech": "Are there fish by the bridge?", "target": "thed_elmwell"}, {"destination": "parth_temple", "kind": "move", "summary": "Enter the temple of Parth"}], "raw": [{"kind": "talk", "speech": "Are there fish by the bridge?", "target": "thed_elmwell"}, {"destination": "parth_temple", "kind": "move", "summary": "Enter the temple of Parth"}], "repairs": [], "text": "I ask the miller about the fish by the bridge. Next I walk into the temple of Parth."}
+prompt data: [["NPCReply", "THEY SAY: \"Are there fish by the bridge?\""], ["Narration", "PLACE: the temple of Parth (temple)"], ["Narration", "GAME EVENT: After 5 minutes on foot, the player arrives at the temple of Parth. Say little of the road. Give the place and one person doing one thing; the rest waits until they look."]]
+delivered: [["dialogue", "", "the miller", "Quiet enough, most days.", ""], ["narrate", "[scene 4]"], ["note", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]]
+elapsed and committed: 7 parth_temple ['talk', 'move']
+reopened location: parth_temple
+controls passed: same move without fishing talk, and same fishing talk with walk verb
+{"audit": "skipped", "final": [{"kind": "talk", "speech": "Are there fish by the bridge?", "target": "thed_elmwell"}], "raw": [{"kind": "talk", "speech": "Are there fish by the bridge?", "target": "thed_elmwell"}, {"destination": "parth_temple", "kind": "move", "summary": "Enter the temple of Parth"}], "repairs": [{"after": "talk:thed_elmwell", "before": "talk:thed_elmwell move:parth_temple", "rule": "fishing"}], "text": "I ask the miller about the fish by the bridge. Next I step inside the temple of Parth."}
+prompt data: [["NPCReply", "THEY SAY: \"Are there fish by the bridge?\""]]
+delivered: [["dialogue", "", "the miller", "Quiet enough, most days.", ""], ["note", "Parth has an adventurers' guild. A badge from the hall costs 3 silver. Only those who wear one can take a contract from its board."]]
+elapsed and committed: 2 parth ['talk']
+reopened location: parth
+Traceback (most recent call last):
+  File "<temp>/meravia-unmerged-pulse-1zn7hx9i/repro/reader_fishing_topic_drops_move.py", line 92, in <module>
+    assert not failures, f"The later move was swallowed; expected and reopened places: {failures}"
+           ^^^^^^^^^^^^
+AssertionError: The later move was swallowed; expected and reopened places: [('tilted_plough', 'parth'), ('parth_temple', 'parth')]

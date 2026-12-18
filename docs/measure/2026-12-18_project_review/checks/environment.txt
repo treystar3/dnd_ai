@@ -1,0 +1,45 @@
+warning rows 60 1281 [('item ID occurs in both corin worn main_hand and ivo worn main_hand', 98), ('item ID occurs in both corin worn main_hand and nera worn main_hand', 98), ('item ID occurs in both corin worn main_hand and player worn main_hand', 98), ('item ID occurs in both bel pack and oda pack', 56), ('item ID occurs in both bel pack and player pack', 56), ('item ID occurs in both player worn main_hand and sela worn main_hand', 50), ('item ID occurs in both corin worn main_hand and guest worn main_hand', 48), ('item ID occurs in both player worn main_hand and visitor worn main_hand', 46), ('item ID occurs in both erlen worn main_hand and player worn main_hand', 45), ('item ID occurs in both guest worn main_hand and player worn main_hand', 42)]
+3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]
+adding ('PyYAML', 'pydantic', 'annotated-types', 'pydantic-core', 'typing-extensions', 'typing-inspection')
+exit 1 6.0.3 2.13.5
+ 6.0.3 2.13.5
+                                                                                                                ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "tools/sim/phone_lan_c140_test.py", line 296, in <module>
+    run(Path(work))
+    ~~~^^^^^^^^^^^^
+  File "tools/sim/phone_lan_c140_test.py", line 61, in run
+    from cryptography.hazmat.primitives import hashes
+ModuleNotFoundError: No module named 'cryptography'
+
+adding ('cryptography', 'cffi', 'pycparser')
+exit 1 6.0.3 2.13.5
+ok   a fr m the LAN listener
+ok   cross-origin and foreign-host requests are refused
+ ^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "tools/sim/phone_lan_c140_test.py", line 296, in <module>
+    run(Path(work))
+    ~~~^^^^^^^^^^^^
+  File "tools/sim/phone_lan_c140_test.py", line 136, in run
+    old = parse_qs(urlsplit(host.invite()["url"]).fragment)["invite"][0]
+                            ~~~~~~~~~~~^^
+  File "ui/gui/phone.py", line 134, in invite
+    import segno
+ModuleNotFoundError: No module named 'segno'
+
+adding ('segno',)
+exit 0 6.0.3 2.13.5
+ok   a fr rit the grant
+ok   the shipped view and admission limits validate
+ALL PASS
+
+before empty patch
+empty index 0 value present in Python: True git 0
+after empty patch
+empty index 0 value present in Python: True git 128 error: missing config value GIT_CONFIG_VALUE_0
+fatal: unable to parse command-line config

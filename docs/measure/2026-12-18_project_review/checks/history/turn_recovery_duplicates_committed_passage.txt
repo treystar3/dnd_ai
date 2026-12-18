@@ -1,0 +1,43 @@
+input 'I pick up the brass lamp.' stub reading [{'kind': 'pick_up', 'item': 'brass lamp', 'summary': 'pick up the brass lamp'}] interrupt after
+action committed action:pick_up {'kind': 'carried', 'ref': 'object:trading_square:brass_lamp', 'say': 'The player carries the brass lamp now, in hand.', 'facts': {'what': 'the brass lamp'}, 'op': '061165695aa1'} held ['the brass lamp']
+narrator handoff WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The player carries the brass lamp now, in hand.
+delivered before reopen ['You lift the brass lamp and hold it by its handle.']
+input 'I set down the brass lamp.' stub reading [{'kind': 'drop', 'item': 'brass lamp', 'summary': 'set down the brass lamp'}] interrupt after
+action committed action:drop {'kind': 'left', 'ref': 'object:trading_square:brass_lamp', 'say': 'the brass lamp lies here now, set down by the player.', 'facts': {'what': 'the brass lamp'}, 'op': '2de6cb417530'} held []
+narrator handoff WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): the brass lamp lies here now, set down by the player.
+delivered before reopen ['You set the brass lamp beside your feet.']
+input 'I pick up the brass lamp.' stub reading [{'kind': 'pick_up', 'item': 'brass lamp', 'summary': 'pick up the brass lamp'}] interrupt after action:pick_up
+interrupt stopped after the commit of action:pick_up, before it was shown
+action committed action:pick_up {'kind': 'carried', 'ref': 'object:trading_square:brass_lamp', 'say': 'The player carries the brass lamp now, in hand.', 'facts': {'what': 'the brass lamp'}, 'op': '061165695aa1'} held ['the brass lamp']
+delivered before reopen []
+pending before reopen [[['marker', [], {}]]]
+first reopened page ['In your hands: the brass lamp.'] held ['the brass lamp']
+same receipt retry made one deed total; second recovery delivered nothing
+input 'I set down the brass lamp.' stub reading [{'kind': 'drop', 'item': 'brass lamp', 'summary': 'set down the brass lamp'}] interrupt after action:drop
+interrupt stopped after the commit of action:drop, before it was shown
+action committed action:drop {'kind': 'left', 'ref': 'object:trading_square:brass_lamp', 'say': 'the brass lamp lies here now, set down by the player.', 'facts': {'what': 'the brass lamp'}, 'op': '2de6cb417530'} held []
+delivered before reopen []
+pending before reopen [[['marker', [], {}]]]
+first reopened page ['You put the brass lamp down and leave it.'] held []
+same receipt retry made one deed total; second recovery delivered nothing
+input 'I pick up the brass lamp.' stub reading [{'kind': 'pick_up', 'item': 'brass lamp', 'summary': 'pick up the brass lamp'}] interrupt after passage
+interrupt stopped after the commit of passage, before it was shown
+action committed action:pick_up {'kind': 'carried', 'ref': 'object:trading_square:brass_lamp', 'say': 'The player carries the brass lamp now, in hand.', 'facts': {'what': 'the brass lamp'}, 'op': '061165695aa1'} held ['the brass lamp']
+narrator handoff WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): The player carries the brass lamp now, in hand.
+delivered before reopen []
+pending before reopen [[['marker', [], {}]], [['narrate', ['You lift the brass lamp and hold it by its handle.'], {}]]]
+first reopened page ['In your hands: the brass lamp.', 'You lift the brass lamp and hold it by its handle.'] held ['the brass lamp']
+same receipt retry made one deed total; second recovery delivered nothing
+input 'I set down the brass lamp.' stub reading [{'kind': 'drop', 'item': 'brass lamp', 'summary': 'set down the brass lamp'}] interrupt after passage
+interrupt stopped after the commit of passage, before it was shown
+action committed action:drop {'kind': 'left', 'ref': 'object:trading_square:brass_lamp', 'say': 'the brass lamp lies here now, set down by the player.', 'facts': {'what': 'the brass lamp'}, 'op': '2de6cb417530'} held []
+narrator handoff WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): the brass lamp lies here now, set down by the player.
+delivered before reopen []
+pending before reopen [[['marker', [], {}]], [['narrate', ['You set the brass lamp beside your feet.'], {}]]]
+first reopened page ['You put the brass lamp down and leave it.', 'You set the brass lamp beside your feet.'] held []
+same receipt retry made one deed total; second recovery delivered nothing
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/turn_recovery_duplicates_committed_passage.py", line 130, in <module>
+    assert actual == expected, ("Opening should show the committed passage once; "
+           ^^^^^^^^^^^^^^^^^^
+AssertionError: ('Opening should show the committed passage once; a stand-in is owed only if its passage did not commit.', {'pick_up': ['In your hands: the brass lamp.', 'You lift the brass lamp and hold it by its handle.'], 'drop': ['You put the brass lamp down and leave it.', 'You set the brass lamp beside your feet.']}, {'pick_up': ['You lift the brass lamp and hold it by its handle.'], 'drop': ['You set the brass lamp beside your feet.']})

@@ -1,0 +1,57 @@
+test_a_blank_item_requires_all_own_name_words_and_accepts_punctuation (__main__.ByName.test_a_blank_item_requires_all_own_name_words_and_accepts_punctuation) ... engine/property.py:15: ResourceWarning: unclosed file <_io.TextIOWrapper name='data/rules/property.yaml' mode='r' encoding='utf-8'>
+  P = yamlio.safe_load(open(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "rules" / "property.yaml", encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+engine/property.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name='data/world/relics.yaml' mode='r' encoding='utf-8'>
+  RELICS = {r["id"]: r for r in yamlio.safe_load(open(__import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "world" / "relics.yaml", encoding="utf-8"))}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+engine/hygiene.py:370: PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0.
+  elif hasattr(x, "model_fields"):
+ok
+test_a_blank_read_cannot_bind_a_location_a_preamble_or_an_exception (__main__.ByName.test_a_blank_read_cannot_bind_a_location_a_preamble_or_an_exception) ... ok
+test_a_conflicting_item_still_vetoes_the_reader_even_with_an_unlisted_verb (__main__.ByName.test_a_conflicting_item_still_vetoes_the_reader_even_with_an_unlisted_verb) ... ok
+test_a_foreign_verb_cannot_align_the_steps_by_position (__main__.ByName.test_a_foreign_verb_cannot_align_the_steps_by_position) ... ok
+test_a_hand_objects_plural_in_another_clause_cannot_authorize_its_drop (__main__.ByName.test_a_hand_objects_plural_in_another_clause_cannot_authorize_its_drop) ... ok
+test_a_known_absent_name_can_veto_but_cannot_supply_a_physical_reference (__main__.ByName.test_a_known_absent_name_can_veto_but_cannot_supply_a_physical_reference) ... ok
+test_a_location_or_exception_cannot_choose_the_lot_of_a_blank_read (__main__.ByName.test_a_location_or_exception_cannot_choose_the_lot_of_a_blank_read) ... ok
+test_a_missing_clause_must_not_erase_a_reader_name_or_invent_a_match (__main__.ByName.test_a_missing_clause_must_not_erase_a_reader_name_or_invent_a_match) ... ok
+test_a_repaired_negative_keeps_its_coordinated_deeds_and_objects (__main__.ByName.test_a_repaired_negative_keeps_its_coordinated_deeds_and_objects) ... ok
+test_a_second_name_match_cannot_veto_b1_plurals (__main__.ByName.test_a_second_name_match_cannot_veto_b1_plurals) ... ok
+test_a_shared_meal_name_must_not_spend_the_first_family (__main__.ByName.test_a_shared_meal_name_must_not_spend_the_first_family) ... ok
+test_a_sibling_name_outside_b3s_stock_vocabulary_is_still_withheld (__main__.ByName.test_a_sibling_name_outside_b3s_stock_vocabulary_is_still_withheld) ... ok
+test_a_specific_reader_family_or_title_cannot_spend_a_different_lot_of_the_same_kind (__main__.ByName.test_a_specific_reader_family_or_title_cannot_spend_a_different_lot_of_the_same_kind) ... ok
+test_a_split_verb_particle_cannot_name_a_raw_material (__main__.ByName.test_a_split_verb_particle_cannot_name_a_raw_material) ... ok
+test_a_withheld_or_conditional_deed_cannot_use_the_reader_name (__main__.ByName.test_a_withheld_or_conditional_deed_cannot_use_the_reader_name) ... ok
+test_an_action_verb_cannot_supply_the_missing_name_of_an_item (__main__.ByName.test_an_action_verb_cannot_supply_the_missing_name_of_an_item) ... ok
+test_an_excluded_item_cannot_be_an_alternative_or_veto_the_named_object (__main__.ByName.test_an_excluded_item_cannot_be_an_alternative_or_veto_the_named_object) ... ok
+test_an_identifiable_conditional_deed_cannot_bind_from_an_unaligned_step (__main__.ByName.test_an_identifiable_conditional_deed_cannot_bind_from_an_unaligned_step) ... ok
+test_an_item_name_cannot_supply_the_verb_or_lose_its_own_words (__main__.ByName.test_an_item_name_cannot_supply_the_verb_or_lose_its_own_words) ... ok
+test_an_own_typed_item_cannot_authorize_a_different_reader_item (__main__.ByName.test_an_own_typed_item_cannot_authorize_a_different_reader_item) ... ok
+test_an_unlisted_verb_cannot_match_a_fragment_of_reachable_gear (__main__.ByName.test_an_unlisted_verb_cannot_match_a_fragment_of_reachable_gear) ... ok
+test_binding_respects_the_supplied_character_even_when_both_hold_torches (__main__.ByName.test_binding_respects_the_supplied_character_even_when_both_hold_torches) ... ok
+test_blank_it_never_inherits_a_lot_and_equivalent_torches_bind_the_first (__main__.ByName.test_blank_it_never_inherits_a_lot_and_equivalent_torches_bind_the_first) ... ok
+test_dispatch_fallback_and_an_explicit_source_are_distinct (__main__.ByName.test_dispatch_fallback_and_an_explicit_source_are_distinct) ... ok
+test_identity_cannot_change_with_the_read_or_the_transferred_quantity (__main__.ByName.test_identity_cannot_change_with_the_read_or_the_transferred_quantity) ... ok
+test_lot_choice_cannot_cross_stores_or_erase_other_tied_kinds (__main__.ByName.test_lot_choice_cannot_cross_stores_or_erase_other_tied_kinds) ... ok
+test_politeness_or_an_adverb_cannot_reverse_a_direct_denial (__main__.ByName.test_politeness_or_an_adverb_cannot_reverse_a_direct_denial) ... ok
+test_removing_a_sibling_cannot_authorize_an_explicitly_negated_drop (__main__.ByName.test_removing_a_sibling_cannot_authorize_an_explicitly_negated_drop) ... ok
+test_shortening_a_plan_cannot_turn_the_full_line_into_an_own_clause (__main__.ByName.test_shortening_a_plan_cannot_turn_the_full_line_into_an_own_clause) ... ok
+test_supplied_staves_ask_which_lot (__main__.ByName.test_supplied_staves_ask_which_lot) ... ok
+test_the_place_a_drop_is_made_cannot_become_its_typed_item (__main__.ByName.test_the_place_a_drop_is_made_cannot_become_its_typed_item) ... ok
+test_the_sibling_rope_cannot_authorize_the_lamp_clause (__main__.ByName.test_the_sibling_rope_cannot_authorize_the_lamp_clause) ... ok
+test_vague_words_and_unlisted_verbs_cannot_veto_a_correct_reader_item (__main__.ByName.test_vague_words_and_unlisted_verbs_cannot_veto_a_correct_reader_item) ... ok
+test_vague_words_cannot_match_parts_of_names_in_reach (__main__.ByName.test_vague_words_cannot_match_parts_of_names_in_reach) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 79.208s
+
+OK
+
+Script status before state findings: 0
+WARN (c306) by_name_c307, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both player pack and player worn main_hand
+WARN (c306) by_name_c307, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both player pack and player worn main_hand
+WARN (c306) by_name_c307, input 1, actor player: present before input: item '3ab5b2d1bc' occurs in both player pack and player worn main_hand
+WARN (c306) by_name_c307_source, input 3, actor player: present before input: item 'light' occurs twice in willowmead ground
+WARN (c306) by_name_c307_source, input 4, actor player: present before input: item 'light' occurs twice in willowmead ground
+WARN (c306) by_name_c307_source, input 4, actor player: present before input: item 'light' occurs twice in willowmead ground
+WARN (c306) by_name_c307_repair, input 2, actor player: present before input: item 'light' occurs twice in willowmead ground
+WARN (c306) by_name_c307_repair, input 3, actor player: present before input: item 'light' occurs twice in willowmead ground

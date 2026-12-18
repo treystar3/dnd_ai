@@ -1,0 +1,495 @@
+file,line,type,sample
+core/updates.py,56,"broad exception with immediate pass, return or continue"
+core/updates.py,116,"broad exception with immediate pass, return or continue"
+core/updates.py,142,"broad exception with immediate pass, return or continue"
+engine/act.py,561,ws.store.save_player,ws.store.save_player(ws.player_of(actor_id))
+engine/act.py,1391,ws.store.save_npc,ws.store.save_npc(n)
+engine/act.py,1315,ws.store.save_player,ws.store.save_player(ws.player_of(actor_id))
+engine/act.py,1359,store.save_entity,store.save_entity(e)
+engine/along.py,46,entities.move,"entities.move(store, e, WAITING, minute)"
+engine/along.py,91,entities.move,"entities.move(store, e, PARTED, minute)"
+engine/along.py,56,entities.move,"entities.move(store, e, PARTED, minute)"
+engine/along.py,64,entities.move,"entities.move(store, e, PARTED, minute)"
+engine/along.py,76,entities.move,"entities.move(store, e, ALONG, minute)"
+engine/canon.py,305,"broad exception with immediate pass, return or continue"
+engine/combat_perks.py,700,"broad exception with immediate pass, return or continue"
+engine/court.py,84,ws.store.save_player,"ws.store.save_player(state, ws.acting)"
+engine/crashlog.py,62,"broad exception with immediate pass, return or continue"
+engine/crashlog.py,90,"broad exception with immediate pass, return or continue"
+engine/crossings.py,156,ws.store.save_place,ws.store.save_place(record)
+engine/crossings.py,163,ws.store.save_place,ws.store.save_place(record)
+engine/data_check.py,129,"broad exception with immediate pass, return or continue"
+engine/death.py,16,purse.move,"purse.move(c, -lost_coins, 'loss', say=f'The player has lost {money.words(lost_coins)} of their coin in dying, and kept {money.words(c.coins"
+engine/deed_marks.py,179,ws.store.save_entity,ws.store.save_entity(site)
+engine/deeds.py,44,"broad exception with immediate pass, return or continue"
+engine/doings.py,86,store.save_npc,store.save_npc(n)
+engine/drift.py,153,store.save_npc,store.save_npc(npc)
+engine/enchanting.py,147,purse.move,"purse.move(c, -cost, 'fee', say=f""The player has paid the enchanter's fee, {money.words(cost)}, to try binding {option.name} into {items.dis"
+engine/encounters.py,63,store.save_place,store.save_place(state)
+engine/entities.py,185,store.save_entity,store.save_entity(e)
+engine/entities.py,194,store.save_entity,store.save_entity(e)
+engine/events.py,102,"broad exception with immediate pass, return or continue"
+engine/events.py,214,store.save_place,store.save_place(ps)
+engine/events.py,734,store.save_player,store.save_player(ws.player)
+engine/events.py,761,purse.move,"purse.move(c, gold, 'reward', say='')"
+engine/events.py,783,ws.store.save_player,ws.store.save_player(ws.player)
+engine/events.py,907,ws.store.save_player,ws.store.save_player(ws.player)
+engine/events.py,1190,store.save_place,store.save_place(gs)
+engine/events.py,1210,"broad exception with immediate pass, return or continue"
+engine/events.py,700,store.save_place,store.save_place(ps)
+engine/events.py,874,ws.store.save_player,ws.store.save_player(ws.player)
+engine/events.py,1239,store.save_place,store.save_place(ps)
+engine/events.py,1318,store.save_place,store.save_place(ps)
+engine/events.py,1395,store.save_player,store.save_player(ws.player)
+engine/events.py,1454,"broad exception with immediate pass, return or continue"
+engine/events.py,230,store.save_place,store.save_place(ps)
+engine/events.py,726,"broad exception with immediate pass, return or continue"
+engine/events.py,1298,store.save_npc,store.save_npc(n)
+engine/events.py,402,"broad exception with immediate pass, return or continue"
+engine/events.py,895,ws.store.save_npc,ws.store.save_npc(n)
+engine/features.py,236,ws.store.save_entity,ws.store.save_entity(e)
+engine/features.py,326,ws.store.save_entity,ws.store.save_entity(e)
+engine/features.py,328,entities.move,"entities.move(ws.store, e, state, ws.minutes, origin)"
+engine/features.py,373,ws.store.save_entity,ws.store.save_entity(e)
+engine/features.py,333,ws.store.save_entity,ws.store.save_entity(o)
+engine/ferry_order.py,197,store.save_entity,store.save_entity(order)
+engine/ferry_order.py,198,store.save_entity,store.save_entity(ferry)
+engine/ferry_order.py,316,store.save_entity,store.save_entity(ferry)
+engine/ferry_order.py,317,store.save_entity,store.save_entity(order)
+engine/ferry_order.py,358,store.save_entity,store.save_entity(ferry)
+engine/ferry_order.py,415,store.save_entity,store.save_entity(ferry)
+engine/ferry_order.py,126,store.save_entity,store.save_entity(ferry)
+engine/ferry_order.py,219,store.save_entity,store.save_entity(ferry)
+engine/ferry_order.py,384,store.save_entity,store.save_entity(order)
+engine/folio_seal.py,94,store.save_entity,"store.save_entity(Entity(ref=_kit(actor_id), kind='folio_kit', name='', owner=actor_id, data={'lots': roles}))"
+engine/folio_seal.py,280,ws.store.save_entity,ws.store.save_entity(thing)
+engine/folio_seal.py,65,store.save_entity,store.save_entity(thing)
+engine/folio_seal.py,93,store.save_entity,"store.save_entity(Entity(ref=f'folio_material:{item.uid}', kind='folio_material', name='', data={'role': role}))"
+engine/folio_seal.py,98,store.save_player,store.save_player(me)
+engine/folio_seal.py,115,store.save_entity,"store.save_entity(Entity(ref=marker, kind='closure_fixture', name='', links={'subject': ref}))"
+engine/holding.py,437,ws.store.save_place,ws.store.save_place(state)
+engine/holding.py,438,ws.store.save_player,ws.store.save_player(player)
+engine/holding.py,509,ws.store.save_player,ws.store.save_player(player)
+engine/holding.py,506,ws.store.save_place,ws.store.save_place(state)
+engine/invitations.py,120,ws.store.save_npc,ws.store.save_npc(host)
+engine/markers.py,205,ws.store.save_entity,ws.store.save_entity(obj)
+engine/matters.py,129,store.save_npc,store.save_npc(n)
+engine/matters.py,142,store.save_npc,store.save_npc(npc)
+engine/matters.py,585,store.save_npc,store.save_npc(n)
+engine/mentor.py,242,"broad exception with immediate pass, return or continue"
+engine/mentor.py,253,"broad exception with immediate pass, return or continue"
+engine/mentor.py,580,store.save_place,store.save_place(ps)
+engine/mercy.py,112,entities.move,"entities.move(ws.store, captive, 'escorted', ws.minutes, 'taken along')"
+engine/mercy.py,113,ws.store.save_npc,ws.store.save_npc(npc)
+engine/mercy.py,114,ws.store.save_player,"ws.store.save_player(state, actor_id)"
+engine/moments.py,125,ws.store.save_place,ws.store.save_place(st)
+engine/moments.py,198,ws.store.save_place,ws.store.save_place(st)
+engine/moments.py,247,ws.store.save_npc,ws.store.save_npc(npc)
+engine/moments.py,279,store.save_place,store.save_place(st)
+engine/moments.py,53,"broad exception with immediate pass, return or continue"
+engine/moments.py,273,store.save_npc,store.save_npc(v)
+engine/moments.py,86,"broad exception with immediate pass, return or continue"
+engine/moments.py,207,ws.store.save_npc,ws.store.save_npc(n)
+engine/moments.py,294,store.save_npc,store.save_npc(n)
+engine/motives.py,58,store.save_npc,store.save_npc(npc)
+engine/mounts.py,74,purse.move,"purse.move(character, -price, 'price', say=f""The player has paid the stablemaster {money.words(price)} for {mount['name']}; it is settled."")"
+engine/object_work.py,57,ws.store.save_entity,ws.store.save_entity(e)
+engine/objects.py,191,store.save_entity,store.save_entity(e)
+engine/objects.py,254,entities.move,"entities.move(store, e, 'carried', minute, 'picked up')"
+engine/objects.py,268,entities.move,"entities.move(store, e, 'here', minute, 'set down')"
+engine/objects.py,294,entities.move,"entities.move(store, e, to, minute, why)"
+engine/objects.py,137,store.save_place,store.save_place(state)
+engine/objects.py,154,store.save_place,store.save_place(st)
+engine/objects.py,270,entities.move,"entities.move(store, e, 'broken', minute, 'set down')"
+engine/objects.py,330,store.save_entity,store.save_entity(other)
+engine/objects.py,121,store.save_entity,store.save_entity(e)
+engine/obligations.py,111,entities.move,"entities.move(store, e, to, minute, why)"
+engine/obligations.py,120,store.save_npc,store.save_npc(n)
+engine/phantoms.py,102,"broad exception with immediate pass, return or continue"
+engine/physical_placement.py,165,store.save_entity,store.save_entity(index)
+engine/physical_placement.py,295,ws.store.save_entity,ws.store.save_entity(item)
+engine/physical_placement.py,398,ws.store.save_entity,ws.store.save_entity(item)
+engine/physical_placement.py,163,store.save_entity,store.save_entity(obj)
+engine/presence.py,177,ws.store.save_npc,ws.store.save_npc(n)
+engine/presence.py,194,ws.store.save_npc,ws.store.save_npc(n)
+engine/pulse.py,707,store.save_place,store.save_place(gs)
+engine/pulse.py,749,store.save_npc,store.save_npc(npc)
+engine/pulse.py,922,store.save_npc,store.save_npc(npc)
+engine/pulse.py,940,store.save_npc,store.save_npc(npc)
+engine/pulse.py,958,store.save_npc,store.save_npc(npc)
+engine/pulse.py,964,store.save_place,store.save_place(ps)
+engine/pulse.py,982,store.save_player,store.save_player(player)
+engine/pulse.py,632,store.save_npc,store.save_npc(n)
+engine/pulse.py,725,motives.move,"motives.move(store, world, state, npc, t, rng)"
+engine/pulse.py,839,store.save_npc,store.save_npc(npc)
+engine/pulse.py,920,store.save_place,store.save_place(new)
+engine/pulse.py,932,store.save_place,store.save_place(old)
+engine/pulse.py,640,store.save_npc,store.save_npc(n)
+engine/pulse.py,785,"broad exception with immediate pass, return or continue"
+engine/pulse.py,843,store.save_npc,store.save_npc(npc)
+engine/pulse.py,673,store.save_npc,store.save_npc(n)
+engine/pulse.py,860,store.save_place,store.save_place(ps)
+engine/pulse.py,865,store.save_npc,store.save_npc(npc)
+engine/pulse.py,886,store.save_place,store.save_place(ps)
+engine/pulse.py,897,store.save_place,store.save_place(ps)
+engine/quarry.py,153,scene.store.save_player,"scene.store.save_player(state, actor_id)"
+engine/quarry_evidence.py,98,fallback on a miss,signs[0] if signs else None
+engine/reactions.py,98,entities.move,"entities.move(self.ws.store, ent, 'dead', e.minute or self.ws.minutes, e.text())"
+engine/reactions.py,193,self.ws.store.save_npc,self.ws.store.save_npc(n)
+engine/reactions.py,106,entities.move,"entities.move(self.ws.store, ent, 'departed', e.minute or self.ws.minutes, e.text())"
+engine/recording.py,81,"broad exception with immediate pass, return or continue"
+engine/road_rescue.py,52,ws.store.save_npc,ws.store.save_npc(npc)
+engine/road_rescue.py,67,ws.store.save_npc,ws.store.save_npc(npc)
+engine/ruling.py,337,ws.store.save_npc,ws.store.save_npc(npc)
+engine/ruling.py,340,ws.store.save_place,ws.store.save_place(st)
+engine/ruling.py,297,ws.store.save_entity,ws.store.save_entity(e)
+engine/ruling.py,306,ws.add_mark,ws.add_mark(mark)
+engine/shared_support.py,332,ws.store.save_entity,ws.store.save_entity(site)
+engine/shared_support.py,121,store.save_entity,store.save_entity(site)
+engine/shared_support.py,174,ws.store.save_entity,ws.store.save_entity(cart)
+engine/shared_support.py,123,store.save_entity,"store.save_entity(Entity(ref=f'support_bank:{bank}', kind='support_bank', name=site.name, pronoun='it', place=bank, links={'support': site_r"
+engine/shared_support.py,178,ws.store.save_player,ws.store.save_player(me)
+engine/shared_support.py,241,store.save_entity,store.save_entity(cart)
+engine/situation_parts.py,108,store.save_npc,store.save_npc(npc)
+engine/situation_parts.py,111,store.save_place,store.save_place(st)
+engine/situation_parts.py,225,store.save_entity,store.save_entity(e)
+engine/situation_parts.py,305,store.save_npc,store.save_npc(n)
+engine/situation_parts.py,1333,ws.store.save_npc,ws.store.save_npc(n)
+engine/situation_parts.py,244,entities.move,"entities.move(store, e, end, minute, 'none left')"
+engine/situation_parts.py,246,store.save_entity,store.save_entity(e)
+engine/situation_parts.py,1662,ws.store.save_npc,ws.store.save_npc(n)
+engine/situation_parts.py,1748,entities.move,"entities.move(store, e, 'released', t, 'the situation is over')"
+engine/situation_parts.py,1761,store.save_npc,store.save_npc(n)
+engine/stakes.py,123,store.save_npc,store.save_npc(n)
+engine/stakes.py,164,ws.store.save_npc,ws.store.save_npc(n)
+engine/stakes.py,132,store.save_npc,store.save_npc(n)
+engine/stakes.py,180,ws.store.save_npc,ws.store.save_npc(n)
+engine/stakes.py,186,ws.store.save_place,ws.store.save_place(ps)
+engine/standing.py,255,store.save_player,"store.save_player(player, actor_id)"
+engine/starts.py,107,store.save_player,store.save_player(player)
+engine/starts.py,99,store.save_npc,store.save_npc(n)
+engine/threads.py,608,"broad exception with immediate pass, return or continue"
+engine/town_memory.py,85,store.save_place,store.save_place(ps)
+engine/town_memory.py,95,store.save_place,store.save_place(ps)
+engine/turnlog.py,300,"broad exception with immediate pass, return or continue"
+engine/turnlog.py,312,"broad exception with immediate pass, return or continue"
+engine/turnlog.py,319,"broad exception with immediate pass, return or continue"
+engine/world_improv.py,29,"broad exception with immediate pass, return or continue"
+engine/world_improv.py,190,ws.add_mark,ws.add_mark(mark)
+llm/audit.py,177,"broad exception with immediate pass, return or continue"
+llm/backend.py,482,"broad exception with immediate pass, return or continue"
+llm/gateway.py,494,"broad exception with immediate pass, return or continue"
+llm/gateway.py,240,"broad exception with immediate pass, return or continue"
+llm/gateway.py,405,"broad exception with immediate pass, return or continue"
+llm/runtime.py,268,"broad exception with immediate pass, return or continue"
+llm/runtime.py,1038,"broad exception with immediate pass, return or continue"
+llm/runtime.py,972,"broad exception with immediate pass, return or continue"
+llm/setup_check.py,23,"broad exception with immediate pass, return or continue"
+llm/worker.py,78,"broad exception with immediate pass, return or continue"
+main.py,181,store.save_player,store.save_player(made)
+npc/backfill.py,91,"broad exception with immediate pass, return or continue"
+npc/life.py,171,store.save_place,store.save_place(state)
+npc/life.py,204,store.save_place,store.save_place(state)
+npc/life.py,247,store.save_npc,store.save_npc(npc)
+npc/life.py,571,store.save_npc,store.save_npc(npc)
+npc/life.py,628,store.save_npc,store.save_npc(npc)
+npc/life.py,758,store.save_npc,store.save_npc(npc)
+npc/life.py,164,store.save_npc,store.save_npc(npc)
+npc/life.py,376,store.save_npc,store.save_npc(o)
+npc/life.py,767,store.save_npc,store.save_npc(npc)
+scenes/arc_actions.py,112,self.store.save_place,self.store.save_place(state)
+scenes/arc_actions.py,213,self.store.save_player,self.store.save_player(self.player)
+scenes/arc_actions.py,299,self.store.save_npc,self.store.save_npc(npc)
+scenes/arc_actions.py,302,self.store.save_place,self.store.save_place(ps)
+scenes/arc_actions.py,454,self.store.save_place,self.store.save_place(ps)
+scenes/arc_actions.py,467,self.store.save_npc,self.store.save_npc(npc)
+scenes/arc_actions.py,468,self.store.save_player,"self.store.save_player(state, self.acting)"
+scenes/arc_actions.py,605,self.store.save_player,self.store.save_player(self.player)
+scenes/arc_actions.py,881,purse.move,"purse.move(self.player_of(self.acting).character, coins, 'reward', by=guard.id, say=f'{cap_first(guard.label(self.acting))} has paid the pla"
+scenes/arc_actions.py,892,self.store.save_player,self.store.save_player(self.player)
+scenes/arc_actions.py,901,self.store.save_player,self.store.save_player(self.player)
+scenes/arc_actions.py,958,self.store.save_player,self.store.save_player(self.player)
+scenes/arc_actions.py,598,self.store.save_player,self.store.save_player(self.player)
+scenes/arc_actions.py,625,purse.move,"purse.move(c, coins, 'reward', say=f'The player has earned {money.words(coins)} on the contract for this step of the trail; it is settled.')"
+scenes/arc_actions.py,695,purse.move,"purse.move(c, coins, 'reward', say=f""The player has earned {money.words(coins)} for ending '{(s['title'] if arc['revealed'] else s['hook_tit"
+scenes/arc_actions.py,789,self.store.save_entity,self.store.save_entity(e)
+scenes/arc_actions.py,831,self.store.save_npc,self.store.save_npc(npc)
+scenes/arc_actions.py,899,entities.move,"entities.move(self.store, e, state, self.minutes, how)"
+scenes/arc_actions.py,777,entities.move,"entities.move(self.store, e, 'escaped', self.minutes, 'gone from the world')"
+scenes/arc_actions.py,825,self.store.save_place,self.store.save_place(old)
+scenes/arc_actions.py,835,self.store.save_place,self.store.save_place(new)
+scenes/arc_actions.py,923,self.store.save_player,self.store.save_player(self.player)
+scenes/audit_actions.py,123,"broad exception with immediate pass, return or continue"
+scenes/audit_actions.py,111,"broad exception with immediate pass, return or continue"
+scenes/banter_actions.py,420,"broad exception with immediate pass, return or continue"
+scenes/banter_actions.py,558,self.store.save_player,self.store.save_player(self.player)
+scenes/banter_actions.py,642,self.store.save_player,self.store.save_player(self.player)
+scenes/banter_actions.py,788,self.store.save_player,self.store.save_player(self.player)
+scenes/check_actions.py,238,self.store.save_player,self.store.save_player(self.player)
+scenes/check_actions.py,173,self.store.save_npc,self.store.save_npc(npc)
+scenes/check_actions.py,260,purse.move,"purse.move(self.player_of(self.acting).character, tips, 'tips', say='')"
+scenes/check_actions.py,265,self.store.save_npc,self.store.save_npc(n)
+scenes/combat_scene.py,182,"broad exception with immediate pass, return or continue"
+scenes/combat_scene.py,1502,ws.store.save_player,ws.store.save_player(ws.player)
+scenes/combat_scene.py,1556,ws.store.save_player,ws.store.save_player(ws.player)
+scenes/combat_scene.py,1859,self.ws.store.save_player,self.ws.store.save_player(self.ws.player)
+scenes/combat_scene.py,355,ws.store.save_player,ws.store.save_player(me)
+scenes/combat_scene.py,1754,store.save_place,store.save_place(state)
+scenes/compound_turn.py,210,ws.store.save_npc,ws.store.save_npc(npc)
+scenes/compound_turn.py,222,ws.store.save_player,ws.store.save_player(ws.player_of(part.actor))
+scenes/contract_dialogue.py,321,ws.store.save_npc,ws.store.save_npc(n)
+scenes/custody_return.py,348,ws.store.save_npc,ws.store.save_npc(npc)
+scenes/custody_return.py,349,ws.store.save_player,ws.store.save_player(player)
+scenes/dungeon_actions.py,245,self.store.save_player,self.store.save_player(self.player)
+scenes/dungeon_actions.py,299,self.store.save_player,self.store.save_player(self.player)
+scenes/dungeon_actions.py,219,"broad exception with immediate pass, return or continue"
+scenes/dungeon_actions.py,232,self.store.save_player,self.store.save_player(self.player)
+scenes/dungeon_actions.py,276,self.store.save_player,"self.store.save_player(player, self.acting)"
+scenes/dungeon_actions.py,311,purse.move,"purse.move(self.player_of(self.acting).character, coins, 'find', say=f'The player has found {money.words(coins)} in the chamber; it is settl"
+scenes/dungeon_actions.py,313,self.store.save_player,self.store.save_player(self.player)
+scenes/dungeon_actions.py,178,purse.move,"purse.move(self.player_of(self.acting).character, coins, 'find', say='')"
+scenes/dungeon_actions.py,218,self.store.save_place,self.store.save_place(ps)
+scenes/field_actions.py,148,self.store.save_player,"self.store.save_player(state, actor_id)"
+scenes/field_actions.py,716,self.store.save_npc,self.store.save_npc(npc)
+scenes/field_actions.py,829,self.store.save_place,self.store.save_place(state)
+scenes/field_actions.py,1161,self.store.save_player,self.store.save_player(self.player)
+scenes/field_actions.py,1186,self.store.save_player,self.store.save_player(self.player)
+scenes/field_actions.py,275,self.store.save_player,self.store.save_player(self.player)
+scenes/field_actions.py,469,self.store.save_npc,self.store.save_npc(npc)
+scenes/field_actions.py,743,purse.move,"purse.move(c, coins, 'theft', say='', taken_from=npc.id)"
+scenes/field_actions.py,746,self.store.save_npc,self.store.save_npc(npc)
+scenes/field_actions.py,216,self.store.save_player,"self.store.save_player(state, self.acting)"
+scenes/gear_actions.py,31,self.store.save_player,"self.store.save_player(state, actor_id)"
+scenes/gear_actions.py,26,self.store.save_npc,self.store.save_npc(witness)
+scenes/guild_actions.py,129,self.store.save_place,self.store.save_place(state)
+scenes/guild_actions.py,410,purse.move,"purse.move(c, -G['joining_fee'], 'fee', to=clerk.id, say=f""The player has paid {clerk.label(self.acting)} the guild's joining fee, {money.wo"
+scenes/guild_actions.py,417,self.store.save_player,self.store.save_player(self.player)
+scenes/guild_actions.py,520,self.store.save_player,self.store.save_player(self.player)
+scenes/guild_actions.py,552,self.store.save_player,self.store.save_player(self.player)
+scenes/guild_actions.py,841,self.store.save_player,self.store.save_player(self.player)
+scenes/guild_actions.py,875,self.store.save_npc,self.store.save_npc(npc)
+scenes/guild_actions.py,896,self.store.save_npc,self.store.save_npc(npc)
+scenes/guild_actions.py,915,self.store.save_player,self.store.save_player(self.player)
+scenes/guild_actions.py,511,self.store.save_place,self.store.save_place(state)
+scenes/guild_actions.py,531,self.store.save_player,self.store.save_player(self.player)
+scenes/guild_actions.py,599,self.store.save_player,self.store.save_player(me)
+scenes/guild_actions.py,619,self.store.save_player,self.store.save_player(self.player)
+scenes/guild_actions.py,795,purse.move,"purse.move(c, coins, 'reward', say='', by=payer.id, **contract)"
+scenes/guild_actions.py,265,self.store.save_place,self.store.save_place(state)
+scenes/inventory_actions.py,496,self.store.save_npc,self.store.save_npc(npc)
+scenes/inventory_actions.py,497,self.store.save_player,self.store.save_player(player)
+scenes/inventory_actions.py,586,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,681,self.store.save_player,self.store.save_player(player)
+scenes/inventory_actions.py,843,self.store.save_place,self.store.save_place(state)
+scenes/inventory_actions.py,844,self.store.save_player,self.store.save_player(player)
+scenes/inventory_actions.py,887,self.store.save_place,self.store.save_place(state)
+scenes/inventory_actions.py,889,self.store.save_player,"self.store.save_player(player, self.acting)"
+scenes/inventory_actions.py,982,purse.move,"purse.move(c, -amount, 'gift', to=npc.id, say=f'The player has given {who} {sum_} as a gift, and they took it; it is settled.')"
+scenes/inventory_actions.py,986,self.store.save_player,self.store.save_player(me)
+scenes/inventory_actions.py,1121,self.store.save_npc,self.store.save_npc(npc)
+scenes/inventory_actions.py,1122,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,1148,purse.move,"purse.move(c, -amount, 'gift', say=f'The player has left {money.words(amount)} in the tithe box at {self.place.name}; it is settled.')"
+scenes/inventory_actions.py,1152,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,1208,self.store.save_player,self.store.save_player(player)
+scenes/inventory_actions.py,1409,self.store.save_player,"self.store.save_player(state, self.acting)"
+scenes/inventory_actions.py,1521,self.store.save_npc,self.store.save_npc(npc)
+scenes/inventory_actions.py,1522,self.store.save_player,self.store.save_player(player)
+scenes/inventory_actions.py,1564,self.store.save_player,self.store.save_player(player)
+scenes/inventory_actions.py,1589,self.store.save_player,self.store.save_player(player)
+scenes/inventory_actions.py,1669,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,1711,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,1766,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,1802,purse.move,"purse.move(c, -price, 'price', to=crafter.id, say=f'The player has paid {crafter.label(self.acting)} {money.words(price)} to make {base.name"
+scenes/inventory_actions.py,1812,self.store.save_npc,self.store.save_npc(crafter)
+scenes/inventory_actions.py,1813,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,374,self.store.save_place,self.store.save_place(state)
+scenes/inventory_actions.py,761,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,1103,purse.move,"purse.move(c, -amount, 'bribe', to=npc.id, say=f'The player has paid {npc.label(self.acting)} {sum_} to {favor}, and they took it; it is set"
+scenes/inventory_actions.py,1173,purse.move,"purse.move(c, -amount, 'gift', to=m['id'], say=f'The player has handed {first} {money.words(amount)}; it is theirs now.')"
+scenes/inventory_actions.py,1366,self.store.save_player,self.store.save_player(self.player)
+scenes/inventory_actions.py,1748,purse.move,"purse.move(c, -fee, 'fee', to=owner.id if owner else '', say=f""The player has paid {money.words(fee)} to use the {station.replace('_', ' ')}"
+scenes/inventory_actions.py,1830,self.store.save_player,self.store.save_player(self.player)
+scenes/investigation.py,579,ws.store.save_entity,ws.store.save_entity(entity)
+scenes/law_actions.py,165,self.store.save_player,self.store.save_player(self.player)
+scenes/law_actions.py,242,self.store.save_place,self.store.save_place(state)
+scenes/law_actions.py,256,self.store.save_place,self.store.save_place(state)
+scenes/law_actions.py,419,self.store.save_player,self.store.save_player(self.player)
+scenes/law_actions.py,425,"broad exception with immediate pass, return or continue"
+scenes/law_actions.py,597,self.store.save_npc,self.store.save_npc(guard)
+scenes/law_actions.py,598,self.store.save_player,self.store.save_player(self.player)
+scenes/law_actions.py,72,self.store.save_place,self.store.save_place(state)
+scenes/law_actions.py,382,self.store.save_player,self.store.save_player(self.player)
+scenes/law_actions.py,520,"broad exception with immediate pass, return or continue"
+scenes/law_actions.py,611,purse.move,"purse.move(c, -fine, 'bribe', to=guard.id, say=f'The player has paid {guard.label(self.acting)} {money.words(fine)} to forget what they knew"
+scenes/law_actions.py,633,purse.move,"purse.move(c, -price, 'bail', to=guard.id, say=f'The player has paid {money.words(price)} to the watch on their release from the cells; it i"
+scenes/law_actions.py,648,purse.move,"purse.move(c, -paid, 'fine', to=guard.id, say=f""The player has paid {guard.label(self.acting)} {money.words(paid)} toward the watch's fine o"
+scenes/law_actions.py,497,self.store.save_player,"self.store.save_player(state, actor)"
+scenes/law_actions.py,568,purse.move,"purse.move(c, -fine, 'fine', to=guard.id, say=f""The player has paid {guard.label(self.acting)} the watch's fine, {money.words(fine)}; it is "
+scenes/law_actions.py,65,self.store.save_npc,self.store.save_npc(owner)
+scenes/lodging_agreement.py,194,ws.store.save_entity,ws.store.save_entity(row)
+scenes/lodging_agreement.py,276,ws.store.save_npc,ws.store.save_npc(npc)
+scenes/mentor_actions.py,190,self.store.save_npc,self.store.save_npc(npc)
+scenes/mentor_actions.py,227,self.store.save_player,self.store.save_player(self.player)
+scenes/mentor_actions.py,642,self.store.save_player,self.store.save_player(self.player)
+scenes/mentor_actions.py,654,self.store.save_player,self.store.save_player(self.player)
+scenes/mentor_actions.py,787,self.store.save_player,"self.store.save_player(state, self.acting)"
+scenes/mentor_actions.py,854,self.store.save_player,"self.store.save_player(state, self.acting)"
+scenes/mentor_actions.py,869,self.store.save_player,self.store.save_player(self.player)
+scenes/mentor_actions.py,233,self.store.save_player,self.store.save_player(self.player)
+scenes/mentor_actions.py,324,self.store.save_player,self.store.save_player(me)
+scenes/mentor_actions.py,326,self.store.save_player,"self.store.save_player(me, who)"
+scenes/mentor_actions.py,491,self.store.save_player,self.store.save_player(me)
+scenes/mentor_actions.py,493,self.store.save_player,"self.store.save_player(me, cid)"
+scenes/mentor_actions.py,766,self.store.save_player,"self.store.save_player(state, self.acting)"
+scenes/mount_actions.py,59,self.store.save_player,self.store.save_player(self.player)
+scenes/mount_actions.py,51,self.store.save_player,self.store.save_player(self.player)
+scenes/mount_actions.py,113,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,43,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,76,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,106,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,136,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,160,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,177,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,245,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,298,self.store.save_player,self.store.save_player(self.player)
+scenes/orenna_actions.py,282,self.store.save_player,self.store.save_player(self.player)
+scenes/part_actions.py,815,self.store.save_entity,self.store.save_entity(e)
+scenes/part_actions.py,786,entities.move,"entities.move(self.store, e, 'explored', self.minutes, 'walked to')"
+scenes/part_actions.py,892,self.store.save_entity,self.store.save_entity(e)
+scenes/part_actions.py,913,self.store.save_entity,self.store.save_entity(e)
+scenes/part_actions.py,919,self.store.save_entity,self.store.save_entity(e)
+scenes/part_actions.py,921,purse.move,"purse.move(self.player_of(self.acting).character, coins, 'find', ref=e.ref, what='cache', say=f""At {e.name} the player finds {e.data.get('si"
+scenes/part_actions.py,931,self.store.save_entity,self.store.save_entity(e)
+scenes/part_actions.py,1029,self.store.save_entity,self.store.save_entity(record)
+scenes/party_actions.py,128,self.store.save_player,self.store.save_player(self.player)
+scenes/party_actions.py,159,self.store.save_place,self.store.save_place(old)
+scenes/party_actions.py,162,self.store.save_player,self.store.save_player(self.player)
+scenes/party_actions.py,922,self.store.save_player,self.store.save_player(self.player)
+scenes/party_actions.py,1032,self.store.save_player,self.store.save_player(me)
+scenes/party_actions.py,1100,self.store.save_player,self.store.save_player(me)
+scenes/party_actions.py,1194,self.store.save_player,self.store.save_player(self.player)
+scenes/party_actions.py,1232,self.store.save_player,self.store.save_player(player)
+scenes/party_actions.py,178,self.store.save_npc,self.store.save_npc(n)
+scenes/party_actions.py,1173,self.store.save_player,self.store.save_player(self.player)
+scenes/party_actions.py,1240,self.store.save_player,self.store.save_player(self.player)
+scenes/party_actions.py,176,self.store.save_place,self.store.save_place(st)
+scenes/party_actions.py,183,self.store.save_place,self.store.save_place(home)
+scenes/party_actions.py,316,self.store.save_player,self.store.save_player(self.player)
+scenes/passive_hooks.py,366,"broad exception with immediate pass, return or continue"
+scenes/pastime_actions.py,52,self.store.save_player,self.store.save_player(self.player)
+scenes/pastime_actions.py,123,self.store.save_player,self.store.save_player(self.player_of(actor_id))
+scenes/pastime_actions.py,116,purse.move,"purse.move(c, won, 'wager', **{'by': who.id} if won > 0 else {'to': who.id}, say=(f'The player has won {money.words(won)} at a game with {na"
+scenes/pastime_actions.py,153,fallback on a miss,sellers[0] if sellers else None
+scenes/plan_repairs.py,236,fallback on a miss,sellers[0] if sellers else None
+scenes/property_actions.py,79,fallback on a miss,agents[0] if agents else None
+scenes/property_actions.py,148,purse.move,"purse.move(c, -h['price'], 'price', to=agent.id, say=f""The player has paid {agent.label(self.acting)} {money.words(h['price'])} for {h['name"
+scenes/property_actions.py,152,self.store.save_player,self.store.save_player(self.player)
+scenes/property_actions.py,189,self.store.save_player,self.store.save_player(self.player)
+scenes/property_actions.py,95,purse.move,"purse.move(c, -cost, 'price', say=f'The player has paid builders {money.words(cost)} to raise their ruined house again; it is settled.')"
+scenes/property_actions.py,99,self.store.save_player,self.store.save_player(self.player)
+scenes/property_actions.py,121,purse.move,"purse.move(c, -u['price'], 'price', say=f""The player has paid builders {money.words(u['price'])} for a {u['name']}; it is settled."")"
+scenes/property_actions.py,125,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,207,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,254,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,263,"broad exception with immediate pass, return or continue"
+scenes/quirk_actions.py,352,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,413,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,450,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,458,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,466,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,483,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,193,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,234,self.store.save_player,self.store.save_player(self.player)
+scenes/quirk_actions.py,347,purse.move,"purse.move(c, -cost, 'upkeep', say=f""The player has paid {money.words(cost)} for a round to settle a quarrel {m['name'].split()[0]} started;"
+scenes/quirk_actions.py,439,purse.move,"purse.move(c, -E['cost'], 'upkeep', to=m.get('id', ''), say=f""The player has paid {m['name'].split()[0]} the {money.words(E['cost'])} they a"
+scenes/quirk_actions.py,437,self.store.save_player,self.store.save_player(self.player)
+scenes/road_actions.py,279,self.store.save_player,self.store.save_player(self.player)
+scenes/road_actions.py,332,"broad exception with immediate pass, return or continue"
+scenes/road_actions.py,659,self.store.save_player,self.store.save_player(self.player)
+scenes/road_actions.py,747,self.store.save_player,self.store.save_player(self.player)
+scenes/road_actions.py,764,self.store.save_player,self.store.save_player(self.player)
+scenes/road_actions.py,868,self.store.save_player,self.store.save_player(self.player)
+scenes/road_actions.py,889,purse.move,"purse.move(c, coins, 'loot', say='')"
+scenes/road_actions.py,899,self.store.save_player,self.store.save_player(self.player)
+scenes/road_actions.py,629,self.store.save_player,self.store.save_player(me)
+scenes/road_actions.py,643,self.store.save_place,self.store.save_place(state)
+scenes/road_actions.py,686,self.store.save_player,"self.store.save_player(player, actor_id)"
+scenes/road_actions.py,860,purse.move,"purse.move(c, pay, 'reward', say=f'The one the player helped on the road has pressed {money.words(pay)} on them for their trouble; it is set"
+scenes/road_actions.py,822,self.store.save_place,self.store.save_place(ps)
+scenes/seat_speech.py,78,ws.store.save_npc,ws.store.save_npc(npc)
+scenes/shop_actions.py,383,self.store.save_player,self.store.save_player(self.player)
+scenes/shop_actions.py,489,self.store.save_player,self.store.save_player(self.player)
+scenes/shop_actions.py,721,purse.move,"purse.move(self.player_of(self.acting).character, paid, 'sale', by=buyer.id, say=f'{buyer.label(self.acting)} has bought {what} from the pla"
+scenes/shop_actions.py,723,self.store.save_player,self.store.save_player(self.player)
+scenes/shop_actions.py,779,self.store.save_entity,self.store.save_entity(deal)
+scenes/shop_actions.py,379,purse.move,"purse.move(c, -ware.price, 'price', to=seller.id, say=f'The player has paid {seller.label(self.acting)} for {ware.name}; it is settled.', fa"
+scenes/shop_actions.py,485,purse.move,"purse.move(c, -price, 'price', to=npc.id, say=f'The player has bought {item.name} from {npc.label(self.acting)}; it is settled.', facts={'wh"
+scenes/spell_actions.py,97,self.store.save_player,self.store.save_player(self.player)
+scenes/spell_actions.py,219,self.store.save_player,self.store.save_player(self.player)
+scenes/training_actions.py,41,purse.move,"purse.move(c, -fee, 'fee', say=f'The player has paid {money.words(fee)} for {about or what}; it is settled.')"
+scenes/training_actions.py,105,self.store.save_player,self.store.save_player(self.player)
+scenes/training_actions.py,123,self.store.save_player,self.store.save_player(self.player)
+scenes/training_actions.py,199,self.store.save_player,self.store.save_player(self.player)
+scenes/trial_actions.py,71,self.store.save_player,self.store.save_player(self.player)
+scenes/trial_actions.py,126,self.store.save_player,self.store.save_player(me)
+scenes/trial_actions.py,158,self.store.save_player,self.store.save_player(self.player)
+scenes/work_actions.py,242,self.store.save_npc,self.store.save_npc(npc)
+scenes/work_actions.py,293,purse.move,"purse.move(c, job['pay'], 'wage', by=npc.id, say=f""{cap_first(npc.label(actor_id))} has paid the player {money.words(job['pay'])} for the wo"
+scenes/work_actions.py,301,self.store.save_player,"self.store.save_player(player, actor_id)"
+scenes/work_actions.py,325,self.store.save_player,"self.store.save_player(player, actor_id)"
+scenes/work_actions.py,367,self.store.save_place,self.store.save_place(state)
+scenes/work_actions.py,372,self.store.save_player,self.store.save_player(self.player)
+scenes/work_actions.py,334,self.store.save_place,self.store.save_place(state)
+scenes/work_barter.py,384,ws.store.save_npc,ws.store.save_npc(npc)
+scenes/work_barter.py,408,ws.store.save_npc,ws.store.save_npc(npc)
+scenes/work_barter.py,409,ws.store.save_player,"ws.store.save_player(player, actor)"
+scenes/work_barter.py,376,ws.store.save_npc,ws.store.save_npc(npc)
+scenes/world.py,369,ws.store.save_player,ws.store.save_player(ws.player)
+scenes/world.py,1330,self.store.save_player,self.store.save_player(self.player_of(self.acting))
+scenes/world.py,3027,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,3207,self.store.save_player,self.store.save_player(player)
+scenes/world.py,3397,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,3464,self.store.save_question,"self.store.save_question({'kind': kind, 'question': question, 'speaker': speaker, 'turn': self.store.meta.turn, 'data': {**(data or {}), **m"
+scenes/world.py,4631,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,6297,self.store.save_npc,self.store.save_npc(npc)
+scenes/world.py,6463,self.store.save_npc,self.store.save_npc(npc)
+scenes/world.py,6643,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,1337,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,1679,self.store.save_player,self.store.save_player(self.player_of(self.acting))
+scenes/world.py,3266,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,3349,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,3360,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,4074,self.add_mark,self.add_mark(intent.mark.strip())
+scenes/world.py,4429,self.store.save_place,self.store.save_place(state)
+scenes/world.py,6128,self.store.save_npc,self.store.save_npc(npc)
+scenes/world.py,6607,self.store.save_player,self.store.save_player(me)
+scenes/world.py,1138,self.store.save_player,self.store.save_player(rec)
+scenes/world.py,1140,self.store.save_player,"self.store.save_player(rec, cid)"
+scenes/world.py,1182,self.store.save_npc,"self.store.save_npc(authored.make(mentor.M['npc'], self.world))"
+scenes/world.py,1830,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,2192,self.store.save_player,"self.store.save_player(me, None if who == self.acting else who)"
+scenes/world.py,3128,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,6731,self.store.save_npc,self.store.save_npc(here)
+scenes/world.py,2169,self.store.save_player,"self.store.save_player(me, who)"
+scenes/world.py,4458,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,1306,self.store.save_player,self.store.save_player(self.player_of(self.acting))
+scenes/world.py,4518,self.store.save_player,self.store.save_player(self.player)
+scenes/world.py,4616,self.store.save_player,self.store.save_player(self.player)
+services/fight.py,490,"broad exception with immediate pass, return or continue"
+services/fight.py,1194,self.store.save_place,self.store.save_place(state)
+services/fight.py,1200,purse.move,"purse.move(c, coins, 'loot', say='')"
+services/fight.py,1048,self.store.save_player,self.store.save_player(self.player)
+services/fight.py,1062,self.store.save_player,self.store.save_player(self.player)
+services/fight.py,1091,self.store.save_player,self.store.save_player(self.player)
+services/party.py,77,purse.move,"purse.move(c, -offer['fee'], 'fee', to=offer['id'], say=f""The player has paid {offer['name']} {money.words(offer['fee'])} to sign on; it is "
+services/party.py,159,purse.move,"purse.move(c, -fee, 'fee', say=f""The player has paid {money.words(fee)} to have {member['name']} raised a rank at the guild; it is settled."""
+storage/campaign.py,1081,self.save_npc,self.save_npc(npc)
+storage/campaign.py,1251,self.save_npc,self.save_npc(npc)
+storage/campaign.py,1476,self.save_npc,self.save_npc(NPC.model_validate_json(j))
+storage/invariants.py,34,"broad exception with immediate pass, return or continue"
+storage/migrations.py,102,store.save_npc,"store.save_npc(mentor.own_voice(store.load_npc('maren'), player))"
+storage/migrations.py,116,store.save_npc,store.save_npc(npc)
+storage/migrations.py,133,store.save_player,store.save_player(player)
+storage/migrations.py,34,store.save_npc,store.save_npc(n)
+storage/saves.py,289,shutil.move,"shutil.move(str(src), str(dest))"
+storage/statehash.py,233,"broad exception with immediate pass, return or continue"

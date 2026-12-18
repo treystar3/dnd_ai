@@ -1,0 +1,31 @@
+no_room bandit seed: 5
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) bandit 1: miss · bandit 1 yields
+  finishing state None victory 1.0 True
+  committed victory, foes: 1.0 True escorted [] question yield
+  fight facts for e1 [{'n': 1, 'round': 1, 'kind': 'blow', 'by': 'player', 'on': 'e1', 'result': 'miss', 'what': 'attacks (copper longsword)', 'why': '', 'figures': {}, 'ref': '9f45-1-1', 'line': 'Ironbound Vanguard attacks (copper longsword) bandit 1: miss'}, {'n': 2, 'round': 1, 'kind': 'leave', 'by': '', 'on': 'e1', 'result': 'yielded', 'what': '', 'why': 'morale', 'figures': {}, 'ref': '', 'line': 'bandit 1 yields'}]
+  aftermath request ["THE FALLEN: no one - the rest yielded. THOSE WHO YIELDED (alive and beaten, waiting on the player's choice: tell nothing of what becomes of them): the first bandit"] stub drafted {'text': '[scene 3]'}
+  delivered [{'kind': 'note', 'text': 'Bandit 1 yields and drops out of the fight.'}, {'kind': 'narration', 'text': '[scene 2] (miss)'}, {'kind': 'numbers', 'text': 'Ironbound Vanguard attacks (copper longsword) bandit 1: miss\nbandit 1 yields'}, {'kind': 'note', 'text': 'The first bandit has given up the fight and waits for you to decide. Spare it, or finish it? Say what you do.'}, {'kind': 'narration', 'text': '[scene 3]'}, {'kind': 'ledger', 'text': 'Victory. +20 XP'}] rewrites None
+  reopened yield question accepted the ordinary spare reply
+room bandit seed: 5
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) bandit 1: miss · bandit 1 yields
+  finishing state None victory 1.0 True
+  committed victory, foes: 1.0 True escorted [('captive:prisoner_tamstan_atherster', 'escorted', {'npc': 'prisoner_tamstan_atherster', 'fighter': 'e1', 'creature': 'bandit'})] question None
+  fight facts for e1 [{'n': 1, 'round': 1, 'kind': 'blow', 'by': 'player', 'on': 'e1', 'result': 'miss', 'what': 'attacks (copper longsword)', 'why': '', 'figures': {}, 'ref': '9f45-1-1', 'line': 'Ironbound Vanguard attacks (copper longsword) bandit 1: miss'}, {'n': 2, 'round': 1, 'kind': 'leave', 'by': '', 'on': 'e1', 'result': 'yielded', 'what': '', 'why': 'morale', 'figures': {}, 'ref': '', 'line': 'bandit 1 yields'}]
+  aftermath request ["THE FALLEN: no one - the rest yielded. THOSE WHO YIELDED (alive and beaten, waiting on the player's choice: tell nothing of what becomes of them): the first bandit"] stub drafted {'text': '[scene 7]'}
+  delivered [{'kind': 'note', 'text': 'Bandit 1 yields and drops out of the fight.'}, {'kind': 'narration', 'text': '[scene 6] (miss)'}, {'kind': 'numbers', 'text': 'Ironbound Vanguard attacks (copper longsword) bandit 1: miss\nbandit 1 yields'}, {'kind': 'note', 'text': 'The captured bandit is your captive now, bound at your side. Question him, let him go, hand him to the watch, or put an end to it.'}, {'kind': 'narration', 'text': '[scene 7]'}, {'kind': 'ledger', 'text': 'Victory. +20 XP'}] rewrites None
+room_other bandit_captain seed: 5
+
+  ⚔ Ironbound Vanguard attacks (copper longsword) bandit captain 1: miss · bandit captain 1
+    yields
+  finishing state None victory 1.0 True
+  committed victory, foes: 1.0 True escorted [('captive:prisoner_tamrin_oxcroft', 'escorted', {'npc': 'prisoner_tamrin_oxcroft', 'fighter': 'e1', 'creature': 'bandit_captain'})] question None
+  fight facts for e1 [{'n': 1, 'round': 1, 'kind': 'blow', 'by': 'player', 'on': 'e1', 'result': 'miss', 'what': 'attacks (copper longsword)', 'why': '', 'figures': {}, 'ref': '9f45-1-1', 'line': 'Ironbound Vanguard attacks (copper longsword) bandit captain 1: miss'}, {'n': 2, 'round': 1, 'kind': 'leave', 'by': '', 'on': 'e1', 'result': 'yielded', 'what': '', 'why': 'morale', 'figures': {}, 'ref': '', 'line': 'bandit captain 1 yields'}]
+  aftermath request ["THE FALLEN: no one - the rest yielded. THOSE WHO YIELDED (alive and beaten, waiting on the player's choice: tell nothing of what becomes of them): the first bandit captain"] stub drafted {'text': '[scene 10]'}
+  delivered [{'kind': 'note', 'text': 'Bandit captain 1 yields and drops out of the fight.'}, {'kind': 'narration', 'text': '[scene 9] (miss)'}, {'kind': 'numbers', 'text': 'Ironbound Vanguard attacks (copper longsword) bandit captain 1: miss\nbandit captain 1 yields'}, {'kind': 'note', 'text': 'The captured bandit captain is your captive now, bound at your side. Question him, let him go, hand him to the watch, or put an end to it.'}, {'kind': 'narration', 'text': '[scene 10]'}, {'kind': 'ledger', 'text': 'Victory. +20 XP'}] rewrites None
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/combat_aftermath_captive_facts.py", line 113, in <module>
+    assert all("waiting on the player's choice" not in request for request in captured), (
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: The handoff must not make an escorted captive a foe waiting on an unanswered choice

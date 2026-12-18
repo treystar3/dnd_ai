@@ -1,0 +1,10 @@
+ok   each turn's cost is the sum of its calls
+ok   ...and a turn over the minute is named
+ok   the card's speeds: tokens a second read and written, and a load
+ok   ...kept for the turn budget to read
+ok   a short stub session is recorded to re-time
+ok   the replay still matches while the card is asked beside it
+ok   ...every recorded chat is sent to the card as recorded, the grammar its contract's; an embed is skipped with no embedding server named
+ok   ...and the card's measures are what the profile reads
+
+ALL PASS

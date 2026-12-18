@@ -1,0 +1,170 @@
+
+[scene 1]
+
+  [2nd Day 2:00 PM (Afternoon) | ☀️ Clear, warm — Parth]
+  🔍 the Wend Vale — Parth
+  HP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116
+  MP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 45/45
+  SP ⸢▰▰▰▰▰▰▰▰▰▰⸥ 74/74 (Fresh)
+  XP ⸢▱▱▱▱▱▱▱▱▱▱⸥ 0/100 (0%)
+  LV: 1 | PTS: 0
+  $: 0₲ 10Ş 0₵
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+True I search for wolves. before {'found': False, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': False, 'foes': []} after {'found': True, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': True, 'foes': ['wolf', 'wolf', 'wolf']}
+ActionPlan {'actions': [{'kind': 'search', 'seek': 'wolves'}]}
+MentorSpeech ['WHAT THIS IS: the wolves are on them; you tell them how to fight']
+delivered [('narrate', 'You do as she showed you. A broken twig at knee height, a dark smear on a root, a print as wide as your palm pressed deep into the soft ground, and still wet at the edge. You have barely straightened when the wolves are there: low, grey and fast between the trunks, three of them, coming straight for you.'), ('npc_says', ('An armored woman', 'They found us first. Draw. Now.', '')), ('note', 'A fight is played in plain words, such as "attack the nearest wolf", "guard" or "step back". An ability is used by its name.'), ('say', "This one's yours. I step in if you're dying."), ('say', "Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf', 'use' an ability by name, 'guard', 'step back'. Take the closest one before they get around you.")]
+ledger []
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+reopened {'found': True, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': True, 'foes': ['wolf', 'wolf', 'wolf']}
+
+  GROUND
+    Here: the forest trail
+      Staying here:
+        Close in (orc 1): uses action
+        Close in (orc 2): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  orc 1 (lv 2) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 36/36 · at the back
+      Pack: its blows are 15 percent stronger with company.
+  orc 2 (lv 2) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 36/36 · at the back
+      Pack: its blows are 15 percent stronger with company.
+  ground: the forest trail (open) · fallen timber (cover)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116  ST 74  MP 45
+False I search for boar tracks. before {'found': False, 'held': [], 'place': 'greywood', 'mentor_fight': False, 'foes': []} after {'found': False, 'held': [], 'place': 'greywood', 'mentor_fight': False, 'foes': ['orc', 'orc']}
+ActionPlan {'actions': [{'kind': 'search', 'seek': 'boar tracks'}]}
+Narration ['GAME EVENT: Your search pays off: orc, 2 of them, close at hand from the player. They mean to attack. THE GROUND: the forest trail (open ground: little here that would stop a blow or hide a body; whatever stands is thin or out of reach), with fallen timber (solid things to duck behind, enough to stop a blow or an arrow) close by. THE ODDS: no real threat.', 'PLAYER\'S WORDS (what they typed; only what the game did happens): "I search for boar tracks."']
+delivered [('narrate', '[scene 9]'), ('note', 'A fight is played in plain words, such as "attack the nearest orc", "guard" or "step back". An ability is used by its name.')]
+ledger []
+
+  GROUND
+    Here: the forest trail
+      Staying here:
+        Close in (orc 1): uses action
+        Close in (orc 2): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  orc 1 (lv 2) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 36/36 · at the back
+      Pack: its blows are 15 percent stronger with company.
+  orc 2 (lv 2) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 36/36 · at the back
+      Pack: its blows are 15 percent stronger with company.
+  ground: the forest trail (open) · fallen timber (cover)
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 116/116  ST 74  MP 45
+reopened {'found': False, 'held': [], 'place': 'greywood', 'mentor_fight': False, 'foes': ['orc', 'orc']}
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+True I search for boar tracks. before {'found': False, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': False, 'foes': []} after {'found': True, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': True, 'foes': ['wolf', 'wolf', 'wolf']}
+ActionPlan {'actions': [{'kind': 'search', 'seek': 'boar tracks'}]}
+MentorSpeech ['WHAT THIS IS: the wolves are on them; you tell them how to fight']
+delivered [('narrate', 'You do as she showed you. A broken twig at knee height, a dark smear on a root, a print as wide as your palm pressed deep into the soft ground, and still wet at the edge. You have barely straightened when the wolves are there: low, grey and fast between the trunks, three of them, coming straight for you.'), ('npc_says', ('An armored woman', 'They found us first. Draw. Now.', '')), ('note', 'A fight is played in plain words, such as "attack the nearest wolf", "guard" or "step back". An ability is used by its name.'), ('say', "This one's yours. I step in if you're dying."), ('say', "Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf', 'use' an ability by name, 'guard', 'step back'. Take the closest one before they get around you.")]
+ledger []
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+reopened {'found': True, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': True, 'foes': ['wolf', 'wolf', 'wolf']}
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+True I search for silverleaf. before {'found': False, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': False, 'foes': []} after {'found': True, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': True, 'foes': ['wolf', 'wolf', 'wolf']}
+ActionPlan {'actions': [{'kind': 'search', 'seek': 'silverleaf'}]}
+MentorSpeech ['WHAT THIS IS: the wolves are on them; you tell them how to fight']
+delivered [('narrate', 'You do as she showed you. A broken twig at knee height, a dark smear on a root, a print as wide as your palm pressed deep into the soft ground, and still wet at the edge. You have barely straightened when the wolves are there: low, grey and fast between the trunks, three of them, coming straight for you.'), ('npc_says', ('An armored woman', 'They found us first. Draw. Now.', '')), ('note', 'A fight is played in plain words, such as "attack the nearest wolf", "guard" or "step back". An ability is used by its name.'), ('say', "This one's yours. I step in if you're dying."), ('say', "Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf', 'use' an ability by name, 'guard', 'step back'. Take the closest one before they get around you.")]
+ledger []
+
+  GROUND
+    Here: a small clearing
+      Staying here:
+        Close in (wolf 1): uses action
+        Close in (wolf 2): uses action
+        Close in (wolf 3): uses action
+        Fall back: uses action
+        Step back, with your action: free
+  You can't run from this one.
+  wolf 1 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 2 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  wolf 3 (lv 1) ⸢▰▰▰▰▰▰▰▰▰▰⸥ 28/28 · at the front
+      Pack: its blows are 15 percent stronger with company.
+  you ⸢▰▰▰▰▰▰▰▰▰▰⸥ 111/116  ST 74  MP 45
+reopened {'found': True, 'held': [('Hunt 3 wolves in the Greywood', 0)], 'place': 'greywood', 'mentor_fight': True, 'foes': ['wolf', 'wolf', 'wolf']}
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/quests_mentor_search_scope.py", line 105, in <module>
+    assert not wrong, f"Unrelated explicit searches ran the wolf hunt: {wrong}"
+           ^^^^^^^^^
+AssertionError: Unrelated explicit searches ran the wolf hunt: ['boar tracks', 'silverleaf']

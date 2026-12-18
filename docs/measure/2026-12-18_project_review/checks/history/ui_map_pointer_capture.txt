@@ -1,0 +1,12 @@
+pageerror GAME_PANES is not defined
+page.evaluate: ReferenceError: Cannot access 'ENDS_LOAD' before initialization
+    at handle (<anonymous>:925:3)
+    at eval (eval at evaluate (:290:30), <anonymous>:3:86)
+    at UtilityScript.evaluate (<anonymous>:292:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at <temp>/meravia-review-old-c_xb4929/probe-state/case-ih_mojul/map-pointer.cjs:36:16
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/ui_map_pointer_capture.py", line 132, in <module>
+    assert run.returncode == 0, "offline browser control did not finish"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: offline browser control did not finish

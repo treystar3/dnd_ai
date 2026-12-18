@@ -1,0 +1,105 @@
+1
+scenes/combat_scene.py:874 if self.ally_for_item(text, who):                    # (f853) by whatever this charac
+scenes/combat_scene.py:1411 def ally_for_item(self, text: str, who: str = ""):
+engine/addressing.py:297 def spoken_of(text: str, people: dict) -> list[str]:
+scenes/combat_scene.py:1457 ally = self.ally_for_item(text, who)
+services/fight.py:941 facts.write(f, "item", who, p, "used", what=g.name,
+2
+scenes/shop_actions.py:136 named = next((n for n in self.present if target and n.id == target), None)
+scenes/shop_actions.py:141 if named is not None:
+scenes/shop_actions.py:145 if (got := held(mine)) is not None:
+scenes/world.py:6498 chosen = self.seller_of(self.acting, intent.ware, intent.target, intent.item, text, s
+scenes/shop_actions.py:373 self.use_barter()                                    # (f418) the price it bought was
+3
+scenes/plan_repairs.py:179 def social_check(self, text: str, plan: list) -> None:
+scenes/check_actions.py:110 for check in wanted:
+scenes/check_actions.py:153 def social_outcome(self, check: str, degree: str, npc) -> str:
+scenes/world.py:5992 talk = self.talk_request(npc, self.acting, speech, convo=conversation, stance=getattr
+scenes/world.py:6192 args = dict(convo=convo, player_text=f"{speech} {check_note}".strip(), extra=ctx if d
+4
+scenes/exit_actions.py:144 def fork_walk(self, gp: dict, top: str, fork: int, text: str, tell_fork: bool = False
+scenes/exit_actions.py:198 self.travel_route(chosen["to"], text, already=fork, events=events)
+scenes/world.py:1548 def play(self, text: str | dict) -> bool:
+scenes/exit_actions.py:204 def on_answer_fork(self, asked: dict, text: str):
+5
+scenes/exit_actions.py:225 self.travel_route(chosen["to"], d["text"], already=fork, events=d.get("events") or 0)
+scenes/world.py:5648 walk = max(1, walk - already)
+scenes/road_actions.py:96 def run_journey(self, route: list[str], walk: int, text: str, events: int = 0, barrie
+engine/roads.py:133 def edges(world, route: list[str], walk: int) -> list[tuple[str, str, int]]:
+engine/roads.py:190 def real_ends(world, a: str, b: str, ta: int, tb: int) -> tuple[str, str, dict[str, i
+6
+scenes/guild_actions.py:505 gid = self.hall_here()
+scenes/world.py:1601 def command_input(self, text: str, *, pane_action: dict | None = None) -> bool:
+scenes/world.py:2989 def _tail(op):                             # (f489) restartable: the party's talk it
+scenes/world.py:3005 def turn_ticks(self, text: str, shown: int) -> None:
+scenes/mentor_actions.py:403 def mentor_step(self, who: str) -> None:
+scenes/mentor_actions.py:635 def mentor_taken(self) -> None:
+7
+scenes/world.py:6750 def on_search(self, intent: ActionIntent, text: str, on_sight=None) -> None:
+scenes/mentor_actions.py:656 def mentor_search(self) -> bool:
+docs/design/48_maren_refined.md:187 | 5. The wolves | The first search that finds them | The fight opens as today: three
+docs/design/77_engine_fault_fixes.md:453 ### Why `[read]`
+8
+scenes/exit_actions.py:182 def leave_by(self, gp: dict, text: str, member: dict | None = None) -> None:     # (f
+scenes/exit_actions.py:186 self.travel_route(members[0]["to"], text)
+scenes/exit_actions.py:198 self.travel_route(chosen["to"], text, already=fork, events=events)
+scenes/world.py:5571 def travel_route(self, dest: str, text: str, already: int = 0, events: int = 0, goal:
+world/loader.py:313 def path(self, start: str, goal: str) -> tuple[list[str], int] | None:
+data/world/roads.yaml:24 - {id: ember_road, name: the Ember Road, from: sunspire, to: cinderhold,
+data/world/roads.yaml:95 - {id: rest_road, name: the Rest Road, from: cinders_rest, to: sunspire,
+data/world/roads.yaml:97 - {id: pyre_road, name: the Pyre Road, from: cinders_rest, to: cinderhold,
+9
+llm/contracts.py:1376 class Narration(BaseModel):
+llm/gateway.py:383 from engine import guard
+engine/hygiene.py:197 def unstage(text: str) -> str:
+ui/console.py:422 def narrate(text: str) -> None:
+scenes/world.py:4913 observed.mark_encounter_told()
+scenes/world.py:393 if text.strip():
+scenes/world.py:3031 (f416) When the engine did something all the same (a contract taken from the board, a
+10
+scenes/plan_repairs.py:366 def fishing(self, text: str, plan: list) -> list | None:
+scenes/plan_repairs.py:78 FISHING = re.compile(r"\b(fish|fishing|angling|angle for|cast (a|my) line|rod and lin
+11
+scenes/plan_repairs.py:194 def one_goodbye(self, text: str, plan: list) -> list | None:
+scenes/plan_repairs.py:201 b.speech = b.speech.strip() or a.speech
+scenes/world.py:6454 def part_from(self, npc, text: str) -> None:
+13
+engine/ruling.py:308 obj = objects.make(ws.store, here, n.name, n.what, "ruled", ws.minutes,
+engine/inventory.py:91 def _head(name: str) -> str:
+engine/inventory.py:130 head = words[-1]
+engine/inventory.py:138 if hits and (head == _head(g.name) or head in FORMS) and len(hits) > size:
+scenes/inventory_actions.py:757 good = inv.is_good(obj.name)
+scenes/inventory_actions.py:764 why = objects.take(self.store, obj, self.acting, self.minutes)
+scenes/inventory_actions.py:637 if item is not None and item.good and inv.GOODS[item.good].kind == "book":
+data/world/goods.yaml:45 - {id: tome_second_circle,  name: tome of the second circle,  kind: book, rank: 2, pr
+14
+scenes/combat_scene.py:497 items_now = []
+scenes/combat_scene.py:1451 p = f.player
+engine/combat_perks.py:638 def item_limit(combat: C.Combat, p: C.Fighter) -> int:
+ui/gui/web/app.js:671 if ((d.items || []).length) {
+15
+scenes/world.py:2208 entry = [kind, fn, standin, [], op.id]
+engine/operation.py:111 for name, a, k in self.held:
+storage/campaign.py:981 entry = {**op.record(), "revision": rec["revision"]}
+scenes/world.py:1211 records = self.store.load_operations()["ops"]
+scenes/world.py:1255 calls = entry.get("calls")
+16
+llm/contracts.py:1495 class DialogueFrame(BaseModel):
+scenes/world.py:6433 console.dialogue(before, speaker, reply.speech, after)
+scenes/world.py:6439 self.remember_narration(" ".join(t for t in (before, after) if t.strip()), shown)
+scenes/world.py:393 if text.strip():
+scenes/world.py:1349 saved, shown = self.store.load_story()
+17
+scenes/world.py:1323 first_time = self.store.meta.turn == 0
+scenes/world.py:1342 self.opening_passage(
+scenes/world.py:1349 saved, shown = self.store.load_story()
+18
+scenes/combat_scene.py:1650 fallen = ", ".join(combat.who(e) for e in dead) or "no one - the rest yielded"
+services/fight.py:1203 def captives(self, fight: combat.Combat, yielded: list, place: str, leader: str | Non
+scenes/combat_scene.py:1776 aftermath = fresh(
+scenes/combat_scene.py:1845 def take_prisoners(self, yielded: list) -> list:
+scenes/arc_actions.py:52 def hold_yielded(self, foes: list) -> None:
+20
+engine/inventory.py:142 for m in items.MATERIALS.values():
+scenes/inventory_actions.py:877 good = inv.is_good(intent.item or "")
+scenes/inventory_actions.py:880 self.refuse(told.say("none_here", self.store.meta.turn, thing=inv.good_name(good)))

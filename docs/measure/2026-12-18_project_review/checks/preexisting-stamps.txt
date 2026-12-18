@@ -1,0 +1,256 @@
+UNSTAMPED CHANGES outside git, the log script's own check, not a session's words (CLAUDE.md and AGENTS.md: every change says when, who and why): 252 documents
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_102.md: written or changed 2026-12-10 23:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_101.md: written or changed 2026-12-10 22:52 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/IA_intake.py: written or changed 2026-12-10 22:29 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/IA_test.py: written or changed 2026-12-10 22:29 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/IA_mutations_draft2.py: changed 2026-12-10 22:21 -0800, 44 min after its last Changes line (2026-12-10 21:37 -0800)
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/IA_test_draft2.py: written or changed 2026-12-10 22:21 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/IA_intake_draft2.py: written or changed 2026-12-10 22:21 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/ia_edits_draft2.py: changed 2026-12-10 22:21 -0800, 31 min after its last Changes line (2026-12-10 21:50 -0800)
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/IA_test_draft1.py: written or changed 2026-12-10 21:32 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/IA_intake_draft1.py: written or changed 2026-12-10 21:32 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_stage_I_intake/ia_edits_draft1.py: changed 2026-12-10 21:32 -0800, 44 min after its last Changes line (2026-12-10 20:49 -0800)
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_100.md: written or changed 2026-12-10 20:27 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_99.md: written or changed 2026-12-10 17:38 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_98.md: written or changed 2026-12-10 17:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_97.md: written or changed 2026-12-10 17:28 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_96.md: written or changed 2026-12-10 17:20 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_reading_amendment/FACTS_code.md: written or changed 2026-12-10 17:16 -0800 with no Changes list
+  meravia-evidence/2026-12-10_doc72_reading_amendment/FACTS_doc72.md: written or changed 2026-12-10 17:13 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_95.md: written or changed 2026-12-10 17:11 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_94.md: written or changed 2026-12-10 16:49 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/review_other_plans.md: written or changed 2026-12-10 16:46 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/review72_notes.md: written or changed 2026-12-10 16:45 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_93.md: written or changed 2026-12-10 16:42 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_92.md: written or changed 2026-12-10 15:12 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_13.md: written or changed 2026-12-10 15:12 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/park_and_index.py: written or changed 2026-12-10 15:12 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_91.md: written or changed 2026-12-10 14:54 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_90.md: written or changed 2026-12-10 14:53 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_89.md: written or changed 2026-12-10 14:46 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_88.md: written or changed 2026-12-10 14:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_final6.py: written or changed 2026-12-10 14:14 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_87.md: written or changed 2026-12-10 14:11 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_12.md: written or changed 2026-12-10 14:11 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/ANSWER_before_patch5.md: changed 2026-12-10 14:11 -0800, 84 min after its last Changes line (2026-12-10 12:47 -0800)
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_final5.py: written or changed 2026-12-10 14:11 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_86.md: written or changed 2026-12-10 14:10 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b08.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b09.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b10.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b04.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b05.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b06.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b07.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b03.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b02.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L2_b01.md: written or changed 2026-12-10 14:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_85.md: written or changed 2026-12-10 13:55 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_84.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b29.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b30.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b26.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b27.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b28.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b24.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b25.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b21.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b22.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b23.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b20.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b18.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b19.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b11.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b12.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b13.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b14.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b15.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b16.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b17.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b07.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b08.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b09.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b10.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b04.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b05.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b06.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b02.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b03.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/live/judging/L1_b01.md: written or changed 2026-12-10 13:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_83.md: written or changed 2026-12-10 13:17 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_82.md: written or changed 2026-12-10 13:15 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_81.md: written or changed 2026-12-10 13:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/tools/live_judge.py: written or changed 2026-12-10 13:02 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/tools/live_prep.py: written or changed 2026-12-10 13:01 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_main_reader_nodecisions.py: written or changed 2026-12-10 13:00 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_80.md: written or changed 2026-12-10 12:59 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_79.md: written or changed 2026-12-10 12:55 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_main_reader_lora.py: written or changed 2026-12-10 12:55 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_78.md: written or changed 2026-12-10 12:47 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_final4.py: written or changed 2026-12-10 12:47 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_77.md: written or changed 2026-12-10 12:45 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_11.md: written or changed 2026-12-10 12:45 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_76.md: written or changed 2026-12-10 12:44 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/ANSWER_before_patch3.md: changed 2026-12-10 12:44 -0800, 35 min after its last Changes line (2026-12-10 12:09 -0800)
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_final3.py: written or changed 2026-12-10 12:44 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_75.md: written or changed 2026-12-10 12:41 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/pair_caveat.py: written or changed 2026-12-10 12:29 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_74.md: written or changed 2026-12-10 12:28 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_bench_recent_empty.py: written or changed 2026-12-10 12:28 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_73.md: written or changed 2026-12-10 12:09 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/recent_cut.py: written or changed 2026-12-10 12:07 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/record_gaps.md: written or changed 2026-12-10 12:04 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/record_gaps.py: written or changed 2026-12-10 12:04 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_72.md: written or changed 2026-12-10 12:02 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_71.md: written or changed 2026-12-10 01:20 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_70.md: written or changed 2026-12-10 01:19 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_final.py: written or changed 2026-12-10 01:19 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_69.md: written or changed 2026-12-10 01:17 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/answer_final.md: written or changed 2026-12-10 01:17 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_68.md: written or changed 2026-12-10 01:15 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/sets/sealed/owner/disputed_readings_2.md: written or changed 2026-12-10 01:15 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/sets/human_test/owner/disputed_readings_2.md: written or changed 2026-12-10 01:15 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_67.md: written or changed 2026-12-10 01:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_10.md: written or changed 2026-12-10 01:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_66.md: written or changed 2026-12-10 01:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_65.md: written or changed 2026-12-10 01:13 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_64.md: written or changed 2026-12-10 01:11 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_63.md: written or changed 2026-12-10 01:10 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_62.md: written or changed 2026-12-10 00:58 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_9.md: written or changed 2026-12-10 00:58 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_61.md: written or changed 2026-12-10 00:57 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_60.md: written or changed 2026-12-10 00:32 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_59.md: written or changed 2026-12-10 00:22 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/gate.py: written or changed 2026-12-10 00:22 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_8.md: written or changed 2026-12-09 23:24 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_58.md: written or changed 2026-12-09 23:24 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_57.md: written or changed 2026-12-09 22:43 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_56.md: written or changed 2026-12-09 22:18 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_55.md: written or changed 2026-12-09 21:34 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_add4.py: written or changed 2026-12-09 21:34 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_5f.md: written or changed 2026-12-09 21:34 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_7.md: written or changed 2026-12-09 21:32 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_54.md: written or changed 2026-12-09 21:32 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_53.md: written or changed 2026-12-09 21:25 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_52.md: written or changed 2026-12-09 21:22 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_51.md: written or changed 2026-12-09 21:19 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/tools/tester_pipeline.py: changed 2026-12-09 21:18 -0800, 415 min after its last Changes line (2026-12-09 14:24 -0800)
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_tags.py: written or changed 2026-12-09 21:10 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_named.py: written or changed 2026-12-09 21:08 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_6.md: written or changed 2026-12-09 21:07 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_50.md: written or changed 2026-12-09 21:07 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_add3.py: written or changed 2026-12-09 21:07 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_5e.md: written or changed 2026-12-09 21:06 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_49.md: written or changed 2026-12-09 21:03 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_48.md: written or changed 2026-12-09 21:01 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_cond.py: written or changed 2026-12-09 20:57 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_47.md: written or changed 2026-12-09 20:55 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_46.md: written or changed 2026-12-09 20:47 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/sets/human_test/owner/disputed_readings.md: written or changed 2026-12-09 20:46 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_45.md: written or changed 2026-12-09 20:42 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_creat.py: written or changed 2026-12-09 20:42 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_44.md: written or changed 2026-12-09 20:40 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ans6.py: written or changed 2026-12-09 20:40 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_43.md: written or changed 2026-12-09 20:38 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_42.md: written or changed 2026-12-09 20:33 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_41.md: written or changed 2026-12-09 20:27 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_40.md: written or changed 2026-12-09 20:21 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_39.md: written or changed 2026-12-09 20:20 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/sets/human_test/owner/nobody_right.md: written or changed 2026-12-09 20:19 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ans5.py: written or changed 2026-12-09 20:12 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_37.md: written or changed 2026-12-09 20:12 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ans4.py: written or changed 2026-12-09 20:11 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_36.md: written or changed 2026-12-09 20:11 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_workers.py: written or changed 2026-12-09 19:56 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_35.md: written or changed 2026-12-09 19:55 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ans3.py: written or changed 2026-12-09 19:55 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ans3b.py: written or changed 2026-12-09 19:55 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ans2.py: written or changed 2026-12-09 19:52 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_34.md: written or changed 2026-12-09 19:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_33.md: written or changed 2026-12-09 19:49 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_32.md: written or changed 2026-12-09 19:40 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_31.md: written or changed 2026-12-09 19:39 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_5.md: written or changed 2026-12-09 19:39 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/ledger_write.py: written or changed 2026-12-09 19:39 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ans1.py: written or changed 2026-12-09 19:38 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_30.md: written or changed 2026-12-09 19:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_29.md: written or changed 2026-12-09 19:31 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_28.md: written or changed 2026-12-09 19:27 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_27.md: written or changed 2026-12-09 19:19 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_26.md: written or changed 2026-12-09 19:01 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_25.md: written or changed 2026-12-09 18:41 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_24.md: written or changed 2026-12-09 18:27 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_xpool6.py: written or changed 2026-12-09 18:15 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_bt6.py: written or changed 2026-12-09 18:15 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_23.md: written or changed 2026-12-09 18:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_mb2.py: written or changed 2026-12-09 18:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_add2.py: written or changed 2026-12-09 18:14 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_5d.md: written or changed 2026-12-09 18:13 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_22.md: written or changed 2026-12-09 17:43 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/ledger_table.md: written or changed 2026-12-09 17:43 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_21.md: written or changed 2026-12-09 17:42 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_20.md: written or changed 2026-12-09 17:17 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_xhuman.py: written or changed 2026-12-09 16:59 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_19.md: written or changed 2026-12-09 16:53 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_18.md: written or changed 2026-12-09 16:38 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_17.md: written or changed 2026-12-09 16:10 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_16.md: written or changed 2026-12-09 16:02 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_15.md: written or changed 2026-12-09 16:00 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/tools/chooser.py: changed 2026-12-09 16:00 -0800, 39 min after its last Changes line (2026-12-09 15:22 -0800)
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_chooser3.py: written or changed 2026-12-09 16:00 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_lora.py: written or changed 2026-12-09 16:00 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_14.md: written or changed 2026-12-09 15:50 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/from_scratch_notes.md: changed 2026-12-09 15:39 -0800, 69 min after its last Changes line (2026-12-09 14:30 -0800)
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_notes.py: written or changed 2026-12-09 15:39 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_fold.py: written or changed 2026-12-09 15:38 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_13.md: written or changed 2026-12-09 15:37 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_12.md: written or changed 2026-12-09 15:32 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_add.py: written or changed 2026-12-09 15:30 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_5c.md: written or changed 2026-12-09 15:30 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_11.md: written or changed 2026-12-09 15:28 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_xl.py: written or changed 2026-12-09 15:27 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_xpool.py: written or changed 2026-12-09 15:27 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_bt.py: written or changed 2026-12-09 15:23 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/tools/ceiling.py: written or changed 2026-12-09 15:23 -0800 with no stamped line in its Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/fix_stamps2.py: written or changed 2026-12-09 15:23 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_chooser2.py: written or changed 2026-12-09 15:22 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_chooser.py: written or changed 2026-12-09 15:22 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_xz2.py: written or changed 2026-12-09 15:21 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_xz.py: written or changed 2026-12-09 15:21 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_10.md: written or changed 2026-12-09 15:20 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_4.md: written or changed 2026-12-09 15:20 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_9.md: written or changed 2026-12-09 15:20 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/patch_ceiling.py: written or changed 2026-12-09 15:19 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_8.md: written or changed 2026-12-09 15:15 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_7.md: written or changed 2026-12-09 14:45 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_6.md: written or changed 2026-12-09 14:45 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_w/refs_compare.py: written or changed 2026-12-09 14:44 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_p/first_run_rows.py: written or changed 2026-12-09 14:41 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_5.md: written or changed 2026-12-09 14:40 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_p/look_misses.py: written or changed 2026-12-09 14:40 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_w/explore4.py: written or changed 2026-12-09 14:37 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_p/explore.py: written or changed 2026-12-09 14:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_w/explore3.py: written or changed 2026-12-09 14:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_4.md: written or changed 2026-12-09 14:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_w/explore2.py: written or changed 2026-12-09 14:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_3.md: written or changed 2026-12-09 14:35 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_3.md: written or changed 2026-12-09 14:35 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/design_w/explore.py: written or changed 2026-12-09 14:35 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/plan_5b.md: written or changed 2026-12-09 14:32 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_2.md: written or changed 2026-12-09 14:19 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_2.md: written or changed 2026-12-09 14:19 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/state_1.md: written or changed 2026-12-09 14:10 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/runlog_add_1.md: written or changed 2026-12-09 14:10 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s10.py: written or changed 2026-12-09 13:38 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s9.py: written or changed 2026-12-09 13:37 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s8.py: written or changed 2026-12-09 13:37 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s7.py: written or changed 2026-12-09 13:37 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s6.py: written or changed 2026-12-09 13:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s5.py: written or changed 2026-12-09 13:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s4.py: written or changed 2026-12-09 13:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s3.py: written or changed 2026-12-09 13:36 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s2.py: written or changed 2026-12-09 13:35 -0800 with no Changes list
+  meravia-evidence/2026-12-09_reader_candidates/work/survey_scripts/s1.py: written or changed 2026-12-09 13:35 -0800 with no Changes list
+Stamp a change in its Changes list (at its end; at its top in a script): 2026-12-18 04:48 -0800 | <who made the change> | <why, in one line>
+Only your own change, or one the thought log or the task's notes show was another's (then end the why with "stamped by <you>"); name any other in a thought-log entry.
+A folder a tool wrote and nobody edits: an empty file named TOOL-OUTPUT in it leaves it out.

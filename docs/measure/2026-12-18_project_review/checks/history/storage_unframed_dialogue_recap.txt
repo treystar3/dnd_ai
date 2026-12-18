@@ -1,0 +1,8 @@
+farmer: text='I ask the farmer how their day has been.', dialogue=('Their eyes turn towards you.', 'the farmer', 'Quiet enough, most days.', ''), prior={'type': 'narration', 'text': '[scene 1]'}, saved={'type': 'dialogue', 'before': 'Their eyes turn towards you.', 'speaker': 'the farmer', 'speech': 'Quiet enough, most days.', 'after': ''}, reopened=[('dialogue', ('Their eyes turn towards you.', 'the farmer', 'Quiet enough, most days.', ''))]
+farmer: text='I ask the farmer how their day has been.', dialogue=('', 'the farmer', 'Quiet enough, most days.', ''), prior={'type': 'narration', 'text': '[scene 2]'}, saved={'type': 'narration', 'text': '[scene 2]'}, reopened=[('narrate', '[scene 2]')]
+herbalist: text='I ask the herbalist how their day has been.', dialogue=('', 'the herbalist', 'Quiet enough, most days.', ''), prior={'type': 'narration', 'text': '[scene 3]'}, saved={'type': 'narration', 'text': '[scene 3]'}, reopened=[('narrate', '[scene 3]')]
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/storage_unframed_dialogue_recap.py", line 62, in <module>
+    assert all(observed), ("Continue should include the last delivered speech when its frame has no prose", observed)
+           ~~~^^^^^^^^^^
+AssertionError: ('Continue should include the last delivered speech when its frame has no prose', [False, False])

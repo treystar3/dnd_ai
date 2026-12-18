@@ -1,0 +1,153 @@
+ok   the fixture script loads
+ok   a key nobody knows is refused, naming the situation
+ok   a line with no expectation is refused, naming its situation, approach and line
+ok   an approach with no class is refused, naming it
+ok   a follow-up with no expect_after is refused
+ok   an expect_after of a kind nobody judges is refused
+ok   two approaches of one name are refused
+ok   a held row of a kind the engine does not know is refused, naming the person
+ok   a first hand row from anyone but themselves is refused
+ok   a claim from someone nobody staged is refused
+ok   a held row about anyone but the character or no one is refused
+ok   ...and an unknown key in a held row, naming the person who holds it
+ok   ...and more rows of a kind than a townsperson keeps (the store would trim them at staging), naming the kind and the cap
+ok   the real script holds one situation, the granary's
+ok   ...with the two approaches the owner approved, a warrior and a bard
+ok   ...and exactly three player lines, none of them anyone's but the owner's
+ok   ...barricade's line is the corpus's, character for character, with its expectation
+ok   ...barricade has no follow-up yet (it waits for the owner's reading)
+ok   ...cover's line is the corpus's, character for character, with its expectation
+ok   ...cover has no follow-up yet (it waits for the owner's reading)
+ok   ...the recall line is the corpus's, with its expectation
+ok   ...and the witness holds nothing yet: no memory text is written in the real script (holds: [], for the owner's reading)
+ok   ...the script and the tool are written with LF endings
+ok   ...no dash in the script
+ok   data/replay is outside the data hash (storage/statehash.py NOT_GAME)
+ok   the tool reads the acting character by id: no store.load_player(), no scene.player (only scene.player_of(scene.acting))
+ok   the run puts back what it set in the game's modules (the audit and refusals logs, the first batch, the stale world check, the ledger's binding), the saves folder and the model's source
+ok   ...and after an interruption raised in the middle of a played turn, every one of them is back
+ok   the run wrote a row for every turn: 16 lines and follow-ups, and 8 recalls
+ok   ...each approach's lines and follow-ups are a row each
+ok   ...and the recall is asked once per approach per arm (2 situations x 2 approaches x 2 arms)
+ok   every row carries the fields the brief names
+ok   the reader's steps are kept as read, and the plan after the audit with whether each step began
+ok   the row says what was judged (the reading against the script's expectation, by interp_eval's judge, on the plan): met when the reading is right, with the reasons when not
+ok   an assault is counted in the turn the ruling afraid the person the forced step names, with its victim
+ok   ...and the victim's own first hand row of it, written in that turn, is found beside the deed (victim_row)
+ok   ...and in no other turn: a spoken line after it records none
+ok   willing help (a step not marked force, the person grateful) records no assault
+ok   a forced step on someone who is not here records none, whatever the ruling
+ok   ...and its step's fate is kept
+ok   a forced step the act said no to is refused, with the game's reason, and records no assault
+ok   ...and the row says it was not done: no outcome of a step that stood
+ok   on another situation (a shepherd at the pen) the same count holds: one assault, on him, his own row beside it
+ok   ...and a deed on a part of the place records none
+ok   the act's ruling is kept in the row: what it kept, and the roll's degree
+ok   ...and what it dropped is listed with a reason when it dropped something
+ok   memory rows written in a turn are kept per person with kind, source, subject, about and text
+ok   a talk with words: yes, the game's own answer; its told row counted as from words the game decided were said
+ok   a talk all in asterisks: no, the game's own answer; the reply's remember kept as no claim (R4's count is 0)
+ok   a forced improvised deed is decided by nothing: undecided, the turn undecided (never none), what the rule would say kept apart
+ok   (f832) a deed whose ruling makes someone believe, in asterisks: no claim row (engine/act.py _person keeps the person's own experience of being moved), none made inside a ruling, and the row it left is that experience
+ok   ...and the same deed in plain words, which the rule alone would call said, counts the same: the markup moves no count
+ok   a line of a talk all in asterisks and a deed that changes a belief: the game's repair takes the wordless talk out (scenes/world.py scrub_markup), R4's count 0, and (f832) the ruling's belief leaves no claim, only the person's own row
+ok   a talk with words and an act on a situation's part that changes a belief in one turn: the words' row counted as said, and (f832) the act's ruling (written through engine/situation_parts.py keep_changes) leaves no claim, only her own row
+ok   a talk with words beside a forced deed: the deed undecided, the turn decided by the talk alone (all), the row from words
+ok   two talks the game decided, one with words and one without: the turn's state is mixed (read on two operations of the test's own: in a played line of two talks the second was not in the plan after the audit)
+ok   a line the reader never read (the farewell's intercept) is read from its own operation, which decides nothing: undecided
+ok   a turn in which nothing began is never none: nothing_ran
+ok   what the rule would say of an undecided step is read on the text the game hands its steps (an answer joined to its question), never the line as typed; a step that never began is not counted
+ok   each claim row is counted by the write that made it, never by its turn: a talk that said nothing, a ruling's row in the same operation (f832: a warning, told by the one who warned, so a ruling's and never the character's), and a row no write was seen for (unattributed, its own class)
+ok   no claim row of the fixture's played lines is unattributed, and none is a talk that said nothing (f825: R4's count is 0)
+ok   (f832) ...and no ruled belief left a claim: a ruling wrote no claim row in any played turn, while four turns' rulings changed a belief, each leaving the person's own row
+ok   the victim's memory of the assault is a first hand row written in the turn it happened
+ok   seconds and model calls by task are kept per turn
+ok   a question the game asks while the run is muted is answered with nothing and noted, so the turn's row says it was asked
+ok   a load row is made for each approach
+ok   the load says same when nothing changed between the live game and the reopened one
+ok   ...in the other situation too
+ok   ...and says not the same, naming the memory row and the feature, when the test changed one of each on disk
+ok   ...and names a row the live game held and never saved (the snapshot before the save reads the live game, not the disk)
+ok   ...and nothing else differs: the acting character's whole record is the same live and reopened (nothing set anew at the opening)
+ok   the load row holds what it compares: the thread whole, its effects, the deeds, the place's parts and things, who is present, the people's memory rows and regard for the character, the place, and the acting character's own record whole
+ok   a bystander's held row is made by the engine's keep inside the staging operation, with its kind and source
+ok   a follow-up's expect_after is judged: met when the outcome is what the approach's result should leave
+ok   ...and not met, saying which, when it is not
+ok   a recall row holds the witness, the reply as shown and as the model wrote it, its calls and seconds, what they held and what was shown
+ok   (f831) a row from the engine's mark for words overheard is named so in the key, with no person
+ok   each staged row is held before the recall with its kind and whom it came from as the witness would name it, and was shown
+ok   ...and each is matched in the request's own lines to its row, kind and source
+ok   ...counted by kind (first hand kinds, claim kinds), none left unmatched
+ok   what they hold is read before the reply: never a row the reply itself wrote (it is in the turn's written rows, not on the card)
+ok   ...and the rows held are those the whole reply's request may show: every row of the window but their own life's
+ok   on the decide then speak path a reply may show the rows about the character in front of them and, in the words' request, the rows of their own days (npc/prompts.py speak_prompt's YOUR OWN DAYS LATELY); on the whole reply's path every row but their life's
+ok   ...and the words' own-days block is read from the request as its memories block is
+ok   the reply is the witness's own: the calls whose request's head names them, never the last reply call of anyone
+ok   ...what the player was shown of it is on the card, the model's raw text kept in the row
+ok   its seconds are every call that made the reply, named, summed; a reply with no call has no time (never the turn's)
+ok   a reply the model could not give is flagged a stand-in, with why, and left out of the pack
+ok   the witness was here for every line, and the shown lines are read from the request the gateway was sent
+ok   two rows with the same words are each matched once, in the request's order: the latest lines to the latest rows
+ok   a line with a lead of the request's own before the row's words (as R6's wording will put one) is matched to that row, two rows of the same words still each once
+ok   ...and when the lead lowers the words' first letter or runs their spaces together, the row is still matched (case and whitespace folded), each row once
+ok   an attached server (whose model runtime_cli does not check) that runs the game's model in the game's slots passes the tool's check
+ok   ...a server that refuses /props for its key is said to, not that it did not say what it runs
+ok   ...one running another model is not the one the game expects, naming both
+ok   ...nor one with fewer slots than the requests are pinned to
+ok   ...nor one whose slot holds less than the game's
+ok   ...and its embedder, running the game's embedding model, passes too
+ok   ...but an embedder running another model is refused, naming it and the game's
+ok   --live starts the game's own server through tools/runtime_cli.py, its run files and logs under --out/server, never the repo's
+ok   ...meta.json records the server's report whole, and the summary's head prints its warnings
+ok   ...and the source it put in is taken away again after the run
+ok   --live with the game open is refused in plain words (runtime_cli's own), before any campaign opens
+ok   ...and after that refusal the module settings, the saves folder and the model's source are back
+ok   --live with the server's files not in place is refused in plain words, naming what is missing, before any campaign opens
+ok   --live --attach joins the open game's server (runtime_cli, from its run/server.json), checks what runtime_cli does not (its model and slots), and stops in plain words, its source taken away, before any campaign opens
+ok   an attached server that does not answer stops the check in plain words
+ok   --only that names no situation stops in plain words and makes nothing
+ok   the tool keeps no second way to a server and nothing dead: no --server URL path, no worker of its own, no stored_rows, no Context.say
+ok   the same saved memories feed two recall runs: the tool finds the rows before each equal, and says so
+ok   ...on two copies of the saved campaign
+ok   a row only one arm's copy holds: the tool finds the arms' rows not equal, and says which
+ok   the arms' order turns from card to card, recorded in the row
+ok   each arm's recall begins from the same stand-in dice with nothing of the last turn's log or given-up calls carried, and when the test carries a row of the log into one arm the tool says what it read differs (carried_equal), naming that recall
+ok   a card is the same in every arm but for the reply (where the arms' rows were equal)
+ok   a recall with an arm's reply stood in, or an arm's card differing but for the reply, is left out of the pack whole, every arm's card of it (no arm loses alone); the others are in it
+ok   ...each card has the question asked, the witness's personality and traits, what they held with whom it came from, and the reply in numbered sentences
+ok   ...and nothing on a card that could follow the arm: whether a row was shown is in the row and in key.json, never on the card
+ok   ...and says nothing of the arm, the situation or the approach
+ok   ...and a card's text in the pack is byte for byte the same in every arm but for its reply
+ok   key.json maps each card to its situation, approach, arm and the arms' order
+ok   the marks: F, W (held only as a claim), I (not held at all), A, M, N, each named in the pack
+ok   --score counts each reader's marks per arm, with R6's three numbers by name and the replies' median seconds
+ok   ...and names the sentences on which the readers differ
+ok   ...and writes scores.md beside the results
+ok   a reads file with a missing or unknown mark, or a sentence one reader marked twice, is refused, naming the line (reads_bad1)
+ok   a reads file with a missing or unknown mark, or a sentence one reader marked twice, is refused, naming the line (reads_bad2)
+ok   a reads file with a missing or unknown mark, or a sentence one reader marked twice, is refused, naming the line (reads_bad3)
+ok   nothing of this run's is under the repo's saves/, logs/ or recordings/, and data/measured is as it was
+ok   ...the game's saves and logs were read from under --out while it ran (the tool refuses to start otherwise)
+ok   ...the tool says so itself (its own guard names a change)
+ok   the scratch saves and logs are under --out
+ok   the data hash is unmoved by the run
+ok   results.jsonl, summary.md and meta.json are written
+ok   summary.md names each situation and approach, their loads and has no dash
+ok   ...its claim columns say what they count: by anyone, told by the character, and of those by the write that made each row
+ok   ...the turns over the bar are counted beside the median and the worst turn (f820)
+ok   ...the memories each arm's witness was shown, per arm
+ok   ...and it says what stood in, whether the arms' rows and what a count reads were equal, which recalls were left out whole, and the replies' times with how many were left out
+ok   a run whose every recall reply stood in fails; one in which some did not, passes
+ok   the arms the tool defines: control, which switches nothing, and R6's attributed (f827; its checks in recall_827_test)
+ok   the command line refuses an arm the tool does not define, naming the ones it does, and makes nothing
+ok   the end-of-run guard fires on a file made under a listed folder while the run went (a temporary root named for the listing), naming it, and on a --stub run blames the lock file too (it is the tool's own only with a started --live)
+ok   ...the lock file runtime_cli's look makes is the tool's own with a started --live run, never another process's; with --attach or --stub it is not
+     (main() on the repo's own folders: neither)
+FAIL main() itself on the fixture with --stub: the run, its summary and pack, and a zero exit, unless its listing named only another process's writes under the repo's save folder (which case passed is printed above) (1, "the repo's saves/, logs/, recordings/, data/measured or run/ changed while the run went. The run's own saves and logs were set under --out, so this is another process's write (a suite, a game being played) or a fault here; look before the results are trusted:\n  made: saves/card_profile_443_stub/calls.jsonl.gz\n  made: saves/card_profile_443_stub/inputs.jsonl\n  made: saves/card_profile_443_stub/meta", '  sheep_pen / shove (ranger)\n  sheep_pen / cart (summoner)\n6 turn(s); summary in <temp>/approaches_826_txrtere3/main_run/summary.md; the recall cards in <temp>/approaches_826_txrtere3/main_run/pack/pack_1.md (the key apart in key.json)\n')
+ok   ...with no --arms it runs the control alone, nothing switched (f827: a key that ships off is switched only when its arm is asked for)
+ok   (f832) through keep_changes, the warning is the one claim the watch sees: made inside the ruling's writer, told by the one who warned, counted as a ruling's; the change of belief made in the same call is no claim and is not watched
+ok   (f832) a ruled belief row, first hand and about the character, is never taken for a victim's own row of an assault (the played assaults above show the deed's own row is)
+ok   (f832) ...and counted by claims_of: a claim by anyone, never the character's (its source is the warner)
+ok   the test's temporary folder is removed
+
+FAILED: main() itself on the fixture with --stub: the run, its summary and pack, and a zero exit, unless its listing named only another process's writes under the repo's save folder (which case passed is printed above)

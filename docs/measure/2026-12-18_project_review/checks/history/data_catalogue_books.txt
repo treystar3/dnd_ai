@@ -1,0 +1,16 @@
+bandage: input='I pick up the bandage.' supplied=[{'kind': 'pick_up', 'item': 'bandage'}] resolved='bandage'
+  pack change=1, hand=[], reopened change=1, reopened hand=[]
+  narrator facts=['The player picks up the bandage.']; displayed=['[scene 1]']
+tome_second_circle: input='I pick up the tome of the second circle.' supplied=[{'kind': 'pick_up', 'item': 'tome of the second circle'}] resolved=''
+  pack change=0, hand=['the tome of the second circle'], reopened change=0, reopened hand=['the tome of the second circle']
+  narrator facts=['The player picks up the tome of the second circle and carries it.']; displayed=['[scene 2]']
+  study response=[('note', 'You have nothing like that you can use.')]
+tome_third_circle: input='I pick up the tome of the third circle.' supplied=[{'kind': 'pick_up', 'item': 'tome of the third circle'}] resolved=''
+  pack change=0, hand=['the tome of the third circle'], reopened change=0, reopened hand=['the tome of the third circle']
+  narrator facts=['The player picks up the tome of the third circle and carries it.']; displayed=['[scene 3]']
+  study response=[('note', 'You have nothing like that you can use.')]
+Traceback (most recent call last):
+  File "<temp>/meravia-review-old-c_xb4929/repro/data_catalogue_books.py", line 60, in <module>
+    assert not failures, "Named catalogue spell books were retained as scenery instead of usable pack goods"
+           ^^^^^^^^^^^^
+AssertionError: Named catalogue spell books were retained as scenery instead of usable pack goods
