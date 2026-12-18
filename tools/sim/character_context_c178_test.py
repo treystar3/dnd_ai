@@ -33,8 +33,8 @@ def run():
             saved = []
             for i, name in enumerate(("Benedict", "Cora", "Dara", "Elin"), 1):
                 key = name.lower()
-                state = primary.player_of(primary.acting).model_copy(deep=True)
-                state.character.id, state.character.name = key, name
+                state = simlib.copy_for_guest(primary.player_of(primary.acting), key)
+                state.character.name = name
                 game.store.save_player(state, key)
                 page = Page()
                 with console.use(page):
@@ -72,8 +72,8 @@ def run():
             replacement.play("#numbers")
             assert replacement.actor.prefs.numbers and primary.actor.prefs.numbers is False
 
-            visitor = saved[-1].model_copy(deep=True)
-            visitor.character.id, visitor.character.name = "finn", "Finn"
+            visitor = simlib.copy_for_guest(saved[-1], "finn")
+            visitor.character.name = "Finn"
             game.store.save_player(visitor, "finn")
             unattended = game.session.scene(game.catalog, visitor)
             temporary_page = Page()

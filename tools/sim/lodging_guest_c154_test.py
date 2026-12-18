@@ -18,8 +18,8 @@ try:
     scene.enter("tilted_plough")
     first = scene.acting
     original = game.store.player_text(first)
-    guest = scene.player_of(first).model_copy(deep=True)
-    guest.character.id, guest.character.name = "second", "Quill"
+    guest = simlib.copy_for_guest(scene.player_of(first), "second")
+    guest.character.name = "Quill"
     game.store.save_player(guest, "second")
     scene.player = guest
     host = next(n for n in scene.present if n.role == "innkeeper")

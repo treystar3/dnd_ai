@@ -54,8 +54,8 @@ def play(key, parts, primary, places, *, bought=(0,), speaker="", forbidden="", 
         buyer = ws.player_of(actor)
         buyer.character.coins = 550
         game.store.save_player(buyer, actor)
-        companion = buyer.model_copy(deep=True)
-        companion.character.id, companion.character.name = "rhea", "Rhea"
+        companion = simlib.copy_for_guest(buyer, "rhea")
+        companion.character.name = "Rhea"
         game.store.save_player(companion, "rhea")
         people = {n.role: n for n in ws.present}
         for who in people.values():

@@ -60,8 +60,8 @@ def run():
         created = scene.minutes
         door, = crossings.doors(scene, who)
         check("a normal field cast creates a real door on the inn's wall", wall["id"] == door["id"])
-        other = state.model_copy(deep=True)
-        other.character.id, other.character.name, other.location = "guest", "Lea", "parth"
+        other = simlib.copy_for_guest(state, "guest")
+        other.character.name, other.location = "Lea", "parth"
         other.character.actives, other.party, other.character.companions = [], [], []
         game.store.save_player(other, "guest")
         guest_scene = game.session.scene(game.catalog, other)

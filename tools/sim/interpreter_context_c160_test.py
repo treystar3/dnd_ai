@@ -81,8 +81,7 @@ def exercise(game):
     assert current not in str(history) and prompt.count(current) == 1
     print("PASS current words, earlier attempt, refusal, narration-only landmark and spoken terms stay distinct", file=sys.__stdout__)
 
-    other = scene.player_of(who).model_copy(deep=True)
-    other.character.id = "seren"
+    other = simlib.copy_for_guest(scene.player_of(who), "seren")
     game.store.save_player(other, "seren")
     with game.store.character_rows("seren"), patch.dict(operation.RETENTION, operations=2):
         scene.player = game.store.load_player()

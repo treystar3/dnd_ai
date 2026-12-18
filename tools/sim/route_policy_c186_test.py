@@ -44,8 +44,8 @@ def play(name, words, *, destination="tilted_plough", relation="person_here", fa
         ws.opening()
         actor = ws.acting
         me = ws.player_of(actor)
-        other = me.model_copy(deep=True)
-        other.character.id = other.character.name = "Iona"
+        other = simlib.copy_for_guest(me, "Iona")
+        other.character.name = "Iona"
         game.store.save_player(other, "iona")
         _, refs = outcome_reader.menu(inference_frame.build(ws))
         route = next(k for k,v in refs.items() if v["kind"]=="place" and v["id"]==destination)

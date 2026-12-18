@@ -100,8 +100,8 @@ def ferry(arm):
         ws = game.scene
         ws.open_world()
         for name in ("Bel", "Oda"):
-            guest = game.store.load_player().model_copy(deep=True)
-            guest.character.id, guest.character.name = name.lower(), name
+            guest = simlib.copy_for_guest(game.store.load_player(), name.lower())
+            guest.character.name = name
             game.store.save_player(guest, guest.character.id)
         for i, (suffix, quote) in enumerate((
             ("until Bel rings the bell", "until Bel rings the bell"),

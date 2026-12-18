@@ -54,8 +54,8 @@ def exercise(key, destination=TOWER, move=go, *, draft="You will find the watch 
                 reader.plan = [dict(kind="look")]
                 submit(ws, "intervening", "I look around.")
             if foreign:
-                second = ws.player_of(who).model_copy(deep=True)
-                who = second.character.id = "gale"
+                second = simlib.copy_for_guest(ws.player_of(who), "gale")
+                who = second.character.id
                 game.store.save_player(second, who)
                 ws = game.session.scene(game.catalog, second)
                 ws.opening()

@@ -21,8 +21,8 @@ def fixture(name, *, fresh=True):
     game = simlib.campaign("ferry_order_c200_" + name, location="parth", fresh=fresh)
     if fresh:
         for cid, label, place in (("nera", "Nera", "parth"), ("sela", "Sela", "parth"), ("rem", "Rem", "willowmead")):
-            row = game.store.load_player().model_copy(deep=True)
-            row.character.id, row.character.name, row.location = cid, label, place
+            row = simlib.copy_for_guest(game.store.load_player(), cid)
+            row.character.name, row.location = label, place
             game.store.save_player(row, cid)
         ferry_order.enroll(game.store)
     return game

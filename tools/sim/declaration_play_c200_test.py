@@ -55,8 +55,8 @@ def run():
         assert len(work[0]["spent"]) == 2 and work[0]["minutes"] == 2
         assert game.store.input_outcomes.reserve(scene.acting, "bind", source) == "duplicate"
         assert not declaration_play.view(scene).lots
-        guest = game.store.load_player().model_copy(deep=True)
-        guest.character.id, guest.character.name = "guest", "Aren"
+        guest = simlib.copy_for_guest(game.store.load_player(), "guest")
+        guest.character.name = "Aren"
         game.store.save_player(guest, "guest")
         with game.store.character_rows("guest"):
             other = game.session.scene(game.catalog, game.store.load_player("guest"), out=console.channel())

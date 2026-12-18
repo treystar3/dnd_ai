@@ -121,6 +121,7 @@ def scene_for(game, who, screens):
 
 
 def prepare_fixture(game, case, screens):
+    import simlib
     from engine import folio_seal
     from ui import console
     store = game.store
@@ -130,8 +131,7 @@ def prepare_fixture(game, case, screens):
     base = store.load_player()
     for who, (name, place) in SEATS.items():
         spec = seat_overrides.get(who, {})
-        player = base.model_copy(deep=True)
-        player.character.id = who
+        player = base.model_copy(deep=True) if who == base.character.id else simlib.copy_for_guest(base, who)
         player.character.name = spec.get("name", name)
         player.location = spec.get("place", place)
         if player.location not in game.world.places:

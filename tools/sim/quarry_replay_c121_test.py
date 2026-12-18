@@ -25,8 +25,8 @@ def record(folder):
         ranger = scene.player_of(scene.acting)
         ranger.character.passives.append(Passive(id="trail", name="Trail", description="", tier="light", mechanic=quarry.KEY))
         game.store.save_player(ranger, scene.acting)
-        witness = ranger.model_copy(deep=True)
-        witness.character.id, witness.character.name = "other_walker", "Iven"
+        witness = simlib.copy_for_guest(ranger, "other_walker")
+        witness.character.name = "Iven"
         game.store.save_player(witness, witness.character.id)
 
         action = {}

@@ -34,8 +34,7 @@ def run(key, words, verb, subject, result, *, success=False, jam=False, near=Tru
                                   extra={"operable": {"position": "closed", "motion": "slide"}, "holds": "none"})
         grate = features.register(host, place, "the iron grille", "tunnel", "Metal slats.", "known", "authored",
                                   extra={"operable": {"position": "closed", "motion": "lift"}, "holds": "none"})
-        guest = host.player_of(host.acting).model_copy(deep=True)
-        guest.character.id = "erlen"
+        guest = simlib.copy_for_guest(host.player_of(host.acting), "erlen")
         guest.spot = hatch.ref if near else features.ref_of(place, "upper_landing")
         game.store.save_player(guest, guest.character.id)
         ws = game.session.scene(game.catalog, guest, out=console.channel())

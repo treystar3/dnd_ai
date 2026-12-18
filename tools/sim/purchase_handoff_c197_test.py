@@ -84,8 +84,7 @@ def exercise(name, words, count, *, ware="trail_ration", condition="", price="",
         main = game.scene.acting
         shopper = game.scene.player_of(main)
         shopper.character.coins = 100
-        visitor = shopper.model_copy(deep=True)
-        visitor.character.id = "visitor"
+        visitor = simlib.copy_for_guest(shopper, "visitor")
         actor, witness = ("visitor", main) if other else (main, "visitor")
         if held:
             player = visitor if other else shopper

@@ -83,8 +83,8 @@ def run():
               crossings.traveler_position(team, "ryn") == ("parth", "") and ruling.appeared_today(ws, who) == 0)
         stub.a_Narration = narration
 
-        guest = team.model_copy(deep=True)
-        guest.character.id, guest.character.name, guest.location = "maud", "Maud", "parth"
+        guest = simlib.copy_for_guest(team, "maud")
+        guest.character.name, guest.location = "Maud", "parth"
         guest.party = [{"id": "orin", "name": "Orin", "role": "archer", "level": 1}]
         guest.character.companions = [Companion(id="bracken", name="Bracken", perks={"second_eyes": 4})]
         game.store.save_player(guest, "maud")

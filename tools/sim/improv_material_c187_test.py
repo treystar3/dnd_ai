@@ -31,8 +31,7 @@ def run(tag, words, role, noun, possession, affected, *, custody="", need="", ok
             simlib.install(reader), closing(simlib.campaign("improv_material_" + tag, seed=91, location="trading_square", minutes=125)) as game:
         host = game.scene
         host.enter("trading_square")
-        guest = host.player_of(host.acting).model_copy(deep=True)
-        guest.character.id = "sora"
+        guest = simlib.copy_for_guest(host.player_of(host.acting), "sora")
         game.store.save_player(guest, guest.character.id)
         ws = game.session.scene(game.catalog, guest, out=console.channel())
         ws.enter(guest.location)

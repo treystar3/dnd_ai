@@ -18,8 +18,7 @@ def exercise(key, custody, words, claim, *, item="copper seal", where="inside th
             simlib.campaign("owned_act_c187_" + key, seed=43, location="trading_square", minutes=125)) as game:
         host = game.scene
         host.enter("trading_square")
-        guest = host.player_of(host.acting).model_copy(deep=True)
-        guest.character.id = "erlen"
+        guest = simlib.copy_for_guest(host.player_of(host.acting), "erlen")
         game.store.save_player(guest, "erlen")
         ws = game.session.scene(game.catalog, guest, out=console.channel())
         ws.enter("trading_square")

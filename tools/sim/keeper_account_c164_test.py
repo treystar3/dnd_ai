@@ -104,8 +104,7 @@ def exercise(game):
     grant = dict(contact=keeper.id, record_ref=book.ref, minute=scene.minutes)
     source.data.update(confidence=terms, observations={who: dict(text=source.data["clue"], minute=scene.minutes, record_access=grant)})
     store.save_entity(source)
-    other_actor = scene.player_of(who).model_copy(deep=True)
-    other_actor.character.id = "rowan"
+    other_actor = simlib.copy_for_guest(scene.player_of(who), "rowan")
     store.save_player(other_actor, "rowan")
 
     def question(*listeners, private=True, alone=False, eligible=False, separate_wait=False, double=False, words=QUESTION):

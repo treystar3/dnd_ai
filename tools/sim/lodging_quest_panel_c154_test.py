@@ -41,8 +41,7 @@ try:
     ws.play("#quests")
     active, = panels[-1]["agreements"]
     assert "taken" in active.lower() and "sort the linen" in active.lower() and "room" in active.lower()
-    outsider = ws.player_of(ws.acting).model_copy(deep=True)
-    outsider.character.id = "other"
+    outsider = simlib.copy_for_guest(ws.player_of(ws.acting), "other")
     game.store.save_player(outsider, "other")
     ws.player = outsider
     ws.play("#quests")

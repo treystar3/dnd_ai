@@ -17,8 +17,8 @@ from ui import console
 
 
 def seat(game, name, spot=""):
-    sheet = game.store.load_player().model_copy(deep=True)
-    sheet.character.id, sheet.character.name, sheet.spot = name, name.capitalize(), spot
+    sheet = simlib.copy_for_guest(game.store.load_player(), name)
+    sheet.character.name, sheet.spot = name.capitalize(), spot
     game.store.save_player(sheet, name)
     return game.session.scene(game.catalog, sheet, out=console.channel())
 

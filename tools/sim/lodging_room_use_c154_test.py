@@ -90,8 +90,8 @@ for state in ("empty", "expired", "elsewhere", "current", "expired_before_answer
                       scene.minutes == start and guest.character.coins == coins and not guest.room
                       and not game.store.load_question() and any("None" in line for _, line in rows)
                       and all(kind != "narrate" for kind, _ in rows), rows)
-            outsider = guest.model_copy(deep=True)
-            outsider.character.id, outsider.character.name = "visitor", "Quill"
+            outsider = simlib.copy_for_guest(guest, "visitor")
+            outsider.character.name = "Quill"
             outsider.room, outsider.room_until = guest.location, scene.minutes + 1200
             game.store.save_player(outsider, "visitor")
             rows = play(scene, [dict(kind="wait", destination="room", wait_minutes=360,
