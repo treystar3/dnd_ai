@@ -207,21 +207,22 @@ check("a search with no subject keeps the cue, never the ruling", not r["ruled"]
 
 # ---- a second character in the same place: their own words, their own kept rulings
 me = ws.player
-other = me.model_copy(deep=True)
-other.character.id = "brin882"
+other = simlib.copy_for_guest(me, "brin882")
+ws.store.save_player(other, other.character.id)  # (c341) Keep the guest's searches off the host row.
 ws.player = other
-ws.store.save_player(other)
 try:
-    text, step = search("a loose cobblestone")
-    r = line(ws, text, step)
-    check("a second character's search is ruled for them, never on the first's kept ruling (asked anew)",
-          ws.acting == "brin882" and r["ruled"] and all(x["who"] == "brin882" for x in r["ruled"]) and r["asked"] == ["look for a loose cobblestone"], r)
-    text, step = search("a lost ring")
-    r = line(ws, text, step)
-    check("...and a search of their own words is ruled on those words", r["ruled"] and r["ruled"][-1]["who"] == "brin882"
-          and r["ruled"][-1]["words"] == "look for a lost ring" and r["asked"] == ["look for a lost ring"], r)
-    check("...each character's kept rulings are their own", "brin882" in ws.store.load_act_rulings() and ws.store.load_act_rulings().get(me.character.id),
-          list(ws.store.load_act_rulings()))
+    with ws.store.character_rows(other.character.id) as present:
+        assert present
+        text, step = search("a loose cobblestone")
+        r = line(ws, text, step)
+        check("a second character's search is ruled for them, never on the first's kept ruling (asked anew)",
+              ws.acting == "brin882" and r["ruled"] and all(x["who"] == "brin882" for x in r["ruled"]) and r["asked"] == ["look for a loose cobblestone"], r)
+        text, step = search("a lost ring")
+        r = line(ws, text, step)
+        check("...and a search of their own words is ruled on those words", r["ruled"] and r["ruled"][-1]["who"] == "brin882"
+              and r["ruled"][-1]["words"] == "look for a lost ring" and r["asked"] == ["look for a lost ring"], r)
+        check("...each character's kept rulings are their own", "brin882" in ws.store.load_act_rulings() and ws.store.load_act_rulings().get(me.character.id),
+              list(ws.store.load_act_rulings()))
 finally:
     ws.player = me
     ws.store.save_player(me)
