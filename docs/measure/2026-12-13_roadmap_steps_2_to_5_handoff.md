@@ -723,3 +723,158 @@ The isolated four-worker suite ran for 2,218 seconds. All 76 golden inputs match
 The relative `saves/` sample in the isolated copy saw the runner lock, `budget_data_459_test.py` and the 27 scripts listed in Job 3 except `measure_first_475_test.py` and `night_measure_602_test.py`. Source inspection also found `rollback_declared_720_test.py` writing relative turn logs. Sampling can miss short-lived files. I left these paths unchanged.
 
 The folder `2026-12-17_roadmap_job_5/checks` holds `job5-verified.txt`, its summary, per-script totals, findings, warning comparison, paths, the candidate patch and tree list. The two earlier runs in `job5-suite.txt` and `job5-final.txt` stopped on superseded copies during review. The baseline is `job5-red.txt`. The guest, retry, owner, stale and custody probes record the red and green results. The failed scripts have separate output files and `reader-numbers-844-before.json` holds the saved row IDs and the last two completed turns. No live model ran.
+
+## Job 5 · December 17 · Fixture corrections and publication stop
+
+**Two blockers remain.** The isolated run passed 997/998 and the new owner check can end a sitting. The Job 5 branch remains local and uncommitted on `codex/job5-fixtures-and-guest-saves`. HEAD and `origin/main` both hold `acda43716521a0904ccfe832dc7d48541d3ad503`, zero commits ahead and zero behind. No code or notes were pushed in this continuation. Stage 0 remains on hold.
+
+**Candidate tree** `d254f852b9a466578a706bf1b4b8d7c0088ed1d9`. The old worktree was absent at the start. I recreated it on the existing branch, applied the prior evidence patch and verified the 55 starting files byte for byte against the prior isolated candidate. The new 66-file candidate includes the two approved corrections and the additional fixtures below. The final copy and the worktree had identical suite fingerprints. All 2,142 existing checks in the edited files survived the comparison.
+
+### Suite outcome
+
+The previous two failures passed. The single new failure was [nights_529_test.py, lines 62–74](https://github.com/treystar3/dnd_ai/blob/acda43716521a0904ccfe832dc7d48541d3ad503/tools/sim/nights_529_test.py#L62-L74). All three fake-runtime runs reached their two-turn limit. All three server logs reported loading, all three runs closed, and the test's recording replayed. The launch list contained only two chat launches on ports 52777 and 52778. The test expects three launches and three distinct ports. The test cleans its temporary layout at line 205, so the missing entry is unexplained. This script was unchanged. I stopped without a rerun.
+
+The 2,224-second run had zero first-seen findings and exactly the previous three warnings, compared line by line. They are the intentional legacy key collision and the two independent seven-copper changes listed above. Replays matched all 76 inputs, with 41 short, 15 party and 20 fight. The finder and scene actor censuses were 60 and 764. The road rescue test passed and no golden changed.
+
+### StalePlayer on the input paths
+
+The exception handler in `WorldScene.operation` handles `StalePlayer` once the operation exists. The new c329 check in `scenes/world.py` also runs before one exists. A stale record at this point can leave the entire sitting. I exercised the main paths on isolated saves with stub inputs. I deliberately changed a saved record while its scene was still holding the earlier identity. This models stale state. It establishes the behavior of those entry points without claiming an ordinary command renames characters.
+
+| Path | What catches it | What reaches the player |
+| --- | --- | --- |
+| A saved guest's ID differs from the one in its row at admission | `customer_rows` and `character_rows` reject the binding at `world.py` 1288–1290 and 1567–1571. No exception is needed. | `run` returns before opening. `play` shows “That is no longer on offer.” The menu command returns false. |
+| An already open operation fails its current-player check | The transaction rolls back in `storage/campaign.py` 473–480. `world.py` 1914–1919 calls `abandon` and `give_back`. The input closes at 1494–1498 and 1647–1654. | A wholly failed turn or command uses the existing retry line. I saw “Not quite. Say it once more.” on a look and “Nothing happens. Try that again.” on the command and pane. A partial turn uses the existing partial result. The world opening failure is recorded silently. |
+| Unresolvable renamed primary before the operation opens | With the default settings `customer_rows` can fall through at 1511. The guard at 1795 raises and the `op is None` branch at 1915–1916 re-raises. No scene-level handler catches it. | No retry or narration. The session ends through the outer handling below. |
+| A rollback cannot resolve the owner it must reload | `give_back` can raise at 2651 during exception handling. The sibling handler in `operation` cannot catch an exception raised in another handler. | Same outer failure if reached. This follows from the code. The stale-entry tests fail earlier. |
+| Versioned saves outside the operation | `save_player` calls `require_current_player` at `storage/campaign.py` 789–790, which raises at 771. Opening at `world.py` 1330, quit at 1306 and return to menu at 1679 have no local catch. | An intervening save ended all three tested paths. The menu had already printed “Saved.” before its last write. |
+
+**Default-settings reproduction.** Save the first character as `erlen` in the first physical row, reopen the scene, then save that same row as `other` through a separately loaded record. With the scene still acting as `erlen`, the following six calls raised and preserved the newer row and input count across reopening.
+
+- Opening a sitting through `run` → `opening` → `_open_character` → `open_world` → `operation`.
+- Responding to the prompt in `run` with a look after changing the row during the prompt.
+- A typed look in `play` → `turn` → `asked_operation` → `operation`.
+- `#places`, `#menu` and a character pane selection through `play` → `command_input` → `asked_operation` → `operation`.
+
+The `#useitem` control always looked up the character and showed the existing offer refusal. On the same six stale cases the base tree silently replaced the newer identity with the old one. The candidate preserves it, but the session still ends.
+
+**Outer handling.** The actor binding restores its context and propagates the error. In `main.py` 207–215 the session closes in `finally`. The generic handler in `main.guarded` at 241–252 logs it. The GUI sets the bridge failure flag, reports that the game must stop and that the save is current up to that point, points to the crash log and prints a traceback. The terminal re-raises. I checked both with the existing guard and a simulated GUI bridge.
+
+**Separate pre-existing risk.** I simulated a newer name saved for the same character just before the opening, quit and menu writes. On both `acda4371` and the candidate, versioned storage preserved the newer name and raised. Without version checking, both trees silently overwrote the newer name on all three paths. The host stayed unchanged. This requires the staged intervening write and does not establish that another ordinary player changed a live save. The earlier hazard of deliberately switching to another row inside a valid operation remains recorded only.
+
+**Rollback proof.** `test_binding_the_actor_alone_cannot_commit_an_early_save_to_the_host` in `tools/sim/guest_operation_c329_test.py` writes the changed guest record inside the transaction. `check_refusal` compares both raw saved rows, requires a rolled-back operation with a row failure and verifies that the operation ID has no durable record. The direct guest test repeats the comparison after reopening. Four additional probes confirmed a provisional write was visible inside the transaction before a real stale-version check rejected it. No failed operation or provisional name survived. The world opening continued with its own later work.
+
+### Fixture corrections
+
+The scan covered 1,095 Python files under `tools`, including scene and actor assignments, inner character swaps and the shared setup functions. Fourteen swaps across eleven fixtures now start with a saved guest. I reproduced the missing row in each fixture before correcting it. For direct calls I bound the appropriate row for the duration. The independent check found all 524 original assertions and checks in those files intact. It also found the inner swap in `regard_480` and verified the correction. The unregistered buyer in `market_customer_c131` and the deliberately unsaved seat in `holding_move_c269` remain negative controls. No other accidental swap was found.
+
+| Reserved ID | Script | Situation |
+| --- | --- | --- |
+| c333 | reader_numbers_844 | Answering the guest's wait question |
+| c334 | actor_632 | Changing the active record for party and combat services |
+| c335 | addressing_forms_841 | Each speaker's knowledge of names |
+| c336 | approach_859 | Both guild desk readings |
+| c337 | mentor_addressed_840 | Vessa's conversation |
+| c338 | observation_answers_c125 | Switching the observer on the actor |
+| c339 | refused_thing_839 | Direct guest theft and refusal |
+| c340 | repair_keeps_843 | The stopped turn |
+| c341 | sought_ruled_882 | The guest's searches, previously saved in the host row |
+| c342 | wage_agreement_c101 | The second worker's answer |
+| c343 | regard_480 | Bel Hart's first meeting and the second character's visit |
+
+The separate save audit holds c332. The c329 correction keeps the reloads directly in `WorldScene.give_back` under the guest binding. `rollback_declared_720_test.py` is unchanged. The only runtime file changed in Part B is `scenes/world.py`, 42 added lines and 28 removed against main. The main changes are the operation guard, the actor ID passed through failure and retry, and the bound reload. No code addresses the deliberate nested switch. No save format, checker, recording or player line changed.
+
+### Evidence
+
+`2026-12-17_roadmap_job_5/checks` holds `job5-rows.txt`, its summary, script totals, findings, warning comparison, sampled paths, assignment scan, candidate patch and per-change tree list. `job5-corrected.txt` was superseded when the independent reader located the inner character swap. The two swap probes and the separate regard probes preserve the failing and corrected cases. The full suite used the actual candidate, without the scratch assertions.
+
+The failed test output is `job5-nights-529-failure.txt`. Compare `job5-baseline-entries.json` with `job5-candidate-entries.json` and `job5-baseline-outside.json` with `job5-candidate-outside.json`. `job5-stale-at-entry.json`, `job5-live-active.json` and `job5-error-ui.json` cover the refusal, rollback and terminal or GUI outcomes. No live model ran.
+
+The sample saw the suite lock and relative `saves/` paths from 25 scripts in the isolated copy. These are `budget_data_459_test.py` and the Job 3 list except `continuity_474_test.py`, `measure_first_475_test.py` and `narrow_reads_641_test.py`. The sample can miss short-lived files. No path changes were made.
+
+## Job 5 · December 18 · Published for review
+
+**The owner cleared both publication stops.** The remote branch `codex/job5-fixtures-and-guest-saves` now points to [`4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860`](https://github.com/treystar3/dnd_ai/commit/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860), 22 commits ahead of `origin/main` and 0 behind. Main stayed at `acda43716521a0904ccfe832dc7d48541d3ad503`. The committed tree `d254f852b9a466578a706bf1b4b8d7c0088ed1d9` matches the tested candidate exactly. All 22 intermediate trees matched the saved sequence. The fixture commits precede the operation guard and its two dependent fixtures. The separate save audit holds c332.
+
+| Part | ID | Commit | Change |
+| --- | --- | --- | --- |
+| A | c321 | [`dc16a9963f`](https://github.com/treystar3/dnd_ai/commit/dc16a9963fed88521ed8c5b9786ec47f4034c0ab) | Give copied guest equipment and packs their own IDs |
+| A | c322 | [`051662d9c7`](https://github.com/treystar3/dnd_ai/commit/051662d9c7e1e392d7f090a2c0591da78d88ae2f) | Save the renamed primary before the floor fight |
+| A | c323 | [`a6df1558f3`](https://github.com/treystar3/dnd_ai/commit/a6df1558f3f4fdc9b1157fbbfe2ae2229db87f8a) | Separate the off-map traveller's belongings |
+| A | c324 | [`bcaa477729`](https://github.com/treystar3/dnd_ai/commit/bcaa4777295a590ab3deb8594771b19635c2887b) | Reuse the dropped torch between binder readings |
+| A | c325 | [`c3cd1631c2`](https://github.com/treystar3/dnd_ai/commit/c3cd1631c211f9463369fe1fd1b3ee4ad2d45d9d) | Save pane charges before the typed coin test |
+| A | c326 | [`54ebe503dc`](https://github.com/treystar3/dnd_ai/commit/54ebe503dca288c15d5548c4844e86b78a5e855a) | Save the reset purse before the own-words sale |
+| A | c327 | [`c42a748c28`](https://github.com/treystar3/dnd_ai/commit/c42a748c28eb8758de3f4648315f6a6449e1635e) | Save the declared starting purse in acceptance scenes |
+| A | c328 | [`77c04548dc`](https://github.com/treystar3/dnd_ai/commit/77c04548dc3c5c2e188b0d3585a2d647d6ecb118) | Save the starting balance before audited plans |
+| A | c333 | [`66f249dcee`](https://github.com/treystar3/dnd_ai/commit/66f249dcee060d599ed0d9556d00ea86f7a1f45c) | Save the guest before answering the wait question |
+| A | c334 | [`8ed8a4ce60`](https://github.com/treystar3/dnd_ai/commit/8ed8a4ce6077afab6112f0c56ebf95f6f513e955) | Save the guest before switching actor services |
+| A | c335 | [`e49155d2a3`](https://github.com/treystar3/dnd_ai/commit/e49155d2a3bbc82bd282941a9e49e195a9de03e6) | Give the second speaker a saved record |
+| A | c336 | [`b5ff9f7dd2`](https://github.com/treystar3/dnd_ai/commit/b5ff9f7dd28d6c40aee32a471ef8e44099ae268f) | Save Vessa before the guild desk checks |
+| A | c337 | [`afe817cb3a`](https://github.com/treystar3/dnd_ai/commit/afe817cb3aa3378de6f66901098c5f8a4101f242) | Save the mentor's second speaker separately |
+| A | c338 | [`ecce120d38`](https://github.com/treystar3/dnd_ai/commit/ecce120d3837c3ef2355f980a37f5716a4960114) | Save the second observer before changing the actor |
+| A | c339 | [`4fa9bd2c01`](https://github.com/treystar3/dnd_ai/commit/4fa9bd2c01cd6ffafbde86adaa677cb9b6b24d17) | Bind the second speaker's refused actions |
+| A | c340 | [`d3ed855e74`](https://github.com/treystar3/dnd_ai/commit/d3ed855e74add647b77d16dc5751d7fc6425042e) | Bind the guest's stopped turn during plan repair |
+| A | c341 | [`b056b4e7fd`](https://github.com/treystar3/dnd_ai/commit/b056b4e7fdf65f93b7ff0be615ba7c7ddba7848b) | Keep Brin's searches off the host row |
+| A | c342 | [`5e2090f1b5`](https://github.com/treystar3/dnd_ai/commit/5e2090f1b5fc83534845517707766d088d484215) | Bind the second worker's answer to their own row |
+| A | c343 | [`00cc26dabd`](https://github.com/treystar3/dnd_ai/commit/00cc26dabd4ca11e6254dff7da1eefc36771d340) | Use a saved second character for meetings and visits |
+| B | c329 | [`11ac0a3171`](https://github.com/treystar3/dnd_ai/commit/11ac0a31712826ed6a9e8372cae5c98ddaaa90ae) | Reject guest operations bound to another save row |
+| B | c330 | [`9469eef87b`](https://github.com/treystar3/dnd_ai/commit/9469eef87b4432e377fe0b564a87bab7784c8371) | Bind direct custody transfers to the guest row |
+| B | c331 | [`4abf0ae01f`](https://github.com/treystar3/dnd_ai/commit/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860) | Save the sextant's private holder in the fixture |
+
+### Five standalone checks of the night launcher
+
+The isolated suite result remains **997/998**. The owner accepted the single failure as an intermittent launcher race unrelated to Job 5 after five consecutive passes on this same tree. We did not rerun the full suite. The three simulated runs in the original failure each finished two turns and logged a successful load. The shared launch list showed only two chat launches. The original launcher directory was already gone, so the exact reason for the missing entry remains undetermined.
+
+The full output below comes from `2026-12-17_roadmap_job_5/checks/job5-nights-529-failure.txt`.
+
+```text
+PASS three runs at once, on the game's own server, each to its turn limit
+FAIL three servers on three ports, one a run (and an embedder each)  (2, {'52778', '52777'})
+PASS each run's server log sits with its logs, and each server loaded
+PASS no child is left after the night: each run closed its own
+PASS --record reaches the first run alone; the measuring runs play unrecorded
+PASS run.json carries what the model ran on: the source, the build, the class, the model's sha, no warning at the minimum
+PASS ...and the sampling base and table as data has them
+PASS the recorded run replays exactly
+PASS no tool sends the old client's keywords (model=, format=, options=, keep_alive=) to anything
+PASS the night script names no Ollama
+PASS the bot's line is asked for on the input lane
+PASS an input-lane call never takes the card from a background call; a foreground call does, and the call is sent again unseen
+PASS --attach with no game open is refused in plain words
+PASS while the game is open a tool is told to use --attach, and starts no server
+PASS missing files are refused with the fetch to run
+PASS a load in this process: the source is the game's own server, its run files under the tool's folder, one line said
+PASS ...reported: the build, the class, the model's sha, the embedder, the threads
+PASS ...and closed whole: the child gone, the source taken away, the default back
+
+FAILED: three servers on three ports, one a run (and an embedder each)
+```
+
+The standalone runs used the unchanged `tools/sim/nights_529_test.py` in a verified scratch copy, one process at a time. Each had its own temporary directory, saves and logs. An external wrapper skipped only deletion of that run's launcher directory. Every run passed the check for three chat servers on three distinct ports and three embedders, closed its children and replayed its recording exactly.
+
+| Run | Result | Checks | Seconds | Console in the same evidence folder |
+| ---: | --- | ---: | ---: | --- |
+| 1 | Pass | 18/18 | 36.99 | `job5-nights-alone-1.txt` |
+| 2 | Pass | 18/18 | 36.11 | `job5-nights-alone-2.txt` |
+| 3 | Pass | 18/18 | 34.19 | `job5-nights-alone-3.txt` |
+| 4 | Pass | 18/18 | 33.76 | `job5-nights-alone-4.txt` |
+| 5 | Pass | 18/18 | 38.35 | `job5-nights-alone-5.txt` |
+
+`job5-nights-alone.json` lists the retained launcher paths. `job5-commits.json` records each parent, commit, tree and file list. The original suite had zero first-seen findings and three intentional warnings, one duplicate key and two unsaved seven-copper edits. All 76 recorded inputs matched. Finder and actor counts stayed at 60 and 764. No recording, launcher, test or engine file changed during publication.
+
+### StalePlayer decision
+
+The owner accepted that a stale row can end the session to protect the newer saved identity. In the six stale-entry probes the newer row survived reopening. On main the older identity replaced it. The probes deliberately introduced a second write. No ordinary command was found that creates this condition.
+
+**Before adding any second writer, second seat or Stage 0 path that can change a saved row while its scene is open, add a handler for stale rows.** Three paths can still let `StalePlayer` escape the scene.
+
+| Where | Why it escapes |
+| --- | --- |
+| [Operation entry, world.py 1795](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/scenes/world.py#L1789-L1796) | The saved owner cannot be resolved. No operation exists yet, so [1915–1916](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/scenes/world.py#L1914-L1919) re-raises. |
+| [Rollback, world.py 2651](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/scenes/world.py#L2646-L2653) | `give_back` cannot resolve the original owner to reload. An exception raised inside a handler escapes the other handlers on the same try. This case follows from the code. The probes stopped earlier. |
+| Saves outside the operation on [opening, 1330](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/scenes/world.py#L1330), [quit, 1306](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/scenes/world.py#L1306) and [return to menu, 1679](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/scenes/world.py#L1678-L1679) | With version checking enabled, an intervening change to the saved name raises on all three paths and preserves the newer name. `#menu` shows “Saved.” before its final write can fail. **With version checking off, all three paths overwrite the newer name** on main and on this branch. |
+
+[Session cleanup](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/main.py#L207-L215) closes the session. [The outer guard](https://github.com/treystar3/dnd_ai/blob/4abf0ae01fa5f6a780d6cfd1c392c8e70d2ec860/main.py#L241-L252) records the exception. The GUI marks the bridge failed, shows “Something went wrong and the game has to stop. Your game is saved up to where it stopped.” and “The details are written to logs/crash.log.” It then displays the traceback. The terminal re-raises `StalePlayer` with a traceback and no in-game retry. These were stub probes with a simulated GUI bridge.
+
+A separate risk remains if code inside a correctly bound operation temporarily selects a different row, writes through it and switches back before the commit check. The owner requested documentation only. No additional guard was added.
+
+**Waiting for the owner's merge decision.** Main is unchanged. Stage 0 has not started.
