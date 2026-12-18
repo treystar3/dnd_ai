@@ -664,3 +664,62 @@ In an isolated stub campaign, I gave Erlen a distinct weapon ID first. The unbou
 | 1 | [key_identity_c267 L173–186](https://github.com/treystar3/dnd_ai/blob/acda43716521a0904ccfe832dc7d48541d3ad503/tools/sim/key_identity_c267_test.py#L173-L186) deliberately saves two legacy keys with one quest ID. [Release](https://github.com/treystar3/dnd_ai/blob/acda43716521a0904ccfe832dc7d48541d3ad503/engine/quests.py#L154-L160) preserves ambiguous keys, so an existing duplicate can survive real play. [New parcels](https://github.com/treystar3/dnd_ai/blob/acda43716521a0904ccfe832dc7d48541d3ad503/scenes/guild_actions.py#L436-L441) use [a free key ID](https://github.com/treystar3/dnd_ai/blob/acda43716521a0904ccfe832dc7d48541d3ad503/scenes/inventory_actions.py#L464-L475). Keep this test case intact. |
 
 The figures come from `job4-fixture-suite-findings.csv` and `job4-fixture-suite-script-totals.csv` in the evidence folder named above. This is a source review with isolated stub probes. No live model was run. The proposed fixture changes remain unimplemented.
+
+## Job 5 · December 17 · Isolated suite stopped publication
+
+**996/998 passed.** Two scripts failed and the two proposed corrections await the owner. Codex left the Job 5 changes uncommitted on `codex/job5-fixtures-and-guest-saves`, based on `acda43716521a0904ccfe832dc7d48541d3ad503`. The isolated copy tested tree `c13dfc972bf2912ebbbf6d5230ad9dc18bb13331`. The code branch has no remote tip. Main stayed at `acda4371`. No merge or Stage 0 work started.
+
+### Failures and decisions
+
+1. **[reader_numbers_844, lines 403–427](https://github.com/treystar3/dnd_ai/blob/acda43716521a0904ccfe832dc7d48541d3ad503/tools/sim/reader_numbers_844_test.py#L403-L427)** swaps an unsaved second character into the host scene and runs both through one physical save row. The guest's wait was interpreted as waiting until night. The guest saw “How long?” The host's “3” became a look and left the guest's question open. When the guest tried “3” at line 423, c329 found no saved row for `another` and raised `StalePlayer` before the answer could commit or reach narration. The failed scratch database contains only `player`. This fixture needs separate rows. It has no dependency on shared item IDs. The proposed correction saves the second character under its own ID immediately after `stood_beside`, keeping every original assertion. This setup falls outside the approved 54-script index.
+2. **[rollback_declared_720, lines 81–88](https://github.com/treystar3/dnd_ai/blob/acda43716521a0904ccfe832dc7d48541d3ad503/tools/sim/rollback_declared_720_test.py#L81-L88)** caught a c329 implementation error. I moved the reloads into `_reload_after_operation`. The existing check inspects `WorldScene.give_back` itself for the player, combat, residents and present characters. Its runtime rollback cases passed. The proposed correction keeps the row binding around those reads inside `give_back` and removes the helper. Leave the test unchanged.
+
+Both failing scripts remain unchanged. The next step after approval is to verify both corrections and run the complete suite again in a fresh isolated copy before committing the separate changes. No checker threshold, player wording, save format or recording changed.
+
+### Approved cleanup
+
+Remote main matched `acda4371` and contained the checker tip `8ed4f90b` and both earlier tips. I removed the clean turn-state-check and live-fault-fixes worktrees and local branches. The B4 worktree and local branch were already absent. I deleted the three merged remote branches and kept the notes, other branches, worktrees and evidence. The verified archive `turn-state-check-ignored-test-output.zip` preserves 13 ignored outputs from the checker checkout.
+
+### Candidate changes
+
+The 60 affected scripts on the unmodified base reproduced all 1,281 inherited warnings. Only four scratch campaign names changed with the replay process ID. The count below attributes each removed warning once. The test changes and the engine guard have separate candidate trees.
+
+| Part | ID | Change | Removed |
+| --- | --- | --- | ---: |
+| A | c321 | Reuse the c316 ID loop in the guest helper, 45 direct copies in 44 scripts and the shared declaration setup. | 1,252 |
+| A | c322 | Save the renamed primary before the floor fight. | 7 |
+| A | c323 | Give the off-map traveller distinct gear while retaining the raw second row. | 1 |
+| A | c324 | Return the same dropped torch between readings and assign pre-open down an independent ID. | 8 |
+| A | c325 | Save the pane charges before the typed coin test. | 1 |
+| A | c326 | Save the reset purse before the own-words sale. | 1 |
+| A | c327 | Include the declared purse in the first acceptance scene save. | 1 |
+| A | c328 | Save the whole-plan audit balance before dispatch. | 2 |
+| B | c329 | Reject operations opened in the wrong row and restore the opening character on retry. | 0 |
+| B | c330 | Bind both direct c187 custody transfers and check the host after reopening. | 3 |
+| B | c331 | Give the sextant's private holder a saved character. | 2 |
+
+The helper derives copied pack and equipment IDs from the guest ID, position and source ID. The `fixture-` prefix falls outside the engine's hexadecimal stream and no draws are spent. The shared trial setup serves seven scripts and the contract seat serves two. The four pack fixtures are declaration_binding_c200, deed_handover_c204, shared_actor_c198 and support_publication_c199. All 54 indexed scripts passed. None depended on shared IDs. The owner included the five setup purse gaps and two missing private holders. The syntax comparison found the original assertions and checks intact.
+
+### Guest row evidence
+
+The failing direct-operation test showed `erlen` replacing `player`. Binding the actor alone still allowed a write inside the operation to overwrite the host. A host operation inside the guest binding also overwrote the wrong character. I chose refusal because redirecting only the last save would leave the earlier write in place. The transaction rolls back on a wrong row and records the failure. An unavailable or replaced guest stops before the body runs. The rollback code uses the ID from entry, even if the failed body changed it or had to pause to ask the model.
+
+The nine c329 tests pass, including early writes, a model-answer retry, changed IDs, stale bindings, a valid guest and a renamed primary. Each additional failure reproduced before its correction. Both c187 scripts first failed with the guard alone. They passed once their transfers bound the guest row. Saving the private holder removed their last two warnings.
+
+A blind reader used the stub. Lin used one of two meals and typed “I drop my rope.” The reader chose drop and rope. Operation `7740cb984f45` committed for Lin. The narration facts said the rope lay on the ground. The ledger showed “Left here: rope. Items left behind vanish after 3 days.” All nine operations identified Lin. Reopening showed one meal, the rope on the ground and a byte-identical host. The reviewer independently reproduced and rechecked the rollback and stale-row cases.
+
+**Separate caller risk.** A caller that deliberately switches the binding inside a valid guest operation can save the guest into the host row before switching back. The operation's opening and closing checks cannot police such an intermediate write. No ordinary caller doing that was found. A fixture binding only a row also keeps the existing empty operation actor. Normal submitted play binds both actor and row.
+
+### Evidence and three remaining warnings
+
+The isolated four-worker suite ran for 2,218 seconds. All 76 golden inputs matched, with 41 short, 15 party and 20 fight. The finder count was 60 and the scene actor count was 764. The road rescue test passed. The checker reported zero first-seen findings. It removed 1,278 warnings and added none.
+
+| Script | Input | Why it remains |
+| --- | --- | --- |
+| key_identity_c267 | 1 | A sealed letter and quest tag deliberately share `quest_9f45b126`. Both must survive abandonment and reopening. This file stayed untouched. |
+| shared_actor_c198 travel | 2 | The live purse holds 1,007 copper against 1,000 saved. The travel refresh must preserve the independent seven copper. This input adds no unexplained amount. |
+| shared_actor_c198 unrelated | 2 | The same seven unsaved copper must survive `#places`. The unexplained change during the input is zero. |
+
+The relative `saves/` sample in the isolated copy saw the runner lock, `budget_data_459_test.py` and the 27 scripts listed in Job 3 except `measure_first_475_test.py` and `night_measure_602_test.py`. Source inspection also found `rollback_declared_720_test.py` writing relative turn logs. Sampling can miss short-lived files. I left these paths unchanged.
+
+The folder `2026-12-17_roadmap_job_5/checks` holds `job5-verified.txt`, its summary, per-script totals, findings, warning comparison, paths, the candidate patch and tree list. The two earlier runs in `job5-suite.txt` and `job5-final.txt` stopped on superseded copies during review. The baseline is `job5-red.txt`. The guest, retry, owner, stale and custody probes record the red and green results. The failed scripts have separate output files and `reader-numbers-844-before.json` holds the saved row IDs and the last two completed turns. No live model ran.
