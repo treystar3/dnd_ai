@@ -69,6 +69,7 @@ check("a party's service and a fight's made before the reload stand on the new r
 check("...and who fights as a player is the new record's character", fight.characters == [ws.player.character]
       and fight.characters[0] is ws.player.character and fight.characters[0] is not was.character)
 second = simlib.stood_beside(ws, "second")
+store.save_player(second, second.character.id)  # (c334) Swap to a separate saved character.
 del ws.player_of
 ws.player = second
 check("a record put in the scene's place is the actor's, and the acting character is its", mine.player is second and ws.acting == "second"
