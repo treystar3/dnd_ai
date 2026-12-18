@@ -78,11 +78,16 @@ def run(tag, words, role, noun, possession, affected, *, custody="", need="", ok
         restored.play(submitted)
         assert state() == after and restored.minutes == minute and reader.reads == 1
         if tag == "tool":
-            with restored.operation("fixture", "return the sextant to its original owner"):
-                held = game.store.load_entity(item.ref)
-                objects.drop(game.store, held, guest.location, restored.minutes)
-                assert not objects.take(game.store, held, "other-owner-private-code", restored.minutes)
+            # (c330) A direct transfer needs the same guest row as a submitted turn.
+            with game.store.character_rows(restored.acting) as present:
+                assert present
+                with restored.operation("fixture", "return the sextant to its original owner") as op:
+                    held = game.store.load_entity(item.ref)
+                    objects.drop(game.store, held, guest.location, restored.minutes)
+                    assert not objects.take(game.store, held, "other-owner-private-code", restored.minutes)
+                assert op.state == "committed", op.failure
             game.reopen(opening=False)
+            assert game.store.load_player().character.id == host.acting
             restored = game.session.scene(game.catalog, game.store.load_player("sora"))
             assert game.store.input_outcomes.reserve("sora", "later", words) == "accepted"
             restored.play(AcceptedInput(words, "later", words))
