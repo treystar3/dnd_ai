@@ -94,6 +94,7 @@ def request_of(text, plan, again=None):
     ws.pending_clarify = None
     ws.halted = False
     ws.player.character.coins = 5000
+    ws.store.save_player(ws.player_of(ws.acting))  # (c328) The next audited line starts from this balance.
     ws.turn(text)
     check("the audit path makes the scripted readings and each independent check follows its own reading",
           READS.count("context") == len(PLANS) and all(i and READS[i - 1] == "context" for i, read in enumerate(READS) if read == "current"),
