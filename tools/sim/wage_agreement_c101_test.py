@@ -82,8 +82,11 @@ assert job() == task
 before, deeds = cash(), worked()
 first = ws.player_of(ws.acting)
 second = simlib.stood_beside(ws, "another")
+ws.store.save_player(second, second.character.id)  # (c342) Run the second worker's turn in their own saved row.
 ws.player = second
-act("I'll take the job you offered.", employer.id)
+with ws.store.character_rows(second.character.id) as present:
+    assert present
+    act("I'll take the job you offered.", employer.id)
 assert worked() == deeds and second.character.coins == before
 ws.player = first
 assert job() == task
