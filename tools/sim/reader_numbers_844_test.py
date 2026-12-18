@@ -405,6 +405,7 @@ g = simlib.campaign("reader_numbers_844_two", seed=5, location="trading_square")
 ws, store = g.scene, g.store
 first = ws.player
 second = simlib.stood_beside(ws, "another")
+store.save_player(second, second.character.id)  # (c333) The guest answers from their own saved row.
 both = ws.player_of
 ws.player_of = lambda who: first if who == first.character.id else both(who)    # both records the scene's, by id
 at(21)
