@@ -117,6 +117,7 @@ def fresh(coins=money.to_smallest(gold=5)):
     global c
     c = ws.player.character                                         # the record as it is now: a turn saves and reloads it
     c.coins = coins
+    store.save_player(ws.player_of(ws.acting))  # (c326) Start each example with the same saved and live purse.
     store.clear_question()
     ws.halted = False
     TALKED.clear()
