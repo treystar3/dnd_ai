@@ -262,11 +262,13 @@ check("not stopped: a move and a look folded to one look (5.22's road) runs the 
 # (This feature takes no character id and stores nothing by character: doc 45 rule 8's case is not owed. A record under another id
 # stands in the actor's place only to show the refusal and the row are bound to whoever is acting, never a fixed "player".)
 first_rec = ws.player
-other = first_rec.model_copy(deep=True)
-other.character.id = "another"
+other = simlib.copy_for_guest(first_rec, "another")
+ws.store.save_player(other, other.character.id)  # (c340) Bind the stopped turn to the second character's own row.
 ws.player = other
 try:
-    got = line(ws, SHUTTER, FIRST_516, [{"kind": "look"}])
+    with ws.store.character_rows(other.character.id) as present:
+        assert present
+        got = line(ws, SHUTTER, FIRST_516, [{"kind": "look"}])
     check("the stopped line's refusal and turn row are bound to the acting character",
           stopped(got) and [r["actor"] for r in got["refused"]] == ["another"] and got["row"].get("actor") == "another",
           ([r.get("actor") for r in got["refused"]], got["row"].get("actor")))
