@@ -33,6 +33,10 @@ def run(tag, words, role, noun, possession, affected, *, custody="", need="", ok
         host.enter("trading_square")
         guest = simlib.copy_for_guest(host.player_of(host.acting), "sora")
         game.store.save_player(guest, guest.character.id)
+        # (c331) The private owner must exist for both the initial possession and the later transfer.
+        if custody == "other" or tag == "tool":
+            other = simlib.copy_for_guest(host.player_of(host.acting), "other-owner-private-code")
+            game.store.save_player(other, other.character.id)
         ws = game.session.scene(game.catalog, guest, out=console.channel())
         ws.enter(guest.location)
         shown = simlib.quiet_console()
