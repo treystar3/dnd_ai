@@ -46,6 +46,7 @@ try:
         assert counted.questions[0]["answered"] and "unresolved" not in answers.compose(counted.clauses, "engine")
         mine = world.player_of(who)
         second = simlib.stood_beside(world, "other_observer", hunt=None)
+        world.store.save_player(second, second.character.id)  # (c338) Give the second observer an independent record.
         del world.player_of
         world.actor.player = second
         try:
