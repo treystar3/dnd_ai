@@ -85,6 +85,12 @@ def quality_name(item: Item) -> str:
     return name if name.lower().startswith(item.rarity) else f"{item.rarity} {name}"
 
 
+def left_lying_fact(item: Item) -> str:
+    # (c272) The ground find keeps this same fact when its final name is settled.
+    return (f"{inv.label(item)} is LEFT LYING here: there was no room in the player's pack. "
+            "Never show it taken, pocketed or carried.")
+
+
 class InventoryActions:
 
     LOT_UNCLEAR = "It was unclear which item the player meant"
@@ -373,8 +379,7 @@ class InventoryActions:
             inv.leave_on_ground(state, leftover, self.minutes)
             self.store.save_place(state)
             console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
-            ledger.add("left", item=leftover.uid, say=f"{inv.label(leftover)} is LEFT LYING here: there was no room in the player's pack. "
-                                                       "Never show it taken, pocketed or carried.")
+            ledger.add("left", item=leftover.uid, say=left_lying_fact(leftover))
             operation.transfer(self.acting, "left", inv.label(leftover))
         return Stowed(kept, leftover, tuple(credited))
 

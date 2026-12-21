@@ -74,10 +74,10 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | Milestone | Specified in | State | The owner's decisions it waits on (11.3) |
 |---|---|---|---|
 | **B1 (c267)** one way to reduce a word, one list, one resolver | 4.2 | Integrated into `main` on 2026-12-08 from `codex/doc72-b1` (base `fd9f6cc`) | D1 approved 2026-12-08 |
-| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08 | D1, D2 and D3 approved 2026-12-08 |
+| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. Its follow-up c272 (4.3) integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner's ruling on that rule pending as of 2026-12-21 | D1, D2 and D3 approved 2026-12-08 |
 | **B3 (c269 with c270/c273)** one mover | 4.4 | Five routes on the uncommitted candidate. Land the three together after the full suite on the exact landing tree and a Claude re-check of the changed lines, then owner approval. | D1 and D4–D8 settled |
 | **B4** binding | 4.5 | Owner approved construction once B3 lands. | D1, D9 and D10 settled |
-| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0, integrate c272 and meet the two receipt gates in §4.6 before starting. | D1 and D11–D14 settled |
+| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0 before starting; c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner's ruling on that rule pending as of 2026-12-21 (§4.6). | D1 and D11–D14 settled |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Ready. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
 | **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Earlier scratch rehearsals and the December 9 amendment exercise the engine with supplied rulings. Ordinary pickup and the receipt/identity gates are in §8.7. 4a places no typed action on the new placing path. | D1 for this build. D15, D17–D24, D42–D44 and D46 ruled December 9. D16 remains open by choice. |
@@ -705,6 +705,14 @@ town, audience and cap rules apply. An explicit empty audience stays empty acros
 allows any NPC to receive the fact. This also corrects the shared carry writer for an older row with an empty audience.
 Walking within a town keeps its outstanding receipt. Leaving the town drops it. Returning leaves it discharged.
 
+**B2 follow-up (c272).** In any input, a specific fallback settles the row it names (a payment, a watch's find), with a say or without. When a shop already reports
+the same payment, its price line covers the exact purse row in a rejected draft; a lost passage names it as it would
+alone (f923). A generic stand-in leaves an otherwise unreported payment
+available. The declared receipt keeps its own narrator fact. An accepted fight aftermath settles the acting character’s
+finds under the kept and left headings. If the naming operation changes a find's name, its outstanding fact follows
+the committed name. A receipt can expire on an intermediate town crossing. Other carried facts follow their usual
+end-of-input rule. The regression test is `tools/sim/receipt_facts_c272_test.py`. [Repair and evidence](C:/Users/tstil/Projects/meravia-evidence/2026-12-08_doc72_b2_receipt_repair/CODEX-HANDOFF.md)
+
 | Reader | File and line today | What it does today | Where the condition goes |
 |---|---|---|---|
 | `stood_standin` | `scenes/world.py:2066` | When a passage cannot be written: one line for each row of the turn with facts not told; with none, one line that the deed stands | The filter of `rows` (`:2069`), and the change below |
@@ -716,14 +724,14 @@ Walking within a town keeps its outstanding receipt. Leaving the town drops it. 
 #### `stood_standin`, and what the page shows when the passage cannot be written
 
 ```
-stood_standin(self, rng) -> list of str                    # scenes/world.py:2066, after B2
-    rows = [ r for r in ledger.this_turn() if r has facts and not r.told and not r.shown ]
-    for r in rows: r["told"] = True                        # unchanged: read plainly now, no later passage tells it
-    if rows: return failures.stood_lines(rows, rng)        # today: engine/failures.py:84, one line per row
-    if any r of ledger.this_turn() has facts and r.shown and not r.told:
-        return []                                          # a shown row stands and nothing else is left to tell:
-                                                           # the receipt stands alone
-    return [ failures.stood_any(rng) ]                     # today: engine/failures.py:98, e.g. "You get it done."
+stood_standin(self, rng, plain=True) -> list of str        # scenes/world.py, B2 with c272
+    pending = untold rows with labels                      # f923: a shop payment as alone, whatever else was declared
+    if pending is empty: return [stood_any(rng)] if plain else []
+    for each pending row, in order:
+        if it has a declared receipt: keep its narrator fact and skip the stand-in
+        otherwise: emit the ordinary stand-in, drawing once
+        mark this row told if the stand-in named its facts or the actor has no declared receipt this turn
+    return the emitted lines
 ```
 
 So when the passage is lost: a row with facts and no line still gets its own stand-in line; a step with no row at all
@@ -1274,6 +1282,14 @@ functions B5 deletes changes. The owner approved its start once B4 lands, subjec
   Changing today's standalone purchase page is an owner decision. Pin the chosen result in
   `receipt_facts_c272_test` and check `budget_data_459_test`. A real combat-win test is a separate review
   suggestion. [Claude's c272 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_c272_review/CLAUDE-REVIEW.md)
+  c272 integrated (2026-12-21). Gate 1 is met and pinned in `test_sayless_fact_named_once`. Gate 2 is met under a rule
+  the builder chose and the owner has not ruled: a deal reads the same alone and beside an unrelated shown receipt (a
+  lost passage names a shop payment as it does alone, and the shop's till line covers the payment only in a rejected
+  draft, f923), pinned in `test_shop_receipts_agree`, which keeps today's standalone purchase and sale pages; a purchase
+  and a sale still read differently from each other, as they do today. The other consistent rule, not built, is that the
+  shop's till line covers its payment in every input, which would change today's standalone pages: the owner's ruling is
+  pending as of 2026-12-21. `test_real_win_names_its_rows` is the combat-win test. Open, to be decided before B5: in
+  `show_conflict`'s encounter branch beside a receipt a creature can be named twice; no production path reaches it before B5.
 - At B5's start, inventory every still-reachable ground writer. B5's outgoing drop must preserve a separate,
   addressable ID for each new split pile (D8), including two successive one-unit drops from one stack. Reopen
   and identify both. Record any remaining duplicate-ID producer for 4a's S3 gate. B5 exposes only outgoing

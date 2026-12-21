@@ -158,6 +158,7 @@ def read(ws, actor_id: str, site) -> Facts:
     for op in [*ws.line_ops, operation.current()]:
         if op is None:
             continue
+        represented.update(op.reported_rows)    # (c272) A shop's own receipt already covers its exact purse row.
         for who, flow, what, row in op.transfers:
             if who != actor_id:
                 continue
