@@ -639,7 +639,9 @@ What is rolled back, by layer (READ):
   `op.crashed = True`,
   and writes logs/crash.log through `crashlog.record` (W:1887-1893). For `LLMError`: `op.speech` from the exception
   (1881).
-  `StalePlayer` is handled like `LLMError` without crash log (1871-1875).
+  `StalePlayer` is handled like `LLMError` without crash log (1871-1875) once the operation exists; `RowLost` (a StalePlayer) raised
+  before it (c329's entry check) or by `give_back`'s reload leaves `operation()`, and `play()` or `opening()` close the sitting
+  to the menu with `ROW_LOST` (f921).
 
 What is kept in memory across a rollback (READ engine/actor.py:112-166 and W:1705-1711):
 -  Declared rolled (HOMES, actor.py:163): FIELDS marked ROLLED (11: waiting, line_losses, silent, decision, let_go,

@@ -149,6 +149,7 @@ ATTRS: dict[str, Attr] = {
     **_rows(KEPT, VIEW, "rng", "the scene's dice: what a failed operation drew is spent, and the line typed again is a new input "
                                "with dice of its own; an attempt that stood down to ask has them put back (asked_operation)"),
     **_rows(KEPT, VIEW, "to_menu", "the player asked for the menu: they leave, whatever became of the command"),
+    **_rows(KEPT, VIEW, "lost_row", "(f921) the character's row was taken over elsewhere: the sitting ends, whatever became of the input"),
     # ---- written only outside operations
     **_rows(OUTSIDE, VIEW, "line_text line_read_steps dropped_steps last_interpret", "the reading of the line, written as it is read, before its operations"),
     **_rows(OUTSIDE, VIEW, "recovered_at_load", "outcomes told at this load: counted as the save opens, before any line"),
@@ -233,6 +234,7 @@ OPENING: dict[str, Opening] = {
     **_opens(FORGOTTEN, "_routine_marked", "the debug pulse log's mark, once a period: a new sitting marks it again"),
     **_opens(FORGOTTEN, "broken", "the lines that failed on the game's own fault this sitting: a new sitting tries afresh", dict),
     **_opens(FORGOTTEN, "to_menu", "the menu asked for ends the sitting", bool),
+    **_opens(FORGOTTEN, "lost_row", "(f921) a new sitting reads its row afresh", bool),
     **_opens(FORGOTTEN, "crash_after_commit", "the suite's injection, for one sitting", str),
     # ---- owed: kept by the owner's default, lost at a close today
     **_opens(OWED, "craft_boost", "RELOAD-11: a crafting ability's boost is spent and the next piece of work after a close is not better"),
