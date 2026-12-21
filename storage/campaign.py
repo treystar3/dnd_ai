@@ -261,6 +261,10 @@ class StalePlayer(StaleOperation):
     """A prepared operation no longer owns the actor row it read."""
 
 
+class RowLost(StalePlayer):
+    """(f921) The character's save row now holds another character, or none: the sitting ends (scenes/world.py row_lost)."""
+
+
 def _refresh_fields(live, old, new):
     # (c198) Rebase only fields another writer changed; preserve this scene's pending work on other fields.
     for name in type(old).model_fields:
@@ -744,7 +748,9 @@ class CampaignStore:
 
     def load_player(self, who: str | None = None) -> PlayerState:
         slot = self.active_player_slot if who is None else who
-        player = self._player_from_row(slot, self.player_text(slot) or "")
+        return self._with_hire_memories(self._player_from_row(slot, self.player_text(slot) or ""))
+
+    def _with_hire_memories(self, player: PlayerState) -> PlayerState:
         if self._memory_typed():                     # (f479) each hire's window, from their rows
             from engine import memory
             for m in player.party:
@@ -755,6 +761,14 @@ class CampaignStore:
     def player_row_current(self, player: PlayerState) -> bool:
         slot = self.active_player_slot
         return player._host_row == (slot, self.player_text(slot))
+
+    def row_taken_over(self, player: PlayerState) -> bool:
+        """(f921) The row this record read now holds another character, or none; False for a record that never read a row."""
+        if player._host_row is None:
+            return False
+        slot, raw = player._host_row
+        now = self.player_text(slot)
+        return not now or json.loads(now)["character"].get("id", FIRST) != json.loads(raw)["character"].get("id", FIRST)
 
     def require_current_pack(self, player: PlayerState) -> None:
         from engine import operation
@@ -777,16 +791,16 @@ class CampaignStore:
             raw = self.player_text(slot)
             if not raw or player._host_row == (slot, raw):
                 return
-            old = PlayerState.model_validate_json(player._host_row[1]) if player._host_row and player._host_row[0] == slot else player
+            old = self._with_hire_memories(PlayerState.model_validate_json(player._host_row[1])) if player._host_row and player._host_row[0] == slot else player
             _refresh_fields(player, old, self.load_player(slot))
             player._host_row = (slot, raw)
 
-    def save_player(self, player: PlayerState, who: str | None = None) -> None:
+    def save_player(self, player: PlayerState, who: str | None = None, *, current: bool = False) -> None:
         """The acting character's record, the first; (f736) another the save holds by its id (`who`), as characters() reads it."""
         with self.transaction():                     # the clock and turn count live beside the player; one without the other lost the time on reload
             slot = self.active_player_slot if who is None else who
             owner = player.character.id
-            if self.versioned_actor_rows:
+            if self.versioned_actor_rows or current:   # (f921) a save outside any operation checks its row whatever the setting
                 self.require_current_player(player, slot, creating=slot in {FIRST, owner})
             body = json.loads(player.model_dump_json())
             if body.get("hunt") is None:
