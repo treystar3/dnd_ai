@@ -81,7 +81,7 @@ from npc.life import converse, has_parting, manner, populate_place, promote
 from npc.models import Memory, NPC
 from npc.traits import TraitCatalog
 from scenes import world_prompts as wp
-from storage.campaign import CampaignStore, PlayerState, StalePlayer
+from storage.campaign import CampaignStore, PlayerState, RowLost, StalePlayer
 from storage.playerstable import FIRST
 from ui import console
 from world.loader import World
@@ -127,6 +127,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.visitors = [tuple(v) for v in store.load_visitors()]   # (f759) who came looking is still in the room after a close
         telling.restore(self)         # (f761) the telling's row, back before any operation can commit over the saved one
         self.to_menu = False          # (f345) #menu: the run loop ends and main.py shows the home page
+        self.lost_row = False         # (f921) the character's save row was taken over elsewhere: told once, nothing more written
         self.last_crash = False       # (f449) the last turn rolled back on the game's own fault (logs/crash.log), not the model's
         self.broken: dict[str, int] = {}     # (f449) lines that failed that way, and how often: the second time, the player is told to leave it
         self.recent_narration: list[str] = []
@@ -1287,8 +1288,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         # (c132) Opening, work between prompts and closing all belong to the active customer's row.
         with self.customer_rows(self.acting, "sitting") as present:
             if not present:
+                if self.row_gone(self.acting, self.player_of(self.acting)):
+                    self.row_lost()                                             # (f921) taken over before the sitting began
                 return
             self.opening()
+            if self.lost_row:
+                return
             while True:
                 telling.save(self)                                              # (f761) what was noted outside any operation, before a close can come
                 self.start_backfill()
@@ -1301,20 +1306,29 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     with self.received_input(text, loop_control=True) as admitted:
                         if not admitted or not text:
                             continue
-                        with self.customer_rows(self.acting, "quit") as present:
-                            if present:
-                                self.store.save_player(self.player_of(self.acting))
-                                console.note("Saved. Run main.py again to continue.")
+                        if self.save_character(self.acting):
+                            console.note("Saved. Run main.py again to continue.")
                         return
                 if not self.play(text):                                         # (f721) one path for a typed line and a pane's command
-                    telling.save(self)                                          # (f761) the menu closes the sitting too: nothing noted is lost
+                    if not self.lost_row:
+                        telling.save(self)                                      # (f761) the menu closes the sitting too: nothing noted is lost
                     return
 
     @actor.bound
     def opening(self) -> None:
         """(f751) All an open does before its first prompt, one path for the game, simlib's reopen and the acceptance tool."""
         with self.customer_rows(self.acting, "sitting") as present:
-            if present:
+            if not present:
+                if self.row_gone(self.acting, self.player_of(self.acting)):
+                    self.row_lost()
+                return
+            try:
+                self._open_character()
+            except RowLost:
+                self.row_lost()                                             # (f921) an operation of the opening found the row taken over
+            except StalePlayer:
+                # (f921) a save of the opening met a newer row of this character: what changed is taken, and the opening runs again once
+                self.store.refresh_player(self.player_of(self.acting))
                 self._open_character()
 
     def _open_character(self) -> None:
@@ -1327,7 +1341,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             self.enter(me.location)                                         # a new game's first waking, or a save set down where never entered
         self.restore_quarry(self.acting)
-        self.store.save_player(self.player_of(self.acting))                 # (f720) where the opening stands them is the save's, for a first operation that fails
+        if not self.save_character(self.acting):                            # (f720) where the opening stands them is the save's, for a first operation that fails
+            return
         self.weight_hint = "major" if first_time else None                 # a reload narrates nothing on entering; the next passage is weighed on its own
         kit_text = ""
         c = self.player.character
@@ -1499,6 +1514,33 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.watch_fight(text)                                  # (f760) the suite's check: the fight is its row as an input ends
 
     MENU_COMMANDS = ("menu", "mainmenu", "saves")
+    ROW_LOST = "This character's save was changed somewhere else while you were playing. Nothing was written over it. Back to the main menu."
+
+    def row_gone(self, actor_id: str, record) -> bool:
+        """(f921) The character's save row holds another character now, or none: what `record` read of it is lost (c329's test)."""
+        with self.store.character_rows(actor_id) as saved:
+            return not saved and not (self.store.active_player_slot == FIRST and self.store.player_row_current(record))
+
+    def row_lost(self) -> None:
+        """(f921) The sitting ends at the main menu with one plain line, and nothing more is written to the character's row."""
+        if not self.lost_row:
+            self.lost_row = True
+            console.note(self.ROW_LOST)
+        self.to_menu = True
+
+    def save_character(self, actor_id: str) -> bool:
+        """(f921) A save outside any operation (the opening, quit, the menu): what another writer changed of the same character is taken
+        first (c198), and a row that holds another character is never written. False when the row is lost."""
+        with self.store.transaction(), self.store.character_rows(actor_id) as saved:
+            me = self.player_of(actor_id)
+            read = me._host_row is not None                         # (f921) a record that never read a row is written as it was, if none is there
+            if not saved and self.row_gone(actor_id, me) and (read or self.store.player_text() is not None):
+                self.row_lost()
+                return False
+            if read:
+                self.store.refresh_player(me)
+            self.store.save_player(me, current=read)
+        return True
 
     def customer_rows(self, actor_id: str, command: str):
         if command == "useitem":
@@ -1561,42 +1603,48 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if pane and not is_pane_action(text):
             raise ValueError("Invalid pane action")
         name = text["action"] if pane else (text[1:].lower().split(maxsplit=1) or [""])[0] if text.startswith("#") else ""
-        with self.received_input(text) as admitted:
-            if not admitted:
-                return True
-            with self.customer_rows(self.acting, name) as present:
-                if not present:
-                    self.stood = False
-                    console.note(self.STALE_OFFER)
-                    return name not in self.MENU_COMMANDS
-                if self.store.versioned_actor_rows or name == "useitem":
-                    self.store.refresh_player(self.player_of(self.acting))
-                if config.LODGING_AGREEMENTS:
-                    self.recent_narration = self.store.load_story()[0][-6:]
-                selected = None
-                if pane:
-                    if name == "use_ability":
-                        selected = character_controls.choices(self, self.acting).get(text["choice"])
-                    line = selected[0] if selected else ("Use ability" if name == "use_ability" else "Mark quarry")
-                else:
-                    line = str(text)
-                command = selected is None and (pane or line.startswith("#"))
-                before = self.player_of(self.acting).location if command else ""
-                bar = self.header_key() if command else None
-                turnlog.begin(taps=True)
-                observation_answers.position(self, "before")
-                if selected:
-                    self.turn(line, selected=selected[1])
-                    with console.scope("#character"):
-                        self.command("#character")
-                elif pane:
-                    self.command_input(line, pane_action=text)
-                elif command:
-                    self.command_input(line)
-                else:
-                    self.turn(line)
-                observation_answers.position(self, "after")
-                return self.close_input(line, command, before, bar)
+        try:
+            with self.received_input(text) as admitted:
+                if not admitted:
+                    return True
+                with self.customer_rows(self.acting, name) as present:
+                    if not present:
+                        if self.store.row_taken_over(self.player_of(self.acting)):
+                            raise RowLost("the character's save row is unavailable")
+                        self.stood = False
+                        console.note(self.STALE_OFFER)
+                        return name not in self.MENU_COMMANDS
+                    if self.store.versioned_actor_rows or name == "useitem":
+                        self.store.refresh_player(self.player_of(self.acting))
+                    if config.LODGING_AGREEMENTS:
+                        self.recent_narration = self.store.load_story()[0][-6:]
+                    selected = None
+                    if pane:
+                        if name == "use_ability":
+                            selected = character_controls.choices(self, self.acting).get(text["choice"])
+                        line = selected[0] if selected else ("Use ability" if name == "use_ability" else "Mark quarry")
+                    else:
+                        line = str(text)
+                    command = selected is None and (pane or line.startswith("#"))
+                    before = self.player_of(self.acting).location if command else ""
+                    bar = self.header_key() if command else None
+                    turnlog.begin(taps=True)
+                    observation_answers.position(self, "before")
+                    if selected:
+                        self.turn(line, selected=selected[1])
+                        with console.scope("#character"):
+                            self.command("#character")
+                    elif pane:
+                        self.command_input(line, pane_action=text)
+                    elif command:
+                        self.command_input(line)
+                    else:
+                        self.turn(line)
+                    observation_answers.position(self, "after")
+                    return self.close_input(line, command, before, bar)
+        except RowLost:
+            self.row_lost()                                                 # (f921) operation() handles every other StalePlayer
+            return False
 
     def command_input(self, text: str, *, pane_action: dict | None = None) -> bool:
         """(f463) A pane's command is a whole operation too: all of it, or none of it. (f498) A telling it asks for (a fight begun
@@ -1674,9 +1722,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                    "crash": self.last_failure if crashed else ""}
         if not leaving:
             row.update(world_failed=self.world_failures(), budget=self.last_budget, ops=self.line_record(), recovered=self.take_recovered())
+        else:
+            with console.scope(text):                                    # (f921) "Saved." once the row is written, in the command's scope
+                if self.save_character(self.acting):
+                    console.note("Saved.")
         turnlog.end(rolled, **row)
         if leaving:
-            self.store.save_player(self.player_of(self.acting))
             return False
         if not command or self.header_key() != bar:                      # (f372) a hire, a sale or a walk from a pane moves the coin, the clock or the place
             self.show_header()
@@ -1791,8 +1842,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 owns_row = slot == mover
                 if mover != FIRST:
                     with self.store.character_rows(mover) as saved:
-                        if not saved and not (slot == FIRST and self.store.player_row_current(self.player_of(mover))):
-                            raise StalePlayer("the character's save row is unavailable")
+                        if not saved and self.row_gone(mover, self.player_of(mover)):
+                            raise RowLost("the character's save row is unavailable")
                         owns_row = self.store.active_player_slot == slot
                 self.session.begin_turn(self)                  # (f455) the map's additions and the scene's caches, to give back on a rollback
                 if _op.current() is not None:
@@ -2647,8 +2698,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         owner = mover or self.acting
         slot = self.store.active_player_slot
         with self.store.character_rows(owner) if owner != slot else nullcontext(True) as saved:
-            if not saved and not (slot == FIRST and self.store.player_row_current(self.player_of(self.acting))):
-                raise StalePlayer("the character's save row is unavailable")
+            if not saved and self.row_gone(owner, self.player_of(self.acting)):
+                raise RowLost("the character's save row is unavailable")
             self.player = self.store.load_player()
             pools.fill_missing(self.player.character)
             saved_fight = self.store.load_combat()
@@ -4535,8 +4586,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if self.combat:                                         # (f345) a fight is saved every round, but it is not left mid-blow
                 console.note("Not in the middle of a fight. Finish it, or flee, first.")
             else:
-                console.note("Saved.")
-                self.to_menu = True
+                self.to_menu = True                                 # (f921) "Saved." is said by close_input, once the save stood
         elif name.split()[0] == "attradd":
             self.attribute_click(name.split()[1] if len(name.split()) > 1 else "")
         elif name.split()[0] in ("allocate", "alloc", "assign"):
