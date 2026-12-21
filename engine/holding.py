@@ -9,7 +9,7 @@ from string import Formatter
 
 from core import paths, yamlio
 from core.models import Entity, Item, KeyItem
-from engine import actions, actor, inventory, items, objects, operation, results
+from engine import actions, actor, inventory, items, objects, operation, refusals, results
 
 
 SMALL = frozenset(objects._STOP | {"leave"})
@@ -89,6 +89,8 @@ class Said:
     how: str
     negated: tuple[str, ...] = ()
     split_object: str | None = None
+    line: str = ""  # (f928) For how "none": the object words of the pieces that carry the step's verb, or "" when the line holds an if, unless or holding-back word.
+    held_back: bool = False  # (f930) The step's own words hold it back (a denial; a condition does not count), not a missing thing: pick 5.
 
 
 @dataclass(frozen=True)
@@ -287,6 +289,12 @@ def _known_item_name(asked: set[str]) -> bool:
     return any(shared_words(asked, words(name), whole_words=True) for name in _public_names())
 
 
+def _typed_noun(refs: list[Ref], object_words: str) -> str:
+    """(f929) The typed noun as the log shows it: its words in order, less articles and the like."""
+    phrase = inventory.asked_part(_object_phrase(refs, object_words))
+    return " ".join(w for w in re.findall(r"[a-z]+", phrase.lower()) if len(w) > 1 and w not in SMALL and stem(w) not in SMALL)
+
+
 def _object_candidates(refs: list[Ref], object_words: str, *, whole_words=False) -> tuple[set[Ref], set[str]]:
     """(c307) A location cannot supply an object; a source or family can refine its name."""
     qualified = _object_phrase(refs, object_words)
@@ -313,6 +321,11 @@ def missing_lot_name(bag: list[Item], name: str, clause: str, world=None) -> boo
         obj = split_verb_object(obj, mask[start:start + len(obj)])
     typed, asked = _object_candidates(refs, obj, whole_words=verb is None)
     if not typed:
+        if (rest := asked - words(name)) and not _known_item_name(rest):
+            # (f929) Today's lot choice lets the reader's item stand for an unknown noun, as bind does: logged, pick 4.
+            op = operation.current()
+            step = op.kind.removeprefix("action:") if op is not None and op.kind.startswith("action:") else ""
+            refusals.unknown_noun(actor.who(), step, name, _typed_noun(refs, obj), clause)
         return bool(asked and _known_item_name(asked - words(name)))
     # (c312) Keep ordinals inside a complete name, even for an absent tome. Extra words do not weaken the name.
     full = words(inventory.asked_part(obj[:len(_object_head(refs, obj))]))
@@ -328,7 +341,7 @@ def missing_lot_name(bag: list[Item], name: str, clause: str, world=None) -> boo
 
 
 def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iterable[str]) -> Bound:
-    if said.how == "withheld":
+    if said.how == "withheld" or said.how == "none" and not said.line:
         return Bound()
     refs = reach(ws, actor_id, among)
     named = bool((item or "").strip())
@@ -348,17 +361,21 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
     if ref is None:
         return Bound()
     read = {ref, *also}
+    if said.how == "none" and resolve(read, said.line).ref is None:
+        return Bound()  # (f928) Words not tied to the step: the reader's item stands only where the line names it.
     for negated in said.negated:
         denied, named_words = _object_candidates(refs, negated)
         if not named_words or not read.isdisjoint(denied):
             return Bound()
-    typed = set()
+    typed, unknown = set(), ""
     if clause and named:
         # (c307) Without a recognized verb, "let the lamp fall" names a lamp but "fall" cannot name Featherfall.
         unlisted = object_words is None
         typed, named_words = _object_candidates(refs, clause if unlisted else object_words, whole_words=unlisted)
         if named_words and not typed and _known_item_name(named_words):
             return Bound()
+        if not typed and named_words - words(item):
+            unknown = _typed_noun(refs, clause if unlisted else object_words)  # (f929) pick 4: the reader's item stands, logged
     if isinstance(ref.thing, Item):
         matched_kind = inventory.kind_key(ref.thing)
 
@@ -378,6 +395,8 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
         also = tuple(other for other in also if not same_kind(other))
     if typed and ref not in typed and not any(same_lot(ref, other) for other in typed):
         return Bound()
+    if unknown:
+        refusals.unknown_noun(actor_id, kind, item, unknown, said.text)
     return Bound(ref, also, "by name")
 
 

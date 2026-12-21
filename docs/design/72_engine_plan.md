@@ -1123,7 +1123,12 @@ blank item's name. A uniquely identifiable conditional deed still withholds its 
 The sibling check recognizes B1's word forms, including a reader's “staves” for a sibling's “ash quarterstaff.”
 
 `InventoryActions.step_words(intent, text, *, with_recipient=False, stock=None)` returns a frozen
-`Said(text, how, negated=(), split_object=None)`.
+`Said(text, how, negated=(), split_object=None, line="", held_back=False)`.
+`line` (f928, pick 3) is set only for `"none"`: the object words of the line's pieces that carry the step's verb (the
+whole line less its subjects' verbs and the action words, when no piece carries it), or empty when the line holds an
+if, unless or holding-back word. `held_back` (f930, pick 5) is true when the step's own words are a denial of its own verb or a "without <verb>ing" it
+forgoes, and also for any match of the older withholding pattern ("consider", "rather than", "instead of", "never",
+"do not", "will not", "don't", "won't", "nor", "neither"), whatever verb follows; a condition is no denial.
 `"own"` means the words belong to the step, `"none"` means no clause can be tied to it, and `"withheld"` means
 the step withholds the deed or its words conflict with the reading. Its `text` preserves B3's existing
 `lot_clause` result, including recipient handling. For example, B3 still gets its former string for a repaired
@@ -1164,7 +1169,7 @@ previous reader fallback. B5 supplies the first ordinary caller.
 # engine/holding.py (c307)
 key(x) = (x.owner, x.store, x.place, x.id)        # Ref, Debit or Credit
 Bound(ref=None, also=(), how="nothing", refusal="")  # frozen
-Said(text, how, negated=(), split_object=None)      # frozen
+Said(text, how, negated=(), split_object=None, line="", held_back=False)      # frozen; line f928, held_back f930
 by_name(refs, item, clause) -> Found
     if strip(item or ""): return resolve(refs, item)             # B1's ordinary named-item ranking
     if there are no eligible words for this step: return Found(none)
@@ -1260,6 +1265,18 @@ The existing shop, mount and property code calls its purchase-specific helper `p
 **What it is.** `drop` is the first kind moved onto B1 to B4. `discard` is not a moved kind; only its use of the
 functions B5 deletes changes. The owner approved its start once B4 lands, subject to the following prerequisites.
 
+*Corrected 2026-12-21 (f930):* "Today" now reads `on_drop` and `on_discard` as they are, and "After" has the scene save
+its own player after the salvage hook with no `holding.save` (the owner's pick 9, approved 2026-12-13), answers a step
+held back by its own words "You hold off for now." while a thing not carried keeps "You aren't carrying that." (pick 5,
+ruled 2026-12-13), and names picks 2, 3 and 4 (f927 to f929) where it binds. The separate "corrected section 4.6" text
+the decision sheet refers to was not found on disk, so the correction is written from the sheet's sentence. No row of
+the tables below changes: none of them is a line held back or a line the three binder rulings decide.
+The sheet's pick 9 says: "today on_drop saves the place and the player itself after the salvage perk runs. The
+corrected text keeps that and adds no holding.save." "After" does something different: it saves only the player after
+the hook and relies on holding.move having saved the place before it, because of row 32 (the overflow fault): saving a
+copy of the place loaded before the hook would write over what the hook's overflow put on the ground. This
+difference waits on the owner's confirmation as of 2026-12-21.
+
 #### Conditions before B5 starts
 
 - B1 through B4 have landed. Stage 0 has finished on the tree B5 will use (D36). Verify removal of the trial
@@ -1280,30 +1297,36 @@ functions B5 deletes changes. The owner approved its start once B4 lands, subjec
   routes. Incoming duplicates (S3), the denied-transfer narration check (S4), and the two protected loose-object
   routes (D44) have acceptance cases before 4a starts (§8.7). [B3 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_claude_review/CLAUDE-REVIEW.md)
 
-#### Today `[read: scenes/inventory_actions.py:451 and :239]`
+#### Today `[read: scenes/inventory_actions.py on_drop and on_discard, as f930 leaves them on claude/binder-gaps]`
 
-`on_drop`, with `words = intent.item or text`:
+`on_drop`, with `clause = self.lot_clause(intent, text)` (the step's own words, B3) and `words = intent.item or clause`:
 
 ```
-1. if self.refuse_key(words, "drop"): return        # no pack match and a key item matches: "<Name> is a key item.
-                                                    # You can't drop it." (or "quest item")
-2. if a trial path set intent._material_object: drop_object(intent.item, text, bound_ref=<it>);  return
-3. if carried_named(words) is not none: drop_object(words, text);  return
+1. if a trial path set intent._material_object: drop_object(intent.item, text, bound_ref=<it>);  return
+2. if self.held_off(intent, text): return            # (f930) the step's own words hold it back: "You hold off for now.",
+                                                    # nothing looked for, no time, the rest of the line goes on
+3. if not clause: refuse "You aren't carrying that."
+4. choice = inv.select_lot(pack, intent.item, clause=clause)    # B3's lot choice; c312's guard and f929's log inside
+   if a loose thing in hand is named by the clause: drop_object(words, text, bound_ref=<it>);  return
+   if choice.refusal: refuse it;  return                         # the shared lot refusal
+   if choice.unavailable or choice.choices: refuse "You aren't carrying that.";  return
+5. if choice is not qualified and carried_named(words) is not none: drop_object(words, text);  return
        # carried_named accepts a thing in hand when every word said is a word of its name: "the ladder" and "the rope"
        # both name a rope ladder in hand. drop_object: objects.drop; operation.transfer(out); a `left` row with facts
        # and no `of`; narrate. No engine line.
-4. item = inv.take(self.pack, words, max(1, intent.count))     # the default path of 4.4: the first like stack
-5. if no item and drop_object(words, text): return             # a thing in hand matched loosely, by objects.find
-6. if no item: refuse "You aren't carrying that."
-7. load the place; leave the item on the ground; operation.transfer(out); self.salvage(item)
-   save the place and the player
+6. item = inv.take_item(pack, choice.item, max(1, intent.count))
+   if no item and (self.refuse_key(words, "drop") or drop_object(words, text)): return
+       # a key item: "<Name> is a key item. You can't drop it." (or "quest item"); else a thing in hand matched loosely
+7. if no item: refuse "You aren't carrying that."
+8. state = load the place; leave the item on the ground in state; operation.transfer(out); self.salvage(item)
+   save the place (state, the copy loaded before the perk ran: row 32) and the player
    console.ledger("Left here: <label>. Items left behind vanish after <N> days.")
    narrate "The player sets down <label> and leaves it here."     # no row for the item dropped
 ```
 
-`on_discard`: a key item named is asked about ("<Name> is a key item. Discard it for good? (y/n)"). Otherwise, if the
-pack (`inv.find`) or a thing in hand (`carried_named`) matches, it calls `on_drop`; else it tries `drop_object`, which
-sets a loosely matched thing down there and then; else it refuses "You don't have that."
+`on_discard`: a step its own words hold back gets "You hold off for now." (f930). A key item named is asked about
+("<Name> is a key item. Discard it for good? (y/n)"). Otherwise it calls `on_drop` with "You don't have that." as
+that handler's refusal for a thing it cannot find.
 
 #### After
 
@@ -1311,10 +1334,18 @@ sets a loosely matched thing down there and then; else it refuses "You don't hav
 on_drop(self, intent, text, *, chosen=none)
     ref = chosen
     if ref is none:
-        b = holding.bind(self, self.acting, "drop", intent.item, this step's attributable words, among=("hand", "pack", "key"))
+        if self.held_off(intent, text): return                  # the step's own words hold it back (pick 5, f930):
+                                                                # "You hold off for now.", once; nothing looked for, no time
+        said = self.step_words(intent, text)
+        b = holding.bind(self, self.acting, "drop", intent.item, said, among=("hand", "pack", "key"))
+            # pick 2 (f927): can't, cannot, would rather not and "without dropping" bind nothing when the step's own verb
+            #   follows them ("can't drop"); "can't wait to", "can't help but drop" and "can't hold on and drop" still bind
+            # pick 3 (f928): a step with no words of its own takes the reader's item only from a line whose object words
+            #   name it, with no if, unless or holding-back word anywhere in the line
+            # pick 4 (f929): a typed noun no item name knows lets the reader's item stand, and the case is logged
         if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none:
-            self.refuse("You aren't carrying that.");  return    # the same words as today
+            self.refuse("You aren't carrying that.");  return    # the same words as today: the thing is not carried
         ref = b.ref
     if ref.store == "key":
         k = ref.thing                                           # the same words as today
@@ -1326,18 +1357,22 @@ on_drop(self, intent, text, *, chosen=none)
         self.refuse("You aren't carrying that.");  return        # gone since it was chosen
     if to == "ground":
         for piece in t.things: self.salvage(piece)              # the perk's hook, as today (scenes/passive_hooks.py:285)
-        holding.save(self, self.acting)                         # the hook may add to the pack
+        self.store.save_player(self.player_of(self.acting))     # the scene saves its own player after the hook, as today
+        # the place: holding.move saved it before the hook, and the hook's overflow (to_pack) loads and saves it itself, so no
+        # copy loaded before the hook is written over it (row 32). No holding.save.
     what = ref.name if to == "lying" else " and ".join(inventory.label(piece) for piece in t.things)
     self.narrate("The player sets down " + what + " and leaves it here.", text)
 
 on_discard(self, intent, text)
+    if self.held_off(intent, text): return                      # "You hold off for now." (pick 5, f930), before any key is asked about
+    said = self.step_words(intent, text)
     key = self.find_key(intent.item) if strip(intent.item or "")
     otherwise use D9's by_name over keys with this step's eligible words, or no key if there are none
     if not key:
-        b = holding.bind(self, self.acting, "discard", intent.item, this step's attributable words, among=("hand", "pack"))
+        b = holding.bind(self, self.acting, "discard", intent.item, said, among=("hand", "pack"))   # picks 2, 3, 4 as in on_drop
         if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none:
-            self.refuse("You don't have that.");  return         # the same words
+            self.refuse("You don't have that.");  return         # the same words: the thing is not carried
         self.on_drop(intent, text, chosen=b.ref);  return        # handed on in the open
     <the question "Discard it for good?", unchanged>
 ```
