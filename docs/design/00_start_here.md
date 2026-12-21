@@ -198,6 +198,7 @@ no branch.
 | 75 | Shop clicks: a Sell click sells its own row, and a stale Sell or Buy click is refused | built | Approved 2026-12-06, from Codex's investigation c247: f872, f873, f874 | T |
 | 76 | The deal card: a typed trade settles on a card in the shop pane | part built | The direction and its section 9 decided by the owner on 2026-12-06; built step by step, each step planned first. Step 1 (doc 76a) built | T |
 | 76a | The deal card, step 1: f875 to f879, f900 and f901 | built | Approved 2026-12-06 after three plan reviews and four fact checks; amendment A1 approved 2026-12-07; f875 to f879, f900, f901 built on claude/sale-fixes and merged into main on 2026-12-08 | T |
+| 77 | Fixing the engine faults the correct-input test found (c248) | part built | Its own status line (2026-12-06) and commits: f880, f881 (off), f882, f885 and f887 committed; the later faults not recorded as built. Row added in f933 on 2026-12-21, after its test found none; not sourced as the other rows are, for the owner to check | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
@@ -215,21 +216,21 @@ themselves, about 130 claims: 4 were wrong and 22 close, and all are corrected h
 - **Docs 68 and 69.** They lean on code the working line does not have (doc 70, section 1.2).
 - **The unbuilt phases of doc 33.** They rest on plans that were replaced (doc 41).
 - **A "built" in a Codex document** without its switch. Most of that work ships off; check the switch.
-- **This page, where the test of section 7 does not exist.** Until it does, only the rule in `CLAUDE.md` keeps it
-  true, and a rule can be forgotten.
+- **This page, where the test of section 7 does not look.** That test (f933) finds a missing row or a state outside the
+  nine words, not a wrong state; only the rule in `CLAUDE.md` keeps a state true, and a rule can be forgotten.
 
 ## 7. How this page is kept true
 
 A front page that nobody must keep true goes stale. The two before this one did. Three things hold it. Two are in
-force on this branch, at the owner's word of 2026-12-03 ("Yes, add them"). One is still owed.
+force on this branch, at the owner's word of 2026-12-03 ("Yes, add them"). The third is too, since f933.
 
 1. **The same commit** `[in force on this branch]`. A commit that changes the state of a plan (approved, built, part
    built, superseded, dropped) changes its row in section 5, and section 3 if it is in force. `CLAUDE.md` says so
    under "How to work".
-2. **A test that fails** `[owed]`. One small test in `tools/sim` that fails when a file `docs/design/NN_*.md` has no
+2. **A test that fails** `[in force on this branch: tools/sim/start_here_rows_f933_test.py, f933, 2026-12-21]`. One small test in `tools/sim` that fails when a file `docs/design/NN_*.md` has no
    row in section 5 (its number, the part before the first underscore, must appear in the first column), or when a
-   row's state is not one of the nine words. It reads file names and this page only. It is not written: the session
-   that wrote this page changed no code. Both checks were run by hand on 2026-12-03 and passed.
+   row's state is not one of the nine words. It reads file names and this page only. It was not written
+   when this page was: the session that wrote it changed no code. Both checks were run by hand on 2026-12-03 and passed.
 3. **The entry files name it** `[in force on this branch]`. These three lines were added as written here:
    - In `CLAUDE.md`, before "Read GOALS.md before building": "**Read `docs/design/00_start_here.md` first**: where the
      work is, which plan is in force, what waits on the owner, and what to read for the task."
