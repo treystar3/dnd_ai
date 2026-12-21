@@ -74,10 +74,10 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | Milestone | Specified in | State | The owner's decisions it waits on (11.3) |
 |---|---|---|---|
 | **B1 (c267)** one way to reduce a word, one list, one resolver | 4.2 | Integrated into `main` on 2026-12-08 from `codex/doc72-b1` (base `fd9f6cc`) | D1 approved 2026-12-08 |
-| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. Its follow-up c272 (4.3) integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner's ruling on that rule pending as of 2026-12-21 | D1, D2 and D3 approved 2026-12-08 |
+| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. Its follow-up c272 (4.3) integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands | D1, D2 and D3 approved 2026-12-08 |
 | **B3 (c269 with c270/c273)** one mover | 4.4 | Five routes on the uncommitted candidate. Land the three together after the full suite on the exact landing tree and a Claude re-check of the changed lines, then owner approval. | D1 and D4–D8 settled |
 | **B4** binding | 4.5 | Owner approved construction once B3 lands. | D1, D9 and D10 settled |
-| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0 before starting; c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner's ruling on that rule pending as of 2026-12-21 (§4.6). | D1 and D11–D14 settled |
+| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0 before starting; c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands (§4.6). | D1 and D11–D14 settled |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Built as f922: `tools/holds_report.py`, test `holds_report_f922_test`. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
 | **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Earlier scratch rehearsals and the December 9 amendment exercise the engine with supplied rulings. Ordinary pickup and the receipt/identity gates are in §8.7. 4a places no typed action on the new placing path. | D1 for this build. D15, D17–D24, D42–D44 and D46 ruled December 9. D16 remains open by choice. |
@@ -1282,8 +1282,8 @@ the tables below changes: none of them is a line held back or a line the three b
 The sheet's pick 9 says: "today on_drop saves the place and the player itself after the salvage perk runs. The
 corrected text keeps that and adds no holding.save." "After" does something different: it saves only the player after
 the hook and relies on holding.move having saved the place before it, because of row 32 (the overflow fault): saving a
-copy of the place loaded before the hook would write over what the hook's overflow put on the ground. This
-difference waits on the owner's confirmation as of 2026-12-21.
+copy of the place loaded before the hook would write over what the hook's overflow put on the ground. The owner
+confirmed this on 2026-12-21: only the player is saved after the hook.
 
 #### Conditions before B5 starts
 
@@ -1300,12 +1300,12 @@ difference waits on the owner's confirmation as of 2026-12-21.
   `receipt_facts_c272_test` and check `budget_data_459_test`. A real combat-win test is a separate review
   suggestion. [Claude's c272 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_c272_review/CLAUDE-REVIEW.md)
   c272 integrated (2026-12-21). Gate 1 is met and pinned in `test_sayless_fact_named_once`. Gate 2 is met under a rule
-  the builder chose and the owner has not ruled: a deal reads the same alone and beside an unrelated shown receipt (a
+  the builder chose and the owner confirmed on 2026-12-21: a deal reads the same alone and beside an unrelated shown receipt (a
   lost passage names a shop payment as it does alone, and the shop's till line covers the payment only in a rejected
   draft, f923), pinned in `test_shop_receipts_agree`, which keeps today's standalone purchase and sale pages; a purchase
   and a sale still read differently from each other, as they do today. The other consistent rule, not built, is that the
-  shop's till line covers its payment in every input, which would change today's standalone pages: the owner's ruling is
-  pending as of 2026-12-21. `test_real_win_names_its_rows` is the combat-win test. Open, to be decided before B5: in
+  shop's till line covers its payment in every input, which would change today's standalone pages: the owner ruled on
+  2026-12-21 that the built rule stands. `test_real_win_names_its_rows` is the combat-win test. Open, to be decided before B5: in
   `show_conflict`'s encounter branch beside a receipt a creature can be named twice; no production path reaches it before B5.
 - At B5's start, inventory every still-reachable ground writer. B5's outgoing drop must preserve a separate,
   addressable ID for each new split pile (D8), including two successive one-unit drops from one stack. Reopen
@@ -3874,6 +3874,8 @@ D19 gives picked-up gear its own ID in stage 4a when the ID is free. The B3 beha
 - D15 permits place-wide reach split by a way a thing keeps shut. D17 stops at the barred shortest route until the player names another, and D18 advances to what stops the character and spends a step's minutes. D42 applies D17 to ordinary departure. D43 leaves the two Orenna escorts as relocations.
 - D19 retains a picked-up piece of gear's free ID. D20 protects a keeper from age and the cap while it keeps its state. D21 accepts Appendix A with the fade note on “Left at” when the item keeps nothing and the change to “Now in the open”. D22 takes the §8.12 “After” column for P3, P5, P7, P8, P12 and P13. D23 routes loose raw material to the hand.
 - D24 keeps placing out of play until 4b. D44 asks on a true pickup tie and protects a keeper from accidental pickup. D46 drops the keeper lists. The ruling judges suitability, and the engine verifies the real thing at the part and ends the state when that support ends. The amendment distinguishes the question of rolling a placing in 4b. D16 remains open by choice.
+
+**The binder's gaps, the receipt gates and B6, 2026-12-21.** The owner confirmed, as built: a denial of a step's own verb holds the step off (f927, wider than the four phrases of pick 2 of 2026-12-13); pick 3 is read literally, so a holding-back word anywhere in the line stops the reader's item when the step's own words cannot be told, in the binder only (f928); "consider" holds a step off, as the older pattern has it (f930); a held-back step does not stop the rest of the line (f930); for pick 9, only the player is saved after the salvage hook (§4.6); c272's second receipt gate keeps the rule built, so today's standalone purchase and sale pages stand (f923, §4.6); and B6 was approved by name by the owner's "Start all five" (f922, §5.2).
 
 **Project order, 2026-12-09.** D28 keeps all 45 ordinary or mixed features, including c202 and c169 under D32. D30 requires a single path for new work, with f894–f897 turned on or removed. D34 pauses new features on handlers due to move while ordinary fault repairs continue. D36 puts Stage 0 after B3 lands and before B5. D37 puts a contract hand-in after stage 4. [Owner's December 9 decision record](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_b5_decisions/DECISIONS.md)
 
