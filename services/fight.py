@@ -1210,7 +1210,7 @@ class FightService:
         from engine.arcs import A as R
         from npc import names
         present = tuple(entities.L["captive"]["present_with_player"])
-        escorted = list(dict.fromkeys(e.links.get("npc", "") for e in self.store.find_entities(kind="captive", state=present, owner="player")))
+        escorted = list(dict.fromkeys(e.links.get("npc", "") for e in self.store.find_entities(kind="captive", state=present, owner=self.actor.character_id)))   # (f951) the fighter's own column
         room = entities.L["captive"]["most_escorted"] - len(escorted)
         ppl = sorted([e for e in yielded if e.category in R["people_categories"] and e.name != leader], key=lambda e: -e.level)[:max(0, room)]
         if not ppl:
