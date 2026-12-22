@@ -18,7 +18,7 @@ from llm.gateway import LLMError, generate
 from scenes import combat_prompts as cp
 from scenes.voice import fresh
 from ui import console
-from engine import actor, asked, streams, telling
+from engine import actor, asked, operation, streams, telling
 from services.fight import FightService, FightSpec, RoundIntent, ROLE_PROFILES, _Shape, whose_blow   # (f503) the fight's mechanics; the
 #                                                                             helpers kept importable from here (party_actions, tests)  # noqa
 
@@ -1639,10 +1639,12 @@ class CombatScene:
                    for item, source, kind, boss in won.to_name]     # (f502) a relic's story as the win found it: the naming asks in these words
         coins = ws.flaws_on_loot(won.coins)
         stowed, copies = [], {}
+        first_find = len(ledger.this_turn())
         for item in found:
             delivery = ws.to_pack(item)
             stowed.append(delivery)
             copies[item.uid] = delivery.packed_ids
+        find_rows = ledger.this_turn()[first_find:]                    # (c272) Only these rows belong to this fight's take.
         levels = svc.award(total_xp, coins)                           # the coin the player gets and the experience, once the finds are stowed
         kept = [st.kept for st in stowed if st.kept is not None]           # (f502) the finds: the aftermath names them as the save holds them
         lying = [st.left for st in stowed if st.left is not None]          # once the naming has run (f417: left here, never pocketed)
@@ -1660,8 +1662,8 @@ class CombatScene:
         facts = {"xp": str(total_xp), "coins": money.fmt(coins) if coins else "", "fallen": ", ".join(combat.who(e) for e in dead)}
         place, when = self.ws.place.name, self.ws.time_label()        # as they were at the win: what follows a fight may move the player
         if found:                                                      # (f502) the finds' names and their lines: an operation of their own,
-            self.ws.mark_passage("naming", lambda: self.name_finds(to_name, found, copies, originals), None)   # after the win's commit, before the aftermath
-        self.ws.mark_passage("aftermath", lambda: self.aftermath_now(dead, kept, lying, skinnable, fallen, place, when, coins, copies, died),
+            self.ws.mark_passage("naming", lambda: self.name_finds(to_name, found, copies, originals, find_rows), None)   # after the win's commit, before the aftermath
+        self.ws.mark_passage("aftermath", lambda: self.aftermath_now(dead, kept, lying, skinnable, fallen, place, when, coins, copies, died, find_rows),
                              lambda rng: failures.victory_stood({**facts, "found": ", ".join(self.final_name(i, copies) for i in found)}, rng))   # (f464)
         console.ledger(f"Victory. +{total_xp} XP" + (f", {money.fmt(coins)}" if coins else ""))
         if levels:
@@ -1697,7 +1699,7 @@ class CombatScene:
                 return self.name_of(held[uid].model_copy(update={"quantity": item.quantity}))
         return self.name_of(item)
 
-    def name_finds(self, to_name: list, found: list, copies: dict, originals: dict) -> None:
+    def name_finds(self, to_name: list, found: list, copies: dict, originals: dict, find_rows=None) -> None:
         """(f502) The naming operation, after the win commits: every find was committed under the engine's own name (fallback_name,
         plain_codex); here the model names the rare and better pieces and the codices (the five naming tasks are asked outside the
         operation, data/rules/budget.yaml asked_outside, so it runs again with each answer served), the taken list and the turn's record
@@ -1733,17 +1735,32 @@ class CombatScene:
                         if getattr(item, "spell", None):
                             held.spell = item.spell
         if renamed:
-            pack_names = {uid: item for source, (_, item) in renamed.items() for uid in copies.get(source, ())}
-            for r in ledger.this_turn():                                     # the turn's record follows the name
-                item = pack_names.get(r.get("item"))
-                if item is not None and r.get("kind") == "gained":
-                    r["say"] = f"{inventory.label(item)} is in the player's pack now."
+            from scenes.inventory_actions import left_lying_fact
+            op = operation.current()
+            # (f923) to_pack's gained row names the pack lot it filled, its left row the find's own uid
+            in_pack = {uid: item for _, item in renamed.values() for uid in copies.get(item.uid, ())}
             state = store.load_place(ws.player.location)
+            # (f923) a row states the part it moved: a split find's pack lot and its pile on the ground differ from the whole
+            lying = {(g.get("item") or {}).get("uid"): g["item"].get("quantity", 1) for g in state.ground}
+            rows = ledger.this_turn() if find_rows is None else find_rows
+            for r in rows:
+                if not r.get("say") or r.get("of", ws.acting) != ws.acting:
+                    continue
+                if r["kind"] == "gained" and (named := in_pack.get(r.get("item"))) is not None:
+                    part = sum((r.get("quantities") or {}).values()) or named.quantity
+                    fact = f"{inventory.label(named.model_copy(update={'quantity': part}))} is in the player's pack now."
+                elif r["kind"] == "left" and (hit := renamed.get(r.get("item"))) is not None:
+                    fact = left_lying_fact(hit[1].model_copy(update={"quantity": lying.get(hit[1].uid, hit[1].quantity)}))
+                else:
+                    continue
+                if op is not None:
+                    op.reworded.append((r, r["say"]))
+                r["say"] = fact
             changed = False
             for g in state.ground:                                        # a find left lying here, named all the same
                 hit = renamed.get((g.get("item") or {}).get("uid"))
                 if hit is not None:
-                    g["item"] = hit[1].model_dump()
+                    g["item"] = hit[1].model_copy(update={"quantity": g["item"].get("quantity", 1)}).model_dump()
                     changed = True
             for body in state.bodies:                                     # the body it was carried off
                 for old, item in renamed.values():
@@ -1759,7 +1776,7 @@ class CombatScene:
                 console.ledger(f"Found: {items.origin_name(item)} ({item.rarity}) - {items.summary(item)}")
 
     def aftermath_now(self, dead: list, kept: list, left: list, skinnable: int, fallen: str, place: str = "", when: str = "",
-                      coins: int = 0, copies: dict | None = None, died: tuple | list = ()) -> None:
+                      coins: int = 0, copies: dict | None = None, died: tuple | list = (), find_rows=None) -> None:
         """(f464) The passage after a fight won, written from the facts the round committed, as an operation of its own: the win stands
         whatever becomes of its telling (victory_stood in its place). `place` and `when` are the win's, captured when it was marked.
         (f502) `kept` and `left` are the finds, named here as the save holds them once the naming operation has run (final_name).
@@ -1770,6 +1787,9 @@ class CombatScene:
         noticed = [self.final_name(i, copies) for i in kept] + (["a few coins"] if coins else [])
         noticed = [f"{x} (now theirs: show them taking it up)" for x in noticed]      # (f384) taken, not left lying for a 'pick up' to miss
         lying = [self.final_name(i, copies) for i in left]
+        finds = {("gained", item.uid) for item in kept} | {("left", item.uid) for item in left}
+        rows = ledger.this_turn() if find_rows is None else find_rows
+        covered = {id(row) for row in rows if (row["kind"], row.get("item")) in finds}
         end_habits = self.ws.habits_due("fight_end")             # (f412) the companions' habits as it ends, folded into this passage
         earlier = self.ws.earlier_for_passage()                  # (f875) what no passage told yet
         receipts = []
@@ -1789,7 +1809,7 @@ class CombatScene:
                f"{'; '.join(feet)}\n" if (feet := self.on_their_feet()) else "")
             + (f"{entities.WHO_HEAD}: {'; '.join(who)}\n" if (who := entities.who_is_who(self.ws)) else "")
             + (("WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): " + " ".join(done) + "\n")
-               if (done := ledger.told(but=("gained", "left"), receipts=receipts)) else "") +
+               if (done := ledger.told(but=("gained", "left"), receipts=receipts, covered=covered)) else "") +
             wp.earlier_block([say for _, say, _ in earlier]) +
             f"THE PLAYER FINDS: {'; '.join(noticed) or 'nothing'}\n"                  # (f417) '; ': a name can hold a comma
             + (f"LEFT LYING HERE (no room in the player's pack: they see it and leave it; never taken, pocketed or carried): "
