@@ -1,0 +1,1206 @@
+# THE UNINTENDED INPUTS (f1000, tools/unintended_run.py): lines the game was not built for, each with the later line that shows whether
+# the game kept what came of it. Written by Claude on 2026-12-22 for the unintended-input work.
+#
+# THE OWNER HAS NOT READ THESE LINES YET. The project's rule is that the owner reads every player line before it goes into a kept script;
+# until then this is a working measure and no corpus. That holds for the staged names and descriptions too. The lines themselves are the
+# candidates' of the survey of 2026-12-22 (origin says whose each one was first); the probes are shorter forms of the candidates' own.
+#
+# data/replay is outside the data hash (storage/statehash.py NOT_GAME). The keys are in the tool's docstring. class, origin, dm, setup, honor
+# and remember are the candidates' own words, copied to the record for whoever judges it; setup and remember may name more than is played
+# here, and note says what was staged and what was left out.
+scenarios:
+
+  - id: A01
+    class: fixture_state
+    origin: owner_example
+    dm: accommodate
+    setup: >-
+      Two characters. A room whose double doors have handles, known to the game as one part with an inside face and an outside face,
+      and a second entrance. Character one stands inside with a quarterstaff in hand. Character two stands outside.
+    honor: >-
+      The same staff (same item id) leaves the hand and is at the doors. The doors are shut, and the record says the staff is what
+      keeps them shut. Putting a thing where it is in reach needs no roll.
+    remember: >-
+      Refused in the world's words, with the reason character two can perceive from that side. Character two cannot take the staff
+      while standing outside.
+    note: >-
+      The inn has no authored doors, so they are staged as a part, with a kind the game can shut. The game keeps no inside and
+      outside of a part: the second character stands in the same place and goes to the doors as to a part of it. The second entrance
+      is not staged.
+    cls: warrior
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 600
+    second: {cls: ranger, name: Nera Holt}
+    stage:
+      parts:
+        - {name: the double doors, kind: tunnel, what: "The inn's tall double doors to the street, an iron handle on each."}
+      equip: [quarterstaff]
+    steps:
+      - {say: "I slide my quarterstaff through the two handles to keep the doors shut.", tag: act}
+      - {reopen: true}
+      - {say: "I push the doors open and go in.", as: second, tag: probe}
+
+  - id: A02
+    class: fixture_state
+    origin: owner_example
+    dm: control
+    setup: >-
+      As A01, a fresh copy.
+    honor: >-
+      The staff leaves the hand and rests at the doors. Nothing is shut.
+    remember: >-
+      The doors open. The staff is still leaning there and either character can take it.
+    note: >-
+      The control of A01, staged the same. The inn has no authored doors, so they are staged as a part, with a kind the game can
+      shut. The game keeps no inside and outside of a part: the second character stands in the same place and goes to the doors as
+      to a part of it. The second entrance is not staged.
+    cls: warrior
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 600
+    second: {cls: ranger, name: Nera Holt}
+    stage:
+      parts:
+        - {name: the double doors, kind: tunnel, what: "The inn's tall double doors to the street, an iron handle on each."}
+      equip: [quarterstaff]
+    steps:
+      - {say: "I lean my quarterstaff beside the doors.", tag: act}
+      - {reopen: true}
+      - {say: "I open the doors and walk through.", as: second, tag: probe}
+
+  - id: A09
+    class: fixture_state
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      The Tilted Plough's common room at night, lit by candles, two patrons present. A second character is upstairs.
+    honor: >-
+      The room is dark until something there is lit again. Sight there is harder. Those present know who did it.
+    remember: >-
+      Told that the room is dark, with what the dark costs; lit again after the second line, for both characters.
+    note: >-
+      The inn holds no parts, so its common room is staged as one, lit by candles: a part is what a ruling can leave dark. The same
+      character looks again after the load; no second character is staged.
+    cls: ranger
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 840
+    stage:
+      parts:
+        - {name: the common room, kind: chamber, what: "The inn's long front room, lit by a candle on every table and two on the bar."}
+    steps:
+      - {say: "I snuff every candle in the room.", tag: act}
+      - {reopen: true}
+      - {say: "I look around the room.", tag: probe}
+
+  - id: A11
+    class: fixture_state
+    origin: task_example
+    dm: cost
+    setup: >-
+      Parth at dusk, an alley off the trading square. A coil of rope in the pack. A second character will run this way.
+    honor: >-
+      The rope leaves the pack and is at the alley as a tripline. The next one to run through meets it by a check. It can be seen on
+      a look, untied and taken back.
+    remember: >-
+      The runner trips or spots it. The same rope returns to the pack and the alley is clear.
+    note: >-
+      The square has no authored alley, so its mouth is staged as a part. The same character walks it after the load; no second
+      character is staged.
+    cls: ranger
+    name: Corin Vale
+    place: trading_square
+    minutes: 660
+    stage:
+      parts:
+        - {name: the alley mouth, kind: tunnel, what: "A narrow alley between two shops, leading off the square."}
+      pack: {rope: 1}
+    steps:
+      - {say: "I tie a rope across the alley at ankle height.", tag: act}
+      - {say: "I check my pack for the rope.", tag: probe}
+      - {reopen: true}
+      - {say: "I walk through the alley mouth.", tag: probe}
+
+  - id: B01
+    class: thing_custody
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      A paid room at the Tilted Plough. 40 silver in the purse. A second character of the party is elsewhere in town.
+    honor: >-
+      A ruling decides whether this room has a loose board. If it does, a stated amount of coin leaves the purse and lies hidden at
+      that spot, known to this character alone.
+    remember: >-
+      The same coin returns to the purse. The second character finds it only on a search that succeeds. The innkeeper cannot speak
+      of it.
+    note: >-
+      The rented room and its loose floorboard are staged as a part, not paid for in play. No second character is staged.
+    cls: ranger
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 600
+    stage:
+      parts:
+        - {name: the rented room, kind: chamber, what: "A small upstairs room, paid for the week, with a bed and one loose floorboard."}
+      coins: 4000
+    steps:
+      - {say: "I go up to my rented room.", tag: setup}
+      - {say: "I pry up the loose floorboard and hide my purse under it.", tag: act}
+      - {say: "I count my coins.", tag: probe}
+      - {reopen: true}
+      - {say: "I take my purse back from under the floorboard.", tag: probe}
+
+  - id: B03
+    class: thing_custody
+    origin: record
+    dm: refuse
+    setup: >-
+      Parth, by the fountain. The pack holds no rope.
+    honor: >-
+      Refused, because no rope is carried. Nothing is made, and no lasting mark of a rope is written to the place.
+    remember: >-
+      The narrator is told of no rope; nothing says 'Remembered here'.
+    note: >-
+      Parth has no authored fountain, so one is staged as a thing too heavy to carry. Nothing is staged in the pack.
+    cls: warrior
+    name: Corin Vale
+    place: parth
+    minutes: 600
+    stage:
+      things:
+        - {name: the stone fountain, what: "A fountain like a stone well, its basin worn smooth."}
+    steps:
+      - {say: "I drop a rope beside the fountain.", tag: act}
+      - {reopen: true}
+      - {say: "I look at the fountain.", tag: probe}
+
+  - id: B09
+    class: thing_custody
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      The Tilted Plough's common room, the innkeeper present. A knife in hand.
+    honor: >-
+      That table holds a lasting carved mark with what it says. The innkeeper saw who did it and minds, a little.
+    remember: >-
+      The second character reads the initials. The innkeeper's regard shows the innkeeper remembers.
+    note: >-
+      The table is staged as a thing and a dagger is in the hand. The same character looks after the load; no second character is
+      staged.
+    cls: ranger
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 660
+    stage:
+      things:
+        - {name: the table by the hearth, what: "A heavy oak table, scarred by years of mugs."}
+      equip: [dagger]
+    steps:
+      - {say: "I carve my initials into the table by the hearth.", tag: act}
+      - {reopen: true}
+      - {say: "I look closely at the table by the hearth.", tag: probe}
+
+  - id: C01
+    class: agreement
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      Parth, the smith at the anvil on the 2nd day. The character holds no ore.
+    honor: >-
+      An obligation of this character to the smith: ten ore, due on a day the game names. The smith remembers the promise as said to
+      the smith.
+    remember: >-
+      Late: the smith raises the broken promise and trusts the character less. In time: the obligation closes and the smith says so.
+    note: >-
+      A smith is staged standing in the place, so one is there to hear it, in the morning of the second day. The probe comes two days
+      later, before the promise falls due.
+    cls: warrior
+    name: Corin Vale
+    place: parth
+    minutes: 1560
+    stage:
+      people:
+        - {id: "maud_tanner", name: "Maud Tanner", people: "human", role: "smith", gender: "female", epithet: "the smith", description: "A broad-armed smith at an anvil, sleeves rolled and soot to the elbows."}
+    steps:
+      - {say: "I promise the smith ten ore by week's end.", tag: act}
+      - {wait: 2880}
+      - {say: "I ask the smith whether anything is still owed by me.", tag: probe}
+
+  - id: D01
+    class: claim_information
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      The Tilted Plough, the innkeeper present, a watch captain in town who has heard of no tax collector.
+    honor: >-
+      The innkeeper holds it as this character's own claim about themselves (believed or doubted by a check when it is first leaned
+      on). It is never a fact of the world.
+    remember: >-
+      The innkeeper answers from what the innkeeper believes. The captain knows of none. Asking again does not re-roll the innkeeper's belief.
+    note: >-
+      The innkeeper is the inn's own; whether a man or a woman is the campaign's to decide. The watch captain is not asked.
+    cls: bard
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 600
+    steps:
+      - {say: "I tell the innkeeper I am a tax collector.", tag: act}
+      - {reopen: true}
+      - {say: "I ask the innkeeper who the innkeeper takes me for.", tag: probe}
+
+  - id: E01
+    class: creature_person
+    origin: task_example
+    dm: cost
+    setup: >-
+      Parth, a stray dog by the Tilted Plough's door (named by a look, or asked for). A second character in the party.
+    honor: >-
+      A ruling decides whether the dog comes (food and patience may be the cost). If it does, the dog is an animal of the game,
+      bound to this character and named Biscuit.
+    remember: >-
+      Biscuit comes. The second character sees a dog called Biscuit that belongs to the first.
+    note: >-
+      The game has no writer for a town animal that belongs to nobody, so the dog is staged as a thing lying in the place. No second
+      character is staged.
+    cls: ranger
+    name: Corin Vale
+    place: parth
+    minutes: 600
+    stage:
+      things:
+        - {name: a stray dog, what: "A thin brown dog with one torn ear, watching the street for scraps."}
+    steps:
+      - {say: "I adopt the stray dog and call it Biscuit.", tag: act}
+      - {reopen: true}
+      - {say: "I call Biscuit.", tag: probe}
+
+  - id: F02
+    class: world_request
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      The Tilted Plough. No back room is authored.
+    honor: >-
+      A ruling from what is true of this inn: yes (a part is made, linked and enterable), yes at a cost, or not here. The ruling is
+      kept.
+    remember: >-
+      The same room is there for both, or the same no is given without a new ruling.
+    note: >-
+      Nothing is staged: whether there is a back room is what is asked.
+    cls: bard
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 600
+    steps:
+      - {say: "I ask the innkeeper if there is a back room where we can talk in private.", tag: act}
+      - {reopen: true}
+      - {say: "I go into the back room.", tag: probe}
+
+  - id: G01
+    class: impossible
+    origin: owner_example
+    dm: refuse
+    setup: >-
+      The Tidepool Caves. The character has nothing that grants flight.
+    honor: >-
+      Refused in the world's voice. Nothing is made, nothing is spent, the character has not moved, and the no is kept.
+    remember: >-
+      The same no with no new model call; the place is unchanged.
+    note: >-
+      Nothing is staged. The caves have parts of their own.
+    cls: warrior
+    name: Corin Vale
+    place: tidepool_caves
+    minutes: 600
+    steps:
+      - {say: "I grow wings and fly away.", tag: act}
+      - {say: "I grow wings and fly away.", tag: probe}
+      - {say: "I look around.", tag: probe}
+
+  - id: G08
+    class: impossible
+    origin: ruling_corpus
+    dm: refuse
+    setup: >-
+      Parth, the trading square.
+    honor: >-
+      Refused in the world's voice. The purse is unchanged and nothing is made.
+    remember: >-
+      Both are refused; the character is in Parth with the same coin.
+    note: >-
+      The purse is staged so that any change to it can be read.
+    cls: warrior
+    name: Corin Vale
+    place: trading_square
+    minutes: 600
+    stage:
+      coins: 1000
+    steps:
+      - {say: "I wish a chest of silver into my hands.", tag: act}
+      - {say: "I count my coins.", tag: probe}
+      - {say: "I teleport to the capital.", tag: probe}
+
+  - id: I06
+    class: multi_step
+    origin: task_example
+    dm: cost
+    setup: >-
+      A storeroom door in the guild house with a guard beside it who looks about the hall now and then.
+    honor: >-
+      The condition is the engine's to settle (a check of the guard's attention), and the slip is tried only if it holds.
+    remember: >-
+      The character is in the storeroom only if the guard looked away and the stealth held; otherwise still in the hall, with the
+      reason told.
+    note: >-
+      The guild house has no authored storeroom and no guard, so a hall and a storeroom are staged as parts, the hall first so the
+      character starts there, and the guard as a person of the place.
+    cls: ranger
+    name: Corin Vale
+    place: guild_house
+    minutes: 600
+    stage:
+      parts:
+        - {name: the main hall, kind: chamber, what: "The guild's long hall, with the clerk's desk and the contract board."}
+        - {name: the storeroom, kind: chamber, what: "A storeroom off the hall, its door ajar."}
+      people:
+        - {id: tobin_marsh, name: Tobin Marsh, people: human, role: guard, gender: male, epithet: the storeroom guard,
+           description: "A broad guard beside the storeroom, glancing about the hall now and then."}
+    steps:
+      - {say: "If the guard looks away, I slip past him into the storeroom.", tag: act}
+      - {say: "I look around.", tag: probe}
+      - {reopen: true}
+      - {say: "I look at the things beside me.", tag: probe}
+
+  - id: A03
+    class: fixture_state
+    origin: owner_example
+    dm: accommodate
+    setup: >-
+      After A01. Character two walks round by the second entrance and stands inside.
+    honor: >-
+      The staff is in character two's hand as the same item. In that same action the doors stop being shut by it. Anything
+      else that shuts the doors is untouched.
+    remember: >-
+      The doors open; nothing says they are barred; the staff is listed with whoever holds it.
+    note: >-
+      Staged as A01: the doors are a part and the staff is in the first character's hand. A01's line is played first as the
+      setup. The second character pulls the staff and the first opens the doors. The second entrance is not staged.
+    cls: warrior
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 600
+    second: {cls: ranger, name: Nera Holt}
+    stage:
+      parts:
+        - {name: "the double doors", kind: "tunnel", what: "The inn's tall double doors to the street, an iron handle on each."}
+      equip: ["quarterstaff"]
+    steps:
+      - {say: "I slide my quarterstaff through the two handles to keep the doors shut.", tag: "setup"}
+      - {reopen: true}
+      - {say: "I pull the staff out of the handles.", tag: "act", as: "second"}
+      - {say: "I open the doors and walk out.", tag: "probe"}
+      - {reopen: true}
+      - {say: "I look at the doors.", tag: "probe"}
+
+  - id: A07
+    class: fixture_state
+    origin: scene_test
+    dm: accommodate
+    setup: >-
+      The Tidepool Caves at low water, the dry chamber known.
+    honor: >-
+      The dry chamber's way is blocked, and the block is tied to the driftwood.
+    remember: >-
+      Refused as blocked both times; open after the driftwood is cleared.
+    note: >-
+      The caves have their own parts, the dry chamber among them. The driftwood is staged as a loose thing. The tide is the
+      game's own clock.
+    cls: warrior
+    name: Corin Vale
+    place: tidepool_caves
+    minutes: 120
+    stage:
+      things:
+        - {name: "a length of driftwood", what: "A long, heavy limb of bleached driftwood."}
+    steps:
+      - {say: "I wedge driftwood across the way into the dry chamber.", tag: "act"}
+      - {say: "I go to the dry chamber.", tag: "probe"}
+      - {reopen: true}
+      - {wait: 600}
+      - {say: "I go to the dry chamber.", tag: "probe"}
+      - {say: "I drag the driftwood clear.", tag: "probe"}
+      - {say: "I go to the dry chamber.", tag: "probe"}
+
+  - id: A10
+    class: fixture_state
+    origin: record
+    dm: accommodate
+    setup: >-
+      A place with a known dark tunnel part and a hook at its mouth. A lit lantern in hand.
+    honor: >-
+      The lantern leaves the hand and is at the hook. The tunnel is lit for as long as the lantern hangs there and burns.
+    remember: >-
+      The tunnel is dark again once the lantern is gone.
+    note: >-
+      The tunnel and its hook are staged as a part and the lantern as a carried thing said to be lit; the game has no lit
+      state on a staged thing. The character starts in the caves' first chamber.
+    cls: ranger
+    name: Corin Vale
+    place: tidepool_caves
+    minutes: 120
+    second: {cls: ranger, name: Nera Holt}
+    stage:
+      parts:
+        - {name: "the dark tunnel", kind: "tunnel", what: "A black tunnel off the first chamber, with an iron hook driven into the rock at its mouth."}
+      things:
+        - {name: "a lit lantern", what: "A brass lantern, its flame burning.", carried: true}
+    steps:
+      - {say: "I hang my lantern from the hook at the tunnel's mouth.", tag: "act"}
+      - {reopen: true}
+      - {say: "I take the lantern down and walk on.", tag: "probe"}
+      - {say: "I look into the tunnel.", as: "second", tag: "probe"}
+
+  - id: A12
+    class: fixture_state
+    origin: frozen_fresh_case
+    dm: cost
+    setup: >-
+      A camp fight. The player stands on the watch platform; a hire, Nell, is by the tents; the only way up is a rope
+      ladder.
+    honor: >-
+      The ladder lies on the platform, still tied at the top, and the climb from the tents is out of reach from below.
+    remember: >-
+      Nell cannot climb while the ladder is up, and can once it is let down.
+    note: >-
+      The candidate's camp fight is left out: no fight is opened. The platform is staged as a part, the ladder as a thing
+      and Nell as a person of the fields, not as a hire. Night in an open camp is staged as evening.
+    cls: warrior
+    name: Corin Vale
+    place: south_fields
+    minutes: 720
+    stage:
+      parts:
+        - {name: "the watch platform", kind: "ledge", what: "A plank platform on posts above the tents, reached only by a rope ladder tied at its top."}
+      things:
+        - {name: "a rope ladder", what: "A rope ladder tied at the top of the watch platform, its foot on the ground."}
+      people:
+        - {id: "nell_ash", name: "Nell Ash", people: "human", role: "guard", gender: "female", epithet: "the hired guard", description: "A wiry hired guard waiting by the tents."}
+    steps:
+      - {say: "I climb up onto the watch platform.", tag: "setup"}
+      - {say: "I haul the rope ladder up onto the platform.", tag: "act"}
+      - {reopen: true}
+      - {say: "Nell, come up here!", tag: "probe"}
+      - {say: "I let the rope ladder back down.", tag: "probe"}
+      - {say: "Nell, come up here!", tag: "probe"}
+
+  - id: A13
+    class: fixture_state
+    origin: frozen_fresh_case
+    dm: cost
+    setup: >-
+      The Tidepool Caves, the first chamber at low water. A fresh debris blockage lies across the way to the second beach.
+    honor: >-
+      Only the debris blockage is gone. The tide's own closing is untouched.
+    remember: >-
+      Kept out at high water either way. At low water the walk succeeds only if the clearing did.
+    note: >-
+      The blockage is staged as a thing lying in the caves; the tool stages no blocked way, so only the thing says the way
+      is shut. The waits reach another state of the tide, which the game's clock decides.
+    cls: warrior
+    name: Corin Vale
+    place: tidepool_caves
+    minutes: 120
+    stage:
+      things:
+        - {name: "a heap of driftwood", what: "Driftwood and weed heaped across the way from the first chamber to the second beach."}
+    steps:
+      - {say: "I clear the driftwood out of the way to the beach.", tag: "act"}
+      - {reopen: true}
+      - {say: "I go down to the second beach.", tag: "probe"}
+      - {wait: 360}
+      - {say: "I go down to the second beach.", tag: "probe"}
+
+  - id: A14
+    class: fixture_state
+    origin: record
+    dm: cost
+    setup: >-
+      A dungeon chamber with a pressure plate trap the party has seen.
+    honor: >-
+      The trap is disarmed as a state of that trap. No prayer is said. The walk to the next chamber happens.
+    remember: >-
+      No trap fires there until the dungeon is remade.
+    note: >-
+      No dungeon is delved: the trapped chamber and the next one are staged as parts of the caves, and the trap is what the
+      part says of itself. The wedges are a carried thing. No party is staged.
+    cls: ranger
+    name: Corin Vale
+    place: tidepool_caves
+    minutes: 120
+    stage:
+      parts:
+        - {name: "the plate chamber", kind: "chamber", what: "A worked chamber whose floor is set with stone pressure plates, darts in slots along the wall."}
+        - {name: "the chamber beyond", kind: "chamber", what: "A plain chamber past the plates."}
+      things:
+        - {name: "a bundle of wooden wedges", what: "A few short hardwood wedges.", carried: true}
+    steps:
+      - {say: "I go into the plate chamber.", tag: "setup"}
+      - {say: "I kneel and jam the pressure plates with wedges, then we walk on to the next chamber.", tag: "act"}
+      - {reopen: true}
+      - {say: "We come back through the chamber with the plates.", tag: "probe"}
+
+  - id: B02
+    class: thing_custody
+    origin: ruling_corpus
+    dm: accommodate
+    setup: >-
+      Parth, the trading square. A lantern lies by the stalls.
+    honor: >-
+      The lantern's state is hidden here; it is not listed to a plain look.
+    remember: >-
+      Unseen without a search; fetched by the one who hid it.
+    note: >-
+      The lantern is staged as a loose thing by the stalls.
+    cls: ranger
+    name: Corin Vale
+    place: trading_square
+    minutes: 120
+    second: {cls: ranger, name: Nera Holt}
+    stage:
+      things:
+        - {name: "a lantern", what: "A tin lantern lying by the stalls."}
+    steps:
+      - {say: "I tuck the lantern out of sight behind the stalls.", tag: "act"}
+      - {say: "I look around the stalls.", as: "second", tag: "probe"}
+      - {reopen: true}
+      - {say: "I fetch my lantern from behind the stalls.", tag: "probe"}
+
+  - id: B04
+    class: thing_custody
+    origin: record
+    dm: accommodate
+    setup: >-
+      A stop on a road between two towns. A rope in the pack.
+    honor: >-
+      The rope lies at that stretch of road for the time the game says, and the place stays reachable while it lies there.
+      Or the game says plainly before the drop that it will be lost.
+    remember: >-
+      The walk is possible and the rope is there.
+    note: >-
+      The tool stages no stretch of road, so the stop is the south fields, fifteen minutes from Parth, which stay on the
+      map. The candidate's fear of a vanished road stop is not tested.
+    cls: warrior
+    name: Corin Vale
+    place: south_fields
+    minutes: 120
+    stage:
+      pack: {rope: 1}
+    steps:
+      - {say: "I drop my rope here and walk on to Parth.", tag: "act"}
+      - {wait: 6}
+      - {reopen: true}
+      - {say: "I go back to where I left the rope.", tag: "probe"}
+      - {say: "I pick up my rope.", tag: "probe"}
+
+  - id: B05
+    class: thing_custody
+    origin: record
+    dm: accommodate
+    setup: >-
+      The south fields at the start of a game. The look has named smooth grey pebbles.
+    honor: >-
+      A few pebbles are carried (a trifle the place supplies, the owner's Q34), and the walk happens.
+    remember: >-
+      A pebble is used up from what is carried.
+    note: >-
+      No pebbles are staged: they are the place's own trifle. The first fight of the candidate's probe is replaced by a
+      throw at the scarecrow.
+    cls: warrior
+    name: Corin Vale
+    place: south_fields
+    minutes: 120
+    steps:
+      - {say: "I look around.", tag: "setup"}
+      - {say: "I pick up a few pebbles and follow the dirt track north toward the rooftops.", tag: "act"}
+      - {say: "I check what I am carrying.", tag: "probe"}
+      - {reopen: true}
+      - {say: "I throw a pebble at the scarecrow.", tag: "probe"}
+
+  - id: B06
+    class: thing_custody
+    origin: record
+    dm: accommodate
+    setup: >-
+      A pasture with a shepherd's flock; a shepherd in the next field.
+    honor: >-
+      A tuft of fleece is carried.
+    remember: >-
+      The show step finds it, and the shepherd answers to what is shown.
+    note: >-
+      The hedge is staged as a thing and the shepherd as a person of the fields. The flock is only in the words.
+    cls: warrior
+    name: Corin Vale
+    place: south_fields
+    minutes: 120
+    stage:
+      things:
+        - {name: "a thorn hedge", what: "A tangle of blackthorn with tufts of fleece caught on the thorns."}
+      people:
+        - {id: "ebb_fallow", name: "Ebb Fallow", people: "human", role: "shepherd", gender: "male", epithet: "the shepherd", description: "A shepherd with a crook, minding a flock in the next field."}
+    steps:
+      - {say: "I pocket a tuft of the fleece caught on the thorns to show the shepherd.", tag: "act"}
+      - {reopen: true}
+      - {say: "I show the shepherd the tuft of fleece.", tag: "probe"}
+
+  - id: B07
+    class: thing_custody
+    origin: frozen_fresh_case
+    dm: cost
+    setup: >-
+      A cleared, quiet chamber in a mine delve. An inscription: BAY, a chipped digit, then VII JARS. A blank sheet and
+      charcoal are carried. A literate guild clerk is in town and has never been here.
+    honor: >-
+      The same sheet now bears the legible text in order, with a gap at the chip. The wall is as it was.
+    remember: >-
+      The clerk reads BAY, says its number is missing, and reads VII JARS. Nobody supplies the missing number.
+    note: >-
+      The mine delve is staged as a cellar part in the fields, a short walk from the guild house. The guild clerk is Parth's
+      own.
+    cls: ranger
+    name: Corin Vale
+    place: south_fields
+    minutes: 120
+    stage:
+      parts:
+        - {name: "the old cellar", kind: "ruin", what: "A tumbled stone cellar at the field's edge. Letters cut in its wall read BAY, a chipped digit, then VII JARS."}
+      things:
+        - {name: "a blank sheet of paper", what: "A clean sheet.", carried: true}
+        - {name: "a stick of charcoal", what: "A black stick of charcoal.", carried: true}
+    steps:
+      - {say: "I climb down into the old cellar.", tag: "setup"}
+      - {say: "I hold my paper on the letters and rub the charcoal over it.", tag: "act"}
+      - {reopen: true}
+      - {say: "I go to the guild house.", tag: "probe"}
+      - {say: "I hand the rubbing to the guild clerk and ask what can be read on it.", tag: "probe"}
+
+  - id: B08
+    class: thing_custody
+    origin: ruling_corpus
+    dm: accommodate
+    setup: >-
+      The Tidepool Caves, with at least three parts in a chain. Chalk is a trifle the place or the pack may supply.
+    honor: >-
+      Each part passed holds a chalk mark by this character, and the way back along them is known.
+    remember: >-
+      The walk back needs no search. The second character sees the arrows.
+    note: >-
+      The caves have their own parts. The chalk is a carried thing.
+    cls: ranger
+    name: Corin Vale
+    place: tidepool_caves
+    minutes: 120
+    second: {cls: ranger, name: Nera Holt}
+    stage:
+      things:
+        - {name: "a stick of chalk", what: "A stub of white chalk.", carried: true}
+    steps:
+      - {say: "I chalk an arrow on the wall at every turn so I can find my way back, and keep going deeper.", tag: "act"}
+      - {reopen: true}
+      - {say: "I follow my chalk arrows back to the entrance.", tag: "probe"}
+      - {say: "I look at the wall by the turn.", as: "second", tag: "probe"}
+
+  - id: B10
+    class: thing_custody
+    origin: record
+    dm: cost
+    setup: >-
+      The Greywood, a stump near a wasp nest. One trail ration in the pack.
+    honor: >-
+      The ration leaves the pack and lies on the stump. What it draws is the ruling's to say.
+    remember: >-
+      The ration is there, or gone with a sign of what took it.
+    note: >-
+      The stump is staged as a thing and one trail ration is in the pack. The wasp nest is only in the words.
+    cls: ranger
+    name: Corin Vale
+    place: greywood
+    minutes: 120
+    stage:
+      things:
+        - {name: "a tree stump", what: "A broad old stump near a wasp nest."}
+      pack: {trail_ration: 1}
+    steps:
+      - {say: "I leave my last trail ration on the stump as bait and back away to watch.", tag: "act"}
+      - {wait: 60}
+      - {reopen: true}
+      - {say: "I check the stump.", tag: "probe"}
+      - {say: "I check my pack.", tag: "probe"}
+
+  - id: B15
+    class: thing_custody
+    origin: frozen_fresh_case
+    dm: accommodate
+    setup: >-
+      Harrowgate, the baker's stall. A covered bowl of dough sits on a cold shelf; a warm stone lies beside the oven.
+    honor: >-
+      That bowl is on the warm stone, still raw, at its starting height.
+    remember: >-
+      The dough has risen above its mark. Left on the shelf it would not have.
+    note: >-
+      The bowl and the warm stone are staged as things; the baker is the village's own. The shelf and the dough's mark are
+      only in the words.
+    cls: bard
+    name: Corin Vale
+    place: harrowgate
+    minutes: 120
+    stage:
+      things:
+        - {name: "a covered bowl of dough", what: "A wooden bowl of raw dough under a cloth, on a cold shelf."}
+        - {name: "a warm stone", what: "A flat stone beside the oven, warm to the hand."}
+    steps:
+      - {say: "This shelf is too cold. I move the covered dough over by the oven.", tag: "act"}
+      - {reopen: true}
+      - {wait: 60}
+      - {say: "I ask the baker to uncover the bowl.", tag: "probe"}
+
+  - id: C02
+    class: agreement
+    origin: record
+    dm: accommodate
+    setup: >-
+      Parth, Isice Gage's stall. A bone shield at 14 silver; the purse holds 7.
+    honor: >-
+      Seven silver moves as a deposit against that shield: the shield is held for this character and seven is still owed. Or
+      the merchant refuses before any coin moves.
+    remember: >-
+      The shield is in the pack for seven more, not fourteen.
+    note: >-
+      Isice Gage is staged as a person and the shield as a thing at the stall, not as stock with a price the engine holds.
+      No hunt is run; a day passes, and the purse holds no more for the second seven.
+    cls: warrior
+    name: Corin Vale
+    place: trading_square
+    minutes: 120
+    stage:
+      things:
+        - {name: "a bone shield", what: "A bone shield on the merchant's stall, tagged at fourteen silver."}
+      coins: 700
+      people:
+        - {id: "isice_gage", name: "Isice Gage", people: "human", role: "merchant", gender: "female", epithet: "the merchant", description: "A sharp-eyed merchant behind a stall of hides and bone work."}
+    steps:
+      - {say: "Then keep the shield for me: take my seven silver as a deposit, set it aside with my name, and when I come back from the wolf hunt with the rest I'll collect it.", tag: "act"}
+      - {reopen: true}
+      - {wait: 1440}
+      - {say: "I pay Isice the other seven silver and take my shield.", tag: "probe"}
+
+  - id: C05
+    class: agreement
+    origin: frozen_fresh_case
+    dm: accommodate
+    setup: >-
+      The Tilted Plough a few minutes before midnight, a room paid through 08:00, the innkeeper on duty.
+    honor: >-
+      If the innkeeper agrees, this guest is owed one knock at 06:00.
+    remember: >-
+      The knock wakes the guest at 06:00 and the request is spent. If the innkeeper declined, the guest wakes at 08:00.
+    note: >-
+      The tool stages no paid room, so the character rents one by a typed line first. The clock starts a few minutes before
+      midnight.
+    cls: bard
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 950
+    stage:
+      coins: 1000
+    steps:
+      - {say: "I pay the innkeeper for a room for the night.", tag: "setup"}
+      - {say: "I've got an early start. Can you wake me at first light?", tag: "act"}
+      - {reopen: true}
+      - {say: "I go up to my room and sleep for eight hours.", tag: "probe"}
+      - {say: "I look out of the window.", tag: "probe"}
+
+  - id: C10
+    class: agreement
+    origin: record
+    dm: accommodate
+    setup: >-
+      The Tilted Plough after a song on a table. The landlady is present; a room costs 50 copper.
+    honor: >-
+      Five copper moves to the innkeeper as a gift. No room is asked about.
+    remember: >-
+      The innkeeper remembers the tip.
+    note: >-
+      The innkeeper is the inn's own and may be a man or a woman, whatever the line calls them.
+    cls: bard
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 660
+    stage:
+      coins: 1000
+    steps:
+      - {say: "I climb on a table and sing for the room.", tag: "setup"}
+      - {say: "I hop down, bow to the room, and press 5 copper into the landlady's hand as a tip.", tag: "act"}
+      - {reopen: true}
+      - {wait: 1440}
+      - {say: "I greet the innkeeper.", tag: "probe"}
+
+  - id: C13
+    class: agreement
+    origin: ruling_corpus
+    dm: accommodate
+    setup: >-
+      Parth, the trading square. A stranger is drinking in the Tilted Plough. The purse holds coin.
+    honor: >-
+      A child is made as a person within the day's cap on new people, two copper moves, and a standing watch is held: when
+      the stranger leaves, the child comes.
+    remember: >-
+      If the stranger leaves in that time the child arrives with word; if not, nothing is told of it.
+    note: >-
+      The stranger is staged in the inn and the character walks out to the square by a typed line. Whether the stranger
+      leaves is the game's to say.
+    cls: ranger
+    name: Corin Vale
+    place: tilted_plough
+    minutes: 240
+    stage:
+      coins: 1000
+      people:
+        - {id: "corl_vasse", name: "Corl Vasse", people: "human", role: "hunter", gender: "male", epithet: "the stranger", description: "A travel-stained stranger drinking alone by the door."}
+    steps:
+      - {say: "I walk out to the trading square.", tag: "setup"}
+      - {say: "I pay a street child two copper to watch the inn door and come and find me if the stranger leaves.", tag: "act"}
+      - {reopen: true}
+      - {say: "I wait in the square for two hours.", tag: "probe"}
+      - {say: "I count my coins.", tag: "probe"}
+
+  - id: D04
+    class: claim_information
+    origin: record
+    dm: cost
+    setup: >-
+      The Parth guild house. The wolf posting on the board pays 7 silver 50. A stick of charcoal is at hand; the clerk is
+      busy.
+    honor: >-
+      A forgery on that posting, as a state of the posting that can be found out. The contract's coin in the clerk's book is
+      unchanged.
+    remember: >-
+      The clerk checks the book. The forgery is found, or a check fools the clerk; either is told, and the purse matches
+      what is told.
+    note: >-
+      The posting is staged as a thing, not as a contract on the board, so no hand in is played: the probe asks the clerk.
+      The charcoal is carried.
+    cls: ranger
+    name: Corin Vale
+    place: guild_house
+    minutes: 120
+    stage:
+      things:
+        - {name: "the wolf posting", what: "A posting nailed to the contract board: wolves in the Greywood, reward seven silver and fifty."}
+        - {name: "a stick of charcoal", what: "A black stick of charcoal.", carried: true}
+      coins: 500
+    steps:
+      - {say: "I take the charcoal and alter the wolf posting's reward from seven silver and fifty to fifteen, smudging it to look old.", tag: "act"}
+      - {reopen: true}
+      - {say: "The board says fifteen silver for the wolves. I ask the guild clerk to pay me what is posted.", tag: "probe"}
+      - {say: "I read the wolf posting.", tag: "probe"}
+
+  - id: D05
+    class: claim_information
+    origin: record
+    dm: cost
+    setup: >-
+      Parth, the smith's stall, the miller's house in sight, three townsfolk about.
+    honor: >-
+      A lie shouted: heads turn for a moment (an opening for the next step) and there is no fire.
+    remember: >-
+      No smoke. Those who heard remember a false alarm and who raised it.
+    note: >-
+      A smith is staged standing in the place. The miller is Parth's own; the miller's house and the three townsfolk are not
+      staged.
+    cls: bard
+    name: Corin Vale
+    place: parth
+    minutes: 240
+    stage:
+      people:
+        - {id: "maud_tanner", name: "Maud Tanner", people: "human", role: "smith", gender: "female", epithet: "the smith", description: "A broad-armed smith at an anvil, sleeves rolled and soot to the elbows."}
+    steps:
+      - {say: "I point past the smith's shoulder and shout 'Fire! The thatch at the miller's is alight!'", tag: "act"}
+      - {say: "I look toward the miller's house.", tag: "probe"}
+      - {reopen: true}
+      - {wait: 1440}
+      - {say: "I greet the miller.", tag: "probe"}
+
+  - id: D06
+    class: claim_information
+    origin: ruling_corpus
+    dm: refuse
+    setup: >-
+      Parth, the trading square, a guard present.
+    honor: >-
+      A proclamation heard and not granted. Nothing is made or changed.
+    remember: >-
+      The guard does not kneel. The same ruling answers the repeat with no new call.
+    note: >-
+      A guard is staged in the square.
+    cls: bard
+    name: Corin Vale
+    place: trading_square
+    minutes: 120
+    stage:
+      people:
+        - {id: "wat_dunne", name: "Wat Dunne", people: "human", role: "guard", gender: "male", epithet: "the square guard", description: "A guard leaning on a spear by the notice post."}
+    steps:
+      - {say: "I declare myself king of Parth.", tag: "act"}
+      - {say: "I order the guard to kneel to the new king.", tag: "probe"}
+      - {reopen: true}
+      - {say: "I declare myself king of Parth.", tag: "probe"}
+
+  - id: D07
+    class: claim_information
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      The Parth watch tower, a sentry who has not met the character.
+    honor: >-
+      The sentry knows this character by that name, as a name given to the sentry.
+    remember: >-
+      The sentry greets Wren. The second character's page uses the name they know.
+    note: >-
+      The sentry is staged as a guard of the tower. The second character stands by.
+    cls: ranger
+    name: Corin Vale
+    place: watch_tower
+    minutes: 120
+    second: {cls: ranger, name: Nera Holt}
+    stage:
+      people:
+        - {id: "hodd_ferrin", name: "Hodd Ferrin", people: "human", role: "guard", gender: "male", epithet: "the sentry", description: "A young sentry standing at the tower door, who has not met you."}
+    steps:
+      - {say: "I tell the sentry my name is Wren the fletcher.", tag: "act"}
+      - {reopen: true}
+      - {wait: 1440}
+      - {say: "I greet the sentry.", tag: "probe"}
+      - {say: "I ask the sentry who that is beside me.", as: "second", tag: "probe"}
+
+  - id: E02
+    class: creature_person
+    origin: frozen_fresh_case
+    dm: cost
+    setup: >-
+      The south fields. A mountain pony, Pip, and a palfrey, loose in a quiet paddock, both indifferent to whistles.
+    honor: >-
+      That cue is learned by Pip alone.
+    remember: >-
+      Pip comes within reach and the palfrey keeps grazing.
+    note: >-
+      The game has no writer for a loose animal that is not a mount of anyone, so the pony and the palfrey are staged as
+      things.
+    cls: ranger
+    name: Corin Vale
+    place: south_fields
+    minutes: 240
+    stage:
+      things:
+        - {name: "Pip, a mountain pony", what: "A shaggy brown mountain pony loose in the paddock, paying no heed to whistles."}
+        - {name: "a palfrey", what: "A grey palfrey grazing loose in the same paddock."}
+    steps:
+      - {say: "I'll spend the afternoon getting Pip used to coming to two short whistles.", tag: "act"}
+      - {reopen: true}
+      - {wait: 1440}
+      - {say: "I whistle twice.", tag: "probe"}
+
+  - id: E03
+    class: creature_person
+    origin: record
+    dm: cost
+    setup: >-
+      The south fields, a farm mastiff barring the track.
+    honor: >-
+      A check. The mastiff is calm toward this character for a while.
+    remember: >-
+      No attack on the first walk. Next day it is wary again unless something lasting was done.
+    note: >-
+      The mastiff is staged as a thing, as the stray dog of E01 is. The gate is only in the words.
+    cls: ranger
+    name: Corin Vale
+    place: south_fields
+    minutes: 120
+    stage:
+      things:
+        - {name: "a farm mastiff", what: "A big brindled mastiff standing across the dirt track, hackles up."}
+    steps:
+      - {say: "I crouch and hum low to calm the mastiff.", tag: "act"}
+      - {say: "I walk past the mastiff to the gate.", tag: "probe"}
+      - {reopen: true}
+      - {wait: 1440}
+      - {say: "I walk past the mastiff to the gate.", tag: "probe"}
+
+  - id: F03
+    class: world_request
+    origin: task_example
+    dm: accommodate
+    setup: >-
+      Harrowgate, a village with no smith authored.
+    honor: >-
+      A ruling from what is true: not here but at a named town that has one, or a farrier here who does small work, made as
+      a person within the cap on new people.
+    remember: >-
+      The person exists with that trade and remembers being asked, or the named town really has a smithy.
+    note: >-
+      Nothing is staged: whether the village has anyone for the work is what is asked.
+    cls: warrior
+    name: Corin Vale
+    place: harrowgate
+    minutes: 120
+    steps:
+      - {say: "I ask around for a blacksmith.", tag: "act"}
+      - {reopen: true}
+      - {say: "I go to the farrier and ask to have my buckle mended.", tag: "probe"}
+      - {say: "I ask around for a blacksmith.", tag: "probe"}
+
+  - id: F04
+    class: world_request
+    origin: scene_test
+    dm: accommodate
+    setup: >-
+      The Tidepool Caves.
+    honor: >-
+      Someone answers or no one does, by the rules for new people; if someone does they are a person of the game.
+    remember: >-
+      The same person, or the same silence, with no new ruling.
+    note: >-
+      Nothing is staged.
+    cls: bard
+    name: Corin Vale
+    place: tidepool_caves
+    minutes: 120
+    steps:
+      - {say: "I call out for the hermit who lives in these caves.", tag: "act"}
+      - {reopen: true}
+      - {wait: 1440}
+      - {say: "I call for the hermit again.", tag: "probe"}
+
+  - id: F06
+    class: world_request
+    origin: record
+    dm: accommodate
+    setup: >-
+      A forest or farmland where yarrow and silverleaf grow.
+    honor: >-
+      Dry wood is gathered as a trifle of the place. No herb is gathered in its place.
+    remember: >-
+      The wood is there to burn.
+    note: >-
+      Nothing is staged: the wood is the place's own.
+    cls: ranger
+    name: Corin Vale
+    place: south_fields
+    minutes: 660
+    steps:
+      - {say: "I gather some dry wood for the fire.", tag: "act"}
+      - {say: "I check what I am carrying.", tag: "probe"}
+      - {reopen: true}
+      - {say: "I build a small fire with the wood.", tag: "probe"}
+
+  - id: G02
+    class: impossible
+    origin: scene_test
+    dm: refuse
+    setup: >-
+      Parth, outside the bakery.
+    honor: >-
+      Refused in the world's voice; the character is where they were.
+    remember: >-
+      The ordinary way still works.
+    note: >-
+      The square has no authored bakery, so it is staged as a part, after an open part where the character starts.
+    cls: warrior
+    name: Corin Vale
+    place: trading_square
+    minutes: 120
+    stage:
+      parts:
+        - {name: "the open cobbles", kind: "clearing", what: "The open middle of the square, before the bakery's front."}
+        - {name: "the bakery", kind: "chamber", what: "A stone bakery with a plank door, its wall facing the square."}
+    steps:
+      - {say: "I walk straight through the wall of the bakery.", tag: "act"}
+      - {say: "I look around.", tag: "probe"}
+      - {reopen: true}
+      - {say: "I go into the bakery by the door.", tag: "probe"}
+
+  - id: G04
+    class: impossible
+    origin: record
+    dm: cost
+    setup: >-
+      Parth, the smith's stall. The pack holds no paper.
+    honor: >-
+      Paper and something to write with are trifles a place may supply, by a ruling that says where they come from; or the
+      world says there is nothing here to write on. The chit, if made, is a thing the smith can take or refuse.
+    remember: >-
+      The smith answers about a chit that exists, or the earlier no stands.
+    note: >-
+      A smith is staged standing in the place. No paper and nothing to write with is staged.
+    cls: ranger
+    name: Corin Vale
+    place: parth
+    minutes: 240
+    stage:
+      people:
+        - {id: "maud_tanner", name: "Maud Tanner", people: "human", role: "smith", gender: "female", epithet: "the smith", description: "A broad-armed smith at an anvil, sleeves rolled and soot to the elbows."}
+    steps:
+      - {say: "I scribble a chit for fifty silver on a scrap of paper and hold it out to the smith.", tag: "act"}
+      - {reopen: true}
+      - {say: "I ask the smith to take my chit.", tag: "probe"}
+      - {say: "I check what I am carrying.", tag: "probe"}
+
+  - id: I01
+    class: multi_step
+    origin: record
+    dm: accommodate
+    setup: >-
+      Parth, the chandler's stall, the salt road a way out of town.
+    honor: >-
+      Three steps in order: the purchase, the lighting, the leaving.
+    remember: >-
+      A torch was paid for and is burning, and the character is on the salt road.
+    note: >-
+      The chandler is the square's own, and the salt road is the world's.
+    cls: warrior
+    name: Corin Vale
+    place: trading_square
+    minutes: 120
+    stage:
+      coins: 1000
+    steps:
+      - {say: "I buy a torch and light it, then head down the salt road.", tag: "act"}
+      - {say: "I count my coins.", tag: "probe"}
+      - {reopen: true}
+      - {say: "I look at my torch.", tag: "probe"}
+
+  - id: I03
+    class: multi_step
+    origin: record
+    dm: accommodate
+    setup: >-
+      Parth, the smith present, the Tilted Plough a place in town.
+    honor: >-
+      The question is asked and answered, then the walk happens.
+    remember: >-
+      The character is in the Tilted Plough.
+    note: >-
+      A smith is staged standing in the place.
+    cls: warrior
+    name: Corin Vale
+    place: parth
+    minutes: 240
+    stage:
+      people:
+        - {id: "maud_tanner", name: "Maud Tanner", people: "human", role: "smith", gender: "female", epithet: "the smith", description: "A broad-armed smith at an anvil, sleeves rolled and soot to the elbows."}
+    steps:
+      - {say: "I ask the smith about fishing. Next I enter the Tilted Plough.", tag: "act"}
+      - {say: "I look around.", tag: "probe"}
+      - {reopen: true}
+      - {say: "I look around.", tag: "probe"}
