@@ -16,6 +16,7 @@ per_person: 6         # standing on one person (folded into the heap where they 
 holding_most: 16      # holding things or coin, left by one character, wherever they stand
 ended_kept: 12        # ended facts whose rows stay, at one place or on one person
 fade_days: 60         # one that holds nothing, shuts nothing and is no secret ends after this, when a character is next there
+seen_weight: 1        # (f1004) the importance of a person's memory of seeing one made (memory rows: 1 routine to 3 defining)
 
 shown: {ruling: 8, narrator: 6, speaker: 4}      # the most a reader is given: a shut way first, then the newest
 named_most: 8                                    # of one fact's things, the most a reader's line names
@@ -39,3 +40,17 @@ words:                                           # after a fact's sentence, for 
   secret: "secret, known to you"
   yours: "left by you"
   this_place: "this place"
+
+told:                                            # (f1004) what stands, in the requests of whoever writes, reads or speaks next
+  narrator: "STANDING HERE (true, and still so; show it when it would be noticed, and write nothing against it)"
+  reader: "STANDING HERE (what earlier acts left; real, and still so)"
+  speaker: "WHAT STANDS HERE (true; you know it)"
+  at: "(at {where})"                             # after the sentence: where it stands
+  borne: "(on {where})"                          # ...on a person or a loose thing
+  as_said: "({where})"                           # ...when its words already begin with one of these
+  place_words: "above across against along among around at behind below beneath beside between beyond by down in inside near next on onto outside over round through to under underneath up upon within"
+  you: "you"
+  hidden: "(hidden; known only to them)"
+  saw: "(you saw the stranger do it)"            # the one speaking saw it made, by the one in front of them
+  saw_done: "(you saw it done)"                  # ...by someone else, or by a face they do not know for this one's
+  memory: "I saw {them} do this: {what}"         # the row each person who saw it keeps ({them}: whoever did it, as they know them)

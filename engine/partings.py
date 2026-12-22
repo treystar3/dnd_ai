@@ -86,6 +86,8 @@ def request(ws, npc, text: str):
     heard = getattr(ws, "_partings_heard", [])
     if heard:
         p.history("\n".join(f"  - {h}" for h in heard[-6:]), "WHAT OTHERS HERE SAID LATELY WHEN THE PLAYER LEFT (not these, nor the like of them)")
+    from engine import lasting
+    p.fact(lasting.told_person(ws, npc, ws.acting))                      # (f1004) what earlier acts left here
     p.fact(f'"{text}"', "THEY SAY, LEAVING")
     return p
 

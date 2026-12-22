@@ -240,7 +240,7 @@ Respond only with JSON matching the schema."""            # (f725) the reading b
 
 def decide_request(npc, place, convo: list[tuple[str, str]], player_text: str, stance: str, move: str, could: list, most: int,
                    given: list[str] = (), *, who: str, work: dict | None = None, pronoun: str = "", promised: bool = False,
-                   forced: list[str] = (), sells: list[str] = (), memories: str = "", note: str = "", now: int | None = None) -> str:
+                   forced: list[str] = (), sells: list[str] = (), memories: str = "", note: str = "", now: int | None = None, stands: str = "") -> str:
     """(f725) The request for the reading: who they are in three lines, how they are with the one in front of them, the stance and
     the move in plain words, the game's lines that bear on what they do, what they could tell (one line an id; `forced`: the ids
     the game has decided they tell; with a move that tells nothing, none is shown), the talk's last lines, and what was said.
@@ -268,6 +268,7 @@ def decide_request(npc, place, convo: list[tuple[str, str]], player_text: str, s
         + (("WHAT ELSE IS SO RIGHT NOW:\n" + "\n".join(f"  - {x}" for x in given) + "\n") if given else "")
         + tell
         + f"THIS CONVERSATION SO FAR:\n{so_far}\n"
+        + stands                                                 # (f1004) what earlier acts left standing here
         + f'THEY SAY: "{player_text}"'
         + (f"\nA PROMISE? {PROMISE_ASK}" if promised else "")
         + (f"\n{note}" if note else "")
@@ -310,7 +311,7 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
                         land: list[str] = (), buildings: list[str] = (), truth_text: str = "",
                         stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (), unsaid: str = "",
                         worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = ""):
+                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = "", stands: str = ""):
     """(f347) The request in typed parts (engine/prompt.py), so the gateway can tell an instruction from a fact and send back a reply that
     lifts the instructions' wording. (f850) remark: `player_text` is what has just happened, standing where what they say stands;
     name_line, the engine's word that they give their name. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
@@ -339,6 +340,7 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
     so_far = "\n".join(f"  {who_}: {what}" for who_, what in convo[-10:]) or "  (this is the start of the conversation)"
     p.history(so_far, "THIS CONVERSATION SO FAR")
     p.instruction(exemplars)                                     # (f583) drawn for this call, near the end: the system stays cached
+    p.fact(stands)                                               # (f1004) what earlier acts left here, right before the words
     if remark:
         p.fact(player_text, "WHAT HAS JUST HAPPENED")
         if name_line:
@@ -354,7 +356,7 @@ def speak_prompt(npc, place, trait_lines: list[str], convo: list[tuple[str, str]
                  people_known: list[str], time_label: str = "", wares: list[str] = (), extra: list[str] = (), land: list[str] = (),
                  truth_text: str = "", stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (),
                  unsaid: str = "", worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                 exemplars: str = "", does: list[str] = (), tells: list[str] = (), source_name=None):
+                 exemplars: str = "", does: list[str] = (), tells: list[str] = (), source_name=None, stands: str = ""):
     """(f726) The request for the words alone, the decision made (docs/design/28_phase4_plan.md A4), in typed parts as a reply's
     is. The person first: who they are, how they are with the one in front of them and what they remember of them, how they
     talk. Then what is plainly around them (the truth's view, once), and what else is theirs to know. Then the talk, and what
@@ -396,6 +398,7 @@ def speak_prompt(npc, place, trait_lines: list[str], convo: list[tuple[str, str]
     so_far = "\n".join(f"  {who_}: {what}" for who_, what in convo[-10:]) or "  (this is the start of the conversation)"
     p.history(so_far, "THIS CONVERSATION SO FAR")
     p.instruction(exemplars)
+    p.fact(stands)                                               # (f1004)
     p.fact(f'THEY SAY: "{player_text}"')
     p.instruction(_listed(does), "WHAT YOU DO IN THIS REPLY (the game has settled it)")
     if tells:

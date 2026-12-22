@@ -158,6 +158,69 @@ def _named(store, fact) -> list[str]:
     return things + ([money.words(fact.data["coin"])] if fact.data["coin"] else [])
 
 
+def _place_words(ws, viewer_id: str, fact, people: dict, reader: str = "") -> str:
+    """(f1004) Where a fact stands, in brackets after its sentence, or "" for the place itself. `reader`: the person being told."""
+    T, kind, at = L["told"], fact.links["on"].partition(":")[0], fact.data["at"]
+    if kind == "npc":
+        nid = fact.links["on"].partition(":")[2]
+        whom = T["you"] if nid == reader else people[nid].label(viewer_id) if nid in people else fact.name
+        return T["borne"].format(where=", ".join(x for x in (whom, at) if x))
+    where = at or ("" if kind == "place" else fact.name)
+    if not where:
+        return ""
+    return T["as_said" if where.split()[0].lower() in T["place_words"].split() else "borne" if kind == "object" and not at else "at"].format(where=where)
+
+
+def _listed(head: str, rows) -> str:
+    """(f1004) A request's block, a line for each fact; "" when there is none, so the request stays as it was."""
+    return "".join([f"{head}:\n", *(f"  {hygiene.undash(' '.join(x for x in row if x), count=False)}\n" for row in rows)]) if rows else ""
+
+
+def told(ws, viewer_id: str, to: str) -> str:
+    """(f1004) The block of what stands where this character is, for the "narrator" or the "reader" of what they type."""
+    T, people = L["told"], _people(ws, viewer_id)
+    found = [standing(ws.store, ref) for _, ref, _ in lines(ws, viewer_id, "narrator")]
+    if to == "reader":
+        return _listed(T["reader"], [(f.data["what"],) for f in found])
+    return _listed(T["narrator"], [(f.data["what"], _place_words(ws, viewer_id, f, people), T["hidden"] if f.data["secret"] else "") for f in found])
+
+
+def knowledge(fact):
+    """(f1004) A fact as the truth layer holds one: open to all, or a secret to the people of the world who saw it made."""
+    from engine import truth
+    return truth.Fact("standing", fact.data["what"], frozenset(f"npc:{i}" for i in fact.data["seen"]) if fact.data["secret"] else frozenset({"all"}),
+                      id=fact.ref)
+
+
+def memory_key(ref: str) -> str:
+    """(f1004) What a memory of a fact is about; never the bare ref, whose "fact:" would make it a thing held to tell (memory.HELD)."""
+    return f"lasting:{ref}"
+
+
+def _saw(ws, npc, fact, facing: str) -> str:
+    """(f1004) That this person saw it made, and by the one in front of them only when that is the face they saw do it (c122)."""
+    from engine import public_identity
+    if npc.id not in fact.data["seen"]:
+        return ""
+    state, key = public_identity.state_for(ws, facing), memory_key(fact.ref)
+    did = next((m.subject for m in npc.memories if m.about == key), None)
+    if did is None:                                                      # past the window their record carries
+        did = "" if state is not None and state.public_persona else fact.owner
+    same = did == public_identity.visible_ref(state, facing)
+    return L["told"]["saw" if same else "saw_done"]
+
+
+def told_person(ws, npc, facing: str) -> str:
+    """(f1004) The block of what stands for a person of the world who is about to speak to the character `facing` in this scene: what
+    truth.Viewer says they know of the facts on them, on the others here and at the place."""
+    from engine import truth
+    people = {**_people(ws, ws.acting), npc.id: npc}
+    viewer = truth.viewer_for_npc(npc, ws.world)
+    found = [f for f in _at(ws.store, ws.player_of(ws.acting).location, people) if not _aged(f, ws.minutes) and viewer.sees(knowledge(f))]
+    found = sorted(reversed(found), key=lambda f: not f.data["shuts"])[:L["shown"]["speaker"]]
+    return _listed(L["told"]["speaker"], [(f.data["what"], _place_words(ws, ws.acting, f, people, npc.id), _saw(ws, npc, f, facing)) for f in found])
+
+
 # ---------- the one writer
 
 def sentence(text, need: bool = True) -> str:
@@ -386,11 +449,13 @@ def _finish(store, actor_id: str, fact, why: str, minute: int, told: bool) -> No
 
 # ---------- the startup check
 
-NUMBERS = ("what_most", "named_most", "per_place", "per_person", "holding_most", "ended_kept", "fade_days")
+NUMBERS = ("what_most", "named_most", "per_place", "per_person", "holding_most", "ended_kept", "fade_days", "seen_weight")
 SHOWN = ("ruling", "narrator", "speaker")
 FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "left": {"what"}, "folded": {"what"}, "hidden": {"what"}},
           "heap": {"name": set(), "open": set(), "hidden": set()},
-          "words": {"holds": {"what"}, "more": {"n"}, "shuts": set(), "secret": set(), "yours": set(), "this_place": set()}}
+          "words": {"holds": {"what"}, "more": {"n"}, "shuts": set(), "secret": set(), "yours": set(), "this_place": set()},
+          "told": {"narrator": set(), "reader": set(), "speaker": set(), "at": {"where"}, "borne": {"where"}, "as_said": {"where"}, "place_words": set(),
+                   "you": set(), "hidden": set(), "saw": set(), "saw_done": set(), "memory": {"them", "what"}}}
 
 
 def problems(D: dict | None = None) -> list[str]:

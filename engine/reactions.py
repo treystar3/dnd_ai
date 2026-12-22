@@ -42,6 +42,7 @@ def register(ws) -> None:
     offs.append(bus.subscribe(de.MemberDied, rx.fallen))          # (f392) the registry keeps who travelled with the player, and who fell
     offs.append(bus.subscribe(de.MemberLeft, rx.departed))
     offs.append(bus.subscribe(de.Deed, rx.first_note))
+    offs.append(bus.subscribe(de.StateChanged, rx.left_standing))  # (f1004) what an act leaves, kept by who saw it
     session.reaction_offs = offs
 
 
@@ -179,6 +180,21 @@ class Reactions:
             if line:                                          # (f478) found afterwards, not knowing who: about no one
                 self.remember(e.target, line, m["unseen_victim"], day, turn, kind="noticed", subject="", about=about, minute=e.minute,
                               toward=e.actor)
+
+    def left_standing(self, e: de.StateChanged) -> None:
+        """(f1004) A fact begins to stand: each person who saw it made keeps one row of it, lived by the one it is on, seen by the rest."""
+        if e.of != "fact" or e.was or e.now != "standing":
+            return
+        from engine import clock, lasting, public_identity
+        fact = lasting.standing(self.ws.store, e.ref)
+        if fact is None or not fact.data["seen"]:
+            return
+        subject = public_identity.visible_ref(self.ws.player_of(fact.owner), fact.owner)
+        text = lasting.L["told"]["memory"].format(them="{them}", what=fact.data["what"])
+        for nid in sorted(fact.data["seen"]):
+            self.remember(nid, text, {"importance": lasting.L["seen_weight"]}, clock.day(e.minute), self.ws.store.meta.turn,
+                          kind="experienced" if fact.links["on"] == f"npc:{nid}" else "witnessed", subject=subject,
+                          about=lasting.memory_key(fact.ref), minute=e.minute)
 
     def remember(self, nid: str, text: str, spec: dict, day: int, turn: int, kind: str = "experienced", subject: str = "",
                  about: str = "", minute: int = -1, toward: str = "") -> None:

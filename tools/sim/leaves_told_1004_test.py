@@ -1,0 +1,187 @@
+"""(f1004) What an act left standing (engine/lasting.py) is told to whoever writes or reads the next line: the narrator, just before
+GAME EVENT, and the reader, just before PLAYER TYPED. After "I carve my initials into the table" nothing later spoke of them, for a fact
+the engine does not enforce binds only the words of someone who was shown it. Held here, each check named by the fault it catches, on a
+door barred, initials cut and a purse hidden; the second character stands beside the first and is told what they can know, no more.
+Run: python tools/sim/leaves_told_1004_test.py"""
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, ".")
+import simlib
+stub = simlib.Stub("warrior", 7)
+simlib.install(stub)
+SHOWN = simlib.quiet_console()
+from engine import actor, features, lasting
+from ui import console
+
+PLACE = "guild_house"
+STANDS = "STANDING HERE (true, and still so; show it when it would be noticed, and write nothing against it):\n"
+READS = "STANDING HERE (what earlier acts left; real, and still so):\n"
+bad = []
+ASKED = []                                  # (the contract's title, the request) of every call, in order
+
+
+def check(n, ok, x=""):
+    print(("ok   " if ok else "FAIL ") + n, "" if ok else x, file=sys.__stdout__)
+    if not ok:
+        bad.append(n)
+
+
+def chat(**k):
+    ASKED.append((k["format"].get("title"), k["messages"][-1]["content"]))
+    return stub.chat(**k)
+
+
+simlib.stand_in(chat=chat, embed=None)
+
+
+def act(ws, fn):
+    out = []
+    with actor.bind(ws.actor), ws.store.character_rows(ws.acting) as saved:
+        assert saved
+        with ws.operation("test:f1004", "leave a thing") as op:
+            out.append(fn())
+    assert op.state == "committed", (op.state, op.failure)
+    return out[0]
+
+
+def leave(ws, what, **kw):
+    kw = {"on": f"place:{ws.player_of(ws.acting).location}", "at": "", **kw}
+    return act(ws, lambda: lasting.leave(ws, ws.acting, what=what, **kw))
+
+
+def turn(ws, line="I look around.", plan=None):
+    """One typed line through the real turn: {the contract's title: the first request made under it}."""
+    stub.plan = plan or [{"kind": "look"}]
+    start = len(ASKED)
+    with actor.bind(ws.actor):
+        ws.turn(line)
+    got = {}
+    for title, text in ASKED[start:]:
+        got.setdefault(title, text)
+    return got
+
+
+def asked_of(ws):
+    """The same two requests for a character whose whole typed turn is not played yet: made by the scene's own builders."""
+    start = len(ASKED)
+    with actor.bind(ws.actor), ws.operation("test:f1004", "ask"):
+        ws.interpret("I look around.")
+        return {"Narration": ws.place_passage_request("Nothing happens.", "", ""), "ActionPlan": dict(ASKED[start:])["ActionPlan"]}
+
+
+def block(request, head, before):
+    """The lines under `head`, when the block ends right where `before` begins; None when it is not there."""
+    if head not in request:
+        return None
+    body = request.split(head, 1)[1].split(before, 1)[0]
+    return body.splitlines() if body.endswith("\n") and all(l.startswith("  ") for l in body.splitlines()) else None
+
+
+def told(request):
+    return block(request, STANDS, "GAME EVENT: ")
+
+
+def read(request):
+    return block(request, READS, "PLAYER TYPED: ")
+
+
+def game(name):
+    g = simlib.campaign(name, seed=7, location=PLACE, minutes=120)
+    g.scene.enter(PLACE)
+    return g
+
+
+def beside(g, who, location=PLACE):
+    other = simlib.copy_for_guest(g.scene.player_of(g.scene.acting), who)
+    other.location = location
+    g.store.save_player(other, who)
+    return g.session.scene(g.catalog, g.store.load_player(who), out=console.channel())
+
+
+g = game("leaves_told_1004")
+ws, store = g.scene, g.store
+me = ws.acting
+second = beside(g, "rowan")
+with ws.operation("test", "stage"):
+    doors = features.register(ws, PLACE, "the double doors", "tunnel", "A pair of tall doors.", "known", "authored")
+
+SLID = "A quarterstaff is slid through both door handles, holding the doors shut."
+CUT = "Initials are carved into the table by the hearth."
+HID = "A purse lies under the third floorboard."
+slid = leave(ws, SLID, on=doors.ref, at="the double doors", shuts=True)
+cut = leave(ws, CUT, at="the table by the hearth")
+hid = leave(ws, HID, at="under the third floorboard", secret=True)
+got = turn(ws)
+check("the narrator is not told what stands", told(got["Narration"]) == [
+    f"  {SLID} (at the double doors)", f"  {HID} (under the third floorboard) (hidden; known only to them)",
+    f"  {CUT} (at the table by the hearth)"], got["Narration"])
+check("the reader is not told what stands", read(got["ActionPlan"]) == [f"  {SLID}", f"  {HID}", f"  {CUT}"], got["ActionPlan"][-600:])
+check("...or a code of the machinery is shown to either", not any(r in t for r in (slid.ref, cut.ref, hid.ref, "  k1") for t in got.values()))
+
+theirs = asked_of(second)
+check("a secret fact is told to one who does not know it", told(theirs["Narration"]) == [f"  {SLID} (at the double doors)",
+      f"  {CUT} (at the table by the hearth)"] and read(theirs["ActionPlan"]) == [f"  {SLID}", f"  {CUT}"]
+      and not any("floorboard" in t for t in theirs.values()), theirs)
+
+ws = g.reopen(opening=False)
+store = g.store
+got = turn(ws)
+check("what stands is forgotten at a load", told(got["Narration"]) is not None and len(told(got["Narration"])) == 3
+      and len(read(got["ActionPlan"])) == 3, got["Narration"])
+
+act(ws, lambda: lasting.end(ws, me, lasting.standing(store, slid.ref)))
+got = turn(ws)
+check("an ended fact is still told as standing", told(got["Narration"]) == [f"  {HID} (under the third floorboard) (hidden; known only to them)",
+      f"  {CUT} (at the table by the hearth)"] and SLID not in read(got["ActionPlan"]), got["Narration"])
+
+# ---- a person bears one, and a loose thing: the words say on whom
+who = ws.present[0]
+chalk = "A chalk cross is drawn on the coat."
+leave(ws, chalk, on=f"npc:{who.id}", at="on the back")
+got = turn(ws)
+check("a fact on a person does not say whose it is", f"  {chalk} (on {who.label(me)}, on the back)" in told(got["Narration"]), told(got["Narration"]))
+
+# ---- the cap
+shut = leave(ws, SLID, on=doors.ref, at="the double doors", shuts=True)
+MARKS = [leave(ws, f"A mark numbered {w} is chalked on the wall.") for w in ("one", "two", "three", "four", "five", "six", "seven")]
+got = turn(ws)
+most = lasting.L["shown"]["narrator"]
+check("more facts than the cap are shown, or the shut way is not first", len(told(got["Narration"])) == most == len(read(got["ActionPlan"]))
+      and told(got["Narration"])[0] == f"  {SLID} (at the double doors)" and read(got["ActionPlan"])[0] == f"  {SLID}"
+      and "numbered seven" in told(got["Narration"])[1], told(got["Narration"]))
+g.close()
+
+# ---- nothing in scope: every request is what it would be had no fact ever been left
+LINES = [("I look around.", None), ('"Good day," I say.', [{"kind": "talk", "target": "bude_barwell", "speech": "Good day."}]),
+         ("I look around again.", None), ("Goodbye.", None)]
+
+
+def played(name, elsewhere: bool):
+    global stub
+    stub = simlib.Stub("warrior", 7)
+    simlib.NARR_COUNTER[0] = simlib.MOMENT_COUNTER[0] = 0      # the stand-in's numbered passages begin again
+    g = game(name)
+    away = beside(g, "rowan", "redstone")
+    if elsewhere:
+        leave(away, "The lamps of the square are out.", source={"seen": []})
+        assert len(g.store.find_entities(kind="fact", state="standing")) == 1
+    start = len(ASKED)
+    for line, plan in LINES:
+        turn(g.scene, line, plan)
+    g.close()
+    return ASKED[start:]
+
+
+without = played("leaves_none_1004", False)
+for key in (False, True):
+    with patch.dict(lasting.L, {"enabled": key}):
+        beyond = played(f"leaves_away_1004_{key}", True)
+    check(f"with nothing standing here a request is not byte for byte what it was (key {'on' if key else 'off'})", beyond == without,
+          [(a[0], b[0]) for a, b in zip(beyond, without) if a != b][:4])
+check("...and the lines asked the narrator, the reader and a person", {"Narration", "ActionPlan", "NPCReply", "Parting"} <= {t for t, _ in without},
+      {t for t, _ in without})
+check("...and none of them holds an empty heading", not any("STANDING HERE" in u or "WHAT STANDS HERE" in u for _, u in without))
+
+print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
+sys.exit(1 if bad else 0)

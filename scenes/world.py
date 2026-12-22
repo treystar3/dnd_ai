@@ -4813,7 +4813,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if receipts is None:
             receipts = []                                        # (c268) a request can be prepared without a passage ever accepting it
         marks = self.store.load_place(self.player.location).marks
-        from engine import truth
+        from engine import lasting, truth
         here = truth.scene_of(self).view(truth.NARRATOR, "narrator")
         prof = self.world.town(self.player.location)
         seen = self.__dict__.setdefault("_happenings_seen", set())
@@ -4853,7 +4853,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                        in_view=self.in_view(),                                      # (f700) ...and the creature still in view
                                        habits=self.arrival_habits() + self.habits_due("rest"),      # (f412) ...and the companions' habits, to fold in
                                        exemplars=exemplars,                                         # (f583) how this kind of moment sounds
-                                       earlier=earlier)                                             # (f875) ...and what no passage told yet
+                                       earlier=earlier,                                             # (f875) ...and what no passage told yet
+                                       stands=lasting.told(self, self.acting, "narrator"))          # (f1004) ...and what earlier acts left standing here
 
     def observation_lines(self, facts, observation: str, passage: str = "") -> str:
         if facts.arrived and facts.arrived.casefold().removeprefix("the ") not in passage.casefold():
@@ -5219,12 +5220,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if road_option and not road_option["helped"]:
             extra += road_reading.instructions(road_option, road_rescue.holder_label(self, self.acting, road_option))
             schema = road_reading.contract(schema)
-        from engine import interpreter_context
+        from engine import interpreter_context, lasting
         from scenes import inference_trial
+        stands = lasting.told(self, self.acting, "reader")
 
         def parse(recent, note, contract, instruction=""):
             req = wp.interpret_request(*arguments, hint=note, board=board, contracts=contracts, left_out=left_out,
-                                       encounter=visible, trail=sign, lost=lost, recent=recent, spot=spot, permissions=permissions) + extra + instruction
+                                       encounter=visible, trail=sign, lost=lost, recent=recent, spot=spot, permissions=permissions,
+                                       stands=stands) + extra + instruction
             self.last_interpret = {"chars": len(interpreter_system) + len(req), "places": len(places), "people_away": len(elsewhere),
                                    "of_places": len(self.world.places) - 1, "of_people_away": len(away_rows), "left_out": left_out}
             log = {"hint": note, "place": here, "place_name": self.place.name, "roles": {p.id: p.role for p in _sc.present_people() if p.kind == "npc"},
@@ -6211,7 +6214,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         decision when it decides first (`decide`), and the pool the exemplars are drawn from. (f861) remark: `speech` is what has just
         happened, no line to answer."""
         import types
-        from engine import brief, public_identity, truth, voices
+        from engine import brief, lasting, public_identity, truth, voices
         from engine import reply as reply_rules
         core, bears = self.npc_context_parts(npc, who, answering=None if remark else speech)
         if config.SELLER_PRODUCT_FACTS and not remark and npc.location == self.player_of(who).location:
@@ -6260,7 +6263,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     house=voices.house_phrases(self, town, npc.id),          # (f350) what everyone else here has been saying
                     wares=self.wares_said(npc), who=who,                     # (f418) at the prices the game charges; (f480) to whom
                     decision=decision, story=self.story_object, fair=fair_offer, noted=noted,   # (f808)
-                    said=said)                                               # (f825) what a claim is read from
+                    said=said,                                               # (f825) what a claim is read from
+                    stands=lasting.told_person(self, npc, who))              # (f1004) what earlier acts left here, as they know it
         if state is not None and state.public_persona:
             args.update(perceived=observed, face=public_identity.visible_ref(state, who))
         pool = (self.speech_pool(npc, stance or "", view.lines("news") if "news" in view.facets() else [], who)

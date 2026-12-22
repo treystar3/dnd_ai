@@ -82,7 +82,7 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
                       ground: list[str] = (), box: list[str] | None = None, buyers: list[str] = (),
                       recipes: list[str] = (), keys: list[str] = (), markup: str = "", hint: str = "", board: list[str] = (),
                       contracts: list[str] = (), left_out: list[str] = (), encounter: str = "", trail: str = "", lost: str = "",
-                      *, recent: list | None = None, spot: str = "", permissions: list[str] | None = None) -> str:
+                      *, recent: list | None = None, spot: str = "", permissions: list[str] | None = None, stands: str = "") -> str:
     place_lines = "\n".join(f"  {pid}: {name}" for pid, name in places) or "  (none)"
     present = "\n".join(f"  {nid}: {label} - {desc}" for nid, label, desc in people) or "  (no one)"
     away = "\n".join(f"  {nid}: {label} - at {where}" for nid, label, where in elsewhere) or "  (no one)"
@@ -116,8 +116,8 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
         + (f"CURRENT SPOT: {spot}\n" if spot else "")
         + (f"PERSONAL PERMISSION HERE (to inspect in place): {', '.join(permissions) or 'none recorded'}\n" if permissions is not None else "")
         + (recent_section(recent) if recent is not None else "")
-        + "\n"
-        f'PLAYER TYPED: "{text}"'
+        + "\n" + stands                                                     # (f1004) what earlier acts left here, right before the words
+        + f'PLAYER TYPED: "{text}"'
         + (f"\nMARKUP:\n{markup}" if markup else "")
         + (f"\nREVIEW NOTE (your first reading was questioned - read the player's words again and fix it):\n{hint}" if hint else "")
     )
@@ -195,7 +195,7 @@ def narration_request(time_label: str, place, people: list[tuple[str, str, str]]
                       happenings: list[str] = (), streets: list[str] = (), town: str = "",
                       news: list[str] = (), already: list[str] = (), companions: list[str] = (), worn: list[str] = (),
                       unlooked: int = 0, who: list[str] = (), fallen: list[str] = (), parts: list[str] = (), told: list[str] = (),
-                      habits: list[str] = (), exemplars: str = "", in_view: list[str] = (), earlier: list[str] = ()) -> str:
+                      habits: list[str] = (), exemplars: str = "", in_view: list[str] = (), earlier: list[str] = (), stands: str = "") -> str:
     """already (f347): what the player has read about this place this visit (scenes/world.py shown_lines), so the narrator says what is new.
     companions (f349): the hires the event has act, the only ones the narrator hears of; worn: words recent passages leaned on. (f375) No
     length is given: the narrator writes what the moment holds. unlooked (f380): on walking in, PEOPLE HERE is only who the eye falls on
@@ -231,6 +231,7 @@ def narration_request(time_label: str, place, people: list[tuple[str, str, str]]
         + in_view_line(in_view)                                            # (f700) late: the cached head stays whole
         + (("WHAT THE GAME DID THIS TURN (true; tell it, and nothing that contradicts it): " + " ".join(told) + "\n") if told else "")
         + earlier_block(earlier)                                           # (f875) what no passage told yet, after the turn's own
+        + stands                                                           # (f1004) what earlier acts left here, still so
         + f"GAME EVENT: {event}{said}\n"                                    # (f416) what the game did first, the player's words after
         "RECENT NARRATION:\n" + ("\n".join(f"  - {r}" for r in list(recent)[-3:]) or "  (none)")
         + (f"\n\n{exemplars}" if exemplars else "")                         # (f583) drawn for this call, last: the system stays cached
