@@ -1995,7 +1995,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
     first = len(operation.current().rows)
     came = _come_to(ws, actor_id, S, r, degree, text) if worked else Came()
     left, ended = came.left, came.ended
-    receipts = _receipts(operation.current().rows[first:], left)
+    receipts = _receipts(operation.current().rows[first:], left + came.lapsed)
     if rolled or left or ended or changes or made or drop:
         public = [f.data["what"] for f in left if not f.data["secret"]] + [_said(S, ch) for ch in changes] + made
         what = " ".join(public) or ("an attempt" if worked else world_improv.what_of(text))
@@ -2014,7 +2014,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
     if told or made:
         if not rolled:
             console.note(" ".join(told + made))
-    elif ws.step is not None and not (left or ended or came.went or falls or v.without):
+    elif ws.step is not None and not (left or receipts or falls or v.without):
         ws.step._improv_personal = True                    # (c201) nothing was changed on a road stop either
     so = [f.data["what"] for f in left] + told
     W3 = A["leaves"]["telling"]
@@ -2025,7 +2025,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
         W = ruling.C[v.without]
         event += f" THEY DO NOT HAVE THIS POWER: {W['about']}. They do it {W['without']['told']}. Tell it that way, never as that power."
     event += room + (" WHAT IS TRUE FROM NOW ON (real; show it): " + " ".join(so) if so else "") + (" " + " ".join(receipts) if receipts else "") + drop
-    event += came.told() + passed + _still_here(ws, actor_id)
+    event += came.told() + passed + ("" if came.walked else _still_here(ws, actor_id))
     if refused:
         event += " WHAT DID NOT HAPPEN (the game refused it; never show it happening): " + "; ".join(_said(S, ch) for ch, _ in refused) + "."
     event += "" if so or receipts or made or drop else " Nothing lasting is different."
@@ -2054,6 +2054,8 @@ class Came:
     ended: list = field(default_factory=list)
     went: set = field(default_factory=set)
     undone: dict = field(default_factory=dict)
+    lapsed: list = field(default_factory=list)     # (f1017) facts it left on a thing it then took along
+    walked: bool = False
 
     def did_not(self, line: str, *names) -> None:
         self.undone.setdefault(line, []).extend(n for n in names if n not in self.undone.get(line, ()))
@@ -2064,11 +2066,14 @@ class Came:
 
 def _come_to(ws, actor_id: str, S: Scene, r, degree: str, text: str) -> Came:
     """The act done: what it ends and leaves, then each field of BESIDE, then which of their things the ruling names and still are theirs."""
+    from engine import lasting
     came = Came()
     _stand(ws, actor_id, S, r, degree, text, came)
     for name, do in BESIDE.items():
         if getattr(r, name):
             do(ws, actor_id, S, r, came)
+    came.lapsed = [f for f in came.left if lasting.standing(ws.store, f) is None]
+    came.left = [f for f in came.left if f not in came.lapsed]
     came.did_not("still_with_them", *(x.name for x in _still_theirs(ws, actor_id, S, r, came)))
     return came
 
@@ -2081,23 +2086,45 @@ def _use_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
             came.went.add(own.code)
 
 
-def _not_taken(ws, actor_id: str, S: Scene, r, came: Came) -> None:
-    """(f1016) What the ruling says they carry off: nothing puts it in their hands yet. A thing they do have is no such thing."""
-    from engine import holding, objects
+def _take_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
+    """(f1017) Each loose thing the ruling says they carry off comes to them by the mover, as a pick-up would bring it: one of the game's
+    goods to the pack, any other to the hand. What a pick-up would not give, what is someone's and what has only a name is not taken."""
+    from engine import holding, inventory, objects
+    for ref in (S.anchors()[x] for x in r.takes if x in S.of("object")):
+        if lot := holding.unowned(ws, actor_id, ref):
+            pack = inventory.is_good(lot.name) in inventory.GOODS
+            holding.move(ws, actor_id, lot, "pack" if pack else "hand", room=ws.pack_slots() if pack else None)
     theirs = [x.name for x in holding.reach(ws, actor_id, ("hand", "worn", "pack"))]
-    names = [_bare_name(S.get(x).line) if x in S.of("object") else x for x in r.takes]
-    came.did_not("not_taken", *(n for n in names if not any(objects.same_thing(n, x) for x in theirs)))
+    lying = {x.id for x in holding.reach(ws, actor_id, ("lying",))}
+    for x in r.takes:
+        code = x in S.of("object")
+        if S.anchors()[x] in lying if code else not any(objects.same_thing(x, mine) for mine in theirs):
+            came.did_not("not_taken", _bare_name(S.get(x).line) if code else x)
 
 
-def _not_reached(ws, actor_id: str, S: Scene, r, came: Came) -> None:
-    """(f1016) The part the ruling says they end at: nothing moves them there yet."""
-    if r.ends_at != STAYS and S.anchors()[r.ends_at] != ws.player_of(actor_id).spot:
-        came.did_not("not_reached", _bare_name(S.get(r.ends_at).line))
+def _end_at(ws, actor_id: str, S: Scene, r, came: Came) -> None:
+    """(f1017) They now stand at the part the ruling says the act ends at, never past it: unless its way is shut, by this act too, or the
+    place's walks have rules of their own (features.walked_to)."""
+    from engine import features, ledger
+    mine = ws.player_of(actor_id)
+    if r.ends_at == STAYS or S.anchors()[r.ends_at] == mine.spot:
+        return
+    part, why, eyes = ws.store.load_entity(S.anchors()[r.ends_at]), "", {}
+    clear = part.state != "gone" and features.walked_to(ws.world.places.get(mine.location))
+    if clear:
+        clear, why, eyes = features.try_way(ws, actor_id, part)
+    if clear:
+        features.stand_at(ws, actor_id, part)
+        came.walked = True
+        return
+    if why:
+        ledger.add("closed", of=actor_id, ref=part.ref, say=why, **eyes)
+    came.did_not("not_reached", part.name)
 
 
 # (f1016) What a done act comes to beside what it leaves, by the ruling's field, and what the game does of it. How long it `took` is
 # spent whether it works or not (_time); a leave's own `puts_there` and `coin` go into its fact (_stand).
-BESIDE = {"spends": _use_up, "takes": _not_taken, "ends_at": _not_reached}
+BESIDE = {"spends": _use_up, "takes": _take_up, "ends_at": _end_at}
 
 
 def _time(ws, r, minutes: int) -> str:

@@ -296,11 +296,17 @@ kept. A ruling kept for reuse in the older shape is never read as one of this (`
   the open when not. `secret` without it hides nothing: a mark under a stool is secret and the stool stays. A thing too heavy to move
   stays a loose thing here and the leave stands as written, what it shuts included; only its secrecy is refused, and the narrator is
   then told the thing is in plain sight.
-- **`takes`, `ends_at`** are read and kept, and not acted on: the narrator is told the game did not do it.
+- **`takes`** (f1017): when the act works or half works, a loose thing comes to the character by the mover before the telling is written,
+  one of the game's goods to the pack and any other to the hand. Not taken, and told so: what is too heavy or finds no room, what has an
+  owner or is what someone here sells (taking that is the steal action's), and a small thing by its name alone (nothing is made).
+- **`ends_at`** (f1017): when the act works or half works, the character stands at that part (`features.stand_at`, the native walk's one
+  write), after the act's own leaves are written, with no time of its own. A way that is shut, by this act too, a road and a dungeon
+  refuse it; the act stands as done and the narrator is told they did not get there.
 
 Decided limits:
 
 - Frugal Hands does not spare what an act uses up (`spends`).
+- A part reached by `ends_at` is not explored by it: what it holds, a hazard too, is met by a walk or a search there.
 - A long act passes its hours without the interruptions a wait can meet.
 
 The engine's rule for each field that stands beside a leave is one row of `act.BESIDE`.

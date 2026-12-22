@@ -512,6 +512,16 @@ def spot_of(ws):
     return e if e is not None and e.state != "gone" else None
 
 
+def stand_at(ws, who: str, e) -> None:
+    """(f1017) This character now stands at this part: the one write of a walk inside a place, whoever's words made it."""
+    from engine import deed_marks, ledger, party
+    state = ws.player_of(who)
+    deed_marks.arrived(state, e, state.spot)
+    state.spot = e.ref
+    party.rejoin_at_station(state)
+    ledger.add("moved", of=who, ref=e.ref, name=e.name, say=f"The player is now at {e.name}, within {ws.world.places[state.location].name}.")
+
+
 def entry_of(ws, place_id: str):
     parts = here(ws.store, place_id)
     return next((e for e in parts if e.data.get("entry")), None) or next((e for e in parts if depth(e) == 0), None)

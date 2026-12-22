@@ -699,6 +699,17 @@ def movable(ws, actor_id: str, thing_ref: str) -> Ref | None:
     return _lying(ws.player_of(actor_id).location, e) if e is not None else None
 
 
+def unowned(ws, actor_id: str, thing_ref: str) -> Ref | None:
+    """(f1017) A loose thing here that a pick-up may simply take: movable, and nobody's. What has an owner, or is what someone here sells, is
+    taken only by the steal action, with all that follows it; one fixed at a spot has a hand's own rules."""
+    from engine import presence, situation_parts
+    lot = movable(ws, actor_id, thing_ref)
+    if lot is None or lot.thing.owner not in ("", actor_id) or "physical_item" in lot.thing.data:
+        return None
+    wares = (w for n in presence.people_for(ws, actor_id) for w in situation_parts.wares(ws.store, ws.world, n) if w.kind == "item")
+    return None if any(objects.same_thing(lot.name, w.name) for w in wares) else lot
+
+
 def verify_move_row(ws, op) -> None:
     """(c269) A caught stale or unsaved-seat error must still prevent the outer player save."""
     slot = ws.store.active_player_slot

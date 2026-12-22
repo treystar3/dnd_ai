@@ -246,13 +246,11 @@ with KEY():
             check("...or is told in plain sight when nobody hid it, or not when they did", (word in named(t, "in_plain_sight")) is hide, t.told)
             room.inside(lambda w: lasting.end(w, w.acting, f), who)
 
-    # ---------- 5. what the game does not do yet is said, never shown
+    # ---------- 5. what the game does not do is said, never shown (what it does of the two: leaves_goes_1016_test)
     for who, _ in BOTH:
         stool = lay(f"a small {'oak' if who else 'elm'} stool")
-        t = room.say("I pocket the stool and climb on the table.", ruling(takes=[stool.name, ("a handful of dry twigs",)], ends_at="the corner table"), who=who)
-        check("a thing the ruling says is taken is taken, or shown so", state(stool) == ("here", "") and stool.name.split()[-1] in named(t, "not_taken")
-              and "dry twigs" in named(t, "not_taken"), (state(stool), t.told))
-        check("...or a part it says they end at is shown reached", "corner table" in named(t, "not_reached") and room.scenes[who].player_of(room.scenes[who].acting).spot != room.table.ref, t.told)
+        t = room.say("I pocket some twigs.", ruling(takes=[("a handful of dry twigs",)]), who=who)
+        check("a thing that has only a name is taken, or shown so", "dry twigs" in named(t, "not_taken"), t.told)
         t = room.say("I hum a tune.", ruling(), who=who)
         check("an act that says none of it is told of it", not any(named(t, line) for line in ("not_taken", "not_reached", "not_left", "time_passed", "in_plain_sight")), t.told)
         KEEP = f"The {stool.name} stands by the hearth."

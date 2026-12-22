@@ -776,15 +776,11 @@ class PartActions:
         return f"The player walks a short way within {self.place.name}, to {e.name}: {e.data.get('what', '')} {sign}"
 
     def reach_part(self, e):
-        from engine import deed_marks, entities, party
-        state = self.player_of(self.acting)
-        deed_marks.arrived(state, e, state.spot)
-        state.spot = e.ref
-        party.rejoin_at_station(state)
+        from engine import entities
+        features.stand_at(self, self.acting, e)
         first = e.state in ("unseen", "known")
         if first:
             e = entities.move(self.store, e, "explored", self.minutes, "walked to")
-        ledger.add("moved", of=self.acting, ref=e.ref, name=e.name, say=f"The player is now at {e.name}, within {self.place.name}.")
         return self.part_sign(e, first)
 
     def part_sign(self, e, first: bool) -> str:
