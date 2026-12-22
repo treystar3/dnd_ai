@@ -1,0 +1,266 @@
+"""(f937) The gone test: what a Stage 0 cut removed is really gone, and the game still starts. The lists below start empty; every cut
+appends what it removed, and the test then holds for good.
+
+  1. GONE_FILES: no path exists; no tracked Python file imports the module (real import, relative import, a tools/ script imported by
+     its bare name, or the dotted name anywhere in code or a string, as __import__ and importlib.import_module take it); no tracked
+     text file (launchers, YAML, JS, instructions) names the path with either slash.
+  2. GONE_SWITCHES: no name appears as a whole word in any scanned file, as the name, as DND_<NAME> (how config.py reads the
+     environment: DND_ plus the same name) or in lowercase (how data/ rule keys are written).
+  3. GONE_KEYS: no key appears, outside ALLOWED_STALE_WRITERS, as: a Python string constant that is the key or holds it as a whole
+     word (so f-string and concatenation parts too); an annotated field (`key: int`, a pydantic field or dataclass field); an
+     attribute (`x.key`); a keyword argument (`f(key=1)`); a quoted string or a `.key` read in ui/gui/web/*.js; a quoted string or
+     a mapping key in data/**/*.yaml. NOT caught: a key built at run time from parts that do not hold it whole, a plain local
+     variable or function name equal to the key, a key in a dict literal's non-string form, and a key inside a JSON/other data file.
+  4. a fresh process imports main, simlib, tools.rerun, tools.turn_state and engine.data_check, and data_check.check() returns an
+     empty list (its answer to a problem is a list of messages).
+  5. the lists hold no duplicates, and GONE_FILES entries are repo-relative with forward slashes.
+  6. self-check: each scanner finds a name known to be present, so none passes only because the lists are empty.
+
+Run: python tools/sim/gone_937_test.py"""
+
+import ast
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+THIS = Path(__file__).resolve().relative_to(ROOT).as_posix()
+
+GONE_FILES: list[str] = []      # a cut appends the repo-relative path (forward slashes) of each file it deleted
+GONE_SWITCHES: list[str] = []   # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
+GONE_KEYS: list[str] = []       # a cut appends each saved key (kv key, record field) the removed code wrote
+ALLOWED_STALE_WRITERS: list[str] = []   # tools/sim test paths that write an old key on purpose (a stale-save test)
+
+# (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
+EXCLUDED_PREFIXES = {
+    "docs/": "design docs and measure notes are history",
+    "data/measured/": "written by tools only, never by hand",
+    "data/replay/": "recordings, stamped again once when the last cut is in",
+}
+EXCLUDED_FILES = {
+    "GOALS.md": "the owner's decisions are history",
+}
+
+bad: list[str] = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
+    if not ok:
+        bad.append(name)
+
+
+def tracked_files() -> list[str]:
+    # (f937) Untracked, non-ignored files are read too, so a cut's leftovers are seen before the commit as well as after.
+    out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split("\n")
+    out += subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True).stdout.split("\n")
+    return sorted({r for r in out if r and (ROOT / r).is_file()})
+
+
+def excluded(rel: str) -> bool:
+    return rel == THIS or rel in EXCLUDED_FILES or rel.startswith(tuple(EXCLUDED_PREFIXES))
+
+
+def read(rel: str) -> str | None:
+    try:
+        return (ROOT / rel).read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
+def whole_word(name: str) -> re.Pattern:
+    return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"(?![A-Za-z0-9_])")
+
+
+def module_of(path: str) -> str:
+    p = path[:-3] if path.endswith(".py") else path
+    p = p[:-9] if p.endswith("/__init__") else p
+    return p.replace("/", ".")
+
+
+def parse(text):
+    try:
+        return ast.parse(text)
+    except (SyntaxError, ValueError):
+        return None
+
+
+# ---- scanners: each takes {path: text} and returns hit descriptions
+
+def scan_modules(modules: list[str], sources: dict[str, str]) -> list[str]:
+    """Python files that import, or hold the dotted name of, a module in `modules` (dotted names)."""
+    hits = []
+    pats = {m: whole_word(m) for m in modules}
+    for f, text in sources.items():
+        if not f.endswith(".py"):
+            continue
+        for m, pat in pats.items():
+            if pat.search(text):
+                hits.append(f"{f} names the module {m}")
+        tree = parse(text)
+        if tree is None:
+            continue
+        pkg = f.split("/")[:-1]
+        for n in ast.walk(tree):
+            names = []
+            if isinstance(n, ast.Import):
+                names = [a.name for a in n.names]
+            elif isinstance(n, ast.ImportFrom):
+                base = n.module or ""
+                if n.level:
+                    up = pkg[:len(pkg) - (n.level - 1)] if n.level - 1 <= len(pkg) else []
+                    base = ".".join(up + ([base] if base else []))
+                names = [base] + [f"{base}.{a.name}" if base else a.name for a in n.names]
+            for m in modules:
+                stem = m.rsplit(".", 1)[-1]
+                bare = m == f"tools.{stem}" or m == f"tools.sim.{stem}"       # (f937) a script in tools/ is imported by its bare name
+                if any(x == m or x.startswith(m + ".") or (bare and x == stem) for x in names):
+                    hits.append(f"{f}:{n.lineno} imports {m}")
+    return hits
+
+
+def scan_paths(paths: list[str], texts: dict[str, str]) -> list[str]:
+    """Files that name a path, with either slash. (f937) The bare basename is not matched: names like world.py or app.js sit in
+    prose and comments everywhere, so it would drown the test; a launcher run from inside the folder (`cd tools` then `python x.py`) is
+    what this misses, and the module scan above still catches a Python import of it."""
+    hits = []
+    for p in paths:
+        forms = {p, p.replace("/", "\\")}
+        for f, text in texts.items():
+            for form in forms:
+                if form in text:
+                    hits.append(f"{f} names the path {p}")
+                    break
+    return hits
+
+
+def switch_pats(name: str) -> dict[str, re.Pattern]:
+    # (f937) config.py reads DND_<SAME NAME>; data/ rule keys are lowercase. Whole-word treats _ as a word character, so each spelling is its own pattern.
+    return {sp: whole_word(sp) for sp in {name, "DND_" + name.upper(), name.lower()}}
+
+
+def scan_switches(names: list[str], texts: dict[str, str]) -> list[str]:
+    hits = []
+    for s in names:
+        for spelling, pat in switch_pats(s).items():
+            for f, text in texts.items():
+                if pat.search(text):
+                    hits.append(f"{s} ({spelling}) in {f}")
+    return hits
+
+
+def scan_keys(keys: list[str], texts: dict[str, str], allowed: list[str]) -> list[str]:
+    hits = []
+    kset = set(keys)
+    pats = {k: whole_word(k) for k in keys}
+    for f, text in texts.items():
+        if f in allowed:
+            continue
+        if f.endswith(".py"):
+            tree = parse(text)
+            if tree is None:
+                continue
+            for n in ast.walk(tree):
+                if isinstance(n, ast.Constant) and isinstance(n.value, str):
+                    for k, pat in pats.items():
+                        if pat.search(n.value):
+                            hits.append(f"'{k}' in a string at {f}:{n.lineno}")
+                elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id in kset:
+                    hits.append(f"'{n.target.id}' as a declared field at {f}:{n.lineno}")
+                elif isinstance(n, ast.Attribute) and n.attr in kset:
+                    hits.append(f"'{n.attr}' as an attribute at {f}:{n.lineno}")
+                elif isinstance(n, ast.keyword) and n.arg in kset:
+                    hits.append(f"'{n.arg}' as a keyword argument at {f}:{n.value.lineno}")
+        elif f.startswith("ui/gui/web/") and f.endswith(".js"):
+            for k in keys:
+                m = re.search(r"""['"`]%s['"`]|\.%s(?![A-Za-z0-9_])""" % (re.escape(k), re.escape(k)), text)
+                if m:
+                    hits.append(f"'{k}' in {f} ({m.group(0)})")
+        elif f.startswith("data/") and f.endswith((".yaml", ".yml")):
+            for k in keys:
+                m = re.search(r"""['"]%s['"]|(?m:^[ \t-]*%s[ \t]*:)""" % (re.escape(k), re.escape(k)), text)
+                if m:
+                    hits.append(f"'{k}' in {f} ({m.group(0).strip()})")
+    return hits
+
+
+def main_checks() -> None:
+    files = [f for f in tracked_files() if not excluded(f)]
+    texts = {f: t for f in files if (t := read(f)) is not None}
+    pytexts = {f: t for f, t in texts.items() if f.endswith(".py")}
+
+    # ---- 5. the lists are clean
+    for label, lst in (("GONE_FILES", GONE_FILES), ("GONE_SWITCHES", GONE_SWITCHES), ("GONE_KEYS", GONE_KEYS),
+                       ("ALLOWED_STALE_WRITERS", ALLOWED_STALE_WRITERS)):
+        dup = sorted({x for x in lst if lst.count(x) > 1})
+        check(f"{label} holds no duplicates", dup == [], dup)
+    badpath = [p for p in GONE_FILES if "\\" in p or p.startswith("/") or re.match(r"^[A-Za-z]:", p) or ".." in p.split("/")]
+    check("GONE_FILES entries are repo-relative with forward slashes", badpath == [], badpath)
+
+    # ---- 1. files
+    check("no file in GONE_FILES exists", [p for p in GONE_FILES if (ROOT / p).exists()] == [], [p for p in GONE_FILES if (ROOT / p).exists()])
+    mods = [module_of(p) for p in GONE_FILES if p.endswith(".py")]
+    hits = scan_modules(mods, pytexts)
+    check("no tracked Python file imports or names a module in GONE_FILES", hits == [], hits[:10])
+    hits = scan_paths(GONE_FILES, texts)
+    check("no tracked text file names a path in GONE_FILES", hits == [], hits[:10])
+
+    # ---- 2. switches
+    hits = scan_switches(GONE_SWITCHES, texts)
+    check("no name in GONE_SWITCHES appears (as itself, DND_ or lowercase) in any scanned file", hits == [], hits[:10])
+
+    # ---- 3. keys
+    hits = scan_keys(GONE_KEYS, texts, ALLOWED_STALE_WRITERS)
+    check("no key in GONE_KEYS appears in scanned code, web or data files", hits == [], hits[:10])
+
+    # ---- 6. self-check: each scanner finds what is there. Names chosen as old and unrelated to any trial feature.
+    check("self-check: the module scan finds engine.battlefield, imported by string in engine/combat.py",
+          any(h.startswith("engine/combat.py") for h in scan_modules(["engine.battlefield"], pytexts)))
+    check("self-check: the module scan finds a relative import and a string import",
+          len(scan_modules(["pkg.gone"], {"pkg/a.py": "from . import gone", "pkg/b.py": "from .gone import x", "c.py": "__import__('pkg.gone')"})) >= 3)
+    check("self-check: the module scan finds a tools script imported by its bare name",
+          scan_modules(["tools.rerun"], {"tools/x.py": "import rerun"}) != [])
+    check("self-check: the path scan finds tools/nightrun.py named with a backslash in nightrun.bat",
+          any(h.startswith("nightrun.bat") for h in scan_paths(["tools/nightrun.py"], texts)))
+    live = scan_switches(["NUM_CTX"], texts)
+    check("self-check: the switch scan finds NUM_CTX, its DND_ spelling and its lowercase spelling",
+          any("(NUM_CTX) in config.py" in h for h in live) and any("(DND_NUM_CTX)" in h for h in live) and any("(num_ctx)" in h for h in live), live[:3])
+    check("self-check: the switch scan finds a name set only through its DND_ spelling",
+          scan_switches(["ZZ_ONLY"], {"a.bat": "set DND_ZZ_ONLY=1"}) != [])
+    live = scan_keys(["campaign_id"], texts, [])
+    check("self-check: the key scan finds campaign_id as a string and in ui/gui/web/phone.js",
+          any("in a string at" in h for h in live) and any("ui/gui/web/phone.js" in h for h in live), live[:3])
+    live = scan_keys(["max_party"], texts, [])
+    check("self-check: the key scan finds max_party in data/rules/party.yaml",
+          any("data/rules/party.yaml" in h for h in live), live[:3])
+    synth = scan_keys(["zk"], {"a.py": "class M:\n    zk: int = 0\n",
+                               "b.py": "v = obj.zk\n", "c.py": "f(zk=1)\n", "d.py": "s = f'x_{n} zk'\n"}, [])
+    check("self-check: the key scan finds a declared field, an attribute, a keyword and an f-string part",
+          len(synth) == 4, synth)
+
+
+def fresh_process() -> None:
+    # ---- 4. a fresh process imports the entry points and the data check finds nothing
+    with tempfile.TemporaryDirectory(prefix="gone937_") as tmp:
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(ROOT), MERAVIA_NO_SERVER="1",
+                   MERAVIA_SAVES=tmp + "/saves", MERAVIA_LOGS=tmp + "/logs")
+        for k in [k for k in env if k.startswith("DND_")]:
+            env.pop(k)
+        mods = ["main", "simlib", "tools.rerun", "tools.turn_state", "engine.data_check"]
+        code = ("import importlib, sys\nfor m in %r:\n    importlib.import_module(m)\n    print('IMPORTED', m)\n"
+                "from engine import data_check\nproblems = data_check.check()\nprint('PROBLEMS', len(problems))\n"
+                "for p in problems[:10]:\n    print('PROBLEM', p)\n") % (mods,)
+        r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=900)
+    out = (r.stdout + r.stderr).strip()
+    for m in mods:
+        check(f"a fresh process imports {m}", f"IMPORTED {m}" in out, out[-600:])
+    check("engine.data_check.check() returns no problem", r.returncode == 0 and "PROBLEMS 0" in out, out[-800:])
+
+
+main_checks()
+fresh_process()
+print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))
+sys.exit(1 if bad else 0)
