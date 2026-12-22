@@ -372,4 +372,4 @@ the sentence says beyond its interfaces is told and shown, never bound.
 
 ## Changes
 
-2026-12-21 20:10 -0800 | claude fable 5.2 | first writing: the coverage judge's trace of thirty acceptance cases through the four designs
+2026-12-21 20:10 -0800 | claude | first writing: the coverage judge's trace of thirty acceptance cases through the four designs

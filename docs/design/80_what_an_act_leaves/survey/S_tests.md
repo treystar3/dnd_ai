@@ -669,5 +669,5 @@ Switches in this area and how they ship (checked in data or config, not in prose
 - The scratchpad file session-scratch/bench/results/jtoken: not opened (a credential).
 
 Changes
-2026-12-22 02:40 +0000 | claude fable 5.2 | written: the survey of how a new mechanism is tested and measured, for the designer of the unintended-input architecture
-2026-12-22 02:48 +0000 | claude fable 5.2 | line numbers corrected after a second check; section 9 added
+2026-12-22 02:40 +0000 | claude | written: the survey of how a new mechanism is tested and measured, for the designer of the unintended-input architecture
+2026-12-22 02:48 +0000 | claude | line numbers corrected after a second check; section 9 added

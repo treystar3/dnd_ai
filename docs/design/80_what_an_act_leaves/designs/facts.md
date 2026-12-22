@@ -1011,4 +1011,4 @@ measure, bar at least 14 of 16.
 
 ## Changes
 
-2026-12-21 19:20 -0800 | claude fable 5.2 | first writing: the "facts" design for the unintended-input architecture, from HEAD 51223b4 and today's bench
+2026-12-21 19:20 -0800 | claude | first writing: the "facts" design for the unintended-input architecture, from HEAD 51223b4 and today's bench

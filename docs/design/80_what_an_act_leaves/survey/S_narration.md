@@ -521,4 +521,4 @@ In scope and not opened, or opened only in part:
 - No live model ran. Whether Gemma, given today's request for a barred door, writes the bar at all is not measured here.
 
 Changes
-2026-12-22 02:15 +0000 | claude fable 5.2 | survey written for the unintended-input design session
+2026-12-22 02:15 +0000 | claude | survey written for the unintended-input design session

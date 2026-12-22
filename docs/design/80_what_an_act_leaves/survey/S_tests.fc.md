@@ -280,5 +280,5 @@ only after the script can carry a full act ruling.
 
 ## Changes
 
-2026-12-22 03:29 +0000 | claude fable 5.2 | first writing: fact-check of the tests survey at HEAD 51223b4, fourteen claims and six misses, with runs
-2026-12-22 03:29 +0000 | claude fable 5.2 | three wordings made exact after a re-read (no deed claimed from a confounded run; who reads the kept ruling); the audit probe added
+2026-12-22 03:29 +0000 | claude | first writing: fact-check of the tests survey at HEAD 51223b4, fourteen claims and six misses, with runs
+2026-12-22 03:29 +0000 | claude | three wordings made exact after a re-read (no deed claimed from a confounded run; who reads the kept ruling); the audit probe added

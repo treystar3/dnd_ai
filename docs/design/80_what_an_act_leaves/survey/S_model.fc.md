@@ -134,4 +134,4 @@ live model would write. No model was run.
 
 ## Changes
 
-2026-12-22 03:24 +0000 | claude fable 5.2 | written as the fact check of the model area's survey report, for the design session
+2026-12-22 03:24 +0000 | claude | written as the fact check of the model area's survey report, for the design session

@@ -77,7 +77,7 @@ decision 7).
 | Combat on the one ruling: written, not yet read by the owner | Doc 43 |
 | Play first: a draft with questions | Doc 35 (main checkout only) |
 | Phone play: "none of this will be built until later" `[owner, 2026-11-24]` | Doc 44 |
-| **Doc 80, what an act leaves** (a proposal of 2026-12-22, on the branch `claude/trusting-albattani-ihr2uf`): an answer to honoring and remembering any unanticipated action, measured on the real model before it was built. Its first slice is built on that branch behind `data/rules/lasting.yaml enabled`, which ships off; nothing of it is on `main`. It goes back on earlier decisions, each listed with its evidence, and each needs the owner's yes. | Doc 80, sections 5 and 8 |
+| **Doc 80, what an act leaves** (a proposal of 2026-12-22, on the branch `claude/trusting-albattani-ihr2uf`): an answer to honoring and remembering any unanticipated action, measured on the real model before it was built. Built on that branch behind `data/rules/lasting.yaml enabled`, which ships off (f1000 to f1020); nothing of it is on `main`. Its section 6.2 has the live runs (two judges on 45 scripted inputs: passes from 3 of 90 to 16, fails from 52 to 25, "could not be settled" from 8 a run to none), its section 5 the seven earlier decisions it goes back on, its section 7 what it cannot do, and its section 8 thirteen questions for the owner, among them four small fixes of today's game that act without the key (f1011, f1012, f1014, f1020). Each needs the owner's yes. | Doc 80, sections 5 to 8 |
 
 ## 4. What to read for which task
 
@@ -199,6 +199,7 @@ no branch.
 | 75 | Shop clicks: a Sell click sells its own row, and a stale Sell or Buy click is refused | built | Approved 2026-12-06, from Codex's investigation c247: f872, f873, f874 | T |
 | 76 | The deal card: a typed trade settles on a card in the shop pane | part built | The direction and its section 9 decided by the owner on 2026-12-06; built step by step, each step planned first. Step 1 (doc 76a) built | T |
 | 76a | The deal card, step 1: f875 to f879, f900 and f901 | built | Approved 2026-12-06 after three plan reviews and four fact checks; amendment A1 approved 2026-12-07; f875 to f879, f900, f901 built on claude/sale-fixes and merged into main on 2026-12-08 | T |
+| 80 | What an act leaves: honoring and remembering an unanticipated action | built, off | A proposal of 2026-12-22, not approved. f1000 to f1020 on the branch `claude/trusting-albattani-ihr2uf`, behind `data/rules/lasting.yaml enabled`; measured on the real model (its section 6.2); its evidence is the folder `80_what_an_act_leaves/` | that branch only |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |

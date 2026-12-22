@@ -699,4 +699,4 @@ In scope and not opened, or opened only in part:
 
 ## Changes
 
-2026-12-22 | claude fable 5.2 | written as the gm area's survey report for the design session
+2026-12-22 | claude | written as the gm area's survey report for the design session

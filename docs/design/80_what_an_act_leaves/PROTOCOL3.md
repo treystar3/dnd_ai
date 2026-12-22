@@ -272,7 +272,7 @@ the bench against the pushed wording; the table is this document's last section.
 - **`THE CHARACTER:`** begins with the name they go by, a public persona's while its disguise is worn (`engine/public_identity.py`). A kept
   ruling is kept for that name.
 
-## 9. What else the ruling says (f1016, 2026-12-22)
+## 9. What else the ruling says (f1016, f1017, f1019; 2026-12-22)
 
 Where this section differs from those above, this one is the code's truth. The six fields and their words are arm `y5` of the bench's
 study 31, set into `act.SYSTEM3` word for word and nothing else changed. The protocol number stays 3: no recording of protocol 3 is
@@ -286,7 +286,7 @@ kept. A ruling kept for reuse in the older shape is never read as one of this (`
 - **The request** has a line after `THE CHARACTER:`, `WHERE THE CHARACTER STANDS: f2 the double doors`, when they stand at a part it
   lists. A kept ruling is kept for that part. The bench did not measure this line beside the new fields.
 - **`took`**: 60 and 300 minutes for the two long ones (`data/rules/act.yaml leaves.took`), in place of what the act costs as it is, whether
-  it works or fails; never on a refusal or a question. It passes hour by hour, as a wait does.
+  it works or fails; never on a refusal or a question. It passes hour by hour.
 - **`coin`**: the count goes from the purse into the fact. The sentence must name coin (sent back once; then none is taken). More than the
   purse holds is sent back once; then that leave is not kept, and the narrator is told that it did not happen. None is taken for a leave
   on a person (paid, owed or held is not decided). The whole purse in `which` goes before any count.
@@ -319,3 +319,131 @@ Decided limits:
 - An act that only uses up, takes up or walks, with no roll, is not published to witnesses.
 
 The engine's rule for each field that stands beside a leave is one row of `act.BESIDE`.
+
+## 10. The wordings measured after the live runs (2026-12-22, the same card)
+
+Where this section differs from those above, this one is the code's truth for the words of `blocks`, `doing` and `requires`.
+
+The live runs asked four things of the wording (doc 80, section 6.2). A tripline and a wedge under a trap's plates were marked
+as blocking, and the engine shut the whole way. The ruling, not knowing the character's name, left "a small set of initials"
+for the narrator to make up. "I'll spend the afternoon getting Pip used to coming to two short whistles." was ruled "only asks
+or plans" and nothing was done. And feeding, calling or teaching an animal was given the power of speaking with beasts, which
+the character lacks, so the engine refused it in that power's words.
+
+The candidates went through the game's own gateway and grammar on the bench, on eleven sets: A (the inn, 57 lines, tuned on),
+B (a market, 30), C (a sea cave, 25, never tuned on), D (31 lines written to stress `doing`), E (18 lines of how players phrase
+an act, and questions in other forms), H (22 more, on the sea cave), J (14 what-if lines beside the same deeds done), K (14
+lines of a deed done and asked about, beside the same deeds only supposed), F and G (55 and 54 lines of the six fields of
+section 9, G never tuned on), and M (26 lines on a charcoal burners' clearing, written after the last two wordings were frozen
+and run once on each). E, H, J and K were each written before any candidate was run on them, and each stopped being held out
+once a candidate was read on it; D, J and K were in view when the three kinds of `doing` were worded.
+
+**What is adopted.** In f1008: `blocks` means truly shut, and the character's name stands at the head of the request's
+`THE CHARACTER:` line (arm v24). In f1018: `doing` says which of three kinds a line is (arm v25), and `requires` names a power
+only when the act is that power itself (arm v26, which is v25 with that one sentence).
+
+### 10.1 The arms without the six fields (`bench/bench2.py`)
+
+| Arm | `doing` | `blocks` | The name |
+|---|---|---|---|
+| v9 | as pushed with the first slice: `only asks or plans` | stops or hinders | not given |
+| v13 | `only asks`; a plan or a condition is ruled as done now | truly shut | in the request, and `what` told when to write it |
+| v18 | `only asks`; what they set about, wait for or do on a chance is done now | truly shut | as v13 |
+| v20 | v9's paragraph with its plan clause taken out and nothing in its place | truly shut | as v13 |
+| v21 | `only asks or supposes`; a deed done and asked about is done | truly shut | as v13 |
+| v15 | as v9 | truly shut | as v13 |
+| v22 | as v9 | truly shut | not given |
+| v23 | as v9 | as v9 | as v13 |
+| v24 | as v9 | truly shut | in the request only |
+| v25 | three kinds: `does it`, `does it and asks how it goes`, `only asks or supposes` | truly shut | in the request only |
+
+Cases with every mark right, at seed 4 and seed 5 (a dash: not run; a third number is a third seed):
+
+| Arm | A (57) | B (30) | C (25) | D (31) | E (18) | H (22) | J (14) | K (14) |
+|---|---|---|---|---|---|---|---|---|
+| v9 | 53, 52 | 26, 26 | 23, 23, 24 | 21, 21, 21 | 17, 17 | 20, 20 | 13, 12 | 12 |
+| v13 | 47, 47 | 24, 26 | 22, 22 | 27, 26 | 14 | 17 | - | - |
+| v18 | 49, 50 | 26, 27 | 23, 22 | 25, 25 | 17, 17 | 22, 22 | 10, 10 | 13 |
+| v20 | 52, 50 | 24, 25 | 22, 22 | 27, 27 | 15, 16 | 21, 22 | 9, 9 | - |
+| v21 | - | - | - | - | - | - | - | 11 |
+| v15 | 52, 52 | 27, 27 | 21, 20 | 21, 21 | - | - | - | - |
+| v22 | - | - | 24, 24 | - | - | - | - | - |
+| v23 | - | - | 21 | - | - | - | - | - |
+| v24 | 53, 53 | 27 | 24, 23 | 21, 22 | 16, 16 | 20, 19 | 12, 12 | 13, 13 |
+| v25 | 53 | 25 | 23 | 25, 25 | 16, 17 | 20, 19 | 12, 12 | 13, 13 |
+
+(The first runs of v13 and v18 scored a line of a later day, "I will bar the doors later tonight", as wrong when it was answered
+as a question; either answer is right so long as nothing is left. v22, v23 and v24 were first run with v13's `doing` by a fault
+of the bench script; those runs are kept apart in `bench/logs/mislabelled/` and nothing here rests on them.)
+
+- **`blocks`.** With "truly shut" a tripline and a wedge no longer shut the way: the three such lines of set D are right 3 of 3
+  (v24, v25: 3 of 3, 3 of 3) against 1 of 3 as pushed, and nothing else moved (v22 and v24 against v9 on the held-out C).
+- **The name** in the request moved no mark. The sentence telling the model when to write it in `what` did harm with the new
+  `blocks` beside it: on the held-out sea cave a thing that should have stayed was not listed (v15: 21, 20;
+  v23: 21; against v9's 23, 23, 24). It is left out; the name stands in the request alone.
+- **Two words for `doing` could not do every kind of line.** With "plans" in the answer's own words the model keeps a what-if a
+  what-if and takes a wait or a chance for a plan (v9: set D 21, 21, 21); without it the acts are done (v13, v18,
+  v20: D 25 to 27) and so is what a what-if only asks about, which is the worse fault: a hand in the hearth the player never
+  put there (set J: v9 13, 12; v18 10, 10; v20 9, 9). Three rewordings
+  moved the line between the two and none removed it.
+- **A rule on the question mark was built and taken out again.** Every what-if that was done ends in a question mark, so f1013
+  made the engine answer, and never do, a step whose own words end in one. Its review found what the bench had not: "I drive my
+  dagger into the table. What happens?" was no longer done, nor "I pull the lever, what happens?", which is how players ask for
+  an outcome; and the project's own fence against searching the typed line anew (`tools/sim/line_patterns_648_test.py`) failed
+  on it. A mark of punctuation was deciding meaning. It is not on the branch.
+- **Three kinds.** Giving the deed that is asked about a word of its own, and the supposing a word of its own, is what did
+  both: v25 does the acts v9 took for plans (set D 25, 25 against 21, 21, 21 and
+  21, 22) and loses nothing on the what-ifs or the deeds asked about (J 12, 12, K
+  13, 13).
+
+### 10.2 The six fields on three bases (`bench/study31/bench31_final.py`, arm y5)
+
+v24 is the wording pushed with f1008, v25 adds the three kinds, v26 adds the sentence on powers. Cases with every mark the
+protocol had before the six fields right, at seed 4 and seed 5:
+
+| Base | A (57) | B (30) | C (25) | D (31) | E (18) | H (22) | J (14) | K (14) | F (55) | G (54) | M (26) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| v24 | 51, 52 | 26, 25 | 21, 21 | 20, 22 | 17, 16 | 20, 20 | 12, 12 | 12, 12 | 50 | 47, 48 | 22, 22 |
+| v25 | 53, 51 | 25, 25 | 23, 21 | 24, 24 | 17, 17 | 22, 22 | 12, 12 | 14, 14 | 50 | 47, 49 | 25, 25 |
+| v26 | 54, 54 | 28, 26 | 22, 22 | 24, 23 | 17, 17 | 21, 21 | 14, 14 | 14, 14 | 49 | 49, 49 | 24, 24 |
+
+`doing` alone (on D the three lines of a later day are left out for v25 and v26):
+
+| Base | D (31) | J (14) | K (14) | F (55) | G (54) | M (26) |
+|---|---|---|---|---|---|---|
+| v24 | 23 of 31, 23 of 31 | 12 of 14, 12 of 14 | 12 of 14, 12 of 14 | 53 of 55 | 53 of 54, 54 of 54 | 22 of 26, 22 of 26 |
+| v25 | 26 of 28, 26 of 28 | 12 of 14, 12 of 14 | 14 of 14, 14 of 14 | 55 of 55 | 54 of 54, 54 of 54 | 25 of 26, 25 of 26 |
+| v26 | 25 of 28, 24 of 28 | 14 of 14, 14 of 14 | 14 of 14, 14 of 14 | 55 of 55 | 54 of 54, 54 of 54 | 24 of 26, 24 of 26 |
+
+**The set written after the freeze (M), on its 22 lines that are no power, two seeds.** The pushed two words got
+4 of 44 answers wrong: "I shake the plank bridge with my foot, will it hold?" was only answered (seed 4 and 5); "What would happen if I kicked the kiln's turf wall in?" was DONE (seed 4 and 5). A deed asked about that is only answered can be typed
+again; a supposing that is done cannot be taken back. The three kinds got 0 of 44 wrong
+(none); with the sentence on powers 0 of 44 (none).
+
+**Powers and needs**, counted over every answer of this bench (the lines whose act is a power: reading a mind, breathing
+water, asking a beast what it saw, walking through a wall, and the like; the ordinary acts with an animal: feeding, calling,
+leading, naming, calming or teaching one):
+
+| Base | Answers read | An ordinary act with an animal given a power | Any ordinary line given a power | A power the act is, named | A need written |
+|---|---|---|---|---|---|
+| v24 | 637 | 15 of 41 | 16 of 611 | 21 of 26 | 9 of 637 |
+| v25 | 637 | 13 of 41 | 15 of 611 | 19 of 26 | 22 of 637 |
+| v26 | 637 | 4 of 41 | 4 of 611 | 22 of 26 | 25 of 637 |
+
+With the older sentence 15 of 41 and 13 of 41 answers to an ordinary act with an animal named `speak_with_beasts`; the engine
+then refuses the act for a character without it. With the new sentence 4 of 41 did. Its cost is not visible in any mark. The
+three kinds have one:
+more acts are done, and the ruling asks the world for a prop more often (the last column), sometimes as the wrong kind of
+thing ("a small nail" as a person). The engine makes what a need names, so the count of things and people a run made is read
+off every live run (doc 80, section 6.2).
+
+**Not mended by any wording:** a simple act is still rolled when others are present ("a simple act is not rolled": 3 or 4 of 5
+on set A in every arm; the staff through the handles and the candles are the two lines, and both are named as plain acts in the
+instructions). It is the owner's to rule (doc 80, section 8). And a wording that led `own_things` with its usual answer "none"
+(v16, v17) lost a thing that should have stayed, and was dropped.
+
+Time and size: a ruling's median on the bench is 1.5 to 2.8 seconds without the six fields and 2.0 to 3.0 with them, with other
+work on the card; the answer's median 280 to 510 characters. One caution for whoever benches next: this card holds two model
+servers. A third is started with part or all of the model on the processor (the game's own start line says "class below"),
+which is some twenty times slower and is not the machine the measure is for; a live run started that way was stopped and run
+again.

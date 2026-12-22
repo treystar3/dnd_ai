@@ -163,4 +163,4 @@ Scripts and outputs: `session-scratch/fc/`.
 
 ## Changes
 
-2026-12-21 19:30 -0800 | claude fable 5.2 | written as the fact check of the history area's survey report, for the design session
+2026-12-21 19:30 -0800 | claude | written as the fact check of the history area's survey report, for the design session

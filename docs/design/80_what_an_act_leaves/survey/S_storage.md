@@ -715,4 +715,4 @@ In scope and not opened, or opened only in part:
 
 ## Changes
 
-2026-12-21 18:43 -0800 | claude fable 5.2 | first writing: the storage survey for the unintended-input architecture work
+2026-12-21 18:43 -0800 | claude | first writing: the storage survey for the unintended-input architecture work

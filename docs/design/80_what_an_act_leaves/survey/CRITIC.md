@@ -296,4 +296,4 @@ Each test is already run; the script is `session-scratch/critic_work/live_counts
 - From stored memory I used one thing: the owner's definition of solved, which doc 80 also quotes.
 
 Changes
-2026-12-22 04:35 +0000 | claude fable 5.2 | written as the completeness critic's findings on the fifteen survey reports
+2026-12-22 04:35 +0000 | claude | written as the completeness critic's findings on the fifteen survey reports

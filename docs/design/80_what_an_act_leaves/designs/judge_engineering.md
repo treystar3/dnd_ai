@@ -372,4 +372,4 @@ optional `changes`; offers' fifteen operators as a first slice and its new contr
 
 ## Changes
 
-2026-12-21 19:58 -0800 | claude fable 5.2 | first writing: the engineering judge's reading of the four designs, against HEAD 51223b4, the recordings and the bench arms v0 to v5
+2026-12-21 19:58 -0800 | claude | first writing: the engineering judge's reading of the four designs, against HEAD 51223b4, the recordings and the bench arms v0 to v5

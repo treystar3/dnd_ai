@@ -165,4 +165,4 @@ Checked and exact: `engine/holding.py:24, 25-26, 57-68, 156-180, 199-221, 330-38
 
 ## Changes
 
-2026-12-22 03:20 +0000 | claude fable 5.2 | first writing: fact-check of the plan72 survey at HEAD 51223b4, fourteen claims and six misses, with runs
+2026-12-22 03:20 +0000 | claude | first writing: fact-check of the plan72 survey at HEAD 51223b4, fourteen claims and six misses, with runs

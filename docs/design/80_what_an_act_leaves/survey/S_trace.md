@@ -602,5 +602,5 @@ reader's saves, logs and byte code under the trace folder were removed at the en
 
 **Changes**
 
-2026-12-21 19:20 -0800 | claude fable 5.2 | first writing: the dynamic trace of twelve unintended inputs for the design session, from HEAD 51223b4
-2026-12-21 19:58 -0800 | claude fable 5.2 | the truth layer's facet for deeds and the in-process probe of the witness seam added; the control run's count made exact
+2026-12-21 19:20 -0800 | claude | first writing: the dynamic trace of twelve unintended inputs for the design session, from HEAD 51223b4
+2026-12-21 19:58 -0800 | claude | the truth layer's facet for deeds and the in-process probe of the witness seam added; the control run's count made exact

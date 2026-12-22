@@ -1,6 +1,6 @@
 # Typed lasting facts: honoring and remembering any unanticipated action with no free text that binds
 
-Design "typed", one of four written apart. Written 2026-12-22 by claude fable 5.2 for the owner and the main session.
+Design "typed", one of four written apart. Written 2026-12-22 by claude for the owner and the main session.
 A proposal: nothing here is built, approved or measured beyond what section 2.6 names. Read-only work: nothing in the
 repository was edited. Checkout `/home/user/dnd_ai`, HEAD `51223b4`.
 
@@ -1182,4 +1182,4 @@ measured live early.
 
 ## Changes
 
-2026-12-21 19:25 -0800 | claude fable 5.2 | first writing: the typed design for the unintended-input architecture work
+2026-12-21 19:25 -0800 | claude | first writing: the typed design for the unintended-input architecture work

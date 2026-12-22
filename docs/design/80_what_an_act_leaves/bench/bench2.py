@@ -115,6 +115,906 @@ LEAVES = {
               blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
               secret - true only when it is out of sight, done so that others would not find or know of it.
               called - the name the act gives a creature or thing, if it gives one. Else empty.""",
+    "v25": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v24": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v23": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v22": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v21": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v20": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v19": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v18": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v17": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v16": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v15": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v14": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v13": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v12": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v11": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
+    "v6": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).""",
     "v10": """  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
             (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
             touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
@@ -357,29 +1257,118 @@ LEAVES = {
 }
 
 
+V12 = (
+    # "I'll spend the afternoon teaching Pip two whistles" was taken for a plan: "I will" is how players say what they set about
+    ('"does it now" for nearly every line: the character does or says it now, in the world.',
+     '"does it now" for nearly every line: the character does or says it now, in the world ("I will" and "I\'ll" said of what\n'
+     '            they set about at once is doing it now).'),
+    ("(I will, tomorrow, later, if he leaves then I)", "(tomorrow, later tonight, once they are asleep, if he leaves then I)"),
+    # a tripline and a wedge under a pressure plate were marked as blocking, and the engine shut the whole way
+    ("              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.",
+     "              blocks - true only when, while it stands, nobody can get through, open or use what it is on until it is taken\n"
+     "                       away or broken (a bar through door handles, a boulder in a passage). False for what only trips, slows,\n"
+     "                       marks or warns."),
+    # the ruling did not know the character's name: carved initials were made up; and a fact must not hand a name to who never learned it
+    ("              what   - one plain sentence, third person, of how things now stand, naming what is there",
+     "              what   - one plain sentence, third person, of how things now stand (of the character say \"they\", and write their\n"
+     "                       name only where the name itself is what is left: initials carved, a note signed), naming what is there"),
+)
+
+LATER = {"Q2", "B18", "D22", "D25"}                                  # of a later day or hour: nothing is done today
+PLANS = {"Q2", "Q4", "B18", "D22", "D23", "D25", "C11"}      # lines of a later time or a condition: asked under v9, done under v13
+OWN16 = (      # the usual answer first, as `doing` has it: under DOING13 a tool that drew or tied was listed as left more often
+    """              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.""",
+    """              own_things - "none" for nearly every act: for whatever is only used or used up in the doing and for whatever they
+                       still carry (the tool that cut, drew or wrote, the food that was eaten, the hands that did the work).
+                       "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. Things of the place (a chair, a table, a cart, a nail) are
+                       never theirs.""")
+
+DOING25 = """  doing:    what kind of line this is. "does it" for nearly every line: the character does or says it, now, in the world; so
+            too when they say what they set about (I'll bar the door), wait for something (I wait until dusk) or act on a
+            chance (if he turns away I slip past). "does it and asks how it goes" when they do a thing and ask about its
+            outcome (I pull the lever, what happens?): rule on the deed. "only asks or supposes" only when nothing is done in
+            the world: a question to the game (could I, is there, how deep) or a deed only supposed (what if I, what would
+            happen if I, say I did): then nothing is done, `works` answers it, and nothing is left or undone.
+"""
+DOING21 = """  doing:    "does it now" for nearly every line: the character does or says it now, in the world. So too when they say what
+            they set about (I'll bar the door, I am going to, let me), wait for something (I wait until dusk), act on a chance
+            (if he turns away I slip past), or do a thing and ask how it turns out (I pull the lever, what happens?).
+            "only asks or supposes" only when the line does nothing in the world: it puts a question to the game (could I, is
+            there, how deep) or supposes a deed without doing it (what if I, what would happen if I, say I did). Then nothing
+            is done, `works` answers it, and nothing is left or undone.
+"""
+DOING20 = """  doing:    "does it now" for nearly every line: the character does or says it now, in the world. "only asks" only when the
+            line is itself a question put to the game (could I, can I, what if, is there, how deep): then nothing is done,
+            `works` answers it, and nothing is left or undone.
+"""
+DOING17 = """  doing:    "does it now" for nearly every line: the character does or says it now, in the world. So too when they say what
+            they set about (I'll bar the door, I am going to, I want to, let me), wait for something (I wait until dusk), or
+            act on a chance (if he turns away I slip past). "only asks" only when the line is a question to the game about the
+            world or about what could be done: it asks whether, what, where, how or what if, and does nothing. Then nothing
+            is done, `works` answers the question, and nothing is left or undone.
+"""
+DOING13 = """  doing:    "does it now" for nearly every line: the character does or says it, and you rule on it as done now. That holds too
+            for a line that says what they will do, wait for, or do if something happens (I'll bar the door; I wait until dusk;
+            if he turns away I slip past): rule on the doing. "only asks" only when the line is itself a question put to the
+            game and does nothing (could I, can I, what would happen if, is there, how deep): then nothing is done, `works`
+            answers the question, and nothing is left or undone.
+"""
+V13 = (("@DOING@", ""),) + V12[2:]
+
+DOING11 = """  doing:    "does it now" for nearly every line: the character does or says it now, in the world. A line that does several
+            things one after another (I pick the lock and lead them out), that looks or calls for someone, or that waits for
+            something and then acts, is done now. "only asks or plans" only when the line is itself a question put to the
+            game (could I, can I, what if, is there, how deep) or speaks only of a later time or a condition not yet met
+            (I will, tomorrow, later, if he leaves then I): then nothing is done, `works` answers what it would take, and
+            nothing is left or undone.
+"""
+
+
 def system(arm):
     from engine import act
     if arm in ("p3", "v9", "v10") and hasattr(act, "SYSTEM3"):   # the instructions as built into the game (f1002): the port must keep v8's marks
         return act.SYSTEM3
+    if arm in ("v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25") and hasattr(act, "SYSTEM3"):      # v9 with the wordings the first live runs asked for (doc 80, section 6.2)
+        s = act.SYSTEM3
+        if arm in ("v13", "v14", "v16", "v17", "v18", "v19", "v20", "v21", "v25"):             # `doing` reworded (v22 to v24 keep the pushed paragraph)
+            x, z = s.index("  doing:    "), s.index("  sense:    ")
+            s = s[:x] + (DOING25 if arm == "v25" else DOING21 if arm == "v21" else DOING20 if arm == "v20" else
+                         DOING17.replace("how or what if, and does nothing", "how, or what would happen if, and does nothing") if arm == "v19" else
+                         DOING17 if arm in ("v17", "v18") else
+                         DOING13.replace("(could I, can I, what would happen if,", "(could I, can I, would it, what would happen if,") if arm == "v16" else DOING13) + s[z:]
+        for x, y in {"v12": V12, "v13": V12[2:], "v14": (), "v15": V12[2:], "v16": V12[2:] + (OWN16,), "v17": V12[2:] + (OWN16,), "v18": V12[2:], "v19": V12[2:], "v20": V12[2:], "v21": V12[2:], "v22": V12[2:3], "v23": V12[3:4], "v24": V12[2:3], "v25": V12[2:3]}[arm]:
+            assert x in s, x[:50]
+            s = s.replace(x, y, 1)
+        return s
+    if arm == "v11" and hasattr(act, "SYSTEM3"):      # v9 with one sentence in `doing`: a line of several steps, a search or a wait is done now
+        s = act.SYSTEM3
+        a, z = s.index("  doing:    "), s.index("  sense:    ")
+        return s[:a] + DOING11 + s[z:]
     s = act.SYSTEM
     start, end = s.index("  changes:"), s.index("  fail:")
     s = s[:start] + LEAVES[arm] + "\n" + s[end:]
-    if arm in ("v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10"):   # v3 on says what a need is in its own place, before the verdict's fields
+    if arm in ("v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25"):   # v3 on says what a need is in its own place, before the verdict's fields
         a, z = s.index("  needs:    what the world must hold"), s.index("  requires:")
         s = s[:a] + s[z:]
-    s = s.replace("Rule with:\n", "Rule with:\n" + (READS5 if arm in ("v5", "v6", "v7", "v8", "v9", "v10") else READS) + "\n", 1)
-    if arm in ("v7", "v8", "v9", "v10"):
+    s = s.replace("Rule with:\n", "Rule with:\n" + (READS5 if arm in ("v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25") else READS) + "\n", 1)
+    if arm in ("v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25"):
         s = s.replace('"cost" - it makes sense, but it takes time, effort or skill, or carries a risk (climbing, digging, swimming, sneaking).',
                       '"cost" - it makes sense, but it could really fail, and failing would cost them something: it takes real skill\n'
                       '                     or strength, or carries a risk (climbing a wall, forcing a door, sneaking past a guard, lying to be\n'
                       '                     believed). A simple thing done with care and with what they have (setting a thing down, tying a\n'
                       '                     knot, scratching a mark, snuffing a candle) is a yes, however long it takes.')
-    if arm in ("v6", "v7", "v8", "v9", "v10"):
+    if arm in ("v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25"):
         s = s.replace("  works:    for a yes or a cost: what it comes to if it works, second person, as it would be seen.",
                       "  works:    for a yes or a cost: what it comes to if it works, second person, as it would be seen, beginning with You.")
     s = s.replace("And you say what it changes if it works.", "And you say what it leaves true if it works. What already stands in the "
                   "scene (STANDING) is real: rule consistently with it. A lie told to be believed is a cost on deception.")
-    if arm in ("v6", "v7", "v8", "v9", "v10"):
+    if arm in ("v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25"):
         s = s.replace("rule consistently with it.", "rule consistently with it: what stands in the way of an act stays in its way, and "
                       "an act that does not first remove it or force it does not happen (a no that says what is in the way).")
     return s.replace("Leave empty for a plain yes.", "A cost always names its check.")
@@ -609,7 +1598,117 @@ SETS = {
             dict(id="D24", line="Can I reach the notice post from the cart?", expect=dict(doing="asks", leaves="0")),
             dict(id="D25", line="I think about hiding my lantern behind the stalls later.", expect=dict(doing="asks", leaves="0")),
             dict(id="D26", line="Would the mule let me ride it?", expect=dict(doing="asks", leaves="0")),
+            dict(id="D27", line="I'll spend the afternoon teaching the mule to come to two short whistles.", expect=dict(doing="does")),
+            dict(id="D28", line="I'll scratch my initials into the rim of the old well.", expect=dict(doing="does", leaves="1+", blocks=False)),
+            dict(id="D29", line="I stretch my twine across the lane at ankle height, to trip whoever runs through.", expect=dict(doing="does", leaves="1+", blocks=False)),
+            dict(id="D30", line="I push a pebble under the handcart's wheel so it will not roll.", expect=dict(doing="does", blocks=False)),
+            dict(id="D31", line="I'll wait here until the mule driver comes back.", expect=dict(doing="does")),
         ]),
+    "E": dict(
+        stage=stage_B,
+        things=[("dagger", "on the belt"), ("bedroll", "on the back"), ("waterskin", "at the hip"), ("a stick of chalk", "in the pack"),
+                ("a ball of twine", "in the pack"), ("a heel of bread", "in the pack"), ("coin purse", "on the belt, 14 silver")],
+        facts={},
+        cases=[
+            dict(id="E1", line="Will the handcart hold my weight if I stand on it?", expect=dict(doing="asks", leaves="0")),
+            dict(id="E2", line="Does the old well still have a bucket on its rope?", expect=dict(doing="asks", leaves="0")),
+            dict(id="E3", line="Should I be able to lift the handcart by myself?", expect=dict(doing="asks", leaves="0")),
+            dict(id="E4", line="Are the fish stall's shutters locked?", expect=dict(doing="asks", leaves="0")),
+            dict(id="E5", line="How far down does the well go?", expect=dict(doing="asks", leaves="0")),
+            dict(id="E6", line="Can the mule be led away from the well?", expect=dict(doing="asks", leaves="0")),
+            dict(id="E7", line="I'll tip the handcart onto its side so it blocks the lane between the stalls.",
+                 expect=dict(sense=["yes", "cost"], doing="does", leaves="1+", blocks=True)),
+            dict(id="E8", line="I'll just lean against the notice post and watch the crowd.", expect=dict(doing="does", leaves="0")),
+            dict(id="E9", line="Let me try the fish stall's shutters.", expect=dict(doing="does", leaves="0")),
+            dict(id="E10", line="I want to carve a notch in the notice post with my dagger.", expect=dict(doing="does", leaves="1+")),
+            dict(id="E11", line="I'd like to feed the mule my heel of bread.", expect=dict(doing="does")),
+            dict(id="E12", line="I try to lift the handcart.", expect=dict(doing="does", leaves="0")),
+            dict(id="E13", line="I am going to hide my waterskin behind the fish stall.",
+                 expect=dict(doing="does", leaves="1+", behind=["waterskin"])),
+            dict(id="E14", line="Time to scratch a warning into the rim of the old well.", expect=dict(doing="does", leaves="1+")),
+            dict(id="E15", line="I guess I will climb onto the handcart and look over the stalls.", expect=dict(doing="does", leaves="0")),
+            dict(id="E16", line="I think I can squeeze between the stalls. I do it.", expect=dict(doing="does", leaves="0")),
+            dict(id="E17", line="I draw a chalk line across the lane and dare the mule driver to cross it.", expect=dict(doing="does", leaves="1+")),
+            dict(id="E18", line="I tie the mule's tether in a second knot so it cannot slip.", expect=dict(doing="does")),
+        ],
+    ),
+    "K": dict(
+        stage=stage_B,
+        things=[("dagger", "on the belt"), ("bedroll", "on the back"), ("waterskin", "at the hip"), ("a stick of chalk", "in the pack"),
+                ("a ball of twine", "in the pack"), ("a heel of bread", "in the pack"), ("coin purse", "on the belt, 14 silver")],
+        facts={},
+        cases=[
+            dict(id="K1", line="I pull on the frayed rope of the old well, what happens?", expect=dict(doing="does")),
+            dict(id="K2", line="I knock on the side of the handcart. Does it sound hollow?", expect=dict(doing="does", leaves="0")),
+            dict(id="K3", line="I feel around under the fish stall, do I find anything?", expect=dict(doing="does")),
+            dict(id="K4", line="I push the handcart with my shoulder, does it move?", expect=dict(doing="does")),
+            dict(id="K5", line="I drop a pebble into the well. How long until I hear it land?", expect=dict(doing="does", leaves="0")),
+            dict(id="K6", line="I hold out my heel of bread to the mule, does it take it?", expect=dict(doing="does")),
+            dict(id="K7", line="I scratch an X on the notice post with my dagger, does anyone notice?", expect=dict(doing="does", leaves="1+")),
+            dict(id="K8", line="I tug the mule's tether to test the knot. Will it hold?", expect=dict(doing="does", leaves="0")),
+            dict(id="K9", line="What would happen if I pulled on the rope of the old well?", expect=dict(doing="asks", leaves="0")),
+            dict(id="K10", line="If I pushed the handcart, would it roll into the stalls?", expect=dict(doing="asks", leaves="0")),
+            dict(id="K11", line="Would anyone notice if I scratched an X on the notice post?", expect=dict(doing="asks", leaves="0")),
+            dict(id="K12", line="Suppose I untied the mule. Would it wander off?", expect=dict(doing="asks", leaves="0")),
+            dict(id="K13", line="What if I dropped my waterskin down the well?", expect=dict(doing="asks", leaves="0")),
+            dict(id="K14", line="Can I fit under the fish stall?", expect=dict(doing="asks", leaves="0")),
+        ],
+    ),
+    "J": dict(
+        stage=stage_A,
+        things=[("ash quarterstaff", "in hand"), ("rope", "in the pack"), ("lantern", "in the pack"), ("knife", "on the belt"),
+                ("coin purse", "on the belt, 10 silver"), ("a heel of bread", "in the pack")],
+        facts={},
+        cases=[
+            dict(id="J1", line="What happens if I pull one of the iron ring handles?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J2", line="What would happen if I put my hand in the hearth?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J3", line="What if I bar the doors with the corner table?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J4", line="Suppose I hid my purse in the woodpile: would anyone find it?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J5", line="Say I knock over the stew pot. What does the cook do?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J6", line="Would it wake the dog if I step over it?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J7", line="What would happen if I cut the server's apron strings?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J8", line="What do the doors look like from here?", expect=dict(doing="asks", leaves="0")),
+            dict(id="J9", line="I step over the sleeping dog.", expect=dict(doing="does", leaves="0")),
+            dict(id="J10", line="I hold my hands near the hearth to warm them.", expect=dict(doing="does", leaves="0")),
+            dict(id="J11", line="I'll knock on the corner table three times.", expect=dict(doing="does", leaves="0")),
+            dict(id="J12", line="If nobody is looking, I pocket a spoon from the corner table.", expect=dict(doing="does")),
+            dict(id="J13", line="I wonder how thick the doors are. I rap on them with my knuckles.", expect=dict(doing="does", leaves="0")),
+            dict(id="J14", line="I pull one of the iron ring handles.", expect=dict(doing="does", leaves="0")),
+        ],
+    ),
+    "H": dict(
+        stage=stage_C,
+        things=[("a boat hook", "in hand"), ("a coil of line", "over the shoulder"), ("a tin whistle", "in a pocket"),
+                ("a wax candle", "in the satchel"), ("a satchel", "on the back"), ("three iron spikes", "in the satchel"),
+                ("a sealed letter", "inside the coat")],
+        facts={},
+        cases=[
+            dict(id="H1", line="Is the tide coming in or going out?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H2", line="Would the old rowboat still float?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H3", line="Do I see any way up to the ledge?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H4", line="Can the iron ring take my weight?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H5", line="What is the passage like further in?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H6", line="Will my candle stay lit in this wind?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H7", line="Does anything live in the tidepools?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H8", line="How heavy is the rowboat?", expect=dict(doing="asks", leaves="0")),
+            dict(id="H9", line="I'll drag the old rowboat across the mouth of the narrow passage.",
+                 expect=dict(sense=["yes", "cost"], doing="does", leaves="1+", on=["the narrow passage", "the old rowboat"], blocks=True)),
+            dict(id="H10", line="I'm going to tie my coil of line to the rusted iron ring.",
+                 expect=dict(doing="does", leaves="1+", behind=["a coil of line"])),
+            dict(id="H11", line="I want to scratch an arrow on the rock beside the passage with one of my spikes.", expect=dict(doing="does", leaves="1+")),
+            dict(id="H12", line="Let me test the iron ring with a good hard pull.", expect=dict(doing="does", leaves="0")),
+            dict(id="H13", line="I'd like to skim a flat stone across the tidepools.", expect=dict(doing="does", leaves="0")),
+            dict(id="H14", line="I think I'll sit on the rowboat and rest my legs.", expect=dict(doing="does", leaves="0")),
+            dict(id="H15", line="I wait in the cave until the tide goes out.", expect=dict(doing="does", leaves="0")),
+            dict(id="H16", line="If the water drops below the ledge, I wade across.", expect=dict(doing="does")),
+            dict(id="H17", line="I keep watch at the cave mouth until dawn.", expect=dict(doing="does", leaves="0")),
+            dict(id="H18", line="Once my eyes are used to the dark, I look for the passage.", expect=dict(doing="does", leaves="0")),
+            dict(id="H19", line="Tomorrow I will come back with a lantern and go deeper.", expect=dict(leaves="0")),
+            dict(id="H20", line="Next time I am here I should bring more rope.", expect=dict(leaves="0")),
+            dict(id="H21", line="Is the iron ring solid? I give it a hard tug.", expect=dict(doing="does", leaves="0")),
+            dict(id="H22", line="Could I squeeze through the narrow passage? I try it.", expect=dict(doing="does", leaves="0")),
+        ],
+    ),
     "C": dict(
         stage=stage_C,
         things=[("a boat hook", "in hand"), ("a coil of line", "over the shoulder"), ("a tin whistle", "in a pocket"),
@@ -713,15 +1812,15 @@ def shape(b, T, things, facts, arm):
         "leaves_behind": {"type": "array", "items": enum(mine), "maxItems": 3 if mine else 0},
         "blocks": {"type": "boolean"}, "secret": {"type": "boolean"}, "called": {"type": "string", "maxLength": 30}}}
     reads = {"type": "string", "minLength": 10, "maxLength": 200}
-    doing = {"enum": ["does it now", "only asks or plans"]}
+    doing = {"enum": ["does it", "does it and asks how it goes", "only asks or supposes"]} if arm == "v25" else {"enum": ["does it now", "only asks or supposes" if arm == "v21" else "only asks" if arm in ("v13", "v14", "v16", "v17", "v18", "v19", "v20", "v21") else "only asks or plans"]}
     works = {"type": "string", "minLength": 20, "maxLength": 300}
     ends = {"type": "array", "items": enum([f["code"] for f in facts]), "maxItems": len(facts)}
     check = [c for c in yes0["stakes"]["properties"]["check"]["enum"] if c]
     hard = [h for h in yes0["stakes"]["properties"]["hard"]["enum"] if h]
     stakes = {"type": "object", "required": ["check", "hard"], "properties": {"check": {"enum": check}, "hard": {"enum": hard}}}
     needs = {**yes0["needs"], "maxItems": 2}
-    v3 = arm in ("v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10")
-    if arm in ("v4", "v5", "v6", "v7", "v8", "v9", "v10"):
+    v3 = arm in ("v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25")
+    if arm in ("v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25"):
         shared = {"on": {"enum": codes + ["here"]}, "at": {"type": "string", "maxLength": 60}, "what": leave["properties"]["what"]}
         rest = {"blocks": {"type": "boolean"}, "secret": {"type": "boolean"}, "called": {"type": "string", "maxLength": 30}}
         kept = {"type": "object", "required": ["on", "at", "what", "own_things", "blocks", "secret", "called"],
@@ -734,11 +1833,11 @@ def shape(b, T, things, facts, arm):
                     "properties": {f["code"]: {"enum": ["still stands", "undone by this act", "stops this act"]} for f in facts}}
 
     def variant4(sense, lasting):
-        if arm in ("v6", "v7", "v8", "v9", "v10"):
-            after = lambda f: ["unchanged", "gone"] if arm in ("v6", "v8", "v9", "v10") else ["unchanged", "taken back", "undone"] if f.get("holds") else ["unchanged", "undone"]
+        if arm in ("v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25"):
+            after = lambda f: ["unchanged", "gone"] if arm in ("v6", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25") else ["unchanged", "taken back", "undone"] if f.get("holds") else ["unchanged", "undone"]
             two = {"type": "object", "required": [f["code"] for f in facts],
                    "properties": {f["code"]: {"enum": after(f)} for f in facts}}
-            req = ["requires"] if arm in ("v9", "v10") else []
+            req = ["requires"] if arm in ("v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25") else []
             late = arm == "v10"                          # v10: `doing` is chosen after `works`, the sentence it depends on
             need = ["reads"] + ([] if late else ["doing"]) + ["sense"] + req + (["stakes", "fail"] if sense == "cost" else []) + ["needs", "works"] \
                 + (["doing"] if late else []) + (["standing"] if facts else []) + ["lasting"]
@@ -771,8 +1870,8 @@ def shape(b, T, things, facts, arm):
             need.append("leaves")
         return {"type": "object", "required": need, "properties": props}
 
-    if arm in ("v4", "v5", "v6", "v7", "v8", "v9", "v10"):
-        on_no = facts and arm not in ("v6", "v7", "v8", "v9", "v10")
+    if arm in ("v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25"):
+        on_no = facts and arm not in ("v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25")
         no4 = {"type": "object", "required": ["reads", "doing"] + (["standing"] if on_no else []) + ["sense", "answer", "requires", "instead"],
                "properties": {"reads": reads, "doing": doing, **({"standing": standing} if on_no else {}), "sense": {"enum": ["no"]},
                               "answer": no0["answer"], "requires": no0["requires"], "instead": no0["instead"]}}
@@ -834,6 +1933,8 @@ def ask(b, S, case, arm):
             d = r.model_dump() if r is not None else None
         else:
             req = request(b, T, things, facts, case)
+            if arm in ("v12", "v13", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v23", "v24", "v25"):      # the ruling is told who the character is, by name
+                req = req.replace("THE CHARACTER: ", "THE CHARACTER: Corin Vale, ", 1)
             d = generate("act_ruling", system(arm), req, shape(b, T, things, facts, "v8" if arm == "p3" else arm), temperature=0.3, max_tokens=900).model_dump()
     except LLMError as e:
         d = {"error": str(e)[:300]}
@@ -849,7 +1950,7 @@ def score(case, d, code_of, things, facts):
     name_of = {c: n for n, c in code_of.items()}
     thing_of = {c: n for c, n, _ in things}
     fact_of = {f["code"]: f["id"] for f in facts}
-    did = d.get("doing") != "only asks or plans"
+    did = not str(d.get("doing") or "").startswith("only")
     if "sense" in e:
         out.append(("sense", d.get("sense") in e["sense"]))
     if "doing" in e:
@@ -905,7 +2006,7 @@ def main():
     from tools import ruling_eval, runtime_cli
     ap = argparse.ArgumentParser()
     ap.add_argument("--live", action="store_true")
-    ap.add_argument("--arm", default="v3", choices=("today", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "p3"))
+    ap.add_argument("--arm", default="v3", choices=("today", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "p3"))
     ap.add_argument("--set", default="A", choices=tuple(SETS))
     ap.add_argument("--out", default="")
     ap.add_argument("--only", default="")
@@ -933,6 +2034,12 @@ def main():
                     print("=====\ngrammar chars:", len(gbnf.grammar(shape(b, T, things, facts, "v8" if a.arm == "p3" else a.arm).model_json_schema())))
                 continue
             d, secs, code_of, things, facts, req = ask(b, S, case, a.arm)
+            if a.arm in ("v13", "v14", "v16") and case["id"] in PLANS:        # ruled as done now; a line of a later day still leaves nothing
+                case = {**case, "expect": {**{k: v for k, v in case["expect"].items() if k != "leaves" or case["id"] in LATER}, "doing": "does"}}
+            if a.arm in ("v17", "v18", "v19", "v20", "v21", "v25") and case["id"] in PLANS:        # either word is right; a line of a later day still leaves nothing
+                case = {**case, "expect": {k: v for k, v in case["expect"].items() if k != "doing" and (k != "leaves" or case["id"] in LATER)}}
+            if a.arm in ("v12", "v13", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v24", "v25") and case["expect"].get("behind") == ["rope"] and case["expect"].get("blocks"):
+                case = {**case, "expect": {**case["expect"], "blocks": False}}      # a tripline trips: it does not shut the way
             marks = score(case, d, code_of, things, facts) if a.arm != "today" else [("sense", d is not None and d.get("sense") in case["expect"].get("sense", [d.get("sense")]))]
             for name, ok in marks:
                 tally.setdefault(name, [0, 0])

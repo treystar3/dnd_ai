@@ -230,4 +230,4 @@ of the narrator.
 
 ## Changes
 
-2026-12-22 03:08 +0000 | claude fable 5.2 | written as the fact check of the lasting area's survey report, for the design session
+2026-12-22 03:08 +0000 | claude | written as the fact check of the lasting area's survey report, for the design session

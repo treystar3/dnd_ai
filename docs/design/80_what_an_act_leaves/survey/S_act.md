@@ -696,4 +696,4 @@ on a belief; `engine/data_check.py:1006` and `act.problems` (696-761) for every 
 
 **Changes**
 
-2026-12-21 18:22 -0800 | claude fable 5.2 | survey of the act area written for the design session, from HEAD 51223b4
+2026-12-21 18:22 -0800 | claude | survey of the act area written for the design session, from HEAD 51223b4

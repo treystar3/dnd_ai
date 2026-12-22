@@ -1517,4 +1517,4 @@ In my scope and not opened, or opened only in part. Nothing here was skipped sil
   live run.
 
 Changes
-2026-12-22 02:43 +0000 | claude fable 5.2 | first writing: the record of failures in play and a candidate acceptance set, for the survey of unintended inputs
+2026-12-22 02:43 +0000 | claude | first writing: the record of failures in play and a candidate acceptance set, for the survey of unintended inputs

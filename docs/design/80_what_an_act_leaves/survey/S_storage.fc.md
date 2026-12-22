@@ -146,4 +146,4 @@ thing" under claim 14 above: the per-character map exists on feature rows, off.
 
 ## Changes
 
-2026-12-22 03:27 +0000 | claude fable 5.2 | first writing: fact-check of the storage survey at HEAD 51223b4, fourteen claims and six misses, with runs
+2026-12-22 03:27 +0000 | claude | first writing: fact-check of the storage survey at HEAD 51223b4, fourteen claims and six misses, with runs

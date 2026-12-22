@@ -1,6 +1,6 @@
 # Judge "history": the four designs against the record and the owner's rulings
 
-Written 2026-12-22 by a judging subagent (claude fable 5.2). Lens: THE HISTORY AND THE OWNER. Read-only in the repository
+Written 2026-12-22 by a judging subagent (claude). Lens: THE HISTORY AND THE OWNER. Read-only in the repository
 (`/home/user/dnd_ai`, HEAD `51223b4`); `git status --short` was the same before and after my two scratch scripts
 (`session-scratch/judge_history_work/named_check.py`, `named_check2.py`, run at 03:42 UTC with bytecode
 off). The recordings' `meta.json` and the fight fixtures changed in the working tree at 03:55 to 03:57 UTC: another process of
@@ -347,4 +347,4 @@ runner in two arms: if the supplied reading passes 9 of 12 and the live arm far 
 
 ## Changes
 
-2026-12-22 04:02 +0000 | claude fable 5.2 | first writing: the history and owner judgment of the four designs, for the synthesis
+2026-12-22 04:02 +0000 | claude | first writing: the history and owner judgment of the four designs, for the synthesis

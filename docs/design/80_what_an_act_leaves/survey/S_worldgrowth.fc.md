@@ -95,4 +95,4 @@ leave a lead or a cost) and is not in the survey's section 8. And claim 14's fin
 - `engine/holding.py`, the switched-off trials, the fight, and the road.
 
 **Changes**
-`2026-12-22 03:05 +0000 | claude fable 5.2 | first written: the fact-check of the worldgrowth survey, for the architecture design`
+`2026-12-22 03:05 +0000 | claude | first written: the fact-check of the worldgrowth survey, for the architecture design`

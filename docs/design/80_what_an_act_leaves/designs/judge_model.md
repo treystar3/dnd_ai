@@ -314,4 +314,4 @@ list, and `needs` in today's wording.
 
 ## Changes
 
-2026-12-22 04:00 +0000 | claude fable 5.2 | first writing: the model lens judgment of the four designs, with the later bench arms and the live baseline read
+2026-12-22 04:00 +0000 | claude | first writing: the model lens judgment of the four designs, with the later bench arms and the live baseline read

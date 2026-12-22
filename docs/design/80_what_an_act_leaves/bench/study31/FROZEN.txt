@@ -1,0 +1,7 @@
+Frozen: arm y2 of bench31.py (the base arm v18 with spends, takes, ends_at, took after works; in a leave puts_there and coin as a count; a leave may be on one of the character's own things).
+Frozen at 2026-12-22 08:02:32 UTC, after three rounds on set F at seed 4 and before any run of set G.
+Set G was written at 2026-12-22 07:32:01 UTC (before the first run of anything); its lines and expectations have not been changed since, but for one key renamed (ends -> ends_at) at 07:46 UTC, before any run of G.
+sha256 of bench31.py at the freeze: 29514d2be39d3775ef9b8bff8beecf9d17d9747214d744b3be2a0e015692b668
+
+Changes
+2026-12-22 08:02 +0000 | claude | written at the freeze

@@ -175,4 +175,4 @@ the scene's event bus:
 
 ## Changes
 
-2026-12-22 03:11 +0000 | claude fable 5.2 | written as the fact check of the turn area's survey report, for the design session
+2026-12-22 03:11 +0000 | claude | written as the fact check of the turn area's survey report, for the design session

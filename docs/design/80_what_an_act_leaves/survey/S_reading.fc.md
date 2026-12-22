@@ -314,4 +314,4 @@ Also run: `python tools/line_census.py`; counts over `data/replay/sessions/*/cal
 Not run: the full suite, any test file, any real model.
 
 Changes
-- 2026-12-22 03:05 +0000 | claude fable 5.2 | first writing: fact check of the reading survey for the unintended-input design session
+- 2026-12-22 03:05 +0000 | claude | first writing: fact check of the reading survey for the unintended-input design session

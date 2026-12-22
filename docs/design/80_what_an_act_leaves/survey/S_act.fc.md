@@ -146,4 +146,4 @@ seam S6) has to meet this path, or a grab is remembered twice. GOALS.md:159 is t
 
 ## Changes
 
-2026-12-21 19:06 -0800 | claude fable 5.2 | written as the fact check of the act area's survey report, for the design session
+2026-12-21 19:06 -0800 | claude | written as the fact check of the act area's survey report, for the design session

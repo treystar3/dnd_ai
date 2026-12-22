@@ -938,4 +938,4 @@ prose checks).
 
 ## Changes
 
-2026-12-22 03:40 +0000 | claude fable 5.2 | first writing: the free design for honoring and remembering unanticipated actions, read-only against HEAD 51223b4
+2026-12-22 03:40 +0000 | claude | first writing: the free design for honoring and remembering unanticipated actions, read-only against HEAD 51223b4

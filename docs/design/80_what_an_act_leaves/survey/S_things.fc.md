@@ -198,4 +198,4 @@ refuses a wall whose far part is not open, so a barred part cannot be entered by
 
 ## Changes
 
-2026-12-22 02:57 +0000 | claude fable 5.2 | first writing: fact-check of the things survey at HEAD 51223b4, fourteen claims and six misses, with runs
+2026-12-22 02:57 +0000 | claude | first writing: fact-check of the things survey at HEAD 51223b4, fourteen claims and six misses, with runs

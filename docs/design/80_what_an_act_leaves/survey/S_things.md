@@ -565,4 +565,4 @@ of 2026-12-03 and has not been checked against this checkout.
 
 ## Changes
 
-2026-12-22 02:16 +0000 | claude fable 5.2 | first writing: the things survey for the unintended-input design, read-only, with a probe at HEAD 51223b4
+2026-12-22 02:16 +0000 | claude | first writing: the things survey for the unintended-input design, read-only, with a probe at HEAD 51223b4

@@ -718,4 +718,4 @@ In scope and not opened, or opened only in part:
 - Not run: the full suite (another process holds it), any test file, any real model.
 
 Changes
-- 2026-12-22 02:08 +0000 | claude fable 5.2 | first writing: the reading survey for the unintended-input design session
+- 2026-12-22 02:08 +0000 | claude | first writing: the reading survey for the unintended-input design session

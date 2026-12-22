@@ -1,6 +1,6 @@
 # Design brief: honoring and remembering any unanticipated player action
 
-Written 2026-12-22 by the main session (claude fable 5.2) for the design phase. Everything here is drawn from the survey of this
+Written 2026-12-22 by the main session (claude) for the design phase. Everything here is drawn from the survey of this
 day (reports in `docs/design/80_what_an_act_leaves/survey/*.md`, each fact there with file:line) and from live runs on the
 real model made today. Read the reports named for the parts you design; do not trust this page over the code.
 

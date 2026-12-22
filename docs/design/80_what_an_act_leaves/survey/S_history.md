@@ -949,4 +949,4 @@ These are the places the history itself points to. Each names what would have to
 - **Git:** the clone is shallow; commits before 2026-10-28 and many between 2026-11-22 and 2026-12-03 are not reachable.
 
 Changes
-2026-12-22 | claude fable 5.2 | written as the history survey for the unintended-input design session
+2026-12-22 | claude | written as the history survey for the unintended-input design session

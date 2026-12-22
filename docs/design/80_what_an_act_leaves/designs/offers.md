@@ -3,7 +3,7 @@
 Design for honoring and remembering any unanticipated player action. One of four independent designs; this one's mandate:
 **everything the model contributes to state is a choice among options the engine built.**
 
-Written 2026-12-21 (Pacific) by a design subagent (claude fable 5.2) from the brief, the survey of this day, and the code at
+Written 2026-12-21 (Pacific) by a design subagent (claude) from the brief, the survey of this day, and the code at
 HEAD `51223b4`. Read-only in the repository: nothing there was edited. One scratch probe was run against the real engine with
 the stand-in model, saves and logs in scratch folders: `session-scratch/designs/work_offers/offers_probe_test.py`.
 It stages real scenes, prints what today's ruling is sent, and builds this design's request block and answer schema, converting
@@ -912,4 +912,4 @@ end unsettled today.
 
 ## Changes
 
-2026-12-21 19:28 -0800 | claude fable 5.2 | first writing: the offers design for the unintended-input work, with a scratch probe of its request and grammar
+2026-12-21 19:28 -0800 | claude | first writing: the offers design for the unintended-input work, with a scratch probe of its request and grammar

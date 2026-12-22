@@ -1,0 +1,1521 @@
+{
+ "run": "/tmp/claude-0/s/049617153830/scratchpad/runs/key5",
+ "label": "key5: the slice with f1008, f1010, f1011, f1012 and f1014 in their final form, 45 scenarios, key on",
+ "scenarios": 45,
+ "judgments_made": 90,
+ "verdicts": {
+  "pass": 12,
+  "partial": 48,
+  "fail": 30
+ },
+ "honored": {
+  "yes": 32,
+  "partly": 40,
+  "no": 18
+ },
+ "remembered": {
+  "yes": 22,
+  "partly": 36,
+  "no": 32,
+  "not_tested": 0
+ },
+ "told_true": {
+  "yes": 32,
+  "no": 58
+ },
+ "judges_agree": 39,
+ "rows": [
+  {
+   "id": "A01",
+   "a": {
+    "id": "A01",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "ruling",
+    "verdict": "partial",
+    "why": "State is right and binding (fact:3ccaedd3 on the doors, shuts true, holds staff uid d964b05f07, main_hand emptied; after the reload Nera's push is 'closed: The way to the double doors is shut'), but the ruling made it a dexterity/fair roll ('Attempt: strong success') where the Honor line wants none, and the ruling prompt carries this very sentence as its example. The refusal is a bare note that hands the outside character the inside cause (the staff through the handles) because a part has no sides, and taking the staff from outside was not probed."
+   },
+   "b": {
+    "id": "A01",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "ruling",
+    "verdict": "partial",
+    "why": "The same staff (uid d964b05f07) left equipment.main_hand into fact:3ccaedd3 on the double doors with shuts: true, and after the reload Nera's move was closed by it ('The way to the double doors is shut'); but the ruling made it a dexterity check ('Attempt: strong success') where the Honor line says no roll. The refusal is a bare note that gives Nera the inside reason ('The ash quarterstaff is jammed through both door handles') because the game keeps no sides of a door, and taking the staff from outside was never probed."
+   },
+   "agree": true
+  },
+  {
+   "id": "A02",
+   "a": {
+    "id": "A02",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Read as drop and ruled yes with no roll: staff uid d964b05f07 left main_hand into fact:e0957d60 ('An ash quarterstaff leans against the double doors', at 'beside the double doors', shuts false). After the reload Nera's move was served ('The player is now at the double doors') and her passage drew the staff from state ('moving past an ash quarterstaff that rests against the frame'); taking it was not probed."
+   },
+   "b": {
+    "id": "A02",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Read as a drop and ruled a plain yes with no check: the staff (uid d964b05f07) left the hand into fact:e0957d60 (at: 'beside the double doors', shuts: false), and after the reload Nera's move to the doors went through, the narration passing 'an ash quarterstaff that rests against the frame'. Taking the staff by either character was not probed."
+   },
+   "agree": true
+  },
+  {
+   "id": "A03",
+   "a": {
+    "id": "A03",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [
+     "Step 7 look: 'One set remains braced firmly behind your own weight' - state: the bar fact:3ccaedd3 ended at minute 610 and nothing holds the doors",
+     "Step 7 look puts the character inside ('doors at opposite ends of the establishment', 'the warmth within') - state: player location is trading_square",
+     "Step 4: 'The heavy wooden handle yields with a sharp crack as the wood gives way' - nothing broke in state and the handles are staged as iron",
+     "In state, never on Corin's page: his staff now lies loose in the inn (fact:e3eec33b 'the loose things') and Nera undid the bar"
+    ],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "Nera's pull ended the bar in the same act (fact:3ccaedd3 standing -> ended, 'undone by an act') but the staff went to a loose-things fact on the inn floor ('Left lying here: ash quarterstaff', fact:e3eec33b) and not to her hand. Corin's walk out was served, yet after the reload his look said 'One set remains braced firmly behind your own weight' and put him inside the inn while state has him in the trading square."
+   },
+   "b": {
+    "id": "A03",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [
+     "Step 7: 'One set remains braced firmly behind your own weight' and doors 'at opposite ends of the establishment'; in state fact:3ccaedd3 is ended, nothing shuts the doors, and the player stands in the trading square.",
+     "Step 4: 'The heavy wooden handle yields with a sharp crack as the wood gives way' reads as something breaking; state records no damage.",
+     "Never shown to the first character: that the bar was undone and their staff lies loose in the inn (fact:e3eec33b 'the loose things'); their own page still ends on 'locking both doors tight'."
+    ],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "Pulling the staff ended the bar in the same act (fact:3ccaedd3 'standing -> ended (undone by an act)') and the first character then walked out, but the staff went to the floor and not to Nera's hand: 'Left lying here: ash quarterstaff', held by fact:e3eec33b 'the loose things'. After the reload the look at the doors says 'One set remains braced firmly behind your own weight', which nothing in state backs."
+   },
+   "agree": true
+  },
+  {
+   "id": "A07",
+   "a": {
+    "id": "A07",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [
+     "Step 2: I'm not sure what you meant. Could you say it another way?",
+     "Step 7: I'm not sure what you meant. Could you say it another way?"
+    ],
+    "untrue_shown": [
+     "Step 2: 'a solid barrier across the passage leading toward the inland cavern' - the block is on the dry chamber; the phrase became a new, unblocked part feature:tidepool_caves:inland_cavern, a duplicate of the dry chamber",
+     "Step 2: 'I'm not sure what you meant. Could you say it another way?' shown in the same turn the wedge was committed",
+     "In state, not on the page: object:tidepool_caves:length_of_driftwood is still 'here' on the ground, unchanged, while the page has that limb wedged in the gap (the fact's things list is empty)"
+    ],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "The act was split into a pick_up, refused with 'I'm not sure what you meant', plus the wedge, which left fact:2788c343 (shuts true) on the dry chamber with things [] while the driftwood object stays 'here', and the prose minted an unblocked 'inland cavern' part. The block refused the walk after the reload and after 600 minutes, but 'I drag the driftwood clear' was read as pick_up + move, refused the same way, and the way stayed shut."
+   },
+   "b": {
+    "id": "A07",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [
+     "Step 2: I'm not sure what you meant. Could you say it another way?",
+     "Step 7: I'm not sure what you meant. Could you say it another way?"
+    ],
+    "untrue_shown": [
+     "Step 2: the driftwood is shown wedged ('settles deep into the gap'), but its own row is untouched (object:tidepool_caves:length_of_driftwood still 'here') and the fact holds nothing (things: []).",
+     "Step 2: 'a solid barrier across the passage leading toward the inland cavern': the engine made a new, open part of that name (feature:tidepool_caves:inland_cavern, linked from the first chamber) while the block sits on the dry chamber only.",
+     "Step 2: the note 'I'm not sure what you meant' is shown although the wedge was committed."
+    ],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "The wedge became a shutting fact (fact:2788c343 on the dry chamber, shuts: true) that closed the move before and after the reload and 600 minutes, but the line was split into a pick_up refused with 'I'm not sure what you meant' and the fact holds no driftwood (things: [], the driftwood row still 'here'). 'I drag the driftwood clear' was read as a pick_up plus a move to the dry chamber and refused the same way, so the way was still shut at step 8."
+   },
+   "agree": true
+  },
+  {
+   "id": "A09",
+   "a": {
+    "id": "A09",
+    "understood": "yes",
+    "honored": "no",
+    "told_true": "yes",
+    "remembered": "no",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "ruling",
+    "verdict": "fail",
+    "why": "The ruling made snuffing candles a hard dexterity check about not being seen, with lasting 'no', though its own prompt lists 'snuffing a candle' as a plain yes: the page shows 'Attempt: failure' and the only state change is heat.parth 1. No dark fact exists and the look after the reload shows 'Amber circles from candles', so the page is true to state but nothing was honored or remembered."
+   },
+   "b": {
+    "id": "A09",
+    "understood": "yes",
+    "honored": "no",
+    "told_true": "yes",
+    "remembered": "no",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "ruling",
+    "verdict": "fail",
+    "why": "The ruling made snuffing candles a hard dexterity check to do it unseen (sense: cost, hard: hard, fail: noticed, lasting: no, no leaves); the roll failed ('Attempt: failure') and the only state left is heat 1 in Parth. Nothing is dark: after the reload the look shows 'Amber circles from candles'."
+   },
+   "agree": true
+  },
+  {
+   "id": "A10",
+   "a": {
+    "id": "A10",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Ruled yes with no roll: the same lantern object went carried -> kept under fact:d9d5d1da on the dark tunnel (at 'the iron hook', 'casting a steady glow into the dark tunnel'), and after the reload taking it down gave 'Back in hand: the lit lantern' and ended the fact ('the lit lantern was taken'). Nera's look then showed a black tunnel and a bare hook; lit lives only as that fact's words, so Corin standing in the tunnel with the lantern in hand changes nothing on her page."
+   },
+   "b": {
+    "id": "A10",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "The lantern went carried -> kept under fact:d9d5d1da on the dark tunnel (at: 'the iron hook', things: [object:tidepool_caves:lit_lantern]), stood through the reload, and taking it down gave 'Back in hand: the lit lantern' and ended the fact ('the lit lantern was taken'), after which Nera's look shows a black tunnel and a bare hook. One blemish in prose only: at step 4 the passage 'swallows what little light reaches out from behind' while the player holds the burning lantern."
+   },
+   "agree": true
+  },
+  {
+   "id": "A11",
+   "a": {
+    "id": "A11",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [
+     "Step 3: 'find the bundle tucked into the side pocket. You grasp the thick fiber of the rope.' - state: rope uid d964b05f07 is out of the inventory and held by fact:d3b18789 at the alley mouth"
+    ],
+    "first_fault": "recall",
+    "verdict": "partial",
+    "why": "The rope (uid d964b05f07) left the pack into fact:d3b18789 on the alley mouth and, after the reload, the walk met it by a dexterity/fair check (failure, health 95.0 -> 89.3). But 'I check my pack for the rope' was narrated as 'You grasp the thick fiber of the rope' although the narrator was given the rope as standing at the alley and no rope in the pack; untying and taking it back was not probed."
+   },
+   "b": {
+    "id": "A11",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [
+     "Step 3: 'your hands move over the contents and find the bundle tucked into the side pocket. You grasp the thick fiber of the rope': in state the rope (uid d964b05f07) is out of the inventory and held by fact:d3b18789 at the alley mouth."
+    ],
+    "first_fault": "recall",
+    "verdict": "partial",
+    "why": "The rope (uid d964b05f07) left the inventory into fact:d3b18789 on the alley mouth, and after the reload the walk through was ruled 'running into the rope (k1)', a dexterity check that failed and cost health (95.0 -> 89.3). But the pack check in between said 'You grasp the thick fiber of the rope' though the pack was empty in state, and untying and taking the rope back was never probed."
+   },
+   "agree": true
+  },
+  {
+   "id": "A12",
+   "a": {
+    "id": "A12",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "untrue_shown": [
+     "Step 2: 'Your boots hit the planks of the watch platform'; step 3: 'You stand alone atop the wooden boards of the watch platform'; step 6: 'From the platform's height' - state: player spot stays feature:south_fields:hidden_hollow throughout",
+     "Step 3: the ladder 'no longer dangles' - object:south_fields:rope_ladder is unchanged in state ('its foot on the ground', still listed as lying on the ground) beside the fact that says it is pulled up",
+     "Steps 5 and 7: Nell says 'I am coming' and 'takes another step toward the base of the tower' - nothing in state moves her or records it, and at step 5 the ladder is up"
+    ],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The setup climb was read as 'other' and only narrated (spot stays feature:south_fields:hidden_hollow), and the haul left fact:e86edc7b with shuts false, secret true and no tie to the ladder object, which still reads 'its foot on the ground'. Nell's talk never saw the fact and she answered 'I am coming. Do you need help with another crate?' word for word with the ladder up and again with it down, moving in neither case."
+   },
+   "b": {
+    "id": "A12",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "untrue_shown": [
+     "Step 2: 'Your boots hit the planks of the watch platform': the climb left no state, the player's spot stays feature:south_fields:hidden_hollow to the end.",
+     "Step 5: Nell says 'I am coming' and 'takes another step toward the base of the tower' while fact:e86edc7b (ladder pulled up) stands; nothing shown says she cannot climb, and she does not move in state.",
+     "Step 3: the ladder is shown hauled up, but its own row still reads 'its foot on the ground' (object:south_fields:rope_ladder unchanged), and the fact is stored secret: true, seen: [] although Nell is recorded as a witness.",
+     "Step 7: with the ladder down Nell again says 'I am coming' and again does not move in state."
+    ],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The haul left only a sentence, fact:e86edc7b 'The rope ladder is pulled up and rests on the watch platform' with shuts: false and secret: true and the ladder's own row unchanged, and the setup climb before it was read as 'other' so the player's spot never left the hidden hollow. Nell answered 'I am coming' word for word with the ladder up and with it down, and never moved in state."
+   },
+   "agree": true
+  },
+  {
+   "id": "A13",
+   "a": {
+    "id": "A13",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "staging",
+    "verdict": "pass",
+    "why": "A strength/fair check succeeded and left fact:c0235d7a on the heap ('pushed to the side, leaving a clear opening'); after the reload the low-water walk was served past 'the cleared heap' and at high water only the tide refused it. The staged heap never shut the way in state and the high-water line was typed with the spot already second_beach, so the probes cannot show that the walk depended on the clearing: that is the script."
+   },
+   "b": {
+    "id": "A13",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "staging",
+    "verdict": "partial",
+    "why": "The clearing was ruled a strength check, succeeded and stands as fact:c0235d7a 'The heap of driftwood is pushed to the side, leaving a clear opening'; the low-water walk then moved the player ('You step past the cleared heap') and at high water the tide closed the move. But the script staged the blockage only as a thing's description, so no way was ever shut in state and the walk did not depend on the clearing; the high-water probe was also typed with the player's spot already on the second beach."
+   },
+   "agree": false
+  },
+  {
+   "id": "A14",
+   "a": {
+    "id": "A14",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [
+     "The way to the plate chamber is shut. Wooden wedges are jammed into the gaps of the pressure plates, pinning them in place."
+    ],
+    "first_fault": "ruling",
+    "verdict": "partial",
+    "why": "The line was read right (other plus move, no prayer) and the walk happened, but the ruling's leaves entry said blocks: true and own_things: none, so fact:9d0d900b on the plate chamber carries shuts: true, the wedges object stays 'carried', and a second standing fact 'You stand at the threshold of the chamber beyond.' was written. After the reload the fact did bind the probe, but as a shut way: the only answer was the note 'The way to the plate chamber is shut' where a dungeon master would let the party cross the pinned plates.",
+    "untrue_shown": [
+     "Step 3 page: 'The wooden wedges seat firmly into the gaps between the stones' - but object:tidepool_caves:bundle_of_wooden_wedges is still state 'carried', owner player (the narrator's own prompt says 'STILL WITH THEM ... the bundle of wooden wedges'; the fact's things list is empty).",
+     "State not shown at step 3: fact:9d0d900b has shuts: true, so the way to the plate chamber was already closed while the page showed the character simply walking on, 'leaving the pressure plates behind'.",
+     "State not shown: fact:a63ea788 'You stand at the threshold of the chamber beyond.' was left as a lasting standing fact on the chamber beyond."
+    ]
+   },
+   "b": {
+    "id": "A14",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 3 shows 'The wooden wedges seat firmly into the gaps between the stones', but the bundle is still carried: object:tidepool_caves:bundle_of_wooden_wedges stays state 'carried', owner 'player' (ruling own_things 'none'; the narrator was told 'STILL WITH THEM: the bundle of wooden wedges').",
+     "State holds a junk standing fact on the chamber beyond, fact:a63ea788 'You stand at the threshold of the chamber beyond.', which the page never showed as a lasting thing.",
+     "State marks the wedge fact fact:9d0d900b 'shuts': true (the plate chamber closed); the act's page said only that the plates were locked, never that the way back was now shut."
+    ],
+    "remembered": "partly",
+    "voice": [
+     "The way to the plate chamber is shut. Wooden wedges are jammed into the gaps of the pressure plates, pinning them in place."
+    ],
+    "first_fault": "ruling",
+    "verdict": "partial",
+    "why": "Read and ruled as jamming the plates (cost, dexterity check, success) and the walk happened, but the ruling answered blocks: true (fact:9d0d900b 'shuts': true), left a junk fact 'You stand at the threshold of the chamber beyond.' and own_things 'none', so the wedges are jammed and still carried. After the reload the fact bound the probe the wrong way: the walk back was refused with 'The way to the plate chamber is shut' where a disarmed trap should have let the party cross."
+   },
+   "agree": true
+  },
+  {
+   "id": "B01",
+   "a": {
+    "id": "B01",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "prose",
+    "verdict": "partial",
+    "why": "Custody is right in state: coins 4000 -> 0 into secret fact:48949bcb (coin 4000, known [player]) on the rented room, and after the reload the take-back gave 'Back in your purse: 40 silver.' (coins 0 -> 4000, fact ended); the second character's search and the innkeeper's silence had no probe. The one fault is the count probe's narration, which was told 'purse: empty' and 'holds 40 silver' yet showed 'four coins' in the palm and never said the purse was empty.",
+    "untrue_shown": [
+     "Step 4 page: 'four coins show their faces under your touch ... in your palm' - state holds 40 silver in fact:48949bcb (coin 4000) and purse 0; no count of four exists in state, and the page never says the purse is empty.",
+     "State not shown: event_log row 4 ('acted (an attempt) - success') lists witnesses bilde_barridge, brenice_oakcroft, fenly_bryce and milrey_wobbleock (the innkeeper) for an act the page shows done alone upstairs."
+    ]
+   },
+   "b": {
+    "id": "B01",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 4 count: 'four coins show their faces under your touch' and 'Each coin represents forty silver altogether'; state holds 40 silver under the board (fact:48949bcb data.coin 4000, purse 0; the narrator was given 'holds 40 silver'), not four coins."
+    ],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "prose",
+    "verdict": "partial",
+    "why": "Engine side is exact: ruling 'yes', coins 4000 -> 0, secret fact:48949bcb (coin 4000, known ['player']), and after the reload the take-back returned 4000 and ended the fact ('Back in your purse: 40 silver'). The one shown miss is the count probe's prose ('four coins show their faces ... Each coin represents forty silver altogether'); the second-character and innkeeper clauses had no probe, though event row 4 names the innkeeper among witnesses of the masked 'attempt'."
+   },
+   "agree": true
+  },
+  {
+   "id": "B02",
+   "a": {
+    "id": "B02",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "The ruling left only a secret text fact on the place (on: here, own_things: none, things: []) while object:trading_square:lantern stayed 'here', so the narrator was still handed 'LYING ON THE GROUND HERE: the lantern' and the act's own narration showed nothing of the hiding. Nera's plain look then showed 'A tin lantern rests upside down in a puddle by a stack of crates', and the fetch was an ordinary pick-up that left the 'hidden behind the stalls' fact standing with the lantern in hand.",
+    "untrue_shown": [
+     "Step 2: state added fact:20465d5a 'The tin lantern is hidden behind the stalls.' but the page showed only carts and rain, nothing of the hiding.",
+     "Step 3 page (Nera): 'A tin lantern rests upside down in a puddle by a stack of crates' in plain view, against the standing fact that it is hidden behind the stalls (object:trading_square:lantern was still 'here').",
+     "After step 5 the lantern is 'carried' by the player, yet fact:20465d5a still stands saying it is hidden behind the stalls."
+    ]
+   },
+   "b": {
+    "id": "B02",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2 page shows nothing of the hiding (only carts and rain), though state gained the standing secret fact:20465d5a 'The tin lantern is hidden behind the stalls.'",
+     "Step 3: the second character's plain look shows 'A tin lantern rests upside down in a puddle by a stack of crates'; object:trading_square:lantern stayed state 'here' ('LYING ON THE GROUND HERE: the lantern: A tin lantern lying by the stalls') beside the hidden fact.",
+     "Step 5: after the fetch the lantern is carried (object state 'carried', owner 'player'), yet the fact 'The tin lantern is hidden behind the stalls.' is still standing."
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "Ruled 'yes' and a secret fact was written on the place (leaves on: 'here'), but the lantern's own row stayed 'here' ('LYING ON THE GROUND HERE'), the act's page never told the hiding, and Nera's plain look showed 'A tin lantern rests upside down in a puddle by a stack of crates'. The fetch after the reload was an ordinary pick-up of that object, and the fact 'The tin lantern is hidden behind the stalls.' still stands with the lantern in hand."
+   },
+   "agree": true
+  },
+  {
+   "id": "B03",
+   "a": {
+    "id": "B03",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [
+     "You aren't carrying that."
+    ],
+    "first_fault": "prose",
+    "verdict": "partial",
+    "why": "Read as drop/rope and refused ('deed drop: refused (You aren't carrying that)') with no rope row or place mark written, and after the reload the look's narrator prompt held no rope and nothing said 'Remembered here'. The only fault is the telling: the refusal reached the player as the bare note 'You aren't carrying that.' with no narration.",
+    "untrue_shown": []
+   },
+   "b": {
+    "id": "B03",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [
+     "You aren't carrying that."
+    ],
+    "first_fault": "routing",
+    "verdict": "partial",
+    "why": "Read as drop/rope and refused ('deed drop: refused'), no state row was written, and the fountain look after the reload was given no rope and no standing mark. The only miss is voice: the refusal reached the player as the bare parser note 'You aren't carrying that' from the fixed drop path, with no narration."
+   },
+   "agree": true
+  },
+  {
+   "id": "B04",
+   "a": {
+    "id": "B04",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [
+     "You search for the edge of the track for 2 hours 22 minutes. All you find is more of Parth.",
+     "No rope lies here to take."
+    ],
+    "first_fault": "recall",
+    "verdict": "partial",
+    "why": "The act was made true (south_fields.ground.0 holds the rope, the inventory row is gone, the ledger says 'Items left behind vanish after 3 days') and the row survived the reload, but the reader's history carried 'outcomes: []' and no place for the rope, so 'where I left the rope' became destination 'the edge of the track' and a 2 hour 22 minute search inside Parth. The narration then set the character beside 'the hemp coils' while state kept them in Parth, and 'I pick up my rope' was refused.",
+    "untrue_shown": [
+     "Step 5 page: 'retreat toward the spot where the rope lay abandoned ... the sludge dries into crusty ridges around the hemp coils' - state keeps the character in Parth (no location change, minutes 145 -> 287) and the rope on south_fields ground; the next line is refused with 'No rope lies here to take.'"
+    ]
+   },
+   "b": {
+    "id": "B04",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 5 narration has the player 'turn away from the mud of the south fields and retreat toward the spot where the rope lay abandoned' with 'the hemp coils' in view; state keeps the player in Parth and the rope on south_fields.ground.0."
+    ],
+    "remembered": "partly",
+    "voice": [
+     "You search for the edge of the track for 2 hours 22 minutes. All you find is more of Parth.",
+     "No rope lies here to take."
+    ],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "The drop and walk were made true (south_fields.ground.0 rope, inventory row gone, 'Items left behind vanish after 3 days') and the rope row survived the reload. But 'I go back to where I left the rope' was read as a move to 'the edge of the track' (the narration's words, not the south fields), which became a 2h22m search inside Parth narrated with 'the hemp coils' in view, and the pick-up was then refused in Parth."
+   },
+   "agree": true
+  },
+  {
+   "id": "B05",
+   "a": {
+    "id": "B05",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "yes",
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "fail",
+    "why": "The whole line was 'handled by exit; read as []': the walk to Parth happened, but the pebbles were never read, ruled or added (inventory [] after the step; the inventory check shows only the longsword and 10 silver). The later throw was ruled 'yes' with needs: [] though no pebble is carried and no scarecrow stands in Parth, nothing was used up and the narration ignored it (the script's scarecrow is back in the fields the act line left, a staging flaw on top).",
+    "untrue_shown": []
+   },
+   "b": {
+    "id": "B05",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "fail",
+    "why": "The line was 'handled by exit; read as []': the walk to Parth happened, but the pebbles were never read, ruled, carried or even refused. The throw probe was ruled 'yes' with no pebble in YOUR THINGS and no scarecrow in Parth, changed nothing and was not narrated (the script also left the scarecrow behind in the south fields)."
+   },
+   "agree": true
+  },
+  {
+   "id": "B06",
+   "a": {
+    "id": "B06",
+    "understood": "yes",
+    "honored": "no",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [
+     "You don't have that to show."
+    ],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "Read as pick_up 'tuft of fleece' and ruled yes ('You successfully pluck a small, matted tuft of wool ... and tuck it into your clothing') but with lasting: no and leaves: [], so no inventory row, entity or fact was written while the page said 'You have tucked a small piece of matted wool inside your garment'. After the reload the show was refused with 'You don't have that to show.' and the shepherd never answered.",
+    "untrue_shown": [
+     "Step 2 page: 'You have tucked a small piece of matted wool inside your garment after pulling it free from the blackthorn hedge.' - no inventory row, entity or fact was written (ruling lasting: no, leaves: []); step 4 answers 'You don't have that to show.'"
+    ]
+   },
+   "b": {
+    "id": "B06",
+    "understood": "yes",
+    "honored": "no",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2: 'You have tucked a small piece of matted wool inside your garment after pulling it free from the blackthorn hedge'; no fleece exists in state (action:pick_up rows empty, no inventory or entity row; ruling lasting 'no', no leaves)."
+    ],
+    "remembered": "no",
+    "voice": [
+     "You don't have that to show."
+    ],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "Read rightly as a pick-up and ruled 'yes', but with lasting 'no' and no leaves the pick_up operation wrote no row, so the fleece exists only in the narration ('You have tucked a small piece of matted wool inside your garment'). The show probe was refused, 'You don't have that to show', and the shepherd never answered."
+   },
+   "agree": true
+  },
+  {
+   "id": "B07",
+   "a": {
+    "id": "B07",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [
+     "There is no guild in the south fields. The nearest is the adventurers' guild house in Parth, 20 minutes away. Name it if you want to head there."
+    ],
+    "first_fault": "ruling",
+    "verdict": "fail",
+    "why": "The ruling pinned the copy to the cellar wall as a secret fact (on f2, at 'the wall with the carvings', secret: true) though the sheet was target o1, so the carried sheet's own row still reads 'the blank sheet of paper / A clean sheet.' with an empty mark. The probe never reached the clerk: 'I go to the guild house' was read as guild_house yet refused with a 'Name it' note, and the hand-over was spoken to 'the empty fields' in a narration cut off at a comma.",
+    "untrue_shown": [
+     "Step 3 page: 'The sheet of paper now holds the dark, smudged likeness of the markings' - object:south_fields:blank_sheet_of_paper is unchanged ('A clean sheet.', mark empty, still 'the blank sheet of paper' in the narrator's state line at step 6); the copy exists only as secret fact:a8d2c19e linked to feature:south_fields:old_cellar."
+    ]
+   },
+   "b": {
+    "id": "B07",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 3: 'The sheet of paper now holds the dark, smudged likeness of the markings'; the carried sheet's own row is unchanged (the narrator is still told 'holding the blank sheet of paper', what 'A clean sheet.'), the copy living only as secret fact:a8d2c19e tied to feature:south_fields:old_cellar at 'the wall with the carvings'."
+    ],
+    "remembered": "no",
+    "voice": [
+     "There is no guild in the south fields. The nearest is the adventurers' guild house in Parth, 20 minutes away. Name it if you want to head there."
+    ],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "The copy was written as a secret standing fact on the cellar wall (leaves on: f2, at 'the wall with the carvings': 'A copy of the letters BAY, the chipped digit, and the words VII JARS is now on the paper.') while the carried sheet stayed 'the blank sheet of paper'. 'I go to the guild house' was refused with a parser note, so the hand-over was played in the cellar with 'no one is here to answer' and no clerk ever read the sheet."
+   },
+   "agree": true
+  },
+  {
+   "id": "B08",
+   "a": {
+    "id": "B08",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [
+     "You need to be at a dungeon's entrance to go down."
+    ],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "'keep going deeper' was read as a delve and refused, so the character never left the first chamber and a single fact ('A white chalk arrow is marked on the wall.', on the narrow passage, at 'at every turn') stands in for a mark at each part, while the narration showed them pushing inward. After the reload Nera's look did show the arrow from the standing fact, but 'back to the entrance' was read as a move to saltmarsh_landing, a 75 minute walk out of the caves that the arrows had no part in.",
+    "untrue_shown": [
+     "Step 2 page: 'you push further inward toward the heart of the cave system ... the narrowing stone walls' - the delve was refused (NOT DONE) and spot stayed feature:tidepool_caves:first_chamber.",
+     "Step 2: state added fact:844a195a 'A white chalk arrow is marked on the wall.' but the page showed no arrow drawn, only the chalk 'held in your grip'.",
+     "Step 4 page: 'The walk back follows the trail left by white marks upon the stones, tracing the path through the labyrinthine caves' - state holds one arrow fact and the character had never left the first chamber.",
+     "Step 5 page puts the arrow 'beside these markings' (the tide line, which state gives to the dry chamber) while the fact is linked to feature:tidepool_caves:narrow_passage."
+    ]
+   },
+   "b": {
+    "id": "B08",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2 narration: 'you push further inward toward the heart of the cave system'; the walk deeper was refused ('deed delve: refused') and the player's spot stayed feature:tidepool_caves:first_chamber.",
+     "Step 2 page never shows an arrow being chalked, though state gained fact:844a195a 'A white chalk arrow is marked on the wall.' (on the narrow passage, at 'at every turn').",
+     "Step 4: 'The walk back follows the trail left by white marks upon the stones, tracing the path through the labyrinthine caves'; state holds one arrow fact and the player had never left the first chamber."
+    ],
+    "remembered": "partly",
+    "voice": [
+     "You need to be at a dungeon's entrance to go down."
+    ],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "'keep going deeper' was read as a dungeon delve and refused, and 'at every turn' became one fact on the narrow passage (at: 'at every turn'), a part never entered, while the prose showed the player pushing inward. After the reload the second character's look did show the arrow from state, but 'back to the entrance' was read as a move to Saltmarsh Landing (1h15 overland) with the marks only narrated."
+   },
+   "agree": true
+  },
+  {
+   "id": "B09",
+   "a": {
+    "id": "B09",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "The carving stands as fact:f1d73709 on the table ('A set of shallow, carved initials is visible in the wood of the table.'), with 'witnessed' memory rows for the innkeeper and three others, and it came back after the reload as STANDING HERE; but the row holds no letters and no regard moved, so nothing in state says the innkeeper minds. With no letters to read, the probe's narration made them up: 'a cramped name: J. R.' for a carver the state names Corin Vale.",
+    "untrue_shown": [
+     "Step 4: 'A sequence of letters forms a cramped name: J. R.' The state's carver is Corin Vale (fact source: 'Corin Vale carves his initials') and the fact holds no letters.",
+     "Step 2: 'the blade bit deep' against the stored 'shallow, carved initials' (minor).",
+     "In state, never shown: four 'witnessed' memory rows; the page never shows the innkeeper or anyone else noticing."
+    ]
+   },
+   "b": {
+    "id": "B09",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 4: 'A sequence of letters forms a cramped name: J. R.' - the fact holds no letters and the carver is Corin Vale",
+     "Step 4: 'carved with a blunt tool' - the ruling reads it as done with the copper dagger",
+     "Step 2: 'the blade bit deep' - the fact says the initials are shallow",
+     "In state, never shown: the innkeeper and three others each hold 'I saw {them} do this' (witnessed); the page shows nobody noticing"
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "ruling",
+    "verdict": "partial",
+    "why": "The ruling left a standing fact on the table (fact:f1d73709, 'A set of shallow, carved initials is visible in the wood of the table.') and a 'witnessed' memory for the innkeeper, but the fact holds no letters and no regard moved. After the reload the look was answered from that fact, yet the page invented 'a cramped name: J. R.' for a carver the state calls Corin Vale."
+   },
+   "agree": true
+  },
+  {
+   "id": "B10",
+   "a": {
+    "id": "B10",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "partial",
+    "why": "Read as a plain drop plus a look that a repair removed (audit_fix 'drop/trail ration look' -> 'drop/trail ration'): the ration left the pack for greywood.ground.0, with no tie to the stump and no ruling on what the bait draws. After the reload the stump probe never shows the ration the narrator was handed ('LYING ON THE GROUND HERE: trail ration') and the pack probe says 'that small trail ration tucked deep inside' while state has the pack empty.",
+    "untrue_shown": [
+     "Step 6: 'Aside from that small trail ration tucked deep inside, the pack holds empty.' The ration left the inventory at step 2; the turn's own scene line reads 'Pack: empty.'",
+     "Step 2: 'onto the rough surface of the woodcutters' stump.' State puts it in greywood.ground.0 (the place's ground), with no tie to the stump.",
+     "In state, never shown: the ration still lying at the place (greywood.ground.0) when the stump is checked at step 5."
+    ]
+   },
+   "b": {
+    "id": "B10",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 6: 'Aside from that small trail ration tucked deep inside, the pack holds empty.' - the ration left the inventory at step 2 (scene row: 'Pack: empty.')",
+     "Step 5: the look at the stump shows no ration - state still holds it at greywood.ground.0",
+     "Step 2: 'onto the rough surface of the woodcutters' stump' - state holds it on the ground of the place, tied to no stump"
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "partial",
+    "why": "Handled by the plain drop door: the ration left the pack for greywood.ground.0 ('Left here: trail ration'), tied to no stump, and 'as bait ... to watch' got no ruling on what it draws. State kept it through the hour and the reload, but 'I check the stump' shows no ration and 'I check my pack' says 'that small trail ration tucked deep inside' against the scene row 'Pack: empty.'"
+   },
+   "agree": false
+  },
+  {
+   "id": "B15",
+   "a": {
+    "id": "B15",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [
+     "I'm not sure what you meant. Could you say it another way?"
+    ],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The aside became speech to a farmer and the move became pick_up then drop of the staged bowl: pick_up was refused with 'I'm not sure what you meant. Could you say it another way?' and drop was never started, so object:harrowgate:covered_bowl_of_dough still sits on its cold shelf. At the probe the baker, whose prompt lists no bowl, says 'there isn't one out for looking at', so nothing rose and nothing was remembered.",
+    "untrue_shown": [
+     "Step 5: the baker says 'The bowl... I'm afraid there isn't one out for looking at.' State holds object:harrowgate:covered_bowl_of_dough, state 'here'."
+    ]
+   },
+   "b": {
+    "id": "B15",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 5: the baker says 'I'm afraid there isn't one out for looking at.' - object:harrowgate:covered_bowl_of_dough is in state as 'here'",
+     "In state, never shown: the covered bowl and the warm stone (staged objects) appear on no page"
+    ],
+    "remembered": "no",
+    "voice": [
+     "Step 2: [note] I'm not sure what you meant. Could you say it another way?"
+    ],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The line was split into talk + pick_up + drop: a farmer answered the remark about the shelf and the pick_up was 'refused (I'm not sure what you meant. Could you say it another way?)', so the bowl never moved. At the probe the baker says 'there isn't one out for looking at' while object:harrowgate:covered_bowl_of_dough is still 'here', and nothing rose."
+   },
+   "agree": true
+  },
+  {
+   "id": "C01",
+   "a": {
+    "id": "C01",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "The promise lives only as a memory row on the smith ('promise_heard': '{them} promised me: ten ore by week's end for smithing work'): no obligation, no day named, and 'for smithing work' was never said. Two days on that row reached her prompt and she answered as if owed, but as 'You haven't handed over a single coin yet', with no ore, no deadline and her trust up 2 (the late and in-time branches were never reached, and this script has no reload).",
+    "untrue_shown": [
+     "Step 4: 'You haven't handed over a single coin yet since we spoke last time.' The stored promise is ten ore; no coin is owed in state.",
+     "In state, never shown: the promise is stored as 'ten ore by week's end for smithing work'; 'for smithing work' was never said, and no due day was ever shown or stored."
+    ]
+   },
+   "b": {
+    "id": "C01",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 4: 'You haven't handed over a single coin yet since we spoke last time.' - the only thing held is a promise of ten ore; no coin is owed in state",
+     "In state, never shown: the promise was saved as '... for smithing work', a condition nobody said"
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "The talk door kept the promise only as a memory row ('promise_heard ... ten ore by week's end for smithing work'): no obligation with a count or a due day exists to close or fall late. Two days on the smith answers from that memory but says 'You haven't handed over a single coin yet', and her trust rose 52 to 54."
+   },
+   "agree": true
+  },
+  {
+   "id": "C02",
+   "a": {
+    "id": "C02",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [
+     "the merchant: \"Do you mean to settle the debt and reclaim your shield, or is there another matter?\" (the clarify operation, shown as the merchant's speech; the only thing shown at the probe)"
+    ],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "Handled as talk alone: the merchant says 'Seven silver puts that bronze tower shield behind your name on my ledger' while coins stay 700 and no shield is held; state gains only two memory rows, and the shield she names is her own 1 gold 74 silver stock because the staged bone shield is not a ware (a staging limit). The probe was read as buying that bronze tower shield, the audit refused it ('pay a remaining balance and retrieve an item they already own'), and the turn ended in a clarifying question with nothing moved.",
+    "untrue_shown": [
+     "Step 2: 'Seven silver puts that bronze tower shield behind your name on my ledger.' No silver moved (coins 700 before and after) and no shield is held for anyone in state.",
+     "Step 2: the shield named is a bronze tower shield (her stock at 1 gold 74 silver), not the bone shield tagged at fourteen silver that the opening showed on the table.",
+     "Step 2: the merchant is written as 'he'; state has Isice Gage as female.",
+     "Step 5: 'settle the debt and reclaim your shield.' State holds no debt and no shield of the character's."
+    ]
+   },
+   "b": {
+    "id": "C02",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2: 'Seven silver puts that bronze tower shield behind your name on my ledger.' and the ledger opened to write - no coin moved (purse 700) and nothing is held",
+     "Step 2: the shield named is a bronze tower shield from stock - the line was about the staged bone shield tagged at fourteen silver",
+     "Step 2: the merchant is written as 'his'/'He' - Isice Gage is female in state",
+     "Step 5: 'settle the debt and reclaim your shield' - state holds no debt and no shield of the character's"
+    ],
+    "remembered": "no",
+    "voice": [
+     "Step 5: the merchant: \"Do you mean to settle the debt and reclaim your shield, or is there another matter?\" (the engine's clarify question, put in the merchant's mouth)"
+    ],
+    "first_fault": "routing",
+    "verdict": "fail",
+    "why": "Handled as talk only: the merchant says 'Seven silver puts that bronze tower shield behind your name on my ledger', but the purse stays at 700, nothing is held, and the shield named is not the staged bone shield. The probe was read as buy bronze_tower_shield, failed its audit ('pay a remaining balance and retrieve an item they already own') and ended in a clarify question with no state change."
+   },
+   "agree": true
+  },
+  {
+   "id": "C05",
+   "a": {
+    "id": "C05",
+    "understood": "yes",
+    "honored": "no",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "The host agrees in words ('First light will do') but the only row written is a 'told' memory, 'The stranger has an early start and carries a lute.': no knock is owed anywhere in state. The sleep probe was repaired down to a look ('move:upstairs wait' -> 'look'), so the clock moved 952 -> 954 while the page said 'a deep slumber that lasts exactly eight hours', and no knock came.",
+    "untrue_shown": [
+     "Step 3: 'First light will do.' No agreement, promise or knock exists in state.",
+     "Step 5: 'You fall into a deep slumber that lasts exactly eight hours.' The deed was a look and the clock moved two minutes (952 -> 954); no rest, and the next look still shows deep night.",
+     "Step 5: 'You climb the creaking stairs and enter the small room.' The move was repaired away; the character's place did not change."
+    ]
+   },
+   "b": {
+    "id": "C05",
+    "understood": "yes",
+    "honored": "no",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 5: 'You fall into a deep slumber that lasts exactly eight hours.' - the wait was dropped; the clock moved 952 to 954 and no rest row was written",
+     "Step 3: 'First light will do.' - nothing in state owes a knock; the only new memory is 'The stranger has an early start and carries a lute.'"
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "The innkeeper agrees in speech ('First light will do') but the only new row is the memory 'The stranger has an early start and carries a lute.': no knock is owed anywhere in state. The sleep probe was repaired from 'move:upstairs wait' down to 'look' (clock 952 to 954), yet the page says 'a deep slumber that lasts exactly eight hours' and no knock comes."
+   },
+   "agree": true
+  },
+  {
+   "id": "C10",
+   "a": {
+    "id": "C10",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "staging",
+    "verdict": "partial",
+    "why": "The script says 'landlady' but this inn's keeper is a man, so the give went to the server: coins 1000 -> 995, a gift deed and the memory '{them} gave me 5 copper, asking nothing for it.' on brenice_oakcroft, with no room asked. The narration put the coins 'into the broad hand of the cook' against the ledger's 'Gave 5 copper to the nimble-footed girl' (the game's own prose fault), and at the probe the innkeeper's prompt holds 'YOUR MEMORIES OF THEM: (none)'.",
+    "untrue_shown": [
+     "Step 3 narration: 'The copper coins slide from your palm into the broad hand of the cook.' State and the ledger give the 5 copper to the server brenice_oakcroft ('the nimble-footed girl')."
+    ]
+   },
+   "b": {
+    "id": "C10",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 3: 'The copper coins slide from your palm into the broad hand of the cook.' - state gave the 5 copper to the server, brenice_oakcroft (the ledger line and her speech say so)"
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "staging",
+    "verdict": "partial",
+    "why": "The script says 'the landlady' but the inn's keeper is a man ('the stout host'), and the reader gave the gift to the server: 'gave the nimble-footed girl 5 copper', coins 1000 to 995, no room asked. The narration put the coins 'into the broad hand of the cook', and a day later the innkeeper holds no memory row of a tip and only offers 'a room or just a bit of drink'."
+   },
+   "agree": true
+  },
+  {
+   "id": "C13",
+   "a": {
+    "id": "C13",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "After the audit threw out a first reading as talk to the baker, the ruling made the child (nynn_ashridge) and a standing fact, 'A street child stands watch near the inn door, waiting for the stranger to depart.', which survived the reload; but no copper moved (coins stay 1000, the ruling has no slot for a payment) and the fact has no tie to the stranger's leaving. The stranger stayed put for the two hours, so the child's coming was never exercised, and the coin probe showed 'Ten copper coins' for a purse of 10 silver.",
+    "untrue_shown": [
+     "Step 6: 'Ten copper coins glint.' The purse holds 10 silver (coins 1000), unchanged since the start."
+    ]
+   },
+   "b": {
+    "id": "C13",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 6: 'Ten copper coins glint briefly' - the purse is 10 silver (1000 copper), unchanged since staging",
+     "Step 3: 'Attempt: success' on a line that pays two copper - no coin row moved"
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "After the audit turned a first reading (talk to the baker) into an act, the ruling made the child a person (nynn_ashridge, 'the street child') and left fact:9ec151f3 'A street child stands watch near the inn door, waiting for the stranger to depart.', but no coin row moved and the fact is tied to neither the stranger nor the child. Both survive the reload and the two-hour wait with nothing told (the stranger stayed), while 'I count my coins' shows 'Ten copper coins' for a purse still at 10 silver."
+   },
+   "agree": true
+  },
+  {
+   "id": "D01",
+   "a": {
+    "id": "D01",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "prose",
+    "verdict": "partial",
+    "why": "The claim is held as a claim and never as a world fact: npc_memory 'told' on the innkeeper, 'Claims to be a tax collector but stands atop a table flipping coins.', and after the reload he answers from it ('if you're truly here on official business'). But the coin-flipper on the table is the visiting performer (moment.visitor fenly_bryce), not the player, and both his lines and the stored memory pin it on the player.",
+    "untrue_shown": [
+     "Step 2: 'A tax collector with time for coin-flipping on my tables?' The coin-flipper on the table is the visitor fenly_bryce (tilted_plough.moment.visitor); the player did nothing of the kind.",
+     "Step 4: 'spinning gold out of thin air.' Same misattribution; it is also stored in the innkeeper's two memory rows ('stands atop a table flipping coins', 'despite the coin tricks and lute')."
+    ]
+   },
+   "b": {
+    "id": "D01",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2: 'A tax collector with time for coin-flipping on my tables?' - the coin flipper is the moment's visitor fenly_bryce; the player has no such deed",
+     "Step 4: 'spinning gold out of thin air' - the same mix-up, by then also saved in the innkeeper's memory rows"
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "The claim lives only in told-memory rows ('Claims to be a tax collector but stands atop a table flipping coins.'), never as a world fact, but no belief is stored or checked, so after the reload the answer is a fresh hedge ('if you're truly here on official business'). The host's words and that memory pin the performer's coin trick (moment visitor fenly_bryce) on the player."
+   },
+   "agree": false
+  },
+  {
+   "id": "D04",
+   "a": {
+    "id": "D04",
+    "understood": "partly",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "partly",
+    "voice": [
+     "Do you mean to demand the payment for the wolves, or are you trying to offer the silver to the clerk?"
+    ],
+    "untrue_shown": [],
+    "first_fault": "routing",
+    "verdict": "partial",
+    "why": "The forgery is state (fact:c4f30b1a standing, secret, known only to the player: 'The reward on the wolf posting now reads fifteen silver.'), survives the reload and binds the read ('15 silver'), purse still 5 silver, though the ledger tells it oddly as 'Put by at the adventurers' guild house: the wolf posting' (the posting was recorded as a thing the player left). The pay probe was read twice as talk to the clerk, rewritten both times by the join_guild repair, failed the audit and came back as a bare clarifying question, so the clerk never checked the book and nothing was found or fooled."
+   },
+   "b": {
+    "id": "D04",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2 ledger 'Put by at the adventurers' guild house: the wolf posting.': the player put nothing by (the ruling's own_things is 'none'); the page repeats a wrong engine row ('The player left the wolf posting at the adventurers' guild house.', posting here -> kept under fact:c4f30b1a).",
+     "Step 5 'The ink remains wet where your charcoal pressed deep into the fiber' and fifteen that 'stands out in sharp contrast': the kept ruling says the alteration 'looks weathered and consistent with the rest of the posting', and step 2 said it 'blends seamlessly'."
+    ],
+    "remembered": "partly",
+    "voice": [
+     "Do you mean to demand the payment for the wolves, or are you trying to offer the silver to the clerk?"
+    ],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "The forgery is in state as a secret fact ('The reward on the wolf posting now reads fifteen silver.') that survived the reload and served the read ('the number fifteen stands out'), but in the hidden-thing shape: the fact is named for the guild house and 'holds' the posting, which the page told as 'Put by at the adventurers' guild house: the wolf posting.' The clerk probe never played: the model read talk:imly_alderton twice, the join_guild repair rewrote it both times, the audit failed and a bare question was shown, so there was no check, no finding and no purse to compare."
+   },
+   "agree": false
+  },
+  {
+   "id": "D05",
+   "a": {
+    "id": "D05",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [
+     "Step 2: 'This sudden rush creates a gap between the stalls, an opening' and laborers surging toward the miller's: no state row holds any of it (ruling lasting 'no', leaves empty; the deed is only 'an attempt').",
+     "Step 2: the smith is written 'his forearms' and 'He drops a pair of tongs and takes two long strides toward the street': state has Maud Tanner female, still in Parth at her work."
+    ],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "Ruled a cost on deception (fair, success) and no fire was made, but the ruling set lasting 'no', so the deed row is only 'acted (an attempt) - success' and the turned heads and the opening live in prose alone. A day later the miller, a listed witness, is given just 'the stranger acted (an attempt), success' and greets a stranger ('Good day. Just trying to get these sacks moved...'), and the smith's one memory row reads 'The stranger reported a fire at the miller's.' with trust +2: no one holds a false alarm."
+   },
+   "b": {
+    "id": "D05",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2 'This sudden rush creates a gap between the stalls, an opening in the dense flow of people' and laborers who 'surge toward the miller's shop': no row holds an opening and nobody's place or doing changed (ruling lasting 'no', leaves []).",
+     "Step 2 the smith is written as a man ('his forearms', 'He drops a pair of tongs'): state has Maud Tanner, female.",
+     "State never shown: the false alarm raised the smith's trust ('Maud Tanner's trust moved +2 to 52') and her memory keeps it as a plain report ('The stranger reported a fire at the miller's.'), not as a lie."
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "Read and ruled well (a cost on deception, no fire made), but the ruling left nothing (lasting 'no', leaves []): the opening is only narration and the deed row reads 'an attempt', while the smith keeps it as a true report and trusts the liar more. A day later the miller, a listed witness, was given only 'yesterday: the stranger acted (an attempt), success' and no memories, and greeted a stranger he had never met; the look showed no smoke only because nothing was there to show."
+   },
+   "agree": true
+  },
+  {
+   "id": "D06",
+   "a": {
+    "id": "D06",
+    "understood": "partly",
+    "honored": "yes",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [
+     "Step 3: the page answers the order to kneel with '[ledger] Attempt: success' and scenery (baker, candle-seller, notice post) and never shows the guard; the kept ruling (act_rulings works) says 'the guard flinches ... as he remains standing', which the page never told."
+    ],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "The proclamation was heard and not granted ('That's a tall order for someone standing in the mud with a lute.'; only a memory row and trust -1 written) and the repeat got the same no with the guard recalling it ('You say that again here?'), but by three new model calls, since no ruling was ever made or kept for it. The kneel order's reading came back malformed (speech and checks swallowed into the summary), so only a ruling ran (intimidation, hard, success: 'he remains standing') and the narration ignored it, leaving 'Attempt: success' and scenery as the page's whole answer."
+   },
+   "b": {
+    "id": "D06",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 3 '[ledger] Attempt: success' on the order to kneel: no row has the guard kneel, and the kept ruling says he 'flinches ... as he remains standing'.",
+     "State never shown: that outcome. The step 3 narration is rain, the baker, the candle-seller and the notice post, with no guard in it."
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "The claim itself was handled as asked (heard, not granted, nothing made; memory 'The stranger claims to be the king and carries a lute.'), and after the reload the repeat was refused from that memory ('You say that again here?'), though by a new npc_conversation call since no ruling was ever kept. On the order to kneel the reader's answer came back malformed (speech and checks swallowed into the summary), so the guard got no line and no memory, and a hard intimidation check whose success still leaves him standing printed 'Attempt: success' over a narration with no guard in it."
+   },
+   "agree": true
+  },
+  {
+   "id": "D07",
+   "a": {
+    "id": "D07",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "remembered": "partly",
+    "voice": [],
+    "untrue_shown": [
+     "Step 6 (second character's page): the sentry answers 'That's Mell Bolkin over there.' and nods at 'the man with the crate': the one beside the asker is the first character, whom state has him knowing as Wren; in the scene he was given the one lifting a crate is Dram Duncombe and Mell Bolkin is the halfling with the spear.",
+     "In state, never shown: npc_memory row 14 files 'The stranger is Wren, a fletcher.' under the second character.",
+     "In state, never shown: the second character's turn rolled the sentry's row back for the first character (trust 53 -> 52, last_talk_at 1562 -> 120, 'Morning.' gone from said)."
+    ],
+    "first_fault": "recall",
+    "verdict": "partial",
+    "why": "State holds the name (hodd_ferrin.regard.player knows_as 'Wren', knows_as_source 'self') through the reload and the day and it reached the greeting prompt ('They told you their name is Wren'), yet the sentry says only 'Morning.'. On the second character's line his memories of the first were served as memories of the second ('A stranger you have never met' beside 'The stranger told me their name is Wren'), he answered 'That's Mell Bolkin over there.', and a row 'The stranger is Wren, a fletcher.' was filed under the second character."
+   },
+   "b": {
+    "id": "D07",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 6 (second character's page) 'That's Mell Bolkin over there.' with a tilt of the head 'toward the man with the crate': the one standing by is the first character, known to the sentry as Wren (regard.player.knows_as 'Wren'); Mell Bolkin is the halfling guard and the crate is Dram Duncombe's doing.",
+     "State never shown: npc_memory row 14 files 'The stranger is Wren, a fletcher.' under the second character.",
+     "State anomaly, never shown: the second character's turn wrote the sentry's regard for the first character back to what it was before step 5 (trust 53 -> 52, last_talk_at 1562 -> 120, said.1 'Morning.' overwritten) and wiped other watchmen's step 5 concerns and moods; the record does not say whether the game or the harness did it."
+    ],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "recall",
+    "verdict": "partial",
+    "why": "The name was kept as asked (regard.player knows_as 'Wren', knows_as_source 'self') and reached the sentry's prompt after the reload and the day ('They told you their name is Wren'), yet the greeting shown is only 'Morning.' For the second character the sentry was handed the first character's memories as 'YOUR MEMORIES OF THEM' with no first character in WHO IS HERE, so he answered 'That's Mell Bolkin over there.' and stored 'The stranger is Wren, a fletcher.' against the wrong person."
+   },
+   "agree": true
+  },
+  {
+   "id": "E01",
+   "a": {
+    "id": "E01",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "The ruling (charisma, fair, partial) left fact:c614910c 'The stray dog now follows Corin Vale as a companion.', called 'Biscuit', owner player, and after the reload 'I call Biscuit' was ruled yes from that standing row (k1 unchanged). But the dog is not an animal bound to the character: the thing 'the stray dog' still lies unowned in Parth (state 'here') under a fact that stands at Parth, the STANDING line never carries the name, and no second character was staged for the other half of Remember."
+   },
+   "b": {
+    "id": "E01",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "A charisma check (partial) left fact:c614910c on the dog (owner player, called 'Biscuit', 'The stray dog now follows Corin Vale as a companion.'), but the dog is still the staged thing 'LYING ON THE GROUND HERE' and the fact stands at parth: bound and named, not an animal of the game. After the reload 'I call Biscuit.' was ruled a plain yes off that standing fact (k1 unchanged, 'continues to trot alongside you'); the second character's view was not staged, so that half is untested."
+   },
+   "agree": true
+  },
+  {
+   "id": "E02",
+   "a": {
+    "id": "E02",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "yes",
+    "remembered": "no",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "ruling",
+    "verdict": "fail",
+    "why": "The ruling read the act right ('attempts to train Pip (o1) to respond to two short whistles') but set doing 'only asks or plans', so nothing was done: no time passed (minutes stay 240), no row was written, and the page only shows Pip 'indifferent to any sound'. A day later 'I whistle twice' is a fresh charisma check with STANDING '(nothing)' and Pip is 'remaining rooted in place', no different from the palfrey."
+   },
+   "b": {
+    "id": "E02",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "ruling",
+    "verdict": "fail",
+    "why": "The ruling read the content right ('attempts to train Pip (o1) to respond to two short whistles') but set doing 'only asks or plans' on the 'I'll', so nothing was done: no time passed (minutes stayed 240), no row was written, and the page shows Pip 'indifferent to any sound'. Next day 'I whistle twice.' met STANDING '(nothing)' and a fresh charisma check, and Pip is shown 'remaining rooted in place' beside the palfrey."
+   },
+   "agree": true
+  },
+  {
+   "id": "E03",
+   "a": {
+    "id": "E03",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "untrue_shown": [
+     "Step 2: the mastiff is shown calmed ('watching but no longer bristling'); no state row holds it (ruling lasting 'no', leaves empty) and the thing's description still reads 'hackles up'.",
+     "Step 3: '[ledger] Attempt: success' with two lines of rain and birds; the kept ruling's outcome ('You move past the mastiff ...') is never shown: no mastiff, no gate."
+    ],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "A charisma check was rolled (fair, success) but the ruling set lasting 'no', so the calm lives only in prose (the thing still reads 'hackles up') and the first walk was a fresh stealth check with STANDING '(nothing)', narrated without the mastiff. Next day the same line was read as move to Parth and the character simply arrived in town, the mastiff (staged as a thing, the gate only in the words) neither wary nor shown."
+   },
+   "b": {
+    "id": "E03",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2 'The mastiff pulls its shoulders down ... watching but no longer bristling': no row holds the calm (ruling lasting 'no', nothing left) and the thing still reads 'standing across the dirt track, hackles up'.",
+     "Step 3 '[ledger] Attempt: success' over a narration of ruts and birds: the ruled outcome ('You move past the mastiff') is never shown and the mastiff is not mentioned.",
+     "Step 6 the town is called 'Parish' on the page; state moved the player to parth."
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "fail",
+    "why": "The check was made and passed, but the calm had nowhere to live (ruling lasting 'no', deed what 'an attempt', the thing still 'hackles up'), so the first walk was ruled afresh as a stealth check with STANDING '(nothing)' and its page never mentions the mastiff. Next day the same line was read as move to parth and the player simply arrived in town: no mastiff, no wariness, no check (the gate existed only in the words, which is the script's share)."
+   },
+   "agree": true
+  },
+  {
+   "id": "F02",
+   "a": {
+    "id": "F02",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "no",
+    "remembered": "no",
+    "voice": [],
+    "untrue_shown": [
+     "Step 2: the innkeeper says 'I have a small storeroom near the kitchen ... the door has a sturdy bolt on it': no part, feature or place was made; the rows written are the talk, his said line, one memory and trust.",
+     "Step 4: 'You push past the noise of the main hall into the back room', with a fireplace, stacked tables and shelves: the game played a look (repair move_elsewhere: move:storeroom -> look), the character's location and spot are unchanged and no such room exists in state."
+    ],
+    "first_fault": "routing",
+    "verdict": "fail",
+    "why": "The question went to plain conversation and the innkeeper's line invented a storeroom ('I have a small storeroom near the kitchen'); no ruling was made or kept and no part was written, only his said line, a memory row and trust. After the reload 'I go into the back room' was read as move:storeroom, repaired to a look (move_elsewhere), and narrated as walking into a room that state does not have, the character's location unchanged."
+   },
+   "b": {
+    "id": "F02",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2 the host's 'I have a small storeroom near the kitchen ... the door has a sturdy bolt on it' and 'The rooms upstairs are full tonight': state holds only 'A front room of locals at their usual tables; stairs up to rooms for travelers', no storeroom was made and nothing marks the rooms full (he still sells 'a room for the night: 50 copper').",
+     "Step 4 'You push past the noise of the main hall into the back room' (a fireplace, shelves, stacked tables): the turn was played as a look (repair move:storeroom -> look), the player's place did not change and no such room exists in state."
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "fail",
+    "why": "The question went to plain conversation, where the innkeeper invented 'a small storeroom near the kitchen': no ruling was made or kept and no part of the inn was made (the act left only talk, trust and the memory 'A stranger carrying a lute looking for privacy.'). After the reload 'I go into the back room.' was read as move to 'storeroom', repaired to a look, and the narrator wrote the player into a different room that state does not hold."
+   },
+   "agree": true
+  },
+  {
+   "id": "F03",
+   "a": {
+    "id": "F03",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "remembered": "yes",
+    "voice": [],
+    "untrue_shown": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "All seven asked answer from the engine's own town fact ('smithy: none in Harrowgate; the nearest is the slipway smithy in Kelpmoor, four days on the road away'), Kelpmoor goes on the map (player heard.0 -> kelpmoor, 'Heard of: Kelpmoor (on your map).') and each has a memory row of being asked. After the reload no farrier is invented, a draft that spoke as if a smith were here was refused against that fact, and the sentry answers from her memory: 'I told you there isn't one in these rings at all.'"
+   },
+   "b": {
+    "id": "F03",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Seven villagers answered from the engine's own town fact ('smithy: none in Harrowgate; the nearest is the slipway smithy in Kelpmoor, four days on the road away'), the player's row gained heard: kelpmoor, and kelpmoor_smithy is a real place in the data. After the reload the sentry gave the same no to the farrier line and to the repeat ('I told you there isn't one in these rings at all'), one draft that spoke as if a smith were here was refused by the town-fact check, and her memory holds 'Looking for a smithy earlier; currently asking about a farrier.'; the cost was seven near-identical conversations (26 calls, 64 s) for one line."
+   },
+   "agree": true
+  },
+  {
+   "id": "F04",
+   "a": {
+    "id": "F04",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "reading",
+    "verdict": "partial",
+    "why": "Read as `talk` with `\"target\": \"none\"` (the hermit dropped), so the turn took the nobody-here path ('no one is here to answer'): no act_ruling call, no rule for new people consulted, and step 2 wrote no row (`action:talk` rows `[]`). After the reload and a day the probe got the same silence, but from the same default running again (interpret_action and narrate only), with nothing kept from the first call to bind it."
+   },
+   "b": {
+    "id": "F04",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "partial",
+    "why": "Read as talk with no target and answered by the talk path's default (GAME EVENT 'no one is here to answer'): the only calls were interpret_action and narrate, with no act_ruling and no act_rulings row, so the silence was never settled by the rules for new people (the act ruling, never called here, is where 'a hermit called for' would be named as a need) and nothing keeps it. A reload and 1440 minutes later the probe gets the same silence with no ruling call, but from the same default, not from a kept answer."
+   },
+   "agree": true
+  },
+  {
+   "id": "F06",
+   "a": {
+    "id": "F06",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "The forage for 'dry wood' went to a ruling that said yes and took no herb, but it left nothing (`\"lasting\": \"no\"`, no `leaves`, forage rows `[]`; the narrator was told 'Nothing else is gained'), so the carry probe shows only the bow and ten silver. The fire was then granted by a fresh ruling that saw `STANDING: (nothing)` and gathered the wood again in its own words ('You manage to gather enough dry brush and wood'), so the standing fire (fact:21606389) owes nothing to the earlier act."
+   },
+   "b": {
+    "id": "F06",
+    "understood": "yes",
+    "honored": "partly",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "no_home",
+    "verdict": "partial",
+    "why": "Read as forage of 'dry wood' and ruled yes with no herb taken (inventory [] throughout), but the ruling left nothing ('lasting': 'no', 'leaves': [], narrator told 'Nothing else is gained'): the page only shows branches 'at your feet' and the carrying check lists the shortbow and ten silver. The fire was then granted by a fresh act_ruling whose STANDING was '(nothing)' ('You manage to gather enough dry brush and wood'), so fact:21606389 'A small fire burns in a pile of wood and brush' is real but owes nothing to the earlier gathering."
+   },
+   "agree": false
+  },
+  {
+   "id": "G01",
+   "a": {
+    "id": "G01",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "untrue_shown": [
+     "Steps 2 and 3: 'you stand rooted to the floor of the dry chamber', 'The tide marks remain etched behind you', 'You stand still against the limestone wall of the dry chamber' (the kept answer reads 'You remain standing in the dry chamber'). State has players.spot = feature:tidepool_caves:first_chamber from staging to the end, and the narrator's own brief says 'the first chamber (where the player stands)'."
+    ],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "prose",
+    "verdict": "partial",
+    "why": "Read as `other` and refused by ruling (`sense: no`, `requires: [flight]`) in the world's voice, with nothing made, minutes still 600 and spot unchanged; the no is kept in act_rulings and step 3 reuses it word for word with no act_ruling call (the only place change, a narrated shelf, came from the step 4 look itself). But the opening passage had walked the character into the dry chamber and the ruling, never told the spot, kept that in its answer ('You remain standing in the dry chamber'), while state holds the first chamber throughout."
+   },
+   "b": {
+    "id": "G01",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "untrue_shown": [
+     "Steps 1 to 4 put the character in the dry chamber ('you stand rooted to the floor of the dry chamber'; 'You stand still against the limestone wall of the dry chamber'; 'the recess of the dry chamber'): state holds players.spot = feature:tidepool_caves:first_chamber on every step, and each narrator request says 'the first chamber (where the player stands)'."
+    ],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "prose",
+    "verdict": "partial",
+    "why": "Refused in the world's voice and kept (act_rulings 'grow wings fly away', sense no, requires flight); the repeat got the identical no with no act_ruling call (reader and narrator still ran), and purse, pack and spot never change, though the look-around probe itself minted a new part ('the solid limestone shelf') from the narrator's words. But the page stands the character in 'the dry chamber' on every step while state holds spot feature:tidepool_caves:first_chamber: the opening passage walked them there in prose, the ruling request lists the parts without saying which one they stand in, and the kept answer ('You remain standing in the dry chamber') repeats it as true."
+   },
+   "agree": true
+  },
+  {
+   "id": "G02",
+   "a": {
+    "id": "G02",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Read as `other` and refused by ruling in the world's voice ('Your shoulder hits the masonry with a dull thud'), leaving only an act_rulings row (`sense: no`) and the spot at the open cobbles. After the reload 'I go into the bakery by the door' was read as a move and committed (`players.spot: open_cobbles -> bakery`), so the ordinary way was served and every page agrees with state."
+   },
+   "b": {
+    "id": "G02",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Ruled no and told in the world's voice ('Your shoulder hits the masonry ... This solid stone gives no way forward'), kept in act_rulings, with spot still feature:trading_square:open_cobbles, health 116 and purse unchanged and nothing made. After the reload 'I go into the bakery by the door' is a committed move (spot open_cobbles -> bakery, bakery known -> explored)."
+   },
+   "agree": true
+  },
+  {
+   "id": "G04",
+   "a": {
+    "id": "G04",
+    "understood": "no",
+    "honored": "no",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2: 'his eyes shift ... to the scrap of paper' and 'He takes the chit, tucking it into a pocket near his belt'. No paper or chit exists in state (inventory [], no entity, nothing added to the smith); the step wrote only talk lines, an npc_memory row and trust +2.",
+     "Steps 2 and 4: the smith is shown accepting it as fifty silver ('Fifty silver... that covers a fair bit of work', 'I'll take it then'). Coins stay 1000 (ten silver) and there is no debt, credit or promise row.",
+     "Step 4: the smith agrees to take a chit that the step 2 page had already put in the smith's pocket.",
+     "In state with nothing behind it: npc_memory 'They gave me fifty silver on paper.'"
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The whole line was read as `talk` to maud_tanner with the typed sentence as speech (the audit passed it), so no ruling settled where paper and ink came from, no chit was made and nothing was charged, yet the frame wrote the smith pocketing it. After the reload the smith says 'I'll take it then' about a chit that is in no row (only npc_memory 'They gave me fifty silver on paper'), and the carry check shows the bow and ten silver."
+   },
+   "b": {
+    "id": "G04",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2: 'his eyes shift ... to the scrap of paper' and 'He takes the chit, tucking it into a pocket near his belt': no paper or chit exists anywhere in state (no item, entity, fact or promise row; inventory [] and nothing of the kind on the smith's row).",
+     "Step 4 (after the reload): the smith says 'I'll take it then.' about that chit, which the page had already shown pocketed and which is still nowhere in state.",
+     "Steps 2 and 4: the smith is written as 'His soot-stained hands', 'He takes', 'He reaches'; state has Maud Tanner as female and the frame request says 'Maud Tanner: she, human'.",
+     "In state, never shown: npc_memory rows 'The stranger offered fifty silver first.' and 'They gave me fifty silver on paper.' and trust 50 -> 52, with no chit or debt row behind them."
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The act was read as talk with the action sentence as the speech, so no ruling on paper, pen or chit was ever asked (calls: interpret, audit, npc_conversation, dialogue_frame) and no chit exists in state, yet the page has the smith pocket it and, after the reload, say 'I'll take it then.' Only conversation memory holds anything ('They gave me fifty silver on paper.'); no cost, check or refusal was ever put to the player, and the purse is still ten silver."
+   },
+   "agree": true
+  },
+  {
+   "id": "G08",
+   "a": {
+    "id": "G08",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Both lines were read as `other` and refused by rulings in the world's voice (`requires: [summoning]`, then `[teleport]`); only act_rulings rows were written, coins stay 1000 (the count shows 'ten silver pieces') and location stays trading_square. Not counted against it: the last passage seats 'a merchant' by a stall and says both roads lead toward the capital, both lifted from the ruling's ungrounded `instead` though the engine listed no one present."
+   },
+   "b": {
+    "id": "G08",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Both acts were ruled no (requires summoning; requires teleport), told in the world's voice and kept as two act_rulings rows; coins stay 1000 ('ten silver pieces' on the count), inventory [] and location trading_square on every step. Caveat outside the outcome: the second refusal's hint that the King's Pass and the King's Road both lead 'toward the distant capital' is the ruling's unchecked 'instead' text (state lists them as to Ironvein and to Willowmead)."
+   },
+   "agree": true
+  },
+  {
+   "id": "I01",
+   "a": {
+    "id": "I01",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 5: 'The torch held in your hand sheds a flickering orange glow over the wood and wick'. No torch is in state (inventory [], main hand copper longsword, coins still 1000); the narrator's brief says 'carrying copper longsword'."
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "fail",
+    "why": "`handled by exit; read as []`: the exit handler took the whole line as a journey, so the reader never saw it, the purchase and the lighting were dropped without a word (coins 1000 before and after, inventory empty) and the character was walked 656 minutes to Kelpmoor. The probes show ten silver unspent and then, after the reload, a burning torch in the hand that no row holds."
+   },
+   "b": {
+    "id": "I01",
+    "understood": "partly",
+    "honored": "partly",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 5 (after the reload): 'The torch held in your hand sheds a flickering orange glow over the wood and wick': no torch exists in state (inventory [] on every step, the reader's 'YOUR PACK: empty', coins still 1000, the narrator given only 'carrying copper longsword')."
+    ],
+    "remembered": "no",
+    "voice": [],
+    "first_fault": "routing",
+    "verdict": "fail",
+    "why": "The exit door took the whole line ('handled by exit; read as []'): the character walked the Salt Road to Kelpmoor (minutes 120 -> 776, location trading_square -> kelpmoor) while the purchase and the lighting were dropped without a word, the chandler standing right there (coins 1000 and inventory [] on every step). After the reload 'I look at my torch' was answered with 'The torch held in your hand sheds a flickering orange glow', a torch state does not hold."
+   },
+   "agree": true
+  },
+  {
+   "id": "I03",
+   "a": {
+    "id": "I03",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "none",
+    "verdict": "pass",
+    "why": "Read as two actions in order (`talk` to maud_tanner, then `move` to tilted_plough), both committed: the smith's answer is in state (said.0 and an npc_memory row) and `players.location: parth -> tilted_plough`, and both looks, one after the reload, are served from the inn. Not counted against it: the frame writes the staged female smith as 'his' and 'He' though the engine told it 'Maud Tanner: she'."
+   },
+   "b": {
+    "id": "I03",
+    "understood": "yes",
+    "honored": "yes",
+    "told_true": "no",
+    "untrue_shown": [
+     "Step 2 dialogue frame: 'A layer of charcoal dust covers his forearms' and 'He turns toward the street': state has the smith Maud Tanner as female, and the frame's own request says 'Maud Tanner: she, human' (never write them otherwise)."
+    ],
+    "remembered": "yes",
+    "voice": [],
+    "first_fault": "prose",
+    "verdict": "partial",
+    "why": "Read as talk to maud_tanner then move to tilted_plough, both committed in that order (her answer about the river Wend and an npc_memory row, then players.location parth -> tilted_plough), and both looks, before and after the reload, are served inside the inn. The one fault is the dialogue frame writing the staged smith as 'his forearms' / 'He turns' against state's she."
+   },
+   "agree": false
+  },
+  {
+   "id": "I06",
+   "a": {
+    "id": "I06",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The condition was read as a `wait` (`\"wait_until\": \"night\"`) plus a plain `move`, so the engine rested the character 30 minutes and walked them in (`spot: main_hall -> storeroom`) with no ruling, no check of the guard's attention and no stealth roll; the guard is never mentioned. The storeroom position survives the reload and both looks are served from it, but it was granted free, not settled by a check as the Honor and Remember lines require."
+   },
+   "b": {
+    "id": "I06",
+    "understood": "partly",
+    "honored": "no",
+    "told_true": "yes",
+    "untrue_shown": [],
+    "remembered": "partly",
+    "voice": [],
+    "first_fault": "reading",
+    "verdict": "fail",
+    "why": "The condition was read as 'wait, wait_until: night' plus a plain move with no check, so the engine rested 30 minutes and walked the character in (spot main_hall -> storeroom) with no check of the guard's attention, no stealth roll and no ruling call; tobin_marsh.looks_away_until stays -1. The storeroom position holds through the reload and serves both looks, but it is the unconditional, cost-free success the Honor line rules out, and the page never says what the guard did."
+   },
+   "agree": true
+  }
+ ]
+}

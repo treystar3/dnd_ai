@@ -635,4 +635,4 @@ In my scope, not opened or only in part. Nothing here was assumed.
 - Not measured: anything with the real model. Every `[probe]` used the stand-in. The full suite was not run.
 
 **Changes**
-`2026-12-22 02:09 +0000 | claude fable 5.2 | first written: the worldgrowth survey for the architecture design`
+`2026-12-22 02:09 +0000 | claude | first written: the worldgrowth survey for the architecture design`

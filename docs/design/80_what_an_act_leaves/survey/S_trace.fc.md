@@ -223,4 +223,4 @@ built on it will read these as honored.
 
 ## Changes
 
-2026-12-22 04:05 +0000 | claude fable 5.2 | written as the fact check of the trace area's survey report, for the design session
+2026-12-22 04:05 +0000 | claude | written as the fact check of the trace area's survey report, for the design session
