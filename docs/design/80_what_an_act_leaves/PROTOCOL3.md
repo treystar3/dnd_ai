@@ -453,13 +453,15 @@ again.
 Most unintended input that is speech never reaches the act's ruling, rightly. Under `lasting.enabled()` the plain reply of one townsperson
 to one character (`npc_conversation`) says what the exchange leaves, and one standing fact on that person holds it.
 
-**What it goes back on.** The owner's answers for Bundle D (GOALS.md, 2026-11-03): "A promise made in words is remembered as a claim by the
-one it was made to; the engine judges only the obligations it makes", and what townsfolk remember is kept "as their claim ... never as
-fact". Under the key the claim row (`promise_heard`) is not written for such a reply, and what was said stands as a fact shown to that
-person, the narrator, the reader and the next ruling. What stays of the decision: the sentence says who told or promised what, never that
-it is true, and the engine judges nothing by it. The evidence is the talk bench (`TALK_BENCH.md`): on lines
-holding one of its words, today's promise field kept a promise from plain talk 9 times in 22, from a question or a plan 4 in 4, and took one
-asked of the person for the speaker's 8 in 8; the gate kept nothing on 114 of 114 plain first lines. The owner's yes is owed before the key goes on.
+**What it goes back on.** The owner's answers for Bundle D (GOALS.md, 2026-11-03): "What townsfolk say they remember is kept as their
+claim, typed by the engine, never as fact." and "A promise made in words is remembered as a claim by the one it was made to; the engine
+judges only the obligations it makes." Under the key the claim row (`promise_heard`) is not written for a reply that may leave a fact, and
+what was said stands in the store of standing facts, shown to that person, the narrator, the reader and the next ruling. What stays of the
+decision: it is told everywhere as a record of what was said, when and between whom, never that it is so; and the engine judges nothing by
+it. The evidence is the talk bench (`TALK_BENCH.md`): on lines holding one of its words, today's promise field kept a promise from plain
+talk 9 times in 22, from a question or a plan 4 in 4, and took one asked of the person for the speaker's 8 in 8. The gate kept nothing on
+114 of 114 plain first lines; on later lines of a talk, 11 times in 14, and all three misses were an earlier promise kept again, which the
+engine now holds as one where it is told in the same words. The owner's yes is owed before the key goes on.
 
 **The interface** is the bench's frozen arm t4.
 
@@ -473,19 +475,26 @@ asked of the person for the speaker's 8 in 8; the gate kept nothing on 114 of 11
 
 **The engine's rules** (`engine/said.py keep`, called by `on_talk` once the reply has been shown):
 
-- One fact for one thing: when a fact this character left on this person by a talk, of the same kind, is the same sentence by the test
-  two memories are held to (`engine/party.py _same_memory`), nothing is written. A thing the person promised and one they agreed to do are
-  one kind.
+- Whether a talk may leave a fact is decided once, before the reply is asked (`on_talk`): something was said aloud (f825), for everyone here
+  to hear (the fact would be shown to all), and not in a fight. Any other talk is asked under today's contract and keeps today's row.
+- One fact for one thing: when a fact this character left on this person by a talk, of the same kind, has the same words and numbers by the
+  game's own reduction (`holding.words`), or all of the shorter are among the longer's, nothing is written. A thing the person promised and
+  one they agreed to do are one kind. Nothing else is the same thing.
+- A dash in the sentence is mended as the gateway mends prose; what the store still refuses is not kept.
 - Else `lasting.leave` on the person, by the acting character: no secret, holding nothing, shutting nothing, with its kind, who owes and
   the typed line in `source`. The page shows one line after the speech.
 - A word someone still owes never ends by age, and is the last to go at the person's count (`lasting.py _owed`). A claim or a threat
   is a bare fact.
-- Nothing is kept when nothing was said aloud (f825), when the talk was not open to everyone here (the fact would be shown to all), of
-  one standing by in a fight, or of a reply that was voided or cleared (a written entry, a market's terms).
+- It is told as what was said, when (`clock.ago`) and between whom, relative to whoever is told: their own talk, or someone else's
+  (`lasting.py spoken`, lasting.yaml `spoken`). The person keeps a memory of the talk, those who stood by of what they heard, no one of a deed.
+- A reply that was voided or cleared (a written entry, a market's terms) leaves nothing.
 
 **Decided limits:**
 
 - No coin and no thing moves on a word; no deadline and no count is read out of the sentence; no belief follows from it (the deception
   roll decides that); and no line of a talk ends a fact.
-- Two promises that differ only in a number or a day can be the same sentence to the test, and then the first stands.
+- A kept word is a record of what was said and when, and no talk ends it. With six words owed on one person a seventh ends the oldest.
+- A longer sentence that holds all the words of an earlier one ("bread", then "bread and salt") is taken for the same thing, and the same
+  promise told in another verb ("agreed", then "promised") for another.
+- One character is never named to another: a word that is not theirs is "someone else".
 - Several characters at once, decide then speak, a hire, the mentor and a remark are not asked, and keep today's rows.

@@ -169,7 +169,8 @@ def lines(ws, viewer_id: str, to: str) -> list[tuple[str, str, str]]:
         notes = [W["holds"].format(what=things)] if things else []
         notes += [W["shuts"]] if f.data["shuts"] else []
         notes += [W["secret"]] if f.data["secret"] else []
-        notes += [W["yours"]] if f.owner == viewer_id and to != "speaker" else []
+        said = spoken_to(ws, f, viewer_id, to)
+        notes += [said] if said else [W["yours"]] if f.owner == viewer_id and to != "speaker" else []
         out.append((f"k{i}", f.ref, f"{where}: {f.data['what']}" + (f" [{'; '.join(notes)}]" if notes else "")))
     return out
 
@@ -182,6 +183,33 @@ def _perceives(ws, viewer_id: str) -> list:
 def _shown(found: list, to: str) -> list:
     """(f1004) As many as lasting.yaml shows this reader, a shut way first, then the newest."""
     return sorted(reversed(found), key=lambda f: not f.data["shuts"])[:L["shown"][to]]
+
+
+def spoken(ws, fact, whom: str, to: str, them: str = "", who: str = "") -> str:
+    """(f1021) The record a word of a talk is: when it was said, and between whom and whom; "" for any other fact. `whom`: the person it is
+    on, as this reader has them; `them`: the character who left it, "" for the reader's own (lasting.yaml spoken); `who` puts the time."""
+    from engine import clock
+    if not fact.data["source"].get("said"):
+        return ""
+    T = L["spoken"]
+    return T["mark"].format(when=clock.ago(fact.since, ws.minutes, who), whom=whom, them=them or T[to])
+
+
+def _them(fact, viewer_id: str, to: str) -> str:
+    """(f1021) Whose talk it was, to a character: "" for their own. No character's name is another's to read."""
+    return "" if fact.owner == viewer_id else L["spoken"]["other"].format(me=L["spoken"][to])
+
+
+def spoken_to(ws, fact, viewer_id: str, to: str) -> str:
+    """(f1021) spoken() for a character: in a ruling, or for the narrator or the reader of their line."""
+    return spoken(ws, fact, _name(ws.store, fact, viewer_id), to, _them(fact, viewer_id, to))
+
+
+def memory_of(fact, npc_id: str) -> str:
+    """What a person who saw a fact made remembers of it ({them}: whoever did it, as they know them): a deed seen, or (f1021) a word heard."""
+    T, on = L["spoken"], fact.links["on"] == f"npc:{npc_id}"
+    line = T["talk" if on else "heard"] if fact.data["source"].get("said") else L["told"]["memory"]
+    return line.format(them="{them}", what=fact.data["what"])
 
 
 def _name(store, fact, viewer_id: str) -> str:
@@ -202,13 +230,15 @@ def _held_words(store, fact) -> str:
     return ", ".join([*things[:most], L["words"]["more"].format(n=len(things) - most)] if len(things) > most else things)
 
 
-def _line(store, fact, whom: str, *marks: str) -> str:
+def _line(store, fact, whom: str, *marks: str, said: str = "") -> str:
     """(f1004) A fact in a request: its sentence, where it stands and what it holds; the heap, by its things first. `whom`: what it is on,
-    as the one being told calls it."""
+    as the one being told calls it. `said` (f1021): the record of a word said (spoken), in place of where it stands."""
     T, kind, at, things = L["told"], fact.links["on"].partition(":")[0], fact.data["at"], _held_words(store, fact)
     if _loose(fact):
         said = T["heap"].format(name=fact.name, things=things, what=fact.data["what"])
         parts = [said[:1].upper() + said[1:]]
+    elif said:
+        parts = [fact.data["what"], f"({said})"]
     else:
         way = "at"
         if kind == "npc":
@@ -231,7 +261,7 @@ def _block(to: str, rows: list[str]) -> str:
 def told(ws, viewer_id: str, to: str) -> str:
     """(f1004) The block of what stands where this character is, for the "narrator" or the "reader" of what they type."""
     hidden = L["told"]["hidden"] if to == "narrator" else ""
-    return _block(to, [_line(ws.store, f, _name(ws.store, f, viewer_id), hidden if f.data["secret"] else "")
+    return _block(to, [_line(ws.store, f, _name(ws.store, f, viewer_id), hidden if f.data["secret"] else "", said=spoken_to(ws, f, viewer_id, to))
                        for f in _shown(_perceives(ws, viewer_id), "narrator")])
 
 
@@ -247,17 +277,31 @@ def memory_key(ref: str) -> str:
     return f"lasting:{ref}"
 
 
-def _saw(ws, npc, fact, facing: str) -> str:
-    """(f1004) That this person saw it made, and by the one in front of them only when that is the face they saw do it (c122)."""
+def _did(ws, npc, fact, facing: str) -> tuple[str, bool]:
+    """(f1004) The face this person saw make it ("" when they know of none), and whether that is the one in front of them (c122)."""
     from engine import public_identity
-    if npc.id not in fact.data["seen"]:
-        return ""
     state, key = public_identity.state_for(ws, facing), memory_key(fact.ref)
     did = next((m.subject for m in npc.memories if m.about == key), None)
     if did is None:                                                      # past the window their record carries
         did = "" if state is not None and state.public_persona else fact.owner
-    same = did == public_identity.visible_ref(state, facing)
-    return L["told"]["saw" if same else "saw_done"]
+    return did, did == public_identity.visible_ref(state, facing)
+
+
+def _saw(ws, npc, fact, facing: str) -> str:
+    """(f1004) That this person saw it made, and by the one in front of them only when that is the face they saw do it."""
+    if fact.data["source"].get("said") or npc.id not in fact.data["seen"]:
+        return ""
+    return L["told"]["saw" if _did(ws, npc, fact, facing)[1] else "saw_done"]
+
+
+def _heard(ws, npc, fact, whom: str, facing: str) -> str:
+    """(f1021) spoken() for a person of the world: the other one by the name they know that face by, and by none when they were not there."""
+    from engine import regard
+    T = L["spoken"]
+    if npc.id not in fact.data["seen"]:
+        return spoken(ws, fact, whom, "speaker", T["someone"], npc.id)
+    did, same = _did(ws, npc, fact, facing)
+    return spoken(ws, fact, whom, "speaker", "" if same else (did and regard.of(npc, did).knows_as) or T["other"].format(me=T["speaker"]), npc.id)
 
 
 def told_person(ws, npc, facing: str) -> str:
@@ -274,7 +318,8 @@ def told_person(ws, npc, facing: str) -> str:
         if nid == npc.id:
             return L["told"]["you"]
         return people[nid].name or people[nid].label("") if nid in people else f.name     # as WHO IS HERE has them (truth.View.present_lines)
-    return _block("speaker", [_line(ws.store, f, whom(f), _saw(ws, npc, f, facing), L["told"]["unseen"] if f.data["secret"] else "")
+    return _block("speaker", [_line(ws.store, f, whom(f), _saw(ws, npc, f, facing), L["told"]["unseen"] if f.data["secret"] else "",
+                                    said=_heard(ws, npc, f, whom(f), facing))
                               for f in _shown(found, "speaker")])
 
 
@@ -564,6 +609,8 @@ FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "left":
           "refused": {"way_shut": {"name", "what"}, "no_room": {"what"}},
           "heap": {"name": set(), "open": set(), "hidden": set()},
           "words": {"holds": {"what"}, "more": {"n"}, "shuts": set(), "secret": set(), "yours": set(), "this_place": set()},
+          "spoken": {"mark": {"when", "whom", "them"}, "narrator": set(), "reader": set(), "ruling": set(), "speaker": set(), "other": {"me"}, "someone": set(),
+                     "talk": {"them", "what"}, "heard": {"them", "what"}},
           "told": {"narrator": set(), "reader": set(), "speaker": set(), "at": {"where"}, "borne": {"where"}, "as_said": {"where"}, "place_words": set(),
                    "you": set(), "hidden": set(), "saw": set(), "saw_done": set(), "unseen": set(), "heap": {"name", "things", "what"}, "memory": {"them", "what"}}}
 

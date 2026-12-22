@@ -47,6 +47,17 @@ words:                                           # after a fact's sentence, for 
   yours: "left by you"
   this_place: "this place"
 
+spoken:                                          # (f1021) a word of a talk, told as what was said, when and by whom: true whatever came of it
+  mark: "said {when}, between {whom} and {them}"      # {whom}: the person it was said with
+  narrator: "the player"                         # {them}, when it is the reader's own talk
+  reader: "the player"
+  ruling: "you"
+  speaker: "the one in front of you"
+  other: "someone else, not {me}"                # ...and when it is another's
+  someone: "someone"                             # ...to a person who was not there
+  talk: "In my talk with {them}: {what}"         # the row that person keeps ({them}: the other one, as they know them)
+  heard: "I heard this said in a talk with {them}: {what}"      # ...and whoever stood by
+
 told:                                            # (f1004) what stands, in the requests of whoever writes, reads or speaks next
   narrator: "STANDING HERE (true, and still so)"
   reader: "STANDING HERE (what earlier acts left; real, and still so)"

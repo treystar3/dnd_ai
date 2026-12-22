@@ -190,9 +190,8 @@ class Reactions:
         if fact is None or not fact.data["seen"]:
             return
         subject = public_identity.visible_ref(self.ws.player_of(fact.owner), fact.owner)
-        text = lasting.L["told"]["memory"].format(them="{them}", what=fact.data["what"])
         for nid in sorted(fact.data["seen"]):
-            self.remember(nid, text, {"importance": lasting.L["seen_weight"]}, clock.day(e.minute), self.ws.store.meta.turn,
+            self.remember(nid, lasting.memory_of(fact, nid), {"importance": lasting.L["seen_weight"]}, clock.day(e.minute), self.ws.store.meta.turn,
                           kind="experienced" if fact.links["on"] == f"npc:{nid}" else "witnessed", subject=subject,
                           about=lasting.memory_key(fact.ref), minute=e.minute)
 

@@ -374,7 +374,7 @@ def scene(ws, actor_id: str, T) -> Scene:
         if (more := len(holds) - A["leaves"]["held"]) > 0:
             holds = [*holds[:-more], f"and {more} more"]
         notes = "; ".join(x for x in (f"holds {', '.join(holds)}" if holds else "", "blocks" if f.data["shuts"] else "",
-                                      "secret, known to you" if f.data["secret"] else "") if x)
+                                      "secret, known to you" if f.data["secret"] else "", lasting.spoken_to(ws, f, actor_id, "ruling")) if x)
         S.facts.append((code, f, f"{code} ({where}) {f.data['what']}" + (f" [{notes}]" if notes else "")))
     return S
 

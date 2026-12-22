@@ -6,13 +6,13 @@ import copy
 import itertools
 import sys
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools/sim")
 from leaves_stage_1002 import KEY, PLACE, SECOND, Room, check, finish
 import simlib
-from engine import actor, data_check, lasting, presence
+from engine import actor, clock, data_check, lasting, presence
 from llm import contracts
 from npc import life, prompts
 
@@ -42,7 +42,7 @@ voice = type(ws).show_speech
 type(ws).show_speech = lambda self, speaker, reply, *a, **k: (room.shown.append(("speech", reply.speech)), voice(self, speaker, reply, *a, **k))[1]
 
 
-SPEECHES = (f"The {b} {a} today." for a, b in itertools.product(
+SPEECHES = (f"The {b} {a} {c}." for c, a, b in itertools.product(("today", "again", "at last"),
     ("needs mending", "is quiet", "can wait", "looks better", "came early", "is my worry", "went well", "was old"), ("roof", "cellar", "yard", "cart", "kettle", "gate", "oven", "well", "stable", "loft")))
 contracts._speech_checks = lambda *a, **k: None               # how a speech sounds is not what is asked here: a reply sent back is the gate's doing
 
@@ -55,8 +55,17 @@ def talk(words, who="", to=None, **fields):
     speech = stub.reply_extra["speech"]
     t = room.say(f'I say to the {to.role}, "{words}"', who=who, kind="talk", target=to.id, speech=words)
     stub.reply_extra = None
+    assert REPLIES, (t.shown, t.failures)
     t.answered = t.shown.index(speech) if speech in t.shown else None
     return t
+
+
+def settle():
+    """Both characters look up at noon, when people are about."""
+    noon()
+    for scene in room.scenes.values():
+        with actor.bind(scene.actor):
+            scene.restore(PLACE)
 
 
 def kept(kind, what, owes="nobody", **more):
@@ -126,16 +135,41 @@ with KEY():
         check("a second row of the same word is kept beside it", len(heard()) == before_key, heard())
         n = keeper.id
         t = talk("Cold out.", who)
+        asked_at = room.scenes[who].minutes
         mine_block = REPLIES[0][1][1].partition("WHAT STANDS HERE")[2].partition("THEY SAY:")[0]
         check("...the person it was said to is not told it when they speak next", ORE in mine_block, REPLIES[0][1][1][-900:])
         check("...nor whoever reads the next line", any(ORE in m[-1].partition("STANDING HERE")[2] for _, m in READS), [m[-1][-300:] for _, m in READS])
         check("...nor the narrator", ORE in lasting.told(room.scenes[who], ref(who), "narrator"), lasting.told(room.scenes[who], ref(who), "narrator"))
         check("...nor the next ruling", ORE in room.seen_by(who).block(), room.seen_by(who).block())
         room.reopen()
-        for scene in room.scenes.values():
-            with actor.bind(scene.actor):
-                scene.restore(PLACE)
+        settle()
         keeper = next(x for x in presence.people_for(room.ws, room.ws.acting) if x.id == n)
+        # a word of a talk is told as what was said, when and between whom
+        when = lambda f, by="", at=None: clock.ago(f.since, at or room.ws.minutes, by)
+        own = facts(who)[0]
+        check("the person's own talk is told them as a stranger's deed they saw", f"(said {when(own, keeper.id, asked_at)}, between you and the one in front of you)" in mine_block
+              and "(on you)" not in mine_block and "you saw" not in mine_block, mine_block)
+        rows = lambda nid: [m["text"] for m in simlib.remembered(room.store, nid) if ORE in m["text"]]
+        by_other = [n for n in facts(who)[0].data["seen"] if n != keeper.id]
+        check("...or remembered so", any(x.startswith("In my talk with ") for x in rows(keeper.id)) and not any("I saw" in x for x in rows(keeper.id)), rows(keeper.id))
+        check("...or whoever stood by remembers a deed", by_other and all(any(x.startswith("I heard this said in a talk with ") for x in rows(n)) and not any("I saw" in x for x in rows(n))
+                                                                        for n in by_other), [(n, rows(n)) for n in by_other])
+        label = keeper.label(ref(who))
+        views = lambda w: {"narrator": lasting.told(room.scenes[w], ref(w), "narrator"), "reader": lasting.told(room.scenes[w], ref(w), "reader"), "ruling": room.seen_by(w).block()}
+        said_line = lambda text: next((x for x in text.splitlines() if ORE in x and "said" in x), "")
+        for to, name in (("narrator", "the player"), ("reader", "the player"), ("ruling", "you")):
+            mine_, theirs = views(who)[to], views(second)[to]
+            check(f"in the {to}'s words the promise is not its maker's", f"{ORE} (said {when(own)}, between {label} and {name})" in mine_
+                  or f"{ORE} [said {when(own)}, between {label} and {name}]" in mine_, said_line(mine_))
+            check(f"...or it is read as the other character's own", f"between {keeper.label(ref(second))} and someone else, not {name}" in theirs, theirs)
+        t = talk("What news?", second)
+        block = REPLIES[0][1][1].partition("WHAT STANDS HERE")[2].partition("THEY SAY:")[0]
+        check("the person takes the first's word for the second's", "between you and someone else, not the one in front of you)" in block, block)
+        room.inside(lambda w: w.advance(3 * 1440), who)
+        settle()
+        old = views(who)
+        check("a word three days old reads as true and still so", all(when(own) in v and when(own) != clock.ago(own.since, own.since) for v in old.values()), old["narrator"])
+
         check("...or a save and a load lose it", [f.data["what"] for f in facts(who)] == [ORE], facts(who))
 
         # ---------- one fact for one thing
@@ -144,9 +178,17 @@ with KEY():
         BENCH = "The stranger promised to mend the broken bench tomorrow morning."
         t = talk("And I'll mend that bench tomorrow.", who, **kept(PROMISED, BENCH, "they"))
         check("...or a different promise is taken for it", len(facts(who)) == 2 and len(lines(t)) == 1, facts(who))
+        for one, two in (("The stranger promised the innkeeper bread.", "The stranger promised the innkeeper salt."),
+                         ("The stranger promised the innkeeper a keg of cider by market day.", "The stranger promised the innkeeper a sack of flour by market day."),
+                         ("The stranger promised the innkeeper 10 eels.", "The stranger promised the innkeeper 20 eels.")):
+            n = len(facts(who))
+            shown = [len(lines(talk("You'll have it.", who, **kept(PROMISED, x, "they")))) for x in (one, two, two, one.replace(" by market day", ""))]
+            check(f"two promises are one, or one is two: '{two}'", len(facts(who)) == n + 2 and shown == [1, 1, 0, 0], (shown, [f.data["what"] for f in facts(who)]))
+            for f in facts(who)[n:]:
+                room.inside(lambda w: lasting.end(w, w.acting, f), who)
         WAKE = "The innkeeper agreed to wake the stranger at first light."
         talk("Can you wake me at first light?", who, **kept(AGREED, WAKE, "you"))
-        t = talk("First light, mind.", who, **kept(GAVE, WAKE.replace("agreed", "promised"), "you"))
+        t = talk("First light, mind.", who, **kept(GAVE, WAKE.replace(" at first light", ""), "you"))
         check("a thing they promised and the same thing they agreed to do are two", len(facts(who)) == 3 and lines(t) == [], facts(who))
         check("...or it is not theirs to keep", [f.data["source"]["owes"] for f in facts(who)] == ["they", "they", "you"], [f.data["source"] for f in facts(who)])
         t = talk("I keep my word, you know.", who, **kept(TOLD, ORE))
@@ -158,11 +200,47 @@ with KEY():
         for name, fields in (("a thing only talked of", {"after": MAYBE}), ("the gate shut", {"after": NOTHING}), ("a gate of no value", {"after": "perhaps"}),
                              ("a shut gate with a sentence behind it", {**kept(PROMISED, BENCH.replace("bench", "stool"), "they"), "after": MAYBE}),
                              ("a kind of no list", kept("they sang", "The stranger sang all night long.")), ("no one to owe it", kept(THREAT, "The stranger threatened the innkeeper.", "")),
-                             ("a dash in the sentence", kept(TOLD, "The stranger is a tax man " + chr(0x2014) + " or says so.")),
                              ("an id in the sentence", kept(TOLD, f"The stranger knows npc:{keeper.id} of old.")), ("no sentence", kept(TOLD, " "))):
             t = talk(f"Well now, {name}.", who, **fields)
             check(f"{name} leaves something, or costs the talk", len(facts()) == n and lines(t) == [] and t.failures == [] and t.answered is not None
                   and len(REPLIES) == 1, (len(facts()) - n, lines(t), t.failures, len(REPLIES)))
+
+        t = talk("I am a tax man, or so I say.", who, **kept(TOLD, "The stranger is a tax man " + chr(0x2014) + " or says so."))
+        check("a dash in the sentence loses the word, or is shown", len(facts()) == n + 1 and "tax man" in facts(who)[-1].data["what"] and chr(0x2014) not in facts(who)[-1].data["what"]
+              and len(lines(t)) == 1, (t.shown, facts(who)))
+        room.inside(lambda w: lasting.end(w, w.acting, facts(who)[-1]), who)
+
+        # ---------- a talk that may leave no fact is today's talk, and keeps today's row
+        from scenes import investigation
+        GOOSE = "The stranger promised the innkeeper a goose."
+
+        def as_if(prepare=None, **more):
+            talks = type(ws).on_talk
+
+            def on_talk(self, intent, text, **k):
+                undo = prepare(self, intent) if prepare else None
+                try:
+                    return talks(self, intent, text, **{**k, **more})
+                finally:
+                    if undo:
+                        undo()
+            return patch.object(type(ws), "on_talk", on_talk)
+
+        def fighting(scene, intent):
+            scene.combat = MagicMock()
+            return lambda: setattr(scene, "combat", None)
+
+        def aside(scene, intent):
+            intent._private_delivery = investigation.PrivateDelivery(scene.acting, keeper.id, "I promise you a goose.", "I promise you a goose.", keeper.label(scene.acting))
+        for name, how, leaves in (("one who only answers", as_if(answer_only=True), True), ("a talk in a fight", as_if(fighting), False), ("a word to one alone", as_if(aside), False)):
+            n, had = len(facts()), len(heard())
+            with how:
+                t = talk("I promise you a goose.", who, they_promised="a goose", **kept(PROMISED, GOOSE, "they"))
+            check(f"{name}: a promise leaves nothing at all", (len(facts()) - n, len(heard()) - had) == ((1, 0) if leaves else (0, 1)), (len(facts()) - n, len(heard()) - had, t.failures))
+            check("...or the reply is asked under the other contract", ("anyOf" in REPLIES[0][0]) is leaves and (LAST in REPLIES[0][1][1]) is leaves, sorted(REPLIES[0][0]))
+            for f in [f for f in facts(who) if f.data["what"] == GOOSE]:
+                room.inside(lambda w: lasting.end(w, w.acting, f), who)
+        before_key = len(heard())
 
         # ---------- a claim, as it was said; and whose fact is whose
         TAX = "The stranger said they are the king's tax collector."
@@ -208,10 +286,15 @@ with KEY():
     clear = witness_publication.WitnessPage.spoken_answer(full)
     from engine import said
     n = len(facts())
-    room.inside(lambda w: said.keep(w, w.acting, keeper, clear, "I promise.", "I promise."))
+    room.inside(lambda w: said.keep(w, w.acting, keeper, clear, "I promise."))
     check("an answer from a written entry leaves the word it was cleared of", clear.after == "" and len(facts()) == n, clear)
-    room.inside(lambda w: said.keep(w, w.acting, keeper, full, "", "I nod."))
-    check("a line with nothing said aloud leaves a word", len(facts()) == n, facts())
+    for who in ("", SECOND):
+        had = len(heard())
+        stub.reply_extra = {"speech": next(SPEECHES), "intent": "share", **kept(PROMISED, "The stranger promised the innkeeper a nod.", "they")}
+        del REPLIES[:]
+        room.say("*I nod to the innkeeper*", who=who, kind="talk", target=keeper.id, speech="")
+        stub.reply_extra = None
+        check("a line with nothing said aloud leaves a word, or is asked for one", len(facts()) == n and len(heard()) == had and REPLIES and "anyOf" not in REPLIES[0][0], (facts(), len(REPLIES)))
     from scenes import typed_market
     P = typed_market.SellerPublication(ws, keeper, "How much?")
     decision = SimpleNamespace(price_lines=(), product_fact="", coverage="Two silver.")
@@ -229,7 +312,7 @@ with KEY():
 for word in (*contracts.AFTER, *contracts.LEFT_KINDS, *contracts.WHO_OWES):
     check(f"the paragraph does not give the word '{word}'", f'"{word}"' in " ".join(prompts.LEAVES_ASK.split()), word)
 bad_yaml = copy.deepcopy(lasting.L)
-bad_yaml["receipts"]["said"] = "Remembered."
-check("a line with no person in it starts the game", any("receipts.said" in x for x in lasting.problems(bad_yaml)), lasting.problems(bad_yaml))
+bad_yaml["receipts"]["said"], bad_yaml["spoken"] = "Remembered.", {**(bad_yaml.get("spoken") or {}), "mark": "said {when}", "other": "someone"}
+check("a line with no person in it starts the game", all(any(k in x for x in lasting.problems(bad_yaml)) for k in ("receipts.said", "spoken.mark", "spoken.other")), lasting.problems(bad_yaml))
 check("the data does not hold together", data_check.check() == [], data_check.check()[:5])
 finish()

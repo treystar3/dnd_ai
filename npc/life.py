@@ -453,16 +453,15 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
                   extra: list[str] = (), truth_text: str = "", known=frozenset(), stance: str = "", rng: random.Random | None = None,
                   worn: list[str] = (), house=(), wares: list[str] | None = None, *, who: str, pronoun: str = "", given_also: list[str] = (),
                   exemplars: str = "", noted: bool = False, said: str | None = None, remark: bool = False, gives_name: bool = False,
-                  perceived=None, face: str = "", stands: str = "", **_):
+                  perceived=None, face: str = "", stands: str = "", leaves: bool = False, **_):
     """(f850) The request one reply is asked by, built and not asked (converse asks it): the system prompt, the typed request, the
     contract and the checks' context. remark: `player_text` is what has just happened in front of them, standing where the line would,
     under a system prompt of its own and the speech alone (remark); gives_name, the engine has decided they give their name, and the
-    gateway checks the words for it. The rest of what converse takes (a decision, the story's rules) is no part of the request."""
+    gateway checks the words for it; leaves (f1021), the reply says what the exchange leaves. The rest of what converse takes (a decision, the story's rules) is no part of the request."""
     import types
-    from engine import brief, lasting
+    from engine import brief
     from engine import reply as _reply, voices
     from llm import contracts
-    leaves = not remark and lasting.enabled()                                      # (f1021) the reply says what the exchange leaves
     promised = not remark and brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one
     name_line = str(_reply.R["tells"]["name"]) if remark and gives_name else ""
     npc = perceived or npc
@@ -534,6 +533,7 @@ def converse(
     face: str = "",
     seller_publication=None,
     stands: str = "",
+    leaves: bool = False,
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
@@ -548,7 +548,7 @@ def converse(
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
                      given_also, exemplars, decision, story, fair, promised, said, page_review, perceived, face, seller_publication, stands)
     req = reply_request(perceived or npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who=who,
-                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, stands=stands)
+                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, stands=stands, leaves=leaves)
     def draft(reason):
         return draft_reply(req, reason)
 

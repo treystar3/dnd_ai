@@ -5858,7 +5858,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f847) answer_only (a person standing by in a fight): they answer, and nothing changes hands: no work handed in, no key
         item given, no secret given up (whose telling pays and moves the arc)."""
         from llm.observation_reading import unaddressed
-        in_fight = answer_only
         if voice := unaddressed(intent, self.acting):
             from engine import operation
             operation.spoke(voice.words)
@@ -5911,6 +5910,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             said = self.said_aloud(intent, text)
         words = said or text                               # (f824) what they are asked to answer: the line when nothing was said
+        from engine import lasting
+        leaves = lasting.enabled() and bool(said.strip()) and not (restricted or self.combat)      # (f1021) said aloud, for all here to know, outside a fight
         custody_page = custody_return.CustodyPage.for_intent(intent, words, scene=self) if part else None
         if not part and not private and (not arrived or intent.target == "maren") and self.mentor_wants_talk(intent, text):
             self.mentor_talk(words)
@@ -6081,7 +6082,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.player.prisoners[npc.id]["asked"] = self.player.prisoners[npc.id].get("asked", 0) + 1
         talk = self.talk_request(npc, self.acting, speech, convo=conversation, stance=getattr(self, "stance", ""), asks=asks, back=back,
                                  note=note, secret=secret_lines, pending_secret=pending_secret, check_note=check_note, said=said,
-                                 noted=note_due)                  # (f850) the request, drawn out: a remark is asked from the same
+                                 noted=note_due, leaves=leaves)   # (f850) the request, drawn out: a remark is asked from the same
         view, decision = talk.view, talk.decision
         console.debug(f"truth view for {npc.name}: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
         from engine import reply as reply_rules
@@ -6185,9 +6186,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                   reasons=self.frame_reasons(npc, reply, revealed, check_note), **checked)     # (f347) the engine decides if there is a frame
         else:
             self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
-        if not (restricted or in_fight):                    # (f1021) a word said to some alone is no fact everyone here is shown
+        if leaves:
             from engine import said as said_facts
-            said_facts.keep(self, self.acting, npc, reply, said, text)
+            said_facts.keep(self, self.acting, npc, reply, text)
 
         if not seller_publication and reply.speech and ((part and part.mode == "speech") or
                              (inv.RULES.get("verify_purchase_authority") and not restricted and not keeper_reply)):
@@ -6231,13 +6232,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
 
     def talk_request(self, npc, who: str, speech: str, *, convo, stance, asks=(), back: str = "", note=(), secret=(), pending_secret=None,
-                     check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True, remark: bool = False):
+                     check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True, remark: bool = False,
+                     leaves: bool = False):
         """(f850) What a townsperson is asked to speak from, for the character `who`, drawn out of on_talk so a reply and a remark are
         asked from one: what they know and how they stand (with `asks`, `back`, the `note` due and the `secret` lines the caller
         made), what the turn has decided, the truth's view as `speech` asks it, how they talk. It only reads: it writes, shows and
         draws nothing. Returns args (npc/life.py converse and remark take them, with this call's exemplars), the view, the engine's
         decision when it decides first (`decide`), and the pool the exemplars are drawn from. (f861) remark: `speech` is what has just
-        happened, no line to answer."""
+        happened, no line to answer. (f1021) leaves: the reply may leave a standing fact, and is asked what the talk leaves."""
         import types
         from engine import brief, lasting, public_identity, truth, voices
         from engine import reply as reply_rules
@@ -6288,6 +6290,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     house=voices.house_phrases(self, town, npc.id),          # (f350) what everyone else here has been saying
                     wares=self.wares_said(npc), who=who,                     # (f418) at the prices the game charges; (f480) to whom
                     decision=decision, story=self.story_object, fair=fair_offer, noted=noted,   # (f808)
+                    leaves=leaves,
                     said=said,                                               # (f825) what a claim is read from
                     stands=lasting.told_person(self, npc, who))              # (f1004) what earlier acts left here, as they know it
         if state is not None and state.public_persona:
