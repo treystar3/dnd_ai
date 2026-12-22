@@ -134,7 +134,7 @@ def current(scene, guard):
     if c.relation == "at" and e.kind == "feature":
         return scene.player_of(guard.actor).spot == e.ref
     if c.relation == "accessible" and e.kind == "feature":
-        return features.open_now(e, scene.minutes)[0]
+        return features.open_now(e, scene.minutes, scene.store, guard.actor)[0]
     if c.relation == "public_description" and names[c.ref][2] == guard.appearance:
         return guard.established
     return None

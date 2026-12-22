@@ -242,7 +242,7 @@ def take(store, e, cid: str, minute: int) -> str:
         return "heavy"
     if len(carried(store, cid)) >= int(O["carried_most"]):
         return "full"
-    displace(store, e)
+    displace(store, e, "carried")
     _unmark(store, e)
     if config.LODGING_AGREEMENTS and e.state == "broken":
         e.data["condition"] = "broken"
@@ -258,7 +258,7 @@ def take(store, e, cid: str, minute: int) -> str:
 def keep(store, e, holder: str, place: str, minute: int) -> None:
     """(f1001) A carried thing stays as part of what stands here (engine/lasting.py): the fact holds it, and it is neither in a hand nor
     lying about, so it is not picked up, trimmed or faded until the fact lets it go."""
-    displace(store, e)
+    displace(store, e, "kept")
     e.owner, e.place = holder, place
     e.data["touched"] = minute
     entities.move(store, e, "kept", minute, "left as part of what stands here")
@@ -304,7 +304,7 @@ def change(store, e, to: str, minute: int, why: str = "", *, actor_id: str = "",
                 e.data["condition"] = "mended"
             else:
                 e.data.pop("condition", None)
-    displace(store, e)
+    displace(store, e, to)
     if to in ("gone", "destroyed"):
         _unmark(store, e)
     e.data["touched"] = minute
@@ -335,8 +335,11 @@ def trim(store, place: str, minute: int, *, keep: str = "") -> int:
     return len(gone)
 
 
-def displace(store, e) -> None:
-    """A sign ceases to mark its spot when the sign or its anchor is displaced (c151)."""
+def displace(store, e, to: str = "elsewhere") -> None:
+    """A sign ceases to mark its spot when the sign or its anchor is displaced (c151), and what stands on a thing ends when it is moved
+    (f1003). `to`: the state it is on its way to, or "elsewhere" in the same place."""
+    from engine import lasting
+    lasting.thing_moved(store, e.ref, to)
     e.data.pop("placement", None)
     if "physical_item" in e.data:
         from engine import physical_placement

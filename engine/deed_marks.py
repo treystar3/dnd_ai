@@ -37,7 +37,7 @@ def _directions(ws, who, site):
         target = ws.store.load_entity(ref)
         if (target and target.ref != site.ref and target.kind == "feature" and target.place == site.place
                 and target.state not in ("gone", "unseen") and features.in_sight(ws, target, who)):
-            directions.append(dict(ref=ref, name=target.name, open=features.open_now(target, ws.minutes)[0]))
+            directions.append(dict(ref=ref, name=target.name, open=features.open_now(target, ws.minutes, ws.store, who)[0]))
     return directions
 
 
@@ -140,11 +140,11 @@ def prepare(ws, who, action, *, surface_ref, material_ref="", shape="", placemen
                         placement=placement, direction_ref=direction_ref)
 
 
-def route_access(target, minutes):
-    opened, reason = features.open_now(target, minutes)
+def route_access(ws, who, target):
+    opened, reason, _ = features.try_way(ws, who, target)
     facts = {"ref": target.ref, "name": target.name, "open": opened, "reason": reason}
     if target.data.get("open") == "low_tide":
-        facts["band"] = features.tide(minutes)[0]
+        facts["band"] = features.tide(ws.minutes)[0]
     return facts
 
 
@@ -158,7 +158,7 @@ def execute(ws, offer, *, keep_medium=False):
         if offer.action == "route_status" and current and current.versions[1:] == offer.versions[1:]:
             # (c205) Checking a formerly blocked way grants its present condition, never a crossing when it opens.
             target = ws.store.load_entity(offer.direction_ref)
-            access = route_access(target, ws.minutes)
+            access = route_access(ws, offer.actor, target)
             return {"status": "route_open" if access["open"] else "route_closed", "surface_ref": offer.surface_ref,
                     "access": access}
         if current != offer:

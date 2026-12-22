@@ -33,6 +33,10 @@ receipts:                                        # the player reads these; a thi
   folded: "Now lying loose here: {what}."        # what it was part of stands no more
   hidden: "Still hidden here: {what}."           # the same, of a secret this character knows
 
+refused:                                         # (f1003) why a step stops at what stands; the player reads these
+  way_shut: "The way to {name} is shut. {what}"  # {what}: the fact's own sentence
+  no_room: "There is no room in your pack for {what}, so it stays where it is."
+
 words:                                           # after a fact's sentence, for a ruling, the narrator or a person speaking
   holds: "holds {what}"
   more: "and {n} more"

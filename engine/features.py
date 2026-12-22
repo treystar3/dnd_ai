@@ -219,7 +219,7 @@ def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None 
         if (not op or not isinstance(opening, registered_opening.Opening) or not opening.authorized
                 or (op.actor, op.text, op.revision_seen, e.ref) != (opening.actor, opening.source, opening.revision, opening.ref)
                 or actor.actor_of(ws).character_id != opening.actor or not registered_opening.reachable(ws, opening.actor, e)
-                or e.data["operable"]["position"] != ("open" if closing else "closed") or not obstruction(e, ws.minutes)[0]):
+                or e.data["operable"]["position"] != ("open" if closing else "closed") or not obstruction(e, ws.minutes, ws.store)[0]):
             return ""
         setting = "closed" if closing else "open"
         e.data["operable"] = {"initial_description": e.data.get("what", ""), **e.data["operable"], "position": setting}
@@ -247,7 +247,9 @@ def operable(e):
             and data.get("motion") in {"lift", "swing", "slide"})
 
 
-def obstruction(e, minutes: int) -> tuple[bool, str]:
+def obstruction(e, minutes: int, store=None, viewer: str = "") -> tuple[bool, str]:
+    """Whether the way to this part is clear, and why not: its own states and the tide, then what stands on it (f1003: engine/lasting.py).
+    `viewer`: only as far as this character knows. Without a store it answers for the part alone."""
     for k, until in now_of(e, minutes).items():
         if F["becomes"][k].get("shuts"):
             from engine import clock
@@ -259,18 +261,30 @@ def obstruction(e, minutes: int) -> tuple[bool, str]:
             from engine import clock
             return False, (f"The tide is in over the way to {e.name}; the water should be out again in about "
                            f"{clock.describe_duration(max(15, round(until / 15) * 15))}.")
+    if store is not None:
+        from engine import lasting
+        if why := lasting.way_shut(store, e, viewer):
+            return False, why
     return True, ""
 
 
-def open_now(e, minutes: int) -> tuple[bool, str]:
-    """Whether the way to this part is open now; when not, why and when it opens, in the world's words."""
-    clear, reason = obstruction(e, minutes)
+def open_now(e, minutes: int, store=None, viewer: str = "") -> tuple[bool, str]:
+    """Whether the way to this part is open now; when not, why and when it opens, in the world's words (obstruction)."""
+    clear, reason = obstruction(e, minutes, store, viewer)
     if clear and operable(e) and e.data["operable"]["position"] == "closed":
         return False, f"The way to {e.name} is closed."
     return clear, reason
 
 
-# ---------- what a part holds
+def try_way(ws, who: str, e) -> tuple[bool, str, dict]:
+    """(f1003) open_now() for a character who tries the way and is told why it is shut: one stopped by a hidden thing knows of it from now
+    on. The third is whose eyes that reason is for, as a row's fields (holding.for_eyes)."""
+    ok, why = open_now(e, ws.minutes, ws.store)
+    if ok or not obstruction(e, ws.minutes)[0]:
+        return ok, why, {}
+    from engine import holding, lasting
+    fact = lasting.met(ws, who, e.ref)
+    return ok, why, holding.for_eyes(fact) if fact is not None else {}
 
 def roll_holds(world, store, place, kind: str, rng: random.Random, want: str = "") -> dict:
     """What a new part holds, by weight: a safe place grows no lairs or hazards; a lair is one of the place's own creatures."""
@@ -517,7 +531,7 @@ def lines(ws) -> list[str]:
     for e in sorted(here(ws.store, ws.player.location), key=depth):
         if e.state == "unseen" or not in_sight(ws, e):
             continue
-        ok, why = open_now(e, ws.minutes)
+        ok, why = open_now(e, ws.minutes, ws.store, ws.acting)
         shows = [F["becomes"][k]["shows"] for k in now_of(e, ws.minutes) if F["becomes"][k].get("shows") and not F["becomes"][k].get("shuts")]
         what = e.data.get("what", "")
         if getattr(ws.store, "contract_pilot", False) and "physical_support" in e.data:

@@ -1495,9 +1495,9 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     what = world_improv.what_of(words or text)
     if opening is not None:
         from engine import registered_opening
-        _, reason = registered_opening.check(ws, actor_id, opening)
+        _, reason, private = registered_opening.check(ws, actor_id, opening)
         if reason:
-            ws.refuse_for(actor_id, reason)
+            ws.refuse_for(actor_id, reason, private=private)
             return ""
     moment = projection or act_outcome.private_action(text, T, A["private_actions"])
     if not moment:

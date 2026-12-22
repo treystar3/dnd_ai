@@ -7,7 +7,8 @@ asks those by its absence. A fact stands exactly while its support is there: its
 
 What a fact lets go of goes to the place's heap: a fact with data.loose, one everyone sees and one for each set of characters who share
 a secret. A heap never ends by age or count, counts toward no cap, and ends when it holds nothing. No count ends a fact that shuts a way
-or reveals a secret. A fact on a person ends when they are gone from the world (person_gone, called by the one writer of their row).
+or reveals a secret. A fact on a person ends when they are gone from the world (person_gone, called by the one writer of their row),
+and one on a loose thing when the thing is moved or destroyed (thing_moved, called where every mover of one passes).
 
 The row's place column is where it stands, but for a fact on a person it is the person's own ref ("npc:<id>"), since it goes where they
 go: ask place_of(). A secret fact is perceived by the characters in data.known alone. Nothing is kept on this module, and every writer
@@ -108,14 +109,32 @@ def on(store, ref: str) -> list:
     return [f for f in store.find_entities(kind="fact", state="standing", place=place) if f.links["on"] == ref]
 
 
-def shuts(store, part_ref: str):
-    """The newest fact that shuts this part, or None. It is shut to everyone, whoever knows why."""
-    return next((f for f in reversed(on(store, part_ref)) if f.data["shuts"]), None)
+def shuts(store, part_ref: str, viewer_id: str = ""):
+    """The newest fact that shuts this part, or None. It is shut to everyone, whoever knows why; with `viewer_id`, the newest that this
+    character knows of."""
+    return next((f for f in reversed(on(store, part_ref)) if f.data["shuts"] and (not viewer_id or _known(f, viewer_id))), None)
+
+
+def way_shut(store, part, viewer_id: str = "") -> str:
+    """(f1003) Why the way to a part is shut by what stands on it, for features.obstruction; "" when nothing does (shuts)."""
+    fact = shuts(store, part.ref, viewer_id)
+    return L["refused"]["way_shut"].format(name=part.name, what=fact.data["what"]) if fact is not None else ""
 
 
 def held(store, place: str, viewer_id: str, people=None) -> list[holding.Ref]:
-    """The things facts here hold that this character knows of, as the store `kept` (holding.reach)."""
-    return [r for f in here(store, place, viewer_id, people=people) for r in refs(store, f)]
+    """The things facts here hold that this character knows of, as the store `kept` (holding.reach): from what they left themselves
+    first, so that of two alike a character picks up their own (f1003)."""
+    found = here(store, place, viewer_id, people=people)
+    return [r for f in sorted(found, key=lambda f: f.owner != viewer_id) for r in refs(store, f)]
+
+
+def coin_here(ws, viewer_id: str, words: str = ""):
+    """(f1003) The fact holding coin here that these words mean, among those this character knows of, or None: the one that shares most
+    words with them, then their own, then the oldest."""
+    found = [f for f in here(ws.store, ws.player_of(viewer_id).location, viewer_id, people=_people(ws, viewer_id)) if f.data["coin"]]
+    said = holding.words(words)
+    shared = lambda f: len(said & holding.words(f"{f.name} {f.data['at']} {f.data['called']} {f.data['what']}"))
+    return max(found, key=lambda f: (shared(f), f.owner == viewer_id), default=None)
 
 
 def _people(ws, actor_id: str) -> dict:
@@ -335,13 +354,8 @@ def end(ws, actor_id: str, fact, *, things: str = "taken", why: str = "") -> lis
         for r in refs(ws.store, fact):
             _take(ws, actor_id, r)
         fact = standing(ws.store, fact)
-        if coin := fact.data["coin"]:
-            words, me = money.words(coin), ws.player_of(actor_id)
-            purse.move(me.character, coin, "put_by", facts={"what": words}, line=L["receipts"]["coin_back"].format(amount=words),
-                       say=f"The player took back {words}.", **holding.for_eyes(fact))
-            fact.data["coin"] = 0
-            ws.store.save_entity(fact)
-            ws.store.save_player(me)
+        if fact.data["coin"]:
+            _take_coin(ws, actor_id, fact, fact.data["coin"])
     if _holds(fact) and _loose(fact) and not fact.data["secret"]:
         return op.rows[first:]
     _let_go(ws.store, actor_id, fact, why, ws.minutes, line="left", openly=True, sees=True)
@@ -361,12 +375,38 @@ def take(ws, actor_id: str, fact, ref: holding.Ref) -> holding.Transfer:
     return transfer
 
 
+def take_coin(ws, actor_id: str, fact, amount: int | None = None) -> int:
+    """(f1003) Coin taken out of a fact to this character's purse: as much as `amount`, else all of it. Returns how much. A fact that
+    holds nothing after it ends in this same operation."""
+    holding.require_operation(ws, actor_id)
+    fact = _perceived(ws, actor_id, fact)
+    coin = fact.data["coin"] if amount is None else min(amount, fact.data["coin"])
+    if coin > 0:
+        _take_coin(ws, actor_id, fact, coin)
+        if not _holds(fact):
+            _finish(ws.store, actor_id, fact, "the coin was taken", ws.minutes, told=True)
+    return coin
+
+
+def met(ws, actor_id: str, part_ref: str):
+    """(f1003) This character is stopped by what shuts a part, and so knows of it from now on, secret or not. Returns the fact, or None."""
+    fact = shuts(ws.store, part_ref)
+    if fact is not None and not _known(fact, actor_id):
+        holding.require_operation(ws, actor_id)
+        fact.data["known"].append(actor_id)
+        ws.store.save_entity(fact)
+    return fact
+
+
 def fade(ws, actor_id: str, place: str, *, keep: str = "") -> list[dict]:
     """What no longer stands at a place this character is at, or has come to: a fact past its days, one on a part or a thing that is gone,
-    and what is past the place's cap. leave() calls it; so may whoever brings a character to a place. Returns the rows it declared."""
+    and what is past the place's cap. leave() calls it, and every arrival (scenes/world.py enter). Returns the rows it declared."""
+    store = ws.store
+    if not (found := _at(store, place)):
+        return []
     op = holding.require_operation(ws, actor_id)
-    store, first = ws.store, len(op.rows)
-    for f in _at(store, place):
+    first = len(op.rows)
+    for f in found:
         if _lost(store, f):
             _let_go(store, actor_id, f, "what it was on is gone", ws.minutes, line="folded", openly=False, sees=_sees(ws, actor_id, f))
         elif _aged(f, ws.minutes):
@@ -378,11 +418,28 @@ def fade(ws, actor_id: str, place: str, *, keep: str = "") -> list[dict]:
 def person_gone(store, npc_id: str, last_place: str) -> None:
     """A person has left the world for good (storage/campaign.py save_npc, the one writer of their row): what stood on them ends, and what
     it held is in a heap where they last were, or where it was left on them. Told to the character acting, when it happens before them."""
-    from engine import actor
     for f in store.find_entities(kind="fact", state="standing", place=f"npc:{npc_id}"):
-        place, me = last_place or f.data["made_at"], actor.current().player if operation.current() is not None else None
-        _let_go(store, me.character.id if me else "", f, "the one it was on is gone", store.meta.minutes, line="folded", openly=False,
-                sees=bool(me) and me.location == place and _known(f, me.character.id), place=place)
+        _support_gone(store, f, "the one it was on is gone", last_place or f.data["made_at"])
+
+
+def thing_moved(store, ref: str, to: str) -> None:
+    """(f1003) A loose thing is on its way to `to`, a state of its lifecycle, or "elsewhere" in the same place (engine/objects.py displace,
+    which every mover of one passes): what stood on it ends, but for a thing that breaks, is mended or is found where it lies, and but for
+    what this same operation left on a thing it also moved there."""
+    if to in objects.LYING:
+        return
+    op = operation.current()
+    for f in on(store, ref):
+        if not (to == "elsewhere" and op is not None and f.data["source"]["op"] == op.id):
+            _support_gone(store, f, "what it was on was moved or is gone", f.place)
+
+
+def _support_gone(store, fact, why: str, place: str) -> None:
+    """What a fact was on is there no more, whoever's doing that is. Told to the character acting, when it happens before them."""
+    from engine import actor
+    me = actor.current().player if operation.current() is not None else None
+    _let_go(store, me.character.id if me else "", fact, why, store.meta.minutes, line="folded", openly=False,
+            sees=bool(me) and me.location == place and _known(fact, me.character.id), place=place)
 
 
 def _lost(store, fact) -> bool:
@@ -415,6 +472,15 @@ def _cap(ws, actor_id: str, rows, most: int, keep: str) -> None:
 def _take(ws, actor_id: str, ref):
     to = "hand" if holding.is_loose(ref) else "pack"
     return holding.move(ws, actor_id, ref, to, ref.n, room=ws.pack_slots() if to == "pack" else None)
+
+
+def _take_coin(ws, actor_id: str, fact, coin: int) -> None:
+    words, me = money.words(coin), ws.player_of(actor_id)
+    purse.move(me.character, coin, "put_by", facts={"what": words}, line=L["receipts"]["coin_back"].format(amount=words),
+               say=f"The player took back {words}.", **holding.for_eyes(fact))
+    fact.data["coin"] -= coin
+    ws.store.save_entity(fact)
+    ws.store.save_player(me)
 
 
 def _let_go(store, actor_id: str, fact, why: str, minute: int, *, line: str, openly: bool, sees: bool, place: str = "") -> None:
@@ -452,6 +518,7 @@ def _finish(store, actor_id: str, fact, why: str, minute: int, told: bool) -> No
 NUMBERS = ("what_most", "named_most", "per_place", "per_person", "holding_most", "ended_kept", "fade_days", "seen_weight")
 SHOWN = ("ruling", "narrator", "speaker")
 FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "left": {"what"}, "folded": {"what"}, "hidden": {"what"}},
+          "refused": {"way_shut": {"name", "what"}, "no_room": {"what"}},
           "heap": {"name": set(), "open": set(), "hidden": set()},
           "words": {"holds": {"what"}, "more": {"n"}, "shuts": set(), "secret": set(), "yours": set(), "this_place": set()},
           "told": {"narrator": set(), "reader": set(), "speaker": set(), "at": {"where"}, "borne": {"where"}, "as_said": {"where"}, "place_words": set(),

@@ -224,7 +224,7 @@ class EncounterWatch:
                 part = features.find(self, destination, me.location)
                 if part and not any(e.ref == part.ref for e in features.offered(self, me.location)):
                     part = None
-        if part and not features.open_now(part, self.minutes)[0]:
+        if part and not features.open_now(part, self.minutes, self.store)[0]:
             self.go_to_part(part, text)
             return "refused"
         if duration is None:

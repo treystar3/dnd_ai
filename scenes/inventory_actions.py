@@ -773,16 +773,54 @@ class InventoryActions:
             return True
         why = objects.take(self.store, obj, self.acting, self.minutes)
         if why:
-            self.failed(self.acting, why=why)   # (f839) not got: its mark on the turn's record
-        if why == "heavy":
-            self.narrate(f"The player tries to lift {obj.name}, but it is far too heavy to carry off; it stays where it lies.", text)
-        elif why == "full":
-            held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
-            self.narrate(f"The player's hands are already full ({held}); {obj.name} stays where it lies.", text)
+            self.not_lifted(obj.name, why, text)
         else:
             row = ledger.add("carried", {"what": obj.name}, ref=obj.ref, say=f"The player carries {obj.name} now, in hand.")
             operation.transfer(self.acting, "in", obj.name, row)
             self.narrate(f"The player picks up {obj.name} and carries it.", text)
+        return True
+
+    def not_lifted(self, name: str, why: str, text: str) -> None:
+        """A loose thing that did not come to the hand (objects.take): "heavy" or "full"."""
+        from engine import objects
+        self.failed(self.acting, why=why)       # (f839) not got: its mark on the turn's record
+        if why == "heavy":
+            self.narrate(f"The player tries to lift {name}, but it is far too heavy to carry off; it stays where it lies.", text)
+        else:
+            held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
+            self.narrate(f"The player's hands are already full ({held}); {name} stays where it lies.", text)
+
+    def take_kept(self, intent, text: str, ground) -> bool:
+        """(f1003) A thing or coin that a fact standing here holds, picked up by the names what lies here goes by: taken out of its keeping
+        (engine/lasting.py), or why not told. False when nothing of the kind is meant, or what lies here is meant more."""
+        from engine import lasting
+        who = self.acting
+        held = holding.reach(self, who, ("kept",))
+        if not held and lasting.coin_here(self, who) is None:
+            return False
+        said = self.step_words(intent, text, stock=[*ground, *(r.thing for r in held if not holding.is_loose(r))])
+        bound = holding.bind(self, who, "pick_up", intent.item, said, ("ground", "lying", "kept"))
+        if bound.refusal:
+            self.refuse_lot_choice(bound.refusal)
+            return True
+        ref = bound.ref
+        if ref is None and said.how != "withheld" and self.coin_word(intent.item or text):
+            fact = lasting.coin_here(self, who, said.text or text)
+            if fact is None:
+                return False
+            coin = lasting.take_coin(self, who, fact, self.coin_amount(said.text or text))
+            self.narrate(f"The player picks up {money.words(coin)}.", text)
+            return True
+        if ref is None or ref.store != "kept":
+            return False
+        got = lasting.take(self, who, lasting.standing(self.store, ref.place), ref)
+        if got.delivered:
+            self.narrate(f"The player picks up {got.rows[0]['facts']['what']}."
+                         + (" There is no room in their pack for the rest, which stays where it is." if got.status == "part" else ""), text)
+        elif holding.is_loose(ref):
+            self.not_lifted(ref.name, got.why, text)
+        else:
+            self.refuse(lasting.L["refused"]["no_room"].format(what=inv.label(ref.thing)))
         return True
 
     def carried_named(self, words: str):
@@ -869,6 +907,8 @@ class InventoryActions:
         player = self.player_of(self.acting)
         state = self.store.load_place(player.location)
         ground = inv.ground_items(state, self.minutes)
+        if self.take_kept(intent, text, ground):
+            return
         clause = self.lot_clause(intent, text, stock=ground)
         if not clause:
             unsure, named = "I'm not sure what you meant. Could you say it another way?", intent.item

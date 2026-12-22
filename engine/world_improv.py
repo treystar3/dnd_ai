@@ -177,7 +177,7 @@ def land(ws, words: str, degree: str, refused: set[str] = frozenset(), *, effect
         return []
     if effect == "block":
         from engine import features
-        if subject is None or subject.kind != "feature" or not features.open_now(subject, ws.minutes)[0]:
+        if subject is None or subject.kind != "feature" or not features.open_now(subject, ws.minutes, ws.store)[0]:
             return []
         duration = next(ch["minutes"] for ch in W["effects"]["block"]["changes"] if ch["kind"] == "closed")
         return [features.change(ws, subject, "blocked", degree, minutes=duration)]
@@ -279,7 +279,7 @@ def offer_effect(ws, actor_id, targets, ruling, source, degree, refused):
     entity = ws.store.load_entity(ref)
     effect = proposal.effect
     if effect == "block":
-        if not entity or not features.open_now(entity, ws.minutes)[0]:
+        if not entity or not features.open_now(entity, ws.minutes, ws.store)[0]:
             return
         result = features.F["becomes"]["blocked"]["shows"]
     elif effect == "signal":

@@ -93,7 +93,7 @@ def _blocking(ws, wall):
         target = ws.store.load_entity(ref)
         if target is None or target.state == "gone":
             return RULE["no_wall"]
-        opened, reason = features.open_now(target, ws.minutes)
+        opened, reason = features.open_now(target, ws.minutes)     # (f1003) no store: what stands on the part never shuts this other way in
         return "" if opened else reason
     if where not in pulse.way_out(ws.world, wall.here[0]):
         reason = pulse.closed_reason(ws.store, where, ws.minutes)

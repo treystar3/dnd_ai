@@ -959,6 +959,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.home_arrival()
         self.arc_enter(place_id)
         self.arrive_parts(place_id, same_place)                             # (f394) its parts, and where in it the player stands
+        from engine import operation
+        if operation.current() is not None:
+            lasting.fade(self, self.acting, place_id)                       # (f1003) what no longer stands here; never a sweep of the world
         self.bring_prisoners(self.acting, place_id)
         self.party_notice()
         self.trial_notice(on_arrival=True)

@@ -108,7 +108,7 @@ def snapshot(game, actor, feature_ref):
                        if e.data.get("family") == "shop_quote"],
             "feature": ({"ref": feature.ref, "state": feature.state, "facts": feature.data,
                          "active": features.now_of(feature, store.meta.minutes),
-                         "passable": features.open_now(feature, store.meta.minutes)[0]} if feature else None)}
+                         "passable": features.open_now(feature, store.meta.minutes, store)[0]} if feature else None)}
 
 
 def prepare(game, spec):

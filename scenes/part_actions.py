@@ -449,7 +449,7 @@ class PartActions:
         if read.purpose != "separate_quarry":
             # (c162) Compare the actual proposed observation independently of the reader's action label.
             appearance = feature.data.get("what", "")
-            accessible = player.spot == feature.ref and features.open_now(feature, self.minutes)[0]
+            accessible = player.spot == feature.ref and features.open_now(feature, self.minutes, self.store)[0]
             evidence = feature.data.get("clue", "") if accessible else ""
             try:
                 decision = generate("canon_check",
@@ -763,10 +763,10 @@ class PartActions:
             self.narrate(arrival, text)
 
     def walk_to_part(self, e) -> str:
-        ok, why = features.open_now(e, self.minutes)
+        ok, why, eyes = features.try_way(self, self.acting, e)
         if not ok:
             console.note(why)
-            ledger.add("closed", ref=e.ref, say=why)
+            ledger.add("closed", ref=e.ref, say=why, **eyes)
             self.halted = True
             return ""
         self.end_conversation()
@@ -831,12 +831,12 @@ class PartActions:
         parts = features.here(self.store, loc)
         on = [e for e in parts if at is not None and e.ref in at.data.get("links", []) and features.depth(e) > features.depth(at)]
         ahead = sorted(on, key=lambda e: (e.state != "unseen", e.state == "explored", features.depth(e)))
-        nxt = next((e for e in ahead if features.open_now(e, self.minutes)[0]), None)
+        nxt = next((e for e in ahead if features.open_now(e, self.minutes, self.store)[0]), None)
         if nxt is None or nxt.state == "explored":
             grown = features.grow(self, loc, at, random.Random(f"{self.store.meta.seed}:{loc}:{len(parts)}:{self.minutes // 60}"))
             nxt = grown or nxt
         if nxt is None:
-            closed = next((e for e in ahead if not features.open_now(e, self.minutes)[0]), None)
+            closed = next((e for e in ahead if not features.open_now(e, self.minutes, self.store)[0]), None)
             if closed is not None:
                 self.go_to_part(closed, text)
                 return
@@ -878,9 +878,9 @@ class PartActions:
         if not target:
             return False
         if observing and e.data.get("clue") and target != "contents":
-            opened, reason = features.open_now(e, self.minutes)
+            opened, reason, eyes = features.try_way(self, self.acting, e)
             if not opened:
-                self.refuse_for(self.acting, reason)
+                self.refuse_for(self.acting, reason, private=bool(eyes))
                 return True
         h = e.data.get("holds", "none")
         if target != "contents" and features.can_observe(e, self.acting):
@@ -970,9 +970,9 @@ class PartActions:
             return False
         if "confidence_source" in subject.data and reading.action in {"exterior", "reads_now"}:
             return self.inspect_record(subject, reading.action)
-        opened, reason = features.open_now(subject, self.minutes)
+        opened, reason, eyes = features.try_way(self, self.acting, subject)
         if not opened or player.spot != subject.ref:
-            self.refuse_for(self.acting, reason or cap_first(failures.missed_clause("move", {"where": subject.name})))
+            self.refuse_for(self.acting, reason or cap_first(failures.missed_clause("move", {"where": subject.name})), private=bool(eyes))
             return False
         if _inspectable(subject) and features.can_read(subject, self.acting) and reading.action in {"reads_now", "inspect"}:
             if isinstance(reading, PublicInspectionAttempt):
@@ -993,13 +993,14 @@ class PartActions:
         from scenes import witness_publication
         actor = self.acting
         player = self.player_of(actor)
-        opened, reason = features.open_now(record, self.minutes)
         if scope == "exterior":
+            opened = features.open_now(record, self.minutes, self.store)[0]
             shown = witness_publication.exterior_page(record, opened and player.spot == record.ref, self)
             console.narrate(shown)
             self.remember_receipt({"type": "narration", "text": shown})
             _keep_subject(self, record.ref)
             return True
+        opened, reason, eyes = features.try_way(self, actor, record)
         reading = record.data.get("readings", {}).get(actor)
         source_ref = record.data["confidence_source"]
         source = self.store.load_entity(source_ref) if isinstance(source_ref, str) and source_ref else None
@@ -1015,7 +1016,7 @@ class PartActions:
             reason = f"The character cannot read {record.name} without permission" + (f" from {author}." if author else ".")
             next_step = failures.missed_clause("talk", {"who": author}) if author else ""
         if reason:
-            self.refuse_for(actor, reason, shown=False)
+            self.refuse_for(actor, reason, shown=False, private=bool(eyes))
             fallback = reason if not opened else f"Closed now: {record.name}." + (f" {cap_first(next_step)}." if next_step else "")
             shown = witness_publication.denial_page(record, reason, next_step, fallback, self)
             ledger.this_turn()[-1]["told"] = True

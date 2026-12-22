@@ -205,7 +205,7 @@ def arrival(ws, origin_ref, destination, text):
         medium = (source.data.get("deed_mark") or {}).get("medium", "")
         guide = f"{medium} arrow" if medium else "arrow"
         reached = f"You follow the {guide} from {source.name} to {destination.name}."
-    access = deed_marks.route_access(destination, ws.minutes) if config.PREPARED_OFFER_TRIAL else None
+    access = deed_marks.route_access(ws, ws.acting, destination) if config.PREPARED_OFFER_TRIAL else None
     appearance = _access_words(access) if access else destination.data.get("what", "")
     page = passage_facts.observation(destination.name, appearance, " ".join(x for x in (reached, seen) if x))
     op = operation.current()

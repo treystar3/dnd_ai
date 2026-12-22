@@ -1021,10 +1021,11 @@ class PartyActions:
         if len(places) != 1:
             return False
         part = places[0]
-        ok, why = features.open_now(part, self.minutes)
-        if not ok and me.spot != part.ref:
-            console.note(why)
-            return True
+        if me.spot != part.ref:
+            ok, why, _ = features.try_way(self, self.acting, part)
+            if not ok:
+                console.note(why)
+                return True
         # (c105) Replacing the active roster's posts bounds the record even as companions leave.
         posts = {fid: ref for fid, ref in me.field.get("posts", {}).items() if fid in members}
         posts[who] = part.ref

@@ -109,7 +109,7 @@ def compile_result(ws, who, occurrence, *, discovery=True, budget=None):
     slots = {"actor": a, "item": i, "support": s}
     facts = [pred("PortableWithinReach", a, i), pred("SiteWithinReach", a, s)]
     support = ws.store.load_entity(site)
-    if features.operable(support) and features.obstruction(support, ws.minutes)[0] and known[site]["setting"] == "closed":
+    if features.operable(support) and features.obstruction(support, ws.minutes, ws.store)[0] and known[site]["setting"] == "closed":
         facts.append(pred("ClosedOperable", s))
     for kind in ((relation,) if exact else ("fixed", "floor", "moving", "pinched")):
         if physical.prepare(ws, who, "place", item, site, kind):
@@ -189,7 +189,7 @@ def prepare(ws, who, method, *, item="", site="", relation="", setting=""):
             source = physical.source_for(relation, face)
             label = "Place " + subject["label"] + " " + physical.RULES["position"][relation].format(source=source)
         elif method == "MoveClosure" and setting in {"open", "closed"} and not (item or relation):
-            if not features.obstruction(face, ws.minutes)[0]:
+            if not features.obstruction(face, ws.minutes, ws.store)[0]:
                 return None
             action = "open" if setting == "open" else "close"
             offer = physical.prepare(ws, who, action, support_ref=site)
