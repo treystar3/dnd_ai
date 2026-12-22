@@ -240,7 +240,7 @@ outfit(ws)
 for on in (False, True):
     key = "key on" if on else "key off"
     stays(ws, f"a key item dropped ({key})", "I drop the brass warrant.", {"kind": "drop", "item": "brass warrant"}, "You can't drop it.", on)
-    stays(ws, f"a deed the line withholds ({key})", "I don't drop my quarterstaff.", {"kind": "drop", "item": "quarterstaff"}, "You aren't carrying that.", on)
+    stays(ws, f"a deed the line withholds ({key})", "I don't drop my quarterstaff.", {"kind": "drop", "item": "quarterstaff"}, "You hold off for now.", on)     # (f930) its own answer
     stays(ws, f"a good the game counts, not lying here ({key})", f"I pick up the {unkept}.", {"kind": "pick_up", "item": unkept}, unkept, on)
     stays(ws, f"a good the game counts, with no recipe ({key})", f"I craft {unkept}.", {"kind": "craft", "item": unkept}, "You don't know how to make that.", on)
     for text, step, words in (

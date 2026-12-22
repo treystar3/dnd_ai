@@ -363,10 +363,16 @@ class PlanRepairs:
                 or [p for p in parts if WALKING.search(p)] or parts)
         return " ".join([dest, (a.summary or "").lower(), *said])
 
+    @staticmethod
+    def unsaid(text: str, a) -> bool:
+        """(f1012) A walk the line never says: no words of its own, and where it goes is named nowhere in the line."""
+        named = {w for w in re.findall(r"[a-z]+", (a.destination or "").lower()) if len(w) >= 4}
+        return not a.summary and not named & set(re.findall(r"[a-z]+", (text or "").lower()))
+
     def fishing(self, text: str, plan: list) -> list | None:
         """"I fish in the river for my supper" is one attempt where they stand: a search, forage or look about fishing becomes it, and
-        a walk whose own words name the fishing goes, unless the line says they go. Left as read: a plan where only talk speaks of
-        fishing, and a walk that is another deed (f1012)."""
+        a walk whose own words name the fishing, or that the line never says, goes, unless the line says they go. Left as read: a plan
+        where only talk speaks of fishing, and a walk that is another deed (f1012)."""
         def fishes(a) -> bool:
             return bool(FISHING.search(f"{a.seek} {a.summary} {a.item}".lower()))
         low = text.lower()
@@ -376,7 +382,8 @@ class PlanRepairs:
         for a in plan:
             if a.kind in ("search", "forage", "look") and fishes(a):
                 a.kind, a.seek, a.summary = "other", "", a.summary or text
-            elif a.kind == "move" and not GOING.search(low) and FISHING.search(self.walk_words(text, a).replace("_", " ")):   # (f1012) another deed's walk stays
+            elif a.kind == "move" and not GOING.search(low) and (self.unsaid(text, a)       # (f1012) another deed's walk stays
+                                                                 or FISHING.search(self.walk_words(text, a).replace("_", " "))):
                 continue
             kept.append(a)
         return kept or plan

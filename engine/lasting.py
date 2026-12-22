@@ -413,7 +413,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
         fact = standing(store, fact)
         words = money.words(coin)
         purse.move(me.character, -coin, "put_by", facts={"what": words}, line=L["receipts"]["coin_left"].format(amount=words),
-                   say=f"The player put by {words} at {name}.", **eyes)
+                   say=f"The player put by {words} at {name}.", own_receipt=True, **eyes)
         fact.data["coin"] = coin
         store.save_entity(fact)
         store.save_player(me)
@@ -593,7 +593,7 @@ def _take(ws, actor_id: str, ref):
 def _take_coin(ws, actor_id: str, fact, coin: int) -> None:
     words, me = money.words(coin), ws.player_of(actor_id)
     purse.move(me.character, coin, "put_by", facts={"what": words}, line=L["receipts"]["coin_back"].format(amount=words),
-               say=f"The player took back {words}.", **holding.for_eyes(fact))
+               say=f"The player took back {words}.", own_receipt=True, **holding.for_eyes(fact))
     fact.data["coin"] -= coin
     ws.store.save_entity(fact)
     ws.store.save_player(me)

@@ -10,7 +10,10 @@ named more things than the game does at once, and the rest were not done), silen
 actions that ran are kept, so the handler that went quiet can be given its own reason), refused (f416: a step the game said no to, through
 the scene's refuse(), so every refusal the page shows is here), request_refused (f516: the server refused the request before it read
 it, too big for the model's context or invalid, and a written fallback was used: the request's fault, counted apart from an outage),
-ruling_failed (f559: an improvised act's ruling could not be made, so it was asked back instead of rolled unruled). The file is trimmed like the other logs (config.LOG_MAX_MB,
+ruling_failed (f559: an improvised act's ruling could not be made, so it was asked back instead of rolled unruled). unknown_noun
+(f929: a typed noun no item name knows, where the reader's item was chosen for the step; the handler may still refuse the step
+after, and the row's op joins it to the turn's outcome; logged for testers to settle the owner's pick 4, never shown, and left out of
+the summary: it is no refusal). The file is trimmed like the other logs (config.LOG_MAX_MB,
 LOG_KEEP_ENTRIES), so a long campaign never grows it without bound, unless config.KEEP_FULL_LOGS (f907)."""
 from __future__ import annotations
 
@@ -36,6 +39,24 @@ def note(kind: str, text: str, why: str = "", place: str = "", turn: int = -1, a
            "why": why, "place": place, "asked": asked}       # (f629) who acted: the bound actor (the gateway's refusals have no scene to ask)
     SESSION.append(row)
     console.debug(f"refusal ({kind}): {text[:80]!r} - {why[:120]}")
+    _file(row)
+
+
+def unknown_noun(actor_id: str, step: str, item: str, noun: str, text: str) -> None:
+    """(f929) Owner's pick 4: the reader's item was chosen for a noun no item name knows (chosen, not yet acted on). One row a step,
+    and none on the page."""
+    from engine import operation
+    op = operation.current()
+    where = op.id if op is not None else ""
+    if any(r["kind"] == "unknown_noun" and (r["op"], r["actor"], r["text"]) == (where, actor_id, text) for r in SESSION[-8:]):
+        return
+    row = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "turn": -1, "actor": actor_id, "kind": "unknown_noun",
+           "text": text, "why": "", "place": "", "asked": "", "step": step, "item": item, "noun": noun, "op": where}
+    SESSION.append(row)
+    _file(row)
+
+
+def _file(row: dict) -> None:
     if not config.REFUSALS_LOG:
         return
     try:
@@ -50,9 +71,10 @@ def note(kind: str, text: str, why: str = "", place: str = "", turn: int = -1, a
 
 
 def summary() -> str:
-    if not SESSION:
+    refused = [r for r in SESSION if r["kind"] != "unknown_noun"]   # (f929) acted on, so no refusal
+    if not refused:
         return "No refusals this session."
-    lines = [f"{len(SESSION)} refusal(s) this session (logs/refusals.jsonl keeps them all):"]
-    for r in SESSION[-12:]:
+    lines = [f"{len(refused)} refusal(s) this session (logs/refusals.jsonl keeps them all):"]
+    for r in refused[-12:]:
         lines.append(f"  turn {r['turn']}: [{r['kind']}] {r['text'][:60]!r}" + (f" - asked: {r['asked'][:60]!r}" if r["asked"] else f" - {r['why'][:80]}"))
     return "\n".join(lines)

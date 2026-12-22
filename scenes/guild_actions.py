@@ -12,6 +12,7 @@ from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 G = quests.G
+NO_CLERK_LINE = "You take contracts from the board, and the clerk has to be here to record them."          # (f924) one line for the pane's click and the typed accept
 
 
 class GuildActions:
@@ -293,7 +294,9 @@ class GuildActions:
         if cmd == "#boardaccept" and len(parts) >= 2:
             board = self.ensure_board()
             n = next((i for i, q in enumerate(board, 1) if q["id"] == parts[1]), 0)
-            if n:
+            if n and not self.clerk_here():                          # (f924) no clerk, no board: the ordinal would index the requests
+                self.refuse(NO_CLERK_LINE)
+            elif n:
                 self.on_accept_quest(ActionIntent(kind="accept_quest", item=str(n)), "")
             else:
                 console.action_result("That contract is no longer on the board.")
@@ -443,24 +446,59 @@ class GuildActions:
     def pick_posting(self, board: list[dict], words: str) -> dict | None:
         """The posting the words mean: by its title's words first ("the ogres one", "hunt 4 ogres in the badlands"), and by a bare number
         only when the words name nothing: "Hunt 4 ogres" is the ogres, not the fourth posting (f368)."""
-        best, score = None, 0
-        named = {inv._stem(w) for w in re.findall(r"[a-z]+", words.lower()) if len(w) > 3 and w not in G.get("taking_words", ())}
-
-        def hits(q) -> int:                          # (f682) by the word as one of its kind: "wolf" names "Hunt 3 wolves"
-            title = {inv._stem(t) for t in re.findall(r"[a-z]+", q["title"].lower())}
-            return sum(1 for w in named if any(t[:5] == w[:5] for t in title))
-        for q in board:
-            hit = hits(q)
-            if hit > score:
-                best, score = q, hit
-        if score >= 2 or (best is not None and len(named) - score <= 1):
-            return best
+        matched, _, named = self.match_posting(board, words)
+        if matched is not None:
+            return matched
         if named:                                    # (f682) words that name a posting not on the board: none, never a number in its title
             return None
         m = re.search(r"\b(\d+)\b", words)
         if m and 1 <= int(m.group(1)) <= len(board):
             return board[int(m.group(1)) - 1]
         return None
+
+    @staticmethod
+    def match_posting(board: list[dict], words: str, skip_kind: bool = False) -> tuple[dict | None, int, set]:
+        """(f924) The posting these words name by its title's words, how many of its words they hit, and the words that count: one
+        scorer for pick_posting and for telling a contract named but not offered here from one named and standing. skip_kind leaves out
+        each title's first word, its kind's verb, so "bring them" does not name "Bring 3 boar hide"."""
+        best, score = None, 0
+        named = {inv._stem(w) for w in re.findall(r"[a-z]+", words.lower()) if len(w) > 3 and w not in G.get("taking_words", ())}
+
+        def hits(q) -> int:                          # (f682) by the word as one of its kind: "wolf" names "Hunt 3 wolves"
+            title = [inv._stem(t) for t in re.findall(r"[a-z]+", q["title"].lower())]
+            title = set(title[1:] if skip_kind else title)
+            return sum(1 for w in named if any(t[:5] == w[:5] for t in title))
+        for q in board:
+            hit = hits(q)
+            if hit > score:
+                best, score = q, hit
+        if score >= 2 or (best is not None and len(named) - score <= 1):
+            return best, score, named
+        return None, score, named
+
+    def stored_board(self) -> list[dict]:
+        """(f924) The hall's board as it is kept, never refreshed: a refusal path writes nothing."""
+        gid = self.hall_here()
+        if not gid:
+            return []
+        from engine import mentor
+        me = self.player_of(self.acting)                # (f924) by the acting id
+        if mentor.board_hers(me):
+            post = me.mentor.get("posting")              # read as stored: tutorial_board would make one
+            return [] if mentor.has_contract(me) or not post else [post]
+        return self.store.load_place(gid).board
+
+    def named_contract(self, item, requests) -> tuple[str, object]:
+        """(f924) With no clerk here: what the item names by its title's words. ("standing", the asker) when a request that stands matches
+        it as well as the hall's stored board does; ("offered", None) when a posting on that board matches strictly better, a contract
+        that cannot be taken here; ("", None) when it names neither, and the step goes as it always went."""
+        if not str(item or "").strip() or not self.hall_here():
+            return "", None
+        known, known_score, _ = self.match_posting(self.stored_board(), str(item), skip_kind=True)
+        have, have_score, _ = self.match_posting([q for _, q in requests], str(item), skip_kind=True)
+        if have is not None and (known is None or have_score >= known_score):
+            return "standing", next(n for n, q in requests if q is have)
+        return ("offered", None) if known is not None else ("", None)
 
     def on_accept_quest(self, intent, text: str) -> None:
         requests = [(n, q) for n in self.present if (q := self.request_of(n))]
@@ -469,7 +507,12 @@ class GuildActions:
         board = self.ensure_board() if clerk and (self.rank or requests) else []
         chosen = self.pick_posting(board + [q for _, q in requests], words)
         asker = next((n for n, q in requests if q is chosen), None)
-        if not clerk and not asker:
+        named, who = self.named_contract(intent.item, requests) if not clerk else ("", None)
+        if named == "standing":
+            asker = who                                 # (f924) the request the item names, not the first one
+        elif named == "offered":
+            asker = None                                # (f924) the board's contract was named: no request is taken in its place
+        elif not clerk and not asker:
             asker = next((n for n, _ in requests if n.id == intent.target), None) or (requests[0][0] if requests else None)
         if asker:
             self.take_personal(asker)
@@ -479,7 +522,7 @@ class GuildActions:
                          "Ask the clerk.")
             return
         if not clerk:
-            self.refuse("You take contracts from the board, and the clerk has to be here to record them.")
+            self.refuse(NO_CLERK_LINE)
             return
         q = chosen
         if not q:

@@ -130,7 +130,7 @@ def count(kind: str) -> int:
     return actor.registers().totals[kind]
 
 
-def told(but: tuple[str, ...] = (), *, receipts: list[dict] | None = None) -> list[str]:
+def told(but: tuple[str, ...] = (), *, receipts: list[dict] | None = None, covered=()) -> list[str]:
     """The turn's rows as the narrator is given them: plain facts, the engine's, to tell and never contradict. Each is handed over once:
     (f416) a row told in one passage is not told again in the next. but: kinds the caller tells under heads of its own (the passage after
     a fight lists what was found and what was left), marked told and not returned. A passage may collect its receipt rows
@@ -140,7 +140,11 @@ def told(but: tuple[str, ...] = (), *, receipts: list[dict] | None = None) -> li
         if r.get("say") and not r.get("told"):
             if receipts is not None and r.get("shown"):
                 # (c268) Preparing a request cannot discharge the owner's fact before its passage is shown.
-                if r["kind"] in but or (actor.who() and r.get("of") != actor.who()):
+                if actor.who() and r.get("of") != actor.who():
+                    continue
+                if r["kind"] in but:
+                    if id(r) in covered:
+                        receipts.append(r)      # (c272) The fight tells this particular find under its own heading.
                     continue
                 receipts.append(r)
                 out.append(r["say"])

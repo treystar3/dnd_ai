@@ -129,7 +129,7 @@ RESERVED = {"kind", "amount", "why", "say", "facts", "op", "told", "of", "shown"
 
 
 def move(character, amount: int, why: str, *, say: str | None = None, who: str = "", facts: dict | None = None, upto: bool = False,
-         line: str = "", **fields) -> int:
+         line: str = "", own_receipt: bool = False, **fields) -> int:
     """(f802) The one way coin moves: `amount` copper into the character's purse (less than 0: out of it), for a reason of purse.yaml's
     whys, and one row of the turn's record of the kind that reason names, saying whose purse it was, with `say` (what the narrator and
     a person answering are told: by default purse.yaml's words for the direction, filled with `who`, the other party; '' tells nobody,
@@ -137,7 +137,7 @@ def move(character, amount: int, why: str, *, say: str | None = None, who: str =
     zero: refused, nothing moved and the refusal written to the fault log (a cost is checked before it is moved), unless `upto`, which
     takes what there is. (f1001) `line`: the engine's receipt for it, held ahead of the prose (engine/results.py). Returns the amount
     moved."""
-    from engine import ledger, results
+    from engine import ledger, operation, results
     kinds = (P.get("whys") or {}).get(why)
     if not kinds:
         raise ValueError(f"no such reason for coin to move: {why}")
@@ -165,7 +165,9 @@ def move(character, amount: int, why: str, *, say: str | None = None, who: str =
     if say:
         row["say"] = say
     write = functools.partial(results.result, line=line) if line else ledger.add
-    write(kind, facts, amount=abs(amount), why=why, of=getattr(character, "id", ""), **row)   # the row first: a refused one moves nothing
+    payment = write(kind, facts, amount=abs(amount), why=why, of=getattr(character, "id", ""), **row)   # the row first: a refused one moves nothing
+    if own_receipt and (op := operation.current()) is not None:
+        op.reported_rows.add(id(payment))        # (c272) This action prints the specific payment if it commits.
     character.coins += amount
     return amount
 
