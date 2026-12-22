@@ -280,13 +280,15 @@ class LotSelection:
         return "Which one: " + ", ".join(self.choices[:-1]) + " or " + self.choices[-1] + "?"
 
 
-def _family_names(world):
+def _origin_tables(world):
     if world is None:
         from world.loader import authored
         world = authored()
-    families = world.cache("lot_origins") if hasattr(world, "cache") else {}
+    cached = hasattr(world, "cache")
+    families = world.cache("lot_origins") if cached else {}
+    things = world.cache("lot_thing_names") if cached else {}
     if families:
-        return families
+        return families, things
     from engine import behaviors
     terms = {f: [f.replace("_", " ")] for f in behaviors.FAMILIES}
     for good in GOODS.values():
@@ -295,8 +297,20 @@ def _family_names(world):
             if beast:
                 terms.setdefault(beast.family, [beast.family.replace("_", " ")]).extend(
                     (creature.replace("_", " "), beast.name.casefold(), good.name))
+                # (f956) A good's own name among its beasts' terms is also a thing's whole name: "one venison" counts venison.
+                things[good.name] = True
     families.update((family, tuple(dict.fromkeys(names))) for family, names in terms.items())
-    return families
+    return families, things
+
+
+def _family_names(world):
+    return _origin_tables(world)[0]
+
+
+def _counted_things(phrase, own_names, holder, world):
+    """(f956) The thing names not typed in a bracket: after "one" they are counted, not an origin; the bracket is _qualifiers' to read."""
+    bracketed = {_tokens(value) for marker, value, _ in _qualifiers(phrase, own_names, holder, world) if marker == "("}
+    return {term for term in _origin_tables(world)[1] if _tokens(term) not in bracketed}
 
 
 def origin_terms(item: Item, world=None) -> tuple[str, ...]:
@@ -319,16 +333,30 @@ def _noun_forms(names, plurals):
     return tuple(dict.fromkeys((*names, *(_plural_noun(n) for n in names)))) if plurals else tuple(names)
 
 
-def _from_origins(own, origins, plurals):
+def _origin_labels(own, origins, plurals, things=()):
+    """(f956) Each origin label, its family word, and whether that word leads the label or ends it."""
     nouns = dict.fromkeys((*own, *(_head(noun) for noun in own), "one"))
     nouns = _noun_forms(nouns, plurals)
     for term in origins:
         for noun in nouns:
-            yield from (f"{term} {noun}", f"{noun} ({term})", f"{noun} from {term}", f"{noun} from the {term}")
+            yield f"{term} {noun}", term, True
+            if noun != "one" or term not in things:
+                # (f956) Read as words, "one (venison)" is "one venison", a count of a thing; a typed bracket is read by _qualifiers.
+                yield f"{noun} ({term})", term, False
+            yield f"{noun} from {term}", term, False
+            yield f"{noun} from the {term}", term, False
+
+
+def _from_origins(own, origins, plurals, things=()):
+    return (label for label, _, _ in _origin_labels(own, origins, plurals, things))
 
 
 def lot_names(item: Item, world=None, *, plurals=False) -> tuple[str, ...]:
     """(c270) Complete references to this stock, also used by the merchant's whole-gift check."""
+    return _lot_labels(item, world, plurals, ())
+
+
+def _lot_labels(item, world, plurals, things):
     own = _own_names(item)
     nouns = _noun_forms(own, plurals)
     names = [*nouns, items.origin_name(item), items.display_name(item, origin=True)]
@@ -343,7 +371,7 @@ def lot_names(item: Item, world=None, *, plurals=False) -> tuple[str, ...]:
         for noun in nouns:
             names.extend((f"{noun} from {item.source}", f"{noun} ({item.source})"))
     if item.origin:
-        names.extend(_from_origins(own, origin_terms(item, world), plurals))
+        names.extend(_from_origins(own, origin_terms(item, world), plurals, things))
     return tuple(dict.fromkeys(name for name in names if name))
 
 
@@ -374,17 +402,26 @@ def lot_quantity(item: Item, clause: str, world=None) -> int | None:
     return None
 
 
-def _family_spans(words, own_names, world):
+def _origin_spans(words, own, origins, things):
+    """(f956) Where a thing's origin labels stand in the words: (start, end, label, whether its family word lies inside one of the
+    thing's own names as typed)."""
+    own_spans = {span for name in _noun_forms(own, True) for span in _spans(words, _tokens(name))}
+    for label, term, leads in _origin_labels(own, origins, True, things):
+        size, label = len(_tokens(term)), _tokens(label)
+        for start, end in _spans(words, label):
+            at = start if leads else end - size
+            yield start, end, label, any(a <= at and at + size <= b for a, b in own_spans)
+
+
+def _family_spans(words, own_names, world, things):
     mentioned = {term for terms in _family_names(world).values() for term in terms if any(_spans(words, _tokens(term)))}
     if not mentioned:
         return
     for names in own_names:
-        own_spans = {span for name in _noun_forms(names, True) for span in _spans(words, _tokens(name))}
-        for label in _from_origins(names, mentioned, True):
-            for start, end in _spans(words, _tokens(label)):
-                # (c270) The wolf in raw wolf hide is part of the material's name.
-                if not any(a <= start and end <= b for a, b in own_spans):
-                    yield start, end
+        for start, end, _, inside in _origin_spans(words, names, mentioned, things):
+            # (f956) A family word inside the thing's own name is part of it: the wolf of wolf hide, the venison of "venison one".
+            if not inside:
+                yield start, end
 
 
 def kind_key(item: Item):
@@ -487,8 +524,9 @@ def _qualified_lots(candidates, phrase, world, holder):
 
 
 def _narrow_lots(candidates, phrase, world, holder, first_kind=None):
-    words = _tokens(phrase)
-    family_spans = list(_family_spans(words, {_own_names(it) for it, _ in candidates}, world))
+    own_names = {_own_names(it) for it, _ in candidates}
+    words, things = _tokens(phrase), _counted_things(phrase, own_names, holder, world)
+    family_spans = list(_family_spans(words, own_names, world, things))
     eligible, qualified = _qualified_lots(candidates, phrase, world, holder)
     qualified = qualified or bool(family_spans) or any(it.title and any(_spans(words, _tokens(it.title))) for it, _ in candidates)
     if first_kind and not qualified:
@@ -501,8 +539,14 @@ def _narrow_lots(candidates, phrase, world, holder, first_kind=None):
         if i not in eligible:
             continue
         terms = names if len(own[kind_key(it)]) > 1 else names[1:]
+        own_words = {_tokens(name) for name in _noun_forms(_own_names(it), True)}
+        # (f956) As in _family_spans: "venison one" in "the venison, one at a time" names no lot of venison.
+        within = {(start, end, label) for start, end, label, inside
+                  in _origin_spans(words, _own_names(it), origin_terms(it, world), things) if inside and label not in own_words}
         for term in terms:
             for span in _spans(words, term):
+                if (*span, term) in within:
+                    continue
                 hits.setdefault(span, set()).add(i)
     # (c270) A named family may already be gone; a remaining serving cannot stand in for it.
     for span in family_spans:
@@ -538,7 +582,8 @@ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=N
     if clause == "" or (not bag and clause is None):
         return LotSelection()
     said = name if clause is None else clause
-    stock = [(it, tuple(dict.fromkeys(_tokens(label) for label in lot_names(it, world, plurals=True)))) for it in bag]
+    things = _counted_things(said, {_own_names(it) for it in bag}, holder, world)
+    stock = [(it, tuple(dict.fromkeys(_tokens(label) for label in _lot_labels(it, world, True, things)))) for it in bag]
     read, _ = _named_kinds(stock, name, full_only=False)
     if read and clause:
         from engine import holding
@@ -552,7 +597,7 @@ def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=N
             possible.update((good.name,) for good in GOODS.values())
             possible.update((base.name,) for base in items.CATALOG.values())
             return LotSelection(unavailable=any(_qualifiers(clause, possible, holder, world)) or
-                                any(_family_spans(_tokens(clause), possible, world)))
+                                any(_family_spans(_tokens(clause), possible, world, things)))
         return LotSelection()
     if read and heard:
         common = [kind for kind in read if kind in heard]
