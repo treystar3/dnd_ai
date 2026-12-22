@@ -401,7 +401,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     if type(coin) is not int or coin < 0 or coin > me.character.coins:
         raise Refused("coin", str(coin))
 
-    there = {c.character.id for c in store.characters() if c.location == me.location} if source.get("said") else set()     # (f1021) they heard it
+    there = _characters(store, me.location) if source.get("said") else set()                # (f1021) they heard it
     fact = _begin(store, ws.minutes, name, place, on, what, made_at=me.location, known=sorted({actor_id, *there}), owner=actor_id, secret=bool(secret),
                   at=at, shuts=bool(shuts), called=called, rough=bool(rough), seen=sorted(people) if seen is None else list(seen), source=source)
     eyes = holding.for_eyes(fact)
@@ -423,6 +423,28 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     _cap(ws, actor_id, lambda: [f for f in store.find_entities(kind="fact", state="standing", owner=actor_id) if _holds(f)],
          L["holding_most"], fact.ref)
     return standing(store, fact)
+
+
+def _characters(store, place: str) -> set[str]:
+    return {c.character.id for c in store.characters() if c.location == place}
+
+
+def unheard(ws, actor_id: str, fact) -> tuple[list[str], list[str]]:
+    """(f1021) Who is here now and does not know what was said: the characters at the place, and the people present, by id."""
+    here_now = _characters(ws.store, ws.player_of(actor_id).location) | {actor_id}
+    return sorted(here_now - set(fact.data["known"])), sorted(set(_people(ws, actor_id)) - set(fact.data["seen"]))
+
+
+def heard_again(ws, actor_id: str, fact) -> None:
+    """(f1021) What a fact holds is said again in the same words: whoever hears it now for the first time knows it too."""
+    from engine.domain_events import HeardAgain, publish
+    holding.require_operation(ws, actor_id)
+    characters, people = unheard(ws, actor_id, fact)
+    if characters or people:
+        fact.data["known"], fact.data["seen"] = [*fact.data["known"], *characters], [*fact.data["seen"], *people]
+        ws.store.save_entity(fact)
+    if people:
+        publish(HeardAgain(minute=ws.minutes, ref=fact.ref, heard=tuple(people)))
 
 
 def _perceived(ws, actor_id: str, fact):

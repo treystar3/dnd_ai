@@ -636,8 +636,10 @@ def _into_fact(ws, who, held, fact, n, template):
 
 
 def for_eyes(fact) -> dict:
-    """A secret fact's rows are for those who know of it."""
-    return {"visible_to": [f"character:{c}" for c in fact.data["known"]]} if fact.data["secret"] else {}
+    """A secret fact's rows are for the characters who know of it, and (f1021) a word's for everyone who heard it."""
+    said = fact.data["source"].get("said")
+    heard = [f"npc:{n}" for n in fact.data["seen"]] if said else []
+    return {"visible_to": [*(f"character:{c}" for c in fact.data["known"]), *heard]} if said or fact.data["secret"] else {}
 
 
 def _out_of_fact(ws, who, held, fact, to, n, room, template):

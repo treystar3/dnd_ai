@@ -488,7 +488,8 @@ engine now holds as one where it is told in the same words. The owner's yes is o
 - It is told as what was said, when (`clock.ago`) and between whom, relative to whoever is told: their own talk, or someone else's
   (`lasting.py spoken`, lasting.yaml `spoken`). The person keeps a memory of the talk, those who stood by of what they heard, no one of a deed.
 - A word is known to those who heard it: the character who left it, each character at the place then (`known`) and each person present
-  (`seen`). No request of anyone else shows it, and nobody else keeps a memory of it. A fact an act leaves is there for all to see, as before.
+  (`seen`). No request of anyone else shows it, and nobody else keeps a memory of it. Said again in the
+  same words, it is known to whoever hears it then; a shortened repeat before someone who never heard the longer one is a fact of its own. A fact an act leaves is there for all to see, as before.
 - A reply that was voided or cleared (a written entry, a market's terms) leaves nothing.
 
 **Decided limits:**

@@ -16,20 +16,25 @@ def _alike(a: str, b: str) -> bool:
     return a == b or a in _GIVEN and b in _GIVEN
 
 
-def _repeats(new: str, old: str) -> bool:
-    """One thing said again: every word and number of the new sentence, by the game's own reduction, is among the old one's."""
-    x, y = (holding.words(t) | set(re.findall(r"\d+", t)) for t in (new, old))
-    return x <= y
+def _words(sentence: str) -> set[str]:
+    """A sentence by the game's own reduction, with its numbers."""
+    return holding.words(sentence) | set(re.findall(r"\d+", sentence))
 
 
 def keep(ws, actor_id: str, npc, reply, line: str):
     """The fact this reply leaves on this person, or None: when it leaves nothing, the sentence is none the store takes, or the same thing
-    already stands there. Whether this talk may leave one at all is its caller's to say, before the reply is asked."""
+    already stands there. Said again in the same words, it is known to whoever hears it now; a shortened repeat is a fact of its own only
+    when someone here never heard the longer one. Whether this talk may leave one at all is its caller's to say, before the reply is asked."""
     if reply.after != AFTER[-1]:
         return None
     what = hygiene.undash(hygiene.unwrap(hygiene.unescape(reply.what)))            # as the gateway mends a field that is prose
-    if any(_alike(f.data["source"].get("said", ""), reply.kind) and _repeats(what, f.data["what"])
-           for f in ws.store.find_entities(kind="fact", state="standing", owner=actor_id, place=f"npc:{npc.id}")):
+    standing = [f for f in ws.store.find_entities(kind="fact", state="standing", owner=actor_id, place=f"npc:{npc.id}")
+                if _alike(f.data["source"].get("said", ""), reply.kind)]
+    for f in standing:
+        if _words(what) == _words(f.data["what"]):
+            lasting.heard_again(ws, actor_id, f)
+            return None
+    if any(_words(what) < _words(f.data["what"]) and not any(lasting.unheard(ws, actor_id, f)) for f in standing):
         return None
     try:
         page = lasting.L["receipts"]["said"].format(who=npc.label(actor_id), what=lasting.sentence(what))

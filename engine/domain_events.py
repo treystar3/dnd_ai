@@ -64,6 +64,21 @@ class StateChanged(Event):
         return f"{self.name}: {self.was or 'new'} -> {self.now}" + (f" ({self.why})" if self.why else "")
 
 
+@dataclass(frozen=True)
+class HeardAgain(Event):
+    """(f1021) What was said before (a standing fact, `ref`) is said again, and these people (npc ids) hear it for the first time."""
+    kind: str = field(init=False, default="heard_again")
+    ref: str = ""
+    heard: tuple = ()
+
+    @property
+    def target(self) -> str:
+        return self.ref
+
+    def text(self) -> str:
+        return f"said again, and heard by {', '.join(self.heard)}"
+
+
 # ---- the party
 
 @dataclass(frozen=True)

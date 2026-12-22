@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools/sim")
-from leaves_stage_1002 import KEY, PLACE, SECOND, Room, check, finish
+from leaves_stage_1002 import KEY, PLACE, SECOND, Room, check, finish, ruling
 import simlib
 from engine import actor, clock, data_check, lasting, presence
 from llm import contracts
@@ -42,7 +42,7 @@ voice = type(ws).show_speech
 type(ws).show_speech = lambda self, speaker, reply, *a, **k: (room.shown.append(("speech", reply.speech)), voice(self, speaker, reply, *a, **k))[1]
 
 
-SPEECHES = (f"The {b} {a} {c}." for c, a, b in itertools.product(("today", "again", "at last"),
+SPEECHES = (f"The {b} {a} {c}." for c, a, b in itertools.product(("today", "again", "at last", "this week", "these days"),
     ("needs mending", "is quiet", "can wait", "looks better", "came early", "is my worry", "went well", "was old"), ("roof", "cellar", "yard", "cart", "kettle", "gate", "oven", "well", "stable", "loft")))
 contracts._speech_checks = lambda *a, **k: None               # how a speech sounds is not what is asked here: a reply sent back is the gate's doing
 
@@ -244,6 +244,53 @@ with KEY():
         talk("I once won at cards.", who, **kept(TOLD, HERE))
         check("a second character who was there is not told", all(HERE in x for x in shows(second)), shows(second)[0])
         room.inside(lambda w: lasting.end(w, w.acting, facts(who)[-1]), who)
+        # said again, it is known to whoever hears it then
+        by = room.store.load_npc(stood_by.id)
+        out = lambda: patch.object(presence, "people_for", lambda w, a, _was=presence.people_for: [n for n in _was(w, a) if n.id != by.id])
+        rows_of = lambda n, words: [m["text"] for m in simlib.remembered(room.store, n) if words in m["text"]]
+        for again, both in (("in the same words", True), ("shortened, before someone new", False), ("shortened, before the same few", None)):
+            WON = f"The stranger said they won {'a mule' if both else 'a goat' if both is None else 'a sow'} at dice in {'Parth' if who else 'Ironvein'}."
+            SHORT = WON if both else WON.partition(" at dice")[0] + "."
+            goes("redstone")
+            with out():
+                talk("I won a beast at dice.", who, **kept(TOLD, WON))
+                first = facts(who)[-1]
+                if both is None:
+                    talk("I won a beast, I say.", who, **kept(TOLD, SHORT))
+            goes(PLACE)
+            check("one who was away when it was said is told already", not any(WON in x for x in shows(second)) and by.id not in first.data["seen"] and rows_of(by.id, WON) == [], first.data)
+            if both is not None:
+                t = talk("I won a beast, I say.", who, **kept(TOLD, SHORT))
+            now = [f for f in facts(who) if f.since >= first.since and "won a" in f.data["what"]]
+            settle()
+            if both:
+                check(f"a word said again {again} is a second fact, or a second line", len(now) == 1 and lines(t) == [] and now[0].since == first.since, now)
+                check("...or one who hears it now is not told", all(WON in x for x in shows(second)) and WON in lasting.told_person(room.scenes[who], room.store.load_npc(by.id), ref(who)),
+                      (now[0].data["known"], now[0].data["seen"]))
+                check("...or keeps no memory of it, or another keeps two", [len(rows_of(n, WON)) for n in (by.id, keeper.id)] == [1, 1] and rows_of(by.id, WON)[0].startswith("I heard this said"),
+                      (rows_of(by.id, WON), rows_of(keeper.id, WON)))
+                room.reopen()
+                settle()
+                check("...or a save and a load lose it", ref(second) in facts(who)[-1].data["known"] and by.id in facts(who)[-1].data["seen"] and all(WON in x for x in shows(second)), facts(who)[-1].data)
+            elif both is False:
+                check(f"a word said again {again} tells them more than they heard", [f.data["what"] for f in now] == [WON, SHORT] and all(SHORT in x and WON not in x for x in shows(second)), now)
+            else:
+                check(f"a word said again {again} is a second fact", [f.data["what"] for f in now] == [WON], now)
+            for f in now:
+                room.inside(lambda w: lasting.end(w, w.acting, f), who)
+
+        # a word an act takes back: its row is for those who heard it
+        TOOK = f"The stranger said they fear {'geese' if who else 'bells'}."
+        goes("redstone")
+        with out():
+            talk("I fear them.", who, **kept(TOLD, TOOK))
+        goes(PLACE)
+        t = room.say("I take back what I said of my fears.", ruling(gone=[TOOK]), who=who)
+        row = next((r for r in t.rows if r.get("say", "").startswith("No longer so: ") and TOOK in r["say"]), {})
+        sees = lambda viewer: viewer in row.get("visible_to", [viewer])
+        check("the end of a word is told to one who never heard it", row and not sees(f"npc:{by.id}") and not sees(f"character:{ref(second)}"), (row, t.failures))
+        check("...or not to one who did", row and sees(f"npc:{keeper.id}") and sees(f"character:{ref(who)}"), row)
+
         mark = room.inside(lambda w: lasting.leave(w, w.acting, on=room.table.ref, at="", what="A star is cut in the table."), who)[0]
         check("a fact an act leaves is kept from who did not see it made", all("A star is cut" in x for x in shows(second)) and "A star is cut" in
               lasting.told_person(room.scenes[who], absent, ref(who)) and mark.data["known"] == [ref(who)], (mark.data["known"], shows(second)[0]))

@@ -42,6 +42,7 @@ def register(ws) -> None:
     offs.append(bus.subscribe(de.MemberDied, rx.fallen))          # (f392) the registry keeps who travelled with the player, and who fell
     offs.append(bus.subscribe(de.MemberLeft, rx.departed))
     offs.append(bus.subscribe(de.Deed, rx.first_note))
+    offs.append(bus.subscribe(de.HeardAgain, rx.heard_again))     # (f1021) ...and by who hears it said again
     offs.append(bus.subscribe(de.StateChanged, rx.left_standing))  # (f1004) what an act leaves, kept by who saw it
     session.reaction_offs = offs
 
@@ -182,15 +183,22 @@ class Reactions:
                               toward=e.actor)
 
     def left_standing(self, e: de.StateChanged) -> None:
-        """(f1004) A fact begins to stand: each person who saw it made keeps one row of it, lived by the one it is on, seen by the rest."""
-        if e.of != "fact" or e.was or e.now != "standing":
+        """(f1004) A fact begins to stand: each person who saw it made keeps one row of it."""
+        from engine import lasting
+        if e.of == "fact" and not e.was and e.now == "standing" and (fact := lasting.standing(self.ws.store, e.ref)) is not None:
+            self.saw(fact, fact.data["seen"], e)
+
+    def heard_again(self, e: de.HeardAgain) -> None:
+        from engine import lasting
+        self.saw(lasting.standing(self.ws.store, e.ref), e.heard, e)
+
+    def saw(self, fact, ids, e: de.Event) -> None:
+        """What these people remember of a fact they saw made or heard said: lived by the one it is on, seen by the rest."""
+        if not ids:
             return
         from engine import clock, lasting, public_identity
-        fact = lasting.standing(self.ws.store, e.ref)
-        if fact is None or not fact.data["seen"]:
-            return
         subject = public_identity.visible_ref(self.ws.player_of(fact.owner), fact.owner)
-        for nid in sorted(fact.data["seen"]):
+        for nid in sorted(ids):
             self.remember(nid, lasting.memory_of(fact, nid), {"importance": lasting.L["seen_weight"]}, clock.day(e.minute), self.ws.store.meta.turn,
                           kind="experienced" if fact.links["on"] == f"npc:{nid}" else "witnessed", subject=subject,
                           about=lasting.memory_key(fact.ref), minute=e.minute)
