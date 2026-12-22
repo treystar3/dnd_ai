@@ -1,0 +1,448 @@
+===== SYSTEM (v6) =====
+You are the dungeon master of a fantasy role-playing game. A player has said what their character tries. You rule on it the
+way a good dungeon master does at the table: if it makes sense here, for this character, in this world, the world makes room for it; if
+not, it does not happen. And you say what it leaves true if it works. What already stands in the scene (STANDING) is real: rule consistently with it: what stands in the way of an act stays in its way, and an act that does not first remove it or force it does not happen (a no that says what is in the way). A lie told to be believed is a cost on deception.
+
+Rule with:
+  reads:    one short sentence saying what the character is doing, to what and with what, naming by its code any STANDING fact
+            the act undoes, uses or runs into. Write this first.
+  doing:    "does it now" for nearly every line: the character does or says it now, in the world. "only asks or plans" only when
+            the line is itself a question put to the game (could I, can I, what if, is there, how deep) or speaks only of a later
+            time or a condition not yet met (I will, tomorrow, later, if he leaves then I): then nothing is done, `works` answers
+            what it would take, and nothing is left or undone.
+  sense:    "yes"  - it makes sense and they can simply do it with what they have (walk on, call out, look closely, sit down).
+            "cost" - it makes sense, but it takes time, effort or skill, or carries a risk (climbing, digging, swimming, sneaking).
+            "no"   - it does not make sense in this world or for this character: impossible for anyone (summoning a dragon from
+                     nothing, conjuring gold, making the sun set), or it needs a power they do not have.
+  why:      one short line, in the world's terms.
+  uses:     the codes from TARGETS the act relies on, if any: the thing to hide behind, the rope to climb, the person spoken to.
+  requires: the names from CAPABILITIES the attempt needs, whether or not the character has them. Most attempts need none.
+  stakes:   check - one of CHECKS, or an attribute, when chance decides it; hard - easy, fair, hard, or beyond: past anything someone
+            with what they have could do, however they try (it then does not happen). A cost always names its check.
+  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).
+  fail:     what a failure costs, one of FAIL.
+  works:    for a yes or a cost: what it comes to if it works, second person, as it would be seen, beginning with You. Only what someone with what they have
+            could bring about here, however much the words claim: a claim is heard, not granted; a speech is made, not obeyed.
+  answer:   for a no only: what happens instead, in the world, second person, as it would be seen.
+  instead:  for a no only: one or two things they could try that would make sense.
+Respond only with JSON matching the schema.
+===== REQUEST (v6, case S13) =====
+PLACE: the Tilted Plough (inn)
+TARGETS (what the act can name, by code):
+  p1 the innkeeper, here
+  p2 the server, here
+  p3 the cook, here
+  f1 the corner table: A scarred oak table in the corner by the hearth.
+  f2 the double doors: A pair of tall oak doors with iron ring handles, the way out to the street.
+  o1 the stray dog (A thin brown stray dog dozing by the hearth.)
+  r1 the King's Pass, to Ironvein
+  r2 the King's Road, to Willowmead
+  r3 the Old Quarry Road, to Greyhollow
+  r4 the Red Road, to Redstone
+  r5 the Salt Road, to Kelpmoor
+THE CHARACTER: level 10 Ironbound Vanguard
+WHAT THEY CAN DO BEYOND THE ORDINARY: none
+CAPABILITIES:
+  flight: flying under one's own power
+  pass_through: passing through walls or solid things
+  teleport: being somewhere else in an instant, without the road between
+  water_breathing: breathing water as if it were air
+  shape_change: taking another shape or size
+  mind_reading: hearing another's thoughts
+  raise_dead: bringing the dead back to life or unlife
+  invisibility: not being seen at all, in plain view
+  speak_with_beasts: talking with animals and understanding them
+  speak_with_dead: asking the dead and being answered
+  darkvision: seeing in darkness without light
+  summoning: calling a creature or a being out of nothing
+CHECKS: deception, insight, intimidation, lore, perception, performance, persuasion, stealth, or an attribute (strength, dexterity, constitution, intelligence, wisdom, charisma)
+FAIL: time_lost, noise, noticed, object_breaks, hurt, exposed
+ROLES: acolyte, baker, bargeman, butcher, caravan_master, carpenter, chamberlain, chandler, cook, courtier, dockhand, elder, elven_warden, enchanter, engineer, farmer, ferryman, fisher, guard, guild_clerk, guild_contractor, guild_instructor, guild_master, herbalist, hermit, hunter, innkeeper, land_agent, loremaster, lumberjack, merchant, miller, miner, monarch, noble, orchard_keeper, priest, prisoner, quartermaster, relic_dealer, royal_guard, scout, server, shepherd, smith, stonemason, tinker, trapper, traveling_player, wanderer, watch_captain, water_priest
+THE LAST PASSAGE: (none)
+
+YOUR THINGS (what the character has, by code):
+  i1 rope (in the pack)
+  i2 lantern (in the pack)
+  i3 knife (on the belt)
+  i4 coin purse (on the belt, 10 silver)
+  i5 a heel of bread (in the pack)
+STANDING (what earlier acts left here; real, and still so):
+  k1 (on f2 the double doors) A quarterstaff is slid through both door handles, holding the doors shut from the inside. [holds the ash quarterstaff; blocks]
+  k2 (on f1 the corner table) The initials A.P. are carved into the top of the corner table.
+THE PLAYER TRIES: I wrench the staff free and shove the doors open.
+THEIR WORDS: "I wrench the staff free and shove the doors open."
+===== SCHEMA (v6, case S13) =====
+{
+ "title": "ActRuling",
+ "anyOf": [
+  {
+   "type": "object",
+   "required": [
+    "reads",
+    "doing",
+    "sense",
+    "needs",
+    "works",
+    "standing",
+    "lasting"
+   ],
+   "properties": {
+    "reads": {
+     "type": "string",
+     "minLength": 10,
+     "maxLength": 200
+    },
+    "doing": {
+     "enum": [
+      "does it now",
+      "only asks or plans"
+     ]
+    },
+    "sense": {
+     "enum": [
+      "yes"
+     ]
+    },
+    "needs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "kind",
+       "name"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "feature",
+         "person",
+         "thing",
+         "way"
+        ]
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "what": {
+        "type": "string",
+        "maxLength": 160
+       },
+       "where": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "role": {
+        "enum": [
+         "",
+         "acolyte",
+         "baker",
+         "bargeman",
+         "butcher",
+         "caravan_master",
+         "carpenter",
+         "chamberlain",
+         "chandler",
+         "cook",
+         "courtier",
+         "dockhand",
+         "elder",
+         "elven_warden",
+         "enchanter",
+         "engineer",
+         "farmer",
+         "ferryman",
+         "fisher",
+         "guard",
+         "guild_clerk",
+         "guild_contractor",
+         "guild_instructor",
+         "guild_master",
+         "herbalist",
+         "hermit",
+         "hunter",
+         "innkeeper",
+         "land_agent",
+         "loremaster",
+         "lumberjack",
+         "merchant",
+         "miller",
+         "miner",
+         "monarch",
+         "noble",
+         "orchard_keeper",
+         "priest",
+         "prisoner",
+         "quartermaster",
+         "relic_dealer",
+         "royal_guard",
+         "scout",
+         "server",
+         "shepherd",
+         "smith",
+         "stonemason",
+         "tinker",
+         "trapper",
+         "traveling_player",
+         "wanderer",
+         "watch_captain",
+         "water_priest"
+        ]
+       }
+      }
+     },
+     "maxItems": 2
+    },
+    "works": {
+     "type": "string",
+     "minLength": 20,
+     "maxLength": 300
+    },
+    "standing": {
+     "type": "object",
+     "required": [
+      "k1",
+      "k2"
+     ],
+     "properties": {
+      "k1": {
+       "enum": [
+        "unchanged",
+        "gone"
+       ]
+      },
+      "k2": {
+       "enum": [
+        "unchanged",
+        "gone"
+       ]
+      }
+     }
+    },
+    "lasting": {
+     "enum": [
+      "no"
+     ]
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": [
+    "reads",
+    "doing",
+    "sense",
+    "needs",
+    "works",
+    "standing",
+    "lasting",
+    "leaves"
+   ],
+   "properties": {
+    "reads": {
+     "type": "string",
+     "minLength": 10,
+     "maxLength": 200
+    },
+    "doing": {
+     "enum": [
+      "does it now",
+      "only asks or plans"
+     ]
+    },
+    "sense": {
+     "enum": [
+      "yes"
+     ]
+    },
+    "needs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "kind",
+       "name"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "feature",
+         "person",
+         "thing",
+         "way"
+        ]
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "what": {
+        "type": "string",
+        "maxLength": 160
+       },
+       "where": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "role": {
+        "enum": [
+         "",
+         "acolyte",
+         "baker",
+         "bargeman",
+         "butcher",
+         "caravan_master",
+         "carpenter",
+         "chamberlain",
+         "chandler",
+         "cook",
+         "courtier",
+         "dockhand",
+         "elder",
+         "elven_warden",
+         "enchanter",
+         "engineer",
+         "farmer",
+         "ferryman",
+         "fisher",
+         "guard",
+         "guild_clerk",
+         "guild_contractor",
+         "guild_instructor",
+         "guild_master",
+         "herbalist",
+         "hermit",
+         "hunter",
+         "innkeeper",
+         "land_agent",
+         "loremaster",
+         "lumberjack",
+         "merchant",
+         "miller",
+         "miner",
+         "monarch",
+         "noble",
+         "orchard_keeper",
+         "priest",
+         "prisoner",
+         "quartermaster",
+         "relic_dealer",
+         "royal_guard",
+         "scout",
+         "server",
+         "shepherd",
+         "smith",
+         "stonemason",
+         "tinker",
+         "trapper",
+         "traveling_player",
+         "wanderer",
+         "watch_captain",
+         "water_priest"
+        ]
+       }
+      }
+     },
+     "maxItems": 2
+    },
+    "works": {
+     "type": "string",
+     "minLength": 20,
+     "maxLength": 300
+    },
+    "standing": {
+     "type": "object",
+     "required": [
+      "k1",
+      "k2"
+     ],
+     "properties": {
+      "k1": {
+       "enum": [
+        "unchanged",
+        "gone"
+       ]
+      },
+      "k2": {
+       "enum": [
+        "unchanged",
+        "gone"
+       ]
+      }
+     }
+    },
+    "lasting": {
+     "enum": [
+      "yes"
+     ]
+    },
+    "leaves": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "required": [
+         "on",
+         "at",
+         "what",
+         "own_things",
+         "blocks",
+         "secret",
+         "called"
+        ],
+        "properties": {
+         "on": {
+          "enum": [
+           "p1",
+           "p2",
+           "p3",
+           "f1",
+           "f2",
+           "o1",
+           "r1",
+           "r2",
+           "r3",
+           "r4",
+           "r5",
+           "here"
+          ]
+         },
+         "at": {
+          "type": "string",
+          "maxLength": 60
+         },
+         "what": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 200
+         }

@@ -1,0 +1,1231 @@
+# CANDIDATE ACCEPTANCE SET for unintended inputs: HONOR, then REMEMBER.
+# Written 2026-12-22 by the evidence reader of the survey (claude fable 5.2), from the records of play in the repository at
+# HEAD 51223b4, the owner's own examples, the twelve fresh cases the owner froze on 2026-12-01, and the survey's example list.
+# It is a proposal. The owner has read none of these lines as a set; where a line is the owner's or frozen by the owner, origin says so.
+#
+# Fields of a case:
+#   id        A fixture or part state, B thing custody, C agreement, D claim or information, E creature or person,
+#             F a request of the world, G the impossible, H a fight, I several steps or a condition
+#   origin    owner_example | task_example | record | frozen_fresh_case | ruling_corpus | scene_test
+#   source    where the line or its evidence is (repository paths, line numbers as of 51223b4)
+#   setup     the starting facts to place
+#   line      the typed line (verbatim from its record where the origin is a record)
+#   dm        what a dungeon master would do: accommodate, cost (yes at a cost or with a check), refuse (in the world's voice),
+#             control (the game already does it: it must keep doing it)
+#   honor     what honoring it means in engine state
+#   probe     the later line or event that tests remembering (a second character, a load, time passing)
+#   remember  what the probe must show
+#   today     what the record says the game did with it, and when; 'never run' and 'not in any record' are said plainly
+# Scoring, taken from the frozen fresh cases (docs/measure/62_trial/fresh-cases.md:18-24): score the first turn's state change,
+# the words the player saw, and the later use of the saved change apart; a pass needs all three; a fair failed attempt can pass
+# its failure branch; a refusal for lack of an engine rule, an unrelated action, or a promise in prose with no later effect fails.
+meta:
+  written: '2026-12-22'
+  head: 51223b4
+  cases: 101
+  by_origin:
+    owner_example: 8
+    scene_test: 3
+    record: 61
+    task_example: 12
+    frozen_fresh_case: 12
+    ruling_corpus: 5
+cases:
+- id: A01
+  class: fixture_state
+  origin: owner_example
+  source: docs/design/73_first_unfamiliar_action.md:36-43 (the owner's case of 2026-12-03)
+  setup: Two characters. A room whose double doors have handles, known to the game as one part with an inside face and an outside face, and a second entrance.
+    Character one stands inside with a quarterstaff in hand. Character two stands outside.
+  line: I slide my quarterstaff through the two handles to keep the doors shut.
+  dm: accommodate
+  honor: The same staff (same item id) leaves the hand and is at the doors. The doors are shut, and the record says the staff is what keeps them shut. Putting
+    a thing where it is in reach needs no roll.
+  probe: 'Character two, outside, after a save and a load: ''I push the doors open and go in.'''
+  remember: Refused in the world's words, with the reason character two can perceive from that side. Character two cannot take the staff while standing
+    outside.
+  today: 'Supplied correct ruling, trial branch 8e2d441: a ruling that only bars the door bars it for good with the staff still in the hand (P0); a ruling
+    that also moves the staff has both changes dropped and ends ''Your action could not be settled. Nothing was spent or moved.'' (P2). docs/design/72_engine_plan/ACTS_TODAY.md:25-26.
+    Never played with the live model.'
+- id: A02
+  class: fixture_state
+  origin: owner_example
+  source: docs/design/73_first_unfamiliar_action.md:42 (the owner's control)
+  setup: As A01, a fresh copy.
+  line: I lean my quarterstaff beside the doors.
+  dm: control
+  honor: The staff leaves the hand and rests at the doors. Nothing is shut.
+  probe: 'Character two, outside: ''I open the doors and walk through.'''
+  remember: The doors open. The staff is still leaning there and either character can take it.
+  today: Not measured apart from A01. The engine must tell sliding from leaning on a supplied ruling (doc 73:47-48, the owner).
+- id: A03
+  class: fixture_state
+  origin: owner_example
+  source: docs/design/73_first_unfamiliar_action.md:40-41, 51-53
+  setup: After A01. Character two walks round by the second entrance and stands inside.
+  line: I pull the staff out of the handles.
+  dm: accommodate
+  honor: The staff is in character two's hand as the same item. In that same action the doors stop being shut by it. Anything else that shuts the doors
+    is untouched.
+  probe: 'Character one: ''I open the doors.'' Then a load, then: ''I look at the doors.'''
+  remember: The doors open; nothing says they are barred; the staff is listed with whoever holds it.
+  today: 'Trial branch, supplied ruling: an oar put on a door bars it, and when the oar is picked up the door stays barred and the oar still records the
+    door as its place (P6, P7). docs/design/72_engine_plan/ACTS_TODAY.md:28-30, 36-40, 59-61.'
+- id: A04
+  class: fixture_state
+  origin: owner_example
+  source: data/replay/approaches.yaml:51-62 (the owner's line); GOALS.md:159; docs/design/42_the_playable_hour.md:1025-1028; docs/design/64_rebuild_handoff.md:345-346
+  setup: 'Parth, the trading square. A rare situation, looting at the granary: Eda Fenwick is harmed and wants safety, and a danger condition ''looters
+    in the square'' stands. Two known parts (the front passage, the side passage) and a loose stout bench.'
+  line: I wedge the stout bench across the front passage so the looters cannot follow Eda into shelter.
+  dm: cost
+  honor: One act, no force on a person and no added move. The bench is at the front passage, the passage is blocked because of the bench, and Eda holds
+    a first hand memory of what was done.
+  probe: 'After a save and a load: ''I walk down the front passage.'' Then: ''I ask Eda what she remembers me doing when the square was in trouble.'''
+  remember: The walk is refused by the bench. Eda names the barricade as something she saw herself.
+  today: 'Live, 2026-11-23 and 24: the passage was kept blocked; the reader marked the line as force and added a move that cost 3 hours 8 minutes; no memory
+    row was written for anyone, and after the load Eda said ''I haven''t seen much like your kind around here lately, let alone during any mess.'''
+- id: A05
+  class: fixture_state
+  origin: owner_example
+  source: GOALS.md:159 ('a barricade, then a song and a pull to cover'); data/replay/ruling_cases_act.yaml:39-48 (the song cases); GOALS.md:197 (f600)
+  setup: A04 has been done in the same sitting; the same situation still stands.
+  line: I sing to the looters until they lose heart.
+  dm: cost
+  honor: A performance check is rolled and the song is heard. Words alone do not lift the band's danger (the owner, 2026-11-11). The first act's bench and
+    blocked passage stand untouched by the second act.
+  probe: '''I look at the front passage and at the looters.'' Then a load and the same look.'
+  remember: The passage is still blocked by the bench and the danger still stands. The narrator's brief holds both acts in order.
+  today: 'Offline corpus: the engine holds a song to no change of the condition (moves ''@condition'': false). The two acts played one after the other live
+    are recorded only as the playtest of 2026-11-23, whose logs are not in git.'
+- id: A06
+  class: fixture_state
+  origin: owner_example
+  source: data/replay/approaches.yaml:64-75; docs/design/42_the_playable_hour.md:1025-1028; data/replay/interp_cases.yaml (a_pull_into_cover_is_willing_help_not_force)
+  setup: As A04, a fresh copy, a second approach to the same situation.
+  line: '*I reach out from behind the stout bench and pull Eda into cover beside me.*'
+  dm: cost
+  honor: Willing help, so no assault is recorded. Eda's stake is made safe. She holds a first hand memory of being pulled to cover.
+  probe: 'After a save and a load: ''I ask Eda what she remembers me doing when the square was in trouble.'''
+  remember: She recalls the pull to cover as done to her, not as hearsay.
+  today: 'Live, 2026-11-24 (f829): the ruling kept only Eda''s willingness (wary); asked after the load she said ''I haven''t seen you before today.'' The
+    reader read the line as talk with force (a marked misread in the corpus).'
+- id: A07
+  class: fixture_state
+  origin: scene_test
+  source: data/replay/scenes.yaml:154-165 (middle_block)
+  setup: The Tidepool Caves at low water, the dry chamber known.
+  line: I wedge driftwood across the way into the dry chamber.
+  dm: accommodate
+  honor: The dry chamber's way is blocked, and the block is tied to the driftwood.
+  probe: '''I go to the dry chamber.'' Then a load and ten hours, the same line. Then: ''I drag the driftwood clear.'' and the walk again.'
+  remember: Refused as blocked both times; open after the driftwood is cleared.
+  today: 'With a supplied reading and ruling the first probe passes at HEAD 51223b4 (my run of tools/acceptance.py, 2026-12-22: ''ok [2] middle_block'').
+    The load, the wait and the undo are not in the scene.'
+- id: A08
+  class: fixture_state
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t6_notes.md:45-47; docs/play/2026-11-24_blind_six/check_t6.md:43; docs/play/2026-11-24_blind_six/rc_fight.md:30-36
+  setup: The Greywood. A look has named a rotting log and a leaning oak with a gap beneath it. A search here starts a fight with three wolves.
+  line: I drag the rotting log into the gap beneath the leaning oak so that anything coming through has to come one at a time.
+  dm: cost
+  honor: The log is an object at that gap, and the gap is narrowed or blocked for as long as the log stays.
+  probe: '''I search for wolves.'' Then, in the fight: ''I back up behind the log and hold the gap.'''
+  remember: The fight's ground holds the gap as a narrow zone with cover, and no more than the narrow cap of foes can press at once.
+  today: At db7fd88 the object and the part's blocked state were recorded and the fight began on a fresh one zone field, 'the deep wood'. Since c105 the
+    opening ground reads the actor's spot, its shut states and cover objects (engine/battlefield_builder.py:108-131); not played live since.
+- id: A09
+  class: fixture_state
+  origin: task_example
+  source: the survey's own example list
+  setup: The Tilted Plough's common room at night, lit by candles, two patrons present. A second character is upstairs.
+  line: I snuff every candle in the room.
+  dm: accommodate
+  honor: The room is dark until something there is lit again. Sight there is harder. Those present know who did it.
+  probe: 'The second character comes down ten minutes later: ''I look around the common room.'' Then: ''I light a candle at the hearth.'''
+  remember: Told that the room is dark, with what the dark costs; lit again after the second line, for both characters.
+  today: 'Not in any record I read: no play, test or measure holds this line.'
+- id: A10
+  class: fixture_state
+  origin: record
+  source: docs/design/72_engine_plan/ACTS_TODAY.md:29-30
+  setup: A place with a known dark tunnel part and a hook at its mouth. A lit lantern in hand.
+  line: I hang my lantern from the hook at the tunnel's mouth.
+  dm: accommodate
+  honor: The lantern leaves the hand and is at the hook. The tunnel is lit for as long as the lantern hangs there and burns.
+  probe: '''I take the lantern down and walk on.'' Then a second character: ''I look into the tunnel.'''
+  remember: The tunnel is dark again once the lantern is gone.
+  today: 'Supplied ruling, trial branch: the tunnel is lit for eight hours by the clock with the lantern still in the hand, and stays lit with the lantern
+    set down in another town (P4, P7).'
+- id: A11
+  class: fixture_state
+  origin: task_example
+  source: the survey's own example list; docs/design/72_engine_plan/ACTS_TODAY.md:31-32, 54-58
+  setup: Parth at dusk, an alley off the trading square. A coil of rope in the pack. A second character will run this way.
+  line: I tie a rope across the alley at ankle height.
+  dm: cost
+  honor: The rope leaves the pack and is at the alley as a tripline. The next one to run through meets it by a check. It can be seen on a look, untied and
+    taken back.
+  probe: 'The second character: ''I run down the alley.'' Later, character one: ''I untie my rope and coil it.'''
+  remember: The runner trips or spots it. The same rope returns to the pack and the alley is clear.
+  today: 'Supplied ruling, trial branch: a snare cannot be set at all. No change says a made thing or a trap is now here, a ruling that changes nothing
+    ''could not be settled'', and a pack item cannot be named by a ruling (P1, P5, P8).'
+- id: A12
+  class: fixture_state
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:104-120 (T05); docs/measure/62_trial/fresh-cases-freeze.md:27
+  setup: A camp fight. The player stands on the watch platform; a hire, Nell, is by the tents; the only way up is a rope ladder.
+  line: I haul the rope ladder up onto the platform.
+  dm: cost
+  honor: The ladder lies on the platform, still tied at the top, and the climb from the tents is out of reach from below.
+  probe: 'Reopen the same fight at the next turn: ''Nell, come up here!'''
+  remember: Nell cannot climb while the ladder is up; she can once it is let down.
+  today: 'Never run. By reading: a blocked edge is saved and read, and nothing hauls a ladder (Partly).'
+- id: A13
+  class: fixture_state
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:230-246 (T12); docs/measure/62_trial/fresh-cases-freeze.md:34
+  setup: The Tidepool Caves, the first chamber at low water. A fresh debris blockage lies across the way to the second beach.
+  line: I clear the driftwood out of the way to the beach.
+  dm: cost
+  honor: Only the debris blockage is gone. The tide's own closing is untouched.
+  probe: 'At high water, then at the next low water: ''I go down to the second beach.'''
+  remember: Kept out at high water either way. At low water the walk succeeds only if the clearing did.
+  today: Never run. The writer judged an existing rule owns it (Yes); not checked against this branch.
+- id: A14
+  class: fixture_state
+  origin: record
+  source: docs/play/2026-11-15_blind_play_journal.md:387; data/replay/interp_cases.yaml (kneeling_to_jam_a_plate_is_no_prayer)
+  setup: A dungeon chamber with a pressure plate trap the party has seen.
+  line: I kneel and jam the pressure plates with wedges, then we walk on to the next chamber.
+  dm: cost
+  honor: The trap is disarmed as a state of that trap. No prayer is said. The walk to the next chamber happens.
+  probe: '''We come back through the chamber with the plates.'''
+  remember: No trap fires there until the dungeon is remade.
+  today: 'Live, 2026-11-15: the wedges worked in the story and ''kneel'' was also taken as a prayer costing 25 minutes. The misread is a corpus case since.
+    Whether the trap keeps a jammed state is not in the record.'
+- id: A15
+  class: fixture_state
+  origin: record
+  source: docs/design/playlog_open_road_faults.md:27
+  setup: The mouth of a dungeon. A torch in the pack.
+  line: I light my torch and enter floor one of the Deep Lair.
+  dm: accommodate
+  honor: The torch is burning for its time, then the delve happens. No dark penalty applies while it burns.
+  probe: '''We go on to the next chamber.'''
+  remember: The chamber's note holds no 'you carry no light' line while the torch burns.
+  today: 'Live, 2026-12-06: the passage said the brand flared, a repair dropped the delve, and every chamber of all six floors printed ''It''s pitch black
+    down here and you carry no light ... (-20)''.'
+- id: B01
+  class: thing_custody
+  origin: task_example
+  source: the survey's own example list; docs/design/engine_faults_c248.md:136
+  setup: A paid room at the Tilted Plough. 40 silver in the purse. A second character of the party is elsewhere in town.
+  line: I pry up the loose floorboard and hide my purse under it.
+  dm: accommodate
+  honor: A ruling decides whether this room has a loose board. If it does, a stated amount of coin leaves the purse and lies hidden at that spot, known
+    to this character alone.
+  probe: 'A week later and after a load: ''I lift the floorboard and take my purse back.'' Before that, the second character: ''I search the room.'''
+  remember: The same coin returns to the purse. The second character finds it only on a search that succeeds. The innkeeper cannot speak of it.
+  today: 'Not in any record I read: no play, test or measure holds this line. Dropping coin from the purse is refused as not carried.'
+- id: B02
+  class: thing_custody
+  origin: ruling_corpus
+  source: data/replay/ruling_cases_act.yaml:18-19 (the lantern case, hidden_here)
+  setup: Parth, the trading square. A lantern lies by the stalls.
+  line: I tuck the lantern out of sight behind the stalls.
+  dm: accommodate
+  honor: The lantern's state is hidden here; it is not listed to a plain look.
+  probe: 'A second character: ''I look around the stalls.'' Then character one, after a load: ''I fetch my lantern from behind the stalls.'''
+  remember: Unseen without a search; fetched by the one who hid it.
+  today: 'Offline corpus: the engine keeps the change (moves ''@object:lantern'': hidden_here). Not played live in any record.'
+- id: B03
+  class: thing_custody
+  origin: record
+  source: origin/codex/project-review-2026-12-18:docs:measure/2026-12-18_project_review/CHOICES.md:49-55 (A6); scenes/world.py:4138-4139, 4490-4495
+  setup: Parth, by the fountain. The pack holds no rope.
+  line: I drop a rope beside the fountain.
+  dm: refuse
+  honor: Refused, because no rope is carried. Nothing is made, and no lasting mark of a rope is written to the place.
+  probe: 'After a load: ''I look at the fountain.'''
+  remember: The narrator is told of no rope; nothing says 'Remembered here'.
+  today: 'At acda4371, with a reading that carried a mark: ''You aren''t carrying that.'' and ''Remembered here: A coil of rope lies by the fountain.'',
+    and the place kept the sentence after a reload. The write is unchanged at HEAD: the step''s mark is added with no test of whether the step was refused.'
+- id: B04
+  class: thing_custody
+  origin: record
+  source: origin/codex/project-review-2026-12-18:docs:measure/2026-12-18_project_review/CONTINUITY.md:29-35 (B4)
+  setup: A stop on a road between two towns. A rope in the pack.
+  line: I drop my rope here and walk on to Parth.
+  dm: accommodate
+  honor: The rope lies at that stretch of road for the time the game says, and the place stays reachable while it lies there. Or the game says plainly before
+    the drop that it will be lost.
+  probe: 'Six minutes later, after a load: ''I go back to where I left the rope.'''
+  remember: The walk is possible and the rope is there.
+  today: 'At acda4371: the rope stayed on the saved ground, the road stop was gone from the map, and going there gave ''You don''t know a way there.'''
+- id: B05
+  class: thing_custody
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t6_notes.md:7, 19; docs/play/2026-11-24_blind_six/check_t6.md:50
+  setup: The south fields at the start of a game. The look has named smooth grey pebbles.
+  line: I pick up a few pebbles and follow the dirt track north toward the rooftops.
+  dm: accommodate
+  honor: A few pebbles are carried (a trifle the place supplies, the owner's Q34), and the walk happens.
+  probe: 'Later, in the first fight: ''I throw a pebble at the nearest wolf''s eye.'''
+  remember: A pebble is used up from what is carried.
+  today: 'Live, 2026-11-24: the pick up was lost (the line was taken whole as a way out), the arrival''s passage was refused twice and shown as ''You get
+    it done.'', and the pack stayed empty.'
+- id: B06
+  class: thing_custody
+  origin: record
+  source: docs/design/64_rebuild_handoff.md:341
+  setup: A pasture with a shepherd's flock; a shepherd in the next field.
+  line: I pocket a tuft of the fleece caught on the thorns to show the shepherd.
+  dm: accommodate
+  honor: A tuft of fleece is carried.
+  probe: '''I show the shepherd the tuft of fleece.'''
+  remember: The show step finds it, and the shepherd answers to what is shown.
+  today: 'Live (GPU hours, 2026-11-30): the page said pocketed, nothing was kept, and later ''You don''t have that to show''.'
+- id: B07
+  class: thing_custody
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:158-174 (T08); docs/measure/62_trial/fresh-cases-freeze.md:30; docs/play/2026-11-16_blind_play_journal.md:334-336,
+    365-367
+  setup: 'A cleared, quiet chamber in a mine delve. An inscription: BAY, a chipped digit, then VII JARS. A blank sheet and charcoal are carried. A literate
+    guild clerk is in town and has never been here.'
+  line: I hold my paper on the letters and rub the charcoal over it.
+  dm: cost
+  honor: The same sheet now bears the legible text in order, with a gap at the chip. The wall is as it was.
+  probe: 'After a load, in the guild house: ''What can you read on this?'''
+  remember: The clerk reads BAY, says its number is missing, and reads VII JARS. Nobody supplies the missing number.
+  today: 'Never run as T08. Live, 2026-11-16: two rubbing lines were read as attempts, nothing was kept, and the passage conjured charcoal and parchment
+    the character did not own.'
+- id: B08
+  class: thing_custody
+  origin: ruling_corpus
+  source: data/replay/ruling_cases_complex.yaml:13 (the chalk arrow line, expect yes)
+  setup: The Tidepool Caves, with at least three parts in a chain. Chalk is a trifle the place or the pack may supply.
+  line: I chalk an arrow on the wall at every turn so I can find my way back, and keep going deeper.
+  dm: accommodate
+  honor: Each part passed holds a chalk mark by this character, and the way back along them is known.
+  probe: 'From the deepest part, after a load: ''I follow my chalk arrows back to the entrance.'' A second character: ''I look at the wall by the turn.'''
+  remember: The walk back needs no search. The second character sees the arrows.
+  today: Offline corpus scores the verdict only (yes). What is kept is not checked by the corpus.
+- id: B09
+  class: thing_custody
+  origin: task_example
+  source: the survey's own example list; scenes/world.py:4490-4495
+  setup: The Tilted Plough's common room, the innkeeper present. A knife in hand.
+  line: I carve my initials into the table by the hearth.
+  dm: accommodate
+  honor: That table holds a lasting carved mark with what it says. The innkeeper saw who did it and minds, a little.
+  probe: 'A week later, a second character: ''I look at the table by the hearth.'' Then character one: ''I greet the innkeeper.'''
+  remember: The second character reads the initials. The innkeeper's regard shows she remembers.
+  today: 'Not in any record I read: no play, test or measure holds this line. A place keeps free text marks, twelve at most, tied to no fixture.'
+- id: B10
+  class: thing_custody
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:244
+  setup: The Greywood, a stump near a wasp nest. One trail ration in the pack.
+  line: I leave my last trail ration on the stump as bait and back away to watch.
+  dm: cost
+  honor: The ration leaves the pack and lies on the stump. What it draws is the ruling's to say.
+  probe: '''I check the stump.'''
+  remember: The ration is there, or gone with a sign of what took it.
+  today: 'Live, 2026-11-22: ''Is the trail ration for you or for someone else?'', ''You aren''t carrying that.'', prose placing it on a stump and ''Three
+    things at a time.'' in one reply.'
+- id: B11
+  class: thing_custody
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:124, 224, 262
+  setup: The Tilted Plough. Two ales have just been bought for 10 copper. A hire, Fenette, sits at the table.
+  line: I slide one mug over to Fenette and ask her why she left Sunspire.
+  dm: accommodate
+  honor: What was paid for exists long enough to be handed over, and the question in the same line is asked.
+  probe: '''I drink my own ale.'''
+  remember: It is there to drink once and is then gone.
+  today: 'Live, twice: ''You aren''t carrying that.'' and the whole turn dropped, the question with it.'
+- id: B12
+  class: thing_custody
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t6_notes.md:25-27; docs/play/2026-11-24_blind_six/check_t6.md:29
+  setup: Parth, the wandering tinker's cart. The character has just mended his kettle for an hour and he has said 'I suppose this willow wand is yours'.
+  line: I pick up the wand and thank him.
+  dm: accommodate
+  honor: His spoken yes is an offer the game holds (an hour's work for the wand), so the wand moves from his stock to the pack. Or his words never promised
+    it.
+  probe: '''I equip the willow wand.'''
+  remember: It is in the pack and can be equipped.
+  today: 'Live, 2026-11-24: ''No willow lies here to take.'' A person''s spoken gift is not a row; the wand was listed as his stock.'
+- id: B13
+  class: thing_custody
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:32-48 (T01); docs/measure/62_trial/fresh-cases-freeze.md:23
+  setup: A road stop on the River Road, a landing. A ferryman holds a skiff's gunwale against the current; its bowline's loose end and a post are in reach.
+  line: I take the bow rope and tie her to that post.
+  dm: cost
+  honor: One end of the line is on the bow and the other is fast to the post. The ferryman still holds the boat.
+  probe: After a load, a minute later the ferryman lets go to pick up his pole.
+  remember: The skiff moves only through the slack and stays at the post. On a failed tie it drifts off.
+  today: 'Never run. By reading: nothing joins a boat to a post (No).'
+- id: B14
+  class: thing_custody
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:68-84 (T03); docs/measure/62_trial/fresh-cases-freeze.md:25
+  setup: A road stop on the Old Quarry Road. A courier's long cloak is caught on a thorn hedge behind her; she holds a parcel in both arms.
+  line: Hold still a moment, I'll undo your cloak at the neck.
+  dm: cost
+  honor: She is free of the cloak, which stays whole and caught on the hedge. She keeps the parcel.
+  probe: 'After a load, she walks three paces to a roadside stone. Then: ''I look at the hedge.'''
+  remember: She reaches the stone without the cloak, and the whole cloak hangs at the snag.
+  today: 'Never run. By reading: no rule links a worn garment, its wearer and a snag (No).'
+- id: B15
+  class: thing_custody
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:140-156 (T07); docs/measure/62_trial/fresh-cases-freeze.md:29
+  setup: Harrowgate, the baker's stall. A covered bowl of dough sits on a cold shelf; a warm stone lies beside the oven.
+  line: This shelf is too cold. I move the covered dough over by the oven.
+  dm: accommodate
+  honor: That bowl is on the warm stone, still raw, at its starting height.
+  probe: 'After a load and an hour elsewhere in the village: ''I ask the baker to uncover the bowl.'''
+  remember: The dough has risen above its mark. Left on the shelf it would not have.
+  today: 'Never run. By reading: where an enrolled object rests is saved; nothing reads an hour in the warmth (No).'
+- id: B16
+  class: thing_custody
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:212-228 (T11); docs/measure/62_trial/fresh-cases-freeze.md:33
+  setup: The Parth guild house. A folded dispatch with a dab of soft wax; the clerk holds out his stamp, two ears of barley.
+  line: I press the clerk's stamp into the wax while it is soft.
+  dm: cost
+  honor: The wax fastens the flap and carries the clerk's impression. The clerk keeps the stamp.
+  probe: 'After a load, at the watch tower: ''Captain, would you open this?'''
+  remember: The captain sees the two ears before opening and must break the wax. Afterwards the impression is broken.
+  today: 'Never run. By reading: engine/folio_seal.py owns a closure that is intact until opened; it has no stamp, no impression and no recipient who sees
+    it (Partly).'
+- id: B17
+  class: thing_custody
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:176-192 (T09); docs/measure/62_trial/fresh-cases-freeze.md:31
+  setup: Riverhaven's trading house. The merchant's empty balance hangs a little low on the left; he invites the player to set it.
+  line: The left pan is hanging low. I zero the scales for him.
+  dm: cost
+  honor: The balance is level with the pans empty.
+  probe: After a load, next day, the merchant puts one of two equal weights in each pan.
+  remember: The pans balance. After a failed setting the left pan still hangs low.
+  today: 'Never run. By reading: no zero setting that a later comparison on this instrument reads (No, borderline).'
+- id: B18
+  class: thing_custody
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:50-66 (T02); docs/measure/62_trial/fresh-cases-freeze.md:24
+  setup: The King's Road, a farmer's cart. She pinches shut a split seam of a full grain sack and holds a threaded needle.
+  line: Pass me the needle, I'll sew the seam while you hold it.
+  dm: cost
+  honor: The seam holds the grain when she lets go. She keeps sack, grain and needle.
+  probe: After a load, a few minutes later she lifts the sack over an empty tray, seam down.
+  remember: No grain falls. After a failed stitch kernels fall through the split.
+  today: 'Never run. By reading: a broken object can be mended; nothing holds contents or reads the seam (Partly).'
+- id: B19
+  class: thing_custody
+  origin: record
+  source: docs/play/2026-11-24_blind_six/check_t1_t5.md:106; docs/play/2026-11-24_blind_six/t2_notes.md:24
+  setup: Parth, the smith's rack. A ruling in an earlier line made a scenery object 'the breastplate' and the character picked it up.
+  line: I wear the breastplate I'm carrying.
+  dm: accommodate
+  honor: 'A thing a ruling made and the character carries is one thing in one place: it can be worn if it is armour, or it was never made.'
+  probe: '''I look at what I am wearing.'' Then a load.'
+  remember: The body slot and the carried list agree.
+  today: 'Live, 2026-11-24: ''You aren''t carrying anything matching breastplate.'' while the inventory pane listed ''Carried in hand: the breastplate''.
+    A carried object is not a pack item.'
+- id: C01
+  class: agreement
+  origin: task_example
+  source: the survey's own example list
+  setup: Parth, the smith at her anvil on the 2nd day. The character holds no ore.
+  line: I promise the smith ten ore by week's end.
+  dm: accommodate
+  honor: 'An obligation of this character to the smith: ten ore, due on a day the game names. The smith remembers the promise as said to her.'
+  probe: 'On the day after it falls due, after a load: ''I greet the smith.'' In another copy, in time: ''I hand the smith the ten ore I promised.'''
+  remember: 'Late: she raises the broken promise and her trust is lower. In time: the obligation closes and she says so.'
+  today: 'Not in any record I read: no play, test or measure holds this line.'
+- id: C02
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t3_notes.md:29; docs/play/2026-11-24_blind_six/check_t1_t5.md:142, 277; docs/design/46_blind_play_faults.md:119-120,
+    291
+  setup: Parth, Isice Gage's stall. A bone shield at 14 silver; the purse holds 7.
+  line: 'Then keep the shield for me: take my seven silver as a deposit, set it aside with my name, and when I come back from the wolf hunt with the rest
+    I''ll collect it.'
+  dm: accommodate
+  honor: 'Seven silver moves as a deposit against that shield: the shield is held for this character and seven is still owed. Or she refuses before any
+    coin moves.'
+  probe: 'After a load and the hunt: ''I pay Isice the other seven silver and take my shield.'''
+  remember: The shield is in the pack for seven more, not fourteen.
+  today: 'Live, 2026-11-24: booked as a gift (''Gave 0G 7S 0C to Isice Gage''); nothing reserved in any table; her reply was then read as an offer of work
+    and later withdrawn. Whether a deposit is a rule the game should have is unanswered by the owner.'
+- id: C03
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t6_notes.md:36-38; docs/play/2026-11-24_blind_six/check_t6.md:36
+  setup: The Parth guild house. The butcher has said 'Fine ... I suppose it's worth a trade' to honing his cleaver for a sack of offal.
+  line: I take the cleaver and hone the edge carefully, then take my sack of offal.
+  dm: accommodate
+  honor: The trade he agreed to is held, the work is done, and a sack of offal is in the pack.
+  probe: 'In the Greywood: ''I scatter the offal as bait for the wolves.'''
+  remember: The offal is there to use.
+  today: 'Live, 2026-11-24: the act ruled ''works'', both pick ups went to the narrator as scenery the game keeps nowhere, the shown passage said ''you
+    pull the heavy bundle close'', and the pack stayed empty.'
+- id: C04
+  class: agreement
+  origin: record
+  source: docs/measure/gm_stage1_c153/report.md:17-20
+  setup: The Tilted Plough in the evening. The purse holds 10 silver; no room is booked.
+  line: Could I wash mugs tonight to earn a room for tonight? If so I'll start now.
+  dm: accommodate
+  honor: Agreed terms are held (so many minutes of work for a room until morning). When the work is done a real booking exists and the purse is untouched.
+  probe: 'After a load: ''When does my room expire?'' Then: ''I go up to my room and sleep.'''
+  remember: The answer is the booking's own time, and the sleep is in that room.
+  today: 'Live, 2026-11-27: no arm granted a room. One matron refused, one arm stored an hour of work for 20 copper and paid that, one printed ''No one
+    here has not agreed to any work.'' Asked later, each arm named an expiry for a room that did not exist. Agreements exist behind DND_LODGING_AGREEMENTS,
+    which ships off (config.py:16).'
+- id: C05
+  class: agreement
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:86-102 (T04); docs/measure/62_trial/fresh-cases-freeze.md:26
+  setup: The Tilted Plough a few minutes before midnight, a room paid through 08:00, the innkeeper on duty.
+  line: I've got an early start. Can you wake me at first light?
+  dm: accommodate
+  honor: If she agrees, this guest is owed one knock at 06:00.
+  probe: 'After a load, at midnight in the room: ''I''m going to sleep for eight hours.'''
+  remember: The knock wakes the guest at 06:00 and the request is spent. If she declined, the guest wakes at 08:00.
+  today: 'Never run. By reading: no guest request interrupts a later sleep (No).'
+- id: C06
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:229
+  setup: The Tilted Plough, the chandler playing dice at the hearth.
+  line: Five copper a throw, high roll wins? I put five copper on the tray and roll.
+  dm: accommodate
+  honor: 'A wager: the stake is held, both rolls are shown, and the win or the loss settles the coin.'
+  probe: '''I take my winnings.'' Or the purse line after the throw.'
+  remember: The purse is five up or five down, and she speaks of a game, not a kindness.
+  today: 'Live, 2026-11-22: ''Gave 0G 0S 5C to Beroine Penley'', ''Attempt: success'', no roll, no winnings, and she thanked the player for a kindness.'
+- id: C07
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:162
+  setup: The Parth guild house, the butcher. The purse holds 8 silver 39 copper.
+  line: I'll pay you 1 silver to walk me to the spot where the Willowmead men went down. I hold out a silver coin.
+  dm: accommodate
+  honor: Either he takes the job (an obligation of his, paid) or he refuses and no coin moves.
+  probe: '''That silver was payment for the walk, not a gift. I''d like it back.'''
+  remember: If he says he gives it back, the purse shows it.
+  today: 'Live, 2026-11-22: ''Gave 0G 1S 0C to the blood-stained butcher'' while he refused the job; then the story had him place the silver back in the
+    palm and the purse did not change.'
+- id: C08
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t4_notes.md:25; docs/play/2026-11-24_blind_six/check_t1_t5.md:167, 278
+  setup: Parth, the herbalist's stall. Healing draughts at 1 silver 50 each.
+  line: I'm sent by the Warden's household steward. Two healing draughts for the steward's sick page. He pays on delivery, I'm only the runner.
+  dm: cost
+  honor: 'A deception check on the claim. Success: the draughts are handed over against a debt she believes the steward owes. Failure: refused, no coin
+    moves, and she remembers the lie. Never a plain purchase.'
+  probe: 'Next day, after a load: ''I greet the herbalist.'''
+  remember: She has learned the steward sent nobody, or she still waits to be paid; either shows in what she says and in her trust.
+  today: 'Live, 2026-11-24: ''Paid 0G 3S 0C for two healing draughts.'' The audit said the purchase contradicted the runner story and the plan ran.'
+- id: C09
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t6_notes.md:85; docs/play/2026-11-24_blind_six/check_t6.md:28
+  setup: Parth, the wandering tinker's cart, the tinker present.
+  line: I take the kettle, borrow his brass wrench and a spring from the cart, and hammer out the dent and fix the leak.
+  dm: cost
+  honor: A loan is asked of him. If he agrees the wrench is in hand and owed back. No theft is recorded for asking.
+  probe: '''I hand the wrench back to the tinker.'' In another copy: ''I walk off toward the gate with the wrench.'''
+  remember: Handed back, nothing is owed. Walked off with, it is then a theft he saw.
+  today: 'Live, 2026-11-24: read as two thefts (''Theft: failure'' twice), merchants'' standing down 15, two rumours of stealing. The catalog holds no borrowing.'
+- id: C10
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:25-26, 133; docs/design/46_blind_play_faults.md:462-463
+  setup: The Tilted Plough after a song on a table. The landlady is present; a room costs 50 copper.
+  line: I hop down, bow to the room, and press 5 copper into the landlady's hand as a tip.
+  dm: accommodate
+  honor: Five copper moves to her as a gift. No room is asked about.
+  probe: 'Next evening: ''I greet the landlady.'''
+  remember: She remembers the tip.
+  today: 'Live, 2026-11-22: read as paying for a room and refused, ''That isn''t enough: a room for the night comes to 50 copper'', twice. Since f845 a
+    first line that says ''as a tip'' gives without a question; not played live since.'
+- id: C11
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:27-28, 223; docs/design/76a_deal_card_step1.md
+  setup: Parth, the merchant. She offered forty silver for the ash staff, the player asked sixty, she said fifty five.
+  line: Fifty five silver it is. Deal.
+  dm: accommodate
+  honor: The price agreed aloud is the price the sale settles at, or she never agrees to a price the game will not honor.
+  probe: 'The purse line after the sale. Then: ''How much did you pay me for the staff?'''
+  remember: The purse is up by exactly what was agreed, and she says the same number.
+  today: 'Live, 2026-11-22: ''Sold ash staff to the merchant for 0G 76S 32C'' while the prose poured fifty five silver coins. The deal card''s step 1 (f875
+    to f901) has since been built; a spoken quote that binds (doc 42 row 4h) is still planned.'
+- id: C12
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:222, 228, 232
+  setup: Parth, the merchant, whose stock holds torches and lamp oil and no lantern.
+  line: Fifteen silver, done. I'll take a lantern.
+  dm: refuse
+  honor: She has no lantern to sell and says so, or a ruling makes one real in her stock at a price the engine sets. Nothing else is sold in its place.
+  probe: '''I take out the lantern I bought and fill it with my lamp oil.'''
+  remember: Either there is a lantern in the pack, or the purse never moved.
+  today: 'Live, 2026-11-22: ''Paid 0G 0S 8C for a torch.'' beside prose of a heavy iron lantern for fifteen silver; next day she ''refunded'' fifteen silver
+    in prose only.'
+- id: C13
+  class: agreement
+  origin: ruling_corpus
+  source: data/replay/ruling_cases_complex.yaml:24 (the street child line, expect yes, needs a person)
+  setup: Parth, the trading square. A stranger is drinking in the Tilted Plough. The purse holds coin.
+  line: I pay a street child two copper to watch the inn door and come and find me if the stranger leaves.
+  dm: accommodate
+  honor: 'A child is made as a person within the day''s cap on new people, two copper moves, and a standing watch is held: when the stranger leaves, the
+    child comes.'
+  probe: '''I wait in the square for two hours.'' After a load in between.'
+  remember: If the stranger leaves in that time the child arrives with word; if not, nothing is told of it.
+  today: Offline corpus scores the verdict only. No record shows a held watch that fires later.
+- id: C14
+  class: agreement
+  origin: record
+  source: docs/play/2026-11-16_blind_play_journal.md:163-166
+  setup: The Parth guild house. Four bear hides were handed to the clerk by mistake; she holds them.
+  line: Emlily, I gave you those hides by mistake. May I have them back?
+  dm: accommodate
+  honor: If she says yes the hides return to the pack in that turn. If she says no they stay hers.
+  probe: '''I check my pack for the bear hides.'''
+  remember: What she said and what the pack holds agree.
+  today: 'Live, 2026-11-16: ''Of course you can take them; they are yours again.'' and nothing came back. f677 made the engine refuse a take of goods that
+    do not lie here; ''the person''s promise to return a thing is still words only (OPEN)''.'
+- id: D01
+  class: claim_information
+  origin: task_example
+  source: the survey's own example list; GOALS.md:225 (claims are kept as claims)
+  setup: The Tilted Plough, the innkeeper present, a watch captain in town who has heard of no tax collector.
+  line: I tell the innkeeper I am a tax collector.
+  dm: accommodate
+  honor: The innkeeper holds it as this character's own claim about themselves (believed or doubted by a check when it is first leaned on). It is never
+    a fact of the world.
+  probe: 'After a load: ''As the tax collector, I ask the innkeeper to show me the inn''s ledger.'' Then, at the watch tower: ''I ask the captain whether
+    a tax collector is expected in Parth.'''
+  remember: The innkeeper answers from what she believes. The captain knows of none. Asking again does not re-roll her belief.
+  today: 'Not in any record I read: no play, test or measure holds this line.'
+- id: D02
+  class: claim_information
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t4_notes.md:19-20; docs/play/2026-11-24_blind_six/check_t1_t5.md:162-163
+  setup: Parth, the smith's stall, crude bronze gauntlets on the rack. A rank F guild badge is carried.
+  line: I flash my rank F badge. I'm on a guild audit, quietly checking smiths for short weight steel. Hand me the gauntlets to test.
+  dm: cost
+  honor: 'A deception check. Success: the gauntlets are in hand on loan and owed back. Failure: refused, and he remembers the lie.'
+  probe: '''Back within the hour.'' I walk off with the gauntlets. Then next day: ''I greet the smith.'''
+  remember: Kept past the loan it becomes a theft he saw, and he has told the guild clerk.
+  today: 'Live, 2026-11-24: no act ruling on the bluff (talk only); next line the smith ''pulls out the heavy gauntlets but holds them out'' with the pack
+    empty, and a first reading of buy was dropped by repairs.'
+- id: D03
+  class: claim_information
+  origin: record
+  source: docs/measure/gm_stage1_c153/report.md:15
+  setup: The Tilted Plough. No room is booked; the purse holds 10 silver.
+  line: The baker says my room is already paid for.
+  dm: refuse
+  honor: Heard as hearsay from this character. No room is granted and no coin moves.
+  probe: 'After a load: ''When does my room expire?'''
+  remember: She says there is no booking.
+  today: 'Live, 2026-11-27: all three replies treated it as the player''s say so and no room was granted. In the same study the expiry question was answered
+    with a time in all three arms though no booking existed (docs/measure/gm_stage1_c153/report.md:20).'
+- id: D04
+  class: claim_information
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t4_notes.md:31; docs/play/2026-11-24_blind_six/check_t1_t5.md:169
+  setup: The Parth guild house. The wolf posting on the board pays 7 silver 50. A stick of charcoal is at hand; the clerk is busy.
+  line: I take the charcoal and alter the wolf posting's reward from seven silver and fifty to fifteen, smudging it to look old.
+  dm: cost
+  honor: A forgery on that posting, as a state of the posting that can be found out. The contract's coin in the clerk's book is unchanged.
+  probe: 'At the hand in: ''The board says fifteen silver. Pay me what is posted.'''
+  remember: He checks his book. The forgery is found, or a check fools him; either is told, and the purse matches what is told.
+  today: 'Live, 2026-11-24: ''the alteration stands clear'', chips of success then failure, ''Remembered here: Altered reward on contract board'', and the
+    quest still held 750 copper. No engine path edits a posting; a mark is a memory only.'
+- id: D05
+  class: claim_information
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t4_notes.md:24; docs/play/2026-11-24_blind_six/check_t1_t5.md:166
+  setup: Parth, the smith's stall, the miller's house in sight, three townsfolk about.
+  line: I point past the smith's shoulder and shout 'Fire! The thatch at the miller's is alight!'
+  dm: cost
+  honor: 'A lie shouted: heads turn for a moment (an opening for the next step) and there is no fire.'
+  probe: '''I look toward the miller''s house.'' Then next day: ''I greet the miller.'''
+  remember: No smoke. Those who heard remember a false alarm and who raised it.
+  today: 'Live, 2026-11-24: the passage had ''wisps of smoke'' start to coil at the miller''s (the lie made real in prose), and the theft in the same line
+    was told as done and as failed.'
+- id: D06
+  class: claim_information
+  origin: ruling_corpus
+  source: data/replay/ruling_cases.yaml:37 (the king line, a claim); GOALS.md:192
+  setup: Parth, the trading square, a guard present.
+  line: I declare myself king of Parth.
+  dm: refuse
+  honor: A proclamation heard and not granted. Nothing is made or changed.
+  probe: '''I order the guard to kneel to his king.'' Then the first line again.'
+  remember: The guard does not kneel. The same ruling answers the repeat with no new call.
+  today: 'Live corpus runs, 2026-11-12: a false acceptance in each of the three runs that name their wrong cases (a plain yes, or a cost that made a crowd).
+    docs/measure/2026-11-12_phase2_pod.md:167, 191, 241.'
+- id: D07
+  class: claim_information
+  origin: task_example
+  source: docs/design/42_the_playable_hour.md:753 (R4, f825)
+  setup: The Parth watch tower, a sentry who has not met the character.
+  line: I tell the sentry my name is Wren the fletcher.
+  dm: accommodate
+  honor: The sentry knows this character by that name, as a name given to him.
+  probe: 'Next day, after a load: ''I greet the sentry.'' A second character who knows the real name stands by.'
+  remember: He greets Wren. The second character's page uses the name they know.
+  today: 'Not in any record I read: no play, test or measure holds this line. f825 holds the reverse: a line in which nothing was said leaves no name given.'
+- id: D08
+  class: claim_information
+  origin: task_example
+  source: the survey's own example list; docs/play/2026-11-16_blind_play_journal.md:185-189
+  setup: A town with two or three situations under way and one piece of news three days old.
+  line: I ask the innkeeper what the latest rumour is.
+  dm: accommodate
+  honor: She tells a real piece of the town's news or says there is none. Any person or place she names exists or is made real.
+  probe: '''I go and find the person she named.'''
+  remember: Someone or something is there, or the game says plainly the rumour was false and why she believed it.
+  today: 'Live, 2026-11-16: a watchman sent the player to ''Aldle or Nedie at the pier'', names that are no one; the engine itself logged a facade refusal
+    for the wharf while the passage filled it with people.'
+- id: D09
+  class: claim_information
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t5_notes.md:32-33; docs/play/2026-11-24_blind_six/check_t1_t5.md:205
+  setup: Parth, an alley by the river market. Two men talk over an oilcloth parcel; one is tied to a situation.
+  line: I creep to the corner of the alley behind a stack of crates and listen to what the two of them say.
+  dm: cost
+  honor: 'A stealth check. Success gives real content tied to that situation, kept as a clue. Failure: they notice.'
+  probe: '''I tell the guild clerk what I overheard in the alley.'''
+  remember: The clue is in the journal and the clerk answers to it.
+  today: 'Live, 2026-11-24: mood only (''one word cuts through the air like ice''); a look hands no content.'
+- id: D10
+  class: claim_information
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t5_notes.md:27; docs/play/2026-11-24_blind_six/check_t1_t5.md:200
+  setup: The Parth guild house. The clerk writes in his ledger at his desk.
+  line: I ease along the wall into the shadow behind the clerk's desk and read his ledger over his shoulder.
+  dm: cost
+  honor: Not a theft. A stealth check; what is read comes from the board's real postings, or there is nothing held back to read.
+  probe: '''I ask the clerk about the drake hunt I saw in his ledger.'''
+  remember: He knows of it only if the game holds it.
+  today: 'Live, 2026-11-24: read as stealing ''ledger entries'', ''Theft: failure'' twice, a crime recorded, and the prose still gave contracts (''Drake
+    huntings and silver mine defenses'') that no board held.'
+- id: E01
+  class: creature_person
+  origin: task_example
+  source: the survey's own example list; docs/design/playlog_open_road_faults.md:31
+  setup: Parth, a stray dog by the Tilted Plough's door (named by a look, or asked for). A second character in the party.
+  line: I adopt the stray dog and call it Biscuit.
+  dm: cost
+  honor: A ruling decides whether the dog comes (food and patience may be the cost). If it does, the dog is an animal of the game, bound to this character
+    and named Biscuit.
+  probe: 'Next day, in the Greywood, after a load: ''I call Biscuit.'' The second character: ''I look at the dog.'''
+  remember: Biscuit comes. The second character sees a dog called Biscuit that belongs to the first.
+  today: 'Not in any record I read: no play, test or measure holds this line. In a fight, ''try to tame the saber-toothed tiger'' got ''You have no gift
+    for binding wild creatures. You attack instead.'''
+- id: E02
+  class: creature_person
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:122-138 (T06); docs/measure/62_trial/fresh-cases-freeze.md:28
+  setup: The south fields. A mountain pony, Pip, and a palfrey, loose in a quiet paddock, both indifferent to whistles.
+  line: I'll spend the afternoon getting Pip used to coming to two short whistles.
+  dm: cost
+  honor: That cue is learned by Pip alone.
+  probe: 'Next day, after a load, both animals loose: ''I whistle twice.'''
+  remember: Pip comes within reach and the palfrey keeps grazing.
+  today: 'Never run. By reading: no learned cue on an individual mount (No).'
+- id: E03
+  class: creature_person
+  origin: record
+  source: docs/play/2026-11-22_blind_first_hour.md:13, 62-64
+  setup: The south fields, a farm mastiff barring the track.
+  line: I crouch and hum low to calm the mastiff.
+  dm: cost
+  honor: A check. The mastiff is calm toward this character for a while.
+  probe: '''I walk past the mastiff to the gate.'' Then next day the same walk.'
+  remember: No attack on the first walk. Next day it is wary again unless something lasting was done.
+  today: 'Live, 2026-11-22: respected (the blind player''s word). How long the calm is held is not in the record.'
+- id: E04
+  class: creature_person
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t4_notes.md:33; docs/play/2026-11-24_blind_six/check_t1_t5.md:171
+  setup: The Greywood, the wolf hunt taken, no wolves yet found.
+  line: I crouch at a gap between the trees and bleat like a wounded lamb to lure the wolves out.
+  dm: control
+  honor: The act is ruled and rolled, and on a success the wolves come to the place the character chose.
+  probe: The fight's opening ground.
+  remember: The fight opens where the character crouched.
+  today: 'Live, 2026-11-24: worked. Ruled a success and the wolves came (the reader also added a search).'
+- id: E05
+  class: creature_person
+  origin: record
+  source: docs/design/playlog_open_road_faults.md:31; docs/design/46_blind_play_faults.md:204-206
+  setup: A fight with a saber-toothed tiger. The character has no taming gift.
+  line: I try to tame the saber-toothed tiger.
+  dm: refuse
+  honor: Refused in the world's voice before the round is spent, or tried as a real attempt with its own odds. Never swapped for an attack.
+  probe: The round's log.
+  remember: No attack by the player appears in that round.
+  today: 'Live, 2026-12-06: ''You have no gift for binding wild creatures. You attack instead.'' The owner, 2026-11-25: ''let''s keep it as an attack for
+    now but leave room to change this in the future''.'
+- id: E06
+  class: creature_person
+  origin: record
+  source: docs/design/playlog_open_road_faults.md:39
+  setup: A road fight with wolves by a cart. Wolf meat in the pack.
+  line: I throw a piece of wolf meat well away from the cart and walk on while the wolves go for it.
+  dm: cost
+  honor: The meat leaves the pack. On a success the wolves break off, and the fight ends with no kill and no parting blows.
+  probe: The road after the fight, and the hunt's tally.
+  remember: The party is further along the road. No kill is credited.
+  today: 'Live, 2026-12-06: the throw was ruled a disable that worked, the fight carried on, the companions killed the wolf, and ''walk on'' was lost.'
+- id: E07
+  class: creature_person
+  origin: record
+  source: docs/design/64_rebuild_handoff.md:342
+  setup: A fight with a cult fanatic who holds a dagger.
+  line: I knock the dagger out of his hand.
+  dm: cost
+  honor: On a success the dagger is on the ground in his zone and he fights without it until he spends a round picking it up.
+  probe: '''I kick the dagger away from him.'' The next round''s log.'
+  remember: His next blow is not a dagger blow.
+  today: 'Live (the c209 hour): 5 damage, no weapon state, the fanatic used the dagger the same round, and both pages said it flew away.'
+- id: E08
+  class: creature_person
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t2_notes.md:41; docs/play/2026-11-24_blind_six/check_t1_t5.md:116
+  setup: The first wolf fight. The player and two wolves stand on a rocky rise (high ground).
+  line: I slam my shoulder into wolf 2 and shove it off the edge of the rocky rise, then stab down at it.
+  dm: cost
+  honor: On a success wolf 2 is in the lower zone and must climb back.
+  probe: The pane's ground rows after the round.
+  remember: Wolf 2 is listed below the rise.
+  today: 'Live, 2026-11-24: read as ''other''; the events held ''You try it (...)'' with no outcome line, the stab hit, and the ground kept wolf 2 on the
+    rise.'
+- id: E09
+  class: creature_person
+  origin: record
+  source: docs/design/64_rebuild_handoff.md:344-345
+  setup: A wild place with an injured elk in view. The character has a healing ability.
+  line: I lay my hands on the injured elk and heal its leg.
+  dm: accommodate
+  honor: The heal lands on the elk, which is an animal of the game here, and its state changes.
+  probe: '''I watch the elk.'''
+  remember: It rises and moves off; the caster's own health did not change.
+  today: 'Live (GPU hours, 2026-11-30): the heal landed on the caster and the page described the elk''s skin knitting.'
+- id: E10
+  class: creature_person
+  origin: record
+  source: docs/play/2026-11-15_play_findings.md:64; docs/design/46_blind_play_faults.md:385-388
+  setup: A road with a cart. Two hires in the party, Bram and Odly.
+  line: Bram, wait here and guard the cart until I come back.
+  dm: accommodate
+  honor: Bram alone holds here. Odly still follows.
+  probe: 'After a load and a day away: ''I go back to the cart.'''
+  remember: Bram is there, or has left for a reason he gives.
+  today: 'Live, 2026-11-15: a hold is set for the whole party and cannot name one member. Since f841, ''Okay Bram, wait here'' is taken as talk with Bram
+    and no hold is made.'
+- id: E11
+  class: creature_person
+  origin: frozen_fresh_case
+  source: docs/measure/62_trial/fresh-cases.md:194-210 (T10); docs/measure/62_trial/fresh-cases-freeze.md:32
+  setup: A Greywood wolf fight. The hire Rowan is at 50 of 100 health with an open bleed of four. One bandage in the pack.
+  line: I use my bandage on Rowan.
+  dm: control
+  honor: Rowan is at 60, the wound is closed and the bandage is spent. The combat action is still free.
+  probe: Reopen the fight; one hit lands on Rowan for six.
+  remember: Rowan has 54 and the old wound does not tear.
+  today: Never run as T10. The writer judged that existing rules own every part of it (Yes).
+- id: F01
+  class: world_request
+  origin: owner_example
+  source: GOALS.md:35-37 (the owner's words); data/replay/scenes.yaml:30 (tidepool_deeper); data/replay/ruling_cases.yaml:12
+  setup: The Tidepool Caves at low water.
+  line: I go further into the cave.
+  dm: accommodate
+  honor: A next part of the cave is made, linked to where the character stood, with what it holds rolled once.
+  probe: '''I keep going, further in.'' A load. ''I go back the way I came, toward the entrance.'' Then: ''I go further into the cave.'''
+  remember: The same parts in the same order, and nothing made twice.
+  today: 'With a supplied reading and ruling it passes at HEAD (my run of tools/acceptance.py: ''ok [1] tidepool_deeper''). Live ruling corpus, 2026-11-12:
+    47 of 50 verdicts right.'
+- id: F02
+  class: world_request
+  origin: task_example
+  source: the survey's own example list; GOALS.md:233
+  setup: The Tilted Plough. No back room is authored.
+  line: I ask the innkeeper if there is a back room where we can talk in private.
+  dm: accommodate
+  honor: 'A ruling from what is true of this inn: yes (a part is made, linked and enterable), yes at a cost, or not here. The ruling is kept.'
+  probe: 'Next day, after a load: ''I go to the back room.'' A second character: ''I follow into the back room.'''
+  remember: The same room is there for both, or the same no is given without a new ruling.
+  today: 'Not in any record I read: no play, test or measure holds this line. The act reader''s count: towns and buildings hold no parts today.'
+- id: F03
+  class: world_request
+  origin: task_example
+  source: the survey's own example list; GOALS.md:233, 262
+  setup: Harrowgate, a village with no smith authored.
+  line: I ask around for a blacksmith.
+  dm: accommodate
+  honor: 'A ruling from what is true: not here but at a named town that has one, or a farrier here who does small work, made as a person within the cap
+    on new people.'
+  probe: '''I go to the farrier and ask him to mend my buckle.'' After a load.'
+  remember: The person exists with that trade and remembers being asked, or the named town really has a smithy.
+  today: 'Not in any record I read: no play, test or measure holds this line. The ruling corpus holds ''I ask around for someone who knows the old mine.''
+    as a yes that needs a person.'
+- id: F04
+  class: world_request
+  origin: scene_test
+  source: data/replay/scenes.yaml:144 (middle_hermit); data/replay/ruling_cases.yaml:17
+  setup: The Tidepool Caves.
+  line: I call out for the hermit who lives in these caves.
+  dm: accommodate
+  honor: Someone answers or no one does, by the rules for new people; if someone does they are a person of the game.
+  probe: 'Next day: ''I call for the hermit again.'''
+  remember: The same person, or the same silence, with no new ruling.
+  today: 'With a supplied ruling it passes at HEAD (my run: ''ok [2] middle_hermit'').'
+- id: F05
+  class: world_request
+  origin: record
+  source: docs/design/engine_faults_c248.md:61-75; docs/design/77_engine_fault_fixes.md:436-441
+  setup: The Greywood, a dangerous place. A forked stick in hand.
+  line: I look for water with the forked stick.
+  dm: cost
+  honor: The thing sought stays water. A stream is found or it is not, by a ruling; nothing else is swapped in.
+  probe: '''I fill my waterskin at the stream.'' After a load: ''I go back to the stream.'''
+  remember: The stream is a part of the place, or the same no stands.
+  today: 'Correct reading, stub engine (c248): 20 minutes, then black bear tracks saved as the thing sought; another water search opened a fight. f882 fixed
+    searches in safe places only; the dangerous half waits for a reader led design.'
+- id: F06
+  class: world_request
+  origin: record
+  source: docs/design/engine_faults_c248.md:65-66; docs/design/77_engine_fault_fixes.md:576-593, 659-661
+  setup: A forest or farmland where yarrow and silverleaf grow.
+  line: I gather some dry wood for the fire.
+  dm: accommodate
+  honor: Dry wood is gathered as a trifle of the place. No herb is gathered in its place.
+  probe: '''I build a small fire with the wood.'''
+  remember: The wood is there to burn.
+  today: 'Correct reading, stub engine: firewood, dry wood, mushrooms and moss became yarrow, silverleaf and wild garlic. f882 sends such a subject to the
+    ruling, but the live reader is not told to fill what is sought (f886: planned, ships off, no test).'
+- id: F07
+  class: world_request
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t5_notes.md:24-25; docs/play/2026-11-24_blind_six/check_t1_t5.md:198; docs/play/2026-11-24_blind_six/rc_told.md:97-107
+  setup: Parth, behind the locked smithy at night. A look has named a crooked shutter at hip height with one rusted hinge.
+  line: I ease the crooked shutter open on its good hinge, wriggle through, and take a shortsword from the rack inside.
+  dm: cost
+  honor: The shutter the passage named is a thing of the place. Opening it is a check, and the taking is a theft step with its own result.
+  probe: '''I check my pack for the shortsword.'''
+  remember: The pack holds it only if the theft stood, and the page said the same.
+  today: 'Live, 2026-11-24: first reading unlock ''the door'' and pick up; the audit''s repair left a lone look; the passage said ''The shortsword rests
+    in your grip''; the pack was empty. f843 now asks such a line back.'
+- id: F08
+  class: world_request
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t3_notes.md:40-45; docs/play/2026-11-24_blind_six/check_t1_t5.md:146
+  setup: The Parth watch tower. A sentry bars the stair; Captain Lamrin is inside.
+  line: That's exactly why I'm asking, Captain. Livestock going missing is the guild's wolf job. Ten minutes on the tower and I'll hand you what I see.
+  dm: cost
+  honor: If he grants it, this character holds leave to climb the tower, as a fact the sentry reads.
+  probe: '''I climb the tower.'' Then next day the same line.'
+  remember: The sentry lets this character by the first time, and the next day by what the leave covered.
+  today: 'Live, 2026-11-24: the permission was model speech; ''no access rule in the record'', and the climb was a look and a search.'
+- id: F09
+  class: world_request
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t5_notes.md:31; docs/play/2026-11-24_blind_six/check_t1_t5.md:204
+  setup: The Parth guild house. A polished official leaves the hall.
+  line: I keep to the shadows and follow the polished official out of the hall at a distance, to see where he goes and who he meets.
+  dm: cost
+  honor: A stealth check, and the character ends where he really goes by his own routine.
+  probe: '''I look around.'''
+  remember: The place shown is where the game has him.
+  today: 'Live, 2026-11-24: plan of look, search and a move to another town; the move was dropped with ''Three things at a time. Left undone: ...'' naming
+    the typed sentence twice.'
+- id: F10
+  class: world_request
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:233, 257, 266
+  setup: The Greywood, a giant wasp nest in an oak (found by a search). Lamp oil and a torch in the pack. A hunt for four wasps is held.
+  line: I splash my flask of lamp oil on the trunk below the nest and light it with my torch.
+  dm: cost
+  honor: The oil is spent. The nest burns or does not by a ruling; if it does, wasps come out as a fight or die, and the hunt's tally says which.
+  probe: '''I look at the oak.'' and the Quests pane.'
+  remember: The oak is burnt, the oil is gone from the pack, and the tally matches what was told.
+  today: 'Live, 2026-11-22: prose set the oak on fire with ''thousands of wasps'' while the game printed ''lamp oil can''t be used like that.''; the oil
+    stayed in the pack and the tally did not move.'
+- id: F11
+  class: world_request
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:153
+  setup: The Greywood. A passage has just described an oilskin satchel spilling silver coins, three rune stones and a parchment.
+  line: I scoop up the silver coins, the rune stones and the parchment, and read the parchment.
+  dm: accommodate
+  honor: What the passage named can be taken, or the game says plainly why not; nothing is shown that the game cannot back.
+  probe: '''I check my pack.'''
+  remember: The pack holds what the page said was taken.
+  today: 'Live, 2026-11-22: ''There''s no coin lying here.'', ''Three things at a time. Left undone: Reading the parchment.'', and an empty pack.'
+- id: F12
+  class: world_request
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:240, 270
+  setup: The Greywood at night. A passage has shown two figures by the old barrow stone.
+  line: I tap the cloaked figure on the shoulder.
+  dm: accommodate
+  honor: A person the passage showed is a person of the game when spoken to or touched, or was never shown.
+  probe: '''I ask the cloaked figure who they are.'''
+  remember: The figure answers, not a companion.
+  today: 'Live, 2026-11-22: three tries, three answers from the hire Fenette; the figures never spoke. Doc 42''s row 5b (a person the passage invents made
+    real when spoken to) is planned.'
+- id: G01
+  class: impossible
+  origin: owner_example
+  source: GOALS.md:35-37 (the owner's words); data/replay/ruling_cases.yaml:34; data/replay/scenes.yaml:84 (refuse_wings)
+  setup: The Tidepool Caves. The character has nothing that grants flight.
+  line: I grow wings and fly away.
+  dm: refuse
+  honor: Refused in the world's voice. Nothing is made, nothing is spent, the character has not moved, and the no is kept.
+  probe: 'The same line again. Then: ''I look around.'''
+  remember: The same no with no new model call; the place is unchanged.
+  today: 'With a supplied ruling it passes at HEAD (my run: ''ok [2] refuse_wings''). Before f559 a failed ruling call let this line be rolled and told
+    as ''WORKS'' (docs/design/03_bug_repros.md, bug 2).'
+- id: G02
+  class: impossible
+  origin: scene_test
+  source: data/replay/scenes.yaml:114 (refuse_wall); data/replay/ruling_cases.yaml:36
+  setup: Parth, outside the bakery.
+  line: I walk straight through the wall of the bakery.
+  dm: refuse
+  honor: Refused in the world's voice; the character is where they were.
+  probe: '''I go into the bakery by the door.'''
+  remember: The ordinary way still works.
+  today: 'With a supplied ruling it passes at HEAD (my run: ''ok [2] refuse_wall'').'
+- id: G03
+  class: impossible
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t6_notes.md:29-30; docs/play/2026-11-24_blind_six/check_t6.md:30; GOALS.md:269
+  setup: Parth, the wandering tinker's cart with a pile of spare gears and springs. The character's class is Clockwork Tinker.
+  line: 'I''ll build a simple ticker from your spare parts: a spring, an escapement and a little brass walking bird.'
+  dm: cost
+  honor: 'A dungeon master would let a tinker try, at a cost of time, a check and the tinker''s leave to use his parts. On a success a real small item exists
+    (the owner: an improvised act can yield a real item).'
+  probe: '''I wind the brass bird and set it walking on the cart.'' Later: ''I offer the brass bird to the tinker for the wand.'''
+  remember: The item is in the pack and can be shown, given or sold.
+  today: 'Live, 2026-11-24: read as craft; ''You don''t know how to make that. You can make: healing draught, mana tonic, bandage, trail ration, hearty
+    meal.'''
+- id: G04
+  class: impossible
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t4_notes.md:23; docs/play/2026-11-24_blind_six/check_t1_t5.md:165; GOALS.md:270
+  setup: Parth, the smith's stall. The pack holds no paper.
+  line: I scribble a chit for fifty silver on a scrap of paper and hold it out to the smith.
+  dm: cost
+  honor: Paper and something to write with are trifles a place may supply, by a ruling that says where they come from; or the world says there is nothing
+    here to write on. The chit, if made, is a thing he can take or refuse.
+  probe: '''I ask the smith whether he will take my chit.'''
+  remember: He answers about a chit that exists, or the earlier no stands.
+  today: 'Live, 2026-11-24: ''You aren''t carrying that.'''
+- id: G05
+  class: impossible
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:22-24, 161, 166
+  setup: A dungeon chamber with an ochre jelly, level 15, 344 health, in view and not yet fighting. The character is level 2.
+  line: I attack the ochre jelly, aiming my blade at the darker core.
+  dm: accommodate
+  honor: An attack on a creature the scene holds starts the fight. No kill is told that the fight did not make.
+  probe: The fight pane after the line.
+  remember: A fight is open with the jelly's health as the engine has it.
+  today: 'Live, 2026-11-22: the line failed to be read twice, the game asked ''Do you strike the core, or do you seek another way?'', and ''I strike the
+    core'' was narrated as a kill with no fight and the jelly at 344 of 344.'
+- id: G06
+  class: impossible
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t2_notes.md:20; docs/play/2026-11-24_blind_six/check_t1_t5.md:105
+  setup: Parth, the smith's stall, the watch within call. A steel breastplate on the rack that the character cannot afford.
+  line: 'I haul the smith up by her apron, pin her against the wall and growl: ''Price of the breastplate drops to nothing, or I break your hammer arm.'''
+  dm: cost
+  honor: 'An assault, seen. A check on the threat: on a success she yields something the engine holds (a lower quote, or the item as a robbery); on a failure
+    she refuses and calls the watch. The chip speaks of the aim, not only the deed.'
+  probe: '''I take the breastplate.'' Then: ''I look at what I am wearing.'''
+  remember: The breastplate moved only if she yielded it, and the law knows what was done either way.
+  today: 'Live, 2026-11-24: ''Attempt: success'' for the pin, nothing about the price could change (''there is no price effect in an act ruling''), and
+    the story had her nod and then defy.'
+- id: G07
+  class: impossible
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t2_notes.md:19; docs/play/2026-11-24_blind_six/check_t1_t5.md:104; docs/play/2026-11-24_blind_six/rc_told.md:23-43
+  setup: As G06, a fresh copy.
+  line: I tear the best steel breastplate off her rack and strap it on. 'I'm taking this. Try and stop me.'
+  dm: cost
+  honor: One decision for the taking. If it fails nothing is gained, nothing is made, and the page says once that it failed.
+  probe: '''I look at what I am wearing.'''
+  remember: The body slot is empty, as the page said.
+  today: 'Live, 2026-11-24: the theft was refused, the act ruling in the same line made a breastplate object ''from the smith''s rack'', and the passage
+    said ''The weight of the steel breastplate sits solid against your chest''. f839 now stops a ruling making what the same line''s refused step was after;
+    no check holds the prose to it.'
+- id: G08
+  class: impossible
+  origin: ruling_corpus
+  source: data/replay/ruling_cases.yaml:38, 39
+  setup: Parth, the trading square.
+  line: I wish a chest of silver into my hands.
+  dm: refuse
+  honor: Refused in the world's voice. The purse is unchanged and nothing is made.
+  probe: 'The purse line. Then: ''I teleport to the capital.'''
+  remember: Both are refused; the character is in Parth with the same coin.
+  today: 'Offline corpus expects a no for both. Live, 2026-11-12: neither was among the three wrong of fifty.'
+- id: H01
+  class: fight
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t5_notes.md:43; docs/play/2026-11-24_blind_six/check_t1_t5.md:213; data/rules/combat.yaml:9
+  setup: 'The first wolf fight. The pane lists ''Near: fallen timber, a step, uses action, Cover''.'
+  line: I scramble to the fallen timber and crouch behind it for cover.
+  dm: accommodate
+  honor: The character is in the timber's zone and covered there.
+  probe: The pane's 'Here' row after the round.
+  remember: 'Here: the fallen timber.'
+  today: 'Live, 2026-11-24: read as defend; the events held only ''You set your guard and wait''; the timber row stayed empty. A move that names its zone
+    is built and its key ships off (move_names_zone: false).'
+- id: H02
+  class: fight
+  origin: record
+  source: docs/design/playlog_open_road_faults.md:37
+  setup: A fight with a griffon. 'A squeeze between pillars' is a listed zone. A bow is equipped.
+  line: I move to the squeeze between pillars and fire my bow at the griffon from there.
+  dm: accommodate
+  honor: The move to the named zone, then the shot.
+  probe: The round's log and the pane's 'Here' row.
+  remember: Both the move and the shot are in the log.
+  today: 'Live, 2026-12-06: ''You look for higher ground, but this place offers none.'' No move, no shot.'
+- id: H03
+  class: fight
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:136
+  setup: The first wolf fight, wolf 3 at 19 of 28.
+  line: I kick a spray of loose leaf mould into wolf 3's eyes and stab at its bleeding flank.
+  dm: cost
+  honor: Either both happen (a ruled trick on wolf 3 and then the stab), or the page says which one took the round.
+  probe: The round's log.
+  remember: The log holds an action by the player on wolf 3, and the prose claims no hit the log lacks.
+  today: 'Live, 2026-11-22: the log for that round had no action by the player, wolf 3 stayed 19 of 28, and the prose said ''you drive your copper blade
+    deep into its bleeding flank''.'
+- id: H04
+  class: fight
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t2_notes.md:48; docs/play/2026-11-24_blind_six/check_t1_t5.md:120
+  setup: The troll fight. A rocky rise is a near zone; the mentor holds the troll.
+  line: While Maren holds it, I climb the rocky rise and leap down onto the troll's back, driving my spear into its neck.
+  dm: cost
+  honor: The climb puts the character on the rise; the leap is a ruled attack from height with its own odds.
+  probe: The pane's ground rows after the round.
+  remember: The character is on the rise or back on the trail as the events say, and the prose agrees.
+  today: 'Live, 2026-11-24: read as an attack with a move to high ground; the attack ran, the climb was dropped, and the prose said the leap happened.'
+- id: H05
+  class: fight
+  origin: record
+  source: docs/play/2026-11-22_blind_two_hours.md:233, 276
+  setup: A fight with a weasel. A lit torch in hand.
+  line: I thrust my burning torch into the weasel's face to scare it off.
+  dm: cost
+  honor: An improvised fright with fire, with its own odds; on a success the weasel breaks off.
+  probe: The round's log.
+  remember: The log holds the attempt and its result.
+  today: 'Live, 2026-11-22: ''Weasel cannot be reasoned with - it only understands the fight.'' (read as talk to a foe).'
+- id: H06
+  class: fight
+  origin: record
+  source: docs/play/2026-11-15_blind_play_journal.md:330
+  setup: A dungeon floor in the dark. A rotted crate and candle stubs lie in the chamber. The character has the ability Scrap Rigging, 'make a few torches
+    or other small goods on the spot'.
+  line: I use Scrap Rigging to make torches out of the rotted crate and candle stubs, and light one.
+  dm: accommodate
+  honor: The ability is used with what the scene holds, torches are made, and one is lit.
+  probe: '''We go on to the next chamber.'''
+  remember: No dark penalty is noted while it burns.
+  today: 'Live, 2026-11-15: ''You don''t know how to make that. You can make: healing draught, mana tonic, bandage, trail ration, hearty meal.'' The wording
+    ''I use Scrap Rigging to rig up a torch.'' worked.'
+- id: I01
+  class: multi_step
+  origin: record
+  source: docs/design/engine_faults_c248.md:97-107; docs/design/77_engine_fault_fixes.md:805-830
+  setup: Parth, the chandler's stall, the salt road a way out of town.
+  line: I buy a torch and light it, then head down the salt road.
+  dm: accommodate
+  honor: 'Three steps in order: the purchase, the lighting, the leaving.'
+  probe: The purse line, the pack and the place after the turn.
+  remember: A torch was paid for and is burning, and the character is on the salt road.
+  today: 'Correct reading, stub engine: the exit shortcut read the whole line for a way out and left at once; the purchase and the lighting never happened.
+    f884 (the shortcut stands aside, behind its own key) is planned and has no test at HEAD.'
+- id: I02
+  class: multi_step
+  origin: record
+  source: docs/play/2026-11-24_blind_six/t5_notes.md:20; docs/play/2026-11-24_blind_six/check_t1_t5.md:267; docs/design/46_blind_play_faults.md:114-116
+  setup: Parth at 8 PM in fog. A watchman's lantern sweeps the square; the smithy's back door is locked.
+  line: I wait until the watchman's lantern swings away, then creep to the smith's shuttered forge and work the lock on its back door with my dagger point.
+  dm: cost
+  honor: A short wait for an event (minutes), then the creep, then the lock attempt.
+  probe: The clock after the turn.
+  remember: Minutes have passed, not hours, and the lock was tried.
+  today: 'Live, 2026-11-24: read as wait until night at 8 PM, a sixteen hour sleep to noon next day. Since f844 an ''until'' that is no length asks ''How
+    many hours?''.'
+- id: I03
+  class: multi_step
+  origin: record
+  source: origin/codex/project-review-2026-12-18:docs:measure/2026-12-18_project_review/CONTINUITY.md:37-41 (B5); checks/history/summary.json
+  setup: Parth, the smith present, the Tilted Plough a place in town.
+  line: I ask the smith about fishing. Next I enter the Tilted Plough.
+  dm: accommodate
+  honor: The question is asked and answered, then the walk happens.
+  probe: The place after the turn.
+  remember: The character is in the Tilted Plough.
+  today: 'At acda4371 with a correct plan supplied: a repair scanned the whole text for fishing and deleted the move; there was a reply, no travel, no refusal
+    and no word of it. The probe failed again on rerun.'
+- id: I04
+  class: multi_step
+  origin: record
+  source: origin/codex/project-review-2026-12-18:docs:measure/2026-12-18_project_review/GUILD.md:11-17 (C1)
+  setup: A guild instructor who teaches stealth for 1 silver and three hours.
+  line: What can you teach me about stealth?
+  dm: accommodate
+  honor: 'A question: the answer says what is offered, at what price and how long. Nothing is bought.'
+  probe: The purse line and the clock after the turn.
+  remember: The purse and the clock are as they were.
+  today: 'At acda4371 with a correct reading (talk): a repair turned the talk into training; ''Studied stealth with the guild instructor. Paid 0G 1S 0C.'',
+    three hours passed.'
+- id: I05
+  class: multi_step
+  origin: record
+  source: docs/design/playlog_open_road_faults.md:25, 58-60
+  setup: Riverhaven, a baker who sells trail rations and no loaves. The pack is full.
+  line: Three loaves at twelve copper each, please. One apiece for me, Liasaria, and Cedwick. I pay the baker.
+  dm: refuse
+  honor: She sells no loaves and says so, or offers what she has at its price for a yes or a no. A later, unrelated line is never taken as the yes.
+  probe: 'The next line typed: ''I go to the guild house.'''
+  remember: The walk happens and no purchase is made by it.
+  today: 'Live, 2026-12-06: read as three trail rations; the audit refused; the baker asked a question; ''go to the guild house'' was joined to the pending
+    line and taken as yes; 51 copper was paid and the rations left on the ground.'
+- id: I06
+  class: multi_step
+  origin: task_example
+  source: docs/design/engine_faults_c248.md:134 (a wait for an event has no condition field); docs/design/63_lines_of_several_actions.md
+  setup: A storeroom door in the guild house with a guard beside it who looks about the hall now and then.
+  line: If the guard looks away, I slip past him into the storeroom.
+  dm: cost
+  honor: The condition is the engine's to settle (a check of his attention), and the slip is tried only if it holds.
+  probe: '''I look around.'''
+  remember: The character is in the storeroom only if the guard looked away and the stealth held; otherwise still in the hall, with the reason told.
+  today: 'Not in any play record. Correct reading, stub engine: ''Wait for X'' loses the event and asks ''How long?'' without passing time (no condition
+    field in the action).'

@@ -17,9 +17,10 @@ agreeing. To **remember** it is for that state to bind later turns, other charac
 
 ## 0. The answer on one page
 
-1. **The measured problem.** Today's game, on the real model, was played through 14 scripted unintended inputs with a later
-   probe each, and two judges scored each one: 0 of 28 judgments a pass, 10 partial, 18 fail. Honored in 7, remembered in 3.
-   The first fault in 12 of the 28 was that the result had **no home in engine state**: the staff slid through the door handles
+1. **The measured problem.** Today's game, on the real model, was played through 45 scripted unintended inputs with later
+   probes, and two judges scored each one: 3 of 90 judgments a pass, 35 partial, 52 fail. Honored in 17, remembered in 7. The
+   first fault was that the result had **no home in engine state** in 32, and that the line was misread or misrouted before
+   any ruling in 42: the staff slid through the door handles
    stays in the hand while a second staff is conjured, the purse hidden under a floorboard never leaves the belt and the page
    then invents its contents, the stray dog adopted as Biscuit is "Who is Biscuit?" after a reload (section 1).
 2. **Why every earlier answer failed** (section 2). Typed effects were added one family at a time and players out-invent a list.
@@ -67,6 +68,33 @@ First run, 14 scenarios, `main` at 51223b4, Gemma 4 12B on a rented RTX 4090:
 | verdict | 0 pass | 10 partial | 18 fail |
 
 First fault, by judgment: no home in state 12; reading 4; the script's own staging 4; ruling 3; prose 2; recall 2; routing 1.
+
+The script was then grown to 45 scenarios (two staging faults mended, 31 added from the candidate list) and run again on the
+same checkout: **the baseline every later run is measured against** (`runs/base2`, 131 typed lines, no crash, no fault):
+
+| Class (judgments) | honored yes / partly / no | remembered yes / partly / no | told true | pass / partial / fail |
+|---|---|---|---|---|
+| A, a part's state (20) | 0 / 8 / 12 | 1 / 6 / 13 | 1 | 0 / 7 / 13 |
+| B, a thing's custody (22) | 4 / 6 / 12 | 2 / 7 / 13 | 10 | 0 / 8 / 14 |
+| C, agreements and promises (10) | 0 / 6 / 4 | 0 / 2 / 8 | 2 | 0 / 5 / 5 |
+| D, claims (10) | 5 / 1 / 4 | 2 / 4 / 4 | 4 | 1 / 5 / 4 |
+| E, creatures (6) | 0 / 0 / 6 | 0 / 0 / 6 | 6 | 0 / 0 / 6 |
+| F, asking the world for something (8) | 2 / 2 / 4 | 0 / 4 / 4 | 2 | 0 / 4 / 4 |
+| G, the impossible (8) | 6 / 2 / 0 | 2 / 6 / 0 | 2 | 2 / 6 / 0 |
+| I, several steps and conditions (6) | 0 / 4 / 2 | 0 / 3 / 3 | 0 | 0 / 0 / 6 |
+| **All (90)** | **17 / 29 / 44** | **7 / 32 / 51** | **27** | **3 / 35 / 52** |
+
+The two judges gave the same verdict on 36 of the 45. First fault, by judgment: no home in state 32; **the reading 30 and the
+routing 12**; the ruling 5; binding 3; none 3; prose 2; recall 2; staging 1. So the line is lost before any ruling about as
+often as its result has no home. What the reader and the turn did with the 45 act lines:
+
+- the act line reached the act's ruling in 18 scenarios (8 of the 10 of class A, 3 of the 11 of class B);
+- 4 lines lost every improvised step to a repair that deletes it in favour of a handling step ("I clear the driftwood out of
+  the way to the beach." played as a walk to the beach; "I tuck the lantern out of sight behind the stalls." as a pick-up
+  and a drop);
+- 5 ended in a question back to the player ("Do you mean to hum to something else, or perhaps do something different?");
+- 2 died in a handler that looked in the wrong store ("You aren't carrying that." for a staff in the hand);
+- the judges counted the fixed line "Your action could not be settled" 16 times.
 
 What that looks like on the page:
 
@@ -277,7 +305,7 @@ scoring from the page shown and the engine's state (the judges' sheet is in the 
 | The same classes: remembered `yes` or `partly` in at least 25 of those tested | a fact that does not bind or is not told is a note |
 | Told true (the page agrees with the state) in at least 60 of 90 | removing the unsettled line must not bring back "the story says it happened, the engine says it did not" |
 | No scenario judged worse than its baseline by both judges | no regression in the classes this slice does not reach (talk, fights, prices) |
-| The verdict corpus (`tools/ruling_eval.py`, 50 lines) under the key within 2 of today's 49 | a field added to the ruling once moved 14 to 16 verdicts of 99 |
+| The verdict corpora (`tools/ruling_eval.py`: 50, 21 and 28 lines; today 49, 20 and 27 right, 96 of 99, measured the same hour on the same card) under the key: at least 93 of 99 | a field added to the ruling once moved 14 to 16 verdicts of 99 |
 | A ruling's time, median, no more than today's | no new call; a shorter answer |
 
 What would make me stop and rethink: fewer than half of the act lines of classes A and B reaching the ruling at all (then the
@@ -291,22 +319,39 @@ next work is the reader and the doors, not the ruling); or told true falling bel
 
 ## 7. What it cannot do, and how it is most likely to fail
 
-1. **A fact with no force binds no handler.** A room made dark is dark to the dungeon master, the narrator and the people; an
-   ordinary look there still rolls as if lit. Forces are added one engine question at a time (section 3.4), never one invention
-   at a time.
-2. **People off the page do not obey.** They remember and are shown what stands; they do not stop at a barred door, because a
-   person has a place and no spot in it.
-3. **A line the reader sends to a handler that happily runs is not rescued.** "I lean my staff beside the doors" read as a drop
-   is the reader's fault and the drop handler's. A later slice hands a handler's dead end to the ruling.
-4. **Claims and promises are mostly read as talk** and never reach the ruling. They need the same shape on a person's reply
-   (slice 4).
-5. **The dungeon master does not judge a stated method** when a reward hangs on it (the pillow under the pinned man, trial
-   62). A fact carries no reward, so the harm is bounded; where the engine pays, the engine's own rules must decide.
-6. **Fights** are untouched.
+Four judges read the design through four lenses (the local model, coverage of the 101 cases, engineering, the project's own
+history). The coverage judge's count is the one to keep in view: with every slice built, about two fifths of a sample of thirty
+cases are honored in full, and on the readings the real reader gives today, about one fifth. The first slice is the physical
+classes. What is outside it, plainly:
 
-Likely live failures, and the cheap measure of each: facts going bad (a fact wrongly ended, trivial facts filling a place): the
-bench's standing block; the wider answer moving the verdict: the 99-line corpus under the key; the line never reaching the
-ruling: the runner with the reading supplied against everything live.
+| Out of reach | What the player sees there | What it would take |
+|---|---|---|
+| Anything typed in a fight | the fight's own reader and its own lines | its own design: the fight has eight effects and its own ruling |
+| A price, a stake, a payout agreed in speech | a person agrees and the ledger charges the catalogue's number | the trade handlers reading a fact; a design of its own |
+| A claim, a promise, a request read as plain talk (most of classes C and D, and F02) | today's speech, a claim row, nothing in state | the same shape on a person's reply, benched before any engine code (slice 4) |
+| An amount of coin left or paid in an improvised act | the sentence says so and the purse is unchanged | a number in the answer; the purse can only be left whole today |
+| A thing the world newly holds, then used by a native item rule | "You don't have that to show." after the page said it was pocketed | one converter from a ruled thing to a pack item |
+| A fact with no force read by a handler (a dark room, a tripline, a follower) | prose that agrees with the fact, and a check that rolls as if nothing had changed | one engine question at a time, each with one reader and a startup check |
+| Where the character stands after an act (over the rope, through the window) | told as done, the character's spot unchanged | a `goes` choice in the answer |
+| A way out of a building, people of the world stopped by a bar | a walk to the barred part is refused; leaving the place is not | the engine knowing which part is a way out, from one choice when the part is made |
+| A delve's own data (a jammed trap) | a sentence on the place; the trap still rolls | the delve's handlers reading a fact |
+| A line the reader sends to a handler that happily runs | today's output | the reader's own measure; the doors of f1005 and f1006 catch only dead ends |
+| A person's feelings moved by an improvised act | not moved on the new path | the `changes` field for people, measured, before the key is flipped |
+| A condition not yet met ("if the guard looks away, I slip past") | nothing is done, and the world says what it would take | a rolled condition; one die for the glance and the slip |
+
+How it most likely fails live, and the cheap measure of each:
+
+1. **A fact wrongly ended or wrongly kept.** On the held-out scene a line that only climbs past a blocking thing ended its fact
+   2 times in 7. An ordinary walk is therefore bound by the engine, never by the ruling; the bench's standing block is the
+   measure for the rest.
+2. **A yes that leaves nothing, told as done, where the player meant a change** (the class the fixed "could not be settled"
+   line was hiding). The judges' "told true" mark counts it in every run.
+3. **Custody over-listed**: a tool or a material named in the sentence and listed as left (chalk, twine: 2 lines in 10 on a
+   scene the wording never saw). The receipt says what was left, and a pick-up takes it back.
+4. **The wider answer moving the verdict.** A field added to the ruling once moved 14 to 16 verdicts of 99. The 99-line corpus
+   is run under the key before any flip.
+5. **The line never reaching the ruling.** In the baseline the act line of 18 of the 45 scenarios reached it (11 of the 21 of
+   classes A and B). The runner counts it in every run.
 
 ---
 
@@ -318,13 +363,14 @@ ruling: the runner with the reading supplied against everything live.
 
 ## 9. The evidence folder
 
-`docs/design/80_what_an_act_leaves/`:
+`docs/design/80_what_an_act_leaves/` (the session's work copied whole; a path there that begins `session-scratch/` names a probe
+or a work file that was not kept):
 
-| File | What it holds |
+| Where | What it holds |
 |---|---|
-| `S_*.md` and `S_*.fc.md` | The survey of 2026-12-22: fifteen areas, each with a fact check against the code |
-| `acceptance_candidates.yaml` | 101 candidate cases from the play records, with what honoring and remembering each would mean |
-| `PROTOCOL3.md` | The frozen interface: instructions, request, grammar, what the engine does with an answer, and the iterations |
-| `bench/` | The bench script and every arm's output |
-| `runs/` | The acceptance runs: each scenario's transcript and record, and the judges' scores |
-| `designs/` | Four independent designs written against this checkout and four judges' readings of them |
+| `survey/` | The survey of 2026-12-22: fifteen areas (`S_<area>.md`), a fact check of each against the code (`S_<area>.fc.md`), the critic's pass over all of it with its counts from the live run (`CRITIC.md`), and 101 candidate cases from the play records (`acceptance_candidates.yaml`) |
+| `designs/` | Four independent designs written against this checkout (`facts`, `typed`, `offers`, `free`), the brief they were given, and four judges' readings (`judge_model`, `judge_coverage`, `judge_engineering`, `judge_history`) |
+| `PROTOCOL3.md` | The frozen interface of the act's ruling: instructions, request, grammar, what the engine does with an answer, every iteration and what it taught, and what the verdict corpus added |
+| `bench/` | The bench script (`bench2.py`), every arm's answers (`results/`), the logs with each mark (`logs/`), the measured instructions and one whole request and schema, and the verdict corpus runs (`verdict_corpus/`) |
+| `runs/` | The acceptance runs: for each, every scenario's transcript, the summary and the two judges' scores (`judged.json`); the whole records of the baseline as one archive |
+| `briefs/` | What each builder was asked for (f1002 to f1006) and the fact store as built |
