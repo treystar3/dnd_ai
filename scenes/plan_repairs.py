@@ -194,10 +194,15 @@ class PlanRepairs:
     def one_goodbye(self, text: str, plan: list) -> list | None:
         """"Thanks, that's all. Goodbye." read as a talk and then a leave_conversation is one parting, said to the one they were talking
         with: the words go on the leaving step, which says them in parting (on_leave_conversation)."""
+        from engine import partings
         partner = self.partner.id if self.partner else ""
+        names = (self.partner.name, self.partner.label(self.acting)) if self.partner else ()
         for k in range(len(plan) - 1):
             a, b = plan[k], plan[k + 1]
             if a.kind == "talk" and b.kind == "leave_conversation" and partner and a.target in ("", partner) and b.target in ("", partner):
+                said, parting = a.speech.strip(), b.speech.strip()
+                if said and parting and said != parting and not partings.is_goodbye(f"{said} goodbye", names):
+                    continue                    # (f941) the talk says more than thanks before a goodbye, and the leaving has its own words: both stand
                 b.speech = b.speech.strip() or a.speech
                 b.target = partner
                 return plan[:k] + plan[k + 1:]
