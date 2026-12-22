@@ -135,7 +135,8 @@ STATE: dict[str, Row] = {
     "engine.names.BY_TASK": Row(PROCESS, TALLY + ": names found written wrong, by task"),
     "engine.hygiene.REPAIRS": Row(PROCESS, TALLY + ": what was found to mend on the way to the screen"),
     "engine.crashlog.SESSION": Row(PROCESS, TALLY + ": this run's faults, for the tests and the night tools"),
-    "engine.refusals.SESSION": Row(PROCESS, "nothing, and it has no cap: this run's refusals, one for each filed; an operation that runs again takes "
+    "engine.refusals.SESSION": Row(PROCESS, "nothing, and it has no cap: this run's refusals, one for each filed, and f929's unknown_noun rows (a "
+                                            "reader's item chosen, no refusal); an operation that runs again takes "
                                             "back the ones its first attempt filed"),
     "engine.pulselog.LOG": Row(PROCESS, "its own cap (pulselog.clear is a harness's): the pulse's last few hundred rows; an operation that runs again takes back its own"),
     "engine.streams.BEGUN": Row(PROCESS, "nothing: how many inputs this run has begun; only whether it moved is read"),

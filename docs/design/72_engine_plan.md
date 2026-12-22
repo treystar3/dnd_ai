@@ -74,10 +74,10 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | Milestone | Specified in | State | The owner's decisions it waits on (11.3) |
 |---|---|---|---|
 | **B1 (c267)** one way to reduce a word, one list, one resolver | 4.2 | Integrated into `main` on 2026-12-08 from `codex/doc72-b1` (base `fd9f6cc`) | D1 approved 2026-12-08 |
-| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. Its follow-up c272 (4.3) integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner's ruling on that rule pending as of 2026-12-21 | D1, D2 and D3 approved 2026-12-08 |
+| **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. Its follow-up c272 (4.3) integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands | D1, D2 and D3 approved 2026-12-08 |
 | **B3 (c269 with c270/c273)** one mover | 4.4 | Five routes on the uncommitted candidate. Land the three together after the full suite on the exact landing tree and a Claude re-check of the changed lines, then owner approval. | D1 and D4–D8 settled |
 | **B4** binding | 4.5 | Owner approved construction once B3 lands. | D1, D9 and D10 settled |
-| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0 before starting; c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner's ruling on that rule pending as of 2026-12-21 (§4.6). | D1 and D11–D14 settled |
+| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0 before starting; c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands (§4.6). | D1 and D11–D14 settled |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Built as f922: `tools/holds_report.py`, test `holds_report_f922_test`. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
 | **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Earlier scratch rehearsals and the December 9 amendment exercise the engine with supplied rulings. Ordinary pickup and the receipt/identity gates are in §8.7. 4a places no typed action on the new placing path. | D1 for this build. D15, D17–D24, D42–D44 and D46 ruled December 9. D16 remains open by choice. |
@@ -1131,7 +1131,12 @@ blank item's name. A uniquely identifiable conditional deed still withholds its 
 The sibling check recognizes B1's word forms, including a reader's “staves” for a sibling's “ash quarterstaff.”
 
 `InventoryActions.step_words(intent, text, *, with_recipient=False, stock=None)` returns a frozen
-`Said(text, how, negated=(), split_object=None)`.
+`Said(text, how, negated=(), split_object=None, line="", held_back=False)`.
+`line` (f928, pick 3) is set only for `"none"`: the object words of the line's pieces that carry the step's verb (the
+whole line less its subjects' verbs and the action words, when no piece carries it), or empty when the line holds an
+if, unless or holding-back word. `held_back` (f930, pick 5) is true when the step's own words are a denial of its own verb or a "without <verb>ing" it
+forgoes, and also for any match of the older withholding pattern ("consider", "rather than", "instead of", "never",
+"do not", "will not", "don't", "won't", "nor", "neither"), whatever verb follows; a condition is no denial.
 `"own"` means the words belong to the step, `"none"` means no clause can be tied to it, and `"withheld"` means
 the step withholds the deed or its words conflict with the reading. Its `text` preserves B3's existing
 `lot_clause` result, including recipient handling. For example, B3 still gets its former string for a repaired
@@ -1172,7 +1177,7 @@ previous reader fallback. B5 supplies the first ordinary caller.
 # engine/holding.py (c307)
 key(x) = (x.owner, x.store, x.place, x.id)        # Ref, Debit or Credit
 Bound(ref=None, also=(), how="nothing", refusal="")  # frozen
-Said(text, how, negated=(), split_object=None)      # frozen
+Said(text, how, negated=(), split_object=None, line="", held_back=False)      # frozen; line f928, held_back f930
 by_name(refs, item, clause) -> Found
     if strip(item or ""): return resolve(refs, item)             # B1's ordinary named-item ranking
     if there are no eligible words for this step: return Found(none)
@@ -1268,6 +1273,18 @@ The existing shop, mount and property code calls its purchase-specific helper `p
 **What it is.** `drop` is the first kind moved onto B1 to B4. `discard` is not a moved kind; only its use of the
 functions B5 deletes changes. The owner approved its start once B4 lands, subject to the following prerequisites.
 
+*Corrected 2026-12-21 (f930):* "Today" now reads `on_drop` and `on_discard` as they are, and "After" has the scene save
+its own player after the salvage hook with no `holding.save` (the owner's pick 9, approved 2026-12-13), answers a step
+held back by its own words "You hold off for now." while a thing not carried keeps "You aren't carrying that." (pick 5,
+ruled 2026-12-13), and names picks 2, 3 and 4 (f927 to f929) where it binds. The separate "corrected section 4.6" text
+the decision sheet refers to was not found on disk, so the correction is written from the sheet's sentence. No row of
+the tables below changes: none of them is a line held back or a line the three binder rulings decide.
+The sheet's pick 9 says: "today on_drop saves the place and the player itself after the salvage perk runs. The
+corrected text keeps that and adds no holding.save." "After" does something different: it saves only the player after
+the hook and relies on holding.move having saved the place before it, because of row 32 (the overflow fault): saving a
+copy of the place loaded before the hook would write over what the hook's overflow put on the ground. The owner
+confirmed this on 2026-12-21: only the player is saved after the hook.
+
 #### Conditions before B5 starts
 
 - B1 through B4 have landed. Stage 0 has finished on the tree B5 will use (D36). Verify removal of the trial
@@ -1283,12 +1300,12 @@ functions B5 deletes changes. The owner approved its start once B4 lands, subjec
   `receipt_facts_c272_test` and check `budget_data_459_test`. A real combat-win test is a separate review
   suggestion. [Claude's c272 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_c272_review/CLAUDE-REVIEW.md)
   c272 integrated (2026-12-21). Gate 1 is met and pinned in `test_sayless_fact_named_once`. Gate 2 is met under a rule
-  the builder chose and the owner has not ruled: a deal reads the same alone and beside an unrelated shown receipt (a
+  the builder chose and the owner confirmed on 2026-12-21: a deal reads the same alone and beside an unrelated shown receipt (a
   lost passage names a shop payment as it does alone, and the shop's till line covers the payment only in a rejected
   draft, f923), pinned in `test_shop_receipts_agree`, which keeps today's standalone purchase and sale pages; a purchase
   and a sale still read differently from each other, as they do today. The other consistent rule, not built, is that the
-  shop's till line covers its payment in every input, which would change today's standalone pages: the owner's ruling is
-  pending as of 2026-12-21. `test_real_win_names_its_rows` is the combat-win test. Open, to be decided before B5: in
+  shop's till line covers its payment in every input, which would change today's standalone pages: the owner ruled on
+  2026-12-21 that the built rule stands. `test_real_win_names_its_rows` is the combat-win test. Open, to be decided before B5: in
   `show_conflict`'s encounter branch beside a receipt a creature can be named twice; no production path reaches it before B5.
 - At B5's start, inventory every still-reachable ground writer. B5's outgoing drop must preserve a separate,
   addressable ID for each new split pile (D8), including two successive one-unit drops from one stack. Reopen
@@ -1296,30 +1313,36 @@ functions B5 deletes changes. The owner approved its start once B4 lands, subjec
   routes. Incoming duplicates (S3), the denied-transfer narration check (S4), and the two protected loose-object
   routes (D44) have acceptance cases before 4a starts (§8.7). [B3 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_claude_review/CLAUDE-REVIEW.md)
 
-#### Today `[read: scenes/inventory_actions.py:451 and :239]`
+#### Today `[read: scenes/inventory_actions.py on_drop and on_discard, as f930 leaves them on claude/binder-gaps]`
 
-`on_drop`, with `words = intent.item or text`:
+`on_drop`, with `clause = self.lot_clause(intent, text)` (the step's own words, B3) and `words = intent.item or clause`:
 
 ```
-1. if self.refuse_key(words, "drop"): return        # no pack match and a key item matches: "<Name> is a key item.
-                                                    # You can't drop it." (or "quest item")
-2. if a trial path set intent._material_object: drop_object(intent.item, text, bound_ref=<it>);  return
-3. if carried_named(words) is not none: drop_object(words, text);  return
+1. if a trial path set intent._material_object: drop_object(intent.item, text, bound_ref=<it>);  return
+2. if self.held_off(intent, text): return            # (f930) the step's own words hold it back: "You hold off for now.",
+                                                    # nothing looked for, no time, the rest of the line goes on
+3. if not clause: refuse "You aren't carrying that."
+4. choice = inv.select_lot(pack, intent.item, clause=clause)    # B3's lot choice; c312's guard and f929's log inside
+   if a loose thing in hand is named by the clause: drop_object(words, text, bound_ref=<it>);  return
+   if choice.refusal: refuse it;  return                         # the shared lot refusal
+   if choice.unavailable or choice.choices: refuse "You aren't carrying that.";  return
+5. if choice is not qualified and carried_named(words) is not none: drop_object(words, text);  return
        # carried_named accepts a thing in hand when every word said is a word of its name: "the ladder" and "the rope"
        # both name a rope ladder in hand. drop_object: objects.drop; operation.transfer(out); a `left` row with facts
        # and no `of`; narrate. No engine line.
-4. item = inv.take(self.pack, words, max(1, intent.count))     # the default path of 4.4: the first like stack
-5. if no item and drop_object(words, text): return             # a thing in hand matched loosely, by objects.find
-6. if no item: refuse "You aren't carrying that."
-7. load the place; leave the item on the ground; operation.transfer(out); self.salvage(item)
-   save the place and the player
+6. item = inv.take_item(pack, choice.item, max(1, intent.count))
+   if no item and (self.refuse_key(words, "drop") or drop_object(words, text)): return
+       # a key item: "<Name> is a key item. You can't drop it." (or "quest item"); else a thing in hand matched loosely
+7. if no item: refuse "You aren't carrying that."
+8. state = load the place; leave the item on the ground in state; operation.transfer(out); self.salvage(item)
+   save the place (state, the copy loaded before the perk ran: row 32) and the player
    console.ledger("Left here: <label>. Items left behind vanish after <N> days.")
    narrate "The player sets down <label> and leaves it here."     # no row for the item dropped
 ```
 
-`on_discard`: a key item named is asked about ("<Name> is a key item. Discard it for good? (y/n)"). Otherwise, if the
-pack (`inv.find`) or a thing in hand (`carried_named`) matches, it calls `on_drop`; else it tries `drop_object`, which
-sets a loosely matched thing down there and then; else it refuses "You don't have that."
+`on_discard`: a step its own words hold back gets "You hold off for now." (f930). A key item named is asked about
+("<Name> is a key item. Discard it for good? (y/n)"). Otherwise it calls `on_drop` with "You don't have that." as
+that handler's refusal for a thing it cannot find.
 
 #### After
 
@@ -1327,10 +1350,18 @@ sets a loosely matched thing down there and then; else it refuses "You don't hav
 on_drop(self, intent, text, *, chosen=none)
     ref = chosen
     if ref is none:
-        b = holding.bind(self, self.acting, "drop", intent.item, this step's attributable words, among=("hand", "pack", "key"))
+        if self.held_off(intent, text): return                  # the step's own words hold it back (pick 5, f930):
+                                                                # "You hold off for now.", once; nothing looked for, no time
+        said = self.step_words(intent, text)
+        b = holding.bind(self, self.acting, "drop", intent.item, said, among=("hand", "pack", "key"))
+            # pick 2 (f927): can't, cannot, would rather not and "without dropping" bind nothing when the step's own verb
+            #   follows them ("can't drop"); "can't wait to", "can't help but drop" and "can't hold on and drop" still bind
+            # pick 3 (f928): a step with no words of its own takes the reader's item only from a line whose object words
+            #   name it, with no if, unless or holding-back word anywhere in the line
+            # pick 4 (f929): a typed noun no item name knows lets the reader's item stand, and the case is logged
         if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none:
-            self.refuse("You aren't carrying that.");  return    # the same words as today
+            self.refuse("You aren't carrying that.");  return    # the same words as today: the thing is not carried
         ref = b.ref
     if ref.store == "key":
         k = ref.thing                                           # the same words as today
@@ -1342,18 +1373,22 @@ on_drop(self, intent, text, *, chosen=none)
         self.refuse("You aren't carrying that.");  return        # gone since it was chosen
     if to == "ground":
         for piece in t.things: self.salvage(piece)              # the perk's hook, as today (scenes/passive_hooks.py:285)
-        holding.save(self, self.acting)                         # the hook may add to the pack
+        self.store.save_player(self.player_of(self.acting))     # the scene saves its own player after the hook, as today
+        # the place: holding.move saved it before the hook, and the hook's overflow (to_pack) loads and saves it itself, so no
+        # copy loaded before the hook is written over it (row 32). No holding.save.
     what = ref.name if to == "lying" else " and ".join(inventory.label(piece) for piece in t.things)
     self.narrate("The player sets down " + what + " and leaves it here.", text)
 
 on_discard(self, intent, text)
+    if self.held_off(intent, text): return                      # "You hold off for now." (pick 5, f930), before any key is asked about
+    said = self.step_words(intent, text)
     key = self.find_key(intent.item) if strip(intent.item or "")
     otherwise use D9's by_name over keys with this step's eligible words, or no key if there are none
     if not key:
-        b = holding.bind(self, self.acting, "discard", intent.item, this step's attributable words, among=("hand", "pack"))
+        b = holding.bind(self, self.acting, "discard", intent.item, said, among=("hand", "pack"))   # picks 2, 3, 4 as in on_drop
         if b carries a shared lot refusal: self.refuse(its refusal); return
         if b.ref is none:
-            self.refuse("You don't have that.");  return         # the same words
+            self.refuse("You don't have that.");  return         # the same words: the thing is not carried
         self.on_drop(intent, text, chosen=b.ref);  return        # handed on in the open
     <the question "Discard it for good?", unchanged>
 ```
@@ -3839,6 +3874,8 @@ D19 gives picked-up gear its own ID in stage 4a when the ID is free. The B3 beha
 - D15 permits place-wide reach split by a way a thing keeps shut. D17 stops at the barred shortest route until the player names another, and D18 advances to what stops the character and spends a step's minutes. D42 applies D17 to ordinary departure. D43 leaves the two Orenna escorts as relocations.
 - D19 retains a picked-up piece of gear's free ID. D20 protects a keeper from age and the cap while it keeps its state. D21 accepts Appendix A with the fade note on “Left at” when the item keeps nothing and the change to “Now in the open”. D22 takes the §8.12 “After” column for P3, P5, P7, P8, P12 and P13. D23 routes loose raw material to the hand.
 - D24 keeps placing out of play until 4b. D44 asks on a true pickup tie and protects a keeper from accidental pickup. D46 drops the keeper lists. The ruling judges suitability, and the engine verifies the real thing at the part and ends the state when that support ends. The amendment distinguishes the question of rolling a placing in 4b. D16 remains open by choice.
+
+**The binder's gaps, the receipt gates and B6, 2026-12-21.** The owner confirmed, as built: a denial of a step's own verb holds the step off (f927, wider than the four phrases of pick 2 of 2026-12-13); pick 3 is read literally, so a holding-back word anywhere in the line stops the reader's item when the step's own words cannot be told, in the binder only (f928); "consider" holds a step off, as the older pattern has it (f930); a held-back step does not stop the rest of the line (f930); for pick 9, only the player is saved after the salvage hook (§4.6); c272's second receipt gate keeps the rule built, so today's standalone purchase and sale pages stand (f923, §4.6); and B6 was approved by name by the owner's "Start all five" (f922, §5.2).
 
 **Project order, 2026-12-09.** D28 keeps all 45 ordinary or mixed features, including c202 and c169 under D32. D30 requires a single path for new work, with f894–f897 turned on or removed. D34 pauses new features on handlers due to move while ordinary fault repairs continue. D36 puts Stage 0 after B3 lands and before B5. D37 puts a contract hand-in after stage 4. [Owner's December 9 decision record](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_b5_decisions/DECISIONS.md)
 

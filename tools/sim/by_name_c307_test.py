@@ -328,10 +328,11 @@ class ByName(unittest.TestCase):
                 ("Don't drop the torch; I fish.", [drop, fish], "", "none", None),
                 ("Don't drop the torch.", [drop], "", "withheld", None),
                 ("I fish; don't drop it.", [fish, drop], "", "none", None),
-                ("Don't drop the rope; I fish.", [drop, fish], "", "none", "light"),
-                ("I fish; I drop the torch if Marek returns.", [fish, drop], "", "none", "light"),
-                ("I fish; I consider dropping the torch.", [fish, drop], "", "none", "light"),
-                ("I don't fish; I drop the torch.", [fish, drop], "I drop the torch", "none", "light"),
+                # (f928) Untold words bind the reader's item only through a line naming it with no if, unless or holding back.
+                ("Don't drop the rope; I fish.", [drop, fish], "", "none", None),
+                ("I fish; I drop the torch if Marek returns.", [fish, drop], "", "none", None),
+                ("I fish; I consider dropping the torch.", [fish, drop], "", "none", None),
+                ("I don't fish; I drop the torch.", [fish, drop], "I drop the torch", "none", None),
                 ("I fish; I drop the torch.", [fish, drop], "I drop the torch", "none", "light"),
                 ("I drop the torch.", [drop], "I drop the torch.", "own", "light")):
             with self.subTest(line=line):
@@ -408,8 +409,9 @@ class ByName(unittest.TestCase):
                             ("don't drop the torch or the rope", None),
                             ("don't drop the torch and drop the rope", None),
                             ("don't eat the meal and drop the rope", None),
-                            ("don't drop the torch and I drop the rope", "coil"),
-                            ("don't drop the torch and eat the meal", "coil")):
+                            # (f928) A repaired line holding a "don't" anywhere gives the reader's item nothing to bind.
+                            ("don't drop the torch and I drop the rope", None),
+                            ("don't drop the torch and eat the meal", None)):
             with self.subTest(clause=clause):
                 seen = self.play(pack, "I fish; " + clause + ".", plan)
                 self.assertEqual(seen[3], 1)
@@ -429,8 +431,9 @@ class ByName(unittest.TestCase):
                 ("I set down the griffon down beside the lamp.", "griffon down", False, "feathers"),
                 ("I lay the griffon down down beside the lamp.", "griffon down", False, "feathers"),
                 ("I lay the griffon down down.", "griffon down", False, "feathers"),
-                ("I fish; don't lay the lamp down beside the rope.", "griffon down", True, "feathers"),
-                ("I fish; don't set the lamp down with care.", "griffon down", True, "feathers"),
+                # (f928) A repaired line holding a "don't" anywhere gives the reader's item nothing to bind.
+                ("I fish; don't lay the lamp down beside the rope.", "griffon down", True, None),
+                ("I fish; don't set the lamp down with care.", "griffon down", True, None),
                 ("I fish; I'm not setting the griffon down down beside the rope.", "griffon down", True, None)):
             with self.subTest(line=line, reader=read):
                 drop = dict(kind="drop", item=read)
