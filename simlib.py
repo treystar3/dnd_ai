@@ -146,17 +146,33 @@ class Stub:
         """(f594) The act ruling (engine/act.py): what a test gives (self.act_ruling); (f603) else a scene's or a test's ruling in the old
         shape (self.ruling), said as an act ruling, a part named by name found by its code in TARGETS; else it makes sense, at a cost, and
         changes nothing."""
-        if getattr(self, "act_ruling", None):
-            return self.act_ruling
+        fields = k["format"]["anyOf"][0]["properties"] if "anyOf" in k["format"] else {}
+        given = getattr(self, "act_ruling", None)
+        if given:
+            return given if "doing" in given or "doing" not in fields else self._ruled3(given, fields)
         old = getattr(self, "ruling", None)
         if not old:
-            return {"sense": "cost", "why": "", "needs": [], "requires": [], "uses": [], "changes": []}
+            plain = {"sense": "cost", "why": "", "needs": [], "requires": [], "uses": [], "changes": []}
+            return self._ruled3(plain, fields) if "doing" in fields else plain
         import re
         parts = {name.strip().lower(): code for code, name in re.findall(r"^\s+(f\d+) ([^:\n]+)", str(u), re.M)}
         out = {k_: v for k_, v in old.items() if k_ in ("sense", "why", "needs", "requires", "stakes", "answer", "instead")}
         out["changes"] = [{"n": i, "target": parts[ch["part"].strip().lower()], "becomes": "state", "state": ch["becomes"]}
                           for i, ch in enumerate(old.get("changes") or [], 1) if ch.get("part", "").strip().lower() in parts]
-        return out
+        return self._ruled3(out, fields) if "doing" in fields else out
+
+    @staticmethod
+    def _ruled3(old, fields):
+        """(f1002) The same ruling in the form of protocol 3 (engine/act.py shape3): done now, every standing fact left as it is, nothing left."""
+        out = {"reads": "The character does what the line says.", "doing": "does it now", "sense": old["sense"]}
+        if old["sense"] == "no":
+            return {**out, "answer": old.get("answer") or "It does not happen.", "requires": old.get("requires") or [], "instead": old.get("instead") or []}
+        if old["sense"] == "cost":
+            stakes = old.get("stakes") or {}
+            out.update(stakes={"check": stakes.get("check") or "strength", "hard": stakes.get("hard") or "fair"}, fail=old.get("fail") or "time_lost")
+        return {**out, "needs": old.get("needs") or [], "works": old.get("works") or "You do what you set out to do.",
+                "standing": {code: "unchanged" for code in (fields.get("standing") or {}).get("properties", ())}, "lasting": "no",
+                **({"changes": old.get("changes") or []} if "changes" in fields else {})}
 
     def a_CombatIntent(self, u, k):
         return self.bot.combat_choice()

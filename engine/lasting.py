@@ -160,7 +160,7 @@ def _named(store, fact) -> list[str]:
 
 # ---------- the one writer
 
-def _sentence(text, need: bool = True) -> str:
+def sentence(text, need: bool = True) -> str:
     """Words a player could read, or Refused."""
     said = " ".join(str(text or "").split())
     if not said:
@@ -215,7 +215,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     store, me, people = ws.store, ws.player_of(actor_id), _people(ws, actor_id)
     source = dict(source or {})
     seen = source.pop("seen", None)
-    what, at, called = _sentence(what), _sentence(at, need=False), _sentence(called, need=False)
+    what, at, called = sentence(what), sentence(at, need=False), sentence(called, need=False)
     place, name = _anchor(ws, actor_id, on, people)
     things = list(things)
     if len({holding.key(r) for r in things}) != len(things):

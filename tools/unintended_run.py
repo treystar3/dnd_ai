@@ -8,6 +8,7 @@ whether the game honored the act and remembered it is read from the record by a 
     python tools/unintended_run.py --stub --out scratch/unintended        the stand-in model, no server
     python tools/unintended_run.py --live --out scratch/unintended        the game's own model server, started as the game starts it
     python tools/unintended_run.py --live --only A01,A02 --out scratch/a  some scenarios; give each process running beside another its own --out
+    python tools/unintended_run.py --live --key --out scratch/key         with standing facts in play (data/rules/lasting.yaml enabled)
 
 A scenario (the keys: SCENARIO_KEYS): id, cls and place; seed, minutes (the campaign's clock at the start) and name (the character's); the
 texts copied to the record for the judge (TEXTS); `second`, {cls, name}, another character in the same place; `stage` (STAGE_KEYS): parts
@@ -449,15 +450,17 @@ def transcript(record: dict) -> str:
 
 # ---------- the run
 
-def run(scenarios: list[dict], out: Path, *, live: bool = False, attach: bool = False, seed: int = 1000, script=SCRIPT, say=print) -> list[dict]:
-    """Every scenario played and written under `out`; the summary's rows."""
+def run(scenarios: list[dict], out: Path, *, live: bool = False, attach: bool = False, seed: int = 1000, script=SCRIPT, say=print,
+        key: bool = False) -> list[dict]:
+    """Every scenario played and written under `out`; the summary's rows. `key`: with standing facts in play, for this run alone."""
     import config
+    from engine import lasting
     out = Path(out).resolve()
     rows = []
-    with scratch(out), pinned(), patch.object(config, "KEEP_FULL_LOGS", True):
+    with scratch(out), pinned(), patch.object(config, "KEEP_FULL_LOGS", True), patch.dict(lasting.L, {"enabled": key or lasting.enabled()}):
         stub, undo, server = model_source(not live, seed, attach=attach, out=out / "server", say=say)
         try:
-            about = {"model": server.report() if server is not None else "stub", "script": str(script), "seed": seed,
+            about = {"model": server.report() if server is not None else "stub", "script": str(script), "seed": seed, "lasting": lasting.enabled(),
                      "started": time.strftime("%Y-%m-%d %H:%M:%S"), "scenarios": [sc["id"] for sc in scenarios]}
             (out / "run.json").write_text(json.dumps(about, indent=1, default=str), encoding="utf-8", newline="\n")
             with page() as shown, (out / "summary.jsonl").open("w", encoding="utf-8", newline="\n") as summary:
@@ -492,6 +495,7 @@ def main(argv=None) -> int:
     ap.add_argument("--script", type=Path, default=SCRIPT)
     ap.add_argument("--out", type=Path, required=True, help="everything the run writes, its scratch saves and logs too")
     ap.add_argument("--only", default="", help="scenario ids, with commas between")
+    ap.add_argument("--key", action="store_true", help="with standing facts in play (data/rules/lasting.yaml enabled), for this run alone")
     ap.add_argument("--seed", type=int, default=1000, help="for a scenario that names none")
     a = ap.parse_args(argv)
     if a.attach and not a.live:
@@ -504,7 +508,8 @@ def main(argv=None) -> int:
     if odd := sorted(set(only) - {sc["id"] for sc in scenarios}):
         ap.error(f"--only names no scenario of the script: {', '.join(odd)}")
     before = listing()
-    rows = run([sc for sc in scenarios if not only or sc["id"] in only], out, live=a.live, attach=a.attach, seed=a.seed, script=a.script)
+    rows = run([sc for sc in scenarios if not only or sc["id"] in only], out, live=a.live, attach=a.attach, seed=a.seed, script=a.script,
+               key=a.key)
     crashed = [r["id"] for r in rows if r["crashed"]]
     faults = [r["id"] for r in rows if r["faults"]]
     print(f"{len(rows)} scenario(s) under {out}" + (f"; crashed: {', '.join(crashed)}" if crashed else "")

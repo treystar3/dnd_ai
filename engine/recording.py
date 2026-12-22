@@ -242,8 +242,8 @@ class Recorder:
             "profile": dict(budget.PROFILE), "limit_seconds": budget.B.get("limit_seconds"),     # (f468) the speeds the budget priced calls at
             "budget_cached": bool(budget.CACHED)}                  # (f538) and whether a reused prompt was charged as reused
         from engine import inventory
-        if act.RULING_PROTOCOL > 1:                    # (c181) An older recording had no marker and keeps its original shape.
-            self.meta["act_ruling_protocol"] = act.RULING_PROTOCOL
+        if act.protocol() > 1:                         # (c181) An older recording had no marker and keeps its original shape.
+            self.meta["act_ruling_protocol"] = act.protocol()
         if config.IMPROVISED_EFFECT_CHOICES:
             self.meta["improvised_effect_choices"] = True
         if config.LODGING_AGREEMENTS:                       # (c154) Replay uses the same reader and offer authority.

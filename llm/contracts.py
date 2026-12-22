@@ -2071,6 +2071,69 @@ class OvercomeRuling(ActRuling):
     remove_condition: str = Field(default="", exclude_if=lambda value: not value)
 
 
+class Leave(BaseModel):
+    """(f1002) One thing an act leaves true if it works: of what (`on`, a code or "here"), where in words, the sentence of how it now
+    stands, and the character's own things (`which`) that stay there as part of it."""
+    on: str
+    at: str = ""
+    what: str
+    own_things: Literal["none", "left there"] = "none"
+    which: list[str] = []
+    blocks: bool = False
+    secret: bool = False
+    called: str = ""
+
+
+class ActRuling3(ActRuling):
+    """(f1002) The act's ruling where standing facts are in play (engine/act.py protocol 3): what was read, whether it is done now or
+    only asked about, what each standing fact comes to, and what the act leaves. The context's `strict` sends a sentence and its things
+    that disagree back once; without it the leave keeps only what can stand."""
+    reads: str
+    doing: Literal["does it now", "only asks or plans"]
+    standing: dict[str, Literal["unchanged", "gone"]] = {}
+    lasting: Literal["no", "yes"] = "no"
+    leaves: list[Leave] = []
+
+    @model_validator(mode="after")
+    def what_it_leaves(self, info: ValidationInfo):
+        ctx = _ctx(info)
+        if self.sense == "no":
+            self.standing, self.lasting, self.leaves = {}, "no", []
+            return self
+        facts, things, places = ctx["facts"], ctx["things"], ctx["anchors"]
+        if set(self.standing) != set(facts):
+            raise ValueError(f"standing: one entry for each code in STANDING ({', '.join(facts) or 'none'}) and no other")
+        if (self.lasting == "yes") != bool(self.leaves):
+            raise ValueError("leaves: written when lasting is \"yes\", and only then")
+        unknown = [c for x in self.leaves for c in ([x.on] if x.on not in places else []) + [w for w in x.which if w not in things]]
+        if unknown:
+            raise ValueError(f"leaves: on is a code from TARGETS or \"here\", which lists codes from YOUR THINGS, not {', '.join(unknown)}")
+        kept, listed, told, wrong = [], set(), set(), []
+        for x in self.leaves:
+            which = [c for c in dict.fromkeys(x.which) if x.own_things == "left there"]
+            unnamed = [things[c] for c in which if not ctx["named"](c, x.what)]
+            if unnamed:
+                wrong.append(f"what does not name {', '.join(unnamed)}: name each thing left there, or own_things is \"none\"")
+            if listed & set(which):
+                wrong.append("which: one thing is left in one place only")
+            x.which = [c for c in which if things[c] not in unnamed and c not in listed]
+            listed.update(x.which)
+            x.own_things = "left there" if x.which else "none"
+            for k in ("what", "at", "called"):
+                if (getattr(x, k) or k == "what") and (why := ctx["unsayable"](getattr(x, k))):
+                    wrong.append(f"{k}: {why}")
+                    setattr(x, k, ctx["mended"](getattr(x, k)))
+            residue = x.on in {facts[k] for k, how in self.standing.items() if how == "gone"} and not x.which and not x.blocks
+            if x.what and x.what not in told and not residue:       # what an ended fact was on needs no fact to say that it ended
+                kept.append(x)
+                told.add(x.what)
+        if wrong and ctx.get("strict"):
+            raise ValueError("leaves: " + "; ".join(dict.fromkeys(wrong)))
+        self.leaves, self.lasting = kept, "yes" if kept else "no"
+        self.uses = list(dict.fromkeys([x.on for x in kept if x.on != "here"] + [ch.target for ch in self.changes]))
+        return self
+
+
 _MOST_RULED = 12                                   # shape only: the data's rulings.most is the engine's
 
 

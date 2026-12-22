@@ -410,15 +410,15 @@ def grow(ws, place_id: str, frm, rng: random.Random, origin: str = "grown", stat
     return register(ws, place_id, name, kind, what, state, origin, depth_=d, links=[frm.ref] if frm is not None else [], rng=rng)
 
 
-def adopt(ws, place_id: str, name: str, kind: str, origin: str, frm=None):
+def adopt(ws, place_id: str, name: str, kind: str, origin: str, frm=None, extra: dict | None = None):
     """A part named into being (by the narrator, or by the player going to one a place like this would have): kept, within the budget.
-    None when the place is full."""
+    None when the place is full. `extra`: what is said of it already (register)."""
     if not room(ws, place_id):
         return None
     frm = frm or spot_of(ws)
     what = f"{name[0].upper() + name[1:]}, part of {ws.world.places[place_id].name}."
     return register(ws, place_id, name, kind, what, "known", origin, depth_=depth(frm) + (1 if F["kinds"][kind]["deeper"] else 0) if frm else 1,
-                    links=[frm.ref] if frm is not None else [])
+                    links=[frm.ref] if frm is not None else [], extra=extra)
 
 
 # ---------- reading words

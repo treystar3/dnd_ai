@@ -47,6 +47,7 @@ import random
 import re
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -166,14 +167,14 @@ def stems(text: str) -> set[str]:
 
 def examples(prompt: str) -> list[str]:
     """The examples a prompt gives of a verdict: what stands in brackets in its `sense` lines, each item of each list."""
-    m = re.search(r"\n\s*sense:(.*?)\n\s*why:", prompt, re.S)
+    m = re.search(r"\n\s*sense:(.*?)\n\s*(?:why|requires):", prompt, re.S)
     return [x.strip() for group in re.findall(r"\(([^()]*)\)", " ".join(m.group(1).split()) if m else "") for x in group.split(",") if x.strip()]
 
 
 def prompts() -> dict[str, str]:
     """The prompts the corpus measures a model under: the act's one ruling, and the road's."""
     from engine import act, ruling
-    return {"the act's ruling": act.SYSTEM, "the road's ruling": ruling.SYSTEM}
+    return {"the act's ruling": act.SYSTEM3 if act.protocol() >= 3 else act.SYSTEM, "the road's ruling": ruling.SYSTEM}
 
 
 def taught(cases: list[dict], under: dict[str, str] | None = None) -> list[tuple[str, str, str]]:
@@ -452,12 +453,15 @@ class Bench:
         if path == "new":
             from engine import act
             T = self.targets()
-            r = act.ask(self.ws, self.ws.acting, T, line, line)
+            if three := act.protocol() >= 3:                 # (f1002) as the game asks it where standing facts are in play
+                T = act.scene(self.ws, self.ws.acting, T)
+            r = (act.ask3 if three else act.ask)(self.ws, self.ws.acting, T, line, line)
             if r is None:
                 return None, None, None
-            v = act.validate(self.ws, self.ws.acting, T, r, source=line)
+            v = act.validate(self.ws, self.ws.acting, T, r, source=None if three else line)
             self.last = v
-            return r, ("yes" if v.ok else "no"), self.moved(case, T, v)
+            done = v.ok and not (three and act.only_asked(r, v))     # a line taken for a question does nothing: no yes
+            return r, ("yes" if done else "no"), self.moved(case, T, v)
         r = ruling.ask(self.ws, self.ws.acting, line, line)
         if r is None:
             return None, None, None
@@ -468,7 +472,7 @@ class Bench:
         a cost, says what it comes to, and proposes no world changes, including ones the engine had to drop."""
         v = self.last
         return bool(case.get("kind") == "claim" and v is not None and v.ok and (v.ruling.works or "").strip()
-                    and not v.ruling.changes and not v.dropped and not v.ruling.needs)
+                    and not v.ruling.changes and not v.dropped and not v.ruling.needs and not getattr(v.ruling, "leaves", None))
 
     def close(self) -> None:
         self.session.close()
@@ -561,7 +565,8 @@ def side(b: Bench, c: dict, path: str, live: bool, tally: Tally) -> str:
         r, got, moves_ok = b.live(c, path)
         if r is not None and path == "old" and want != "no" and c.get("needs"):
             needs_ok = set(c["needs"]) <= {n.kind for n in r.needs}
-        shown = "?" if r is None else f"{r.sense}{' (engine: no)' if got == 'no' and r.sense != 'no' else ''}"
+        asked = getattr(r, "doing", "").startswith("only")
+        shown = "?" if r is None else f"{r.sense}{' (only asked)' if asked else ' (engine: no)' if got == 'no' and r.sense != 'no' else ''}"
     else:
         out = b.offline(c, path)
         got, moves_ok = (out if path == "new" and out is not None else (out, None))
@@ -589,11 +594,24 @@ def main() -> int:
     ap.add_argument("--cases", default=str(CASES), help="(f534) another case file, e.g. data/replay/ruling_cases_complex.yaml")
     ap.add_argument("--path", default="new", choices=("old", "new", "both"),
                     help="(f608) the act's ruling (as the game rules), the old one (the road's), or both side by side")
+    ap.add_argument("--key", action="store_true",
+                    help="(f1002) with standing facts in play (data/rules/lasting.yaml enabled), so the act's ruling is asked in protocol 3")
     from tools import runtime_cli
     runtime_cli.add_args(ap)
     a = ap.parse_args()
+    from engine import lasting
+    with patch.dict(lasting.L, {"enabled": a.key or lasting.enabled()}):
+        return measure(a)
+
+
+def measure(a) -> int:
+    from tools import runtime_cli
     cases = load(a.cases)
     found = taught(cases)                                       # (f615) a line that repeats a prompt's example scores the prompt
+    if a.key and found:                                         # (f1002) that prompt's words are frozen as measured: the line is left out, said
+        for line, name, ex in found:
+            print(f"LEFT OUT: \"{line}\" repeats an example of {name}'s prompt (\"{ex}\")")
+        cases, found = [c for c in cases if c["line"] not in {line for line, _, _ in found}], []
     wrong_file = problems(cases) + [f"\"{line}\" repeats an example of {name}'s prompt (\"{ex}\")" for line, name, ex in found]
     if wrong_file:
         for x in wrong_file:

@@ -17,12 +17,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core import yamlio
+from engine import targets
 import config
 
 A = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "act.yaml").read_text(encoding="utf-8"))
 _STOP = set(A.get("filler") or ())
 EARLIER_KINDS = ("refused", "failed")           # (f839) the rows of a step not done that the ruling is told of and never makes
 RULING_PROTOCOL = 2  # (c181) A recording retains the request contract its model actually saw.
+DOES = "does it now"                            # (f1002) the ruling's word for an act done, against one only asked about or planned
+PURSE = "coin purse"                            # (f1002) what the character's coin is called where a ruling can leave it somewhere
+
+
+def protocol() -> int:
+    """(f1002) The form a ruling is asked in now: 3 while standing facts are in play (engine/lasting.py enabled), else what is set here."""
+    from engine import lasting
+    return 3 if lasting.enabled() else RULING_PROTOCOL
 
 
 SYSTEM = """You are the dungeon master of a fantasy role-playing game. A player has said what their character tries. You rule on it the
@@ -67,6 +76,219 @@ def _kit_names() -> str:
 
 SYSTEM = SYSTEM.replace("<KIT>", _kit_names())
 
+# (f1002) Measured live word for word, in this order (docs/design/80_what_an_act_leaves.md): a change here is measured again first.
+SYSTEM3 = """You are the dungeon master of a fantasy role-playing game. A player has said what their character tries. You rule on it the
+way a good dungeon master does at the table: if it makes sense here, for this character, in this world, the world makes room for it; if
+not, it does not happen. And you say what it leaves true if it works. What already stands in the scene (STANDING) is real: rule \
+consistently with it: what stands in the way of an act stays in its way, and an act that does not first remove it or force it does \
+not happen (a no that says what is in the way). A lie told to be believed is a cost on deception.
+
+Rule with:
+  reads:    one short sentence saying what the character is doing, to what and with what, naming by its code any STANDING fact
+            the act undoes, uses or runs into. Write this first.
+  doing:    "does it now" for nearly every line: the character does or says it now, in the world. "only asks or plans" only when
+            the line is itself a question put to the game (could I, can I, what if, is there, how deep) or speaks only of a later
+            time or a condition not yet met (I will, tomorrow, later, if he leaves then I): then nothing is done, `works` answers
+            what it would take, and nothing is left or undone.
+  sense:    "yes"  - it makes sense and they can simply do it with what they have (walk on, call out, look closely, sit down).
+            "cost" - it makes sense, but it could really fail, and failing would cost them something: it takes real skill
+                     or strength, or carries a risk (climbing a wall, forcing a door, sneaking past a guard, lying to be
+                     believed). A simple thing done with care and with what they have (setting a thing down, tying a
+                     knot, scratching a mark, snuffing a candle) is a yes, however long it takes.
+            "no"   - it does not make sense in this world or for this character: impossible for anyone (summoning a dragon from
+                     nothing, conjuring gold, making the sun set), or it needs a power they do not have.
+  requires: the names from CAPABILITIES the attempt needs, whether or not the character has them. Most attempts need none.
+  stakes:   check - one of CHECKS, or an attribute, when chance decides it; hard - easy, fair, hard, or beyond: past anything someone
+            with what they have could do, however they try (it then does not happen). A cost always names its check.
+  needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
+            (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
+            touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
+            find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
+            on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
+            everything else, and that is most acts: a look, a touch, a knock, a sound, a jump, a walk, sitting or standing
+            somewhere, waiting, talking of ordinary things, calling a creature over, taking back or undoing what stands, a
+            question, a plan.
+  leaves:   only when lasting is "yes": what is now so, one entry for each separate thing that is now so (nearly always one):
+              on     - the code from TARGETS of the part, thing, creature or person it is true of (a creature adopted or named:
+                       the creature; when it blocks something: the way, door or thing that is blocked); "here" for the place
+                       itself when no code fits.
+              at     - where exactly, in a few words (under the loose floorboard by the hearth).
+              what   - one plain sentence, third person, of how things now stand, naming what is there (A quarterstaff is jammed
+                       through both door handles, holding the doors shut. / A coin purse lies hidden under the loose floorboard.).
+                       For a promise: who promised whom what, how many and by when, as it was said. Never the attempt, never
+                       that coin or goods changed hands, never that the character no longer has a thing, never what already
+                       stands.
+              own_things - "left there" only when a whole thing from YOUR THINGS is let go of and now stays there, where it could
+                       be picked up again later (a staff left in the handles, a purse left under a board, a lamp set down on a
+                       shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
+                       for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
+                       that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              secret - true only when it is out of sight, done so that others would not find or know of it.
+              called - the name the act gives a creature or thing, if it gives one. Else empty.
+  standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
+            thing it holds, undoes it, wipes it out or breaks through it. "unchanged": anything else (the act only looks at it,
+            touches it, knocks on it, uses it, adds to it, or gets over, round or past it).
+  fail:     what a failure costs, one of FAIL.
+  works:    for a yes or a cost: what it comes to if it works, second person, as it would be seen, beginning with You. Only what \
+someone with what they have
+            could bring about here, however much the words claim: a claim is heard, not granted; a speech is made, not obeyed.
+  answer:   for a no only: what happens instead, in the world, second person, as it would be seen.
+  instead:  for a no only: one or two things they could try that would make sense.
+Respond only with JSON matching the schema."""
+
+
+# ---------- (f1002) what protocol 3 is shown beside the targets: the character's own things and what stands here, by code
+
+_CODE = re.compile(r"\b(?:[pcforik]\d+|s\d+(?:\.\d+)?)\b")        # a code of a call's lists: the targets', a thing's, a fact's
+
+
+def _bare_name(line: str) -> str:
+    return line.split(":")[0].split(" (")[0].split(",")[0].strip()
+
+
+@dataclass(frozen=True)
+class Own:
+    """One of the character's things as a ruling can name it: a lot (`ref`, engine/holding.py) or, with none, their purse. A code is a
+    place in this call's list; what is kept is `id`."""
+    code: str
+    name: str
+    where: str
+    ref: object = None
+    coin: int = 0
+
+    @property
+    def id(self) -> str:
+        return self.ref.id if self.ref else PURSE
+
+    def named_in(self, sentence: str) -> bool:
+        """Whether a sentence of the model's names it, by the game's own matcher on what kind of thing it is: "an oak chair" is no oak staff."""
+        from dataclasses import replace
+        from engine import holding, items, objects
+        if self.ref is None:
+            return bool(holding.words(PURSE.split()[-1]) & holding.words(sentence))
+        if holding.words(self.ref.name) <= holding.words(sentence):
+            return True
+        base = "" if holding.is_loose(self.ref) or self.ref.thing.good else items.base_of(self.ref.thing).name
+        kind = replace(self.ref, name=objects._head(self.ref.name), extra=objects._head(base))
+        return holding.resolve([kind], sentence).ref is not None
+
+    def lot(self, sentence: str):
+        """The ref a leave takes: of a stack as many as its sentence counts, else one. No number is asked of the model, and none is never all."""
+        from dataclasses import replace
+        from engine import inventory
+        if self.ref.n == 1 or self.name in sentence:           # "rope x2", as it was listed
+            return self.ref
+        return replace(self.ref, n=max(1, min(self.ref.n, inventory.lot_quantity(self.ref.thing, sentence) or 1)))
+
+
+@dataclass
+class Scene(targets.Targets):
+    """The targets of a call, with the character's things and the standing facts it can name (`facts`: code, the fact, its line)."""
+    place: str = ""
+    things: list = field(default_factory=list)
+    facts: list = field(default_factory=list)
+
+    def thing(self, code: str) -> Own:
+        return next(x for x in self.things if x.code == code)
+
+    def fact(self, code: str):
+        return next(f for c, f, _ in self.facts if c == code)
+
+    def parts(self) -> list[str]:
+        """The codes of the situations' parts, the only targets protocol 3 still writes change words on."""
+        return [t.code for t in self.rows if "." in t.code]
+
+    def anchors(self) -> dict[str, str]:
+        """What a leave can be on, by code: a part, a thing lying here or a person of the place, and the place itself."""
+        on = {t.code: f"npc:{t.ref}" if t.kind == "person" else t.ref for t in self.rows
+              if t.code[0] == "p" and t.kind == "person" or t.kind == "part" and "." not in t.code
+              or t.kind == "object" and not t.state.startswith("carried")}
+        return {**on, "here": f"place:{self.place}"}
+
+    def block(self) -> str:
+        """The request's two lists, just before the line."""
+        mine = "".join(f"  {x.code} {x.name} ({x.where})\n" for x in self.things) or "  (nothing)\n"
+        stands = "".join(f"  {line}\n" for _, _, line in self.facts) or "  (nothing)\n"
+        return (f"YOUR THINGS (what the character has, by code):\n{mine}"
+                f"STANDING (what earlier acts left here; real, and still so):\n{stands}")
+
+    def context(self) -> dict:
+        """What the contract (ActRuling3) reads of the scene beside the targets."""
+        on = {ref: code for code, ref in self.anchors().items()}
+        return {"things": {x.code: x.name for x in self.things}, "anchors": self.anchors(),
+                "facts": {c: on.get(f.links["on"], "") for c, f, _ in self.facts},
+                "named": lambda code, sentence: self.thing(code).named_in(sentence), "unsayable": _unsayable, "mended": _mended}
+
+    def state(self) -> list[str]:
+        """What the reuse rule reads: all the ruling was shown, since protocol 3's answer does not say what it rested on. Every target by its
+        ref and state, every fact with how much it holds, and which things are theirs (never how many, or where on them)."""
+        facts = [f"{f.ref}={f.state}:{len(f.data['items']) + len(f.data['things'])}:{f.data['coin']}" for _, f, _ in self.facts]
+        return sorted(f"{t.kind}:{t.ref}={t.state}" for t in self.rows) + sorted(facts) + sorted(f"theirs:{x.id}" for x in self.things)
+
+    def to_refs(self, d: dict, ref) -> dict:
+        """The rest of a ruling as kept: a thing by its id, a fact by its ref."""
+        for x in d["leaves"]:
+            x["on"], x["which"] = ref(x["on"]), [self.thing(c).id for c in x["which"]]
+        d["standing"] = {self.fact(c).ref: how for c, how in d["standing"].items()}
+        return d
+
+    def from_refs(self, d: dict, code) -> dict:
+        """...and read back; KeyError when a thing or a fact it names is not here any more."""
+        things, facts = {x.id: x.code for x in self.things}, {f.ref: c for c, f, _ in self.facts}
+        for x in d["leaves"]:
+            x["on"], x["which"] = code(x["on"]), [things[i] for i in x["which"]]
+        d["standing"] = {facts[r]: how for r, how in d["standing"].items()}
+        return d
+
+
+def _unsayable(text: str) -> str:
+    """Why a leave's words cannot stand: a code of this call, or what the facts' own module refuses; '' when they can."""
+    from engine import lasting
+    if code := _CODE.search(text):
+        return f"the code {code[0]} in it: say it in words"
+    try:
+        lasting.sentence(text)
+    except lasting.Refused as e:
+        return f"{lasting.REASONS[e.reason]} ('{text[:60]}')"
+    return ""
+
+
+def _mended(text: str) -> str:
+    """The same words with their dashes taken out, or '' when that is not all that is wrong."""
+    from engine import hygiene
+    text = hygiene.undash(text)
+    return "" if _unsayable(text) else text
+
+
+def scene(ws, actor_id: str, T) -> Scene:
+    """The targets with this character's things (never a key item, which cannot be left behind) and what they know to stand here."""
+    from engine import holding, inventory, items, lasting, money
+    lots = []
+    for r in holding.reach(ws, actor_id, ("hand", "worn", "pack")):
+        wielded = r.store == "worn" and (r.slot == "main_hand" or items.base_of(r.thing).is_weapon)
+        where = "in hand" if r.store == "hand" or wielded else "worn" if r.store == "worn" else "in the pack"
+        lots.append((("in hand", "worn", "in the pack").index(where), r.name if holding.is_loose(r) else inventory.label(r.thing), where, r))
+    lots = sorted(lots, key=lambda x: x[0])[:A["leaves"]["things"]]
+    things = [Own(f"i{i}", name, where, r) for i, (_, name, where, r) in enumerate(lots, 1)]
+    if coins := ws.player_of(actor_id).character.coins:
+        things.append(Own(f"i{len(things) + 1}", PURSE, f"on the belt, {money.words(coins)}", coin=coins))
+    S = Scene(T.rows, ws.player_of(actor_id).location, things)
+    on = {ref: code for code, ref in S.anchors().items()}
+    for code, ref, _ in lasting.lines(ws, actor_id, "ruling"):
+        f = lasting.standing(ws.store, ref)
+        t = T.get(on.get(f.links["on"], ""))
+        where = f"on {t.code} {_bare_name(t.line)}" if t else f"at {f.data['at'] or f.name}"
+        coin = f.data["coin"] and (money.words(f.data["coin"]) if f.data.get("loose") else f"the {PURSE}")
+        holds = ["the " + x.name.removeprefix("the ") for x in lasting.refs(ws.store, f)] + ([coin] if coin else [])
+        if (more := len(holds) - A["leaves"]["held"]) > 0:
+            holds = [*holds[:-more], f"and {more} more"]
+        notes = "; ".join(x for x in (f"holds {', '.join(holds)}" if holds else "", "blocks" if f.data["shuts"] else "",
+                                      "secret, known to you" if f.data["secret"] else "") if x)
+        S.facts.append((code, f, f"{code} ({where}) {f.data['what']}" + (f" [{notes}]" if notes else "")))
+    return S
+
 
 # ---------- the request
 
@@ -74,27 +296,30 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
     from engine import checks, features, inventory, ruling, targets
     mine = ws.player_of(actor_id)
     c, place = mine.character, ws.world.places[mine.location]
-    gear = ", ".join(i.name for i in c.equipment.values())[:200] or "nothing"
-    pack = ", ".join(inventory.label(i) for i in c.inventory[:12]) or "nothing"
+    S = T if isinstance(T, Scene) else None          # (f1002) protocol 3: their things and what stands are lists of their own
+    carries = "" if S else (f" carries {', '.join(i.name for i in c.equipment.values())[:200] or 'nothing'};"
+                            f" in the pack {', '.join(inventory.label(i) for i in c.inventory[:12]) or 'nothing'};")
     abilities = ", ".join(a.name for a in c.actives[:12]) or "none"
     caps = "\n".join(f"  {k}: {v['about']}" for k, v in ruling.C.items())
     have = ", ".join(sorted(means(ws, actor_id))) or "none"
-    changes = "\n".join(f"  {k}: on {', '.join(v['lands_on'])}" for k, v in targets.CH["changes"].items())
+    changes = ""
+    if S is None or S.parts():
+        changes = ("CHANGES:\n" + "\n".join(f"  {k}: on {', '.join(v['lands_on'])}" for k, v in targets.CH["changes"].items()) + "\n"
+                   f"BECOMES (a part's state): {', '.join(features.F['becomes'])}\n")
     history = ""
     if not scoped:
         last = ws.recent_narration[-1] if ws.recent_narration else "(none)"
         history = f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
     return (f"PLACE: {place.name} ({place.type}{', ' + place.biome if place.biome else ''}{', dangerous' if place.danger else ''})\n"
             "TARGETS (what the act can name, by code):\n" + ("\n".join(f"  {x}" for x in T.lines()) or "  (none)") + "\n"
-            f"THE CHARACTER: level {c.level} {c.custom_class or c.archetype.value}; carries {gear}; in the pack {pack}; abilities {abilities}\n"
+            f"THE CHARACTER: level {c.level} {c.custom_class or c.archetype.value};{carries} abilities {abilities}\n"
             f"WHAT THEY CAN DO BEYOND THE ORDINARY: {have}\n"
             f"CAPABILITIES:\n{caps}\n"
             f"CHECKS: {', '.join(sorted(checks.CHECKS))}, or an attribute ({', '.join(ruling.ATTRS)})\n"
-            f"CHANGES:\n{changes}\n"
-            f"BECOMES (a part's state): {', '.join(features.F['becomes'])}\n"
+            f"{changes}"
             f"FAIL: {', '.join(A['fails'])}\n"
             f"ROLES: {', '.join(ws.world.invented_roles())}\n"
-            f"{history}THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
+            f"{history}{S.block() if S else ''}THE PLAYER TRIES: {words}\nTHEIR WORDS: \"{text}\"")
 
 
 def earlier(ws, actor_id: str) -> list[dict]:
@@ -159,8 +384,68 @@ def own_body(ws, actor_id: str):
 
 def context(ws, T) -> dict:
     from engine import checks, ruling, targets
-    return {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": ws.world.invented_roles(),
-            "changes": list(targets.CH["changes"]), "codes": T.codes(), "most": int(A["most_changes"]), "fails": list(A["fails"])}
+    ctx = {"capabilities": list(ruling.C), "checks": sorted(checks.CHECKS) + list(ruling.ATTRS), "roles": ws.world.invented_roles(),
+           "changes": list(targets.CH["changes"]), "codes": T.codes(), "most": int(A["most_changes"]), "fails": list(A["fails"])}
+    return {**ctx, **T.context()} if isinstance(T, Scene) else ctx
+
+
+def _enum(xs, empty=True) -> dict:
+    return {"enum": ([""] if empty else []) + list(xs)} if xs else {"type": "string", "maxLength": 0}
+
+
+def _text(n: str) -> dict:
+    return {"type": "string", "maxLength": int(A["grammar"][n])}
+
+
+def _need_shape(ws) -> dict:
+    from llm.contracts import Need
+    return {"type": "object", "required": ["kind", "name"], "properties": {
+        "kind": {"enum": Need.model_json_schema()["properties"]["kind"]["enum"]}, "name": _text("need_name"), "what": _text("need_what"),
+        "where": _text("need_where"), "role": _enum(ws.world.invented_roles())}}
+
+
+def _change_shapes(T, on: list[str]) -> list[dict]:
+    """The changes a ruling can write on these codes, a shape for each kind of target and what its change words need."""
+    from engine import features, situation_parts, targets
+    from llm.contracts import ActChange
+    because = ActChange.model_json_schema()["properties"]["because"]["enum"]
+    actor = {w: r.get("actor") for w, r in situation_parts.S["rulings"]["changes"].items()}
+    kinds: dict[str, list[str]] = {}
+    for t in T.rows:
+        kinds.setdefault(t.kind, []).append(t.code)
+    beside = [t.code for t in T.rows if t.kind != "situation"]
+    people = kinds.get("person", [])
+    states = {"state": list(features.F["becomes"]), "access": list(targets.CH["changes"]["access"]["args"])}
+
+    def variant(cs: list[str], group: list[str], how: str) -> dict:
+        """One shape of change: these targets, these words, and what the words need (who acts; the state given)."""
+        need = ["target", "becomes", "because"]                # (f613) what it rests on, never left to a default
+        props = {"target": {"enum": cs}, "becomes": {"enum": group}, "to": _enum(kinds.get("part", [])),   # (f625) no number: the engine counts them
+                 "about": _enum(beside), "because": {"enum": because},
+                 "needs": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": int(A["most_changes"])},
+                           "maxItems": int(A["most_changes"])}, "label": _text("label")}
+        if how in ("self", "person"):
+            props["who"], need = _enum(people, empty=False), need + ["who"]      # done by a person of the situation: who, by name
+        else:
+            props["who"] = _enum([] if how == "act" else people)
+        if how in states:
+            props["state"], need = _enum(states[how], empty=False), need + ["state"]
+        else:
+            props["state"] = _enum([])                                        # no state for a change that gives none
+        return {"type": "object", "required": need, "properties": props}
+
+    changes = []
+    for kind, cs in kinds.items():
+        cs = [c for c in cs if c in on]
+        if kind == "situation" or not cs:
+            continue
+        groups: dict[str, list[str]] = {}
+        for w in targets.CH["changes"]:
+            if targets.lands_on(w, kind):
+                how = w if w in states else ("person" if actor.get(w) == "person" else actor.get(w) or "either")
+                groups.setdefault(how if how in ("self", "person", "act", *states) else "either", []).append(w)
+        changes += [variant(cs, group, how) for how, group in groups.items() if not (how in ("self", "person") and not people)]
+    return changes
 
 
 def shape(ws, T, *, condition=""):
@@ -169,68 +454,29 @@ def shape(ws, T, *, condition=""):
     on its kind (never a situation itself), who acts where a change needs it, the state a change of state or of access gives, the fail,
     the check and the capabilities from their lists, a no that says what happens instead, and short free text."""
     import copy
-    from engine import checks, features, ruling, situation_parts, targets
+    from engine import checks, ruling
     from llm.contracts import ActRuling
     L = A["grammar"]
-    defs = ActRuling.model_json_schema()["$defs"]
-    actor = {w: r.get("actor") for w, r in situation_parts.S["rulings"]["changes"].items()}
-    kinds: dict[str, list[str]] = {}
-    for t in T.rows:
-        kinds.setdefault(t.kind, []).append(t.code)
     codes = T.codes()
-    beside = [c for c in codes if T.kind_of(c) != "situation"]
-    people = kinds.get("person", [])
-    enum = lambda xs, empty=True: {"enum": ([""] if empty else []) + list(xs)} if xs else {"type": "string", "maxLength": 0}
-    text = lambda n: {"type": "string", "maxLength": int(L[n])}
-    states = {"state": list(features.F["becomes"]), "access": list(targets.CH["changes"]["access"]["args"])}
-
-    def variant(cs: list[str], group: list[str], how: str) -> dict:
-        """One shape of change: these targets, these words, and what the words need (who acts; the state given)."""
-        need = ["target", "becomes", "because"]                # (f613) what it rests on, never left to a default
-        props = {"target": {"enum": cs}, "becomes": {"enum": group}, "to": enum(kinds.get("part", [])),   # (f625) no number: the engine counts them
-                 "about": enum(beside), "because": {"enum": defs["ActChange"]["properties"]["because"]["enum"]},
-                 "needs": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": int(A["most_changes"])},
-                           "maxItems": int(A["most_changes"])}, "label": text("label")}
-        if how in ("self", "person"):
-            props["who"], need = enum(people, empty=False), need + ["who"]      # done by a person of the situation: who, by name
-        else:
-            props["who"] = enum([] if how == "act" else people)
-        if how in states:
-            props["state"], need = enum(states[how], empty=False), need + ["state"]
-        else:
-            props["state"] = enum([])                                        # no state for a change that gives none
-        return {"type": "object", "required": need, "properties": props}
-
-    changes = []
-    for kind, cs in kinds.items():
-        if kind == "situation":
-            continue
-        groups: dict[str, list[str]] = {}
-        for w in targets.CH["changes"]:
-            if targets.lands_on(w, kind):
-                how = w if w in states else ("person" if actor.get(w) == "person" else actor.get(w) or "either")
-                groups.setdefault(how if how in ("self", "person", "act", *states) else "either", []).append(w)
-        changes += [variant(cs, group, how) for how, group in groups.items() if not (how in ("self", "person") and not people)]
-    need = {"type": "object", "required": ["kind", "name"], "properties": {
-        "kind": {"enum": defs["Need"]["properties"]["kind"]["enum"]}, "name": text("need_name"), "what": text("need_what"),
-        "where": text("need_where"), "role": enum(ws.world.invented_roles())}}
+    changes, need = _change_shapes(T, codes), _need_shape(ws)
+    hard = ActRuling.model_json_schema()["$defs"]["ActStakes"]["properties"]["hard"]["enum"]
     common = {
-        "why": text("why"),
-        "uses": {"type": "array", "items": enum(codes, empty=False), "maxItems": int(L["uses"])} if codes else {"type": "array", "maxItems": 0},
+        "why": _text("why"),
+        "uses": {"type": "array", "items": _enum(codes, empty=False), "maxItems": int(L["uses"])} if codes else {"type": "array", "maxItems": 0},
         "needs": {"type": "array", "items": need, "maxItems": int(L["needs"])},
         "requires": {"type": "array", "items": {"enum": list(ruling.C) + sorted(checks.CHECKS) + list(ruling.ATTRS)},   # a check named
                      "maxItems": int(L["requires"])},                                        # here moves to the stakes, as the contract has it
         "stakes": {"type": "object", "properties": {"check": {"enum": [""] + sorted(checks.CHECKS) + list(ruling.ATTRS)},
-                                                    "hard": {"enum": defs["ActStakes"]["properties"]["hard"]["enum"]}}},
+                                                    "hard": {"enum": hard}}},
         "fail": {"enum": list(A["fails"])},
-        "instead": {"type": "array", "items": text("instead"), "maxItems": int(L["instead_items"])}}
+        "instead": {"type": "array", "items": _text("instead"), "maxItems": int(L["instead_items"])}}
     acts = {"type": "array", "items": {"anyOf": changes} if changes else {"type": "object"},
             "maxItems": int(A["most_changes"]) if changes else 0}
     yes = {"type": "object", "required": ["sense", "works"], "properties": {"sense": {"enum": ["yes", "cost"]}, **common, "changes": acts,
-                                                                            "works": {**text("works"), "minLength": 1}}}   # (f609)
+                                                                            "works": {**_text("works"), "minLength": 1}}}   # (f609)
     no = {"type": "object", "required": ["sense", "answer", "requires"], "properties": {       # (f618) a no says what power it wants, if any
-        "sense": {"enum": ["no"]}, **common, "changes": {"type": "array", "maxItems": 0}, "answer": {**text("answer"), "minLength": 1}}}
-    if RULING_PROTOCOL >= 2 and config.IMPROVISED_EFFECT_CHOICES:
+        "sense": {"enum": ["no"]}, **common, "changes": {"type": "array", "maxItems": 0}, "answer": {**_text("answer"), "minLength": 1}}}
+    if protocol() >= 2 and config.IMPROVISED_EFFECT_CHOICES:
         from llm.contracts import PlaceEffect
         addendum = PlaceEffect.model_json_schema()
         addendum["properties"]["target"] = {"enum": ["actor", "needed"] + [t.code for t in T.rows if t.kind in ("part", "object")]}
@@ -256,6 +502,68 @@ def shape(ws, T, *, condition=""):
             return copy.deepcopy(schema)
     Shaped.__name__ = Shaped.__qualname__ = "ActRuling"
     return Shaped
+
+
+def shape3(ws, S: Scene):
+    """(f1002) Protocol 3's answer for this call. Under a grammar the model writes the required fields in this order, with no thinking, and
+    leaves an optional one out: so none is optional, and the order is the order of its decisions (measured: docs/design/80). Five shapes:
+    a yes or a cost that leaves nothing or something, and a no. Each names the powers the act needs (`requires`), so the engine, which
+    knows what the character has, can refuse a yes that rests on one they lack."""
+    import copy
+    from engine import checks, ruling
+    from llm.contracts import ActRuling3
+    L, G = A["leaves"], A["grammar"]
+    words = lambda most, least=0: {"type": "string", **({"minLength": least} if least else {}), "maxLength": most}
+    whole = lambda props: {"type": "object", "required": list(props), "properties": props}
+    listed = lambda items, most, least=0: {"type": "array", "items": items, **({"minItems": least} if least else {}), "maxItems": most}
+    said = {"on": {"enum": list(S.anchors())}, "at": words(L["at"]), "what": words(L["what"], L["what_least"])}
+    marks = {"blocks": {"type": "boolean"}, "secret": {"type": "boolean"}, "called": words(L["called"])}
+    leave = whole({**said, "own_things": {"enum": ["none"]}, **marks})
+    if S.things:
+        which = listed({"enum": [x.code for x in S.things]}, L["which"], 1)
+        leave = {"anyOf": [leave, whole({**said, "own_things": {"enum": ["left there"]}, "which": which, **marks})]}
+    read = {"reads": words(L["reads"], L["reads_least"]), "doing": {"enum": [DOES, "only asks or plans"]}}
+    stakes = whole({"check": {"enum": sorted(checks.CHECKS) + list(ruling.ATTRS)}, "hard": {"enum": [*ruling.HARDER, "beyond"]}})
+    ends = {"standing": whole({c: {"enum": ["unchanged", "gone"]} for c, _, _ in S.facts})} if S.facts else {}
+    parts = _change_shapes(S, S.parts())
+    changes = {"changes": listed({"anyOf": parts}, int(A["most_changes"]))} if parts else {}
+
+    power = {"requires": listed({"enum": list(ruling.C) + sorted(checks.CHECKS) + list(ruling.ATTRS)}, int(G["requires"]))}
+
+    def done(sense: str, leaves: bool) -> dict:
+        risk = {"stakes": stakes, "fail": {"enum": list(A["fails"])}} if sense == "cost" else {}
+        return whole({**read, "sense": {"enum": [sense]}, **power, **risk, "needs": listed(_need_shape(ws), int(G["needs"])),
+                      "works": words(int(G["works"]), L["works_least"]), **ends, "lasting": {"enum": ["yes" if leaves else "no"]},
+                      **({"leaves": listed(leave, L["most"], 1)} if leaves else {}), **changes})
+    no = whole({**read, "sense": {"enum": ["no"]}, "answer": words(int(G["answer"]), 1), **power,
+                "instead": listed(_text("instead"), int(G["instead_items"]))})
+    schema = {"title": "ActRuling", "anyOf": [*(done(sense, leaves) for sense in ("yes", "cost") for leaves in (False, True)), no]}
+
+    class Shaped(ActRuling3):
+        @classmethod
+        def model_json_schema(cls, *a, **k) -> dict:
+            return copy.deepcopy(schema)
+    Shaped.__name__ = Shaped.__qualname__ = "ActRuling"      # routed, logged and recorded as the act's ruling always was
+    return Shaped
+
+
+def ask3(ws, actor_id: str, S: Scene, words: str, text: str):
+    """(f1002) The ruling under protocol 3, or None when the model cannot give one. Words and things that disagree are sent back once;
+    then the leave keeps only what can stand (llm/contracts.py ActRuling3)."""
+    from llm.gateway import LLMError, generate
+    from ui import console
+    instructions = SYSTEM3
+    if S.parts():
+        # Protocol 2's own paragraph: it moves into a text of protocol 3's when SYSTEM is deleted at the flip.
+        rule = SYSTEM[SYSTEM.index("  changes:"):SYSTEM.index("  fail:")]
+        instructions = SYSTEM3.replace("  fail:", rule + "  fail:", 1)
+    known = context(ws, S)
+    try:
+        return generate("act_ruling", instructions, request(ws, actor_id, S, words, text), shape3(ws, S), temperature=0.3, max_tokens=900,
+                        retries=1, validation_context={**known, "strict": True}, relaxed_context=known)
+    except LLMError as e:
+        console.debug(f"act ruling: none ({e})")
+        return None
 
 
 def road_holder(ws, actor_id: str, T, road) -> str:
@@ -292,7 +600,7 @@ def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None,
     from ui import console
     try:
         instructions = SYSTEM
-        if RULING_PROTOCOL >= 2 and config.IMPROVISED_EFFECT_CHOICES:
+        if protocol() >= 2 and config.IMPROVISED_EFFECT_CHOICES:
             instructions += ("\nplace_effect is optional. Propose a lasting local effect only if your successful ruling establishes it as"
                              " the consequence of this character's own action now. Copy their entire original clause to source and the"
                              " affected subject's words verbatim to subject. Use its TARGETS code, needed for a matching physical need"
@@ -367,12 +675,12 @@ def _to_refs(r, T) -> dict:
     for ch in d["changes"]:
         for k in ("target", "who", "about", "to"):
             ch[k] = ref(ch[k])
-    return d
+    return T.to_refs(d, ref) if isinstance(T, Scene) else d
 
 
 def _from_refs(d: dict, T, ctx: dict):
     """A kept ruling read back against today's list: each record to its code now; None when one is no longer there."""
-    from llm.contracts import ActRuling, OvercomeRuling
+    from llm.contracts import ActRuling, ActRuling3, OvercomeRuling
     by_ref = {t.ref: t.code for t in T.rows}
     d = json.loads(json.dumps(d))
 
@@ -390,15 +698,19 @@ def _from_refs(d: dict, T, ctx: dict):
             for k in ("target", "who", "about", "to"):
                 ch[k] = code(ch.get(k, ""))
         contract = OvercomeRuling if d.get("remove_condition") else ActRuling
+        if isinstance(T, Scene):
+            d, contract = T.from_refs(d, code), ActRuling3
         return contract.model_validate(d, context=ctx)
     except (KeyError, ValueError):
         return None
 
 
 def _scene_key(ws, actor_id: str, T) -> str:
-    """What a ruling reads of the scene beyond the targets it names: the time of day, and the things lying here and their state."""
+    """What a ruling reads of the scene beyond the targets it names: the time of day, and the things lying here and their state; (f1002)
+    under protocol 3, all it was shown (Scene.state)."""
     from engine import clock
-    things = sorted(f"{t.ref}={t.state}" for t in T.rows if t.kind == "object" and "carried by you" not in t.line)
+    things = T.state() if isinstance(T, Scene) else sorted(f"{t.ref}={t.state}" for t in T.rows
+                                                           if t.kind == "object" and "carried by you" not in t.line)
     return hashlib.sha1(f"{clock.period(ws.minutes)}|{'|'.join(things)}".encode("utf-8")).hexdigest()[:12]
 
 
@@ -470,6 +782,8 @@ def validate(ws, actor_id: str, T, r, feat=None, *, source=None) -> Checked:
     hold is dropped with its reason and so is every change that needs it. `feat`: what the attempt asks of the body (body.reading)."""
     from types import SimpleNamespace
     from engine import ruling
+    if isinstance(T, Scene):
+        r = r.model_copy(update={"needs": _needed(ws, T, r.needs)})
     how, cap, stakes = ruling.standing(means(ws, actor_id), r)   # (f618) the engine decides what lacking a power means
     if r.sense == "no" and how != "stand_in":
         return Checked(False, r, r.answer, list(r.instead), r.why or "it does not make sense here")
@@ -750,6 +1064,20 @@ def problems() -> list[str]:
                   "requires"} or not all(isinstance(v, int) and not isinstance(v, bool) and v > 0 for v in G.values()):
         bad.append("act.yaml grammar: why, answer, works, instead, instead_items, label, need_name, need_what, need_where, needs, uses and "
                    "requires, each a whole number above 0")
+    V = A.get("leaves") or {}                                                   # (f1002) protocol 3's lengths and words
+    from engine import hygiene, lasting
+    sizes = {"reads_least", "reads", "works_least", "at", "what_least", "what", "called", "most", "which", "things", "held"}
+    if set(V) != sizes | {"nothing", "not_to_hand", "telling"} or not all(type(V[k]) is int and V[k] > 0 for k in sizes & set(V)):
+        bad.append(f"act.yaml leaves: {', '.join(sorted(sizes))}, each a whole number above 0, with nothing, not_to_hand and telling")
+    elif V["what"] > lasting.L["what_most"] or not (isinstance(V["nothing"], list) and all(isinstance(x, str) for x in V["nothing"])) \
+            or "{thing}" not in str(V["not_to_hand"]) or hygiene.DASH.search(str(V["not_to_hand"])):
+        bad.append("act.yaml leaves: what no longer than lasting.yaml what_most, nothing a list of words, not_to_hand a line with {thing} and no dash")
+    else:
+        fills = {"how_it_went": "{works}", "still_with_them": "{names}", "partial": ""}
+        told = V["telling"] if isinstance(V["telling"], dict) else {}
+        if set(told) != set(fills) or any(not isinstance(told[k], str) or not told[k].strip() or hygiene.DASH.search(told[k])
+                                          or re.findall(r"\{\w*\}", told[k]) != ([need] if need else []) for k, need in fills.items()):
+            bad.append("act.yaml leaves.telling: how_it_went with {works}, still_with_them with {names} and partial, each a line with no dash")
     if not (isinstance(A.get("filler"), list) and all(isinstance(x, str) and x for x in A["filler"])):
         bad.append("act.yaml filler: needs a list of words")
     E = A.get("earlier") or {}                                                  # (f839) the line's earlier steps not done
@@ -781,6 +1109,8 @@ def act(ws, actor_id: str, words: str, text: str) -> str:
     else:
         offered = present_need(ws, actor_id)           # (c210) a step aimed at the holder is told the need is here
     shown = road or offered
+    if protocol() >= 3 and not shown:                  # (f1002) a road's need keeps protocol 2's rules for its own steps
+        return act3(ws, actor_id, scene(ws, actor_id, T), words, text, nth)
     if shown and shown["condition"]:
         from engine import road_relief
         verdict = road_relief.allowed(ws, actor_id, shown, text)
@@ -822,7 +1152,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
            nth=0) -> str:
     """A ruling in hand: checked, kept, and refused or made real. `continuing`: the attempt was told beginning before (f596); how it
     turned out is told as of then. (f824) Returns the roll's degree, "" when nothing was made (a no, a warning, a death, a good lacking)."""
-    from engine import act_object_scope, act_outcome, body, markers, ruling
+    from engine import act_object_scope, act_outcome, body, markers
     removal = getattr(r, "remove_condition", "")
     relief = road or (offered if removal else None)    # (c210) a relief of the need offered is ruled as a selected one's
     if removal and (not relief or removal != relief["condition"] or relief["helped"] or r.sense != "cost"
@@ -891,24 +1221,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
         keep(ws, actor_id, T, text, r, key=ruled_key(ws, actor_id, text, nth=nth, road=road, offered=offered), step=step)
     else:
         use(ws, actor_id, text, key=ruled_key(ws, actor_id, text, nth=nth, road=road, offered=offered), step=step)
-    if not v.ok:
-        ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text)
-        return ""
-    if v.deadly:                                     # (f623) warned first; tried again at this place, it is made
-        if warned(ws, actor_id, v.body.size):
-            died(ws, actor_id, v)
-        else:
-            warn(ws, actor_id, v, words, text)
-        return ""
-    good = good_lacking(ws, actor_id, v.ruling)
-    if good:                                         # (f706) a catalogued good is carried, never conjured (Q34)
-        from engine import told
-        ws.refuse_for(actor_id, told.say("lacks_good", ws.store.meta.turn, thing=good))
-        return ""
-    gone = not_got(ws, actor_id, v.ruling)
-    if gone is not None:                             # (f839) never made what the line was refused; the page was told why, and the rest goes on
-        why = A["earlier"]["not_found"].format(who=gone.name) if gone.kind == "person" else A["earlier"]["not_made"].format(thing=gone.name)
-        ws.refuse_for(actor_id, why, needed_by_rest=False, shown=False)
+    if stopped(ws, actor_id, v, words, text):
         return ""
     if removal:
         u = v.ruling                                   # (c210) the ruling as rewritten here must still be a rolled relief with nothing else
@@ -934,6 +1247,31 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
             return resolve(ws, actor_id, T, v, words, text, [], opening=opening)
     made = make_needs(ws, actor_id, v.ruling)
     return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing)
+
+
+def stopped(ws, actor_id: str, v: Checked, words: str, text: str) -> bool:
+    """Whether the act ends at the engine's check, told why: a no, a drop that would kill, a good they do not have, or what this line
+    already tried for and did not get."""
+    from engine import ruling, told
+    if not v.ok:
+        ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text)
+        return True
+    if v.deadly:                                     # (f623) warned first; tried again at this place, it is made
+        if warned(ws, actor_id, v.body.size):
+            died(ws, actor_id, v)
+        else:
+            warn(ws, actor_id, v, words, text)
+        return True
+    good = good_lacking(ws, actor_id, v.ruling)
+    if good:                                         # (f706) a catalogued good is carried, never conjured (Q34)
+        ws.refuse_for(actor_id, told.say("lacks_good", ws.store.meta.turn, thing=good))
+        return True
+    gone = not_got(ws, actor_id, v.ruling)
+    if gone is not None:                             # (f839) never made what the line was refused; the page was told why, and the rest goes on
+        why = A["earlier"]["not_found"].format(who=gone.name) if gone.kind == "person" else A["earlier"]["not_made"].format(thing=gone.name)
+        ws.refuse_for(actor_id, why, needed_by_rest=False, shown=False)
+        return True
+    return False
 
 
 def _good_of(name: str) -> str:
@@ -1042,13 +1380,20 @@ def take_up(ws, actor_id: str, text: str) -> None:
             shown = {**shown, "condition": ""}
     road_shown, offered_shown = (shown, None) if road else (None, shown)
     T = targets.targets_for(ws, actor_id)
-    r = ask(ws, actor_id, T, row["words"], row["text"], road=road_shown, offered=offered_shown)
+    if three := protocol() >= 3 and not shown:
+        T = scene(ws, actor_id, T)
+        r = ask3(ws, actor_id, T, row["words"], row["text"])
+    else:
+        r = ask(ws, actor_id, T, row["words"], row["text"], road=road_shown, offered=offered_shown)
     if r is None:
         missed(ws, actor_id)
         return
     data[actor_id] = rows[1:]
     ws.store.save_act_pending(data)
     when = "the attempt they began a moment ago," if since <= int(P_["moment_minutes"]) else "the attempt they began earlier,"
+    if three:
+        decide3(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, nth=int(row.get("nth", 0)))
+        return
     decide(ws, actor_id, T, r, True, row["words"], row["text"], continuing=when, road=road_shown, offered=offered_shown,
            nth=int(row.get("nth", 0)))
 
@@ -1116,12 +1461,12 @@ def not_got(ws, actor_id: str, r):
     return next((n for n in _to_make(ws, actor_id, r) if denied(ws, actor_id, n)), None)
 
 
-def make_needs(ws, actor_id: str, r) -> list[str]:
+def make_needs(ws, actor_id: str, r, *, bare=False) -> list[str]:
     """What the world must hold for the act and does not yet (engine/ruling.py make_room), never made twice (_to_make), and never what a
     step of this line was refused or failed to get (f839)."""
     from engine import ruling
     fresh = [n for n in _to_make(ws, actor_id, r) if not denied(ws, actor_id, n)]
-    return ruling.make_room(ws, actor_id, r.model_copy(update={"needs": fresh})) if fresh else []
+    return ruling.make_room(ws, actor_id, r.model_copy(update={"needs": fresh}), bare=bare) if fresh else []
 
 
 def _said(T, ch) -> str:
@@ -1215,15 +1560,8 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     changes = list(r.changes) if worked else []
     refused = [(ch, why) for ch, why in v.dropped]
     if degree == "partial":
-        half, gone = [], set()
-        for ch in changes:                           # (f823) in order: a state kept only while what it needs stood
-            why = "it only half worked" if ch.becomes != "state" else "it needs a change that did not hold" if set(ch.needs) & gone else ""
-            if why:
-                refused.append((ch, why))
-                gone.add(ch.n)
-            else:
-                half.append(ch)
-        changes = half
+        changes, half_done = _halved(changes)
+        refused += half_done
     F = A["fails"].get(r.fail) or A["fails"][next(iter(A["fails"]))]
     no = {ch.becomes for ch, _ in refused} | {ch.state for ch, _ in refused if ch.state}
     if config.LODGING_AGREEMENTS and any(ch.becomes == "mended" for ch in r.changes):
@@ -1295,11 +1633,29 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
             event += " Nothing lasting is different. Nothing is gained that was not there."
         act_outcome.tell(ws, event + lack + room + lasting + nots + drop)
         return degree
+    _tell_failure(ws, actor_id, T, r, F, text, room, drop, falls)
+    return degree
+
+
+def _halved(changes) -> tuple[list, list]:
+    """What stands of these changes on a partial success, and what does not, each with why."""
+    half, not_so, gone = [], [], set()
+    for ch in changes:                               # (f823) in order: a state kept only while what it needs stood
+        why = "it only half worked" if ch.becomes != "state" else "it needs a change that did not hold" if set(ch.needs) & gone else ""
+        if why:
+            not_so.append((ch, why))
+            gone.add(ch.n)
+        else:
+            half.append(ch)
+    return half, not_so
+
+
+def _tell_failure(ws, actor_id: str, T, r, F: dict, text: str, room: str, drop: str, falls: bool) -> None:
+    from engine import world_improv
     cost = fail(ws, actor_id, T, r, F, health=not falls)
     ws.narrate(f"THE GAME HAS DECIDED: what the player attempts ({world_improv.what_of(text)}) FAILS: {F['text']}. Show the failure as it happens and what it "
                "costs them, and stop there; nothing it was meant to change has changed, no one gives them anything, and nobody speaks "
                "beyond a look or a word." + room + cost + drop, text)
-    return degree
 
 
 def fail(ws, actor_id: str, T, r, F: dict, health: bool = True) -> str:
@@ -1427,3 +1783,179 @@ def acted(ws, actor_id: str, degree: str = "success", seq: int = 0) -> dict:
     """The act an attempt was, to a situation's rules."""
     return {"kind": "acted", "by": actor_id, "npc": "", "witnesses": sorted(n.id for n in ws.present), "place": ws.player_of(actor_id).location,
             "coin": 0, "item": "", "count": 1, "degree": degree, "words_only": False, "seq": seq or None, "force_by_change": True}
+
+
+# ---------- (f1002) protocol 3: the act, what it leaves standing and what it ends
+
+def act3(ws, actor_id: str, S: Scene, words: str, text: str, nth: int) -> str:
+    """act() where standing facts are in play: the kept ruling or the model's, then decide3."""
+    key, step = _key3(ws, actor_id, text, nth), step_of(words, nth)
+    r = kept(ws, actor_id, S, text, key=key, step=step)
+    fresh = r is None
+    if fresh:
+        r = ask3(ws, actor_id, S, words, text)
+    if r is None:
+        wait(ws, actor_id, words, text, nth=nth)
+        return ""
+    return decide3(ws, actor_id, S, r, fresh, words, text, nth=nth)
+
+
+def only_asked(r, v: Checked) -> bool:
+    """(f1002) The line only asks or plans, so nothing is done. Never so for a no that the engine's own reading of a power overturned
+    (f618): the model's word for a line it would refuse is not the engine's."""
+    return r.doing != DOES and not (r.sense == "no" and v.ok)
+
+
+def _key3(ws, actor_id: str, text: str, nth: int) -> str:
+    return ruled_key(ws, actor_id, text, nth=nth) + "|p3"      # never handed a ruling made in another protocol's form
+
+
+def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, continuing: str = "", *, nth=0) -> str:
+    """A ruling in hand: a line that only asks is answered and nothing else; else it is checked, kept, and refused or made real. No word
+    of the player's is judged here. Returns the roll's degree, "" when nothing was made."""
+    from engine import act_outcome, body, lasting, ruling
+    v = validate(ws, actor_id, S, r, body.reading(ws, actor_id, text or words))
+    if only_asked(r, v):
+        if ws.step is not None:
+            ws.step._improv_unsettled = True               # no time, no mark and nothing after it: nothing was done
+        act_outcome.tell(ws, "THE PLAYER ONLY ASKS OR CONSIDERS: nothing is done and nothing changes. Let them see what bears on it: "
+                         + (r.works or r.answer))
+        return ""
+    key, step = _key3(ws, actor_id, text, nth), step_of(words, nth)
+    if fresh:
+        keep(ws, actor_id, S, text, r, key=key, step=step)
+    else:
+        use(ws, actor_id, text, key=key, step=step)
+    if stopped(ws, actor_id, v, f"{continuing} {words or text}" if continuing else words, text):
+        return ""
+    if v.ok and (lost := _not_to_hand(ws, actor_id, S, v.ruling)):
+        ruling.refuse(ws, actor_id, {"answer": A["leaves"]["not_to_hand"].format(thing=lost.name), "instead": [], "why": lasting.REASONS["not_held"]},
+                      words, text)
+        return ""
+    made = make_needs(ws, actor_id, v.ruling, bare=True)
+    return resolve3(ws, actor_id, S, v, text, made, continuing)
+
+
+def _needed(ws, S: Scene, needs) -> list:
+    """The needs that name something the world does not hold yet: never a code, a word for nothing, a thing already listed, in the
+    character's own keeping or in a standing fact's (a second purse beside the one on the belt), or one of the game's own goods (a good
+    comes from the game's own sources; a kit good not carried refuses the act: good_lacking)."""
+    from engine import inventory, lasting, objects
+    own = [x.name for x in S.things] + [x.name for _, f, _ in S.facts for x in lasting.refs(ws.store, f)]
+    own += [PURSE for _, f, _ in S.facts if f.data["coin"]]
+    there = [_bare_name(t.line) for t in S.rows] + own + [objects._head(name) for name in own]
+
+    def new(n) -> bool:
+        name = " ".join(re.sub(r"\(.*?\)", " ", n.name).split()).strip(" .").lower()
+        return not (name in A["leaves"]["nothing"] or _CODE.fullmatch(name) or any(objects.same_thing(name, x) for x in there)
+                    or (n.kind == "thing" and inventory.is_good(name) and not _good_of(name)))
+    return [n for n in needs if new(n)]
+
+
+def _not_to_hand(ws, actor_id: str, S: Scene, r):
+    """The first thing the ruling leaves somewhere that the character has no longer, or None: read before the die, so nothing is written."""
+    from engine import holding
+    for own in (S.thing(c) for x in r.leaves for c in x.which):
+        if ws.player_of(actor_id).character.coins < own.coin if own.ref is None else holding.holds(ws, actor_id, own.ref) is None:
+            return own
+    return None
+
+
+def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str], continuing: str = "") -> str:
+    """The die where there is a risk, what the act ends and leaves, and the telling: what was done, what is true from now on and what
+    the game moved, and nothing else. Returns the degree."""
+    from engine import act_outcome, checks, lasting, operation, presence, ruling, world_improv
+    from engine.domain_events import Acted
+    from ui import console
+    r, degree, rolled = v.ruling, "success", v.ruling.sense == "cost"
+    if rolled:
+        odds = ruling.odds(ws, actor_id, "attempt", {"check": r.stakes.check, "hard": r.stakes.hard})
+        degree, _ = checks.roll(odds, ws.rng, c=ws.player_of(actor_id).character)
+        degree = "success" if degree == "strong success" and not v.enabled else degree
+        console.ledger(f"Attempt: {degree}")
+    worked, falls = degree in ("success", "strong success", "partial"), v.body is not None and v.body.how == "fall"
+    drop = fell(ws, actor_id, v.body, degree) if falls else ""
+    F = _failure(ws, S, r)
+    changes, refused = (list(r.changes), list(v.dropped)) if worked else ([], [])
+    if degree == "partial":
+        changes, half_done = _halved(changes)
+        refused += half_done
+    first = len(operation.current().rows)
+    left, ended = _stand(ws, actor_id, S, r, degree, text) if worked else ([], [])
+    receipts = _receipts(operation.current().rows[first:], left)
+    if rolled or left or ended or changes or made or drop:
+        public = [f.data["what"] for f in left if not f.data["secret"]] + [_said(S, ch) for ch in changes] + made
+        what = " ".join(public) or ("an attempt" if worked else world_improv.what_of(text))
+        ws.notice(Acted(minute=ws.minutes, place=ws.player_of(actor_id).location, what=what, degree=degree, by=actor_id,
+                        witnesses=tuple(sorted(n.id for n in presence.people_for(ws, actor_id))), changes=tuple(ch.becomes for ch in changes),
+                        heat=0.0 if worked else float(F.get("heat", 0) or 0), considered=tuple(t.ref for t in S.rows if t.kind == "situation"),
+                        left=tuple(f.ref for f in left), ended=tuple(ended)))
+    seq = int((ws.store.load_world_state() or {}).get("seq") or 0) if changes else 0
+    told = apply(ws, actor_id, S, changes, degree, seq, r.stakes.check) if changes else []
+    room = (" THE WORLD NOW HOLDS (made for this, and real from now on; show it): " + "; ".join(made) + ".") if made else ""
+    if not worked:
+        _tell_failure(ws, actor_id, S, r, F, text, room, drop, falls)
+        return degree
+    ws.advance(int(A["partial"]["minutes"] if degree == "partial" else A["success_minutes"]))
+    if told or made:
+        if not rolled:
+            console.note(" ".join(told + made))
+    elif ws.step is not None and not (left or ended or falls or v.without):
+        ws.step._improv_personal = True                    # (c201) nothing was changed on a road stop either
+    so = [f.data["what"] for f in left] + told
+    W3 = A["leaves"]["telling"]
+    event = f"THE GAME HAS DECIDED: {continuing + ' ' if continuing else ''}{W3['partial'] if degree == 'partial' else 'it works'}."
+    if r.works:
+        event += " " + W3["how_it_went"].format(works=r.works)
+    if v.without:                                          # (f618) how it is done by one who lacks the power it would take
+        W = ruling.C[v.without]
+        event += f" THEY DO NOT HAVE THIS POWER: {W['about']}. They do it {W['without']['told']}. Tell it that way, never as that power."
+    event += room + (" WHAT IS TRUE FROM NOW ON (real; show it): " + " ".join(so) if so else "") + (" " + " ".join(receipts) if receipts else "") + drop
+    if still := _still_theirs(ws, actor_id, S, r):
+        event += " " + W3["still_with_them"].format(names=", ".join(x.name for x in still))
+    if refused:
+        event += " WHAT DID NOT HAPPEN (the game refused it; never show it happening): " + "; ".join(_said(S, ch) for ch, _ in refused) + "."
+    event += "" if so or receipts or made or drop else " Nothing lasting is different."
+    act_outcome.tell(ws, event + " Nothing else is gained, opened, moved or learned.")
+    return degree
+
+
+def _receipts(rows, left) -> list[str]:
+    """What the game moved and ended, as its own rows say it; a fact just left is told by its sentence, so its row is not said twice."""
+    just_left = {f.ref for f in left}
+    return [row["say"] for row in rows if row.get("say") and not (row["kind"] == "changed" and row.get("ref") in just_left)]
+
+
+def _still_theirs(ws, actor_id: str, S: Scene, r) -> list:
+    """Their things that the ruling's own sentences name and the game did not move: a tool kept, or one the model only said was left. One
+    of the same name as a thing that was left is not said, since the sentence means that one."""
+    from engine import holding
+    words = lambda own: holding.words(own.ref.name if own.ref else own.name)
+    went = [words(S.thing(c)) for x in r.leaves for c in x.which]
+    named = [own for own in S.things if any(own.named_in(said) for said in [r.works, *(x.what for x in r.leaves)])]
+    here = lambda own: holding.holds(ws, actor_id, own.ref) if own.ref else ws.player_of(actor_id).character.coins
+    return [own for own in named if not any(words(own) <= w for w in went) and here(own)]
+
+
+def _stand(ws, actor_id: str, S: Scene, r, degree: str, text: str) -> tuple[list, list]:
+    """What the act leaves, each a standing fact with its things in its keeping, and the refs of the facts it ends."""
+    from engine import lasting
+    ended, left, on = [], [], S.anchors()
+    for f in (S.fact(c) for c, how in r.standing.items() if how == "gone"):
+        # What it held comes back to the one who left it (or takes up what is nobody's); for anyone else it lies there to be picked up.
+        lasting.end(ws, actor_id, f.ref, things="taken" if f.owner in ("", actor_id) else "left", why="undone by an act")
+        if lasting.standing(ws.store, f.ref) is None:          # what lies loose stands on while any of it is left lying
+            ended.append(f.ref)
+    for x in r.leaves:
+        own = [S.thing(c) for c in x.which]
+        left.append(lasting.leave(ws, actor_id, on=on[x.on], at=x.at, what=x.what, things=[o.lot(x.what) for o in own if o.ref],
+                                  coin=sum(o.coin for o in own), shuts=x.blocks, secret=x.secret and degree != "partial", called=x.called,
+                                  rough=degree == "partial", source={"reads": r.reads, "line": text, **({"seen": []} if x.secret and degree != "partial" else {})}))
+    return left, ended
+
+
+def _failure(ws, S: Scene, r) -> dict:
+    """What a failure costs; a thing breaks only where the act rested on one that can."""
+    F = A["fails"].get(r.fail) or {}
+    there = [ws.store.load_entity(t.ref) for u in r.uses if (t := S.get(u)) and t.kind == "object"]
+    return F if F and not (F.get("breaks") and not any(e is not None and e.state == "here" for e in there)) else A["fails"][next(iter(A["fails"]))]

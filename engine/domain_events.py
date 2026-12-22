@@ -596,12 +596,22 @@ class Acted(Deed):
     changes: tuple = ()            # the change words that stood
     heat: float = 0.0              # the noise a failure made, as heat
     considered: tuple = ()         # (f597) the situations its ruling already weighed: never ruled on again for it
+    left: tuple = ()               # (f1002) the refs of the standing facts it left, and of those it ended
+    ended: tuple = ()
+
+    def _facts(self) -> dict:
+        """(f1002) Said only when there are any, so an act that left nothing keeps the row it always had."""
+        return {k: list(refs) for k in ("left", "ended") if (refs := getattr(self, k))}
+
+    def data(self) -> dict:
+        return {**{k: v for k, v in super().data().items() if k not in ("left", "ended")}, **self._facts()}
 
     def text(self) -> str:
         return f"acted ({self.what}) - {self.degree}"
 
     def ledger_row(self) -> dict | None:
-        return {"kind": "acted", "what": self.what, "degree": self.degree, "changes": list(self.changes), "considered": list(self.considered)}
+        return {"kind": "acted", "what": self.what, "degree": self.degree, "changes": list(self.changes), "considered": list(self.considered),
+                **self._facts()}
 
 
 @dataclass(frozen=True)

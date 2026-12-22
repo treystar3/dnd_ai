@@ -56,19 +56,23 @@ def golden(name: str = "stub_short") -> Path:
 
 @contextmanager
 def ruling_protocol(meta: dict | None):
-    """(c181) Repeat the recorded ruling contract and choice setting, using today's for a first recording."""
+    """(c181) Repeat the recorded ruling contract and choice setting, using today's for a first recording. (f1002) Standing facts are in
+    play for a replay exactly when they were for its recording, whatever the data says now."""
     import config
-    from engine import act
+    from engine import act, lasting
     before = act.RULING_PROTOCOL
     preview_before = config.IMPROVISED_EFFECT_CHOICES
+    facts_before = lasting.L["enabled"]
     if meta is not None:
         act.RULING_PROTOCOL = meta.get("act_ruling_protocol", 1)
+        lasting.L["enabled"] = act.RULING_PROTOCOL >= 3
         config.IMPROVISED_EFFECT_CHOICES = bool(meta.get("improvised_effect_choices"))
     try:
         yield
     finally:
         act.RULING_PROTOCOL = before
         config.IMPROVISED_EFFECT_CHOICES = preview_before
+        lasting.L["enabled"] = facts_before
 
 
 from core.interrupts import Interrupt    # (f449) raised on purpose, and let through every catch that would otherwise make it a failed try

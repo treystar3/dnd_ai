@@ -73,7 +73,7 @@ def _cache_key(ws, who, item, scene, source):
     # (c209) The native cache uses the actor's bounded store. Bind even a no to the same object and public scene.
     witness = (1, who, ws.player_of(who).spot, clock.period(ws.minutes), item.ref, item.data["incarnation"],
                item.place, item.data.get("part", ""), item.data["physical_item"], scene.rows[0].tags,
-               asdict(act.own_body(ws, who)), config.LODGING_AGREEMENTS, act.RULING_PROTOCOL,
+               asdict(act.own_body(ws, who)), config.LODGING_AGREEMENTS, act.protocol(),
                config.IMPROVISED_EFFECT_CHOICES, act.A["success_minutes"], " ".join(source.casefold().split()),
                act.request(ws, who, scene, "", "", scoped=True))
     payload = json.dumps(witness, ensure_ascii=False, sort_keys=True, separators=(",", ":"))

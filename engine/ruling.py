@@ -273,10 +273,10 @@ def appeared_today(ws, actor_id: str) -> int:
     return len((ws.__dict__.get("_appeared") or {}).get((ws.player_of(actor_id).location, clock.day(ws.minutes)), []))
 
 
-def make_room(ws, actor_id: str, r) -> list[str]:
+def make_room(ws, actor_id: str, r, *, bare=False) -> list[str]:
     """What the world now holds that it did not, made for the attempt: parts of the place (kept, linked to where the player stands), a
     person (made by the engine: name, people, gender; the model's words only say what they are), a thing (engine/objects.py, its words
-    kept on the place)."""
+    kept on the place). (f1002) `bare`: a part made where the place grows none (a building) holds nothing."""
     from engine import features, ledger
     here = ws.player_of(actor_id).location
     out = []
@@ -290,7 +290,8 @@ def make_room(ws, actor_id: str, r) -> list[str]:
             named = features.named_part(n.name) or features.named_part(f"the {n.name.removeprefix('the ')}")
             kind = named[1] if named else ("tunnel" if n.kind == "way" else features.kinds_here(ws.world.places[here])[0])
             name = named[0] if named else the_name(n.name)
-            e = features.adopt(ws, here, name, kind, "ruled")
+            empty = {"holds": "none"} if bare and not features.grows_here(ws.world.places[here]) else None
+            e = features.adopt(ws, here, name, kind, "ruled", extra=empty)
             if e is not None:
                 if n.what:
                     e.data["what"] = n.what.strip()
