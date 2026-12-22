@@ -951,7 +951,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif self.revisit:
             self.weight_hint = "brief"                                   # (f347) seen before: what has changed
         self.people_of(place_id)
-        if self.revisit:                                                                      # (f348) who has moved on to something else since: true change for the narrator
+        if self.revisit and not self.first_arrival:                                           # (f348) who has moved on to something else since: true change for the narrator
             from engine import doings
             self.__dict__.setdefault("_arrival_lines", []).extend(doings.changed_lines(getattr(self, "_doing_changes", []), who=self.acting))
         from engine import moments
@@ -1047,7 +1047,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             pulselog.mark("stay", line, self.minutes, place=self.player.location)                      # (f355)
 
     def brevity(self) -> str:
-        if getattr(self, "revisit", False):
+        if getattr(self, "revisit", False) and not getattr(self, "first_arrival", False):    # (f943) a place peopled before is still new to a character who has not been here
             return (" The player has been here before: the place and its people have been seen. Say what the "
                     "GAME STATE shows has changed since; if nothing has, say only that they are back, and never invent a change.")
         return ""
@@ -1334,7 +1334,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def _open_character(self) -> None:
         moved = self.open_world()                                           # (f736) and the lines that tell who it stood elsewhere
         recovered = self.recover_unshown()                                  # (f467) first: what stood before the game last closed, never shown
-        first_time = self.store.meta.turn == 0
+        first_time = self.store.meta.turn == 0 and not recovered          # (f949) a first line recovered at this open: no waking written over it
         me = self.player_of(self.acting)
         if me.location in me.visited:
             self.restore(me.location)                                       # (f764) stood here before: put back, never arrived at again
@@ -2178,8 +2178,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         ops = self.line_ops if committing is None else committing
         before = self.carry_at_input(who, ops, me.carried)
         told = {i for op in ops for i in op.earlier}
-        kept = [e for e in before if e.get("town") == town and
-                (e["id"] not in told or (committing is not None and not e.get("receipt")))]
+        # (c272) Legacy facts settle at input end, even when a receipt commits partway through a journey.
+        kept = [e for e in before if (committing is not None and not e.get("receipt"))
+                or (e.get("town") == town and e["id"] not in told)]
         local_receipts = {e["id"] for e in me.carried if e.get("receipt") and e.get("town") == town}
         if committing:
             current = committing[-1]
@@ -2221,9 +2222,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 continue
             before = self.carry_at_input(who, previous, me.carried)
             town = mapview.top_of(self.world, me.location)
-            local = [e for e in before if e.get("town") == town]
-            if who not in watching or len(local) != len(before):
-                op.carry_before[who] = local
+            surviving = [e for e in before if not e.get("receipt") or e.get("town") == town]
+            if who not in watching or len(surviving) != len(before):
+                op.carry_before[who] = surviving
             plan = self.carry_plan(who, committing=[*previous, op])
             if plan is not None:
                 me.carried = plan
@@ -2309,15 +2310,23 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.store.remember_publication(self.acting, op.steps, op.id, shown,
                                             observation=(op.passage_source, observation) if observation else None)
 
-    def stood_standin(self, rng) -> list[str]:
+    def stood_standin(self, rng, *, plain=True) -> list[str]:
         """Show outstanding rows plainly when a passage fails. A complete receipt can stand alone."""
-        untold = [r for r in ledger.this_turn() if r.get("facts") and not r.get("told")]
-        rows = [r for r in untold if not r.get("shown")]
-        for r in rows:
-            r["told"] = True                                       # (f711) read plainly now: no later passage tells it again
-        if untold:
-            return failures.stood_lines(rows, rng)
-        return [failures.stood_any(rng)]
+        rows = ledger.this_turn()
+        mixed = any(r.get("shown") and r.get("of") == self.acting for r in rows)
+        # (f923) a shop's own receipt reads in a lost passage as it does alone: an unrelated receipt changes nothing
+        pending = [r for r in rows if not r.get("told") and r.get("facts")]
+        if not pending:
+            return [failures.stood_any(rng)] if plain else []
+        lines = []
+        for row in pending:
+            if row.get("shown"):
+                continue
+            line, specific = failures.stood_line(row, rng)
+            lines.append(line)
+            if specific or not mixed:
+                row["told"] = True          # (f711, c272) read plainly now, unless a generic line stood beside a receipt that must carry it
+        return lines
 
     def abandon(self, op, pending0: list, mover: str, world: bool = False, fight0=None) -> None:
         """(f463) An operation did not stand: its rows go (the rest of the line's stay), the session gives back what the database never
@@ -2799,9 +2808,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def line_standin(self, rng) -> list[str]:
         """(f715) The line's own passage lost: when a step of the line also failed, the part line says what stood and what did not, and
         is the one line; else as any passage."""
-        if self.line_failed and not any(r.get("facts") and not r.get("told") and not r.get("shown") for r in ledger.this_turn()):
-            return []
-        return self.stood_standin(rng)
+        return self.stood_standin(rng, plain=not self.line_failed)
 
     def aim_of(self, intent) -> str:
         """(f715) What a step set out to do, as a clause after "you never got to": its kind's words (failures.yaml missed) with who, where
@@ -4888,8 +4895,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.note(f"{cap_first(what)} is locked.")
         elif kind != "lock" and not facts.untold and not facts.shown_success():
             console.narrate(voice_rules.ATTEMPT_ONLY)
-        for line in failures.stood_lines(facts.untold, self.rng):
+        for row in facts.untold:
+            line, specific = failures.stood_line(row, self.rng)
             console.narrate(line)
+            if specific:
+                row["told"] = True             # (c272, f923) The fallback itself told this fact, with a say or without.
         return True
 
     def _narrate_now(self, event: str, player_text: str = "") -> None:
@@ -6960,8 +6970,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 from llm.contracts import CombatIntent
                 self.combat.turn(text, forced=CombatIntent(kind="ability", ability=opener))
             return
+        from engine import truth
         prisoner = self.prisoner_here(intent)
-        if prisoner:
+        # (f948) a blow aimed at another one here, by settle_target's own list, is never the prisoner's death
+        aimed_past = (intent.target and intent.target not in self.player_of(self.acting).prisoners
+                      and any(p.id == intent.target for p in truth.scene_of(self).present_people()))
+        if prisoner and not aimed_past:
             self.execute_prisoner(prisoner, text)
             return
         if self.hunt_named(intent, text, opener=opener):

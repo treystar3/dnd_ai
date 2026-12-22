@@ -222,6 +222,8 @@ def generate(
             try:                                        # was read (too big, invalid), is refused again; a retry refused for the draft it
                                                         # carried is not, so the request as first made goes once more; (f527) nor after a
                                                         # transport failure on any try (the server, a timeout): looser checks mend no outage
+                if "given_also" in (validation_context or {}) and "given_also" not in relaxed_context:
+                    relaxed_context = {**relaxed_context, "given_also": validation_context["given_also"]}   # (f940) looser, never told less
                 with backend.task(task), tagged(relaxed=True):    # (f587) logged as the relaxed try it is: never a first try
                     return _generate(task, system, user, schema, temperature, 1, relaxed_context, max_tokens)
             except LLMError:

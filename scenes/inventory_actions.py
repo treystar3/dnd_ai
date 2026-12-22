@@ -24,11 +24,17 @@ STEP_BREAK = re.compile(r"\s*(?:[,:;.!?]+\s*(?:(?:and\s+)?then\s+|(?:and|so|but)
 SENTENCE_BREAK = re.compile(r"[.!?;]")
 CONDITION = re.compile(r"\b(?:if|unless)\b", re.I)
 TRAILING_CONDITION = re.compile(r"\b(?:unless\b|if\s+(?!(?:for|to|because)\b)[\w'’]+\s+(?!to\b)[\w'’]+)", re.I)
+# (f927) Being unable or unwilling is saying no too, but only to the verb that follows it; "can't wait to" is eager.
+UNABLE = r"(?:can['’]t|cannot|can not)(?!\s+wait\b)|would rather not"
+RATHER_NOT = r"(?:i|we)['’]d rather not"
 WITHHELD = re.compile(r"(?:nor|neither|rather than|instead of|(?:(?:i|we)\s+)?"
                       r"(?:never|do not|will not|don['’]t|won['’]t|consider(?:ing)?))\b", re.I)
 BIND_DENIAL = re.compile(r"(?:(?:please|i|we|[a-z]+ly)\s+)*(?:nor|neither|rather than|instead of|never|do not|will not|"
-                         r"don['’]t|won['’]t|(?:choose|decide) not to|(?:refuse|decline) to|"
+                         r"don['’]t|won['’]t|(?:choose|decide) not to|(?:refuse|decline) to|" + UNABLE + "|" + RATHER_NOT + "|"
                          r"(?:am|are|i['’]m|we['’]re) not)\b(?:\s+(?:please|[a-z]+ly)\b)*", re.I)
+FORGONE = re.compile(r"\bwithout\s+(?=[a-z]+ing\b)", re.I)
+# (f928) The same condition and holding-back words, found anywhere in a line whose step's own words cannot be told.
+HELD_BACK = re.compile(r"(?<!\w)(?:" + "|".join(p.pattern for p in (CONDITION, WITHHELD, BIND_DENIAL)) + ")", re.I)
 UNSPECIFIED_FOOD = re.compile(r"(?:please\s+)?(?:I(?:['’](?:d|ll)| would| will)?(?: (?:like|want) to)?\s+)?"
                               r"(?:eat|have|consume)(?:\s+(?:(?:some|any|my|the)\s+)?(?:food|something|it))?"
                               r"(?:\s+from\s+(?:my|the)\s+(?:pack|bag))?(?:,?\s+please)?[.!]?", re.I)
@@ -85,9 +91,16 @@ def quality_name(item: Item) -> str:
     return name if name.lower().startswith(item.rarity) else f"{item.rarity} {name}"
 
 
+def left_lying_fact(item: Item) -> str:
+    # (c272) The ground find keeps this same fact when its final name is settled.
+    return (f"{inv.label(item)} is LEFT LYING here: there was no room in the player's pack. "
+            "Never show it taken, pocketed or carried.")
+
+
 class InventoryActions:
 
     LOT_UNCLEAR = "It was unclear which item the player meant"
+    HOLD_OFF = "You hold off for now."  # (f930) The owner's line for a step the player's own words hold back (pick 5).
 
     # ---------- helpers ----------
 
@@ -115,7 +128,7 @@ class InventoryActions:
             raw = declared  # (c307) A resumed compound still owns its original source.
         negated = []
 
-        def said(clause, how, span=None):
+        def said(clause, how, span=None, held_back=False):
             if part:
                 clause = declared
                 if part.guard or part.terms:
@@ -133,7 +146,30 @@ class InventoryActions:
                 if matched and matched.lastgroup == "down_verb":
                     obj_start = start + matched.end()
                     split_object = holding.split_verb_object(clean[obj_start:end], mask[obj_start:end])
-            return holding.Said(clause, how, denied, split_object)
+            line = ""  # (f928) An untold step may use the reader's item only through a line held back nowhere.
+            if how == "none" and not negated and not HELD_BACK.search(mask):
+                line = " ".join(phrase if with_recipient else self.lot_address(intent, phrase)[0] for phrase in object_words())
+            return holding.Said(clause, how, denied, split_object, line, held_back and not part)
+
+        def object_words():
+            # (f928) Only the deed's object words can name the item: "I fish" names no fishing rope.
+            if not verb or not any(verb.search(mask, a, b) for a, b in pieces):
+                # A deed the table does not list ("let it fall"): every word a subject does, and every action word, is no object.
+                spoken = re.sub(r"\b(?:i|we)(?:['’][a-z]+)?\s+(?:[a-z]+ly\s+)*[a-z'’]+", " ", clean.casefold())
+                return [actions.ACTION_RE.sub(" ", spoken).strip()]
+            parts = []
+            for i, (a, b) in enumerate(pieces):
+                if not (matched := verb.search(mask, a, b)):
+                    continue
+                start = matched.end()
+                parts.append(holding.split_verb_object(clean[start:b], mask[start:b]) if matched.lastgroup == "down_verb"
+                             else clean[start:b].strip())
+                for c, d in pieces[i + 1:]:
+                    follow = mask[c:d].lstrip()
+                    if re.match(r"(?:i|we)\b", follow, re.I) or actions.ACTION_RE.match(follow.casefold()) or verb.search(follow):
+                        break
+                    parts.append(clean[c:d].strip())
+            return parts
 
         player = self.player_of(self.acting)
         if stock is None:
@@ -153,24 +189,50 @@ class InventoryActions:
         pieces = [(a, b) for a, b in zip([0, *(m.end() for m in cuts)], [*(m.start() for m in cuts), len(mask)])
                   if mask[a:b].strip()]
         declined = set()
+        forgone = set()
+        unable = set()
         verb = holding.deed_verb(kind)
-        negative_group = same_deed = False
+        negative_group = same_deed = group_unable = False
         for i, (a, b) in enumerate(pieces):
             clause = mask[a:b].lstrip()
+            prior = pieces[i - 1][0] if i else None
             # (c273) Coordinated verbs can share a negative subject; an explicit new subject starts its own deed.
             coordinated = (i and mask[pieces[i - 1][1]:a].strip().lower() in {"and", ":"}
                            and not re.match(r"(?:i|we)\b", clause, re.I))
-            if WITHHELD.match(clause) or (coordinated and pieces[i - 1][0] in declined):
+            # (f927) "Without dropping the rope and the torch" forgoes both; "and drop the torch" after it is a deed.
+            deedless = not actions.ACTION_RE.match(clause.casefold()) and not (verb and verb.match(clause))
+            carried = coordinated and prior in forgone and deedless
+            marker = BIND_DENIAL.match(clause)
+            # (f927) A denial of the step's own verb, adverbs and all, declines it; one of another verb ("can't help but") does not.
+            denies = bool(marker and verb and _denied_verb(verb, clause[marker.end():].lstrip()))
+            # (f927) "Can't" and "rather not" reach a coordinated object, never a coordinated deed as "don't" does.
+            inability = bool(marker and re.search(UNABLE + "|" + RATHER_NOT, marker[0], re.I))
+            if WITHHELD.match(clause) or denies or (coordinated and prior in declined
+                                                    and (prior not in forgone | unable or deedless)):
                 declined.add(a)
+                if not WITHHELD.match(clause) and (inability or not marker and prior in unable):
+                    unable.add(a)
             if verb is None:
                 continue
-            marker = BIND_DENIAL.match(clause)
+            if carried:
+                forgone.add(a)
+                negated.append((a, b, clean[a:b].strip()))
+            for gerund in FORGONE.finditer(mask, a, b):
+                if (operative := _denied_verb(verb, mask[gerund.end():b])) is not None:
+                    operative_end, split_down = operative
+                    start = gerund.end() + operative_end
+                    obj = clean[start:b]
+                    negated.append((a, b, holding.split_verb_object(obj, mask[start:b]) if split_down else obj.strip()))
+                    if not verb.search(mask, a, b):
+                        # (f927) A clause whose only deed of this kind is forgone withholds the step.
+                        forgone.add(a)
+                        declined.add(a)
             if marker or not coordinated:
-                negative_group = bool(marker)
+                negative_group, group_unable = bool(marker), inability
                 same_deed = False
             if negative_group:
                 deed = clause[marker.end():].lstrip() if marker else clause
-                operative = _denied_verb(verb, deed)
+                operative = None if group_unable and not marker else _denied_verb(verb, deed)
                 if operative is not None:
                     same_deed = True
                     operative_end, split_down = operative
@@ -197,6 +259,11 @@ class InventoryActions:
                     return True
             return False
 
+        def held_back(spans):
+            # (f930) Only a denial holds a step back (pick 5, "for those lines only"); a condition keeps today's line.
+            return bool(spans) and all(any(c <= a < d and c in declined for c, d in pieces) or WITHHELD.match(mask[a:b].strip())
+                                       for a, b in spans)
+
         compound = index is not None and len(plan) > 1
         explicit = bool(declared and (part or declared != raw))
         # (c307) A positional split can put the only mention of this action in a different step.
@@ -220,9 +287,9 @@ class InventoryActions:
         else:
             spans = [(a, b) for a, b in pieces if any(v in mask[a:b].casefold().split() for v in verbs)]
             if len(spans) > 1 and kind != "give":
-                spans = [span for span in spans if not withheld(*span)]
+                spoken, spans = spans, [span for span in spans if not withheld(*span)]
                 if not spans:
-                    return said("", "withheld")
+                    return said("", "withheld", held_back=held_back(spoken))
                 repeated_verb = len(spans) > 1
             elif not spans and intent.item:
                 named = re.compile(r"(?<!\w)" + re.escape(intent.item) + r"(?!\w)", re.I)
@@ -244,12 +311,13 @@ class InventoryActions:
                 spans = [(a, b) for a, b in spans if names_stock(clean[a:b])]
         if len(spans) != 1:
             if verb_spans and all(withheld(*span) for span in verb_spans):
-                return said("", "withheld")
-            return said("", "none")
+                return said("", "withheld", held_back=held_back(verb_spans))
+            # (f930) Steps the line does not tell apart are still held back when every piece naming their deed is.
+            return said("", "none", held_back=bool(verb) and held_back([(a, b) for a, b in pieces if verb.search(mask[a:b])]))
         a, b = spans[0]
         held = withheld(a, b)
         if kind != "give" and held:
-            return said("", "withheld")
+            return said("", "withheld", held_back=held_back([(a, b)]))
         if kind != "give" and clean[a:b] != raw[a:b]:
             if not any(v in mask[a:b].casefold().split() for v in verbs):
                 return said("", "withheld")
@@ -293,12 +361,13 @@ class InventoryActions:
                 legacy = "" if legacy_veto else clause
                 if mentions(clause) and not any(mentions(clean[start:end]) for start, end in verb_spans):
                     return said(legacy, "withheld")
-                return said(legacy, "withheld" if all(withheld(*span) for span in verb_spans) else "none")
+                every = all(withheld(*span) for span in verb_spans)
+                return said(legacy, "withheld" if every else "none", held_back=every and held_back(verb_spans))
             if not named_here and not mentions(clause) and only_in_sibling(mentions):
                 return said(clause, "withheld")
         if misplaced:
             return said(clause, "none")
-        return said(clause, "withheld" if held else "own", (a, b))
+        return said(clause, "withheld" if held else "own", (a, b), held_back=held and held_back([(a, b)]))
 
     def lot_address(self, intent, clause):
         """(c273) A recipient's name can also be the title of a different lot."""
@@ -355,6 +424,16 @@ class InventoryActions:
         self.refuse_for(self.acting, line or fallback, needed_by_rest,
                         narrator_reason=self.LOT_UNCLEAR if line else "")
 
+    def held_off(self, intent, text: str, *, stock=None) -> bool:
+        """(f930) A step the player's own words hold back is answered before any item is looked for: nothing moves, no time passes,
+        the rest of the line goes on, and the page reads the line once a turn for this character."""
+        if not self.step_words(intent, text, stock=stock).held_back:
+            return False
+        why = self.HOLD_OFF.rstrip(".")
+        told = any(row["kind"] == "refused" and row.get("of") == self.acting and row.get("why") == why for row in ledger.this_turn())
+        self.refuse_for(self.acting, self.HOLD_OFF, needed_by_rest=False, shown=not told)
+        return True
+
     def to_pack(self, item: Item, why: str = "") -> Stowed:
         """Add to the pack; anything that does not fit is left on the ground here. (f417) It says which, and the turn's record keeps both,
         so no passage pockets what lies on the ground: a night's after-fight passage slid an amulet into a pocket a line after the game
@@ -373,8 +452,7 @@ class InventoryActions:
             inv.leave_on_ground(state, leftover, self.minutes)
             self.store.save_place(state)
             console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
-            ledger.add("left", item=leftover.uid, say=f"{inv.label(leftover)} is LEFT LYING here: there was no room in the player's pack. "
-                                                       "Never show it taken, pocketed or carried.")
+            ledger.add("left", item=leftover.uid, say=left_lying_fact(leftover))
             operation.transfer(self.acting, "left", inv.label(leftover))
         return Stowed(kept, leftover, tuple(credited))
 
@@ -558,6 +636,8 @@ class InventoryActions:
         return quests.names_person(npc, for_whom)                        # (f545's reviews) whole names and trades, one reading
 
     def on_discard(self, intent, text: str) -> None:
+        if self.held_off(intent, text):
+            return
         key = self.find_key(intent.item or text)
         if not key:
             self.on_drop(intent, text, missing="You don't have that.")
@@ -617,6 +697,8 @@ class InventoryActions:
         elif returned is not None:
             item = next((it for uid in returned if (it := inv.by_uid(pack, uid)) is not None), None)
         else:
+            if not item_words and self.held_off(intent, text):
+                return
             text = text if item_words else self.lot_clause(intent, text, with_recipient=True)
             clause = text if item_words else self.lot_address(intent, text)[0]
             name, candidates = intent.item, pack
@@ -809,6 +891,8 @@ class InventoryActions:
         if ref := getattr(intent, "_material_object", None):
             self.drop_object(intent.item, text, bound_ref=ref)
             return
+        if self.held_off(intent, text):
+            return
         player = self.player_of(self.acting)
         clause = self.lot_clause(intent, text)
         if not clause:
@@ -852,6 +936,8 @@ class InventoryActions:
         player = self.player_of(self.acting)
         state = self.store.load_place(player.location)
         ground = inv.ground_items(state, self.minutes)
+        if self.held_off(intent, text, stock=ground):
+            return
         clause = self.lot_clause(intent, text, stock=ground)
         if not clause:
             self.refuse("I'm not sure what you meant. Could you say it another way?")
@@ -1297,6 +1383,8 @@ class InventoryActions:
                 if not self.contract_asks(intent, text, npc.id, npc.label(self.acting), selected=held):
                     self.give_goods(intent, text, npc, held=held)
             return
+        if selected is None and self.held_off(intent, text):
+            return
         if getattr(intent, "target", "").startswith("fallen:"):
             intent._stock_gift = True
             choice = self.lot_for_action(self.player_of(self.acting).character.inventory, intent, text)
@@ -1541,6 +1629,8 @@ class InventoryActions:
             self.on_talk(intent, text)
 
     def on_store(self, intent, text: str) -> None:
+        if self.held_off(intent, text):
+            return
         player = self.player_of(self.acting)
         pack = player.character.inventory
         clause = self.lot_clause(intent, text)
@@ -1568,6 +1658,8 @@ class InventoryActions:
             console.ledger(f"Stored: {inv.label(stored_lot, origin=True)}. Item box {len(player.stash)}/{self.stash_cap()}.")
 
     def on_retrieve(self, intent, text: str) -> None:
+        if self.held_off(intent, text):
+            return
         player = self.player_of(self.acting)
         clause = self.lot_clause(intent, text)
         choice = inv.select_lot(player.stash, intent.item, clause=clause, world=self.world, holder=inv.STASH_NAMES)
@@ -1912,6 +2004,8 @@ class InventoryActions:
 
     def on_sell(self, intent, text: str) -> None:
         if self.taken_in(self.acting, intent):                         # (f878) asked first: the line's claims would steer its find
+            return
+        if self.held_off(intent, text):
             return
         clause = self.lot_clause(intent, text)
         choice = self.sale_selection(self.acting, intent.item, clause=clause)

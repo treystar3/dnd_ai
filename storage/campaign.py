@@ -1313,13 +1313,15 @@ class CampaignStore:
             return bool(got)
 
     def _keep_row(self, npc_id: str, m) -> int:
-        """(f478) One memory as a row: the same thing again (its about) counts up on the row it already has, else a new row."""
+        """(f478) One memory as a row: the same thing again (its about, and whom it is about) counts up on the row it already has, else a new row."""
         if not self._memory_typed():                    # a migration before v10 saving a person: the row as that schema has it
             cur = self._db.execute("INSERT INTO npc_memory (npc_id, day, turn, kind, importance, text) VALUES (?, ?, ?, ?, ?, ?)",
                                    (npc_id, m.day, m.turn, "event", int(m.importance), m.text))
             return int(cur.lastrowid)
         if m.about:
             extra, identity = "", ()
+            if m.subject:                                    # (f926) a memory counts up only on a row about the same one
+                extra, identity = " AND subject = ?", (m.subject,)
             if m.about.startswith("deed:trade:"):
                 from engine import inventory
                 if inventory.RULES.get("verify_purchase_authority"):

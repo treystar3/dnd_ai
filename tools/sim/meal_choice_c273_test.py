@@ -121,7 +121,7 @@ def unresolved(game):
     stub.plan = [{"kind": "craft", "item": "hearty meal"}, {"kind": "use", "item": "hearty meal"}]
     start = len(messages)
     ws.play("I cook the boar, then consider eating the meal.")
-    line = "You have nothing like that you can use."
+    line = "You hold off for now."  # (f930) a contemplated deed is held back by the player's words, pick 5
     assert messages[start:].count(("note", line)) == 1, messages[start:]
     refusal, = [r for op in ws.line_ops for r in op.rows if r["kind"] == "refused"]
     assert refusal["of"] == ws.acting and line.rstrip(".") == refusal["why"] and "NOT DONE" in refusal["say"]

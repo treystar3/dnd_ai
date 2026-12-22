@@ -20,7 +20,49 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+
+LOCK_AT = 1 << 40   # (f945) the byte every writer locks, far past any log
+
+
+def append_record(path, row):
+    """(f945) One record appended under an operating-system lock: on Windows separate processes appending at once could pick the
+    same offset and overwrite each other, so a test counting the records failed for nothing in a parallel suite. The lock sits on a
+    byte far past the data (a locked byte cannot be read on Windows) and is tried every millisecond (LK_LOCK waits a second)."""
+    data = (json.dumps(row) + "\n").encode("utf-8")
+    with open(path, "ab", buffering=0) as stream:
+        if os.name == "nt":
+            import msvcrt
+            stream.seek(LOCK_AT)
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() > deadline:
+                        raise
+                    time.sleep(0.001)
+        else:
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX)
+        try:
+            stream.seek(0, os.SEEK_END)
+            view = memoryview(data)
+            while view:
+                n = stream.write(view)
+                if not n:
+                    raise OSError("could not write fake server log")
+                view = view[n:]
+        finally:
+            if os.name == "nt":
+                stream.seek(LOCK_AT)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(stream, fcntl.LOCK_UN)
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SIM = ROOT / "tools" / "sim"
@@ -138,11 +180,11 @@ LAUNCHER = """#!{py}
 import os, sys, time, json, threading
 sys.path.insert(0, {root!r})
 sys.path.insert(0, {sim!r})
+from fake_runtime import append_record
 args = sys.argv[1:]
 build = os.path.basename(os.path.dirname(os.path.abspath(sys.argv[0])))
 if os.environ.get("FAKE_ARGV"):
-    with open(os.environ["FAKE_ARGV"], "a") as f:
-        f.write(json.dumps([build] + args) + "\\n")
+    append_record(os.environ["FAKE_ARGV"], [build] + args)
 if "--list-devices" in args:
     print("Available devices:")
     for l in json.loads(os.environ.get("FAKE_LIST_" + build, "[]")):
@@ -170,8 +212,8 @@ def title_of(body):
 
 def script(path, body, n):
     if bodies:
-        with lock, open(bodies, "a") as f:
-            f.write(json.dumps({{"path": path, **body}}) + "\\n")
+        with lock:
+            append_record(bodies, {{"path": path, **body}})
     if path == "/v1/embeddings":
         return {{"vectors": [emb.vec(t) for t in body.get("input") or []], "delay": delay}}
     t = title_of(body)
