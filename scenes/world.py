@@ -950,7 +950,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif self.revisit:
             self.weight_hint = "brief"                                   # (f347) seen before: what has changed
         self.people_of(place_id)
-        if self.revisit:                                                                      # (f348) who has moved on to something else since: true change for the narrator
+        if self.revisit and not self.first_arrival:                                           # (f348) who has moved on to something else since: true change for the narrator
             from engine import doings
             self.__dict__.setdefault("_arrival_lines", []).extend(doings.changed_lines(getattr(self, "_doing_changes", []), who=self.acting))
         from engine import moments
@@ -1046,7 +1046,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             pulselog.mark("stay", line, self.minutes, place=self.player.location)                      # (f355)
 
     def brevity(self) -> str:
-        if getattr(self, "revisit", False):
+        if getattr(self, "revisit", False) and not getattr(self, "first_arrival", False):    # (f943) a place peopled before is still new to a character who has not been here
             return (" The player has been here before: the place and its people have been seen. Say what the "
                     "GAME STATE shows has changed since; if nothing has, say only that they are back, and never invent a change.")
         return ""
