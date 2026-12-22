@@ -202,9 +202,10 @@ check("[two characters] each row the writer keeps is its own character's, by id:
 check("[two characters] ...and neither holds either character's name", kept_rows
       and not any(nm in m["text"] for m in kept_rows for nm in (NAME, "Vessa Crane")), kept_rows)
 after = one_row(PRIEST.id, f"act:{PRIEST.id}")
-check("[two characters] known, the store's and not this feature's: the second's row counts up on the first's stored row, which keeps "
-      "the first's subject (storage/campaign.py _keep_row joins a person's rows by kind and about, whoever they are about)",
-      len(after) == 1 and after[0]["subject"] == ACT and after[0]["times"] == before[0]["times"] + 1 and after[0]["text"] == before[0]["text"],
+check("[two characters] (f926) the second's row is its own: two rows, each with its own subject, each times as written (storage/campaign.py "
+      "_keep_row counts a memory up only on a row about the same one)",
+      len(after) == 2 and [r["subject"] for r in after] == [ACT, "vessa"] and after[0]["times"] == before[0]["times"]
+      and after[1]["times"] == 1 and after[0]["text"] == before[0]["text"],
       (before, after))
 del ws.player_of
 
