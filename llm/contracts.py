@@ -2138,9 +2138,11 @@ class ActRuling3(ActRuling):
             self.standing, self.lasting, self.leaves = {}, "no", []
             self.spends, self.takes, self.ends_at, self.took, self.unmoved = [], [], "", "", []
             return self
-        if ctx.get("strict") and (missing := [c for c in self.requires if c in ctx.get("lacked", ())]):      # (f1022) the instructions call that a no
-            raise ValueError(f"requires: they do not have {', '.join(missing)}. If the act is that power itself and cannot be tried without it, sense is "
-                             "\"no\"; if hands, voice and wits can try it, requires is empty")
+        if ctx.get("strict") and self.doing != ctx["doing"][-1] and (missing := [c for c in self.requires if c in ctx.get("lacked", ())]):
+            # (f1022) the instructions call that a no; a line that only asks is answered either way
+            raise ValueError(f"requires: they do not have {', '.join(missing)}. If the act is that power itself, sense is \"no\". If it is what anyone could "
+                             "try with hands, voice and wits, requires is empty, and works gives nothing that only that power could (a beast is not "
+                             "understood, a mind is not read)")
         self.ends_at, self.took = self.ends_at or ctx["stays"], self.took or ctx["took"][0]
         for name, given, known in (("spends", self.spends, ctx["spendable"]), ("ends_at", [self.ends_at], [ctx["stays"], *ctx["parts"]]),
                                    ("took", [self.took], ctx["took"]), ("puts_there", [x.puts_there for x in self.leaves], ["none", *ctx["loose"]]),

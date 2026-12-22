@@ -48,6 +48,9 @@ with KEY():
     t = room.say("I breathe underwater and swim down.", ruling("cost", requires=["water_breathing"], works="You swim down."), who=SECOND)
     check("a power that something stands in for is sent back (it is done the plain way, as before)", len(t.asked) == 1 and any("Attempt" in x for x in t.shown),
           (len(t.asked), t.shown))
+    from engine import act
+    t = room.say("Could I ask the dog what it saw?", ruling(doing=act.ASKS, requires=["speak_with_beasts"], works="You would need to speak its tongue."), who=SECOND)
+    check("a line that only asks is sent back for a power nobody used", len(t.asked) == 1 and any("ONLY ASKS" in x for x in t.told), (len(t.asked), t.told))
     me = room.character("")
     me.capabilities = [*getattr(me, "capabilities", []), "speak_with_beasts"]
     room.store.save_player(room.scenes[""].player_of(room.scenes[""].acting))
