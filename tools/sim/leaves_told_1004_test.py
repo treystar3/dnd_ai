@@ -3,6 +3,7 @@ GAME EVENT, and the reader, just before PLAYER TYPED. After "I carve my initials
 the engine does not enforce binds only the words of someone who was shown it. Held here, each check named by the fault it catches, on a
 door barred, initials cut and a purse hidden; the second character stands beside the first and is told what they can know, no more.
 Run: python tools/sim/leaves_told_1004_test.py"""
+import re
 import sys
 from unittest.mock import patch
 
@@ -219,6 +220,8 @@ without = played("leaves_none_1004", False)
 for key in (False, True):
     with patch.dict(lasting.L, {"enabled": key}):
         beyond = played(f"leaves_away_1004_{key}", True)
+    if key:                                 # (f1007) under the key the narrator is also told the purse: that, and nothing of what stands
+        beyond = [(t, re.sub(r"(?m)^(THE PLAYER: [^\n]*?); purse: [^\n;]*$", r"\1", u)) for t, u in beyond]
     check(f"with nothing standing here a request is not byte for byte what it was (key {'on' if key else 'off'})", beyond == without,
           [(a[0], b[0]) for a, b in zip(beyond, without) if a != b][:4])
 check("...and the lines asked the narrator, the reader and a person", {"Narration", "ActionPlan", "NPCReply", "Parting"} <= {t for t, _ in without},
