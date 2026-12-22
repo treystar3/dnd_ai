@@ -33,7 +33,7 @@ THING_EXEMPT = {
     ("engine/pulse.py", "apply_one"): 1,
     ("engine/pulse.py", "remove_npc"): 1,
     ("engine/purchase_writes.py", "Purchase.__init__"): 3,
-    ("engine/ruling.py", "make_room"): 1,
+    ("engine/ruling.py", "make_thing"): 1,
     ("engine/shared_support.py", "_reinforce"): 1,
     ("engine/shared_support.py", "bind_carrier"): 3,
     ("scenes/contract_ruling.py", "apply"): 1,

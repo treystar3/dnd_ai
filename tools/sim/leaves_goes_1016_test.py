@@ -80,7 +80,7 @@ with KEY():
         t = room.say("I pick a rope off the nail.", ruling(takes=[("a rope",)]), who=who)
         check("a like thing they had all along hides that nothing was taken", "a rope" in named(t, "not_taken"), t.told)
         t = room.say("I gather a few twigs.", ruling(takes=[("a handful of dry twigs",)]), who=who)
-        check("a small thing by its name alone is made", "dry twigs" in named(t, "not_taken") and not [e for e in objects.carried(room.store, ref(who)) if "twig" in e.name], t.told)
+        check("a small thing by its name alone is not made and carried (f1019)", not named(t, "not_taken") and [e for e in objects.carried(room.store, ref(who)) if "twig" in e.name], t.told)
 
     for (who, other), good in zip(BOTH, ("a coil of rope", "a torch")):
         thing, uids = lay(good), {i.uid: i.quantity for i in room.character(who).inventory}

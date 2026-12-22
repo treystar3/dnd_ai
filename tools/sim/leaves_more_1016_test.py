@@ -249,8 +249,8 @@ with KEY():
     # ---------- 5. what the game does not do is said, never shown (what it does of the two: leaves_goes_1016_test)
     for who, _ in BOTH:
         stool = lay(f"a small {'oak' if who else 'elm'} stool")
-        t = room.say("I pocket some twigs.", ruling(takes=[("a handful of dry twigs",)]), who=who)
-        check("a thing that has only a name is taken, or shown so", "dry twigs" in named(t, "not_taken"), t.told)
+        t = room.say("I pocket a torch.", ruling(takes=[("a torch",)]), who=who)
+        check("a thing the game counts is taken by its name, or shown so", "a torch" in named(t, "not_taken"), t.told)
         t = room.say("I hum a tune.", ruling(), who=who)
         check("an act that says none of it is told of it", not any(named(t, line) for line in ("not_taken", "not_reached", "not_left", "time_passed", "in_plain_sight")), t.told)
         KEEP = f"The {stool.name} stands by the hearth."

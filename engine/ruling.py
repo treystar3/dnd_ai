@@ -273,6 +273,15 @@ def appeared_today(ws, actor_id: str) -> int:
     return len((ws.__dict__.get("_appeared") or {}).get((ws.player_of(actor_id).location, clock.day(ws.minutes)), []))
 
 
+def make_thing(ws, actor_id: str, name: str, what: str = ""):
+    """(f592) A thing a ruling calls for, made where this character stands, there to be used, its words among the place's. The caller
+    says how it came (its `made` row)."""
+    from engine import features, objects
+    mark, spot = f"{name}: {what}".strip(": "), features.spot_of(ws)
+    ws.add_mark(mark)                                               # what is said of the place
+    return objects.make(ws.store, ws.player_of(actor_id).location, name, what, "ruled", ws.minutes, part=spot.ref if spot is not None else "", mark=mark)
+
+
 def make_room(ws, actor_id: str, r, *, bare=False) -> list[str]:
     """What the world now holds that it did not, made for the attempt: parts of the place (kept, linked to where the player stands), a
     person (made by the engine: name, people, gender; the model's words only say what they are), a thing (engine/objects.py, its words
@@ -302,12 +311,7 @@ def make_room(ws, actor_id: str, r, *, bare=False) -> list[str]:
             if npc is not None:
                 out.append(f"{npc.label(actor_id)} ({npc.role.replace('_', ' ')}): {npc.description}")
         elif n.kind == "thing":
-            from engine import objects
-            mark = f"{n.name}: {n.what}".strip(": ")
-            ws.add_mark(mark)                                   # what is said of the place
-            spot = features.spot_of(ws)
-            obj = objects.make(ws.store, here, n.name, n.what, "ruled", ws.minutes,
-                               part=spot.ref if spot is not None else "", mark=mark)   # (f592) and the thing itself, there to be used
+            obj = make_thing(ws, actor_id, n.name, n.what)
             came = (getattr(n, "where", "") or "").strip()                     # (f706) where it came from, never out of nowhere
             ledger.add("made", ref=obj.ref, name=obj.name, how="ruled", say=f"{obj.name} is here: {n.what}" + (f", {came}" if came else ""))
             out.append(f"{n.name}: {n.what}" + (f" ({came})" if came else ""))

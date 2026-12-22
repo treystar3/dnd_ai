@@ -51,7 +51,7 @@ def ruling(sense="yes", works="You do it with care, and it holds.", leaves=(), g
         out["requires"] = list(requires)
         if sense == "cost":
             out.update(stakes=stakes or {"check": "strength", "hard": "fair"}, fail=fail)
-        said = [{**x, "on": x["on"] if x["on"] == "here" else code(u, x["on"]), "which": [code(u, w) for w in x["which"]],
+        said = [{**x, "on": x["on"] if x["on"] == "here" else code(u, x["on"]), "which": [code(u.partition("YOUR THINGS (")[2], w) for w in x["which"]],
                  "puts_there": x["puts_there"] if x["puts_there"] == "none" else code(u, x["puts_there"])} for x in leaves]
         for x in said:
             if x["own_things"] == "none":

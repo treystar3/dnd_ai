@@ -2092,19 +2092,35 @@ def _use_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
 
 def _take_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
     """(f1017) Each loose thing the ruling says they carry off comes to them by the mover, as a pick-up would bring it: one of the game's
-    goods to the pack, any other to the hand. What a pick-up would not give and what is someone's is not taken, nor what has only a name,
-    unless a thing of that name came to them in this act."""
+    goods to the pack, any other to the hand. A name (f1019) means what came to them in this act already, else _by_name's thing. What a
+    pick-up would not give and what is someone's stays where it is, and the narrator is told so."""
     from engine import holding, inventory, objects, operation
-    for ref in (S.anchors()[x] for x in r.takes if x in S.of("object")):
-        if lot := holding.unowned(ws, actor_id, ref):
-            pack = inventory.is_good(lot.name) in inventory.GOODS
-            holding.move(ws, actor_id, lot, "pack" if pack else "hand", room=ws.pack_slots() if pack else None)
-    came_in = [x.name for t in operation.current().moved if any(c.owner == actor_id for c in t.credits) for x in t.things]
-    lying = {x.id for x in holding.reach(ws, actor_id, ("lying",))}
-    for x in r.takes:
+
+    def arrived(name: str) -> bool:
+        return any(objects.same_thing(name, x.name) for t in operation.current().moved if any(c.owner == actor_id for c in t.credits) for x in t.things)
+    for x in sorted(r.takes, key=lambda x: x not in S.of("object")):               # by code first: a name may mean one of those
         code = x in S.of("object")
-        if S.anchors()[x] in lying if code else not any(objects.same_thing(x, name) for name in came_in):
+        if not code and arrived(x):
+            continue
+        lot = holding.unowned(ws, actor_id, S.anchors()[x] if code else _by_name(ws, actor_id, S, x))
+        pack = lot is not None and inventory.is_good(lot.name) in inventory.GOODS
+        if lot is None or not holding.move(ws, actor_id, lot, "pack" if pack else "hand", room=ws.pack_slots() if pack else None).delivered:
             came.did_not("not_taken", _bare_name(S.get(x).line) if code else x)
+
+
+def _by_name(ws, actor_id: str, S: Scene, name: str) -> str:
+    """(f1019) The loose thing a name means, by its ref: the one lying here, else a small thing the place supplies, made here. "" for what the
+    game counts (coin, a good, gear), what it knows already (a second one is never made) and what this line was refused."""
+    from engine import holding, ledger, objects, ruling
+    from llm.contracts import Need
+    if there := next((e for e in objects.within_reach(ws, actor_id) if objects.same_thing(e.name, name)), None):
+        return there.ref
+    need = Need(kind="thing", name=name)
+    if _names_coin(name) or holding.counted(name) or denied(ws, actor_id, need) or not _needed(ws, S, [need]):
+        return ""
+    thing = ruling.make_thing(ws, actor_id, name)
+    ledger.add("made", ref=thing.ref, name=thing.name, how="ruled", say=f"{thing.name} is here.")
+    return thing.ref
 
 
 def _end_at(ws, actor_id: str, S: Scene, r, came: Came) -> None:
