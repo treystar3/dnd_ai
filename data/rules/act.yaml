@@ -33,6 +33,7 @@ leaves:
   telling:                # what the narrator is told of a done act: the engine's lines are the truth, the ruling's words are how it went
     how_it_went: "HOW IT WENT, in the dungeon master's words (tell it; where it shows anything gained, taken, opened or learned that the lines after it do not name, leave that out): {works}"
     still_with_them: "STILL WITH THEM (the game did not move these; never show them left, given, lost or put anywhere): {names}."
+    still_here: "STILL IN THIS PLACE (the game did not move them; never show them gone from it or come to another place): {place}."
     in_plain_sight: "STILL IN PLAIN SIGHT (the game did not move these, and anyone here sees them; never show them hidden or gone): {names}."
     partial: "it half works: it is done roughly, it took longer, and it was seen"
 

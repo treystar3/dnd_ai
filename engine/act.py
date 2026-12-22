@@ -1084,12 +1084,12 @@ def problems() -> list[str]:
             or "{thing}" not in str(V["not_to_hand"]) or hygiene.DASH.search(str(V["not_to_hand"])):
         bad.append("act.yaml leaves: what no longer than lasting.yaml what_most, nothing a list of words, not_to_hand a line with {thing} and no dash")
     else:
-        fills = {"how_it_went": "{works}", "still_with_them": "{names}", "in_plain_sight": "{names}", "partial": ""}
+        fills = {"how_it_went": "{works}", "still_with_them": "{names}", "still_here": "{place}", "in_plain_sight": "{names}", "partial": ""}
         told = V["telling"] if isinstance(V["telling"], dict) else {}
         if set(told) != set(fills) or any(not isinstance(told[k], str) or not told[k].strip() or hygiene.DASH.search(told[k])
                                           or re.findall(r"\{\w*\}", told[k]) != ([need] if need else []) for k, need in fills.items()):
-            bad.append("act.yaml leaves.telling: how_it_went with {works}, still_with_them and in_plain_sight with {names}, and "
-                       "partial, each a line with no dash")
+            bad.append("act.yaml leaves.telling: how_it_went with {works}, still_with_them and in_plain_sight with {names}, "
+                       "still_here with {place}, and partial, each a line with no dash")
     if not (isinstance(A.get("filler"), list) and all(isinstance(x, str) and x for x in A["filler"])):
         bad.append("act.yaml filler: needs a list of words")
     E = A.get("earlier") or {}                                                  # (f839) the line's earlier steps not done
@@ -1910,7 +1910,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
     told = apply(ws, actor_id, S, changes, degree, seq, r.stakes.check) if changes else []
     room = (" THE WORLD NOW HOLDS (made for this, and real from now on; show it): " + "; ".join(made) + ".") if made else ""
     if not worked:
-        _tell_failure(ws, actor_id, S, r, F, text, room, drop, falls)
+        _tell_failure(ws, actor_id, S, r, F, text, room + _still_here(ws, actor_id), drop, falls)
         return degree
     ws.advance(int(A["partial"]["minutes"] if degree == "partial" else A["success_minutes"]))
     if told or made:
@@ -1929,6 +1929,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
     event += room + (" WHAT IS TRUE FROM NOW ON (real; show it): " + " ".join(so) if so else "") + (" " + " ".join(receipts) if receipts else "") + drop
     if still := _still_theirs(ws, actor_id, S, r):
         event += " " + W3["still_with_them"].format(names=", ".join(x.name for x in still))
+    event += _still_here(ws, actor_id)
     if in_sight:
         event += " " + W3["in_plain_sight"].format(names=", ".join(in_sight))
     if refused:
@@ -1942,6 +1943,13 @@ def _receipts(rows, left) -> list[str]:
     """What the game moved and ended, as its own rows say it; a fact just left is told by its sentence, so its row is not said twice."""
     just_left = {f.ref for f in left}
     return [row["say"] for row in rows if row.get("say") and not (row["kind"] == "changed" and row.get("ref") in just_left)]
+
+
+def _still_here(ws, actor_id: str) -> str:
+    """(f1010) A ruled walk moved no one, and its telling says so; "" for any other step."""
+    if getattr(ws.step, "kind", "") != "move":
+        return ""
+    return " " + A["leaves"]["telling"]["still_here"].format(place=ws.world.places[ws.player_of(actor_id).location].name)
 
 
 def _still_theirs(ws, actor_id: str, S: Scene, r) -> list:

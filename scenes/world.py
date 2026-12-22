@@ -5519,9 +5519,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.cross_chalk_door(self.acting, intent.item,
                                   (intent.target or "").removeprefix("hire:").removeprefix("companion:"), intent.seek)
             return
-        here_names = {self.player.location, self.place.name.lower(), self.place.name.lower().replace("the ", "")}
-        if dest in self.world.places and dest == self.player.location or dest.lower() in here_names:
+        here = self.player_of(self.acting).location
+        name = self.world.places[here].name.lower()
+        if dest in self.world.places and dest == here or dest.lower() in {here, name, name.replace("the ", "")}:
             console.debug("move within the current place - nothing to travel")
+            self.act_here(intent, text)
             return
         if dest not in self.world.places:
             on_trail = self.fresh_trail() and self.toward_trail(dest, text)
@@ -5603,6 +5605,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if self.far_unnamed(dest, text):
                 return
         self.travel_route(dest, text)
+
+    def act_here(self, intent: ActionIntent, text: str) -> None:
+        """(f1010) A walk that ends where it began is an act here, ruled on as on_other's line is; never the second reading of
+        a clause whose walk this line already made or ruled on."""
+        from engine.intent_audit import _clause
+        if not self.hands_over(intent, text):
+            return
+        plan = list(self.plan_now or ())
+        before = plan[:next((i for i, p in enumerate(plan) if p is intent), 0)]
+        if not any(p.kind == "move" and _clause(p) == _clause(intent) for p in before):
+            self.rule_on_sought(intent, text)
 
     def far_unnamed(self, dest: str, text: str) -> bool:
         """(f428, the owner's review Q17) A far place the player's words do not name is never walked to on a guess: "For major cities
@@ -7377,16 +7390,21 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.advance(TIME_COST["other"])               # (f882) what the turn's dispatch charges the same act as "other"
         return degree
 
+    def hands_over(self, intent: ActionIntent, text: str, stock=None) -> bool:
+        """(f1010) Whether a handler may give its step to the act's ruling: standing facts on, the line's live step, not ruled on already, and
+        a deed the line does not withhold. `stock`: where the handler looked."""
+        return (lasting.enabled() and intent is self.step and not getattr(intent, "_entered_ruling", False)
+                and self.step_words(intent, text, stock=stock).how != "withheld")
+
     def no_record(self, intent: ActionIntent, text: str, say: str = "", *, tell=None, stock=None) -> None:
         """(f1006) The handler holds no record of what the line names. With standing facts on (engine/lasting.py enabled), a step of a kind
         that falls back (engine/actions.py) is ruled on as on_other's line is, once; else `say` is told as ever: by `tell`, or refused. Told
         as ever too: a pane's command (no step), a deed the line withholds, and a thing the game counts that is not the character's.
         `stock`: where the handler looked."""
-        from engine import actions, holding, lasting
+        from engine import actions, holding
         kind = actions.BY_KIND.get(getattr(intent, "kind", ""))
-        if not (lasting.enabled() and intent is self.step and not getattr(intent, "_entered_ruling", False)
-                and kind is not None and kind.falls_back and not holding.counted_elsewhere(self, self.acting, intent.item)
-                and self.step_words(intent, text, stock=stock).how != "withheld"):
+        if not (lasting.enabled() and kind is not None and kind.falls_back and not holding.counted_elsewhere(self, self.acting, intent.item)
+                and self.hands_over(intent, text, stock)):
             (tell or self.refuse)(say)
             return
         before = len(ledger.this_turn())
