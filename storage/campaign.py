@@ -768,6 +768,8 @@ class CampaignStore:
             return False
         slot, raw = player._host_row
         now = self.player_text(slot)
+        if now == raw:
+            return False                             # (f935) checked at every operation's entry: the same text is the same id, unparsed
         return not now or json.loads(now)["character"].get("id", FIRST) != json.loads(raw)["character"].get("id", FIRST)
 
     def require_current_pack(self, player: PlayerState) -> None:

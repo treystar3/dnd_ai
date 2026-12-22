@@ -1840,7 +1840,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 # (c329) Check the saved owner before the body can write. A renamed host keeps the first slot.
                 slot = self.store.active_player_slot
                 owns_row = slot == mover
-                if mover != FIRST:
+                if mover != FIRST or self.store.row_taken_over(self.player_of(mover)):     # (f935) the first character's lost row too, whatever the setting
                     with self.store.character_rows(mover) as saved:
                         if not saved and self.row_gone(mover, self.player_of(mover)):
                             raise RowLost("the character's save row is unavailable")
@@ -2697,10 +2697,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         # (c329) A retry must reload the character that entered the operation, even if the body changed its ID.
         owner = mover or self.acting
         slot = self.store.active_player_slot
-        with self.store.character_rows(owner) if owner != slot else nullcontext(True) as saved:
+        # (f935) the slot's own row is checked too (a row emptied included): never load another character
+        with (self.store.character_rows(owner) if owner != slot else
+              nullcontext(not self.store.row_taken_over(self.player_of(self.acting)))) as saved:
             if not saved and self.row_gone(owner, self.player_of(self.acting)):
                 raise RowLost("the character's save row is unavailable")
-            self.player = self.store.load_player()
+            loaded = self.store.load_player()
+            if self.store.row_taken_over(self.player_of(self.acting)):
+                raise RowLost("the character's save row is unavailable")    # (f935) taken between the check and the read: the scene keeps its record
+            self.player = loaded
             pools.fill_missing(self.player.character)
             saved_fight = self.store.load_combat()
             self.combat = CombatScene.resume(self, saved_fight) if saved_fight else None
