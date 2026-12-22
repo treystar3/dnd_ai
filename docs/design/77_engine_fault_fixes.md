@@ -664,6 +664,8 @@ compatibility (owner 2026-12-01): a multi-step line's old kept ruling is simply 
 instruction is "they gather, forage, pick or collect herbs or plants", so the live reader is not asked to put "moss" in
 `seek`. f882's forage half (a subject foraging has no rule for goes to the act's ruling) then never sees a subject in
 live play. The reader's instructions are the system text built when the program loads (INTERPRET_SYSTEM).
+Since f1011 the subject is read from `seek` or `item` (four live runs of four put "dry wood" in `item`), so this reason and the
+off arm of the measure have changed: with the key off, a forage whose subject comes in `item` is now ruled on.
 
 **The change.**
 

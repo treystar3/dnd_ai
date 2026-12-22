@@ -561,6 +561,12 @@ class InventoryActions:
         """(f1006) Whether anything in these stores of the acting character's reach goes by this name, by the one resolver."""
         return holding.resolve(holding.reach(self, self.acting, stores), name).ref is not None
 
+    def carries(self, name: str) -> bool:
+        """(f1011) Whether every word of this name is of one thing in the acting character's hand, pack or worn: one shared word
+        would make "dry wood" a carried wooden shield."""
+        asked = holding.words(name.replace("_", " "))
+        return any(asked <= holding.words(f"{r.name} {r.extra}") for r in holding.reach(self, self.acting, ("hand", "pack", "worn")))
+
     def on_discard(self, intent, text: str) -> None:
         key = self.find_key(intent.item or text)
         if not key:
@@ -1684,13 +1690,18 @@ class InventoryActions:
             encounters.E["chance_per_hour"] * R["forage_minutes"] / 60 * 2, "While you forage,")
 
     def on_forage(self, intent, text: str) -> None:
-        if getattr(intent, "seek", "") and not self.forage_knows(intent.seek):
+        sought = getattr(intent, "seek", "")
+        if not sought:                                  # (f1011) the reader names it in either field, unless `item` is their tool
+            item = getattr(intent, "item", "")
+            sought = "" if item and not self.forage_knows(item.replace("_", " ")) and self.carries(item) else item
+        sought = sought.replace("_", " ")               # (f1011) an id form names the same plant
+        if sought and not self.forage_knows(sought):
             if not self.forage_meeting():                  # (f882) Q9: rolled first, as gathering's is; a meeting stops the act
                 self.rule_on_sought(intent, text)          # (f882) dry wood, mushrooms, moss: ruled on, never other plants
             return
         biome = self.place.biome
         herbs = [g for g in inv.GOODS.values() if biome in g.grows_in]
-        want = self.plant_sought(getattr(intent, "seek", "") or "")
+        want = self.plant_sought(sought)
         if want and biome not in want.grows_in:                                          # (f381) told plainly, not a hunt for tracks
             self.advance(R["forage_minutes"])
             self.narrate(f"The player looks for {want.name}, but it does not grow in this kind of country. Describe the search "
