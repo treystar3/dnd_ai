@@ -13,6 +13,7 @@ from engine.names import cap_first                      # (f422) a capital first
 
 G = quests.G
 NO_CLERK_LINE = "You take contracts from the board, and the clerk has to be here to record them."          # (f924) one line for the pane's click and the typed accept
+GONE_REQUEST_LINE = "That request is no longer open."          # (f954) one line for the pane's click and the answer to "which request?"
 
 
 class GuildActions:
@@ -311,7 +312,7 @@ class GuildActions:
             if npc:
                 self.take_personal(npc)
             else:
-                console.action_result("That request is no longer open.")
+                console.action_result(GONE_REQUEST_LINE)
         elif cmd == "#boardjoin":
             self.on_join_guild(ActionIntent(kind="join_guild"), "")
         self.halted = False
@@ -513,7 +514,11 @@ class GuildActions:
         elif named == "offered":
             asker = None                                # (f924) the board's contract was named: no request is taken in its place
         elif not clerk and not asker:
-            asker = next((n for n, _ in requests if n.id == intent.target), None) or (requests[0][0] if requests else None)
+            asker = next((n for n, _ in requests if n.id == intent.target), None)
+            if asker is None and len(requests) > 1:
+                self.ask_which_offer(requests, text)    # (f954) a plain yes with several offers asks which one
+                return
+            asker = asker or (requests[0][0] if requests else None)
         if asker:
             self.take_personal(asker)
             return
@@ -959,3 +964,127 @@ class GuildActions:
         from engine import ledger
         ledger.add("took", quest=str(q["id"]), say=f"The player has taken on {npc.label(self.acting)}'s request, '{q['title']}'. It is theirs now.")  # (f416)
         console.ledger(f"Request taken: [{q['letter']}] {q['title']} (for {npc.name}).")
+
+    def ask_which_offer(self, requests, text: str) -> None:
+        """(f954) A plain yes with several requests standing for the acting character takes none: they are asked which (told.yaml
+        offer_which), each offer shown as the asker as they know them with its title; on_answer_offer_which takes the next line."""
+        from engine import operation, told
+        operation.not_done("asked which request")
+        shown = [f"{n.label(self.acting)} ({q['title']})" for n, q in requests]
+        self.ask_next("offer_which", told.say("offer_which", self.store.meta.turn, offers=self.or_list(shown)),
+                      actor=self.acting, offers=[n.id for n, _ in requests], quests=[q["id"] for _, q in requests],
+                      titles=[q["title"] for _, q in requests], text=text)
+
+    def which_offer_chain(self, text: str, yes_only: bool = False) -> list:
+        """(f954) The states of an answer to "which request?" as its words are set aside one lead at a time: lowered, its stops aside
+        (first), then the yes words and questions.yaml offer_which lead from its start, sale_tail's from its end ("yes, I'll take Tam's,
+        please" ends at "tam's"); the last is "" for a line that is only those. `yes_only`: the yes words alone are set aside."""
+        from engine import questions
+        Q = questions.Q
+        leads = [*Q["yes"]] if yes_only else [*Q["yes"], *Q["offer_which"]["lead"]]
+        whole = {str(w).lower() for w in leads}
+        said = " ".join(re.sub(r"[^a-z0-9' ]+", " ", (text or "").lower().replace("\u2019", "'")).split())
+        chain = [said]
+        while said not in whole:
+            nxt = self.answer_name(said, leads, Q["sale_tail"])
+            if nxt == said:
+                return chain
+            said = nxt
+            chain.append(said)
+        return [*chain, ""]
+
+    def which_offer_words(self, text: str, yes_only: bool = False) -> str:
+        """(f954) What is left of an answer to "which request?" once its leads are aside (which_offer_chain's last)."""
+        return self.which_offer_chain(text, yes_only)[-1]
+
+    def asker_of(self, who: str):
+        """(f954) An asker of the question by id: the one here, else as stored (one who walked off), else None."""
+        here = next((n for n in self.present if n.id == who), None)
+        return here or (self.store.load_npc(who) if self.store.npc_exists(who) else None)
+
+    def offer_named(self, asked: dict, text: str) -> set:
+        """(f954) The ids of the askers this answer names (which_offer_words' reading): one whose name it IS (f822's names_said, "Tam's one"
+        too); else the offer at the place it says in the list asked (questions.yaml offer_which place, number); else, in a line that asks
+        nothing, those whose title alone its words are, every counted word a hit (match_posting) and no other word but filler."""
+        from engine import questions
+        W, d = questions.Q["offer_which"], asked["data"]
+        offers, said = list(d.get("offers", ())), self.which_offer_words(text)
+        words = said.split()
+        people = [self.asker_of(who) for who in offers]
+        named = self.names_said(people, said) or (self.names_said(people, " ".join(words[:-1]))
+                                                   if len(words) > 1 and words[-1] in W["after"] else set())
+        if named:
+            return named
+        n = None
+        if len(words) == 1 or (len(words) == 2 and words[0] in W["number_lead"]):
+            n = int(words[-1]) if words[-1].isdigit() else W["number"].get(words[-1])
+            if len(words) == 1 and words[0] in W["number_needs_lead"]:
+                n = None                                # (f954) "one" alone or after "take" names none: only "number one" is a place
+        if n is None:
+            rest = words[1:] if words and words[0] in W["place_lead"] else words
+            rest = rest[:-1] if len(rest) > 1 and rest[-1] in W["after"] else rest
+            n = W["place"].get(rest[0]) if len(rest) == 1 else None
+        if n is not None:
+            n = len(offers) if n == -1 else n
+            return {offers[n - 1]} if 1 <= n <= len(offers) else set()
+        if not words or questions._any_asks(text):
+            return set()                                # (f954) a question that names a request asks about it, never takes it
+        stem = lambda w: inv._stem(w)[:5]
+        hit = set()
+        for who, title in zip(offers, d.get("titles", ())):
+            best, score, counted = self.match_posting([{"title": title}], said)
+            own = {stem(t) for t in re.findall(r"[a-z0-9']+", title.lower())}
+            if best is not None and counted and score == len(counted) and all(w in W["filler"] or stem(w) in own for w in words):
+                hit.add(who)
+        return hit
+
+    def on_answer_offer_which(self, asked: dict, text: str):
+        """(f954) The answer to "which request?": a line naming one asker, one place in the list or one asked title (offer_named) takes
+        that request (take_personal), if it still stands as asked and its asker is here; a no lets the question go with every request
+        standing; a yes in any words that names none asks again. Anything else is no answer (let go, read as new); a bare command or a
+        deed of the player's own is let go before here (questions.yaml deed)."""
+        from engine import questions, told
+        d = asked["data"]
+        if d.get("actor") != self.acting:
+            return None
+        if questions.yes_no(text) is False:
+            console.note(questions.dropped(self.rng, open_=True))
+            return True
+        named = self.offer_named(asked, text)
+        if not named and self.yes_to_none(text):
+            self.ask_next("offer_which", asked.get("question", ""), data=d)      # (f954) a yes that names none: asked again, as it was
+            return True
+        if len(named) != 1:
+            return None
+        who = named.pop()
+        npc = self.asker_of(who)
+        q = self.request_of(npc) if npc is not None else None
+        if q is None or q.get("id") != d["quests"][list(d["offers"]).index(who)]:
+            say = GONE_REQUEST_LINE                     # (f954) gone or replaced since it was asked: never another taken
+        elif not any(n.id == who for n in self.present):
+            say = told.say("offer_asker_away", self.store.meta.turn, name=npc.label(self.acting))     # (f954) walked off: theirs stands, untaken
+        else:
+            self.take_personal(npc)
+            return True
+        self.refuse_for(self.acting, say, needed_by_rest=False, shown=False, private=True)     # (f954) as the deal's stale_offer
+        console.action_result(say)
+        return True
+
+    def yes_to_none(self, text: str, only: bool = False) -> bool:
+        """(f954) A line that asks nothing and says yes in any words: the yes words' reading, or, its lead aside, nothing but questions.yaml
+        offer_which agree ("I'll help", "count me in"); `only`: the second alone, a yes with nothing else said ("yes, I walk out" is a
+        deed). Whether it names an offer is offer_named's to say."""
+        from engine import questions
+        agree = set(questions.Q["offer_which"]["agree"])
+        yes_word = self.which_offer_words(text, yes_only=True) == "" and questions.yes_no(text) is True
+        bare = yes_word or bool(agree.intersection(self.which_offer_chain(text)))     # (f954) a lead alone ("help!") is neither
+        if bare and not questions.marked(text):
+            return True                                 # (f954) "do it" is a yes word whole though "do " opens a question
+        return not only and not questions._any_asks(text) and questions.yes_no(text) is True
+
+    def claims_offer_which(self, asked: dict, text: str) -> bool:
+        """(f954) The question's own claim before the turn's rule: a no, a line naming one of the offers ("hunt the wolf"), or a yes that
+        is nothing else ("I'll help" reads as a deed of the player's own, and is asked again)."""
+        from engine import questions
+        named = self.offer_named(asked, text)
+        return questions.yes_no(text) is False or len(named) == 1 or (not named and self.yes_to_none(text, only=True))

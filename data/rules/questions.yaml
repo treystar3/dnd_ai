@@ -37,6 +37,7 @@ deed:
   site_investigation: [command, deed]
   wait_hours: [command, deed]
   coin_for: [command, deed]
+  offer_which: [command, deed]
 # (f846) The words a bare command opens on, one list read through one test (engine/questions.py command), not followed by a comma
 # ("look, ...") nor by "me" or "us". command_words: the hire's own, read by the hire's test of a line plainly not for the hire who spoke
 # last (scenes/party_actions.py not_to_them) as they stood; command_words_here: those f846 added, which the hire's test takes only where
@@ -83,7 +84,8 @@ going:
 # (f844) The dropped lines that fit a question that is not yes or no (the wait's): one of these is read when such a question is let go.
 # (f845) Which questions those are, by kind: the line read when one of these is let go is drawn from dropped_open, chosen once by the
 # turn's rule (scenes/world.py take_line); every other kind asks a yes or a no and draws from dropped.
-open_questions: [coin_for, sale_buyer, deal_which, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, orenna_name]
+open_questions: [coin_for, sale_buyer, deal_which, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, orenna_name,
+                 offer_which]
 dropped_open:
   - "Never mind the question, then."
   - "You let the question pass."
@@ -122,3 +124,24 @@ deal:
   close: ["no deal", "never mind", "forget it"]
   yields: ["never mind", "forget it"]
   lead: ["with", "settle with", "settle it with", "deal with", "the deal with", "the one with"]
+# (f954) The answer to "which request?" (scenes/guild_actions.py offer_named). lead: what may open it before an asker's name, a place
+# or a request's words, beside the yes words, set aside as often as they open it ("take Tam's", "I'll help Ruth"); agree: what may be
+# left of a yes in other words once its lead is aside, naming none ("I'll do it", "count me in"), so the question is asked again;
+# after: a word that may close a name said with 's or a place ("Tam's one", "the first one"); filler: the words a line naming a
+# request by its title may hold beside the title's own ("the boar hides"); place: an answer by the offer's place in the list asked,
+# after place_lead's word at most ("the second"), -1 the last; number: the same by a count, alone or after number_lead's ("number two"),
+# except the words of number_needs_lead, a place only after it ("number one"; "one", "take one" name none). A lead alone ("help!") is no
+# answer; agree holds what a yes leaves as it is, naming none (a yes word whole, or "I'll help", needs no lead stripped).
+offer_which:
+  lead: ["take", "i'll take", "i will take", "i take", "help", "i'll help", "i will help", "i help", "do", "i'll do", "i will do",
+         "accept", "i'll accept", "i will accept", "i accept", "go with", "i'll go with", "i will go with", "pick", "i pick", "i'll pick",
+         "choose", "i choose", "i'll choose", "i'll", "i will", "i'd", "i would like to", "i'd like to", "let me"]
+  agree: ["it", "that", "this", "one", "count me in", "i'm in", "i am in", "i can do that", "i can do it", "happy to", "gladly",
+          "i'll help", "i will help", "i help"]
+  after: ["one", "request", "job", "offer", "task", "work"]
+  filler: ["the", "a", "an", "some", "that", "those", "these", "this"]
+  place: {first: 1, 1st: 1, second: 2, 2nd: 2, third: 3, 3rd: 3, fourth: 4, 4th: 4, fifth: 5, 5th: 5, sixth: 6, 6th: 6, last: -1}
+  place_lead: ["the", "that"]
+  number: {one: 1, two: 2, three: 3, four: 4, five: 5, six: 6}
+  number_lead: ["number"]
+  number_needs_lead: ["one"]
