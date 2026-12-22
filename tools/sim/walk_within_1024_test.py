@@ -7,6 +7,8 @@ import sys
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools/sim")
+from unittest.mock import patch
+
 from leaves_stage_1002 import KEY, SECOND, Room, check, finish, ruling
 from engine import act, features, intent_audit
 
@@ -47,6 +49,16 @@ with KEY():
         check("...or one named by its own code", t.asked == [] and me(who).spot == hearth.ref, (len(t.asked), plan(who), me(who).spot, t.shown))
         t = go(who, "I walk up to the innkeeper at the bar.", ruling(), dest="the innkeeper")
         check("a walk to someone in the room is ruled on", t.asked == [], (plan(who), t.shown))
+
+    # a bare "room" names no part, and a room they have rented here is the look's to show, as ever
+    back = next(e.ref for e in features.here(room.store, room.place) if e.name == "the back room")
+    for who in ("", SECOND):
+        t = go(who, "I walk across the room.", ruling(works="You cross the room."), dest="the room")
+        check("'the room' is taken for a part whose name only holds the word", me(who).spot != back and len(t.asked) == 1, (me(who).spot, len(t.asked)))
+        scene = room.scenes[who]
+        with patch.object(type(scene), "has_room", lambda self: True):
+            t = go(who, "I go up to my room.", ruling("no", answer="There is no such room."))
+        check("a walk to a room they have here is ruled on, and can be told there is none", t.asked == [] and plan(who) == ["look"], (len(t.asked), plan(who)))
 
 one = lambda *kinds: [{"kind": k} for k in kinds]
 check("the audit takes a walk ruled on for a deed lost to a look", not intent_audit.fell_to_look(one("move"), one("other"), one("other"), one("move")))

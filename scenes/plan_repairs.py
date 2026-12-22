@@ -351,7 +351,7 @@ class PlanRepairs:
             if HIGH.search(dest.lower()) and (CLIMB.search(own) or not GOING.search(own)):
                 a.kind, a.destination, a.summary = "other", "", a.summary or text
             elif WITHIN.search(own) and not self.local_person(dest):
-                if not lasting.enabled():
+                if not lasting.enabled() or self.has_room():             # a room they have here is the look's to show, as ever
                     a.kind, a.destination = "look", ""
                 elif part := self.part_named(dest):                      # (f1024) by its id: a place elsewhere may hold the same word
                     a.destination = part
@@ -359,10 +359,12 @@ class PlanRepairs:
                     a.kind, a.destination, a.summary = "other", "", a.summary or text
 
     def part_named(self, dest: str) -> str:
-        """(f1024) The id of the known part of this place a walk's destination names, by its id or its name; "" when it names none."""
-        from engine import features, objects
-        parts = features.offered(self, self.player_of(self.acting).location)
-        return next((e.ref for e in parts if dest == e.ref or objects.same_thing(e.name, dest)), "")
+        """(f1024) The id of the one known part of this place a walk's destination names, by its id or its whole name; "" when it names
+        none, or more than one ("the room" is not "the back room")."""
+        from engine import features, holding
+        asked = holding.words(dest)
+        hits = [e.ref for e in features.offered(self, self.player_of(self.acting).location) if dest == e.ref or asked and asked == holding.words(e.name)]
+        return hits[0] if len(hits) == 1 else ""
 
     @staticmethod
     def walk_said(text: str, a) -> tuple[list[str], bool]:

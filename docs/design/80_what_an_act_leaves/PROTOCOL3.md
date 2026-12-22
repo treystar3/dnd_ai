@@ -508,9 +508,14 @@ What becomes of a line's steps before and between the rulings, under `lasting.en
 
 - **A clause read twice is the act's alone** (f1005, `engine/intent_audit.py _whole`): where one clause was read both as an improvised act and
   as handling steps that may give way (`gives_way`) and are aimed at no person, only the act is run, since its ruling judges the clause whole.
-- **A walk the act made is not made again** (f1023, `intent_audit.walk_made`): a later step that only goes on within the place (`goes`: a move,
-  a way down) is passed over without a word when an earlier act's ruling walked the character and that act's clause holds the step's own words.
-  A walk to another place or to someone across town is made, since no ruling makes one.
 - **A walk within the place that names no known part of it is an act** (f1024, `scenes/plan_repairs.py move_elsewhere`): it was a look, and
   the page then showed a room nobody had made; now the ruling says there is none, or needs one and the place makes it. One that names a
-  known part, or someone here, stays the walk it is.
+  known part (by its code or its whole name, and only one), or someone here, stays the walk it is; a walk to a room they have rented here
+  is the look it was.
+- **What a standing fact holds here is here** (f1025, `engine/holding.py counted_elsewhere`): a pick-up that names a thing the game counts
+  is told as ever when no such thing is the character's or lies or stands kept where they are, and is ruled on when one is. One who takes
+  what another left takes it; only the one who left it takes it back (the receipts of `moves.yaml` and `lasting.yaml`).
+- **Left as it is: an act and a walk read from the same words.** "I jam the plates, then we walk on to the next chamber" read as an act of the
+  whole line and a move of its last words walks twice, once by the ruling's `ends_at` and once by the move (doc 80 section 7). A rule that
+  passed the move over was built and taken out by its review: when the ruling ends the act where the deed is done, the walk the player asked
+  for was lost. Which of the two walks is the line's is the reader's to say.
