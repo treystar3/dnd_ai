@@ -9,7 +9,8 @@ from unittest.mock import patch
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools/sim")
 from leaves_stage_1002 import KEY, PLACE, SECOND, Room, check, finish, leave, ruling
-from engine import act, act_outcome, objects
+from core.models import Item
+from engine import act, act_outcome, inventory, objects, presence
 
 room = Room("leaves_named_1019")
 ws = room.ws
@@ -33,6 +34,12 @@ def lay(name):
     thing, op = room.inside(lambda w: objects.make(w.store, PLACE, name, "It is plain.", "authored", w.minutes))
     assert op.state == "committed", op.failure
     return thing
+
+
+def set_down(w, lot):
+    spot = w.store.load_place(PLACE)
+    inventory.leave_on_ground(spot, lot, w.minutes)
+    w.store.save_place(spot)
 
 
 with KEY():
@@ -91,6 +98,49 @@ with KEY():
             t = room.say(f"I pocket {counted}.", ruling(takes=[(counted,)]), who=who)
             check(f"{counted}, by its name, is made", things() == before and [i.uid for i in room.character(who).inventory] == pack and room.character(who).coins == coins
                   and counted in not_taken(t), (things(), t.told))
+
+        # ---------- 3b. what lies on the ground is that very thing, whole, whatever it is called
+        room.inside(lambda w: w.advance((12 * 60 - w.minutes) % 1440), who)                      # noon, when people are about
+        for call, base, title, n in (("the Widow's Kiss", "dagger", "Widow's Kiss", 1), ("a shortsword", "shortsword", "shortsword", 1), ("some venison", "", "", 3)):
+            uid = f"{base or 'MEAT'}{who or 'first'}"
+            lot = Item(uid=uid, base=base, name=title) if base else inventory.make_good("venison", n).model_copy(update={"uid": uid})
+            room.inside(lambda w: set_down(w, lot))
+            before = things()
+            t = room.say(f"I take {call}.", ruling(takes=[(call,)]), who=who)
+            pack = room.character(who).inventory
+            check(f"{call}, lying on the ground, is made again, or stays", things() == before and "ground" not in room.where(uid) and room.sound() == []
+                  and any((i.name == title if base else i.good == "venison") and i.base == lot.base and i.quantity == n for i in pack) and not not_taken(t), (room.where(uid), things(), t.shown, t.told))
+            room.inside(lambda w: [w.player_of(w.acting).character.inventory.remove(i) for i in list(w.player_of(w.acting).character.inventory)
+                                   if i.name in ("Widow's Kiss", "shortsword") or i.good == "venison"], who)
+        room.inside(lambda w: set_down(w, Item(uid=f"CLOAK{who}", base="dagger", name="grey dagger")))
+        t = room.say("I pocket a grey button.", ruling(takes=[("a grey button",)]), who=who)
+        check("a word shared with a thing on the ground takes that thing", room.where(f"CLOAK{who}") == ["ground"] and len(carried(who, "button")) == 1, (room.where(f"CLOAK{who}"), t.told))
+        room.inside(lambda w: [objects.change(w.store, e, "gone", w.minutes, "tidied") for e in objects.carried(w.store, w.acting)], who)
+
+        # ---------- 3c. never a person, their things, what no one can lift, or nothing at all
+        keeper = presence.people_for(room.scenes[who], ref(who))[0]
+        trade, other_name = keeper.role.replace("_", " "), room.character(other).name
+        for call in (other_name, f"{other_name.split()[0]}'s hat", keeper.name, f"the {trade}", f"the {trade}'s ledger", f"{keeper.name}'s ring", f"the keys of {keeper.name}",
+                     "a boulder", "the wall", "two", "...", "a few"):
+            before, marks = things(), room.store.load_place(PLACE).marks
+            t = room.say(f"I pocket {call}.", ruling(takes=[(call,)]), who=who)
+            check(f"'{call}' is made", things() == before and room.store.load_place(PLACE).marks == marks and call.rstrip(".") in not_taken(t) + "..." and TELL["not_taken"].split("(")[0]
+                  in said(t), (set(things()) - set(before), t.told, t.failures))
+        for call, word in (("a cook pot", "pot"), ("a button of horn", "button")):
+            room.say(f"I pocket {call}.", ruling(takes=[(call,)]), who=who)
+            check(f"{call}, which is nobody's, is refused", len(carried(who, word)) == 1, things())
+        room.inside(lambda w: [objects.change(w.store, e, "gone", w.minutes, "tidied") for e in objects.carried(w.store, w.acting)], who)
+
+        # ---------- 3d. no mark on the place for what is carried off at once
+        def twelve(w):
+            spot = w.store.load_place(PLACE)
+            spot.marks = [f"mark {i}" for i in range(12)]
+            w.store.save_place(spot)
+        room.inside(twelve)
+        t = room.say("I pocket a bent pin.", ruling(takes=[("a bent pin",)]), who=who)
+        check("a pin pocketed costs the place its oldest mark", room.store.load_place(PLACE).marks == [f"mark {i}" for i in range(12)] and len(carried(who, "pin")) == 1
+              and not any("Remembered here" in x for x in t.shown), (room.store.load_place(PLACE).marks, t.shown))
+        room.inside(lambda w: [objects.change(w.store, e, "gone", w.minutes, "tidied") for e in objects.carried(w.store, w.acting)], who)
 
         # ---------- 4. hands full
         for x in ("cork", "thimble", "button", "feather"):

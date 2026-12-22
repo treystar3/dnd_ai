@@ -93,6 +93,11 @@ def name_of(name: str) -> str:
     return f"the {bare}" if bare else "the thing"
 
 
+def nothing_named(name: str) -> bool:
+    """(f1019) Whether no thing is left of a name once its count and article are off."""
+    return not _words(name) or re.fullmatch(rf"(?:{_COUNTS}(?:\s+|$))+", name.strip(), re.I) is not None
+
+
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^(the|a|an|some)\s+", "", (name or "").strip().lower())).strip("_")[:40] or "thing"
 

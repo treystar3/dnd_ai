@@ -296,14 +296,16 @@ kept. A ruling kept for reuse in the older shape is never read as one of this (`
   remembered on the ruling (`unmoved`, in no schema), and the narrator is always told that it is still with them.
 - **`puts_there`** replaces the inference of section 8: the thing goes into that leave's fact, hidden when the leave is secret, held in
   the open when not. `secret` without it hides nothing: a mark under a stool is secret and the stool stays. A thing too heavy to move,
-  or that has an owner other than them, stays a loose thing here and the leave stands as written, what it shuts included; only its secrecy is refused, and the narrator is
-  then told the thing is in plain sight.
+  or that has an owner other than them, stays a loose thing here and the leave stands as written, what it shuts included; only its
+  secrecy is refused, and the narrator is then told the thing is in plain sight. When it names the very thing the leave is `on` and the
+  leave holds something of theirs, it is sent back once; then a thing of theirs is left on it where it lies, and coin is moved with it.
 - **`takes`** (f1017, f1019): when the act works or half works, a loose thing comes to the character by the mover before the telling is
-  written, one of the game's goods to the pack and any other to the hand. A name means what came to them in this act, else the thing of that
-  name lying here, else a small thing the place supplies: it is made here as a ruling's need is (`ruling.make_thing`, under the place's
-  cap) and carried. Not taken, and told so: what is too heavy or finds no room (a thing just made then lies here), what has an owner
-  other than them (taking that is the steal action's), and by its name also coin, what the game counts (`holding.counted`), and what is
-  known already (a part or person here, a thing of theirs, one a fact here holds): no twin of it is made.
+  written, one of the game's goods to the pack and any other to the hand. A name means what came to them in this act, else the loose
+  thing or the item of that name lying here, else a small thing the place supplies: it is made here as a ruling's need is
+  (`ruling.make_thing`, under the place's cap, with no mark on the place) and carried. Not taken, and told so: what is too heavy or
+  finds no room (a thing just made then lies here), what has an owner other than them (taking that is the steal action's), and by its
+  name also coin, what the game counts (`holding.counted`), what no hand could lift, a name of nothing ("two"), a person here or a thing
+  called theirs, and what is known already (a part here, a thing of their own, one a fact here holds): no twin of it is made.
 - **`ends_at`** (f1017): when the act works or half works, the character stands at that part (`features.stand_at`, the native walk's
   one write; the talk ends as there), after the act's own leaves are written, with no time of its own. A way that is shut, by this act
   too, a road and a dungeon refuse it; the act stands as done and the narrator is told they did not get there.

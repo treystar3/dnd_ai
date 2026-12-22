@@ -6,6 +6,7 @@ A bystander keeps what they heard said aloud as a heard row: the name a characte
 them: they heard it, they were not introduced), and a fact told that they did not know (the owner's decision of 2026-11-03, Q6)."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -143,6 +144,20 @@ def people_for(ws, actor_id):
         people = _roster_at(ws, actor_id, visits)
     unavailable = {m["npc"] for m in state.party if m.get("npc") and not hire_here(state, m, assisting=True)}
     return [npc for npc in people if not npc.gone and npc.id not in unavailable]
+
+
+def names_someone(ws, actor_id: str, name: str) -> bool:
+    """(f1019) Whether a name is that of someone here, or of a thing of theirs ("the innkeeper's ledger", "the keys of Stask"): each person by
+    their name, their trade and what this character calls them, a hire by name, and each character by their own name and the one they go by."""
+    from engine import objects, public_identity
+    mine = ws.player_of(actor_id)
+    known = [x for n in people_for(ws, actor_id) for x in (n.name, n.label(actor_id), n.role.replace("_", " "))]
+    known += [m.get("name", "") for m in hires(ws, actor_id)]
+    known += [x for c in ws.store.characters() if c.location == mine.location
+              for x in (c.character.name, public_identity.display_name(c, c.character.id, public_identity.visible_ref(c, c.character.id)))]
+    owners = [*re.findall(r"(.+?)['\u2019]s?(?=\s)", name), *name.split(" of ")[1:]]
+    return any(said and said <= objects._words(x) or objects.same_thing(one, x)
+               for one in (name, *owners) for said in [objects._words(objects._own_words(one))] for x in known if x)
 
 
 def hearers(ws) -> list[str]:

@@ -2103,25 +2103,29 @@ def _take_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
         code = x in S.of("object")
         if not code and arrived(x):
             continue
-        lot = holding.unowned(ws, actor_id, S.anchors()[x] if code else _by_name(ws, actor_id, S, x))
-        pack = lot is not None and inventory.is_good(lot.name) in inventory.GOODS
-        if lot is None or not holding.move(ws, actor_id, lot, "pack" if pack else "hand", room=ws.pack_slots() if pack else None).delivered:
+        lot = holding.unowned(ws, actor_id, S.anchors()[x]) if code else _by_name(ws, actor_id, S, x)
+        pack = lot is not None and (not holding.is_loose(lot) or inventory.is_good(lot.name) in inventory.GOODS)
+        if lot is None or not holding.move(ws, actor_id, lot, "pack" if pack else "hand", lot.n, room=ws.pack_slots() if pack else None).delivered:
             came.did_not("not_taken", _bare_name(S.get(x).line) if code else x)
 
 
-def _by_name(ws, actor_id: str, S: Scene, name: str) -> str:
-    """(f1019) The loose thing a name means, by its ref: the one lying here, else a small thing the place supplies, made here. "" for what the
-    game counts (coin, a good, gear), what it knows already (a second one is never made) and what this line was refused."""
-    from engine import holding, ledger, objects, ruling
+def _by_name(ws, actor_id: str, S: Scene, name: str):
+    """(f1019) What a name means, as a lot to be moved: the thing or the item lying here, else a small thing the place supplies, made here. None
+    for someone's own, what no hand could lift, a person or theirs, a name of nothing, what the game counts (coin, a good, gear), what it
+    knows already (a second one is never made) and what this line was refused."""
+    from engine import holding, ledger, objects, presence, ruling
     from llm.contracts import Need
     if there := next((e for e in objects.within_reach(ws, actor_id) if objects.same_thing(e.name, name)), None):
-        return there.ref
+        return holding.unowned(ws, actor_id, there.ref)
+    if lot := holding.on_ground(ws, actor_id, name):
+        return lot
     need = Need(kind="thing", name=name)
-    if _names_coin(name) or holding.counted(name) or denied(ws, actor_id, need) or not _needed(ws, S, [need]):
-        return ""
-    thing = ruling.make_thing(ws, actor_id, name)
+    if (objects.nothing_named(name) or "heavy" in objects.tags_for(name) or presence.names_someone(ws, actor_id, name) or _names_coin(name)
+            or holding.counted(name) or denied(ws, actor_id, need) or not _needed(ws, S, [need])):
+        return None
+    thing = ruling.make_thing(ws, actor_id, name, marked=False)
     ledger.add("made", ref=thing.ref, name=thing.name, how="ruled", say=f"{thing.name} is here.")
-    return thing.ref
+    return holding.unowned(ws, actor_id, thing.ref)
 
 
 def _end_at(ws, actor_id: str, S: Scene, r, came: Came) -> None:

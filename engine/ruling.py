@@ -273,12 +273,13 @@ def appeared_today(ws, actor_id: str) -> int:
     return len((ws.__dict__.get("_appeared") or {}).get((ws.player_of(actor_id).location, clock.day(ws.minutes)), []))
 
 
-def make_thing(ws, actor_id: str, name: str, what: str = ""):
+def make_thing(ws, actor_id: str, name: str, what: str = "", marked: bool = True):
     """(f592) A thing a ruling calls for, made where this character stands, there to be used, its words among the place's. The caller
-    says how it came (its `made` row)."""
+    says how it came (its `made` row), and that one carried off at once leaves no words there (`marked` False, f1019)."""
     from engine import features, objects
-    mark, spot = f"{name}: {what}".strip(": "), features.spot_of(ws)
-    ws.add_mark(mark)                                               # what is said of the place
+    mark, spot = f"{name}: {what}".strip(": ") if marked else "", features.spot_of(ws)
+    if marked:
+        ws.add_mark(mark)                                           # what is said of the place
     return objects.make(ws.store, ws.player_of(actor_id).location, name, what, "ruled", ws.minutes, part=spot.ref if spot is not None else "", mark=mark)
 
 

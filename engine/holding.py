@@ -699,6 +699,12 @@ def movable(ws, actor_id: str, thing_ref: str) -> Ref | None:
     return _lying(ws.player_of(actor_id).location, e) if e is not None else None
 
 
+def on_ground(ws, actor_id: str, name: str) -> Ref | None:
+    """(f1019) The item lying on the ground here that a name means: one the name is a name of, never one that only shares a word with it."""
+    known = lambda it: (*inventory.lot_names(it, ws.world), items.base_of(it).name)
+    return resolve((r for r in reach(ws, actor_id, ("ground",)) if any(objects.same_thing(name, x) for x in known(r.thing))), name).ref
+
+
 def unowned(ws, actor_id: str, thing_ref: str) -> Ref | None:
     """(f1017) A loose thing here that an act may simply take up or put elsewhere: movable, and nobody's but theirs. Another's is taken
     only by the steal action, with all that follows it; one fixed at a spot has a hand's own rules."""

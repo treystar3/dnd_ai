@@ -225,7 +225,17 @@ with KEY():
         check(f"the {word} their dagger is left on is moved with it (live: a warm stone under a bowl)", f is not None and f.links["on"] == thing.ref
               and state(thing) == ("here", "") and len(f.data["items"]) == 1 and f.data["things"] == [] and listed(thing, other)
               and not any(x.startswith("Put by") for x in t.shown), (f, state(thing), t.shown, t.failures))
+        check("...and the ruling is not asked which it meant", [a.retry for a in t.asked] == [False, True, False], len(t.asked))
         room.inside(lambda w: lasting.end(w, w.acting, f), who)
+        purse, IN = room.character(who).coins, f"Two silver coins lie in the {word}, under the bench."
+        t = room.say(f"I hide two silver in the {word} and push it under the bench.", ruling(leaves=[leave(word, IN, at="under the bench", secret=True, puts=word,
+                     coin=(2, "silver"))]), who=who)
+        f = fact(IN)
+        check(f"coin hidden in a {word} that is moved with it leaves the {word} in sight", f is not None and state(thing) == ("kept", f.ref) and f.data["coin"] == 200 and f.data["secret"]
+              and f.links["on"] == f"place:{PLACE}" and not listed(thing, other) and word not in room.seen_by(other).block() and not named(t, "in_plain_sight"), (f, state(thing), t.told))
+        room.inside(lambda w: lasting.end(w, w.acting, f), who)
+        check("...or either cannot be had back", room.character(who).coins == purse and state(thing) == ("carried", who or ws.acting) and room.sound() == [], (state(thing), room.sound()))
+        room.inside(lambda w: objects.drop(w.store, room.store.load_entity(thing.ref), PLACE, w.minutes), who)
 
         MARK = f"A small star is scratched under the {word}."
         t = room.say(f"I scratch a star under the {word} where none will look.", ruling(leaves=[leave(word, MARK, secret=True)]), who=who)
