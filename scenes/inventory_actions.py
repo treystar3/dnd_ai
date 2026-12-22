@@ -599,16 +599,16 @@ class InventoryActions:
         return True
 
     def on_show(self, intent, text: str) -> None:
-        from engine import objects
         npc = next((n for n in self.present if n.id == intent.target), None) or self.partner
         words = intent.item or text
         key = self.find_key(words)
         item = None if key else inv.find(self.pack, words)
         # (f1020) a thing carried in hand is theirs to show: when no key or item is meant, or its whole name is said and the other's is not as fully
-        held, said, other = self.carried_named(words), objects._words(words), objects._words(key.name if key else item.name if item else "")
-        own = objects._words(held.name) if held is not None else set()
+        held = holding.resolve([r for r in holding.reach(self, self.acting, ("hand",)) if holding.is_loose(r)], words).ref
+        said, other = holding.words(words), holding.words(key.name if key else item.name if item else "")
+        own = holding.words(held.name) if held is not None else set()
         if held is not None and (not other or own <= said and not (other <= said and len(other) >= len(own))):
-            thing = f"{held.name} ({held.data['what']})" if held.data.get("what") else held.name
+            thing = f"{held.name} ({held.thing.data['what']})" if held.thing.data.get("what") else held.name
         else:
             thing = (f"{key.name} ({key.description})" if key else f"{items.display_name(item)} ({items.summary(item)})" if item else "")
         if not thing:
